@@ -31,7 +31,7 @@ LC_ALL=C sed -n '/^AgentsToolsSessionCommsIndexCount(){/,/^}/p' "$rigComms" > "$
 type AgentsToolsSessionCommsIndexCount > /dev/null 2>&1 || rigRefuse "AgentsToolsSessionCommsIndexCount could not be loaded"
 
 rigCount(){ ## file -- the count the function sets
-	AgentsToolsSessionCommsIndexCount "$1" ; printf '%s' "$agentsCommsIndexCount"
+	AgentsToolsSessionCommsIndexCount rigCount "$1" ; printf '%s' "$rigCount"
 }
 printf 'a\tb\n' > "$rigTmp/one"
 printf 'a\nb\nc' > "$rigTmp/open"

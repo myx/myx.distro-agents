@@ -1,42 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on --manager-session-list [--active], the first operation of the console's own family
-## --manager-*, run rather than read, against a rig workspace built here: its own spawn sandboxes and records, its
-## own asks, the stores of its own runs, and a process list of its own -- a ps first on PATH lists the rig's runs
-## only, so no process of the host is ever seen, and an uptime beside it gives the rig's own load figure.
-## Held: the whole output, byte for byte -- one `session` row a coworking session with its name, its state, its
-## start, the date of its state, the count of its runs and the tally of their states; after it one `run` row for
-## each of its runs, the earliest started first; the sessions by start date, the newest first, whatever offset
-## each date was written with; one `counters` row last. A session reads what its agents read: running while a
-## run of it has a live process and not every live one sits in a wait on a person; waiting while every live one does;
-## unknown-foreign with an open record of another host, else waiting where a run of it waits on an answer, else
-## unclosed, else failed where every run of it died on its start, else finished. ALL AGENTS FINISHED MAKE A SESSION
-## FINISHED, NEVER WAITING (sketch 5.4): a question still open does not hold a session whose runs have all ended --
-## it is counted in the counters row. An open ask with a record still open makes that session waiting (MAGIC.md:3103).
-## Only a finished one has the date of its state. A record with no spawn id, an empty
-## sandbox and a session of another host are rows.
-## --active keeps the sessions that are not finished and can be acted on from this host, those that read running,
-## waiting, awaiting-review or unclosed, and the counters count the whole workspace either way. A run's state is the one the
-## registry derives for it, from the activity word its own store holds (S27.4): thinking, in-tool or waiting. A live run counts
-## as waiting when that word says a call that waits on a person, and as working otherwise; no milestone file is read for it, and an
-## ended run is not counted. The chapter of a session, the one line its store keeps, is the last field of its row. The open asks are counted
-## from the store, the paused sessions read 0. The call rebuilds both session registries, a record written after
-## the last rebuild among them, and writes nothing else but the tooling's 10 s kept process list. The registry's
-## own housekeeping thread, started by a rebuild at most every 5 minutes and detached (AgentsToolsRegistryHousekeepingDue),
-## is held off with AGENTS_REGISTRY_HOUSEKEEPING: its writes are its own, checked where it is. A workspace with no session store prints the counters
-## row alone and one note. THE STATE A CONTROL THREAD STORED, AND WHETHER THAT THREAD LIVES: three more fields at
-## the end of each `session` row, after the eight of step one, which stand where they stood. The stored state and
-## its date are what control/state in the session's folder holds, as the registry stored them at this rebuild, `-`
-## in both for a session with none; it stands beside the state derived here, and where the two differ neither is
-## changed. The control thread reads `alive` while the process its pid file or its lock names is still that
-## process, `gone` where one of the two stands and names no such process -- one that is no more, or a pid
-## another process has taken, begun at another time -- and `none` where neither stands. It is measured at each
-## call and is in no registry: a thread that ends between two calls reads gone at the second, with the registry's
-## state as it was. The stand-ins of a thread are processes of this rig's own, noted with when they began and
-## ended through the rig's process helper. THE CALLER RULE, asked once where the family is dispatched: a call from no member's
-## session runs, and one from inside a member's session, magic-coordinator's among them, is refused in one line
-## and changes nothing. The second word of a --manager-* operation is never taken for a member to bring. And the
-## help pair, with the three row forms the output is checked against. A fake `curl` first on PATH would log a
-## request: none is made. Offline; only the rig's own tree is read or written.
+## Behavioural check on `--manager-session-list [--active]`, run against a rig workspace built here: the rows byte for byte, the
+## states and counters, the control thread's state, tokens, flags, the host name, the caller rule and the help pair.
+## Offline: the rig's own `ps`, `uptime`, `hostname` and `curl` are first on PATH, and only the rig's tree is read or written.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -62,11 +27,8 @@ rigAgents="$rigWs/.local/agents"
 rigSp="$rigAgents/spawned" ; rigPend="$rigAgents/pending" ; rigStores="$rigAgents/sessions"
 mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigSp" "$rigPend" "$rigStores" "$rigHome" "$rigSkills"
 rigHost="$( hostname -s 2>/dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
-rigTab="$( printf '\t' )"
 
-## THE RIG'S OWN PROCESS LIST, as in AgentsRegistryRowsDiffCheck: the ps first on PATH answers the whole-host
-## listing from the rig's own list, one `<pid> <command line>` line a process, and hands every other call to the
-## real ps. And the rig's own load: an uptime that prints the line this host's uptime prints, with the rig's figures.
+## The rig's `ps` answers the whole-host listing from the rig's own list; its `uptime` prints the rig's own load.
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
 cat > "$rigTmp/bin/ps" <<'RIGPS'
@@ -83,10 +45,7 @@ esac
 exec "${0%/*}/ps.real" "$@"
 RIGPS
 printf '#!/bin/sh\ncat "${0%%/*}/../uptime.line" 2> /dev/null\n' > "$rigTmp/bin/uptime"
-## And the rig's own hostname. The short name is the host's own, as every record of this rig says it. The full
-## name, `-f`, is the rig's: by default that short name and `.rig.invalid`; with a word in hostname.mode it does
-## not resolve, answers `localhost`, or is slow, waiting until hostname.release is there. Every `-f` is counted in
-## hostname.asked. The plain name is the line of hostname.plain, the short name where that file is not there.
+## The rig's `hostname`: `-f` is unresolved, localhost or slow as hostname.mode says, and counted in hostname.asked.
 rigRealTool hostname "$rigTmp/bin/hostname.real" || rigRefuse "no hostname on PATH to hand the short name to"
 cat > "$rigTmp/bin/hostname" <<'RIGHOSTNAME'
 #!/bin/sh
@@ -134,8 +93,8 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
+. "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the rig's store writers are missing from the package"
 rigRec(){ ## sandbox, record name, session id, spawn id ("" for none), host, owner, status, started-at ("" for none), resolved-at ("" for none), session-comment ("" for none)
-	mkdir -p "$rigSp/$1"
 	{
 		printf -- '---\nsession-id: %s\n' "$3"
 		[ -z "$4" ] || printf 'spawn-id: %s\n' "$4"
@@ -144,13 +103,12 @@ rigRec(){ ## sandbox, record name, session id, spawn id ("" for none), host, own
 		[ -z "$9" ] || printf 'resolved-at: %s\n' "$9"
 		[ -z "${10}" ] || printf 'session-comment: %s\n' "${10}"
 		printf -- '---\n\n# Spawn session: %s\n' "$3"
-	} > "$rigSp/$1/$2.spawn.md"
+	} | rigOwnerStore AgentsSpawnRecordWrite "$2" "$1" || rigRefuse "the spawn record $2 could not be written"
 }
 rigAsk(){ ## record name, session id, status
 	printf -- '---\nstatus: %s\nowner: keeper-rig\nsession-id: %s\nkind: question\n---\nq\n' "$3" "$2" > "$rigPend/$1.md"
 }
-## The tooling keeps the process list it read for 10 s (AgentsToolsRunProcessArgs, .local/temp/ps-args.txt): a change of
-## the rig's list drops the kept one, so the next call reads the list as it stands.
+## The tooling keeps its process list 10 s (.local/temp/ps-args.txt), so a change of the rig's list drops the kept one.
 rigPsChanged(){ rm -f "$rigWs/.local/temp/ps-args.txt" ; }
 rigLive(){ ## spawn id... -- the rig's process list: each a run by its own --session-id word
 	local liveId livePid=900100
@@ -162,7 +120,7 @@ rigLive(){ ## spawn id... -- the rig's process list: each a run by its own --ses
 }
 rigStore(){ ## spawn id, the activity word its harness left ("" for none): `thinking`, or `tool <name>`
 	mkdir -p "$rigStores/$1"
-	[ -z "$2" ] || printf '1 1792000000 %s\n' "$2" > "$rigStores/$1/activity"
+	[ -z "$2" ] || ( rigOwnerStore AgentsSessionActivityWrite "$1" "1 1792000000 $2" ) || rigRefuse "the activity of $1 could not be written"
 }
 rigPre=()
 rigRunIn(){ ## workspace, tool arguments... -- one dispatcher call from that workspace; rc in rigRc, stdout in out, stderr in err
@@ -194,8 +152,7 @@ rigOthers(){ ## -- every file of the rig workspace but the two session registrie
 	( cd "$rigWs" && find . -type f ! -name spawned-sessions.registry ! -name pending-replies.registry ! -name ps-args.txt | LC_ALL=C sort | while IFS= read -r othersFile ; do printf '%s %s\n' "$othersFile" "$( cksum < "$othersFile" )" ; done ) | cksum
 }
 
-## THE STORES. Every date is another minute, and two of a session are written with another offset, so the
-## order by the text of a date and the order by its time differ.
+## Two dates of a session carry another offset, so their order by text and by time differ.
 rigRec sess-run2 sess-run2 sess-run2 sess-run2 "$rigHost" magic-coordinator spawn-started '2026-10-13 10:00 +0300' '' ''
 rigRec run-d run-d sess-run2 run-d "$rigHost" keeper-rig spawn-started '2026-10-13 10:02 +0300' '' ''
 rigRec run-e run-e sess-run2 run-e "$rigHost" magic-tester spawn-started '2026-10-13 10:01 +0300' '' ''
@@ -212,8 +169,7 @@ rigRec sess-foreign for-b sess-foreign for-b elsewhere keeper-rig spawn-started 
 rigRec sess-nospawn old sess-nospawn '' "$rigHost" magic-librarian spawn-succeeded '2026-10-09 08:00 +0300' '2026-10-09 08:30 +0300' ''
 rigRec sess-unclosed sess-unclosed sess-unclosed sess-unclosed "$rigHost" magic-coordinator spawn-started '2026-10-08 07:00 +0300' '' ''
 mkdir -p "$rigSp/box-empty"
-## Two open asks and five closed ones: of a session, of a session with no record; and the ones of runs that
-## finished are closed, since a run settles its own questions when its record closes.
+## Asks of a session and of one with no record; a finished run's own are closed, as its record's close settles them.
 rigAsk ask-1 sess-ask reply-pending
 rigAsk ask-2 run-asker reply-received
 rigAsk ask-3 root-with-no-record reply-pending
@@ -221,9 +177,7 @@ rigAsk ask-4 sess-fin reply-pending
 rigAsk ask-5 sess-unclosed withdrawn
 rigAsk ask-6 fin-b reply-unknown
 rigAsk ask-7 sess-run reply-received
-## The live runs, and the activity word each left: none; inside a Wait; inside a tool; inside an ask; thinking. And an ended
-## run whose store holds the word of a Wait, which counts for nothing. The milestones of two runs say the opposite of their
-## words: they are never read for the state.
+## An ended run's Wait word counts for nothing, and the milestones say the opposite of the words: never read for state.
 rigLive sess-run sess-run2 run-c run-d run-e
 rigStore sess-run ''
 rigStore sess-run2 'tool Wait'
@@ -348,24 +302,24 @@ rigAssert "and in the registry files, which the call rebuilt: the row with its s
 echo "-- 5. a workspace with no session store --"
 rigBare="$rigTmp/ws-bare" ; mkdir -p "$rigBare/.local/.agents"
 rigRunIn "$rigBare" "$rigOp"
-rigAssert "it ends 0 and prints no session and no run: the counters row alone, all zero" "$rigRc $( cat "$rigTmp/out" | LC_ALL=C tr '\t' ' ' )" "0 counters 0 0 0 0 0 3.25 $rigFull"
+rigAssert "it ends 0 and prints no session and no run: the counters row alone, all zero" "$rigRc $( LC_ALL=C tr '\t' ' ' < "$rigTmp/out" )" "0 counters 0 0 0 0 0 3.25 $rigFull"
 rigAssert "and says so in one note on standard error, with no error and no warning" "$( rigWhole "$rigTmp/err" "# DistroAgentsTools $rigOp: no spawn sandbox root exists yet, so no session has run in this workspace" ) $( LC_ALL=C grep -c -F -- "$rigOp" "$rigTmp/err" || : ) $( rigTroubles )" "1 1 0"
 rigAssert "it made no store of its own" "$( [ -e "$rigBare/.local/agents/spawned" ] && echo spawned ) $( [ -e "$rigBare/.local/agents/pending" ] && echo pending ) $( [ -e "$rigBare/.local/agents/sessions" ] && echo sessions )" "  "
 
 echo "-- 6. the caller rule: the console's own, never a member's session's --"
-rigRefusedHead(){ ## the member the session acts as -- how many lines of the last stderr hold the one plain line of the rule, by its head
+rigRefusedHead(){ ## -- how many lines of the last stderr hold the one plain line of the rule, by its head
 	LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err"
 }
 rigRun "$rigOp"
 rigAssert "control: a call from no session, a person at a console or a script, runs" "$rigRc $( rigRows counters | LC_ALL=C awk '{ print NF ; }' )" "0 8"
 rigRegBefore="$( rigPrint "$rigAgents/spawned-sessions.registry" ) $( rigPrint "$rigAgents/pending-replies.registry" )"
 rigCallerBad=""
-for rigCaller in "MDAT_SPAWN_AGENT=keeper-rig keeper-rig" "MDAT_SPAWN_AGENT=magic-coordinator magic-coordinator" "harnessAgent=magic-tester magic-tester" "MDAT_SPAWN_SESSION_ID=run-c magic-developer" ; do
-	rigPre=( "${rigCaller% *}" )
+for rigCaller in MDAT_SPAWN_AGENT=keeper-rig MDAT_SPAWN_AGENT=magic-coordinator harnessAgent=magic-tester MDAT_SPAWN_SESSION_ID=run-c ; do
+	rigPre=( "$rigCaller" )
 	rigRun "$rigOp"
-	[ "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigRefusedHead "${rigCaller#* }" ) $( rigTroubles )" = "1 0 1 1" ] || rigCallerBad="$rigCallerBad [$rigCaller: rc $rigRc, $( LC_ALL=C grep -e 'ERROR' -e 'WARNING' "$rigTmp/err" | LC_ALL=C grep -v -F -- 'SystemContext.SetInputSpec' | head -2 )]"
+	[ "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigRefusedHead ) $( rigTroubles )" = "1 0 1 1" ] || rigCallerBad="$rigCallerBad [$rigCaller: rc $rigRc, $( LC_ALL=C grep -e 'ERROR' -e 'WARNING' "$rigTmp/err" | LC_ALL=C grep -v -F -- 'SystemContext.SetInputSpec' | head -2 )]"
 	rigRun "$rigOp" --active
-	[ "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigRefusedHead "${rigCaller#* }" )" = "1 0 1" ] || rigCallerBad="$rigCallerBad [$rigCaller --active: rc $rigRc]"
+	[ "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigRefusedHead )" = "1 0 1" ] || rigCallerBad="$rigCallerBad [$rigCaller --active: rc $rigRc]"
 done
 rigPre=()
 rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in one plain line that says it is the console's own: a member's by its spawn, magic-coordinator's, a harness's, and one known by its spawn record alone" "${rigCallerBad:-each refused}" "each refused"
@@ -384,8 +338,7 @@ rigRun --manager-session-no-such
 rigAssert "and so is one its subject does not have" "$rigRc $( rigWhole "$rigTmp/err" "DistroAgentsTools: ⛔ ERROR: invalid option: --manager-session-no-such" )" "1 1"
 rigRun "$rigOp" --all
 rigAssert "an argument the list does not take is refused, rc 1, nothing on stdout, in one line with its syntax" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is [--active], got: --all" )" "1 0 1"
-## The second word of a --manager-* operation is never a member to bring: one the machine's members index knows as
-## a member of another workspace is this operation's own argument, refused by the operation itself.
+## A second word the members index knows as another workspace's member stays this operation's own argument.
 mkdir -p "$rigHome/.agents/magic-team"
 {
 	printf '%s\t%s\tsource-symlink\t%s\t%s\n' keeper-rig "$rigWs" myx/pkg/skillset/keeper-rig "$rigWs/source/myx/pkg/skillset/keeper-rig"
@@ -393,8 +346,7 @@ mkdir -p "$rigHome/.agents/magic-team"
 } > "$rigHome/.agents/magic-team/members.registry"
 rigRun "$rigOp" keeper-far
 rigAssert "a second word the machine's index knows as another workspace's member is no member to this family: refused in the operation's own line" "$rigRc $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is [--active], got: keeper-far" ) $( LC_ALL=C grep -c -F -- "is in the team members index" "$rigTmp/err" || : )" "1 1 0"
-## The member the call acts as is the implied one, and the leading positional was retired (S21.3): so this
-## names keeper-far by the environment, and asks whether the dispatcher resolves that word through the index.
+## The control: the same index resolves that word, named as the acting member, in an operation that acts as one.
 rigPre=( "MDAT_SPAWN_AGENT=keeper-far" )
 rigRun --member-help keeper-rig
 rigPre=()
@@ -428,9 +380,7 @@ rigAssert "--help-syntax prints its line, once" "$rigRc $( LC_ALL=C grep -c -x -
 rigAssert "no member's help lists the family: the member help names no --manager prefix" "$( LC_ALL=C grep -c -e '--manager' "$rigHere/member/AgentsTools.MemberHelp.include" || : )" "0"
 
 echo "-- 9. the state a control thread stored for a session, and whether that thread lives --"
-## A stand-in of a control thread: a process of this rig's own that only waits, noted with when it began.
-## Sets rigStandPid, and rigStandNamed: `<pid> <start>`, as a thread names itself in its pid file and its lock.
-rigStandPid="" ; rigStandNamed=""
+## A stand-in of a control thread; sets rigStandPid and rigStandNamed (`<pid> <start>`, as pid file and lock name it).
 rigStand(){
 	sleep 600 > /dev/null 2>&1 < /dev/null &
 	rigStandPid=$!
@@ -453,9 +403,7 @@ rigControl(){ ## session id, the state word ("" for no state file), its date, wh
 rigStand ; rigLivePid="$rigStandPid" ; rigLiveNamed="$rigStandNamed"
 rigStand ; rigDeadPid="$rigStandPid" ; rigDeadNamed="$rigStandNamed"
 rigAssert "control: the two stand-ins are processes of this rig, each named by its pid and when it began" "$( [ "${rigLiveNamed%% *}" = "$rigLivePid" ] && [ "${rigLiveNamed#* }" != "$rigLiveNamed" ] && echo named ) $( [ "${rigDeadNamed%% *}" = "$rigDeadPid" ] && [ "${rigDeadNamed#* }" != "$rigDeadNamed" ] && echo named )" "named named"
-## Seven sessions: a thread that lives; one that was killed; one whose pid another process has taken; one that
-## never had a thread; one that ended in order; one whose thread holds its lock and has no pid file yet; and one
-## with no live run, an open record, a stored `running` and a lock left by a thread that is no more.
+## Threads: alive, killed, pid taken, never, ended in order, lock with no pid file, and a stale lock on an open record.
 rigRec ctl-alive ctl-alive ctl-alive ctl-alive "$rigHost" magic-coordinator spawn-started '2026-10-06 10:01 +0300' '' ''
 rigRec ctl-killed ctl-killed ctl-killed ctl-killed "$rigHost" magic-coordinator spawn-started '2026-10-06 10:02 +0300' '' ''
 rigRec ctl-taken ctl-taken ctl-taken ctl-taken "$rigHost" magic-coordinator spawn-started '2026-10-06 10:03 +0300' '' ''
@@ -495,8 +443,7 @@ rigAssert "the one function that says whether a control thread lives reads the p
 rigLive sess-run sess-run2 run-c run-d run-e
 
 echo "-- 10. the tokens of a session, as one number at the end of its row --"
-## The same four sessions as the read is checked with: two runs that run; one that runs and one that ended; two
-## that ended; and three that ended, of which one keeps figures that are no four numbers and one has no store.
+## Runs running, mixed and ended; one keeps figures that are no four numbers, and one has no store.
 rigTokRun(){ ## session id, spawn id, status, started-at, resolved-at ("" for none), the line of its tokens ("" for no store)
 	rigRec "$2" "$2" "$1" "$2" "$rigHost" keeper-rig "$3" "$4" "$5" ""
 	[ -z "$6" ] || { mkdir -p "$rigStores/$2" && printf '%s\n' "$6" > "$rigStores/$2/tokens" ; }
@@ -533,8 +480,7 @@ rigAssert "--active keeps the same number at the end of each row it keeps" "$rig
 rigAssert "nothing but the two registries is written for it" "$( [ "$( rigOthers )" = "$rigTokBefore" ] && echo unchanged || echo changed )" "unchanged"
 
 echo "-- 10b. the usage-limit flag of a session: the provider's own message, and the date it reopens --"
-## The message is the provider's own, kept exactly as the harness keeps it beside a run's record
-## (AgentsHarnessRefusalKeep): the fixture holds it, and the one parser makes the one wording.
+## The provider's own message, as the harness keeps it (AgentsHarnessRefusalKeep); one parser makes the one wording.
 rigLimitFixture="$rigPackage/sh-test/check-fixtures/provider-usage-limit.refused.txt"
 rigLimitInclude="$rigPackage/sh-lib/session/AgentsTools.UsageLimit.include"
 rigLimitText="stopped on the provider usage limit: reopens 2026-11-01 00:00 UTC"
@@ -600,8 +546,7 @@ rigRun "$rigOp"
 rigAssert "the short name of this host is as it was everywhere else: the rows of its runs carry it, and a run of this host still reads as one of this host" "$( rigHostOf ) $( rigRowOf run tok-two | LC_ALL=C awk '{ print $6, $10 ; }' )" "$rigFull running $rigHost"
 
 echo "-- 12. a session whose runs all died on their start: failed, and its reason --"
-## A run that died on its start is `finished` in the registry's own derivation, and the session read finished with it.
-## The console shows the failure instead, with the reason the close kept for that run in its store (sketch 3.6).
+## A run that died on its start is `finished` by derivation; the console shows the failure and its kept reason.
 rigRec sess-broke broke-a sess-broke broke-a "$rigHost" keeper-rig spawn-failed '2026-10-01 09:00 +0300' '2026-10-01 09:00 +0300' ''
 mkdir -p "$rigStores/broke-a" && printf 'stopped by a provider refusal: the model is not available to this key\n' > "$rigStores/broke-a/usage-limit"
 rigRec sess-half half-a sess-half half-a "$rigHost" keeper-rig spawn-failed '2026-10-01 08:00 +0300' '2026-10-01 08:00 +0300' ''
@@ -615,7 +560,7 @@ rigRun "$rigOp" --active
 rigAssert "--active keeps it, as it keeps a finished session: a failed one can be joined" "$( LC_ALL=C awk -F'\t' '$1 == "session" && $2 == "sess-broke" { print $4 ; }' "$rigTmp/out" ) $( LC_ALL=C awk -F'\t' '$1 == "session" && $2 == "sess-half" { n++ ; } END { print n + 0 ; }' "$rigTmp/out" )" "failed 0"
 
 echo "-- 13. nothing was posted --"
-rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && $(( $( wc -l < "$rigTmp/curl.calls" ) )) || echo 0 )" "0"
+rigAssert "no run of this check issued a request" "$( [ -s "$rigTmp/curl.calls" ] && echo requested || echo 0 )" "0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION LIST CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

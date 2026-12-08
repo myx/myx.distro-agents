@@ -110,13 +110,13 @@ rigRun(){ ## result file, shell text
 		' > "$1" 2> "$1.err"
 	printf '%s' "$?" > "$1.rc"
 }
-## The pull a duty start and every other caller run, as AgentsToolsAdvanceCloneSync makes it. The call sits in a condition, as every
+## The whole-store pull, asked of the store thread as its callers ask it. The call sits in a condition, as every
 ## caller's does, so the `set -e` the function restores is no abort of this rig.
 rigPull(){ ## result name
-	rigRun "$1" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
-		if AgentsToolsAdvanceCloneSync "$MDAT_DATA_ROOT" "$( LC_ALL=C sed -n "s/^TEAM_DATA_GIT_REMOTE=//p" "$MMDAPP/.local/.agents/magic-team.agent.env" )" main ; then rigRc=0 ; else rigRc=$? ; fi
+	rigRun "$1" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.include"
+		if rigSaid="$( AgentsToolsTeamDataRequestAsk sync "$MDAT_DATA_ROOT" "$( LC_ALL=C sed -n "s/^TEAM_DATA_GIT_REMOTE=//p" "$MMDAPP/.local/.agents/magic-team.agent.env" )" main )" ; then rigRc=0 ; else rigRc=$? ; fi
 		printf "PULL-RC=%s\n" "$rigRc"
-		printf "PULL-OUT=%s\n" "$advanceSyncOut"
+		printf "PULL-OUT=%s\n" "$rigSaid"
 		exit 0'
 }
 rigPullRc(){ LC_ALL=C sed -n 's/^PULL-RC=//p' "$1" | LC_ALL=C sed -n 1p ; }

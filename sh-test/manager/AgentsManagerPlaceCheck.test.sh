@@ -208,7 +208,7 @@ rigAssert "the list takes no word" "$( rigRefused "⛔ ERROR: DistroAgentsTools 
 
 echo "-- 4. both only read, and reach no other host --"
 rigAssert "no call so far wrote, made or removed a file or a folder of the rig: its workspaces, their registries, the registry of sessions, the home" "$( rigTree )" "$rigTreeBefore"
-rigAssert "no call started anything that reaches another host" "$( [ -e "$rigTmp/remote.calls" ] && $(( $( wc -l < "$rigTmp/remote.calls" ) )) || echo 0 )" "0"
+rigAssert "no call started anything that reaches another host" "$( [ -s "$rigTmp/remote.calls" ] && echo requested || echo 0 )" "0"
 rigInclude="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerPlace.include"
 rigAssert "the places are read by their own reader, the merged list, and the include opens no registry of places itself and names no writer of one" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | LC_ALL=C grep -c -e 'LocalToolsPlacesMergedText "' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | LC_ALL=C grep -c -e 'directories\.registry' -e 'LocalToolsPlacesLocalUpdate' -e 'LocalToolsPlacesSharedUpdate' -e 'LocalToolsPlacesOwner' || : )" "1 0"
 

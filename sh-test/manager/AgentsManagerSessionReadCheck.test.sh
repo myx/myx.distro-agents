@@ -510,7 +510,7 @@ rigRun "$rigOp" --session-id tok-duty
 rigAssert "a session whose one run has the session's own id: its sum once, not twice" "$rigRc $( rigRows tokens ) / $( rigRows session | LC_ALL=C awk '{ print $12 ; }' )" "0 tokens tok-duty 1 1 1 1 1 0 final 0 / 4"
 
 echo "-- 12. nothing was posted --"
-rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && $(( $( wc -l < "$rigTmp/curl.calls" ) )) || echo 0 )" "0"
+rigAssert "no run of this check issued a request" "$( [ -s "$rigTmp/curl.calls" ] && echo requested || echo 0 )" "0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION READ CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

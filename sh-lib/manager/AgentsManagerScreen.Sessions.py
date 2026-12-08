@@ -1,7 +1,7 @@
 ##
 ## AgentsManagerScreen.Sessions.py -- the root Sessions (Activity): the sessions, their agents, Launchpad, and the kill, the control and the start.
 ## A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file executes it, in its own namespace and in the
-## order of its PARTS, and it is never run by itself. The part is plain text of the screen, moved whole.
+## order of its PARTS, and it is never run by itself.
 ##
 
 ## ---- the sessions and their agents ----
@@ -58,12 +58,10 @@ def parseSessionRows(text):
             session["stored"], session["storedAt"], session["control"] = fields[8:11] if len(fields) >= 11 else ("-", "-", "-")
             row = newRow(fields[1], titledLabel(session["name"] or fields[1], session["chapter"]), "record", True, fields)
             row["session"] = session
-            limitMark = MARK_LIMIT + " " if session["usageLimit"] != "-" else ""
-            refusedMark = MARK_REFUSED + " " if session["refused"] != "-" else ""
-            row["tail"] = refusedMark + limitMark + (MARK_GONE + " " if session["control"] == "gone" else "") + session["state"]
+            row["tail"] = ((MARK_REFUSED + " " if session["refused"] != "-" else "") + (MARK_LIMIT + " " if session["usageLimit"] != "-" else "")
+                           + (MARK_GONE + " " if session["control"] == "gone" else "") + session["state"])
             row["look"] = BOLD if session["state"] == "running" else PLAIN
             if len(fields) >= 12:
-                ## the total of its tokens, its twelfth field: the narrow column of the list
                 session["tokens"] = fields[11]
                 row["wide"] = tokensShort(fields[11])
             sessions[fields[1]] = row
@@ -125,8 +123,7 @@ def activityText(store):
 
 ## How long ago a run last called a tool, from the last line of its feed that was one. Empty where its feed holds none.
 def toolAgeText(run):
-    feedLine = (run.get("tool") or "").split(" ", 1)[0]
-    ageWord = ageText(isoEpoch(feedLine), nowEpoch())
+    ageWord = ageText(isoEpoch((run.get("tool") or "").split(" ", 1)[0]), nowEpoch())
     return "%s ago" % ageWord if ageWord else ""
 
 
@@ -164,7 +161,7 @@ def refusalText(runs, wording):
     return wording + ", set " + registryDate(time.strftime("%Y-%m-%d_%H:%M_%z", time.localtime(latestFlag)))
 
 
-## The last five events of a run; a live run with none says so, since silence reads as a hang.
+## The newest events of a run; a live run with none says so, since silence reads as a hang.
 def eventLines(run, info, width):
     if not info:
         return []
@@ -173,9 +170,8 @@ def eventLines(run, info, width):
     for event in events[-5:]:
         moment = isoEpoch(event.split(" ", 1)[0])
         ageWord = ageText(moment, nowEpoch())
-        saidTime = time.strftime("%H:%M:%S", time.localtime(moment)) if moment is not None else ""
-        eventText = event.split(" ", 1)[1] if " " in event else event
-        lines.extend(wrapToCells(" " + saidTime + " " + eventText + (", %s ago" % ageWord if ageWord else ""), max(10, width - 1)))
+        lines.extend(wrapToCells(" " + (time.strftime("%H:%M:%S", time.localtime(moment)) if moment is not None else "") + " "
+                                 + (event.split(" ", 1)[1] if " " in event else event) + (", %s ago" % ageWord if ageWord else ""), max(10, width - 1)))
     if not events and run["live"] == "running":
         lines.extend(wrapToCells(" %s kept no events." % unspaced(run["member"]), max(10, width - 1)))
     return lines
@@ -191,6 +187,13 @@ def sessionLines(session, width, info=None, wrap=True):
         control = controlTold["control"] + (", pid " + controlTold["pid"] if controlTold["control"] == "alive" and controlTold["pid"] != "-" else "") + "; stored " + controlTold["stored"]
         if controlTold["stored"] != "-" and controlTold["storedAt"] != "-":
             control += ", set " + registryDate(controlTold["storedAt"])
+    ## the token total: the figures, `total` or `so far`, and the runs not counted
+    tokens, tokensSaid = (info or {}).get("tokens"), ""
+    if tokens:
+        tokensLeft = ", %s run%s not counted" % (tokens["unknown"], "" if tokens["unknown"] == "1" else "s") if tokens["unknown"] not in ("", "0", "-") else ""
+        tokensSaid = "not known" + tokensLeft if tokens["summed"] in ("", "0", "-") else "in %s, cache read %s, cache write %s, out %s, %s%s" % (
+            shortCount(tokens["in"]), shortCount(tokens["cacheRead"]), shortCount(tokens["cacheWrite"]), shortCount(tokens["out"]),
+            {"final": "total", "so-far": "so far"}.get(tokens["total"], tokens["total"]), tokensLeft)
     lines = [looked(session["name"] or ("one lone run with no name" if session["lone"] else session["id"]), BOLD)]
     pairs = [
         ("state", session["state"], stateLook(session["state"])),
@@ -198,7 +201,7 @@ def sessionLines(session, width, info=None, wrap=True):
         ("control", control, stateLook(control.partition(";")[0])),
         ("started", registryDate(session["started"])),
         ("ended", registryDate(session["stateAt"])),
-        ("tokens", tokensText(info["tokens"]) if info and info.get("tokens") else ""),
+        ("tokens", tokensSaid),
     ]
     ## The usage-limit flag stands under the facts of its session.
     refusal = refusalText(info["runs"], session.get("usageLimit", "-")) if info and info.get("runs") else \
@@ -252,16 +255,6 @@ def sessionLines(session, width, info=None, wrap=True):
     return lines
 
 
-## A session's token total: the four figures, `total` or `so far`, and the runs not counted.
-def tokensText(tokens):
-    left = ", %s run%s not counted" % (tokens["unknown"], "" if tokens["unknown"] == "1" else "s") if tokens["unknown"] not in ("", "0", "-") else ""
-    if tokens["summed"] in ("", "0", "-"):
-        return "not known" + left
-    return "in %s, cache read %s, cache write %s, out %s, %s%s" % (
-        shortCount(tokens["in"]), shortCount(tokens["cacheRead"]), shortCount(tokens["cacheWrite"]), shortCount(tokens["out"]),
-        {"final": "total", "so-far": "so far"}.get(tokens["total"], tokens["total"]), left)
-
-
 ## Table columns: title, a run's word for it, paneTable kind.
 AGENT_COLUMNS = (
     ("MEMBER", lambda run, store: run["member"], "key"),
@@ -274,7 +267,6 @@ AGENT_COLUMNS = (
 )
 
 
-## The dispatch text of a session, whole, broken to the window.
 def dispatchLines(dispatch, width):
     if not dispatch or dispatch["founder"] == "no-record" or not dispatch["description"].strip():
         return []
@@ -292,7 +284,6 @@ def runLines(run, width, info=None, limit=0):
     run = told or run
     asks = [one for one in store.get("asks", "-").split(",") if one and one != "-"]
     milestoneAge = ageText(isoEpoch(store.get("milestoneAt", "")), nowEpoch())
-    waits = waitingText(run, store)
     toolAge = toolAgeText(run)
     lines = factLines([
         ("state", run["state"], stateLook(run["state"])),
@@ -301,7 +292,7 @@ def runLines(run, width, info=None, limit=0):
         ("process", unspaced(run["live"])),
         ("started", registryDate(run["started"])),
         ("ended", registryDate(run["resolved"])),
-        ("waits on", waits),
+        ("waits on", waitingText(run, store)),
         ("asks", "%d open: %s" % (len(asks), ", ".join(asks)) if asks else ""),
         ("model", ", ".join(word for word in (unspaced(store.get("model", "-")), "cli " + headers["cli"] if headers.get("cli") else "") if word)),
         ("tokens", "in %s, cache read %s, cache write %s, out %s" % tuple(
@@ -386,10 +377,9 @@ def parseRoutineRows(text):
         routine = {"selector": fields[1], "owner": fields[2], "start": fields[3], "executors": unspaced(fields[4]),
                    "session": unspaced(fields[5]), "title": unspaced(fields[7]), "reason": unspaced(fields[8]),
                    "name": routineName(fields[1], fields[2])}
-        label = fields[1][:-len(ROUTINE_SUFFIX)] if fields[1].endswith(ROUTINE_SUFFIX) else fields[1]
-        routine["label"] = label
+        routine["label"] = fields[1][:-len(ROUTINE_SUFFIX)] if fields[1].endswith(ROUTINE_SUFFIX) else fields[1]
         routine["needs"] = fields[9] if len(fields) > 9 else "-"
-        row = newRow(fields[2] + "/" + fields[1], label, "record", False, fields)
+        row = newRow(fields[2] + "/" + fields[1], routine["label"], "record", False, fields)
         row["routine"] = routine
         if routineAsksMembers(routine):
             row["tail"] = "members"
@@ -400,12 +390,10 @@ def parseRoutineRows(text):
     return rows
 
 
-## The start word shown for a routine.
 def routineStart(routine):
     return "members" if routineAsksMembers(routine) else routine["start"]
 
 
-## The left pane of a routine.
 def routineLines(routine, width):
     startable = routine["start"] == "startable"
     return ([looked(routine["title"], BOLD)] if routine["title"] else []) + factLines([
@@ -535,30 +523,6 @@ def killPlanRead(state, target):
     return key, readWords(READS[key], state, {"id": target["id"]}, False) if READS.get(key) else None
 
 
-## The read plan of a kill, or None with the line that says why not yet.
-def killPlanOf(state, target):
-    key, words = killPlanRead(state, target)
-    plan = state.plans.get(key)
-    if words is None or plan is None or plan["words"] != words:
-        return None, "What it does besides, the questions it dismisses and the records it closes, is being read."
-    if plan["error"]:
-        return None, "What it does besides could not be read: %s" % plan["error"]
-    if not any(plan["rows"].values()):
-        return None, "What it does besides is not known: its plan printed no row."
-    return plan["rows"], ""
-
-
-## Whether the target lives, so is killed rather than closed: by the plan, else by the list's live runs.
-def killLives(target, rows):
-    if target["kind"] != "session":
-        return True
-    if rows is None:
-        return bool(target["runs"])
-    if rows["finish"]:
-        return rows["finish"][-1]["ended"] != "0"
-    return any(kill["outcome"] in KILL_LIVES for kill in rows["kill"])
-
-
 ## The confirmation lines of a plan, at most KILL_SHOWN rows of a sort.
 def killPlanLines(target, rows):
     whole = target["kind"] == "session"
@@ -595,9 +559,18 @@ def killPlanLines(target, rows):
 ## Refreshes the open kill dialog; the plan is not re-read, so the text holds still under the typed word.
 def fillKill(state, dialog):
     target = dialog["about"]["target"]
-    rows, note = killPlanOf(state, target)
     key, words = killPlanRead(state, target)
     plan = state.plans.get(key)
+    ## the read plan, or the line that says why it is not there yet
+    rows, note = None, ""
+    if words is None or plan is None or plan["words"] != words:
+        note = "What it does besides, the questions it dismisses and the records it closes, is being read."
+    elif plan["error"]:
+        note = "What it does besides could not be read: %s" % plan["error"]
+    elif not any(plan["rows"].values()):
+        note = "What it does besides is not known: its plan printed no row."
+    else:
+        rows = plan["rows"]
     ## A press made while the plan was being read is honoured once it answers.
     planAnswered = words is not None and plan is not None and plan["words"] == words
     if dialog["about"].get("pressed") and planAnswered and not plan["error"] and state.dialog is dialog:
@@ -615,7 +588,15 @@ def fillKill(state, dialog):
             "%s %s" % ("session" if target["kind"] == "session" else "run", target["id"]),
             "What its kill would do could not be read: %s" % plan["error"], KILL_SAYS["unreadable"]]
         return
-    lives = killLives(target, rows)
+    ## a target that lives is killed rather than closed: by the plan, else by the list's live runs
+    if target["kind"] != "session":
+        lives = True
+    elif rows is None:
+        lives = bool(target["runs"])
+    elif rows["finish"]:
+        lives = rows["finish"][-1]["ended"] != "0"
+    else:
+        lives = any(kill["outcome"] in KILL_LIVES for kill in rows["kill"])
     dialog["name"] = "kill" if lives else "close"
     declared = DIALOGS[dialog["name"]]
     dialog["buttons"] = list(declared["buttons"])
@@ -688,8 +669,8 @@ def killAsked(state, dialog):
     target = dialog["about"]["target"]
     askCall(state, "kill", target["id"], callWords("kill:" + target["kind"], target["id"]), None,
             {"viewKey": target["viewKey"]})
-    said = "kill asked of the tooling: the %s %s" if dialog["name"] == "kill" else "close asked of the tooling: the %s %s"
-    state.notice = said % ("session" if target["kind"] == "session" else "agent", target["label"])
+    state.notice = ("kill asked of the tooling: the %s %s" if dialog["name"] == "kill" else "close asked of the tooling: the %s %s") % (
+        "session" if target["kind"] == "session" else "agent", target["label"])
     state.noticeOf = None
 
 
@@ -700,7 +681,7 @@ DIALOG_FILLS["close"] = fillKill
 
 
 ## Kill output as left-pane lines and one bottom line: the `finish` row, else a count per outcome.
-def killAnswer(text):
+def killAnswer(text, about, width):
     rows = parseKillRows(text)
     members = dict((kill["spawn"], kill["member"]) for kill in rows["kill"])
     lines = []
@@ -726,9 +707,9 @@ def killAnswer(text):
     if rows["finish"]:
         finish = rows["finish"][-1]
         lines.append("  the session reads %s" % unspaced(finish["state"]))
-        return lines, "%s ended, %s dismissed, %s closed: the session reads %s" % (
+        return "the kill", lines, "kill: %s ended, %s dismissed, %s closed: the session reads %s" % (
             finish["ended"], finish["dismissed"], finish["closed"], unspaced(finish["state"]))
-    return lines, ", ".join("%d %s" % (count, counted) for counted, count in counts)
+    return "the kill", lines, "kill: " + (", ".join("%d %s" % (count, counted) for counted, count in counts) or "the operation named no run")
 
 
 ## The session `c` acts on: the control thread belongs to a session.
@@ -808,7 +789,7 @@ CONTROL_OUTCOMES = {
 
 
 ## The `control` row as pane lines and one bottom line.
-def controlAnswer(text, width):
+def controlAnswer(text, about, width):
     lines = []
     said = []
     for line in text.splitlines():
@@ -823,7 +804,7 @@ def controlAnswer(text, width):
             words += ": " + reason
         said.append(" ".join(words.split()))
         lines.extend("  " + part for part in wrapToCells(words, max(10, width - 3)))
-    return lines, "control: " + ("; ".join(said) if said else "the operation named no session")
+    return "the control start", lines, "control: " + ("; ".join(said) if said else "the operation named no session")
 
 
 ## Enter on a `Launchpad` routine that can be started.
@@ -835,33 +816,6 @@ def askLaunch(state, row):
         return ""
     ## The member choices of each executor entry are asked first (askRoutineSlots, Launch.py).
     return askRoutineSlots(state, row)
-
-
-## The dialogs of a routine that asks no choice of a member: its members to check where any member may take it, else its task and its name.
-def askLaunchPlain(state, row):
-    routine = row.get("routine") if row else None
-    if routine is None:
-        return ""
-    if routineAsksMembers(routine):
-        state.answer = None
-        openDialog(state, "members", {"about": {"lines": [
-            ("routine", routine["selector"]),
-            ("executors", "any member: the ones checked below start it, in one session"),
-            ("session", "coworking: members working together in one session" if routine["session"] == "coworking" else routine["session"]),
-        ]}}, {"routine": routine, "viewKey": viewKeyOf(state)})
-        return ""
-    if routine["start"] != "startable":
-        return ""
-    state.answer = None
-    openDialog(state, "routine", {
-        "about": {"lines": [
-            ("routine", routine["selector"]),
-            ("executors", "%s: it runs as its executors, whoever is at the console" % routine["executors"]),
-            "With no name the session shows by its id.",
-        ]},
-        "name": {"value": routine["name"]},
-    }, {"routine": routine, "viewKey": viewKeyOf(state)})
-    return ""
 
 
 ## Enter starts a startable routine, or one that asks for members.
@@ -960,7 +914,6 @@ def openPrompt(state, who, title):
     return ""
 
 
-## The dialog of a prompt gets the members of its list once the list of the team was read.
 def fillPrompt(state, dialog):
     options = memberOptions(state)
     if dialog["about"]["filled"] or options is None:
@@ -969,7 +922,6 @@ def fillPrompt(state, dialog):
     dialogControl(dialog, "who")["options"].extend(options)
 
 
-## Enter on the free prompt.
 def askPrompt(state, row):
     return openPrompt(state, "", "Free prompt")
 
@@ -1032,8 +984,9 @@ ACTION_FITS["launch"] = launchFits
 ACTION_FITS["unstarted"] = unstartedFits
 ACTION_REFUSALS["kill"] = killRefusal
 ACTION_REFUSALS["launch"] = launchRefusal
+ACTION_ANSWERS["kill"] = killAnswer
+ACTION_ANSWERS["control"] = controlAnswer
 
-## The summary of the selected session or agent.
 def sessionsFocus(state, row):
     if row.get("session"):
         return sessionLines(row["session"], state.viewWidth, state.view["info"], wrap=state.wrap)
@@ -1116,12 +1069,10 @@ def activeAgentRows(state, path):
     return agentRows(state, lambda run: run["state"] not in RUN_CLOSED_STATES and run["activity"] != "waiting")
 
 
-## The agents that sit in a Wait now: the runs that are alive and wait.
 def waitingAgentRows(state, path):
     return agentRows(state, lambda run: run["activity"] == "waiting")
 
 
-## The agents that are closed: the runs that are finished or failed.
 def closedAgentRows(state, path):
     held = state.rows.get(CLOSED_OF)
     return None if held is None else agentRows(state, lambda run: run["state"] in RUN_CLOSED_STATES, held)
@@ -1181,7 +1132,6 @@ def participantRunAt(state, folder):
     return None
 
 
-## The operation words of a participant's reads.
 def participantValues(state, path):
     run = participantRunAt(state, path)
     return {"session": run["session"], "member": run["member"], "run": run["spawn"]} if run else {}
@@ -1259,7 +1209,6 @@ def activityTree():
             tree["reads"]["list:" + level] = {"operation": ["--manager-session-closed-list"], "rows": "closed-sessions", "kind": "closed-sessions"}
         else:
             tree["reads"]["list:" + level] = {"from": "list:activity"}
-        ## A session shows its facts, as read of that one session.
         tree["reads"]["view:%s:record" % level] = {"operation": ["--manager-session-read", "--session-id", "{id}"], "rows": "session-read", "needs": "session"}
         tree["derived"][level + "/*"] = "participantRows"
         tree["reads"]["list:%s/*" % level] = tree["reads"]["list:" + level]
@@ -1314,7 +1263,6 @@ ROW_FORMS["activity-state"] = {"parse": activityStateLevels}
 
 ACTIVITY_TREE = activityTree()
 
-## The places a session or agent command acts on.
 ACTIVITY_ACTS = ACTIVITY_TREE["sessions"] + ACTIVITY_TREE["participants"] + ACTIVITY_TREE["agents"]
 
 
@@ -1373,7 +1321,6 @@ def routinesLevels(readKey, level, text):
 ROW_FORMS["routines"] = {"parse": routinesLevels}
 
 
-## The levels of the `sessions` read: registered with the list, so the list asks the form rather than naming this parser.
 def sessionsLevels(readKey, level, text):
     return {SESSIONS_OF: parseSessionRows(text)}
 

@@ -56,10 +56,10 @@ rigAcquire(){ ## the tag this call is logged under
 		. "$3"
 		AgentsToolsRoutineLockAcquireOne(){
 			printf "begin %s\n" "$rigTag" >> "$rigLog"
-			agentsRoutineLockTakenOne="no"
+			printf -v "$4" no
 			return 0
 		}
-		AgentsToolsRoutineLockAcquire "inbox:rig-keeper:note-20261020T000000Z-rig-state-and-lock.md" "rig-session-$rigTag" rig-routine
+		AgentsToolsRoutineLockAcquire rigTaken rigSaid "inbox:rig-keeper:note-20261020T000000Z-rig-state-and-lock.md" "rig-session-$rigTag" rig-routine
 	' rig-acquire "$acqTag" "$rigTmp/log/calls" "$rigInclude"
 }
 ## An acquire that a gate holds stands still for its whole bound, so every call here is watched for a bounded time and
@@ -117,10 +117,10 @@ rigAcquireSpan(){ ## the tag this call is logged under
 			printf "in %s\n" "$rigTag" >> "$rigSpan"
 			sleep 1
 			printf "out %s\n" "$rigTag" >> "$rigSpan"
-			agentsRoutineLockTakenOne="no"
+			printf -v "$4" no
 			return 0
 		}
-		AgentsToolsRoutineLockAcquire "inbox:rig-keeper:note-20261020T000000Z-rig-state-and-lock.md" "rig-session-$rigTag" rig-routine
+		AgentsToolsRoutineLockAcquire rigTaken rigSaid "inbox:rig-keeper:note-20261020T000000Z-rig-state-and-lock.md" "rig-session-$rigTag" rig-routine
 	' rig-acquire "$acqTag" "$rigTmp/log/calls" "$rigTmp/log/span" "$rigInclude"
 }
 rigAcquireSpan first > /dev/null 2>&1 & rigSpanA="$!" ; rigProcNote "$rigSpanA" || :

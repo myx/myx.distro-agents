@@ -3,7 +3,7 @@
 type AgentsToolsPermissionEscapeRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
 type AgentsToolsPermissionAnswerPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 type AgentsToolsPermissionEntryPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
-type AgentsToolsPermissionItemOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
+type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 type AgentsToolsGrantsItemRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 
 ## AgentsTools.InternOpPermissionPass.include -- the operation `--pass-permission|--intern-op-permission-pass`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
@@ -52,7 +52,8 @@ type AgentsToolsGrantsItemRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 		case "$passKind" in
 			once|session) ;;
 			task)
-				if [ -z "$passTask" ] || ! AgentsToolsAssertBareName "$passTask" "--task" permission-pass || ! AgentsToolsPermissionItemOpen "$passTask" ; then
+				type AgentsToolsBoardItemInStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
+				if [ -z "$passTask" ] || ! AgentsToolsAssertBareName "$passTask" "--task" permission-pass || ! AgentsToolsBoardItemInStates "$passTask" $agentsBoardOpenStates ; then
 					echo "$MDSC_CMD: ⛔ ERROR: a task pass needs --task <item> naming an open board item, got: ${passTask:-none}" >&2
 					set +e ; return 1
 				fi

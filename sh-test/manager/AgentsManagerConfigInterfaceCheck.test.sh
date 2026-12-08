@@ -247,7 +247,7 @@ rigAssert "--help-syntax prints the writer's line, once" "$rigRc $( LC_ALL=C gre
 
 echo "-- 11. the real workspace and the network were never reached --"
 rigAssert "what the user who runs this check saved in the real workspace is as it was" "$( rigSum "$rigReal" )" "$rigRealBefore"
-rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && $(( $( wc -l < "$rigTmp/curl.calls" ) )) || echo 0 )" "0"
+rigAssert "no run of this check issued a request" "$( [ -s "$rigTmp/curl.calls" ] && echo requested || echo 0 )" "0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER CONFIG INTERFACE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

@@ -132,7 +132,7 @@ case "$1" in
 		done
 
 		## This process, with when it began: the pid of the shell that runs these lines, also where that is a subshell.
-		local commsPid commsMe commsLine commsDir="" commsLock="" commsHolder="" commsTookOver="" commsSaid="" commsReadError="" commsReadAdded=0
+		local commsPid commsMe commsLine commsDir="" commsLock="" commsHolder="" commsTookOver="" commsSaid="" commsPosted=""
 		commsPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
 		case "$commsPid" in ''|*[!0123456789]*) commsPid="" ;; esac
 		commsMe=""
@@ -162,7 +162,7 @@ case "$1" in
 		commsDir="$MMDAPP/.local/agents/comms"
 		commsLock="$commsDir/lock"
 		mkdir -p "$commsDir" 2> /dev/null || { echo "⛔ ERROR: $MDSC_CMD --intern-session-comms: could not make $commsDir -- nothing was started" >&2 ; return 1 ; }
-		AgentsToolsSessionCommsLockTake ; commsRc=$?
+		AgentsToolsSessionCommsLockTake commsHolder commsTookOver ; commsRc=$?
 		case "$commsRc" in
 			0) ;;
 			1)
@@ -192,6 +192,7 @@ case "$1" in
 		[ "$commsMode" != "--run" ] || AgentsToolsSessionCommsSay "the communications reader runs as pid $commsPid: it looks after the sessions of $MMDAPP, and TERM ends it in order"
 
 		local commsList="" commsListAt=-100 commsIdleFrom="$SECONDS" commsIdleLimit commsSweepAt="$SECONDS" commsCodeAt="$SECONDS" commsAny commsOne commsThread commsForce="" commsFrom2 commsLeave="" commsCode="" commsLockTries=0
+		local commsListed commsLive
 		local commsBase commsNow commsMark commsRows commsRow commsCount commsIdx commsBest commsBestAt commsBestIdx commsAt commsPick="" commsHeld commsSaidWait=""
 		local commsBeatDir="" commsBeatSlot=0 commsBeatAt=() commsPassAt commsPhaseWant commsPhaseTake commsPhaseTicks commsPhasePush commsPhaseActivity commsPhasePull commsPhaseAsk
 		commsIdleLimit="${MDAT_COMMS_IDLE_SECONDS:-600}"
@@ -204,7 +205,7 @@ case "$1" in
 		## exists from this moment, so a session is measured against a real moment and not against a file still to be written. It is
 		## the running reader's alone: a call of `--one` reads no beat, and measures as it always did.
 		## The list the sessions keep is built once where it is not there yet, so a release that adds it is not a blind reader.
-		[ "$commsMode" != "--run" ] || AgentsToolsSessionCommsListBootstrap || :
+		[ "$commsMode" != "--run" ] || [ -f "$commsDir/sessions" ] || AgentsToolsSessionCommsSessions | AgentsToolsSessionCommsListWrite || :
 		commsBeatDir=""
 		if [ "$commsMode" = "--run" ] ; then
 			commsBeatDir="$commsDir/beat"
@@ -220,10 +221,12 @@ case "$1" in
 		if [ "$commsMode" = "--one" ] ; then
 			commsForce="force"
 			if [ -n "$commsSession" ] ; then
+				type AgentsToolsSessionChatThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 				commsThread="$( MDAT_SESSION_THREAD="" AgentsToolsSessionChatThread "$commsSession" )" || :
 				commsList="$commsSession ${commsThread:--}"
 			else
-				commsList="$( AgentsToolsSessionCommsPlan )"
+				## The live sessions first, then those with something left to deliver that are not among them.
+				commsList="$( { AgentsToolsSessionCommsSessions ; for commsMark in "$commsDir"/work/* ; do [ ! -e "$commsMark" ] || printf '%s -\n' "${commsMark##*/}" ; done ; } | LC_ALL=C awk '! ( $1 in seenSession ) { seenSession[$1] = 1 ; print ; }' )"
 			fi
 		fi
 
@@ -302,9 +305,9 @@ case "$1" in
 				## longest ago goes first, and one it never read before them all, so a short budget goes round.
 				if [ "$commsCount" -gt 1 ] ; then
 					for (( commsIdx = 0 ; commsIdx < commsCount ; commsIdx++ )) ; do
-						AgentsToolsSessionCommsLastLook "${commsRows[$commsIdx]%% *}"
-						case "$agentsCommsLastLook" in ''|*[!0123456789]*) agentsCommsLastLook=0 ;; esac
-						commsRows[$commsIdx]="${commsRows[$commsIdx]} $agentsCommsLastLook"
+						commsAt="" ; { IFS= read -r commsAt < "$commsDir/looked/${commsRows[$commsIdx]%% *}" ; } 2> /dev/null || commsAt=""
+						commsAt="${commsAt%% *}" ; case "$commsAt" in ''|*[!0123456789]*) commsAt=0 ;; esac
+						commsRows[$commsIdx]="${commsRows[$commsIdx]} $commsAt"
 					done
 					commsHeld=" "
 					while : ; do
@@ -351,8 +354,8 @@ case "$1" in
 			## the log. A pass that posted some counts as something done, so the thread does not end while runs are tracked.
 			if [ "$commsMode" = "--run" ] && [ -z "$commsEnd" ] ; then
 				type AgentsToolsCommsActivityPass > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
-				AgentsToolsCommsActivityPass "$commsNow"
-				[ -z "${agentsCommsActivityPosted:-}" ] || commsIdleFrom="$SECONDS"
+				AgentsToolsCommsActivityPass "$commsNow" commsPosted
+				[ -z "$commsPosted" ] || commsIdleFrom="$SECONDS"
 			fi
 			commsPhaseActivity="$SECONDS"
 			## The rig's pull of the channels members read lately (AgentsToolsCommsCachePullWatched), every 30 s: it reads a mark a channel
@@ -369,7 +372,22 @@ case "$1" in
 			commsPhasePull="$SECONDS"
 			## The log is bounded on every pass: a pass that holds it to its size cannot be the long one. The list's sweep runs every 60 s.
 			AgentsToolsSessionCommsLogBound
-			[ "$(( SECONDS - commsSweepAt ))" -lt 60 ] || { commsSweepAt="$SECONDS" ; AgentsToolsSessionCommsListSweep ; }
+			if [ "$(( SECONDS - commsSweepAt ))" -ge 60 ] ; then
+				commsSweepAt="$SECONDS"
+				## The list loses the sessions whose control thread is gone, and takes in the live ones it does not name.
+				[ -f "$commsDir/sessions" ] || { : > "$commsDir/sessions" ; } 2> /dev/null || :
+				commsListed="" commsLive=""
+				while IFS=' ' read -r commsOne commsThread ; do
+					[ -z "$commsOne" ] || [ ! -d "$MMDAPP/.local/agents/sessions/$commsOne" ] || commsListed="$commsListed$commsOne"$'\n'
+				done < "$commsDir/sessions"
+				type AgentsToolsSessionControlLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include"
+				[ -z "$commsListed" ] || commsLive="$( printf '%s' "$commsListed" | AgentsToolsSessionControlLive )" || :
+				AgentsToolsSessionCommsSessions 2> /dev/null | COMMS_LIVE="$commsLive" LC_ALL=C awk '
+					BEGIN { rowCount = split( ENVIRON["COMMS_LIVE"], liveRows, "\n" ) ; for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) { split( liveRows[rowAt], liveFields, " " ) ; isLive[liveFields[1]] = 1 ; } ; }
+					FILENAME != "-" { isListed[$1] = 1 ; if ( $1 in isLive ) { print ; } ; next ; }
+					NF > 1 && ! ( $1 in isListed ) { print ; }
+				' "$commsDir/sessions" - | AgentsToolsSessionCommsListWrite
+			fi
 			[ "$commsMode" != "--one" ] || break
 			[ -z "$commsEnd" ] || break
 			## THE READER RUNS THE CODE IT LOADED AT ITS START, for hours: a change to any include of its package, or its dispatcher script, ends
@@ -418,7 +436,7 @@ case "$1" in
 				commsLockTries=$(( commsLockTries + 1 ))
 				if [ "$commsLockTries" -le "$agentsSessionCommsLockRetries" ] ; then
 					sleep 1 2> /dev/null || :
-					AgentsToolsSessionCommsLockTake || :
+					AgentsToolsSessionCommsLockTake commsHolder commsTookOver || :
 					continue
 				fi
 				commsLeave="its lock was taken by another process, and ${agentsSessionCommsLockRetries} retakes did not win it back"
@@ -442,7 +460,11 @@ case "$1" in
 			[ -n "$commsLeave" ] || commsLeave="it was ended by $commsEnd"
 			[ ! -d "$commsDir" ] || AgentsToolsSessionCommsSay "the communications reader, pid $commsPid, ends: $commsLeave"
 		fi
-		[ -z "$commsLock" ] || AgentsToolsSessionCommsLockGive
+		if [ -n "$commsLock" ] ; then
+			type AgentsToolsSessionCommsLockHolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.include"
+			commsHeld="" ; AgentsToolsSessionCommsLockHolderInto commsHeld "$commsLock" || :
+			[ "$commsHeld" != "$commsMe" ] || rm -f "$commsLock" 2> /dev/null
+		fi
 		## A READER THAT ENDED ON A CHANGE OF ITS CODE STARTS AGAIN AT ONCE, on the code now there, with the lock given up: nothing else would, on a
 		## host whose live sessions all sit in Waits, and the schedule thread's ask-due rides on this reader (AgentsToolsScheduleThreadAskDue).
 		if [ "$commsMode" = "--run" ] ; then

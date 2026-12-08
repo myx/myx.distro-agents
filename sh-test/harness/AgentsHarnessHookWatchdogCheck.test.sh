@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the watchdog of a PreToolUse hook (sh-lib/harness/AgentsHarnessHooks.sh, AgentsHarnessHooksRefusal),
+## Behavioural check on the watchdog of a PreToolUse hook (sh-lib/harness/AgentsHarnessHooks.sh, AgentsHarnessHooksRefusalInto),
 ## run rather than read. Where the host has no `timeout` command the harness starts the hook, and beside it a
 ## watchdog that ends the hook after sixty seconds, so a hook that does not come back refuses its call instead of
 ## holding the harness. The watchdog knows the hook by its pid, and a pid is a number the system gives again: sixty
@@ -96,7 +96,7 @@ rigCall(){ ## scenario, seconds the hook stays, what the rig's process list says
 		MMDAPP="$rigTmp/ws" harnessScratch="$rigDir" HARNESS_SELF_NAME=rig harnessSessionId=rig-session
 		harnessDim='' harnessTool='' harnessValue='' harnessWarn='' harnessBad='' harnessOff=''
 		## no `timeout` command, whatever the host of this check has: the watchdog is what is measured
-		harnessTimeoutCmd=""
+		harnessTimeoutCmd="" harnessFromContext=""
 		harnessArgRaw="" harnessArgParsed=0 harnessArgPaths=() harnessArgEncs=() harnessArgFound=""
 		export RIG_HOOK_DIR="$rigDir" RIG_HOOK_STAYS="$2" RIG_PS="$3" RIG_WATCH_SECONDS=2 RIG_REAL_SLEEP="$rigRealSleep" RIG_REAL_PS="$rigRealPs"
 		eval "$rigLift"
@@ -104,7 +104,8 @@ rigCall(){ ## scenario, seconds the hook stays, what the rig's process list says
 		## The harness's hooks are its own policy's; the rig's one hook is handed to the refusal as a line of that list.
 		harnessHooksList="	"': > "$RIG_HOOK_DIR/hook.began" ; sleep "$RIG_HOOK_STAYS" ; : > "$RIG_HOOK_DIR/hook.ended"'$'\n'
 		AgentsHarnessArgParse '{"file_path":"/rig/file"}'
-		printf '%s' "$( AgentsHarnessHooksRefusal Read '{"file_path":"/rig/file"}' )" > "$rigDir/refusal"
+		rigVerdict="" ; AgentsHarnessHooksRefusalInto rigVerdict Read '{"file_path":"/rig/file"}'
+		printf '%s' "$rigVerdict" > "$rigDir/refusal"
 	)
 }
 rigHook(){ ## -- what became of the hook's process: it began or not, and came to its own end or not

@@ -12322,3 +12322,97 @@ This include owns the session's `processes/` folder.
 - Where the workspace does not run from `.local`, an absolute path into `.local/myx/` is rewritten to MDLT_ORIGIN; a relative one is refused from the workspace root.
 - A lone foreground call that only reads is answered with the batched form instead of run, except inside BatchTools, in a served call or in an emergency.
 - A call is held at its exit while the session is paused. `execute` has its own start check.
+
+## AgentsTools.SessionComms.include
+
+- **One reader a host** (`--intern-session-comms --run`). Its files are in `.local/agents/comms/`, outside every session folder, so an empty look is no session activity.
+- Files there: `lock` (`<pid> <start>`), `log` (an event a line), `calls` (read epochs of the last minute, the budget), `pause` (post nothing before it: Slack's Retry-After), `looked/<session>` (`<last read> <gap> <quiet since>`, which a wait reads to stand down), `sessions` (live sessions and threads), `work/<session>` (something left to deliver), `activity/<spawn id>` (last window and lines read).
+- A failed post waits as `chat.outbox/<block>.<state>`: line 1 member, identity, method, local id; line 2 why; then the payload, never a token. `retry`: Slack was not reached, posted again. `unknown`: curl failed after it may have arrived. `refused`: Slack said no. The last two are never posted again.
+- A console message is `chat.inbox/<name>.msg`: `<from> -> <to>:` and the body.
+- A session is read every few seconds while a wait is blocked on it or its chat just changed, else less often the longer it is quiet. Activity is judged against the reader's ring of beat files, so a pass stats and starts nothing per session.
+- Started beside the control thread and by the console's inject, never where `MDAT_COMMS_READER` is `off`. It ends on TERM, after `MDAT_COMMS_IDLE_SECONDS` with nothing to do, or when its folder or lock is gone. A dead one is not put back: a wait reads the thread itself.
+
+## AgentsTools.PermissionHolds.include
+
+A permission is `<tool>:<target>`. The tool is Read, Edit, Write or Execute with a path or a `<path>/**` pattern; any other tool name with an optional target (WebFetch with a URL prefix written `<prefix>*`, WebSearch, Agent); `cred` with a secret's name; `spend` with a budget or target.
+
+A member holds one through the first of these layers that has it:
+
+- **human-owner** holds everything, as the name itself, as the configured `SLACK_CHANNEL_HUMAN_OWNER` account, or as the console account mapped to him (`HUMAN_OWNER_CONSOLE_ACCOUNT`).
+- **floor**: the tools the origin's `project.inf` declares for every member, and the member's floor rows of the grants index, with its session's own sandbox and this origin's skillset added here.
+- **standing**: the member's rows in the grants index, `*` rows unrolled. A write row is every file tool on its glob, a read row the read tools only, a tool row `<tool>[:<target>]`.
+- **routine**: the allow rows of the `access-control:` of the routine the session runs, for that session's participants only.
+- **set, passed, granted**: grants of a session or a task in the session store, never `once` ones, and those of the member's other runs on the same board item.
+
+No file tool writes in a read-only place through any layer. `cred` and `spend` are held by the human-owner only, unless a session or task grant, or the allows of a routine he maintains, names them. A routine's allow and a session or task grant to Edit or Write a path read it too, never the other way.
+
+Deny rows: the member's own (`project.inf`) win over every layer except a grant of an approved set; a routine's deny rows win over every layer. The session's own sandbox, `input/` and `output/`, is exempt from both.
+
+**Grant scan** (`AgentsToolsPermissionGrantScan`). A grant answering a refusal matches its exact target; a passed or set grant matches by cover. Every grant is the member's own, signed by someone else, and none once revoked. A session grant lives while its store's session runs, a task grant while its item is open, a `once` only in mode `use`, for its own tool. Mode `item-runs` reads another run's session grants, which end as the caller checked, and its task grants; `item-runs-task` the task grants alone.
+
+**Other runs of the same item** (`AgentsToolsPermissionItemRunsScan`). A review return or a resume starts the run again under a new id: what was allowed it for the session holds until the item closes or the coworking session ends. The tracked item's own `access-control:` rows are a set for the run that tracks it, for the members the item takes part in; such a grant prints `planned <item>`.
+
+**Routine maintainers**. A routine changes only with all its maintainers agreeing, so its allows count as approved by them. With `human-owner` among them every entry stands; without, a `cred` or `spend` entry is ignored and any other is honoured only when one maintainer holds it.
+
+## AgentsTools.RoutineLock.include
+
+A routine names its lock document in `routine-lock-document: inbox:<member>:<note>.md`, a comma list where it runs another routine inline. A routine that several members run writes `{{team-member}}` in place of the member, so each holds its own document; the spawner fills it with the member it starts, and the record, the brief and every later reader keep the filled value.
+
+The spawner takes the lock while it starts the routine, or the start fails. It gives it back when the last run of the session ends. Participants never lock or unlock: they write the locked document with `--update-routine-state`, each write committed, and pushed where a remote is set, before the tool returns. A writer that does not hold the lock has its write kept in its own session folder until it does.
+
+A lock is `state: <word>-running`, `session-id:` and `recheck-date:` ahead. A state ending `-finished`, or a passed recheck-date, is free. The date bounds only a holder that died unclosed: a live run's wait puts it ahead again.
+
+With a git remote every take runs one protocol: refuse an unmerged or uncommitted copy, bring the branch level, refuse again, refuse a copy that is not the head's, write, then read the published `session-id` back. A lock that did not reach the remote is removed. Bringing the branch level is a fetch and a fast-forward under the store lock; the store thread's whole sync is asked only where that is refused, or the store lock is held. See also "The advance lock paths: resync, conflict check, and the unlock order".
+
+`advance`, `daily`, `grooming` and `retro` keep standing notes with their own take and close, which the spawner calls: the advance's resync and housekeeping, the daily's `first-today:`, the last-close stamp of the daily and the grooming. A workspace that keeps no team data takes no lock.
+
+## AgentsConsoleShellScript.template.sh
+
+**Harness legs.** `sh-lib/harness/Agents<Name>Harness.sh` that declares `HARNESS_PROVIDER_NAME` is the leg `<name>`: adding a leg is adding that file, and no name in the console changes. The universal core declares no provider name, so the same glob leaves it out. A `-native` name means the vendor's own CLI and wins over leg resolution. `MDAT_<NAME>_HARNESS` points one leg at another file, so one workspace can run a candidate while others on the same tree keep the default: a bare filename in `sh-lib/harness/`, or an absolute path. A relative path with a slash is refused, as it would resolve against the workspace. The file must exist and be executable, checked at the top, or a bad value reads as a leg that is not installed.
+
+**Starts.** `--manager`, and an interactive start with a terminal and no `--cli`, open the manager screen before any CLI is selected, so a workspace with no service, or one that cannot start, still opens it. `--cli-auto` and `--cli-configured` name no CLI. An interactive start of a leg is the screen as well: a leg has no interactive shape, and the root session is started from the screen like any other. A vendor console is started by naming it.
+
+**Access roots.** A leg takes separate read and write roots from the member's grants. With no write flag the core makes writes as wide as reads, so one write root passed alone would collapse every other write while still reporting success. A client flag with no verb gets one set, and falls back to the install fragment `.claude/copilot-add-dir.fragment` where the grants index cannot be read. Fragment roots tagged `own` or `explicit` are trusted; `wildcard` and untagged ones are checked to exist, as a missing root fails the whole spawn.
+
+The run's own sandbox is not named on a leg's flags: the harness appends it after it has taken the roots the system text names, because a path of one run in the system text ends the input token cache there. The sandbox root itself is granted on neither side, as the session tracking file lives in it.
+
+**Member names** are checked character by character against letters, digits, `.`, `_` and `-`, with `.` and `..` refused, never by a bracket range. claude gets the member as an inline agent definition; copilot only where `~/.copilot/agents/<member>.agent.md` exists; a leg resolves the member from its own skill directory.
+
+**Text others read.** Callers decide what an installed console can do by searching it for `--cli)`, `cli-configured`, `MDAT_SPAWN_LAUNCH_MARKER` and `MDAT_SPAWN_PARTICIPANTS`, and the settings reader parses the `DAGC_KNOWN_CLIS=` and `DAGC_VENDOR_CLIS=` lines.
+
+## AgentsHarnessRun.include
+
+The harness's tool dispatcher: argument reading, the announce line, arming, and the run of each call.
+
+**Every call is a task** (`AgentsTools.ToolTask.include`). The call runs in a subshell and the shell waits for it. It returns early with `TASK-ID=process-N` on any of these:
+
+- the caller set `background` or `async`;
+- the tool's window passed (`AgentsHarnessToolWindow.include`);
+- the caller's `timeout` passed;
+- a message for the member arrived in the session chat. An ask is exempt, because that chat carries its answer.
+
+`sync` runs the call to its end with no window. Not wrapped: `Wait`, `ThisSession`, `TaskOutput`, `TaskStop`, `SubagentHandback` and `BatchTools`.
+
+`Bash`, `WorkspaceContextExecute` and the ask tools keep their own `timeout`. It becomes the task's only where the caller names a `timeout_action`.
+
+**Background ask.** The asker's words are measured against the output floor before a task starts. A message over it returns the correction and starts nothing. A call with `pending_id`, `withdraw` or `readback` is measured by its own send.
+
+**Secondary tools** run their tool file sourced in a subshell, so a client it forks ends with the call. `--help-syntax` takes no `--team-member`, because it reads the next word as a name.
+
+**Truncation.** `LC_ALL=C` makes lengths count bytes. Under a UTF-8 locale they count characters, and a long path then passes the byte cap.
+
+**Arming** needs the member's armed file read whole. Read ranges are kept until their union covers every line. A Skill call inside `BatchTools` arms as it would alone.
+
+**Dismissal.** A `DISMISSED` goes into the session chat before it is posted, with both runs. The form is the delivered one, so the floor hands it to the member it names.
+
+## AgentsClientSidesCheck: what it guards
+
+One team, two organisations. The `--client-*` prefix and the `client:<addressee>` address select the other organisation, never a credential.
+
+- A `client-*` member's operation runs in the workspace it was called from, like any invited member's.
+- Its `--member-*` operations and unmarked tools reach our own team, never a token the client holds.
+- A `--client-*` operation and a `client:` address use the client's own settings held in that workspace, never the team's.
+- An address that works on one side only is refused, with a hint naming that side. Our named conversations, the two session addresses, member names and the session thread are ours. A `client:` address is a `client-*` member's alone.
+- The ask tools reach both sides. The record keeps the side, so the answer is read where the question was asked.
+
+Offline: a stand-in `curl` logs each call with its token, and answers a thread only for the token planted for it. Not shown: real Slack or Atlassian answers, and a real client session.

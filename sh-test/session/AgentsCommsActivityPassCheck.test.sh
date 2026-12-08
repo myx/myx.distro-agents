@@ -52,19 +52,19 @@ rigAt=1800000000
 rigA=aaaa1111-0000-0000-0000-000000000001
 rigRun "$rigA" spawn-started magic-tester CRIGCHAN:1793000000.000100 'noise' '  -> tool: Read' '  <- tool result' '   💻 Bash x' '   🧠 thinking' 'plain'
 
-AgentsToolsCommsActivityPass "$rigAt"
+AgentsToolsCommsActivityPass "$rigAt" agentsCommsActivityPosted
 rigAssert "first sight: the tool lines of the log are one post in its thread's outbox, and the pointer is the lines read" "${agentsCommsActivityPosted:-no}:$( rigOutbox CRIGCHAN-1793000000.000100 ):$( rigPointer "$rigA" )" "yes:1:6"
 rigAssert "the record names the member, the bot and the post method" "$( cut -f3,4,5 "$rigWs/.local/cache/comms/slack/slack-CRIGCHAN-1793000000.000100/outbox.messages.txt" | head -1 | tr '\t' ' ' )" "magic-tester bot chat.postMessage"
 
 printf '%s\n' '  -> tool: Grep' 'noise2' >> "$rigWs/.local/agents/sessions/$rigA/session.log"
-AgentsToolsCommsActivityPass $(( rigAt + 10 ))
+AgentsToolsCommsActivityPass $(( rigAt + 10 )) agentsCommsActivityPosted
 rigAssert "a pass within 20 s of the last looks at nothing" "${agentsCommsActivityPosted:-no}:$( rigOutbox CRIGCHAN-1793000000.000100 )" "no:1"
-AgentsToolsCommsActivityPass $(( rigAt + 30 ))
+AgentsToolsCommsActivityPass $(( rigAt + 30 )) agentsCommsActivityPosted
 rigAssert "a pass inside the run's 60 s window posts nothing" "${agentsCommsActivityPosted:-no}:$( rigOutbox CRIGCHAN-1793000000.000100 ):$( rigPointer "$rigA" )" "no:1:6"
-AgentsToolsCommsActivityPass $(( rigAt + 80 ))
+AgentsToolsCommsActivityPass $(( rigAt + 80 )) agentsCommsActivityPosted
 rigAssert "a later pass posts only what is after the pointer, and the pointer moves forward" "${agentsCommsActivityPosted:-no}:$( rigOutbox CRIGCHAN-1793000000.000100 ):$( rigPointer "$rigA" )" "yes:2:8"
 rigAssert "the second post holds the new tool line and not the first window's" "$( tail -1 "$rigWs/.local/cache/comms/slack/slack-CRIGCHAN-1793000000.000100/outbox.messages.txt" | cut -f6 | grep -c 'Grep' ):$( tail -1 "$rigWs/.local/cache/comms/slack/slack-CRIGCHAN-1793000000.000100/outbox.messages.txt" | cut -f6 | grep -c 'Bash' )" "1:0"
-AgentsToolsCommsActivityPass $(( rigAt + 160 ))
+AgentsToolsCommsActivityPass $(( rigAt + 160 )) agentsCommsActivityPosted
 rigAssert "a pass with nothing new posts nothing, and the pointer stands" "${agentsCommsActivityPosted:-no}:$( rigOutbox CRIGCHAN-1793000000.000100 ):$( rigPointer "$rigA" )" "no:2:8"
 
 rigB=bbbb2222-0000-0000-0000-000000000002
@@ -72,11 +72,11 @@ rigC=cccc3333-0000-0000-0000-000000000003
 rigRun "$rigB" spawn-started magic-developer "" '  -> tool: Read'
 rigRun "$rigC" spawn-started keeper-myx CRIGCHAN2:1793000000.000200 '  -> tool: Read'
 rigLive=no
-AgentsToolsCommsActivityPass $(( rigAt + 400 ))
+AgentsToolsCommsActivityPass $(( rigAt + 400 )) agentsCommsActivityPosted
 rigAssert "a run with no thread is not tracked, and a run that is not live is not read: no post, and the second's pointer was never made" "${agentsCommsActivityPosted:-no}:$( rigOutbox CRIGCHAN2-1793000000.000200 ):$( rigPointer "$rigC" )" "no:0:none"
 rigAssert "a run with no thread has its window noted, so it is not looked at again for a minute" "$( rigPointer "$rigB" )" "0"
 rigLive=yes
-AgentsToolsCommsActivityPass $(( rigAt + 430 ))
+AgentsToolsCommsActivityPass $(( rigAt + 430 )) agentsCommsActivityPosted
 rigAssert "the run that is live is posted once it is" "${agentsCommsActivityPosted:-no}:$( rigOutbox CRIGCHAN2-1793000000.000200 )" "yes:1"
 
 ## One run with a long log: at most 100 lines go in a post.
@@ -84,16 +84,16 @@ rigD=dddd4444-0000-0000-0000-000000000004
 rigLines=()
 for rigN in $( seq 1 150 ) ; do rigLines+=( "  -> tool: Read file$rigN" ) ; done
 rigRun "$rigD" spawn-started magic-librarian CRIGCHAN3:1793000000.000300 "${rigLines[@]}"
-AgentsToolsCommsActivityPass $(( rigAt + 600 ))
+AgentsToolsCommsActivityPass $(( rigAt + 600 )) agentsCommsActivityPosted
 rigAssert "a log of 150 tool lines posts the last 100 of them, and the pointer is all 150" "$( tail -1 "$rigWs/.local/cache/comms/slack/slack-CRIGCHAN3-1793000000.000300/outbox.messages.txt" | cut -f6 | grep -c 'file150' ):$( tail -1 "$rigWs/.local/cache/comms/slack/slack-CRIGCHAN3-1793000000.000300/outbox.messages.txt" | cut -f6 | grep -c 'file1[^0-9]' ):$( rigPointer "$rigD" )" "1:0:150"
 
 ## At most 8 runs a pass.
 for rigN in 1 2 3 4 5 6 7 8 9 10 ; do
 	rigRun "eeee5555-0000-0000-0000-0000000000$( printf '%02d' "$rigN" )" spawn-started magic-tester "CRIGMANY:17930000$rigN.000000" '  -> tool: Read'
 done
-AgentsToolsCommsActivityPass $(( rigAt + 1000 ))
+AgentsToolsCommsActivityPass $(( rigAt + 1000 )) agentsCommsActivityPosted
 rigAssert "ten due runs: a pass renders at most 8 of them" "$( ls "$rigWs/.local/cache/comms/slack" | grep -c '^slack-CRIGMANY-' )" "8"
-AgentsToolsCommsActivityPass $(( rigAt + 1030 ))
+AgentsToolsCommsActivityPass $(( rigAt + 1030 )) agentsCommsActivityPosted
 rigAssert "the next pass takes the two left" "$( ls "$rigWs/.local/cache/comms/slack" | grep -c '^slack-CRIGMANY-' )" "10"
 
 ## A run whose feed is on posts its feed and never its log. The feed is taken whole at one window and posted at the next.
@@ -101,15 +101,15 @@ rigF=ffff6666-0000-0000-0000-000000000006
 rigRun "$rigF" spawn-started magic-tester CRIGFEED:1793000000.000600 '  -> tool: Read dup'
 printf '%s\n' '2026-11-07T10:00:00Z ROUND n=1 in=1 cache-read=0 cache-write=0 out=1' '> feed text' > "$rigWs/.local/agents/sessions/$rigF/feed"
 : > "$rigWs/.local/agents/sessions/$rigF/feed.open"
-AgentsToolsCommsActivityPass $(( rigAt + 2000 ))
+AgentsToolsCommsActivityPass $(( rigAt + 2000 )) agentsCommsActivityPosted
 rigAssert "a feed run: first window takes the feed aside and posts nothing, not even its log" "${agentsCommsActivityPosted:-no}:$( rigOutbox CRIGFEED-1793000000.000600 ):$( [ -s "$rigWs/.local/agents/sessions/$rigF/feed.posting" ] && echo taken || echo not ):$( [ -e "$rigWs/.local/agents/sessions/$rigF/feed" ] && echo left || echo gone )" "no:0:taken:gone"
-AgentsToolsCommsActivityPass $(( rigAt + 2080 ))
+AgentsToolsCommsActivityPass $(( rigAt + 2080 )) agentsCommsActivityPosted
 rigAssert "a feed run: the next window posts the taken feed as one post of kind feed, and removes it" "${agentsCommsActivityPosted:-no}:$( rigOutbox CRIGFEED-1793000000.000600 ):$( [ -e "$rigWs/.local/agents/sessions/$rigF/feed.posting" ] && echo left || echo gone ):$( tail -1 "$rigWs/.local/cache/comms/slack/slack-CRIGFEED-1793000000.000600/outbox.messages.txt" | grep -c '"tracking":"feed"' )" "yes:1:gone:1"
 rigAssert "a feed run: its log's tool line is not posted a second time" "$( tail -1 "$rigWs/.local/cache/comms/slack/slack-CRIGFEED-1793000000.000600/outbox.messages.txt" | grep -c 'dup' )" "0"
 printf '%s\n' '2026-11-07T10:01:00Z ROUND n=2 in=1 cache-read=0 cache-write=0 out=1' > "$rigWs/.local/agents/sessions/$rigF/feed"
 printf '%s\n' 'CRIGFEED2:1793000000.000700' > "$rigWs/.local/agents/sessions/$rigF/event-track.thread"
-AgentsToolsCommsActivityPass $(( rigAt + 2160 ))
-AgentsToolsCommsActivityPass $(( rigAt + 2240 ))
+AgentsToolsCommsActivityPass $(( rigAt + 2160 )) agentsCommsActivityPosted
+AgentsToolsCommsActivityPass $(( rigAt + 2240 )) agentsCommsActivityPosted
 rigAssert "a feed run with an event-track.thread of its own posts there, not in its record's thread" "$( rigOutbox CRIGFEED2-1793000000.000700 ):$( rigOutbox CRIGFEED-1793000000.000600 )" "1:1"
 
 ## The started records are read from the tree once in the TTL, and kept.
@@ -132,8 +132,8 @@ rigAssert "the feed poster returns at once, rc 0, so no run keeps one" "$rigPoll
 
 ## The spawner's own poller does nothing unless it is asked.
 ## The function alone is taken out of the include: the include is a whole arm of the tool and ends a shell that sources it with no operation.
-eval "$( sed -n '/^AgentsToolsSpawnProxyEventTrackBatch()/,/^}/p' "$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.include" )"
-type AgentsToolsSpawnProxyEventTrackBatch > /dev/null 2>&1 || rigRefuse "the spawner's poller is not in the proxy include"
+eval "$( sed -n '/^AgentsToolsSpawnProxyEventTrackBatch()/,/^}/p' "$rigHere"/*/*.include )"
+type AgentsToolsSpawnProxyEventTrackBatch > /dev/null 2>&1 || rigRefuse "the spawner's poller is not in any include"
 rigPollStart="$SECONDS"
 rigPollRc=0 ; ( unset MDAT_SPAWN_PROXY_OWN_ACTIVITY ; AgentsToolsSpawnProxyEventTrackBatch CRIGCHAN:1 magic-tester "$rigWs/.local/agents/sessions/$rigA/session.log" > /dev/null 2>&1 ) || rigPollRc=$?
 rigAssert "the spawner's poller returns at once, rc 0, so no run keeps a poller of its own" "$rigPollRc:$(( SECONDS - rigPollStart < 5 ? 1 : 0 ))" "0:1"

@@ -33,17 +33,8 @@ def askCall(state, actionName, callId, words, inputText, about=None):
     state.answer = None
 
 
-## The answer of a kill, a control start, a start and a save, in the one shape ACTION_ANSWERS takes: the words of the call,
+## The answer of a start and a save, in the one shape ACTION_ANSWERS takes: the words of the call,
 ## for the title of its failure, the lines of the left pane and the line of the status line.
-def killAnswered(text, about, width):
-    lines, summary = killAnswer(text)
-    return "the kill", lines, "kill: " + (summary or "the operation named no run")
-
-
-def controlAnswered(text, about, width):
-    return ("the control start",) + controlAnswer(text, width)
-
-
 def startAnswered(text, about, width):
     return ("the start",) + spawnAnswer(text, width)
 
@@ -117,8 +108,6 @@ def restartAnswered(text, about, width):
     return "the restart", lines, "restart: " + ("; ".join(said) if said else "the operation named no run")
 
 
-ACTION_ANSWERS["kill"] = killAnswered
-ACTION_ANSWERS["control"] = controlAnswered
 ACTION_ANSWERS["start"] = startAnswered
 ACTION_ANSWERS["setting"] = settingAnswered
 ACTION_ANSWERS["pause"] = pauseAnswered

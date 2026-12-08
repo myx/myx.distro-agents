@@ -998,7 +998,7 @@ case "$1" in
 			AgentsToolsSpawnDiskFreeRefused || { set +e ; return 1 ; }
 		fi
 
-		local routineLockDoc="" routineLockTaken="no" routineLockShort="" agentsRoutineLockTaken="no"
+		local routineLockDoc="" routineLockTaken="no" routineLockShort="" routineLockSaid=""
 		if [ -n "$routineFilePath" ] && [ -f "$routineFilePath" ] ; then
 			type AgentsToolsRoutineKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
 			routineLockDoc="$( AgentsToolsRoutineKey "$routineFilePath" routine-lock-document )"
@@ -1007,12 +1007,11 @@ case "$1" in
 			fi
 			if [ -n "$routineLockDoc" ] ; then
 				type AgentsToolsRoutineLockAcquire > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
-				routineLockDoc="$( AgentsToolsRoutineLockFill "$routineLockDoc" "$callerName" )"
+				routineLockDoc="${routineLockDoc//"{{team-member}}"/$callerName}"
 				## The routine's short name, the middle of <owner>.<name>.routine.md, is the word of its states (<name>-running, <name>-finished).
 				routineLockShort="${routineRecorded%.routine.md}" ; routineLockShort="${routineLockShort#*.}"
-				AgentsToolsRoutineLockAcquire "$routineLockDoc" "$sessionId" "$routineLockShort" || { set +e ; return 1 ; }
-				routineLockTaken="$agentsRoutineLockTaken"
-				[ -z "$agentsRoutineLockOutput" ] || spawnContext="$( printf '%s\n\n## Routine lock\n\nThe spawner took the lock of this routine for the session (%s). What taking it said, for your steps to read:\n\n%s\n' "$spawnContext" "$routineLockDoc" "$agentsRoutineLockOutput" )"
+				AgentsToolsRoutineLockAcquire routineLockTaken routineLockSaid "$routineLockDoc" "$sessionId" "$routineLockShort" || { set +e ; return 1 ; }
+				[ -z "$routineLockSaid" ] || spawnContext="$( printf '%s\n\n## Routine lock\n\nThe spawner took the lock of this routine for the session (%s). What taking it said, for your steps to read:\n\n%s\n' "$spawnContext" "$routineLockDoc" "$routineLockSaid" )"
 			fi
 		fi
 

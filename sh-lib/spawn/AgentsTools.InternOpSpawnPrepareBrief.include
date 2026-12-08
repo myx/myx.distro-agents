@@ -137,8 +137,7 @@ case "$1" in
 		routineLockDoc="$( AgentsToolsRoutineKey "$routineFile" routine-lock-document )"
 		## The lock is named per member: the brief names the document of the member it is for.
 		if [ -n "$routineLockDoc" ] ; then
-			type AgentsToolsRoutineLockFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
-			routineLockDoc="$( AgentsToolsRoutineLockFill "$routineLockDoc" "$targetMember" )"
+			routineLockDoc="${routineLockDoc//"{{team-member}}"/$targetMember}"
 		fi
 		type AgentsToolsInputScanDefNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
 		routineScanDef="$( AgentsToolsInputScanDefNames "$( AgentsToolsRoutineKeyLines "$routineFile" input-scan-def )" )"

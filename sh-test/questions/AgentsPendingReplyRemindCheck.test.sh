@@ -1,27 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on AgentsToolsPendingReplyRemindRun, the reminders for asks still
-## waiting, as the main loop runs them and as a member's wait does: a stage is due at 30
-## minutes and at 2 hours, once each; the daily
-## reminder only in the first run after 09:00 local, only for an ask 4+ hours old, and
-## once a day; a repeat run sends nothing; 10 due asks to one person are 10 thread
-## replies, and 11 are 11 thread replies too, never a top-level message; a record
-## with no thread is skipped; a failed send stamps nothing; the identity the ask used is
-## the one reminded under; no record is ever closed; and the main loop goes on when the
-## reminders fail. Where a reminder goes, by the conversation and the thread of the post
-## that is sent: under a question that is a root post, into the thread a question was asked
-## in, to a changed question as it stands now, under the forward of an ask that went on to
-## the human-owner, under the root of a proposal, and on the client's side for an ask made
-## there; each kind of ask under the identity it was asked with. Who drives it: a member's
-## wait reminds the ask it waits on and every open ask of its coworking session, at most once
-## a minute, never over an answer that has arrived; the wait of a tool that asks does too;
-## and the main loop's step and a wait both running send one reminder for a stage.
-## Offline: a Slack-shaped fake curl is first on PATH, model CLIs on PATH
-## only log, and each scenario has its own workspace under the workspace's .local/temp.
-## The local clock is moved with TZ, never by touching the machine.
+## Behavioural check on AgentsToolsPendingReplyRemindRun, the reminders for asks still waiting: when each stage is
+## due, where and under which identity a reminder is posted, and who drives it (the main loop and a member's wait).
+## Offline: a Slack-shaped fake curl is first on PATH, and each scenario has its own workspace under .local/temp.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
+: "${MDLT_ORIGIN:=$MMDAPP/.local}"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigMember="magic-tester"
 rigOther="magic-architect"
@@ -38,7 +21,7 @@ rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/Agen
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwx -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/tmp"
-cp "$rigTest/check-fixtures/pending-reply-remind-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/pending-reply-remind-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 for rigModel in claude codex ; do
 	printf '#!/bin/sh\necho "%s $*" >> "%s/model-calls"\nexit 1\n' "$rigModel" "$rigTmp" > "$rigTmp/bin/$rigModel"
 done
@@ -103,13 +86,12 @@ rigRemind(){ ## output name [TZ]
 		MDAT_DATA_ROOT="$rigScenarioDir/data" ${rigEnv[@]+"${rigEnv[@]}"} bash "$rigTool" --intern-mcp-execute ) \
 		> "$rigScenarioDir/$1" 2> "$rigScenarioDir/$1.err"
 	rigRc=$?
-	rigHolds "$rigScenarioDir/$1" 'REMIND: ' | grep -q yes || rigRefuse "the reminder run never finished: $( grep -m1 ERROR "$rigScenarioDir/$1.err" )"
+	LC_ALL=C grep -q -F -- 'REMIND: ' "$rigScenarioDir/$1" 2>/dev/null || rigRefuse "the reminder run never finished: $( grep -m1 ERROR "$rigScenarioDir/$1.err" )"
 }
 rigField(){ ## id, field
-	LC_ALL=C awk -v key="$2" 'index($0, key ": ") == 1 { print substr($0, length(key) + 3) ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$1.md"
+	LC_ALL=C awk -v fieldKey="$2" 'index($0, fieldKey ": ") == 1 { print substr($0, length(fieldKey) + 3) ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$1.md"
 }
 rigPosts(){ cat "$rigScenarioDir/posts" 2>/dev/null || printf 0 ; }
-rigOpen(){ LC_ALL=C grep -l -x -F 'status: reply-pending' "$rigScenarioDir/ws/.local/agents/pending/"*.md 2>/dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ; }
 rigToday(){ TZ="${1:-$rigTz}" date +%Y-%m-%d ; }
 
 echo "-- stage timing: 29m nothing, 31m the 30-minute reminder, 2h1m the 2-hour one --"
@@ -130,8 +112,7 @@ rigAssert "2h1m: reminders 2"                              "$( rigField ask-2h1m
 rigAssert "two posts"                                      "$( rigPosts )" 2
 rigPostOf31="$( LC_ALL=C grep -l -F "$(( rigNow - 31 * 60 - 1 )).000100" "$rigScenarioDir"/post.[0-9] | head -1 )"
 rigAssert "the reminder is a reply in the ask's own thread" "$( [ -n "$rigPostOf31" ] && rigHolds "$rigPostOf31" "\"thread_ts\":\"$(( rigNow - 31 * 60 - 1 )).000100\"" )" yes
-## When it was asked is a Slack date token, so each reader sees it in their own timezone: the
-## record's `asked-at: 2026-09-29 12:00 +0300` is epoch 1790672400, 09:00 UTC.
+## A Slack date token, so each reader sees their own timezone: `asked-at: 2026-09-29 12:00 +0300` is epoch 1790672400.
 rigAssert "it says when it was asked, as a Slack date token with its UTC fallback" \
 	"$( rigHolds "$rigPostOf31" 'Still waiting for your answer (asked <!date^1790672400^{date_num} {time}|2026-09-29 09:00 UTC>, reminder 1):' )" yes
 rigAssert "the token is unescaped and outside a code span" \
@@ -150,7 +131,7 @@ rigRemind again
 rigAssert "nothing reminded"                               "$( rigHolds "$rigScenarioDir/again" 'REMIND: reminded=0 ' )" yes
 rigAssert "still two posts"                                "$( rigPosts )" 2
 rigAssert "the counters are unchanged"                     "$( rigField ask-31m reminders ) $( rigField ask-2h1m reminders )" "1 2"
-rigAssert "nothing closed"                                 "$( rigOpen )" 3
+rigAssert "nothing closed"                                 "$( LC_ALL=C grep -l -x -F 'status: reply-pending' "$rigScenarioDir/ws/.local/agents/pending/"*.md 2>/dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 3
 
 echo "-- an ask posted under the bot is reminded under the bot --"
 rigStart identity
@@ -195,14 +176,14 @@ rigAssert "an ask reminded today by another stage is not reminded daily" "$(
 
 echo "-- grouping: 10 asks to one person are 10 thread replies --"
 rigStart ten
-for rigI in 1 2 3 4 5 6 7 8 9 10 ; do rigRecord "ask-$rigI" $(( 31 * 60 + rigI )) human-owner ; done
+for rigAskNo in 1 2 3 4 5 6 7 8 9 10 ; do rigRecord "ask-$rigAskNo" $(( 31 * 60 + rigAskNo )) human-owner ; done
 rigRemind out
 rigAssert "ten replies in their threads"                   "$( rigHolds "$rigScenarioDir/out" 'REMIND: reminded=10 threads=10 digests=0 ' )" yes
 rigAssert "ten posts"                                      "$( rigPosts )" 10
 
 echo "-- 11 to one person are 11 thread replies, never a top-level digest; another person's too --"
 rigStart eleven
-for rigI in 1 2 3 4 5 6 7 8 9 10 11 ; do rigRecord "ask-$rigI" $(( 31 * 60 + rigI )) human-owner ; done
+for rigAskNo in 1 2 3 4 5 6 7 8 9 10 11 ; do rigRecord "ask-$rigAskNo" $(( 31 * 60 + rigAskNo )) human-owner ; done
 rigRecord other-1 $(( 31 * 60 )) "$rigOther"
 rigRecord other-2 $(( 31 * 60 )) "$rigOther"
 rigRemind out
@@ -300,7 +281,7 @@ rigAssert "and the iteration goes on: it passes"           "$rigOneRc" 0
 rigAssert "nothing was posted"                             "$( rigHolds "$rigDir/posted" 'Still waiting' )" no
 
 ## ---- where a reminder goes, and who drives it ----
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
+rigHarness="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh"
 [ -f "$rigHarness" ] || rigRefuse "the harness is not at: $rigHarness"
 rigEnv=()
 ## The ts of a message posted <age> seconds ago, and of the thread it was posted into.
@@ -320,8 +301,7 @@ rigTries(){ LC_ALL=C grep -c . "$rigScenarioDir/post-tries" 2>/dev/null || : ; }
 rigReads(){ ## token (empty: any) -- how many thread reads were made, under that token
 	LC_ALL=C grep -c -e "^conversations.replies ${1:-}" "$rigScenarioDir/calls" 2>/dev/null || :
 }
-## A member's wait, as the Wait tool and the tools that ask run it. It reminds, as a wait does
-## anywhere but in a test: the runner's MDAT_WAIT_REMIND=off is taken out of its environment.
+## A member's wait, as the Wait tool and the tools that ask run it; the runner's MDAT_WAIT_REMIND=off is taken out.
 rigWait(){ ## output name, TZ (empty: the rig's), wait arguments...
 	local waitOut="$1" waitTz="${2:-$rigTz}"
 	shift 2
@@ -339,10 +319,11 @@ rigThreadOf(){ ## id
 	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"root"},{"ts":"%s","user":"URIGSELF1","thread_ts":"%s","text":"question"}],"has_more":false}\n' \
 		"$threadTs" "$threadQts" "$threadTs" > "$rigScenarioDir/replies.$threadTs.json"
 }
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the rig's store writers are missing from the package"
 ## A spawn record: that session took part in that coworking session.
 rigSpawn(){ ## coworking session id, spawn id, owner
-	mkdir -p "$rigScenarioDir/ws/.local/agents/spawned/$1"
-	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: %s\nstatus: spawn-succeeded\n---\n' "$1" "$2" "$3" > "$rigScenarioDir/ws/.local/agents/spawned/$1/$2.spawn.md"
+	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: %s\nstatus: spawn-succeeded\n---\n' "$1" "$2" "$3" \
+		| ( rigOwnerWs="$rigScenarioDir/ws" ; rigOwnerStore AgentsSpawnRecordWrite "$2" "$1" ) || rigRefuse "the spawn record of $2 could not be written"
 }
 
 echo "-- the thread: a question that is a root post is reminded under that post --"
@@ -508,7 +489,7 @@ printf '# rig armed\n' > "$rigScenarioDir/skills/client-rig/client-rig.armed.md"
 printf -- '---\nname: client-rig\n---\n\n# client-rig\n' > "$rigScenarioDir/skills/client-rig/SKILL.md"
 printf 'CLIENT_SLACK_USER_TOKEN=rig-user-token-CLIENT\nCLIENT_SLACK_WORKSPACE_DOMAIN=client.slack.invalid\nCLIENT_SLACK_CONVERSATIONS=CRIGCLNT1\n' > "$rigScenarioDir/ws/.local/.agents/client-rig.agent.env"
 printf '%s\n' 'client-rig 🔧 Rig Client rigclient' > "$rigScenarioDir/ws/.local/agents/team-members-names.registry"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
 rigContactSeed "$rigScenarioDir/data" client-rig rig-client-team CRIGCLNT1 -
 rigContactSeed "$rigScenarioDir/data" client-rig rig-client-person URIGTHEIR -
 rigContactSeed "$rigScenarioDir/data" client-rig rig-client-person-dm DRIGTHEIR -
@@ -523,7 +504,7 @@ rigAssert "in the conversation on that side, under the client's own token" "$( r
 rigAssert "as a reply in the thread of the question"       "$( rigPostThread 1 )" "$rigClientTs"
 rigAssert "and nothing went out under a token of our own team" "$( cat "$rigScenarioDir"/post.*.auth 2>/dev/null | LC_ALL=C grep -c -e 'TEAM' -e 'TESTER' || : )" 0
 
-echo "-- what stopped the run of 2026-10-08: a question that holds a semicolon is reminded all the same --"
+echo "-- a question that holds a semicolon is reminded all the same --"
 rigStart semicolon
 rigRecordRaw ask-semicolon "owner: $rigMember\nkind: question\naddress-to: human-owner\nchannel: CRIG00001\nquestion-ts: $rigRootTs\nthread-ts: $rigRootTs\naddressees: URIGOWNER\nasked-at: 2026-09-29 12:00 +0300\n" \
 	'# ❓ Question\n\nMay the rig keep report one; and report two; and every other one it was given that day, however long the sentence that asks for them turns out to be in the end?\n\n**✅ How to answer**\n- reply\n'
@@ -573,7 +554,7 @@ rigWait later "" --wait-source ask:ask-rounds --wait-timeout 1
 rigAssert "a wait half an hour later sends it"             "$( rigTries ):$( rigPosts ):$( rigField ask-rounds reminders )" 2:1:1
 ## One call acts on 5 asks at most, so a wait is never held long: the rest are the next call's.
 rigStart wait-bound
-for rigI in 1 2 3 4 5 6 7 ; do rigRecord "ask-$rigI" $(( 31 * 60 + rigI )) human-owner ; done
+for rigAskNo in 1 2 3 4 5 6 7 ; do rigRecord "ask-$rigAskNo" $(( 31 * 60 + rigAskNo )) human-owner ; done
 rigWait wait "" --wait-source ask:ask-1 --wait-timeout 1
 rigAssert "seven are due, and the first call reminds five" "$( rigPosts )" 5
 rigWait again "" --wait-source ask:ask-1 --wait-timeout 1
@@ -618,7 +599,7 @@ rigAssert "the wait is as it was"                          "$rigRc:$( head -1 "$
 rigAssert "its own ask, its session mate's and the lead's are reminded" \
 	"$( rigField ask-own reminders ):$( rigField ask-mate reminders ):$( rigField ask-lead reminders ):$( rigPosts )" 1:1:1:3
 rigAssert "each as its own asker, under the identity it was asked with" \
-	"$( for rigI in 1 2 3 ; do printf '%s=%s\n' "$( rigPostThread "$rigI" )" "$( rigPostAuth "$rigI" )" ; done | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" \
+	"$( for rigPostNo in 1 2 3 ; do printf '%s=%s\n' "$( rigPostThread "$rigPostNo" )" "$( rigPostAuth "$rigPostNo" )" ; done | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" \
 	"$( printf '%s=%s\n' "$( rigField ask-own thread-ts )" rig-user-token-TESTER "$( rigField ask-mate thread-ts )" rig-user-token-ARCH "$( rigField ask-lead thread-ts )" rig-bot-token-TEAM | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
 rigAssert "an ask of another coworking session, and one of no session, are not this wait's" "$( rigField ask-far reminders ):$( rigField ask-loose reminders )" ":"
 rigAssert "the mate's answered one is not reminded, and the log of the wait says so" "$( rigField ask-heard reminders ):$( rigHolds "$rigScenarioDir/wait.err" '# --wait-for-input: HELD ask-heard human-owner | ' )" ":yes"
@@ -693,7 +674,6 @@ echo "-- the tools that ask: the wait of an ask already asked reminds it --"
 rigStart ask-tool
 rigRecord ask-tool $(( 31 * 60 )) human-owner
 rigThreadOf ask-tool
-rigAskPid=""
 set -m
 ( cd "$rigScenarioDir/ws" && printf '%s' '{"pending_id":"ask-tool"}' | env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u ANTHROPIC_API_KEY -u OPENAI_API_KEY -u MDAT_WAIT_REMIND \
 	TZ="$rigTz" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigScenarioDir/data" \

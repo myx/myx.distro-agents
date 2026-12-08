@@ -349,11 +349,6 @@ rigAssert "a wait is blocked on it: due after 3 seconds"               "$( rigDu
 rigAssert "not before"                                                 "$( rigDue "$(( $( date +%s ) - 1 )) 30" wait )" wait
 rigAssert "it spoke in the last minute: due after 3 seconds"           "$( rigDue "$(( $( date +%s ) - 6 )) 120" chat )" due
 rigAssert "the last look is what the wait stands down for"             "$( printf '%s\n' "$(( rigNowNow - 7 )) 30" > "$rigDir/ws/.local/agents/comms/looked/$rigSession" ; MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c ". '$rigHere/session/AgentsTools.SessionChat.include' ; AgentsToolsSessionChatReaderLooked '$rigSession'" )" "$(( rigNowNow - 7 ))"
-rigScene order
-mkdir -p "$rigDir/ws/.local/agents/comms/looked"
-printf '%s 30\n' "$(( $( date +%s ) - 5 ))" > "$rigDir/ws/.local/agents/comms/looked/rig-a"
-printf '%s 30\n' "$(( $( date +%s ) - 100 ))" > "$rigDir/ws/.local/agents/comms/looked/rig-c"
-rigAssert "a pass reaches the session looked at longest ago first, and one never read before all, so the budget goes round" "$( printf 'rig-a CT1:1.1\nrig-b CT2:2.2\nrig-c CT3:3.3\n' | rigFn 'AgentsToolsSessionCommsOrder' | LC_ALL=C awk '{ printf "%s=%s ", $1, $2 ; }' )" "rig-b=CT2:2.2 rig-c=CT3:3.3 rig-a=CT1:1.1 "
 rigScene gaps
 rigLive
 rigGap(){ ## the gap kept for the scene's session
@@ -511,7 +506,7 @@ printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: rig\nworkspace: rigws\nowner
 	| rigOwnerWs="$rigDir/ws" rigOwnerSpawnPut "$rigDir/ws/.local/agents/spawned/trk/$rigSession.spawn.md" || rigRefuse "the record of $rigSession could not be closed"
 sleep 1.1
 rigAssert "the activity pass with no run started: a pass after the one that listed starts nothing" \
-	"$( rigCounted "AgentsToolsCommsActivityPass $rigNow5 ; : > \"\$RIG_FORKS\" ; AgentsToolsCommsActivityPass $(( rigNow5 + 20 )) ; echo listed-once" )" "listed-once 0"
+	"$( rigCounted "AgentsToolsCommsActivityPass $rigNow5 rigPosted ; : > \"\$RIG_FORKS\" ; AgentsToolsCommsActivityPass $(( rigNow5 + 20 )) rigPosted ; echo listed-once" )" "listed-once 0"
 
 echo "-- 6. the wait stands down --"
 ## One pass, --wait-timeout 0: its probe runs in line and ends with the call, so the log holds every read the wait made.

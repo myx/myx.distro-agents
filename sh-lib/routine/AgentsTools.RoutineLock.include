@@ -2,40 +2,11 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.RoutineLock.include -- the lock of a routine's own document, for every routine.
-## Sourced, never run. Functions only.
-##
-## A routine names its lock document in `routine-lock-document: inbox:<member>:<note>.md`, a note in the
-## inbox of its executor or of a named member. The SPAWNER takes the lock while it starts the routine, or
-## fails (AgentsToolsRoutineLockAcquire), and gives it back when the session ends (AgentsToolsRoutineLockRelease,
-## called where a run's record closes). Participants never lock or unlock: they update the locked document
-## with `--update-routine-state` (AgentsToolsRoutineSessionStateUpdate), each update committed and pushed
-## where a git remote is set, before the tool returns.
-##
-## The resync-and-compare protocol of the advance lock, below, is the one every acquire runs when a remote
-## is set: refuse a conflicted copy, resync, refuse again, then refuse what is not the head's. See MAGIC.md,
-## "The advance lock paths: resync, conflict check, and the unlock order".
+## AgentsTools.RoutineLock.include -- the lock of a routine's own document, for every routine: the spawner takes and
+## gives it back, participants only update the document. Sourced, never run. MAGIC.md, this file's section.
 ##
 
-## THE WHOLE STORE'S RESYNC, AS ONE REQUEST OF THE STORE'S THREAD. Caller declares advanceSyncOut.
-## It settles every writer, settles a merge the pull could not, runs the pull again, takes the audit log family out of the
-## index and pushes what it left ahead. It is the FALLBACK of a start's guard and never its normal path: it moves the
-## whole store, and its caller waits for that, which is the wait a spawn may not have. A start's own git runs under the store
-## lock, so it never runs beside the thread's (AgentsToolsAdvanceLockSync).
-AgentsToolsAdvanceCloneSync(){
-	local syncRoot="$1" syncOrigin="$2" syncBranch="$3"
-	type AgentsToolsTeamDataRequestAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.include"
-	advanceSyncOut="$( AgentsToolsTeamDataRequestAsk sync "$syncRoot" "$syncOrigin" "$syncBranch" )" || return 1
-	return 0
-}
-
-## THE BRANCH IS BROUGHT LEVEL WITH ORIGIN BY A FETCH AND A FAST-FORWARD. The lock a start guards is read
-## on this branch alone, so this moves the branch alone: no writer is settled, no merge is settled, nothing is pushed, and the
-## store thread is not asked. Prints `ok`, or `failed` and its reason, and answers that as its status. Four states of a store are
-## that failure, and each is the caller's signal to fall back to the whole sync: a branch holding its own commit on a path origin
-## moved, a path it holds edited while origin moves it, a branch origin does not have, and a branch the fast-forward leaves level
-## with nothing while it still holds commits of its own. A HEAD that is not the fetched commit is that last state: the merge
-## answers `Already up to date`, so the tip is compared here rather than trusted to git's status.
+## Fetch and fast-forward of the branch alone, `ok` or `failed` and why; the tip is compared, as git answers `Already up to date`.
 AgentsToolsAdvanceBranchBring(){ ## store root, branch
 	local bringRoot="${1:-}" bringBranch="${2:-}" bringOut="" bringRc=0 bringAhead=""
 	if [ -z "$bringRoot" ] || [ -z "$bringBranch" ] ; then
@@ -68,31 +39,25 @@ AgentsToolsAdvanceBranchBring(){ ## store root, branch
 	return 0
 }
 
-## THE GUARD OF A START'S LOCK: the branch is brought level with origin, and the whole sync is asked for only where that is
-## refused. Caller declares advanceSyncOut. The store lock is taken for the bring as for every move of this tree, since a
-## fast-forward writes the tree. The take is re-entrant, so a call already holding it takes it again for free; a lock another
-## process holds is a fallback too, since the thread waits its turn for that same lock anyway.
-AgentsToolsAdvanceLockSync(){ ## repository root, origin url, branch
-	local guardRoot="${1:-}" guardOrigin="${2:-}" guardBranch="${3:-}" guardOut="" guardRc=0
-	advanceSyncOut=""
+## Brings the branch level under the store lock, else asks the store thread for the whole sync; $1 gets its words where that fails.
+AgentsToolsAdvanceLockSync(){ ## variable, repository root, origin url, branch
+	local guardInto="$1" guardRoot="${2:-}" guardOrigin="${3:-}" guardBranch="${4:-}" guardOut=""
+	printf -v "$guardInto" '%s' ""
 	type AgentsToolsTeamDataStoreLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
 	if AgentsToolsTeamDataStoreLockTake 1 "the start's branch bring" ; then
-		guardOut="$( AgentsToolsAdvanceBranchBring "$guardRoot" "$guardBranch" )" || guardRc=$?
-		AgentsToolsTeamDataStoreLockGive
-		if [ "$guardRc" = "0" ] ; then
+		## In a substitution: the bring switches set -e, which must not reach this caller.
+		if guardOut="$( AgentsToolsAdvanceBranchBring "$guardRoot" "$guardBranch" )" ; then
+			AgentsToolsTeamDataStoreLockGive
 			return 0
 		fi
-	else
-		guardOut="the store lock was held, so the branch is brought level by the store thread"
+		AgentsToolsTeamDataStoreLockGive
 	fi
-	advanceSyncOut="$guardOut"
-	AgentsToolsAdvanceCloneSync "$guardRoot" "$guardOrigin" "$guardBranch" || return 1
+	type AgentsToolsTeamDataRequestAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.include"
+	guardOut="$( AgentsToolsTeamDataRequestAsk sync "$guardRoot" "$guardOrigin" "$guardBranch" )" || { printf -v "$guardInto" '%s' "$guardOut" ; return 1 ; }
 	return 0
 }
 
-## Refuses a lock whose local copy is in a state the checkout cannot vouch
-## for -- an unresolved merge, or an edit that was never committed. Runs both
-## before and after the resync: the resync itself can leave either state.
+## Refuses an unmerged or uncommitted copy of the lock; run before and after the resync, which can leave either.
 AgentsToolsAdvanceLockStateCheck(){
 	local repoRoot="$1" lockRelPath="$2" opName="$3" phase="$4"
 	local checkOut="" checkRc=0
@@ -127,9 +92,7 @@ AgentsToolsAdvanceLockStateCheck(){
 	return 0
 }
 
-## Refuses a lock whose local copy is not the one published on the branch head. The fetch and the two ids it is compared on are read by
-## the store's one thread, in one request: a fetch here is a second move of the checkout, and a fetch in one process between
-## another's fetch and its compare is what made the two disagree.
+## Refuses a copy that is not the branch head's; fetch and compare are one request to the store's one thread.
 AgentsToolsAdvanceLockHeadCheck(){
 	local repoRoot="$1" lockRelPath="$2" lockBranch="$3" opName="$4"
 	local headRead="" headRc=0 headBlob="" remoteBlob=""
@@ -152,13 +115,7 @@ AgentsToolsAdvanceLockHeadCheck(){
 	return 0
 }
 
-## How long a taken lock reads as held without a write: the spawner's lock, and every state write that refreshes
-## it. A session's own end gives the lock back; this bounds only a holder that died without being closed.
-## A LOCK THAT FAILED TO LAND IS DISCARDED LOCALLY, NOT KEPT. A lock is only a lock once the
-## remote carries it: kept here after a failed or unverifiable publish, it would block this host
-## for a session that never started, and leave the lock's own note committed locally and never merged. So every failure arm below removes the
-## note and commits the removal, and the start is refused with nothing held. No lock at all is
-## the honest state; a believed one is worse than none.
+## A lock that did not reach the remote is removed and the removal committed: a believed lock is worse than none.
 AgentsToolsRoutineLockDiscard(){ ## the lock document path, the routine's short name
 	local discardPath="$1" discardShort="$2"
 	[ -n "$discardPath" ] || return 0
@@ -168,8 +125,7 @@ AgentsToolsRoutineLockDiscard(){ ## the lock document path, the routine's short 
 	return 0
 }
 
-## The member and the note a `routine-lock-document:` value names: `<member><TAB><note>`; rc 1 for any other shape, a macro
-## not yet filled included (AgentsToolsRoutineLockFill fills it).
+## `<member><TAB><note>` of a `routine-lock-document:` value; rc 1 for any other shape, an unfilled macro included.
 AgentsToolsRoutineLockParse(){ ## value
 	case "$1" in
 		inbox:*:*.md) ;;
@@ -182,15 +138,6 @@ AgentsToolsRoutineLockParse(){ ## value
 	printf '%s\t%s\n' "$parseMember" "$parseNote"
 }
 
-## THE LOCK IS NAMED PER MEMBER. A routine that more than one member runs names the document of the member of the start
-## with the macro `{{team-member}}` (the name of that option of the common option set, as in `input-scan-def:`), written in the
-## static routine file: `inbox:{{team-member}}:<note>.md`. Two members then hold two documents and never contend on one fixed note.
-## The spawner fills the macro with the member it starts, before it takes the lock, and the filled value is what the run's record,
-## the brief and every later reader keep.
-AgentsToolsRoutineLockFill(){ ## the routine-lock-document value (a list), the team member of the start
-	printf '%s\n' "${1//"{{team-member}}"/$2}"
-}
-
 ## The path of the locking document, where an inbox note lives.
 AgentsToolsRoutineLockPath(){ ## value
 	local pathParsed
@@ -199,9 +146,7 @@ AgentsToolsRoutineLockPath(){ ## value
 	AgentsToolsInboxNotePath "${pathParsed%%$'\t'*}" "${pathParsed#*$'\t'}"
 }
 
-## WHO HOLDS A LOCK, AS AN EVENT-TRACK THREAD SAYS WHERE A SESSION RUNS: the headers a take writes beside `session-id`. `held-on` is
-## the host and the workspace, `held-at` the moment it was taken, and `held-by` the member of the session's run where its spawn
-## record already names one. A refusal names the holder by them, so a reader can tell a live holder from a dead one.
+## The `held-on`, `held-at` and `held-by` header words a take writes, so a refusal can name the holder.
 AgentsToolsRoutineLockHolderHeaders(){ ## session id -- one --header:upsert word a line
 	local holderMember=""
 	printf -- '--header:upsert:held-on:%s %s\n' "$( hostname -s 2> /dev/null || printf unknown )" "${MMDAPP##*/}"
@@ -212,16 +157,11 @@ AgentsToolsRoutineLockHolderHeaders(){ ## session id -- one --header:upsert word
 	[ -z "$holderMember" ] || printf -- '--header:upsert:held-by:%s\n' "$holderMember"
 }
 
-## THE SPAWNER'S LOCK: takes the locking document for a session while a routine starts, or fails. rc 0 when this
-## session holds it afterwards (taken now, or already held by this very session: another member joining it), rc 1
-## with the reason on stderr, naming the document, when another session holds it or it could not be taken. The
-## document is committed and pushed where a remote is set, after the advance protocol's checks.
-## The lock is `state: <routine>-running`, `session-id: <this session>`, `recheck-date:` ahead; a state ending in
-## `-finished`, or a recheck-date that has passed, is free.
-AgentsToolsRoutineLockAcquireOne(){ ## one routine-lock-document value, the session id, the routine's short name
+## One document taken for a session, or already held by it: rc 0; else rc 1 and why. A finished or lapsed lock is free.
+AgentsToolsRoutineLockAcquireOne(){ ## one routine-lock-document value, the session id, the routine's short name, taken variable, output variable
 	local lockValue="$1" lockSession="$2" lockShort="$3" lockPath lockParsed lockMember lockNote lockOwn lockOut lockStamp
 	local itemState itemRecheck itemSession itemHeld itemRecheckEpoch
-	agentsRoutineLockTakenOne="no"
+	printf -v "$4" '%s' no
 	lockParsed="$( AgentsToolsRoutineLockParse "$lockValue" )" || {
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: routine-lock-document: $lockValue is not inbox:<member>:<note>.md" >&2
 		return 1
@@ -232,9 +172,7 @@ AgentsToolsRoutineLockAcquireOne(){ ## one routine-lock-document value, the sess
 	lockOwn="$( AgentsToolsRoutineLockOwnWord "$lockNote" )"
 	[ -z "$lockOwn" ] || lockShort="$lockOwn"
 	if [ ! -f "$lockPath" ] ; then
-		## One of the standing notes of magic-coordinator is made by the team's setup, and its absence is a fault. Any other locking
-		## document is the routine's own state, which does not exist before the routine's first start: the spawner makes it then, and
-		## commits it -- the note of a member other than magic-coordinator too (the lock is named per member).
+		## magic-coordinator's standing notes are made by the team's setup; any other lock document is made at the first start.
 		if [ -n "$lockOwn" ] && [ "$lockMember" = "magic-coordinator" ] ; then
 			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: the locking document $lockNote of $lockMember does not exist, so the routine cannot be locked: $lockPath" >&2
 			return 1
@@ -279,9 +217,9 @@ AgentsToolsRoutineLockAcquireOne(){ ## one routine-lock-document value, the sess
 			return 1
 		fi
 		AgentsToolsAdvanceLockStateCheck "$repoRoot" "$lockRelPath" "routine lock $lockNote" "before the branch is brought level" || return 1
-		local advanceSyncOut
-		if ! AgentsToolsAdvanceLockSync "$repoRoot" "$originUrl" "$lockBranch" ; then
-			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: LOCK_UNCHECKABLE -- the board could not be brought level with origin before taking the lock, so whether the local copy is the published one is UNKNOWN: $advanceSyncOut" >&2
+		local lockSyncSaid
+		if ! AgentsToolsAdvanceLockSync lockSyncSaid "$repoRoot" "$originUrl" "$lockBranch" ; then
+			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: LOCK_UNCHECKABLE -- the board could not be brought level with origin before taking the lock, so whether the local copy is the published one is UNKNOWN: $lockSyncSaid" >&2
 			return 1
 		fi
 		AgentsToolsAdvanceLockStateCheck "$repoRoot" "$lockRelPath" "routine lock $lockNote" "after the branch was brought level" || return 1
@@ -289,14 +227,12 @@ AgentsToolsRoutineLockAcquireOne(){ ## one routine-lock-document value, the sess
 	fi
 	local lockRecheck
 	if [ -n "$lockOwn" ] ; then
-		## One of the four standing notes (advance, daily, grooming, retro): the spawner takes the lock through the routine's
-		## own acquire operation, as the tooling itself, so what that operation does once the lock is taken still happens (the advance's
-		## housekeeping), and what it prints reaches the run (daily's first-today:).
-		lockOut="$( ( unset MDAT_SPAWN_AGENT harnessAgent ; MDAT_SPAWN_SESSION_ID="" ; AgentsToolsRoutineLockTakeOwn "$lockOwn" "$lockMember" "$lockSession" ) 2>&1 )" || {
+		## A standing note is taken by the routine's own take, as the tooling, so what follows that take still happens.
+		lockOut="$( unset MDAT_SPAWN_AGENT harnessAgent ; MDAT_SPAWN_SESSION_ID="" ; AgentsToolsRoutineLockTakeOwn "$lockOwn" "$lockMember" "$lockSession" 2>&1 )" || {
 			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: the routine is already running, or its lock could not be taken: the locking document $lockNote ($lockMember) answered: ${lockOut:-<nothing>} -- nothing was started" >&2
 			return 1
 		}
-		agentsRoutineLockOutput="${agentsRoutineLockOutput}$( printf '%s\n' "$lockOut" | LC_ALL=C grep -v -x -e 'ACQUIRED' -e 'RECLAIMED_STALE:.*' || : )"$'\n'
+		printf -v "$5" '%s%s\n' "${!5}" "$( printf '%s\n' "$lockOut" | LC_ALL=C grep -v -x -e 'ACQUIRED' -e 'RECLAIMED_STALE:.*' || : )"
 	else
 		type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
 		lockRecheck="$( AgentsToolsRecheckDate 120 )" || :
@@ -334,41 +270,35 @@ AgentsToolsRoutineLockAcquireOne(){ ## one routine-lock-document value, the sess
 			return 1
 		fi
 	fi
-	agentsRoutineLockTakenOne="yes"
+	printf -v "$4" '%s' yes
 	return 0
 }
 
-## THE SPAWNER'S LOCK of a routine: every document its `routine-lock-document:` names (a comma-separated list: a routine that runs
-## another inline names that one's lock too), in order; one that cannot be taken gives back the ones taken before it. Sets
-## agentsRoutineLockTaken (yes where this call took at least one) and agentsRoutineLockOutput (what the routines' own acquire
-## operations printed that the run reads).
-AgentsToolsRoutineLockAcquire(){ ## the routine-lock-document value (a list), the session id, the routine's short name
-	local acqOne acqTaken=() acqRc=0
-	agentsRoutineLockTaken="no" ; agentsRoutineLockOutput=""
-	## NO GATE AROUND THIS ACQUIRE, and none is wanted: the git steps below are already serialised by the store's own
-	## lock, which this call holds from the take to the release, and each step inside takes it again for free.
+## Every document of the comma list, in order; one that cannot be taken gives back those taken before it.
+AgentsToolsRoutineLockAcquire(){ ## taken variable, output variable, the routine-lock-document value (a list), the session id, the routine's short name
+	local acqOne acqTaken=() acqRc=0 acqTookOne
+	printf -v "$1" '%s' no ; printf -v "$2" '%s' ""
+	## No gate of its own: the store's lock, held from here to the end, serialises the git steps.
 	type AgentsToolsTeamDataStoreLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
 	if ! AgentsToolsTeamDataStoreLockTake 300 "the routine-lock acquire" ; then
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: the store lock stayed held, so no routine lock was taken -- nothing was started" >&2
 		return 1
 	fi
-	for acqOne in ${1//,/ } ; do
-		if ! AgentsToolsRoutineLockAcquireOne "$acqOne" "$2" "$3" ; then
-			for acqOne in ${acqTaken[@]+"${acqTaken[@]}"} ; do AgentsToolsRoutineLockUnlockOne "$acqOne" "$2" "the start failed at another lock" || : ; done
-			agentsRoutineLockTaken="no"
+	for acqOne in ${3//,/ } ; do
+		acqTookOne=no
+		if ! AgentsToolsRoutineLockAcquireOne "$acqOne" "$4" "$5" acqTookOne "$2" ; then
+			for acqOne in ${acqTaken[@]+"${acqTaken[@]}"} ; do AgentsToolsRoutineLockUnlockOne "$acqOne" "$4" "the start failed at another lock" || : ; done
+			printf -v "$1" '%s' no
 			acqRc=1
 			break
 		fi
-		[ "$agentsRoutineLockTakenOne" != "yes" ] || { acqTaken+=( "$acqOne" ) ; agentsRoutineLockTaken="yes" ; }
+		[ "$acqTookOne" != "yes" ] || { acqTaken+=( "$acqOne" ) ; printf -v "$1" '%s' yes ; }
 	done
 	AgentsToolsTeamDataStoreLockGive
 	return "$acqRc"
 }
 
-## THE SPAWNER'S UNLOCK of a locking document held by a session: the end recorded in the document (a receipt: what ended,
-## how, when), then the final unlock, commit and push. A document already finished, or taken over by another session:
-## nothing to do, rc 0. A write that did not land is one warning and rc 1: the lock is KEPT, and the caller must not
-## read the release as done.
+## Unlock with a receipt; finished or taken over is rc 0. A write that did not land keeps the lock: warning, rc 1.
 AgentsToolsRoutineLockUnlockOne(){ ## one routine-lock-document value, the session id, what ended it (words)
 	local unlockValue="$1" unlockSession="$2" unlockEnded="$3" unlockPath unlockState unlockParsed unlockOwn unlockOut
 	unlockPath="$( AgentsToolsRoutineLockPath "$unlockValue" )" || return 0
@@ -380,9 +310,8 @@ AgentsToolsRoutineLockUnlockOne(){ ## one routine-lock-document value, the sessi
 	unlockParsed="$( AgentsToolsRoutineLockParse "$unlockValue" )" || return 0
 	unlockOwn="$( AgentsToolsRoutineLockOwnWord "${unlockParsed#*$'\t'}" )"
 	if [ -n "$unlockOwn" ] ; then
-		## The routine's own close, as the tooling itself: what it does under the lock before it lets go (the advance's collection,
-		## the grooming's and the daily's last-close-date) is done there.
-		unlockOut="$( ( unset MDAT_SPAWN_AGENT harnessAgent ; MDAT_SPAWN_SESSION_ID="" ; AgentsToolsRoutineLockCloseOwn "$unlockOwn" "${unlockParsed%%$'\t'*}" ) 2>&1 )" || {
+		## The routine's own close, as the tooling: what it does under the lock before letting go happens there.
+		unlockOut="$( unset MDAT_SPAWN_AGENT harnessAgent ; MDAT_SPAWN_SESSION_ID="" ; AgentsToolsRoutineLockCloseOwn "$unlockOwn" "${unlockParsed%%$'\t'*}" 2>&1 )" || {
 			echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the lock of session $unlockSession, ${unlockValue#inbox:}, could not be given back ($unlockEnded): $unlockOut" >&2
 			return 1
 		}
@@ -402,8 +331,7 @@ AgentsToolsRoutineLockUnlockOne(){ ## one routine-lock-document value, the sessi
 	return 0
 }
 
-## The routine word of a standing state-and-lock note `note-<stamp>-<word>-state-and-lock.md` of the four routines whose own lock
-## operations the spawner calls; nothing for any other note.
+## The routine word of a standing `...-<word>-state-and-lock.md` note, else nothing.
 AgentsToolsRoutineLockOwnWord(){ ## note name
 	case "$1" in
 		note-*-advance-state-and-lock.md) printf advance ;;
@@ -420,8 +348,7 @@ AgentsToolsRoutineLockUnlock(){ ## the routine-lock-document value (a list), the
 	return "$unlockRc"
 }
 
-## THE SPAWNER'S UNLOCK, where a run's record closes: gives the locking document back once the LAST run of its session
-## has ended. A record that names no lock, or a session another run of which still lives: nothing to do, rc 0.
+## At a record's close: unlocks once the last run of the session has ended; nothing to do is rc 0.
 AgentsToolsRoutineLockRelease(){ ## spawn record, outcome, exit code
 	local releaseRecord="$1" releaseOutcome="${2:-unknown}" releaseExit="${3:-unknown}" releaseValue releaseSession releaseThis releaseOther
 	[ -f "$releaseRecord" ] || return 0
@@ -442,10 +369,7 @@ AgentsToolsRoutineLockRelease(){ ## spawn record, outcome, exit code
 	return 0
 }
 
-## THE CONSOLE'S RELEASE of a lock whose holder has no record: the console read the document's state and session-id,
-## found no spawn record still naming that session as the holder of the document, and gives the lock back. A document already
-## finished, or holding no session-id, is refused; one whose holder still has a record is refused. A state write that did not
-## land is a refused release too: an error and rc 1, never the `released:` word.
+## The console's release of a held lock whose holder has no open record; every other case is refused.
 AgentsToolsRoutineLockReleaseConsole(){ ## the routine-lock-document value, the reason (words, optional)
 	local relValue="$1" relReason="${2:-}" relPath relState relSession relOther relHeld="" relEnded
 	relPath="$( AgentsToolsRoutineLockPath "$relValue" )" || {
@@ -491,21 +415,14 @@ AgentsToolsRoutineLockReleaseConsole(){ ## the routine-lock-document value, the 
 	return 0
 }
 
-## THE LOCKING DOCUMENTS OF A SESSION: the `routine-lock:` value (a list) of the record of the run that took the lock, found
-## from the calling run's own record by the session the two share, as `<session id><TAB><value>`. rc 1, nothing printed,
-## where the session holds no lock (a participant's record carries none of its own).
+## `<session id><TAB><routine-lock list>` of the calling run's session; rc 1 where it holds no lock.
 AgentsToolsRoutineSessionLockValue(){ ## the calling run's spawn id
-	local sessionRecord sessionId="" sessionOther sessionValue
+	local sessionId="" sessionOther sessionValue
 	[ -n "${1:-}" ] && [ -n "${MMDAPP:-}" ] || return 1
-	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-	AgentsSessionRunRecordInto sessionRecord "$1" || :
-	for sessionRecord in ${sessionRecord:+"$sessionRecord"} ; do
-		[ -f "$sessionRecord" ] || continue
-		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-		sessionId="$( AgentsToolsFrontmatterKey "$sessionRecord" session-id )"
-		break
-	done
+	type AgentsSessionRunHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+	AgentsSessionRunHeadersInto "$1" sessionId=session-id || :
 	[ -n "$sessionId" ] || return 1
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	for sessionOther in $( AgentsToolsSpawnedSessionRecords "$sessionId" own 2> /dev/null ) ; do
 		[ -f "$sessionOther" ] || continue
@@ -515,15 +432,11 @@ AgentsToolsRoutineSessionLockValue(){ ## the calling run's spawn id
 	return 1
 }
 
-## THE LOCK OF A LIVE SESSION, KEPT HELD (no agent): a run that works for hours writes nothing to its locking document, and a lock reads as held for
-## 120 minutes after its last write. The wait of the run (AgentsTools.MemberWait.include) calls this at each round, and the lock
-## documents of the session that are held by it, `<word>-running`, whose last write is older than half the hold have their recheck-date put ahead again:
-## one commit, with its push where a remote is set, in half a hold, for each live run. A document another session holds, or one that is finished, is left.
-## Never fails its caller.
+## Called each wait round: a lock this session holds, unwritten for half its 120 minutes, is put ahead. Never fails.
 AgentsToolsRoutineLockRefreshOwn(){ ## the calling run's spawn id
-	local refreshRow refreshSession refreshValue refreshOne refreshPath refreshParsed refreshState refreshRecheck refreshEpoch refreshHalf refreshShort
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+	local refreshRow refreshSession refreshValue refreshOne refreshPath refreshParsed refreshState refreshRecheck refreshEpoch refreshHalf
 	refreshRow="$( AgentsToolsRoutineSessionLockValue "$1" )" || return 0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	refreshSession="${refreshRow%%$'\t'*}" ; refreshValue="${refreshRow#*$'\t'}"
 	refreshHalf=$(( 120 * 30 ))
 	for refreshOne in ${refreshValue//,/ } ; do
@@ -537,22 +450,17 @@ AgentsToolsRoutineLockRefreshOwn(){ ## the calling run's spawn id
 		[ -n "$refreshEpoch" ] || continue
 		[ "$(( refreshEpoch - $( date +%s ) ))" -lt "$refreshHalf" ] || continue
 		refreshParsed="$( AgentsToolsRoutineLockParse "$refreshOne" )" || continue
-		refreshShort="${refreshState%-running}"
 		type AgentsToolsItemUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
 		type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
 		AgentsToolsItemUpsert "${refreshParsed%%$'\t'*}" --from-inbox "${refreshParsed%%$'\t'*}" "${refreshParsed#*$'\t'}" \
 			--header:upsert:recheck-date:"$( AgentsToolsRecheckDate 120 )" \
-			--commit-message "* $refreshShort.routine: spawner lock refreshed" \
+			--commit-message "* ${refreshState%-running}.routine: spawner lock refreshed" \
 			--context --intern-op-wait-for-input > /dev/null 2>&1 || :
 	done
 	return 0
 }
 
-## THE WRITE OF A LOCKED DOCUMENT: the whole record `content` replaces the document's own fields and its body, and the
-## lock-owned fields (type, from, date, owner, state, recheck-date, session-id) are carried over from the document as it
-## stands, whatever the content says for them, and so is `processed-at`, which a lock note in `processed/` carries as the
-## stamp of that folder. While the state is `<word>-running` the write refreshes the recheck-date, as
-## the spawner's own take set it. Committed, and pushed where a remote is set, before it returns.
+## Replaces fields and body, keeping the lock-owned fields; a running state's recheck-date is refreshed. Commits, pushes.
 AgentsToolsRoutineStateWrite(){ ## the inbox member, the note, the operation (for the messages), the content
 	local writeMember="$1" writeNote="$2" writeOp="$3" stateContent="$4" writeTarget lockFields callerFields callerBody writeWord
 	type AgentsToolsInboxNotePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
@@ -584,10 +492,10 @@ AgentsToolsRoutineStateWrite(){ ## the inbox member, the note, the operation (fo
 		local refreshDate
 		type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
 		refreshDate="$( AgentsToolsRecheckDate 120 )"
-		lockFields="$( printf '%s\n' "$lockFields" | LC_ALL=C awk -v recheck="recheck-date: $refreshDate" '
-			/^recheck-date: / { print recheck ; done = 1 ; next ; }
+		lockFields="$( printf '%s\n' "$lockFields" | LC_ALL=C awk -v recheckLine="recheck-date: $refreshDate" '
+			/^recheck-date: / { print recheckLine ; recheckDone = 1 ; next ; }
 			{ print ; }
-			END { if (!done) print recheck ; }
+			END { if (!recheckDone) print recheckLine ; }
 		' )"
 	fi
 	## Read to the end, never left at the closing line: an awk that leaves breaks the pipe of a large note under its writer.
@@ -601,14 +509,14 @@ AgentsToolsRoutineStateWrite(){ ## the inbox member, the note, the operation (fo
 	callerBody="$( printf '%s\n' "$stateContent" | LC_ALL=C awk '
 		NR==1 { if ($0=="---") { hasFm=1 ; } ; }
 		hasFm {
-			if ($0=="---") { delims++ ; next ; }
-			if (delims >= 2) print
+			if ($0=="---") { fenceCount++ ; next ; }
+			if (fenceCount >= 2) print
 			next
 		}
 		{ print ; }
 	' )"
 	## One blank line between frontmatter and body, however many the input carried.
-	callerBody="$( printf '%s\n' "$callerBody" | LC_ALL=C awk 'BEGIN { started = 0 ; } { if (!started && $0 == "") next ; started = 1 ; print ; }' )"
+	callerBody="${callerBody#"${callerBody%%[!$'\n']*}"}"
 	if [ -z "$callerFields" ] && [ -z "$callerBody" ] ; then
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools} $writeOp: content parsed to empty fields and empty body -- refusing to overwrite the stored state with a lock-only document" >&2
 		return 1
@@ -621,23 +529,11 @@ AgentsToolsRoutineStateWrite(){ ## the inbox member, the note, the operation (fo
 		--upsert-from-stdin \
 		--commit-message "* ${writeWord:-routine}, state, $( date -u +%Y-%m-%dT%H:%M:%SZ )" \
 		--context "$writeOp"
-	return $?
 }
 
-## THE UPDATE OF THE SESSION'S LOCKED DOCUMENT, ThisSession's `--update-routine-state`: one general operation. The
-## session knows its routine and the document the spawner locked for it, so the call names neither a routine nor a path, and
-## any participant of a locked session may make it. `[--document <note>] [--header:upsert:<name>:<value>]...
-## [--header:remove:<name>]... [--from-file <path>|--edit-patch-from-stdin]`: the whole record on standard input (the default),
-## a record in a file, a patch of the stored one, or header edits of the stored one. `--document` names the note, only where
-## the session locked several (a routine that runs another inline). The lock-owned fields stay as they are (AgentsToolsRoutineStateWrite),
-## so a participant can update the state as often as it has updates, and can neither take the lock nor give it back.
-## `--append-line <text>` is ThisSession's `state-line` (AgentsToolsThisSessionStateLine), never typed by a caller: the stored record with that one line added at the end of its body.
+## `--update-routine-state`: any participant updates the document its session locked, never taking or giving the lock.
 AgentsToolsRoutineSessionStateUpdate(){ ## the operation's arguments
 	local updOp="--update-routine-state" updDocument="" updHeaders="" updModes=0 updMode="" updFile="" updArg updAppend=""
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	type AgentsToolsInboxNotePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
-	type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
-	type AgentsToolsItemUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--document)
@@ -693,9 +589,7 @@ AgentsToolsRoutineSessionStateUpdate(){ ## the operation's arguments
 	for updOne in ${updValue//,/ } ; do
 		updParsed="$( AgentsToolsRoutineLockParse "$updOne" )" || continue
 		updCount=$(( updCount + 1 ))
-		## A CALLER NAMES THE NOTE, AND THE DISPATCH OFTEN NAMES THE WHOLE LOCK: `--document` is written from the routine's own
-		## `routine-lock-document:` line in a dispatch, which is `inbox:<member>:<note>.md`. Both are the one document this
-		## session locked, so both are matched: a comparison against the note alone would refuse its own lock.
+		## `--document` is the note name or the whole `inbox:<member>:<note>.md` of the lock.
 		if [ -z "$updDocument" ] || [ "${updParsed#*$'\t'}" = "$updDocument" ] || [ "$updOne" = "$updDocument" ] ; then
 			[ -n "$updPick" ] && [ -z "$updDocument" ] && { updPick="MANY" ; break ; }
 			updPick="$updOne"
@@ -718,6 +612,7 @@ AgentsToolsRoutineSessionStateUpdate(){ ## the operation's arguments
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools} $updOp: the locked document $updNote of $updMember does not exist: $updPath" >&2
 		return 1
 	fi
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	updState="$( AgentsToolsFrontmatterKey "$updPath" state )" ; updHeld="$( AgentsToolsFrontmatterKey "$updPath" session-id )"
 	case "$updState" in
 		*-finished|'')
@@ -729,34 +624,33 @@ AgentsToolsRoutineSessionStateUpdate(){ ## the operation's arguments
 	local updContent
 	if [ -n "$updHeaders" ] ; then
 		updContent="$( HDR_OPS="$updHeaders" LC_ALL=C awk '
-			BEGIN { count = split( ENVIRON["HDR_OPS"], rows, "\n" ) ; for ( i = 1 ; i <= count ; i++ ) { if ( rows[i] == "" ) { continue ; } split( rows[i], f, "\t" ) ; if ( f[1] == "upsert" ) { up[f[2]] = f[3] ; order[++n] = f[2] ; } else { del[f[2]] = 1 ; } ; } ; }
-			NR == 1 { if ( $0 != "---" ) { bad = 1 ; exit ; } inFm = 1 ; print ; next ; }
+			BEGIN { opCount = split( ENVIRON["HDR_OPS"], opRows, "\n" ) ; for ( opAt = 1 ; opAt <= opCount ; opAt++ ) { if ( opRows[opAt] == "" ) { continue ; } split( opRows[opAt], opField, "\t" ) ; if ( opField[1] == "upsert" ) { upsertValue[opField[2]] = opField[3] ; upsertOrder[++upsertCount] = opField[2] ; } else { removeSet[opField[2]] = 1 ; } ; } ; }
+			NR == 1 { if ( $0 != "---" ) { noFront = 1 ; exit ; } inFm = 1 ; print ; next ; }
 			inFm && $0 == "---" {
-				for ( i = 1 ; i <= n ; i++ ) { if ( ! ( order[i] in seen ) && ! ( order[i] in del ) ) { print order[i] ": " up[order[i]] ; seen[order[i]] = 1 ; } ; }
+				for ( opAt = 1 ; opAt <= upsertCount ; opAt++ ) { if ( ! ( upsertOrder[opAt] in seenKey ) && ! ( upsertOrder[opAt] in removeSet ) ) { print upsertOrder[opAt] ": " upsertValue[upsertOrder[opAt]] ; seenKey[upsertOrder[opAt]] = 1 ; } ; }
 				inFm = 0 ; print ; next ;
 			}
 			inFm {
-				key = $0 ; sub( /:.*$/, "", key ) ;
-				if ( key in del ) { next ; }
-				if ( key in up ) { if ( key in seen ) { next ; } print key ": " up[key] ; seen[key] = 1 ; next ; }
+				headerKey = $0 ; sub( /:.*$/, "", headerKey ) ;
+				if ( headerKey in removeSet ) { next ; }
+				if ( headerKey in upsertValue ) { if ( headerKey in seenKey ) { next ; } print headerKey ": " upsertValue[headerKey] ; seenKey[headerKey] = 1 ; next ; }
 			}
 			{ print ; }
-			END { if ( bad ) { exit 1 ; } ; }
+			END { if ( noFront ) { exit 1 ; } ; }
 		' "$updPath" )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools} $updOp: $updNote has no frontmatter block to edit" >&2 ; return 1 ; }
 	elif [ "$updMode" = "patch" ] ; then
 		updContent="$( printf '%s%s' "$( cat )" "$( < "$updPath" )" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" "$updOp" )" || return 1
 	elif [ "$updMode" = "file" ] ; then
 		updContent="$( < "$updFile" )"
 	elif [ "$updMode" = "append" ] ; then
-		updContent="$( printf '%s\n%s\n' "$( < "$updPath" )" "$updAppend" )"
+		printf -v updContent '%s\n%s' "$( < "$updPath" )" "$updAppend"
 	else
 		updContent="$( cat )"
 	fi
-	## A WHOLE RECORD IS A RECORD, NEVER A PATCH: a JSON array given to the whole-record modes (standard input, --from-file) would
-	## land as the body of the note, so it is refused, and the patch mode named.
+	## A JSON array in a whole-record mode would land as the body, so it is refused and the patch mode named.
 	if [ -z "$updHeaders" ] && [ "$updMode" != "patch" ] ; then
-		case "$( printf '%s' "$updContent" | LC_ALL=C tr -d ' \t\r\n' | LC_ALL=C cut -c1 )" in
-			'[')
+		case "${updContent#"${updContent%%[!$' \t\r\n']*}"}" in
+			'['*)
 				echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools} $updOp: the content is a JSON array, a patch, and this mode writes a whole record, which would put the patch in the body -- nothing was written. NEXT: send the patch with --edit-patch-from-stdin" >&2
 				return 1
 			;;
@@ -777,20 +671,13 @@ AgentsToolsRoutineSessionStateUpdate(){ ## the operation's arguments
 	AgentsToolsRoutineStateWrite "$updMember" "$updNote" "$updOp" "$updContent" || return $?
 	## The holder's write is its newest, so a write it kept while another held the lock is spent.
 	[ -z "$updKept" ] || rm -f "$updKept/state-kept.$updNote" 2> /dev/null
-	## THE ONE PLACE THAT KNOWS A STATE NOTE WAS WRITTEN: every write of it, ThisSession's state-line included, ends here. The run's own store keeps the mark,
-	## and the harness takes it away at the start of each cycle (AgentsHarnessRewindTo), so an idle wait that ends a duty's cycle finds it only where this cycle wrote the note.
+	## Every state-note write ends here; the harness clears this mark at each cycle, so it shows this cycle wrote.
 	type AgentsTranscriptSessionDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	updKept="$( AgentsTranscriptSessionDir "$MDAT_SPAWN_SESSION_ID" 2> /dev/null )" && [ -n "$updKept" ] && mkdir -p "$updKept" 2> /dev/null && : > "$updKept/routine-state.written" 2> /dev/null || :
 	return 0
 }
 
-## THE TAKE AND THE GIVING BACK OF THE FOUR STANDING LOCKS. The advance, daily, grooming and retro routines have their own take and close, and what
-## those do under the lock stays (the advance's resync and housekeeping, the daily's first-today:, the stamp of the last close of the daily and
-## the grooming). The spawner calls these two functions with the routine word; there is no public operation for either: the lock is the spawner's, and the shell and
-## the checks reach the two functions through --intern-op-routine-lock-take and --intern-op-routine-lock-close. The resync, the state check and the head check are
-## the functions above.
-
-## The note of a routine's standing lock.
+## The standing lock note of advance, daily, grooming and retro, which have their own take and close.
 AgentsToolsRoutineLockOwnNote(){ ## routine word
 	case "$1" in
 		advance) printf 'note-20260809T154715Z-advance-state-and-lock.md' ;;
@@ -809,12 +696,10 @@ AgentsToolsRoutineLockTakeOwn(){ ## routine word, member, owner label
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: $takeOp: <team-member> <owner-label> required" >&2
 		return 1
 	fi
-	type AgentsToolsInboxNotePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
-	type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
-	type AgentsToolsItemRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
 	## The lock is team data: a workspace that keeps none takes none (AgentsTools.TeamDataGate.include).
 	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
 	AgentsToolsTeamDataGate --intern-op-routine-lock-take || return 1
+	type AgentsToolsInboxNotePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	if [ "$takeWord" = advance ] ; then
 		takeMinutes=10
 		[ -n "${MDAT_DATA_ROOT:-}" ] || {
@@ -828,8 +713,7 @@ AgentsToolsRoutineLockTakeOwn(){ ## routine word, member, owner label
 		if [ -n "$originUrl" ] ; then
 			repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
 		fi
-		## The pre-write half of the lock's concurrency control, ahead of item-upsert's own post-push read-back: refuse a conflicted copy,
-		## resync, refuse again, then refuse anything still not the head's.
+		## Ahead of item-upsert's own read-back: refuse a conflicted copy, resync, refuse again, refuse a non-head copy.
 		if [ -n "$originUrl" ] && [ -n "$repoRoot" ] ; then
 			lockRelPath="${lockTarget#"$repoRoot"/}"
 			lockBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :
@@ -844,9 +728,9 @@ AgentsToolsRoutineLockTakeOwn(){ ## routine word, member, owner label
 				return 1
 			fi
 			AgentsToolsAdvanceLockStateCheck "$repoRoot" "$lockRelPath" "$takeOp" "before the branch is brought level" || return 1
-			local advanceSyncOut
-			if ! AgentsToolsAdvanceLockSync "$repoRoot" "$originUrl" "$lockBranch" ; then
-				echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: $takeOp: LOCK_UNCHECKABLE -- the board could not be brought level with origin before taking the lock, so whether the local copy is the published one is UNKNOWN: $advanceSyncOut" >&2
+			local takeSyncSaid
+			if ! AgentsToolsAdvanceLockSync takeSyncSaid "$repoRoot" "$originUrl" "$lockBranch" ; then
+				echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: $takeOp: LOCK_UNCHECKABLE -- the board could not be brought level with origin before taking the lock, so whether the local copy is the published one is UNKNOWN: $takeSyncSaid" >&2
 				return 1
 			fi
 			AgentsToolsAdvanceLockStateCheck "$repoRoot" "$lockRelPath" "$takeOp" "after the branch was brought level" || return 1
@@ -867,6 +751,8 @@ AgentsToolsRoutineLockTakeOwn(){ ## routine word, member, owner label
 		fi
 		[ "$takeLastClose" != "$( date +%Y-%m-%d )" ] || takeFirst="no"
 	fi
+	type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
+	type AgentsToolsItemRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
 	takeRecheck="$( AgentsToolsRecheckDate "$takeMinutes" )"
 	local takeHolder=() takeStamp
 	while IFS= read -r takeStamp ; do [ -z "$takeStamp" ] || takeHolder+=( "$takeStamp" ) ; done <<< "$( AgentsToolsRoutineLockHolderHeaders "$takeOwner" )"
@@ -905,8 +791,7 @@ AgentsToolsRoutineLockTakeOwn(){ ## routine word, member, owner label
 			return 1
 		fi
 	fi
-	## The advance pass's housekeeping, each time the routine takes its lock and only then, by the tooling itself: its lines go to the daemon line and the event-track
-	## thread (AgentsToolsHousekeepingReport), none to the output the agent reads.
+	## Housekeeping runs each time advance takes its lock; its lines go to the daemon and event-track, none to the agent.
 	if [ "$takeWord" = advance ] ; then
 		type AgentsToolsDaemonLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
 		type AgentsToolsAdvanceSpawnHousekeeping > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardHousekeeping.include"
@@ -916,8 +801,7 @@ AgentsToolsRoutineLockTakeOwn(){ ## routine word, member, owner label
 	return 0
 }
 
-## The giving back: AgentsToolsRoutineLockCloseOwn <routine word> <member>. What the routine's close does under the lock before it lets go stays: the advance's
-## final collection, its push and its board resync, and the stamp of the last close of the daily and the grooming. rc 1 where it could not be given back.
+## The close of a standing lock: the advance's collection, push and resync, or the last-close stamp; rc 1 where kept.
 AgentsToolsRoutineLockCloseOwn(){ ## routine word, member
 	local closeWord="$1" closeMember="${2:-}" closeNote closeOp="routine lock close ($1)"
 	closeNote="$( AgentsToolsRoutineLockOwnNote "$closeWord" )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: $closeOp: no standing lock for the routine $closeWord" >&2 ; return 1 ; }
@@ -925,11 +809,9 @@ AgentsToolsRoutineLockCloseOwn(){ ## routine word, member
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: $closeOp: <team-member> required" >&2
 		return 1
 	fi
-	type AgentsToolsInboxNotePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
-	type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
-	type AgentsToolsItemUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
 	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
 	AgentsToolsTeamDataGate --intern-op-routine-lock-close || return 1
+	type AgentsToolsItemUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
 	case "$closeWord" in
 		advance)
 			local gcRc=0
@@ -945,7 +827,7 @@ AgentsToolsRoutineLockCloseOwn(){ ## routine word, member
 				--no-push \
 				--commit-message "* advance.routine: update, unlock" \
 				--context "$closeOp" || return 1
-			local originUrl="" repoRoot="" lockBranch="" advanceSyncOut pushOut="" pushRc=0
+			local originUrl="" repoRoot="" lockBranch="" syncSaid pushOut="" pushRc=0
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 			originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || :
 			if [ -n "$originUrl" ] ; then
@@ -962,10 +844,9 @@ AgentsToolsRoutineLockCloseOwn(){ ## routine word, member
 				if [ "$pushRc" -ne 0 ] ; then
 					echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools} $closeOp: push failed after unlock commits landed locally -- closing anyway (same tolerance as AgentsToolsItemUpsert's own commit push): $pushOut" >&2
 				fi
-				## THE CLOSE'S RESYNC IS THE WHOLE ONE: the unlock is already committed and about to be pushed, so this is the
-				## state the store thread exists for, and a closing session is not a start (that rule binds starts alone).
-				if ! AgentsToolsAdvanceCloneSync "$repoRoot" "$originUrl" "$lockBranch" ; then
-					echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools} $closeOp: board resync failed after the unlock landed locally -- closing anyway, the checkout is left unreconciled: $advanceSyncOut" >&2
+				## The whole resync: the unlock is committed, and a close is not a start.
+				if ! syncSaid="$( AgentsToolsTeamDataRequestAsk sync "$repoRoot" "$originUrl" "$lockBranch" )" ; then
+					echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools} $closeOp: board resync failed after the unlock landed locally -- closing anyway, the checkout is left unreconciled: $syncSaid" >&2
 				fi
 			fi
 		;;

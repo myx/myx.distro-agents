@@ -1,14 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on a board item's `## Decisions` (AgentsTools.ItemDecisions.include):
-## --record-decision creates the section, then appends inside it ahead of a later
-## heading; an ask records its item from task_ref, else from the session's `spawns:`; a
-## closed ask writes its answer to that item and clears the blocker naming it, and leaves
-## an unrelated blocker; an earlier answer is found by the same session's closed record or
-## by the item's Decisions, and AskQuestion then posts nothing; a collect closes a
-## question its Decisions answer; the spawn's conversation.md and a named-item scan show
-## the Decisions first; a decision asked of a member party or a contact party is landed by
-## that party's own yes, and a contact's project tier decides it there and nowhere else.
-## Offline: a temp workspace and data root in a rigTempDir folder, no Slack.
+## Behavioural check on a board item’s `## Decisions` (AgentsTools.ItemDecisions.include): recording, asks and readbacks, who decides,
+## blockers cleared, and where the section is shown first. Offline: a temp workspace and data root, no Slack.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigTool="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -74,10 +66,10 @@ rigOp(){ ## output name, op, arguments... (stdin passes through); RIG_AGENT, whe
 }
 rigField(){ ## file, field
 	[ -f "$1" ] || set -- "${1%/*}/closed/${1##*/}" "$2"
-	LC_ALL=C awk -v key="$2" 'NR > 1 && $0 == "---" { exit ; } index($0, key ": ") == 1 { print substr($0, length(key) + 3) ; exit ; }' "$1"
+	LC_ALL=C awk -v fieldKey="$2" 'NR > 1 && $0 == "---" { exit ; } index($0, fieldKey ": ") == 1 { print substr($0, length(fieldKey) + 3) ; exit ; }' "$1"
 }
 rigSection(){ ## item file -> its Decisions lines, in file order
-	LC_ALL=C awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1"
+	LC_ALL=C awk '/^## Decisions[[:space:]]*$/ { inSection = 1 ; next ; } inSection && /^##? / { inSection = 0 ; } inSection && /^- / { print ; }' "$1"
 }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 ## A closed readback, as the questions store keeps one: the one a decision was made with answered it.
@@ -88,9 +80,6 @@ rigConfirmed(){ ## pending id, item, understood text, verdict (default yes), the
 }
 
 echo "-- helper: create, then append --"
-## The acting member is the operation's own argument, `--team-member`: a member is named by the
-## family's one rule (Help.DistroAgentsQuestions.help.md: `--record-decision [--team-member
-## <team-member>] <item-filename>`), and a bare name before the item is refused as an option.
 rigConfirmed rb-rec1 "$rigTask" "The rig scope is the decisions helper only."
 rigOp rec1 --record-decision --team-member "$rigMember" "$rigTask.md" --kind clarification --text "The rig scope is the decisions helper only." --source 1700000009.000001 --readback rb-rec1
 [ "$rigRc" = "0" ] || rigRefuse "the decision op failed: $( cat "$rigTmp/rec1.err" )"
@@ -173,12 +162,12 @@ echo "-- shown first: conversation.md and a named-item scan --"
 ' rig "$rigBoard/blocked/$rigTask.md" ) 2> /dev/null
 rigConv="$rigTmp/ws/.local/agents/spawned/rig-spawn-1/input/conversation.md"
 rigAssert "conversation.md shows the Decisions"   "$( rigHolds "$rigConv" "### Decisions (from $rigTask)" )" yes
-rigAssert "ahead of the threads"                  "$( LC_ALL=C awk '/^### Decisions \(from / { d = NR ; } /^## Thread / { t = NR ; } END { print ( d && t && d < t ) ? "first" : "not first" ; }' "$rigConv" )" first
-rigAssert "newest first"                          "$( LC_ALL=C awk '/^### Decisions \(from / { on = 1 ; next ; } on && /^- / { print ; exit ; }' "$rigConv" | LC_ALL=C grep -c ' answer: Q1 ' )" 1
+rigAssert "ahead of the threads"                  "$( LC_ALL=C awk '/^### Decisions \(from / { decisionsAt = NR ; } /^## Thread / { threadAt = NR ; } END { print ( decisionsAt && threadAt && decisionsAt < threadAt ) ? "first" : "not first" ; }' "$rigConv" )" first
+rigAssert "newest first"                          "$( LC_ALL=C awk '/^### Decisions \(from / { inSection = 1 ; next ; } inSection && /^- / { print ; exit ; }' "$rigConv" | LC_ALL=C grep -c ' answer: Q1 ' )" 1
 rigAssert "never under a heading that collides"   "$( LC_ALL=C grep -c '^## Decisions' "$rigConv" )" 0
 rigOp scan1 --intern-op-session-context-scan "$rigMember" --state blocked --all-types --item "$rigTask.md" --context rig
 rigAssert "the named-item scan shows them"        "$( rigHolds "$rigTmp/scan1" "### Decisions (from $rigTask)" )" yes
-rigAssert "right under the item heading"          "$( LC_ALL=C awk -v want="## blocked/$rigTask.md" '$0 == want { getline ; print ; exit ; }' "$rigTmp/scan1" | cut -c1-24 )" "### Decisions (from task"
+rigAssert "right under the item heading"          "$( LC_ALL=C awk -v itemHeading="## blocked/$rigTask.md" '$0 == itemHeading { getline ; print ; exit ; }' "$rigTmp/scan1" | cut -c1-24 )" "### Decisions (from task"
 
 echo "-- clarifications on an answer, and a withdrawn ask, reach the item --"
 printf '1700000009.000200\tURIGOWNER\tonly the clause in section 4\n1700000009.000300\tURIGOWNER\tand keep the signature page\n' | rigOp clar1 --intern-op-pending-reply-clarify "$rigId1" --from-stdin
@@ -231,7 +220,7 @@ rigAssert "a member record on a dispatch: both"   "$( LC_ALL=C grep -c '^DECISIO
 
 echo "-- only the item's own section: never a quoted copy --"
 rigAssert "the brief's quotes are untouched"      "$( diff <( LC_ALL=C sed -n '/^## Brief/,/^## Result/p' "$rigTmp/dispA.before" ) <( LC_ALL=C sed -n '/^## Brief/,/^## Result/p' "$rigBoard/running/$rigDispA.md" ) > /dev/null && echo same || echo changed )" same
-rigAssert "its own section is new, at the end"    "$( LC_ALL=C awk -v m="<!-- decisions-of: $rigDispA -->" '$0 == m { at = NR ; } END { print ( at > 0 ) ? "marked" : "none" ; }' "$rigBoard/running/$rigDispA.md" )" marked
+rigAssert "its own section is new, at the end"    "$( LC_ALL=C awk -v markLine="<!-- decisions-of: $rigDispA -->" '$0 == markLine { markAt = NR ; } END { print ( markAt > 0 ) ? "marked" : "none" ; }' "$rigBoard/running/$rigDispA.md" )" marked
 rigAssert "the read takes no quoted line"         "$( AgentsToolsDecisionsLines "$rigBoard/running/$rigDispA.md" 30 | LC_ALL=C grep -c QUOTED )" 0
 rigAssert "and both own lines"                    "$( AgentsToolsDecisionsLines "$rigBoard/running/$rigDispA.md" 30 | wc -l | tr -d ' ' )" 2
 rigLegacy="task-20261008T1404Z-rig-legacy"
@@ -262,7 +251,7 @@ rigEsc 33333333-0000-0000-0000-000000000003 reply-pending rig-session-g "" ""
 rigOp fwd2 --forward-escalation --team-member magic-coordinator 33333333-0000-0000-0000-000000000003
 rigAssert "answered in a closed record: not forwarded" "$( head -1 "$rigTmp/fwd2" )" "ESCALATION: 33333333-0000-0000-0000-000000000003 answered-earlier"
 rigAssert "it prints that record's answer"        "$( sed -n 2p "$rigTmp/fwd2" )" "EARLIER-RECORD 33333333-0000-0000-0000-000000000002 | option-a | URIGOWNER | 2026-10-08 12:05 +0300"
-rigAssert "nothing was posted, nothing recorded"  "$( LC_ALL=C grep -c 'chat.postMessage' "$RIG_CURL_LOG" )/$( LC_ALL=C grep -c '^forward-ts: ' "$rigStore/33333333-0000-0000-0000-000000000001.md" "$rigStore/33333333-0000-0000-0000-000000000003.md" | LC_ALL=C awk -F: '{ s += $NF ; } END { print s ; }' )" "$rigCurlBefore/0"
+rigAssert "nothing was posted, nothing recorded"  "$( LC_ALL=C grep -c 'chat.postMessage' "$RIG_CURL_LOG" )/$( LC_ALL=C grep -c '^forward-ts: ' "$rigStore/33333333-0000-0000-0000-000000000001.md" "$rigStore/33333333-0000-0000-0000-000000000003.md" | LC_ALL=C awk -F: '{ lineTotal += $NF ; } END { print lineTotal ; }' )" "$rigCurlBefore/0"
 rigAssert "both stay open"                        "$( rigField "$rigStore/33333333-0000-0000-0000-000000000001.md" status )/$( rigField "$rigStore/33333333-0000-0000-0000-000000000003.md" status )" reply-pending/reply-pending
 
 echo "-- who records: the item's own parties, as themselves --"
@@ -273,25 +262,25 @@ printf -- '---\nsession-id: rig-spawn-p\nowner: keeper-exec\nstatus: spawn-start
 printf -- '---\nsession-id: rig-spawn-q\nowner: keeper-link\nstatus: spawn-started\nspawned-by: %s\n---\n' "$rigParty" > "$rigTmp/ws/.local/agents/spawned/rig-spawn-q/rig-spawn-q.spawn.md"
 ## These two records are the rig's own, so the index never saw them: drop it here and the store is read instead.
 rm -f "$rigTmp/ws/.local/agents/spawned-sessions.registry"
-rigPartyLines(){ rigSection "$rigBoard/running/$rigParty.md" | wc -l | tr -d ' ' ; }
+rigPartyLines(){ rigSection "$rigBoard/running/$1.md" | wc -l | tr -d ' ' ; }
 rigOp par1 --record-decision --team-member keeper-other "$rigParty" --kind clarification --text "not a party"
-rigAssert "a member that is no party is refused"   "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( rigPartyLines ):$( LC_ALL=C grep -c 'is not the owner, executor or reviewer' "$rigTmp/par1.err" )" refused:0:1
+rigAssert "a member that is no party is refused"   "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( rigPartyLines "$rigParty" ):$( LC_ALL=C grep -c 'is not the owner, executor or reviewer' "$rigTmp/par1.err" )" refused:0:1
 rigOp par2 --record-decision --team-member keeper-other "$rigParty" --kind resolved --text "clearing it" --clears-blocker
 rigAssert "and clears no blocker"                  "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( rigField "$rigBoard/running/$rigParty.md" blocked-on )" "refused:the rig gate"
 rigConfirmed rb-par3 "$rigParty" "by the reviewer"
 rigOp par3 --record-decision --team-member keeper-rev "$rigParty" --kind clarification --text "by the reviewer" --readback rb-par3
-rigAssert "its review-by reviewer records"         "$rigRc:$( rigPartyLines )" 0:1
+rigAssert "its review-by reviewer records"         "$rigRc:$( rigPartyLines "$rigParty" )" 0:1
 rigConfirmed rb-par4 "$rigParty" "by its spawned session's member"
 rigOp par4 --record-decision --team-member keeper-exec "$rigParty" --kind clarification --text "by its spawned session's member" --readback rb-par4
-rigAssert "its spawned session's member records"   "$rigRc:$( rigPartyLines )" 0:2
+rigAssert "its spawned session's member records"   "$rigRc:$( rigPartyLines "$rigParty" )" 0:2
 rigConfirmed rb-par5 "$rigParty" "by the executor"
 rigOp par5 --record-decision --team-member keeper-link "$rigParty" --kind resolved --text "by the executor" --clears-blocker --readback rb-par5
-rigAssert "a spawn working it records and clears"  "$rigRc:$( rigPartyLines ):$( rigField "$rigBoard/running/$rigParty.md" blocked-on )" 0:3:
+rigAssert "a spawn working it records and clears"  "$rigRc:$( rigPartyLines "$rigParty" ):$( rigField "$rigBoard/running/$rigParty.md" blocked-on )" 0:3:
 RIG_AGENT=keeper-other rigOp par6 --record-decision --team-member magic-tester "$rigParty" --kind clarification --text "naming the owner"
-rigAssert "a session naming another member is refused" "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( rigPartyLines ):$( LC_ALL=C grep -c 'this session acts as keeper-other' "$rigTmp/par6.err" )" refused:3:1
+rigAssert "a session naming another member is refused" "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( rigPartyLines "$rigParty" ):$( LC_ALL=C grep -c 'this session acts as keeper-other' "$rigTmp/par6.err" )" refused:3:1
 rigConfirmed rb-par7 "$rigParty" "the owner itself"
 RIG_AGENT=magic-tester rigOp par7 --record-decision --team-member magic-tester "$rigParty" --kind clarification --text "the owner itself" --readback rb-par7
-rigAssert "the owner's own session records"        "$rigRc:$( rigPartyLines )" 0:4
+rigAssert "the owner's own session records"        "$rigRc:$( rigPartyLines "$rigParty" )" 0:4
 
 echo "-- a decision lands only through its confirmed readback --"
 rigGate="task-20261008T1600Z-rig-readback-gate"
@@ -369,14 +358,12 @@ rigAsked="task-20261008T1700Z-rig-decision-asked"
 printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig decision asked\n' > "$rigBoard/running/$rigAsked.md"
 rigAskedLines(){ rigSection "$rigBoard/running/$rigAsked.md" | wc -l | tr -d ' ' ; }
 rigAskedId(){ LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$rigTmp/$1" | head -1 ; }
-## The person answers an open decision readback as a person does: once it is posted, in the thread its record names, the
-## reply after the question. Waits up to 120 s for the record. rc 1 where none came.
+## Answers the newest open decision readback as a person does, in the thread its record names; rc 1 where none came in time.
 rigReplyCount=0
 rigAnswerAsked(){ ## reply text, replying account (default URIGOWNER), seconds to wait (default 120)
 	local answerFile="" answerLeft="${3:-120}" answerBy="${2:-URIGOWNER}" answerQ answerT answerRoot=""
 	while [ "$answerLeft" -gt 0 ] ; do
-		## The newest decision readback first: a row that leaves an older readback open, as a contact's escalation does,
-		## must not take the answer meant for the one the call just opened.
+		## Newest first: a row that leaves an older readback open must not take this answer.
 		for answerFile in $( ls -t "$rigStore"/*.md 2> /dev/null ) "" ; do
 			[ -n "$answerFile" ] || break
 			[ "$( rigField "$answerFile" status )" = reply-pending ] && LC_ALL=C grep -q '^decision-kind	' "${answerFile%.md}.fields" 2> /dev/null && [ -n "$( rigField "$answerFile" question-ts )" ] && break
@@ -391,14 +378,13 @@ rigAnswerAsked(){ ## reply text, replying account (default URIGOWNER), seconds t
 	printf '{"ok":true,"messages":[%s{"ts":"%s","user":"URIGSELF1","text":"question","thread_ts":"%s"},{"ts":"1700000002.00020%s","user":"%s","text":"%s","thread_ts":"%s"}],"has_more":false}\n' \
 		"$answerRoot" "$answerQ" "$answerT" "$rigReplyCount" "$answerBy" "$1" "$answerT" > "$RIG_SCENARIO/replies.$answerT.json"
 }
-## The member set root the rig runs its own calls with: the members the runner hands it, plus the client member that reaches a
-## contact. A client operation reads a member from this root, and the runner's own root holds none of it.
+## The rig’s own member set: the runner’s members plus the client member that reaches a contact.
 rigMembers="${MDAT_SKILLSET_ROOT:-}"
 mkdir -p "$rigTmp/members"
 for rigMemberDir in "$rigMembers"/*/ ; do
 	rigMemberDir="${rigMemberDir%/}"
 	[ -d "$rigMemberDir" ] || continue
-	[ -e "$rigTmp/members/${rigMemberDir##*/}" ] || cp -R "$rigMemberDir" "$rigTmp/members/${rigMemberDir##*/}"
+	[ -e "$rigTmp/members/${rigMemberDir##*/}" ] || cp -RL "$rigMemberDir" "$rigTmp/members/${rigMemberDir##*/}"
 done
 ln -sfn "$rigTmp/skills/client-rig" "$rigTmp/members/client-rig"
 ## As rigOp, with the skillset that gives the asking member its identity, as the AskQuestion block above has it: a readback is posted.
@@ -410,9 +396,7 @@ rigDecOp(){ ## output name, op, arguments...
 		bash "$rigTool" "$@" ) > "$rigTmp/$opOut" 2> "$rigTmp/$opOut.err" || rigRc=$?
 	return "$rigRc"
 }
-## A waited call in the background, answered while it waits, and waited out: its limit is soft, and the runner's timeout bounds a hang.
-## rigAnswerAccount names the account that answers, where the party is not the human-owner: empty answers as URIGOWNER does.
-## rigAnswerWait bounds how long a row waits for its ask to appear, for a route that posts none.
+## A waited call, answered while it waits; rigAnswerAccount and rigAnswerWait override who answers and for how long.
 rigAnswerAccount=""
 rigAnswerWait=""
 rigDecWaited(){ ## reply text, output name, op, arguments...
@@ -470,9 +454,7 @@ rigPostsBefore="$( cat "$RIG_SCENARIO/posts" 2> /dev/null )"
 rigAssert "a record readback's will_do names neither the asker nor the time" "$( [ "$( cat "$RIG_SCENARIO/posts" 2> /dev/null )" != "$rigPostsBefore" ] && printf posted || printf none ):$( LC_ALL=C grep -c -F 'naming you' "$RIG_SCENARIO/post.$( cat "$RIG_SCENARIO/posts" 2> /dev/null )" 2> /dev/null || : ):$( LC_ALL=C grep -c -F 'Record it on that task as a resolved. An edit records your words instead. A no records nothing.' "$RIG_SCENARIO/post.$( cat "$RIG_SCENARIO/posts" 2> /dev/null )" 2> /dev/null || : )" posted:0:1
 
 echo "-- the rig's contacts reach their organisation through a client member --"
-## A contact is reached through the client-* member of its organisation (AgentsTools.Contacts.include), so the rig holds
-## that member, the organisation it stands for, and each contact's Slack coordinate of that member's own team. The member
-## lives in the rig's member set root, which is where a session started here reads its members.
+## The rig holds that client member, its organisation, and each contact’s Slack coordinate in that member’s team.
 mkdir -p "$rigTmp/data/contacts/persons" "$rigTmp/data/contacts/organisations" "$rigTmp/skills/client-rig"
 printf -- '---\ntype: contact-organisation\norganisation-id: rig-org\ndisplay-name: Rig Organisation\ndomain: rig.slack.invalid\n---\n# Organisation: Rig Organisation\n\n## Log\n\n' > "$rigTmp/data/contacts/organisations/rig-org.md"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigTmp/skills/client-rig/client-rig.basic.md"
@@ -491,8 +473,7 @@ printf -- '---\ntype: task\nowner: magic-tester\nprojects: rig-other\n---\n\n# R
 rigAssert "an admin of a project the item names decides it, and only there" "$( rigDecides contact:rig-projadmin "$rigTmp/rig-proj-item.md" ):$( rigDecides contact:rig-projadmin "$rigTmp/rig-other-item.md" ):$( rigDecides contact:rig-projadmin )" "decides:goes-up:goes-up"
 
 echo "-- a party asked through the operation: its own yes lands the line --"
-## A member party's readback reaches its Slack account, as the tooling's identity cache keeps it. The cache's first
-## line is its lock generation, which this rig writes empty so its own rows are the ones read.
+## The identity cache’s first line is its lock generation, written empty so the rig’s rows are the ones read.
 mkdir -p "$rigTmp/ws/.local/agents/cache"
 printf '%s\n' "$( printf '' | LC_ALL=C cksum )" 'magic-coordinator=UCOORD0001=-=-=-=-' > "$rigTmp/ws/.local/agents/cache/slack-identities.cache"
 rigReadbackField(){ ## readback id, field -- an ask that never opened reads empty
@@ -504,10 +485,6 @@ rigReadbackField(){ ## readback id, field -- an ask that never opened reads empt
 rigReadbackSlots(){ ## readback id -- its own fields, wherever the record now sits
 	[ -n "$1" ] || return 0
 	cat "$rigStore/$1.fields" "$rigStore/closed/$1.fields" 2> /dev/null
-}
-rigPartyLines(){ rigSection "$rigBoard/running/$1.md" | wc -l | tr -d ' ' ; }
-rigPartyConfirmedBy(){ ## item, account -- the party's own yes named on a line
-	rigSection "$rigBoard/running/$1.md" | LC_ALL=C grep -c -F "confirmed by $2 at " ;
 }
 rigMemberParty="task-20261008T2100Z-rig-member-party"
 printf -- '---\ntype: task\nowner: magic-tester\nreview-by: magic-coordinator\n---\n\n# Rig member party\n' > "$rigBoard/running/$rigMemberParty.md"

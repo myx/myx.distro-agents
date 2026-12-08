@@ -47,14 +47,14 @@ AgentsHarnessBatchCall(){ ## tool name, arguments file, call number
 		;;
 	esac
 	type AgentsTranscriptToolStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
-	type AgentsHarnessHooksRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooks.sh"
+	type AgentsHarnessHooksRefusalInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHooks.sh"
 	harnessToolOnlyArgs="" ; IFS= read -r -d '' harnessToolOnlyArgs < "$2" || :
 	while : ; do case "$harnessToolOnlyArgs" in *$'\n') harnessToolOnlyArgs="${harnessToolOnlyArgs%$'\n'}" ;; *) break ;; esac ; done
 	[ -n "$harnessToolOnlyArgs" ] || harnessToolOnlyArgs="{}"
 	AgentsTranscriptToolStart "$1" || :
 	AgentsHarnessAnnounceTool "$1" "$harnessToolOnlyArgs"
 	## Every hook gets its say, as in the loop: a surface that skips them is a way around them.
-	harnessResult="$( AgentsHarnessHooksRefusal "$1" "$harnessToolOnlyArgs" )"
+	harnessResult="" ; AgentsHarnessHooksRefusalInto harnessResult "$1" "$harnessToolOnlyArgs" || harnessResult="ERROR: blocked before running -- the hook gate did not complete, and a gate that does not answer refuses the call."
 	harnessTranscriptOutcome="" ; [ -z "$harnessResult" ] || harnessTranscriptOutcome="refused"
 	[ -n "$harnessResult" ] || AgentsHarnessRunTool "$1" "$harnessToolOnlyArgs"
 	case "$harnessResult" in

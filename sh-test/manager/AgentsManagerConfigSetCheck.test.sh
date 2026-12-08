@@ -253,7 +253,7 @@ rigEntry(){ ## -- the writer's entry in the help.md, from under its heading to t
 rigAssert "the writer has its syntax echo, its syntax line and its entry, once each, and the earlier name stands nowhere in the help" "$( LC_ALL=C grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s <key> <value>' "$rigWrite" )" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -F -e 'manager-config-interface-set' "$rigHelpInclude" "$rigHelpMd" | LC_ALL=C awk -F: '{ n += $2 ; } END { print n + 0 ; }' )" "1 1 1 0"
 rigAssert "its entry names each key it takes, the two kinds and the two scopes" "$( for rigWord in MDLT_MANAGER_STYLE MDLT_CONSOLE_HISTORY SESSION_CONTROL_REQUEST_SECONDS SESSION_CONTROL_KILL_SECONDS choice number user workspace ; do rigEntry | LC_ALL=C grep -c -F -- "\`$rigWord\`" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "yyyyyyyy"
 rigAssert "what the user who runs this check and the real workspace have saved is as it was" "$( rigSum "$rigRealUser" ) $( rigSum "$rigRealTeam" )" "$rigRealBefore"
-rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && $(( $( wc -l < "$rigTmp/curl.calls" ) )) || echo 0 )" "0"
+rigAssert "no run of this check issued a request" "$( [ -s "$rigTmp/curl.calls" ] && echo requested || echo 0 )" "0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER CONFIG SET CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

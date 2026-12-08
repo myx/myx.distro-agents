@@ -609,7 +609,7 @@ for rigSecret in $rigSecrets ; do
 done
 rigAssert "control: every secret of the rig stands in a scope file of a workspace a call here read the settings of" "$( for rigSecret in $rigSecrets ; do cat "$rigWs/.local/.agents"/*.agent.env "$rigFar/.local/.agents"/*.agent.env | LC_ALL=C grep -c -F -e "$rigSecret" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "yyyyyyy"
 rigAssert "no secret of the rig stands whole anywhere in what the calls of this check printed, on either stream" "$rigLeaks of $( LC_ALL=C awk 'END { print ( NR > 100 ) ? "many-lines" : "too-few-lines" ; }' "$rigTmp/all.printed" )" "0 of many-lines"
-rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && $(( $( wc -l < "$rigTmp/curl.calls" ) )) || echo 0 )" "0"
+rigAssert "no run of this check issued a request" "$( [ -s "$rigTmp/curl.calls" ] && echo requested || echo 0 )" "0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER TEAM MEMBER CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

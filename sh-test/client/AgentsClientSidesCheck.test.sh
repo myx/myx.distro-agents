@@ -1,47 +1,28 @@
 #!/usr/bin/env bash
-## Behavioural check on which organisation an operation of a client-* member reaches, run rather than read, against a
-## fixture machine built here: one HOME with the machine-wide member directory and the tracked workspaces, and two
-## workspaces under one rig tree. ws-here is the workspace everything is run from: it holds our own team's Slack
-## settings and the settings client-acme holds for the other organisation. ws-there is where client-acme is set up, and
-## holds a team and a client scope of its own that nothing here may read. The rule held: ONE TEAM, TWO ORGANISATIONS.
-## A client-* member is invited like any other member, so its operation runs in the workspace it was called from. A
-## --member-* operation of it, and a tool with no marker, reach our own team: the team's bot and conversations, never
-## a token the client holds. A --client-* operation and a client:<addressee> address reach the other organisation: the
-## client's own settings, held in the workspace it was called from, never the team's. The prefix and the address
-## select the side, never a credential. An address that works on one side only is refused with a hint that names the
-## side it works on: the team's own named conversations, the two session addresses, a team member's name and the
-## session thread are our own organisation's, and a client: address is a client-* member's alone. The tools that ask reach addressees in both
-## organisations, and what they record keeps the side, so the answer is read where the question was asked. Offline:
-## a fake `curl` first on PATH logs each call with its token, and answers a thread only for the token the check
-## planted it for. What the stubs cannot show: real Slack and Atlassian answers of either organisation, and a real
-## agent session of a client.
+## Which organisation an operation of a client-* member reaches: run against a two-workspace fixture, offline (MAGIC.md).
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigSlackInclude="$rigHere/slack/AgentsTools.CommsSlack.include"
-rigSpawnInclude="$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.include"
-## The hint of a one-way address, in its three forms: in a --client- Slack operation it names that operation's --member-
-## twin, under a client: marker it says the marker goes, and anywhere else it names the --member- family.
+rigSlackInclude="$( LC_ALL=C grep -l '^AgentsToolsSlackSideNote()' "$rigHere"/*/*.include )"
+rigTargetInclude="$( LC_ALL=C grep -l '^DistroAgentsToolsResolveTarget()' "$rigHere"/*/*.include )"
+## The one-way hint: a --client- operation names its --member- twin, a client: marker says it goes.
 rigHint="this addressee alias is only usable in"
 rigHintEnd="and connects to our own organisation"
 rigHintMarked="$rigHint a DistroAgentsSlack.fn.sh operation, with no client: marker, $rigHintEnd"
 ## env -i drops the runner's thread switches, so in worktime a call here would start the schedule thread, which calls our own Slack.
 rigThreadsOff="MDAT_TEAM_DATA_COMMIT_THREAD=off MDAT_COMMS_READER=off MDAT_COLLECT_THREAD=off MDAT_SCHEDULE_THREAD=off"
-rigHintPlain="$rigHint a DistroAgentsSlack.fn.sh operation $rigHintEnd"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 [ -f "$rigHarness" ] || rigRefuse "the harness is not at: $rigHarness"
-[ -f "$rigSlackInclude" ] || rigRefuse "the Slack include is not at: $rigSlackInclude"
+[ -f "$rigSlackInclude" ] && [ -f "$rigTargetInclude" ] || rigRefuse "no one include defines the Slack side note, or the target resolver"
 ## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
-## A spawn of this rig that is not waited for starts the control thread of its session, a detached process that
-## outlives this check: the rig ends it, before its tree is removed (the guard is in AgentsSessionControlStartCheck).
+## An unwaited spawn leaves a detached control thread: it is ended before the tree is removed.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsClientSidesCheck )" || exit 1
@@ -53,10 +34,9 @@ rigDog=$! ; rigProcNote "$rigDog"
 trap 'rigProcSignalWithChildren TERM "$rigDog" ; wait "$rigDog" 2> /dev/null ; chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWork="$rigTmp/work" ; rigHome="$rigTmp/home"
 rigIndexFile="$rigHome/.agents/magic-team/members.registry"
-rigListFile="$rigHome/.agents/magic-team/known-workspaces.registry"
 mkdir -p "$rigTmp/bin"
-cp "$rigTest/check-fixtures/client-sides-check.curl.stub.sh" "$rigTmp/bin/curl" \
-	|| rigRefuse "the fake curl fixture is missing from the package: $rigTest/check-fixtures/client-sides-check.curl.stub.sh"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/client-sides-check.curl.stub.sh" "$rigTmp/bin/curl" \
+	|| rigRefuse "the fake curl fixture is missing from the package: sh-test/check-fixtures/client-sides-check.curl.stub.sh"
 chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check would issue real requests"
@@ -70,22 +50,16 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## ---- the fixture machine ----
-## Tokens say whose they are: rig-bot-token-HERE is our team's bot, rig-user-token-COORD the coordinator's own account
-## in our Slack, rig-user-token-ACME what client-acme holds for the other organisation, rig-bot-token-SOUOWN the bot
-## client-sou holds for its own. Everything ending THERE is the other workspace's, and must never be seen in a call.
-rigMemberFiles(){ ## directory, member, where -- a member directory with the files a help, a send or a spawn reads
-	mkdir -p "$1"
-	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$1/$2.basic.md"
-	printf '# rig armed\n' > "$1/$2.armed.md"
-	printf -- '---\nname: %s\n---\n\n# %s, set up in %s\n' "$2" "$2" "$3" > "$1/SKILL.md"
-}
+## Fixture machine. Tokens name their owner (HERE, COORD, KHERE, ACME, SOUOWN); a THERE one must never appear in a call.
 rigView(){ ## workspace -- its member set view, which holds its own members only
 	printf '%s\n' "$rigWork/$1/.local/agents/members"
 }
 rigMemberAt(){ ## workspace, member -- that member set up in that workspace, linked into its view, and on the machine's index
 	local atHome="$rigWork/$1/source/myx/pkg/skillset/$2"
-	rigMemberFiles "$atHome" "$2" "$1"
+	mkdir -p "$atHome"
+	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$atHome/$2.basic.md"
+	printf '# rig armed\n' > "$atHome/$2.armed.md"
+	printf -- '---\nname: %s\n---\n\n# %s, set up in %s\n' "$2" "$2" "$1" > "$atHome/SKILL.md"
 	[ "$2" != magic-team ] || printf -- '---\nexecutors: magic-coordinator\nmaintainers: magic-coordinator\ninvitees: magic-team\ndefault-for-session-kind: coworking\n---\n# rig coworking routine fixture\n' > "$atHome/magic-team.coworking.routine.md"
 	mkdir -p "$( rigView "$1" )"
 	ln -sfn "$atHome" "$( rigView "$1" )/$2"
@@ -106,45 +80,11 @@ rigConsole(){ ## workspace, label -- a console that records where it was started
 		'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWork/$1/DistroAgentsConsole.sh"
 	chmod +x "$rigWork/$1/DistroAgentsConsole.sh"
 }
-rigWorld(){ ## -- a fresh machine
-	rm -rf "$rigWork" "$rigHome"
-	mkdir -p "${rigIndexFile%/*}" ; : > "$rigIndexFile"
-	local wsName memberName
-	for wsName in ws-here ws-there ; do mkdir -p "$rigWork/$wsName/.local/.agents" "$rigWork/$wsName/.local/agents/members" ; done
-	for memberName in magic-team human-owner magic-coordinator keeper-here client-sou ; do rigMemberAt ws-here "$memberName" ; done
-	for memberName in magic-team client-acme ; do rigMemberAt ws-there "$memberName" ; done
-	printf '%s\n' "$rigWork/ws-here" "$rigWork/ws-there" > "$rigListFile"
-	## our own team, in the workspace everything is run from
-	rigScopeOf ws-here magic-team 'SLACK_CHANNEL_MAGIC_TEAM=CHERE0001' 'SLACK_CHANNEL_HUMAN_OWNER=UHEREOWNER' 'SLACK_CHANNEL_EVENT_TRACK=CHERETRCK' 'SLACK_CHANNEL_EVENT_ALERT=CHEREALRT' 'SLACK_BOT_TOKEN=rig-bot-token-HERE' 'SLACK_WORKSPACE_DOMAIN=here.slack.invalid'
-	rigScopeOf ws-here magic-coordinator 'SLACK_USER_TOKEN=rig-user-token-COORD'
-	rigScopeOf ws-here keeper-here 'SLACK_USER_TOKEN=rig-user-token-KHERE'
-	## what each client holds for its other organisation, configured in the workspace everything is run from
-	rigScopeOf ws-here client-acme 'WHERE=ws-here' 'CLIENT_SLACK_USER_TOKEN=rig-user-token-ACME' 'CLIENT_SLACK_WORKSPACE_DOMAIN=acme.slack.invalid' 'SLACK_CONVERSATIONS=CACME00001' 'CLIENT_JIRA_SITE=jira-acme.invalid' 'CLIENT_JIRA_USER=us@acme.invalid' 'CLIENT_JIRA_API_TOKEN=rig-jira-token-ACME'
-	rigScopeOf ws-here client-sou 'CLIENT_SLACK_BOT_TOKEN=rig-bot-token-SOUOWN'
-	## the other workspace's own team and its own settings for the client: never read from here
-	rigScopeOf ws-there magic-team 'SLACK_CHANNEL_MAGIC_TEAM=CTHERE0001' 'SLACK_CHANNEL_HUMAN_OWNER=UTHEREOWNER' 'SLACK_BOT_TOKEN=rig-bot-token-THERE' 'SLACK_WORKSPACE_DOMAIN=there.slack.invalid'
-	rigScopeOf ws-there client-acme 'WHERE=ws-there' 'CLIENT_SLACK_USER_TOKEN=rig-user-token-ACMETHERE' 'CLIENT_JIRA_SITE=jira-there.invalid' 'CLIENT_JIRA_USER=us@there.invalid' 'CLIENT_JIRA_API_TOKEN=rig-jira-token-THERE'
-	## this workspace's names registry holds its own members only: the persona member, the client set up here, the keeper.
-	## The invited client has no row in it.
-	printf '%s\n' 'magic-coordinator 🐭 Magic Vane dispatchr' 'client-sou 🐭 Magic Vane dispatchr' 'keeper-here 🔧 Hera Keeper herakeep' > "$rigWork/ws-here/.local/agents/team-members-names.registry"
-	## each client's own contacts: a send into the other organisation passes the outbound contact gate
-	## (AgentsToolsContactAssertKnown) only for a recipient that is a coordinate of a contact it holds
-	. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
-	for memberName in client-acme client-sou ; do
-		rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" "$memberName" rig-acme-team CACME00001 -
-		rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" "$memberName" rig-acme-person UACMEPERSON -
-		rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" "$memberName" rig-acme-person-dm DACMEPERSON -
-	done
-	rigConsole ws-here HERE ; rigConsole ws-there THERE
-	rigClean
-}
 rigClean(){ ## -- the logs of the calls made so far, emptied
 	: > "$rigTmp/calls" ; : > "$rigTmp/envs" ; : > "$rigTmp/bodies" ; : > "$rigTmp/reactions" ; rm -f "$rigTmp/posts" "$rigTmp"/launched.* "$rigTmp"/roots.*
 }
 
-## ---- running ----
-## No member set root is given to a call: each reads its own workspace's view, as a session started there does. rigPre
-## adds to a call's environment, the member a spawned session acts as among them.
+## Running. No member set root is given: a call reads its own workspace view. rigPre adds to a call's environment.
 rigPre=()
 rigRun(){ ## args... -- one dispatcher call from ws-here; stdout in out, stderr in err, rc in rigRc
 	rigClean
@@ -152,16 +92,15 @@ rigRun(){ ## args... -- one dispatcher call from ws-here; stdout in out, stderr 
 	( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig $rigThreadsOff HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" MDAT_SLACK_THREAD_CACHE_SECONDS=0 ${rigPre[@]+"${rigPre[@]}"} \
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
-rigFn(){ ## function and arguments... -- one function of the Slack include on its own, in ws-here; stdout in fnOut, rc in fnRc
-	fnRc=0
-	fnOut="$( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig $rigThreadsOff HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" MDAT_SLACK_THREAD_CACHE_SECONDS=0 RIG_TOOL="$rigTool" RIG_INCLUDE="$rigSlackInclude" ${rigPre[@]+"${rigPre[@]}"} \
+rigFn(){ ## function and arguments... -- one function of the Slack include on its own, in ws-here; stdout in rigFnOut, rc in rigFnRc
+	rigFnRc=0
+	rigFnOut="$( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig $rigThreadsOff HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" MDAT_SLACK_THREAD_CACHE_SECONDS=0 RIG_TOOL="$rigTool" RIG_INCLUDE="$rigSlackInclude" RIG_TARGET_INCLUDE="$rigTargetInclude" ${rigPre[@]+"${rigPre[@]}"} \
 		bash -c '
 			. "$RIG_TOOL"
 			MDSC_CMD=rig
-			rigArgs=( "$@" )
-			set -- --rig-none ; . "$RIG_INCLUDE" > /dev/null 2>&1 ; . "${RIG_INCLUDE%/slack/AgentsTools.CommsSlack.include}/comms/AgentsTools.CommsResolveTarget.include" > /dev/null 2>&1
-			"${rigArgs[@]}"
-		' rig "$@" 2> "$rigTmp/fnErr" < /dev/null )" || fnRc=$?
+			. "$RIG_INCLUDE" || exit 1 ; . "$RIG_TARGET_INCLUDE" || exit 1
+			"$@"
+		' rig "$@" 2> "$rigTmp/fnErr" < /dev/null )" || rigFnRc=$?
 }
 rigToolAs(){ ## agent, tool, json -- one harness tool call as that agent, in a session that runs in ws-here on the view of the workspace the agent is set up in; output in out
 	local toolRoot="$( rigView ws-here )"
@@ -184,7 +123,7 @@ rigChannel(){ ## -- the channel of the first posted body
 	LC_ALL=C sed -n '1s/^{"channel":"\([^"]*\)".*/\1/p' "$rigTmp/bodies"
 }
 rigTokens(){ ## method... -- the distinct tokens those methods were called with, sorted, space separated; every method when none is named
-	LC_ALL=C awk -v want=" $* " 'want == "  " || index( want, " " $1 " " ) { print $2 ; }' "$rigTmp/calls" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' '
+	LC_ALL=C awk -v wantList=" $* " 'wantList == "  " || index( wantList, " " $1 " " ) { print $2 ; }' "$rigTmp/calls" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' '
 }
 rigOurs(){ ## -- how many calls used a token of our own team: its bot, or the coordinator's own account
 	LC_ALL=C grep -c -E ' rig-(bot-token-HERE|user-token-COORD|user-token-KHERE)$' "$rigTmp/calls" || :
@@ -193,27 +132,52 @@ rigTheirs(){ ## -- how many calls used a token a client holds for its other orga
 	LC_ALL=C grep -c -E ' rig-(user-token-ACME|bot-token-SOUOWN)$' "$rigTmp/calls" || :
 }
 rigElsewhere(){ ## -- how many calls used anything of the other workspace
-	LC_ALL=C grep -c 'THERE' "$rigTmp/calls" "$rigTmp/bodies" | LC_ALL=C awk -F: '{ n += $2 ; } END { print n + 0 ; }'
+	LC_ALL=C grep -c 'THERE' "$rigTmp/calls" "$rigTmp/bodies" | LC_ALL=C awk -F: '{ hitCount += $2 ; } END { print hitCount + 0 ; }'
 }
 rigHinted(){ ## the --client- operation that was run, the address refused, its alias -- how many lines of the last call refuse that address in that operation, naming its --member- twin
 	rigN "$rigTmp/err" "'$2' is refused in $1: for '${3:-$2}', $rigHint --${1#--client-comms-} operation $rigHintEnd."
 }
 rigSent(){ ## name -- that SENT_MESSAGE_ field of the last send
-	LC_ALL=C sed -n "s/^SENT_MESSAGE_$1=//p" "$rigTmp/err" "$rigTmp/out" 2> /dev/null | head -1
+	LC_ALL=C sed -n "s/^SENT_MESSAGE_$1=//p" "$rigTmp/err" "$rigTmp/out" 2> /dev/null | LC_ALL=C sed -n 1p
 }
 rigPendingId(){ ## -- the id of the one pending reply ws-here holds, open or just closed
-	## A closed record is retained, not deleted: it moves into pending/closed/
-	## (AgentsTools.InternOpPendingReply.include), so an answered one is found there.
-	{ ls "$rigWork/ws-here/.local/agents/pending" 2> /dev/null ; ls "$rigWork/ws-here/.local/agents/pending/closed" 2> /dev/null ; } | LC_ALL=C sed -n 's/\.md$//p' | head -1
+	## A closed record is kept, under pending/closed/.
+	{ ls "$rigWork/ws-here/.local/agents/pending" 2> /dev/null ; ls "$rigWork/ws-here/.local/agents/pending/closed" 2> /dev/null ; } | LC_ALL=C sed -n 's/\.md$//p' | LC_ALL=C sed -n 1p
 }
 rigPendingField(){ ## pending id, field
-	cat "$rigWork/ws-here/.local/agents/pending/$1.md" "$rigWork/ws-here/.local/agents/pending/closed/$1.md" 2> /dev/null | LC_ALL=C sed -n "s/^$2: //p" | head -1
+	cat "$rigWork/ws-here/.local/agents/pending/$1.md" "$rigWork/ws-here/.local/agents/pending/closed/$1.md" 2> /dev/null | LC_ALL=C sed -n "s/^$2: //p" | LC_ALL=C sed -n 1p
 }
 rigPendingDrop(){ ## -- every pending reply and wait state of ws-here, removed
 	rm -rf "$rigWork/ws-here/.local/agents/pending" "$rigWork/ws-here/.local/agents/sessions" "$rigWork/ws-here/.local/agents/ask-counters"
 }
 
-rigWorld
+rm -rf "$rigWork" "$rigHome"
+mkdir -p "${rigIndexFile%/*}" ; : > "$rigIndexFile"
+for rigWsName in ws-here ws-there ; do mkdir -p "$rigWork/$rigWsName/.local/.agents" "$rigWork/$rigWsName/.local/agents/members" ; done
+for rigMemberName in magic-team human-owner magic-coordinator keeper-here client-sou ; do rigMemberAt ws-here "$rigMemberName" ; done
+for rigMemberName in magic-team client-acme ; do rigMemberAt ws-there "$rigMemberName" ; done
+printf '%s\n' "$rigWork/ws-here" "$rigWork/ws-there" > "$rigHome/.agents/magic-team/known-workspaces.registry"
+## our own team, in the workspace everything is run from
+rigScopeOf ws-here magic-team 'SLACK_CHANNEL_MAGIC_TEAM=CHERE0001' 'SLACK_CHANNEL_HUMAN_OWNER=UHEREOWNER' 'SLACK_CHANNEL_EVENT_TRACK=CHERETRCK' 'SLACK_CHANNEL_EVENT_ALERT=CHEREALRT' 'SLACK_BOT_TOKEN=rig-bot-token-HERE' 'SLACK_WORKSPACE_DOMAIN=here.slack.invalid'
+rigScopeOf ws-here magic-coordinator 'SLACK_USER_TOKEN=rig-user-token-COORD'
+rigScopeOf ws-here keeper-here 'SLACK_USER_TOKEN=rig-user-token-KHERE'
+## what each client holds for its other organisation, configured in the workspace everything is run from
+rigScopeOf ws-here client-acme 'WHERE=ws-here' 'CLIENT_SLACK_USER_TOKEN=rig-user-token-ACME' 'CLIENT_SLACK_WORKSPACE_DOMAIN=acme.slack.invalid' 'SLACK_CONVERSATIONS=CACME00001' 'CLIENT_JIRA_SITE=jira-acme.invalid' 'CLIENT_JIRA_USER=us@acme.invalid' 'CLIENT_JIRA_API_TOKEN=rig-jira-token-ACME'
+rigScopeOf ws-here client-sou 'CLIENT_SLACK_BOT_TOKEN=rig-bot-token-SOUOWN'
+## the other workspace's own team and its own settings for the client: never read from here
+rigScopeOf ws-there magic-team 'SLACK_CHANNEL_MAGIC_TEAM=CTHERE0001' 'SLACK_CHANNEL_HUMAN_OWNER=UTHEREOWNER' 'SLACK_BOT_TOKEN=rig-bot-token-THERE' 'SLACK_WORKSPACE_DOMAIN=there.slack.invalid'
+rigScopeOf ws-there client-acme 'WHERE=ws-there' 'CLIENT_SLACK_USER_TOKEN=rig-user-token-ACMETHERE' 'CLIENT_JIRA_SITE=jira-there.invalid' 'CLIENT_JIRA_USER=us@there.invalid' 'CLIENT_JIRA_API_TOKEN=rig-jira-token-THERE'
+## This workspace names its own members only: the invited client has no row.
+printf '%s\n' 'magic-coordinator 🐭 Magic Vane dispatchr' 'client-sou 🐭 Magic Vane dispatchr' 'keeper-here 🔧 Hera Keeper herakeep' > "$rigWork/ws-here/.local/agents/team-members-names.registry"
+## The outbound contact gate passes only a recipient the client's own contacts hold.
+. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
+for rigMemberName in client-acme client-sou ; do
+	rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" "$rigMemberName" rig-acme-team CACME00001 -
+	rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" "$rigMemberName" rig-acme-person UACMEPERSON -
+	rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" "$rigMemberName" rig-acme-person-dm DACMEPERSON -
+done
+rigConsole ws-here HERE ; rigConsole ws-there THERE
+rigClean
 rigRun --agents-config-option keeper-here --select SLACK_USER_TOKEN
 [ "$rigRc" = 0 ] && [ "$( cat "$rigTmp/out" )" = "rig-user-token-KHERE" ] || rigRefuse "the baseline config select did not answer from the workspace everything is run from, so no row below would be measured: rc=$rigRc $( LC_ALL=C grep -m1 -E 'ERROR|WARNING' "$rigTmp/err" )"
 rigRun --slack-send-message --team-member keeper-here magic-team RIG-BODY
@@ -306,10 +270,10 @@ rigRun --slack-read --team-member client-acme CACME00001 --oldest 1
 rigAssert "a --magic-comms-* operation given a client is our own side, as for any other member: the conversation is looked for in our own Slack, by our team's bot, and nothing the client holds is used" "$( rigTokens conversations.history )$( rigTheirs )" "rig-bot-token-HERE 0"
 rigPre=( MDAT_COMMS_OP=--slack-resolve-ids )
 rigFn AgentsToolsSlackSideNote client-acme
-rigAssert "and where it is not found there, what the error says of the side names magic-coordinator's own way to the other organisation" "$fnOut" " -- this call is on our own organisation's side, where client-acme has no Slack settings of its own: what it holds is the other organisation's, read in a --client-* operation, which magic-coordinator runs with --client-operation-run, or for a client:<addressee> address"
+rigAssert "and where it is not found there, what the error says of the side names magic-coordinator's own way to the other organisation" "$rigFnOut" " -- this call is on our own organisation's side, where client-acme has no Slack settings of its own: what it holds is the other organisation's, read in a --client-* operation, which magic-coordinator runs with --client-operation-run, or for a client:<addressee> address"
 rigPre=()
 rigFn AgentsToolsSlackSideNote client-acme
-rigAssert "control: in every other operation it says the side as it did" "$fnOut" " -- this call is on our own organisation's side, where client-acme has no Slack settings of its own: what it holds is the other organisation's, read in a --client-* operation or for a client:<addressee> address"
+rigAssert "control: in every other operation it says the side as it did" "$rigFnOut" " -- this call is on our own organisation's side, where client-acme has no Slack settings of its own: what it holds is the other organisation's, read in a --client-* operation or for a client:<addressee> address"
 rigRun --slack-read --team-member keeper-here magic-team --oldest 1
 rigAssert "control: the coordinator acting as a member that is no client stays in our own Slack" "$rigRc $( rigTokens conversations.history )" "0 rig-user-token-KHERE "
 rigRun --intern-op-client-sweep-input-scan client-acme
@@ -317,30 +281,30 @@ rigAssert "the client's own sweep reads its sources there under its own token, a
 
 echo "-- 4. a client: address reaches the other organisation from a --member-* operation --"
 rigFn DistroAgentsToolsResolveTarget client:CACME00001
-rigAssert "the resolver keeps the marker on the conversation: an id" "$fnRc $( printf '%s' "$fnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=client:CACME00001 THREAD_TS="
+rigAssert "the resolver keeps the marker on the conversation: an id" "$rigFnRc $( printf '%s' "$rigFnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=client:CACME00001 THREAD_TS="
 rigFn DistroAgentsToolsResolveTarget client:CACME00001:1700000001.000101
-rigAssert "an id with a ts" "$fnRc $( printf '%s' "$fnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=client:CACME00001 THREAD_TS=1700000001.000101"
+rigAssert "an id with a ts" "$rigFnRc $( printf '%s' "$rigFnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=client:CACME00001 THREAD_TS=1700000001.000101"
 rigFn DistroAgentsToolsResolveTarget client:UACMEPERSON
-rigAssert "a person's id" "$fnRc $( printf '%s' "$fnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=client:UACMEPERSON THREAD_TS="
+rigAssert "a person's id" "$rigFnRc $( printf '%s' "$rigFnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=client:UACMEPERSON THREAD_TS="
 rigFn DistroAgentsToolsResolveTarget client:magic-team
-rigAssert "one of our team's own named conversations under the marker is refused: rc 3, and the one line printed is the hint" "$fnRc $( printf '%s\n' "$fnOut" | LC_ALL=C grep -c -F -- "'client:magic-team' is refused: for 'magic-team', $rigHintMarked." )" "3 1"
+rigAssert "one of our team's own named conversations under the marker is refused: rc 3, and the one line printed is the hint" "$rigFnRc $( printf '%s\n' "$rigFnOut" | LC_ALL=C grep -c -F -- "'client:magic-team' is refused: for 'magic-team', $rigHintMarked." )" "3 1"
 rigFn DistroAgentsToolsResolveTarget client:CACME00001 keeper-here
-rigAssert "the marker for a member that is no client is refused too: rc 3, and the line says that member has no other organisation" "$fnRc $( printf '%s\n' "$fnOut" | LC_ALL=C grep -c -F -- "'client:CACME00001' is refused: a client: address connects to the other organisation of a client-* member, and keeper-here is not one" )" "3 1"
+rigAssert "the marker for a member that is no client is refused too: rc 3, and the line says that member has no other organisation" "$rigFnRc $( printf '%s\n' "$rigFnOut" | LC_ALL=C grep -c -F -- "'client:CACME00001' is refused: a client: address connects to the other organisation of a client-* member, and keeper-here is not one" )" "3 1"
 rigFn DistroAgentsToolsResolveTarget client:not-an-id
-rigAssert "anything else under the marker is unrecognised: rc 2" "$fnRc [$fnOut]" "2 []"
+rigAssert "anything else under the marker is unrecognised: rc 2" "$rigFnRc [$rigFnOut]" "2 []"
 rigFn DistroAgentsToolsResolveTarget client:client:CACME00001
-rigAssert "and so is the marker twice" "$fnRc [$fnOut]" "2 []"
+rigAssert "and so is the marker twice" "$rigFnRc [$rigFnOut]" "2 []"
 rigFn DistroAgentsToolsResolveTarget magic-team:1700000001.000101
-rigAssert "control: with no marker the named conversations, an id and a thread resolve as they always have" "$fnRc $( printf '%s' "$fnOut" | LC_ALL=C tr '\n' ' ' ) $( rigFn DistroAgentsToolsResolveTarget CHERE0001 ; printf '%s' "$fnOut" | LC_ALL=C tr '\n' ' ' ) $( rigFn DistroAgentsToolsResolveTarget human-owner ; printf '%s' "$fnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=CHERE0001 THREAD_TS=1700000001.000101 CHANNEL=CHERE0001 THREAD_TS= CHANNEL=UHEREOWNER THREAD_TS="
+rigAssert "control: with no marker the named conversations, an id and a thread resolve as they always have" "$rigFnRc $( printf '%s' "$rigFnOut" | LC_ALL=C tr '\n' ' ' ) $( rigFn DistroAgentsToolsResolveTarget CHERE0001 ; printf '%s' "$rigFnOut" | LC_ALL=C tr '\n' ' ' ) $( rigFn DistroAgentsToolsResolveTarget human-owner ; printf '%s' "$rigFnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=CHERE0001 THREAD_TS=1700000001.000101 CHANNEL=CHERE0001 THREAD_TS= CHANNEL=UHEREOWNER THREAD_TS="
 rigPre=( MDAT_COMMS_SIDE=client )
 rigFn DistroAgentsToolsResolveTarget magic-team client-acme
-rigAssert "in a --client- operation, for the client it acts as, a named conversation of ours is refused the same way: rc 3, with the hint" "$fnRc $( printf '%s\n' "$fnOut" | LC_ALL=C grep -c -F -- "'magic-team' is refused: for 'magic-team', $rigHintPlain." )" "3 1"
+rigAssert "in a --client- operation, for the client it acts as, a named conversation of ours is refused the same way: rc 3, with the hint" "$rigFnRc $( printf '%s\n' "$rigFnOut" | LC_ALL=C grep -c -F -- "'magic-team' is refused: for 'magic-team', $rigHint a DistroAgentsSlack.fn.sh operation $rigHintEnd." )" "3 1"
 rigFn DistroAgentsToolsResolveTarget magic-team
-rigAssert "with no member named it resolves there as ever, so a post of the tooling's own from inside a --client- operation still finds our conversation" "$fnRc $( printf '%s' "$fnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=CHERE0001 THREAD_TS="
+rigAssert "with no member named it resolves there as ever, so a post of the tooling's own from inside a --client- operation still finds our conversation" "$rigFnRc $( printf '%s' "$rigFnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=CHERE0001 THREAD_TS="
 rigFn DistroAgentsToolsResolveTarget magic-team keeper-here
-rigAssert "and for a member that is no client" "$fnRc $( printf '%s' "$fnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=CHERE0001 THREAD_TS="
+rigAssert "and for a member that is no client" "$rigFnRc $( printf '%s' "$rigFnOut" | LC_ALL=C tr '\n' ' ' )" "0 CHANNEL=CHERE0001 THREAD_TS="
 rigFn AgentsToolsResolveSlackBotToken magic-team
-rigAssert "nor does the team's own bot token go missing there for a post that is the team's" "$fnRc ${fnOut%% *}" "0 shared-bot-token"
+rigAssert "nor does the team's own bot token go missing there for a post that is the team's" "$rigFnRc ${rigFnOut%% *}" "0 shared-bot-token"
 rigPre=()
 rigRun --slack-send-message --team-member client-acme client:CACME00001 RIG-BODY
 rigAssert "a --member- send to a client: address is posted under the client's token, into that conversation, as its presentation there" "$rigRc $( rigTokens chat.postMessage )$( rigChannel ) $( rigText ) $( rigOurs )" '0 rig-user-token-ACME CACME00001 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY 0'
@@ -399,11 +363,11 @@ rigRun --slack-send-message --team-member keeper-here magic-team RIG-BODY
 rigAssert "control: for a member that is no client those names work as they always have, with no hint" "$rigRc $( rigTokens chat.postMessage )$( rigN "$rigTmp/err" "$rigHint" )" "0 rig-user-token-KHERE 0"
 
 echo "-- 5b. the two session addresses are our own organisation's: a client's --member- operation finds them here, its --client- operation and a client: address refuse them --"
-## client-acme's session as the spawn records it in the workspace it runs in: its own session thread, and the thread of
-## the session that started it, recorded for that session, a native one with no record of its own.
-mkdir -p "$rigWork/ws-here/.local/agents/spawned/rig-session-client" "$rigWork/ws-here/.local/agents/sessions/rig-session-parent"
-printf '%s\n' CHERE0001:1700000007.000700 > "$rigWork/ws-here/.local/agents/sessions/rig-session-parent/session.thread"
-printf -- '---\nspawn-id: rig-session-client\nowner: client-acme\nparent-spawn-id: rig-session-parent\nparent-session-id: rig-session-parent\nparent-member: magic-coordinator\nparent-thread: CHERE0001:1700000007.000700\n---\n' > "$rigWork/ws-here/.local/agents/spawned/rig-session-client/rig-session-client.spawn.md"
+## client-acme's session and its native parent's thread, written by the session store's own writers.
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+( rigOwnerWs="$rigWork/ws-here" ; rigOwnerSessionThreadSet rig-session-parent CHERE0001:1700000007.000700 ) || rigRefuse "the parent's session thread was not written"
+printf -- '---\nspawn-id: rig-session-client\nowner: client-acme\nparent-spawn-id: rig-session-parent\nparent-session-id: rig-session-parent\nparent-member: magic-coordinator\nparent-thread: CHERE0001:1700000007.000700\n---\n' \
+	| ( rigOwnerWs="$rigWork/ws-here" ; rigOwnerSpawnPut rig-session-client ) || rigRefuse "the client's spawn record was not written"
 rigPre=( MDAT_SPAWN_SESSION_ID=rig-session-client MDAT_SPAWN_AGENT=client-acme MDAT_SESSION_THREAD=CHERE0001:1700000009.000100 )
 rigRun --slack-send-message --team-member client-acme session-current RIG-BODY
 rigAssert "session-current in a client's --member- send: its session thread in our own Slack, by our team's bot" "$rigRc $( rigTokens chat.postMessage )$( rigChannel ) $( rigN "$rigTmp/bodies" '"thread_ts":"1700000009.000100"' ) $( rigTheirs )" "0 rig-bot-token-HERE CHERE0001 1 0"
@@ -448,9 +412,7 @@ rigAssert "SendMessage to a client: address as a member that is no client: not s
 rm -f "$rigWork/ws-here/.local/agents/sessions/rig-session-client/last-own-post"
 rigToolAs client-acme Wait '{"sources":"slack:client:CACME00001","timeout":0}'
 rigAssert "Wait as a client on a conversation of the other organisation: read under the client's token, as a whole conversation" "$( LC_ALL=C sed -n '1p' "$rigTmp/out" | LC_ALL=C cut -c1-20 ) $( rigTokens conversations.history )$( rigOurs )" "WAIT-RESULT: TIMEOUT rig-user-token-ACME 0"
-## The client's own token cannot see the conversation: the read never falls back to an identity of ours.
-## Every answer the row above kept is dropped first -- the conversation's own read among them, a day long -- or this row is answered from the cache.
-## The wait's own store goes too: the row above probed this source a moment ago, and the call here would skip it as read already.
+## A token that cannot see it never falls back to ours; the kept answers and the wait's own record are dropped first.
 rm -rf "$rigWork/ws-here/.local/cache/comms/slack" "$rigWork/ws-here/.local/agents/sessions/rig-session-client/wait"
 printf '{"ok":false,"error":"channel_not_found"}\n' > "$rigTmp/thread.rig-user-token-ACME.json"
 rigToolAs client-acme Wait '{"sources":"slack:client:CACME00001","timeout":0}'
@@ -482,8 +444,7 @@ cp "$rigTmp/thread.rig-bot-token-HERE.json" "$rigTmp/thread.rig-user-token-COORD
 rigToolAs client-acme Wait "{\"sources\":\"ask:$rigAsked\",\"timeout\":0}"
 rigAssert "its answer is read in our own Slack, and no token the client holds is used" "$( LC_ALL=C sed -n '1p' "$rigTmp/out" ) $( rigN "$rigTmp/out" 'yes, here too' | LC_ALL=C awk '{ print ( $1 > 0 ) ? "answer" : "none" ; }' ) $( rigTheirs )" "WAIT-RESULT: RECEIVED answer 0"
 rm -f "$rigTmp"/thread.*.json
-## RequestPermission asks through the same one send and the same record. It needs a refused call on record, and who
-## may grant one is the permission store's own rule, held by its own checks, so it is not asked here.
+## RequestPermission shares this send and record; who may grant is held by the permission store's own checks.
 for rigAskTool in ConfirmReadback EscalateDecision ; do
 	rigPendingDrop
 	case "$rigAskTool" in
@@ -504,18 +465,18 @@ rigRc=0
 ( cd "$rigWork/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig $rigThreadsOff HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWork/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" MDAT_SLACK_THREAD_CACHE_SECONDS=0 \
 	bash "$rigTool" --intern-op-agent-spawn-proxy client-acme --dispatch-doc:none --wait --context rig-client-sides ) > "$rigTmp/out" 2> "$rigTmp/err" <<< "RIG-TASK-TEXT" || rigRc=$?
 ## The launch carries no member set root (AgentsToolsSpawnConsoleLaunch -u MDAT_SKILLSET_ROOT): the session resolves its folder from the member registries.
-rigAssert "its session is launched by the console of the workspace it was called from, handed no member set root" "$rigRc $( cat "$rigTmp/launched.HERE" 2> /dev/null | LC_ALL=C sed "s|$rigWork/||" ) $( cat "$rigTmp/roots.HERE" 2> /dev/null | LC_ALL=C sed "s|$rigWork/||" ) [$( cat "$rigTmp/launched.THERE" 2> /dev/null )]" "0 ws-here client-acme=unset []"
+rigAssert "its session is launched by the console of the workspace it was called from, handed no member set root" "$rigRc $( LC_ALL=C sed "s|$rigWork/||" "$rigTmp/launched.HERE" 2> /dev/null ) $( LC_ALL=C sed "s|$rigWork/||" "$rigTmp/roots.HERE" 2> /dev/null ) [$( cat "$rigTmp/launched.THERE" 2> /dev/null )]" "0 ws-here client-acme=unset []"
 rigAssert "its session thread is opened in our own Slack by our team's bot, though the client holds a token of its own" "$( rigTokens chat.postMessage )$( rigChannel ) $( rigTheirs ) $( rigElsewhere )" "rig-bot-token-HERE CHERE0001 0 0"
-rigClientRecord="$( LC_ALL=C grep -l -x 'owner: client-acme' "$rigWork/ws-here"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | LC_ALL=C grep -v '/rig-session-client/' | LC_ALL=C sed -n 1p )"
-rigAssert "its record is kept here and says the three workspaces of the run as any invited member's does: executed and paid here, its member's the one it is set up in" "$( LC_ALL=C awk -F': ' '$1 == "executing-workspace" { e = $2 ; } $1 == "paying-workspace" { p = $2 ; } $1 == "member-workspace" { m = $2 ; } END { printf "%s/%s/%s", e, p, m ; }' "$rigClientRecord" 2> /dev/null ) $( ls "$rigWork/ws-there/.local/agents/spawned" 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" "ws-here/ws-here/ws-there 0"
+rigAssert "its record is kept here and says the three workspaces of the run as any invited member's does: executed and paid here, its member's the one it is set up in" "$( LC_ALL=C awk -F': ' '$1 == "executing-workspace" { execWs = $2 ; } $1 == "paying-workspace" { payWs = $2 ; } $1 == "member-workspace" { memberWs = $2 ; } END { printf "%s/%s/%s", execWs, payWs, memberWs ; }' "$( LC_ALL=C grep -l -x 'owner: client-acme' "$rigWork/ws-here"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | LC_ALL=C grep -v '/rig-session-client/' | LC_ALL=C sed -n 1p )" 2> /dev/null ) $( ls "$rigWork/ws-there/.local/agents/spawned" 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" "ws-here/ws-here/ws-there 0"
 
 echo "-- 9. static: the side is said in one place, and the settings are read by it --"
 rigAssert "the side is set where a --client-* operation is dispatched, once" "$( LC_ALL=C grep -c -F -e '--client-*) local -x MDAT_COMMS_SIDE=client MDAT_COMMS_OP="$1" ;;' "$rigTool" || : )" 1
-rigAssert "a --member- Slack operation says our own side itself, once, whatever it was called under" "$( LC_ALL=C grep -c -F -e 'local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP=""' "$rigHere/slack/AgentsTools.MemberCommsSlack.include" || : )" 1
+rigAssert "a --member- Slack operation says our own side itself, once, whatever it was called under" "$( LC_ALL=C grep -c -F -e 'local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP=""' "$rigHere"/*/AgentsTools.MemberCommsSlack.include || : )" 1
 rigAssert "the two questions every reader of a member's own settings asks are defined once, in the include of the side" "$( LC_ALL=C grep -l -E '^AgentsToolsComms(OwnSettingsApply|ClientSide)\(\)\{' "$rigHere"/*/*.include | LC_ALL=C sed 's|.*/||' | LC_ALL=C tr '\n' ' ' ) $( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -E '^AgentsToolsComms(OwnSettingsApply|ClientSide)\(\)\{' || : )" "AgentsTools.CommsSide.include  2"
-rigAssert "every file of the package that reads a member's own Slack user token by the member's name asks the first of them" "$( for rigFile in "$rigHere"/*/*.include ; do LC_ALL=C grep -q -E -e 'AgentsToolsConfigOption "\$[A-Za-z]*" --select SLACK_USER_TOKEN' "$rigFile" || continue ; LC_ALL=C grep -q 'AgentsToolsCommsOwnSettingsApply' "$rigFile" || printf '%s ' "${rigFile##*/}" ; done )" ""
-rigAssert "control: the same search does find files that read it" "$( for rigFile in "$rigHere"/*/*.include ; do LC_ALL=C grep -q -E -e 'AgentsToolsConfigOption "\$[A-Za-z]*" --select SLACK_USER_TOKEN' "$rigFile" && printf 'x' ; done | LC_ALL=C awk '{ print ( length( $0 ) >= 5 ) ? "found" : "blind" ; }' )" found
-rigAssert "the spawn proxy has no arm of its own for a client-* member" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigSpawnInclude" | LC_ALL=C grep -c -F -e 'client-*)' || : )" 0
+rigAssert "every file of the package that reads a member's own Slack user token by the member's name asks the first of them" "$( LC_ALL=C awk '/AgentsToolsConfigOption "\$[A-Za-z]*" --select SLACK_USER_TOKEN/ { readsToken[FILENAME] = 1 ; } /AgentsToolsCommsOwnSettingsApply/ { asksSide[FILENAME] = 1 ; } END { for ( fileName in readsToken ) { if ( ! ( fileName in asksSide ) ) { shortName = fileName ; sub( /.*\//, "", shortName ) ; printf "%s ", shortName ; } ; } ; }' "$rigHere"/*/*.include )" ""
+rigAssert "control: the same search does find files that read it" "$( LC_ALL=C grep -l -E -e 'AgentsToolsConfigOption "\$[A-Za-z]*" --select SLACK_USER_TOKEN' "$rigHere"/*/*.include | LC_ALL=C awk 'END { print ( NR >= 5 ) ? "found" : "blind" ; }' )" found
+[ -f "$( printf '%s' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.include )" ] || rigRefuse "no one spawn proxy include to read"
+rigAssert "the spawn proxy has no arm of its own for a client-* member" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.include | LC_ALL=C grep -c -F -e 'client-*)' || : )" 0
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CLIENT SIDES CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1
 fi

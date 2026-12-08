@@ -164,7 +164,7 @@ class ManagerState:
         ## stays selected: {"key", "lines"}
         self.answer = None
         ## what the kill that is being confirmed would do, as its plan was last read: read
-        ## key -> {"words", "rows", "error"} (applyResult, killPlanOf)
+        ## key -> {"words", "rows", "error"} (applyResult, fillKill)
         self.plans = {}
         ## what was asked to be started with the whole terminal, and is at the end of the
         ## turn of its key: {"label", "said", "words", "directory"} (askRun, runChild)

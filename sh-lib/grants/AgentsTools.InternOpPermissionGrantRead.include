@@ -209,11 +209,12 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 					continue
 				fi
 				AgentsToolsGrantsToolCovers "$readEntryTool" "$readTool" || continue
-				readNatural="$( AgentsToolsPermissionUnescape "$readEntryTarget" )"
+				AgentsToolsPermissionUnescapeInto readNatural "$readEntryTarget"
 				## `-` is a tool with no target (AgentsToolsPermissionItemRow): that tool on any target.
 				[ "$readEntryTarget" != "-" ] || readNatural=""
 				[ "$readEntryTarget" = "$readWant" ] || AgentsToolsPermissionCovers "$readNatural" "$readTarget" || continue
-				[ "$readKind" != "task" ] || AgentsToolsPermissionItemOpen "$readCarrier" || continue
+				type AgentsToolsBoardItemInStates > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
+				[ "$readKind" != "task" ] || AgentsToolsBoardItemInStates "$readCarrier" $agentsBoardOpenStates || continue
 				if ! AgentsToolsPermissionHolds "$readBy" "$readEntryTool" "$readNatural" > /dev/null ; then
 					AgentsToolsPermissionPlannedIgnored "$readMember" "$readSession" "${readDispatch##*/}" "$readEntry" "it is signed by $readBy, who does not hold it"
 					continue

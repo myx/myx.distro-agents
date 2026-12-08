@@ -109,10 +109,10 @@ rigWriterLeft(){ ## path, the text it wrote there
 	printf '\n%s\n%s\n' "rig writer" "$rigStore/$1" > "$leftEntry"
 	mv -f "$leftEntry" "$leftEntry.entry"
 }
-## The board resync a duty start runs, as AgentsToolsAdvanceCloneSync makes it.
+## The whole-store resync a duty start falls back to, asked of the store thread.
 rigResync(){ ## result name
-	rigRun "$1" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include" ;
-		AgentsToolsAdvanceCloneSync "$MDAT_DATA_ROOT" "$( LC_ALL=C sed -n "s/^TEAM_DATA_GIT_REMOTE=//p" "$MMDAPP/.local/.agents/magic-team.agent.env" )" main ;
+	rigRun "$1" '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.include" ;
+		AgentsToolsTeamDataRequestAsk sync "$MDAT_DATA_ROOT" "$( LC_ALL=C sed -n "s/^TEAM_DATA_GIT_REMOTE=//p" "$MMDAPP/.local/.agents/magic-team.agent.env" )" main > /dev/null ;
 		printf "RESYNC-RC=%s\n" "$?"'
 }
 rigResyncRc(){ LC_ALL=C sed -n 's/^RESYNC-RC=//p' "$1" | LC_ALL=C sed -n 1p ; }

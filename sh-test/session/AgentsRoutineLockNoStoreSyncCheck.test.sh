@@ -149,7 +149,7 @@ rigAcquire(){ ## the store, a name for this run
 				esac
 				return 0
 			}
-			AgentsToolsRoutineLockAcquireOne "$RIG_LOCK_VALUE" "$RIG_SESSION" riglock
+			AgentsToolsRoutineLockAcquireOne "$RIG_LOCK_VALUE" "$RIG_SESSION" riglock rigTaken rigSaid
 		' rig-acquire "$rigInclude" \
 		> "$rigTmp/$acqName.out" 2>&1
 	printf '%s' "$?" > "$rigTmp/$acqName.rc"

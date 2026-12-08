@@ -96,10 +96,10 @@ fi
 ## Prints the refusal a hook decided on, and nothing at all where the call may run.
 ## The caller uses emptiness as the verdict, so every path that cannot reach a
 ## decision prints a refusal rather than returning quietly.
-AgentsHarnessHooksRefusal(){
-	local hookToolName="$1" hookArgsRaw="$2" hookInputJson hookInputRc hookPayload hookMatcher hookCommand hookLine hookMatches hookRc hookDecision hookReason hookWatchPid hookRunPid hookReadOffset hookReadLimit hookReadPath hookSessionEsc hookCwdEsc hookRead hookSep hookFirstEsc hookSecondEsc
+AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw args
+	local hookInto="$1" hookToolName="$2" hookArgsRaw="$3" hookInputJson hookInputRc hookPayload hookMatcher hookCommand hookLine hookMatches hookRc hookDecision hookReason hookWatchPid hookRunPid hookReadOffset hookReadLimit hookReadPath hookSessionEsc hookCwdEsc hookRead hookSep hookFirstEsc hookSecondEsc
 	if [ -n "$harnessHooksFault" ] ; then
-		printf 'ERROR: refused before running: this harness cannot read the PreToolUse hook configuration -- %s. A hook configuration that cannot be read refuses every call rather than permitting one. Report this rather than working around it.\n' "$harnessHooksFault"
+		printf -v "$hookInto" 'ERROR: refused before running: this harness cannot read the PreToolUse hook configuration -- %s. A hook configuration that cannot be read refuses every call rather than permitting one. Report this rather than working around it.' "$harnessHooksFault"
 		return 0
 	fi
 	[ -n "$harnessHooksList" ] || return 0
@@ -262,7 +262,7 @@ AgentsHarnessHooksRefusal(){
 		## claude runs the tool anyway on a non-zero hook. This does not: a hook that
 		## crashed, was killed or was never executable has not approved anything.
 		if [ "$hookRc" != "0" ] ; then
-			printf 'ERROR: blocked before running -- the PreToolUse hook `%s` did not complete (exit status %s)%s. A hook that fails refuses the call here rather than letting it through.\n' "$hookCommand" "$hookRc" "$( [ ! -s "$harnessScratch/hook.err" ] || printf ': %s' "$( LC_ALL=C awk -v progressLineCap=400 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsProgressLineSafe.awk" < "$harnessScratch/hook.err" )" )"
+			printf -v "$hookInto" 'ERROR: blocked before running -- the PreToolUse hook `%s` did not complete (exit status %s)%s. A hook that fails refuses the call here rather than letting it through.' "$hookCommand" "$hookRc" "$( [ ! -s "$harnessScratch/hook.err" ] || printf ': %s' "$( LC_ALL=C awk -v progressLineCap=400 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsProgressLineSafe.awk" < "$harnessScratch/hook.err" )" )"
 			return 0
 		fi
 
@@ -275,7 +275,7 @@ AgentsHarnessHooksRefusal(){
 		## Output that is not the decision document is unread input, and unread input is
 		## refusal -- this is the one branch where a missing parser must not mean yes.
 		if [ "$hookRc" != "0" ] && [ "$hookRc" != "3" ] ; then
-			printf 'ERROR: blocked before running -- the PreToolUse hook `%s` answered in a shape this harness could not read (rc=%s), and an unread answer is a refusal here, never a permission.\n' "$hookCommand" "$hookRc"
+			printf -v "$hookInto" 'ERROR: blocked before running -- the PreToolUse hook `%s` answered in a shape this harness could not read (rc=%s), and an unread answer is a refusal here, never a permission.' "$hookCommand" "$hookRc"
 			return 0
 		fi
 		[ "$hookRc" = "0" ] || continue
@@ -287,16 +287,16 @@ AgentsHarnessHooksRefusal(){
 		case "$hookDecision" in
 			allow) continue ;;
 			deny)
-				printf 'ERROR: blocked by a PreToolUse hook: %s\n' "${hookReason:-no reason given}"
+				printf -v "$hookInto" 'ERROR: blocked by a PreToolUse hook: %s' "${hookReason:-no reason given}"
 				return 0
 			;;
 			## `ask` wants a human, and this leg has none -- the system prompt says so.
 			ask)
-				printf 'ERROR: blocked by a PreToolUse hook, which asked for a human decision: %s. Nobody is watching this run, so there is no one to approve it. Do not retry; report it.\n' "${hookReason:-no reason given}"
+				printf -v "$hookInto" 'ERROR: blocked by a PreToolUse hook, which asked for a human decision: %s. Nobody is watching this run, so there is no one to approve it. Do not retry; report it.' "${hookReason:-no reason given}"
 				return 0
 			;;
 			*)
-				printf 'ERROR: blocked before running -- the PreToolUse hook `%s` returned the permission decision `%s`, which this harness does not know. An unrecognised decision refuses the call rather than permitting it.\n' "$hookCommand" "$hookDecision"
+				printf -v "$hookInto" 'ERROR: blocked before running -- the PreToolUse hook `%s` returned the permission decision `%s`, which this harness does not know. An unrecognised decision refuses the call rather than permitting it.' "$hookCommand" "$hookDecision"
 				return 0
 			;;
 		esac

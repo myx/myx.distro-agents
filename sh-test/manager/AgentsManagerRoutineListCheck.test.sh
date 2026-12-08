@@ -218,7 +218,7 @@ echo "-- 2. it only reads --"
 rigRun "$rigOp"
 rigAssert "a second call prints the same rows" "$( cmp -s "$rigTmp/out" "$rigTmp/list.kept" && echo same || echo other )" "same"
 rigAssert "no file of the machine changed, and none was made: the workspace, the other workspace, the home and the team data" "$( rigMachine )" "$rigMachineBefore"
-rigAssert "and no request was issued" "$( [ -e "$rigTmp/calls" ] && $(( $( wc -l < "$rigTmp/calls" ) )) || echo 0 )" "0"
+rigAssert "and no request was issued" "$( [ -s "$rigTmp/calls" ] && echo requested || echo 0 )" "0"
 rigBare="$rigTmp/ws-bare" ; mkdir -p "$rigBare/.local/.agents" "$rigTmp/home-bare"
 rigRc=0
 ( cd "$rigBare" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home-bare" PATH="$PATH" MMDAPP="$rigBare" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" bash "$rigTool" "$rigOp" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?

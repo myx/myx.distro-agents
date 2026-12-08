@@ -248,7 +248,25 @@ def fillRoutineSlotsWait(state, dialog):
     slots = parseRoutineSlots(plan["rows"])
     closeDialog(state)
     if not [slot for slot in slots if slot["side"] == "executors" and slot["how"] in ("choose", "none")]:
-        askLaunchPlain(state, about["row"])
+        ## no choice of a member is asked: the members to check where any may take it, else its task and its name
+        routine = about["row"]["routine"]
+        if routineAsksMembers(routine):
+            state.answer = None
+            openDialog(state, "members", {"about": {"lines": [
+                ("routine", routine["selector"]),
+                ("executors", "any member: the ones checked below start it, in one session"),
+                ("session", "coworking: members working together in one session" if routine["session"] == "coworking" else routine["session"]),
+            ]}}, {"routine": routine, "viewKey": viewKeyOf(state)})
+        elif routine["start"] == "startable":
+            state.answer = None
+            openDialog(state, "routine", {
+                "about": {"lines": [
+                    ("routine", routine["selector"]),
+                    ("executors", "%s: it runs as its executors, whoever is at the console" % routine["executors"]),
+                    "With no name the session shows by its id.",
+                ]},
+                "name": {"value": routine["name"]},
+            }, {"routine": routine, "viewKey": viewKeyOf(state)})
         return
     openRoutineSlotsForm(state, about["row"], slots)
 

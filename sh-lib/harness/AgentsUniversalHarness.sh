@@ -1019,7 +1019,7 @@ if [ -n "$harnessToolOnly" ] ; then
 	AgentsTranscriptToolStart "$harnessToolOnlyName" || :
 	AgentsHarnessAnnounceTool "$harnessToolOnlyName" "$harnessToolOnlyArgs"
 	## Every hook has its say as in the loop: a surface that skips them is a way around them.
-	harnessResult="$( AgentsHarnessHooksRefusal "$harnessToolOnlyName" "$harnessToolOnlyArgs" )"
+	harnessResult="" ; AgentsHarnessHooksRefusalInto harnessResult "$harnessToolOnlyName" "$harnessToolOnlyArgs" || harnessResult="ERROR: blocked before running -- the hook gate did not complete, and a gate that does not answer refuses the call."
 	harnessTranscriptOutcome="" ; [ -z "$harnessResult" ] || harnessTranscriptOutcome="refused"
 	[ -n "$harnessResult" ] || AgentsHarnessRunTool "$harnessToolOnlyName" "$harnessToolOnlyArgs"
 	## The call's tool line, except for a NOT-HELD native call, whose line is the client's.
@@ -1035,7 +1035,7 @@ if [ -n "$harnessToolOnly" ] ; then
 				ERROR:*|OK:*|HELD:*) AgentsHarnessTruncateArgInto "${harnessResult%%$'\n'*}" ; harnessHeadSummary="$harnessTruncated" ;;
 				*) harnessHeadSummary="$( printf '%s' "$harnessResult" | LC_ALL=C awk '{ byteCount += length($0) + 1 ; } END { printf "%d lines, %d bytes", NR, ( NR ? byteCount - 1 : 0 ) ; }' )" ;;
 			esac
-			( harnessTool='' harnessValue='' harnessDim='' harnessOff='' harnessTitleActive='' ; AgentsHarnessAnnounceTool "$harnessToolOnlyName" "$harnessToolOnlyArgs" 2>&1 >/dev/null ; printf '      result %s\n' "$harnessHeadSummary" ) > "$harnessHeadFile" || :
+			{ harnessTool='' harnessValue='' harnessDim='' harnessOff='' harnessTitleActive='' AgentsHarnessAnnounceTool "$harnessToolOnlyName" "$harnessToolOnlyArgs" 2>&1 >/dev/null ; printf '      result %s\n' "$harnessHeadSummary" ; } > "$harnessHeadFile" || :
 		;;
 	esac
 	AgentsHarnessReply "$harnessToolOnlyName" "$harnessResult"
@@ -1796,7 +1796,7 @@ while : ; do
 		AgentsHarnessAnnounceTool "$harnessFuncName" "$harnessFuncArgsRaw"
 
 		## Hooks and the arm gate come first; a broken name is refused after them, never instead.
-		harnessResult="$( AgentsHarnessHooksRefusal "$harnessFuncName" "$harnessFuncArgsRaw" )"
+		harnessResult="" ; AgentsHarnessHooksRefusalInto harnessResult "$harnessFuncName" "$harnessFuncArgsRaw" || harnessResult="ERROR: blocked before running -- the hook gate did not complete, and a gate that does not answer refuses the call."
 		[ -n "$harnessResult" ] || AgentsHarnessArmGate "$harnessFuncName" || :
 		if [ -z "$harnessResult" ] && [ -n "${harnessCallBad[$harnessIndex]}" ] ; then
 			harnessResult="ERROR: this tool call came back with a broken name from the provider, so it did not run. Make the call again."

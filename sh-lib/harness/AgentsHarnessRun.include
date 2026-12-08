@@ -42,8 +42,7 @@ AgentsHarnessArgParse(){ ## raw arguments
 	done <<< "$parseTable"
 }
 
-## The value at one exact path of the parsed table, untrimmed, into harnessArgFound;
-## non-zero when the path is absent -- or the arguments were not one JSON object.
+## The untrimmed value at one exact path into harnessArgFound; rc 1 where absent or the arguments were no JSON object.
 AgentsHarnessArgFind(){ ## key path
 	local findIndex=0 findCount="${#harnessArgPaths[@]}"
 	harnessArgFound=""
@@ -58,12 +57,9 @@ AgentsHarnessArgFind(){ ## key path
 	return 1
 }
 
-## Byte for byte what the field reader prints for this path. Answered from the parsed
-## table when it is this same raw string -- a subshell inherits it -- and by the reader
-## itself for any other document.
+## What the field reader prints for this path: from the parsed table for the same raw string, else by the reader.
 AgentsHarnessArgValue(){
-	## A path carrying a backslash or a newline is left to the reader: awk's own -v
-	## escape processing decides what such a path even names.
+	## A path with a backslash or newline goes to the reader, whose -v escaping decides what it names.
 	if [ "$harnessArgParsed" = 1 ] && [ "$1" = "$harnessArgRaw" ] && [ "${2//[\\$'\n']/}" = "$2" ] ; then
 		! AgentsHarnessArgFind "$2" || printf '%s\n' "$harnessArgFound"
 		return 0
@@ -83,24 +79,17 @@ AgentsHarnessArgExact(){ ## raw arguments, key, alias key read only when the key
 	fi
 }
 
-## One line into harnessTruncated, every C0 byte and DEL folded to a space, cut on a UTF-8 character boundary.
-## A path is identified by its END, so a value starting with a separator keeps its tail, marked with a leading `...`;
-## anything else keeps the right-hand cut. The sanitiser runs over the whole value before any cut.
+## One line into harnessTruncated, control bytes as spaces, cut on a UTF-8 boundary; a path keeps its tail after `...`.
 AgentsHarnessTruncateArgInto(){ ## value -- sets harnessTruncated
-	## LC_ALL=C for the whole body, so ${#var} and ${var: -N} count the same bytes the
-	## renderer's cap is expressed in. Under the ambient UTF-8 locale they count
-	## characters instead, and a 383-byte path then passes the byte test and emits
-	## 334 bytes on one line. The [[:cntrl:]] class is the C0 bytes and DEL under it.
+	## LC_ALL=C for the whole body: lengths and offsets count bytes, as the renderer's cap does.
 	local LC_ALL=C
-	local truncSafe truncTail truncHead="" truncBase truncWsParent="${MMDAPP%/*}" truncCap=110 truncNext
+	local truncSafe truncTail truncHead="" truncBase truncWsParent="${MMDAPP%/*}" truncCap=110
 	truncSafe="${1//[[:cntrl:]]/ }"
 	harnessTruncated="$truncSafe"
 	if [ "${#truncSafe}" -le "$truncCap" ] ; then
 		return 0
 	fi
-	## Starts with a separator, not merely contains one: a JSON argument object
-	## carrying a file: source holds slashes too, and eliding its head throws away
-	## the field names that say what the call was.
+	## Starts with a separator, not merely holds one: a JSON object keeps its head, which names the call.
 	case "$truncSafe" in
 		/*)
 			## Under a workspace the head through that workspace's own name is kept as well, so which tree a path is in stays visible; kept only while the whole basename still fits.
@@ -110,10 +99,7 @@ AgentsHarnessTruncateArgInto(){ ## value -- sets harnessTruncated
 			esac
 			[ $(( ${#truncHead} + 3 + ${#truncBase} )) -le "$truncCap" ] || truncHead=""
 			truncTail="${truncSafe: -$(( truncCap - 3 - ${#truncHead} ))}"
-			## A byte cut lands mid-character as readily as the renderer's own would,
-			## and the head of a UTF-8 sequence is what was dropped -- so any leading
-			## continuation byte is removed rather than emitted as a broken character.
-			## The range is safe here only because this body pins LC_ALL=C above.
+			## Leading continuation bytes are dropped, never a broken character; the range is safe under LC_ALL=C.
 			while : ; do
 				case "$truncTail" in
 					[$'\x80'-$'\xbf']*) truncTail="${truncTail#?}" ;;
@@ -123,11 +109,9 @@ AgentsHarnessTruncateArgInto(){ ## value -- sets harnessTruncated
 			harnessTruncated="$truncHead...$truncTail"
 		;;
 		*)
-			## The right-hand cut at the cap, as the renderer cuts: where the byte after the cut continues a UTF-8 sequence, the
-			## sequence's bytes before it go too, its lead byte last, so no broken character is emitted; then `...`.
+			## Cut at the cap, backing off a split UTF-8 sequence whole, then `...`.
 			truncHead="${truncSafe:0:$truncCap}"
-			truncNext="${truncSafe:$truncCap:1}"
-			case "$truncNext" in
+			case "${truncSafe:$truncCap:1}" in
 				[$'\x80'-$'\xbf'])
 					while : ; do
 						case "$truncHead" in
@@ -150,10 +134,7 @@ AgentsHarnessTruncateArg(){
 	printf '%s' "$harnessTruncated"
 }
 
-## A DISMISSED IS PUT INTO THE SESSION CHAT FILE FIRST, before it is posted: the chat entry is
-## written by the tooling, which knows both runs, so another run of the dismissing member's own can
-## tell it from one it wrote itself. The chat source of a Wait is read every second, so the dismissal
-## lands within the wait's own check interval. Never fails the send.
+## A DISMISSED goes into the session chat before it is posted, with both runs, so it is told from one's own; never fails.
 AgentsHarnessDismissalChatRecord(){
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	local chatTo chatSession chatName chatMine chatTheirs chatRecord chatWhere
@@ -173,9 +154,7 @@ AgentsHarnessDismissalChatRecord(){
 			chatTheirs="${chatRecord##*/}" ; chatTheirs="${chatTheirs%.spawn.md}"
 		done
 		type AgentsToolsSessionChatAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
-		## Recorded as a message delivered into the session (AgentsToolsSessionChatDeliverCopy's form): its conversation the session thread,
-		## else the session's printback channel, and origin `delivered`. The floor hands such a block to the member it names, and the
-		## dismissal match reads the two runs off its header. Under conversation `chat` and origin `own` no floor ever delivered it.
+		## The delivered form (AgentsToolsSessionChatDeliverCopy): only that is handed to the named member and matched.
 		chatWhere="$( AgentsToolsSessionChatThread "$chatSession" 2> /dev/null )" || :
 		[ -n "$chatWhere" ] || chatWhere="printback:$chatSession"
 		printf 'DISMISSED\n' | AgentsToolsSessionChatAppend "$chatSession" "$harnessAgent [author-run=$chatMine]" "$chatName [addressee-run=$chatTheirs]" - "$chatWhere" delivered > /dev/null 2>&1 || :
@@ -184,9 +163,7 @@ AgentsHarnessDismissalChatRecord(){
 	return 0
 }
 
-## Announced immediately before the call executes, so a Bash call that might hang is
-## visible. Every value here is model output and passes AgentsHarnessTruncateArg first,
-## so the only escapes reaching the terminal are the $harness* literals placed around them.
+## Announced before the call runs; every model value is truncated, so the only escapes are the harness's own.
 AgentsHarnessAnnounceTool(){
 	type AgentsHarnessAskAnnounce > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAsk.include"
 	type AgentsHarnessTitleState > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessDisplay.include"
@@ -208,15 +185,10 @@ AgentsHarnessAnnounceTool(){
 		;;
 		Glob)
 			announceIcon="📁"
-			## Path on its own line: a pattern and a long path on one line push each
-			## other off the terminal, and the path is the half that identifies the
-			## call. Two spaces past the tool line, not aligned to the detail column --
-			## a wide gutter on a continuation reads as a second column that is not there.
+			## The path on its own line, so a long pattern and path do not push each other off the terminal.
 			AgentsHarnessTruncateArgInto "${harnessArgV_path}"  ; announcePath="$harnessTruncated"
 			AgentsHarnessTruncateArgInto "${harnessArgV_pattern}"  ; announceDetail="$harnessValue$harnessTruncated$harnessOff"
-			## Only when there is one: the announce prints before the call validates its
-			## arguments, so a missing path would otherwise render a second line holding
-			## an indent, the word `in`, and nothing.
+			## Only where there is a path: the announce comes before the arguments are validated.
 			[ -z "$announcePath" ] || announceDetail="$announceDetail"$'\n'"     $harnessDim in$harnessOff $harnessValue$announcePath$harnessOff"
 		;;
 		Edit)
@@ -254,8 +226,7 @@ AgentsHarnessAnnounceTool(){
 		[Ss]endMessage)
 			announceIcon="✉️"
 			AgentsHarnessTruncateArgInto "${harnessArgV_to}"  ; announceDetail="$harnessValue$harnessTruncated$harnessOff"
-			## A DISMISSED is recorded in the session chat file FIRST, with both runs in it, so a
-			## run of the dismissing member's own can tell it from one it wrote itself.
+			## Recorded first, with both runs in it.
 			case "${harnessArgV_message:-}" in
 				DISMISSED) AgentsHarnessDismissalChatRecord || : ;;
 			esac
@@ -264,17 +235,14 @@ AgentsHarnessAnnounceTool(){
 			announceIcon="👥"
 			announceDetail="$harnessDim running agent sessions$harnessOff"
 		;;
-		## Every argument is optional here, so its mode is shown even when none was given: a call
-		## that may hold this run for minutes has to be visible, and a bare Wait{} announcing an
-		## empty detail would look like a stall.
+		## The mode shows even with no argument: a call that may hold the run for minutes must be visible.
 		Wait)
 			announceIcon="⏳"
 			## Its mode and bound, never the raw object: what it is for follows on the why line.
 			AgentsHarnessTruncateArgInto "${harnessArgV_sources:-}"
 			announceDetail="$harnessValue${harnessArgV_mode:-default}$harnessOff${harnessArgV_timeout:+$harnessDim, ${harnessArgV_timeout} s$harnessOff}${harnessArgV_sources:+$harnessDim, sources$harnessOff $harnessValue$harnessTruncated$harnessOff}"
 		;;
-		## The four report tools are SendMessage with a fixed shape, so each announces the
-		## one field that identifies the call rather than the whole body it composed.
+		## Each report tool announces the one field that identifies the call, not its body.
 		SubagentHandback)
 			announceIcon="📦"
 			AgentsHarnessTruncateArgInto "${harnessArgV_to}" ; announceDetail="$harnessValue$harnessTruncated${harnessOff}"
@@ -308,8 +276,7 @@ AgentsHarnessAnnounceTool(){
 		ProposeApprove)
 			AgentsHarnessAskAnnounce
 		;;
-		## server is optional here, so a bare call states what it will actually do rather
-		## than announcing an empty detail that reads as a stall.
+		## server is optional, so a bare call states what it will do.
 		ListMcpResourcesTool)
 			announceIcon="🗂️"
 			AgentsHarnessTruncateArgInto "${harnessArgV_server}"  ; announcePath="$harnessTruncated"
@@ -336,8 +303,7 @@ AgentsHarnessAnnounceTool(){
 			AgentsHarnessTruncateArgInto "${harnessArgV_skill}"  ; announcePath="$harnessTruncated"
 			[ -z "$announcePath" ] || announceDetail="$harnessValue$announcePath$harnessOff"
 		;;
-		## The member being spawned, then the brief on its own line: this call starts a
-		## session that outlives the turn, so who it starts has to be visible at a glance.
+		## Who is started, then the brief: this call starts a session that outlives the turn.
 		Agent)
 			announceIcon="🚀"
 			AgentsHarnessTruncateArgInto "${harnessArgV_prompt}"  ; announcePath="$harnessTruncated"
@@ -399,8 +365,7 @@ AgentsHarnessAnnounceTool(){
 			AgentsHarnessArgFind calls.__count || harnessArgFound="?"
 			announceDetail="$harnessValue$harnessArgFound$harnessOff$harnessDim call(s), ${harnessArgV_mode:-no mode}$harnessOff"
 		;;
-		## A secondary tool (agentsFrontSecondary): the operation it names is the call, so that is what the
-		## line shows. Each arm is a name of its own, because the site check reads one arm per tool.
+		## A secondary tool's operation is the call. One arm a name: the site check reads one arm per tool.
 		DistroAgentsSlack)
 			announceIcon="💬"
 			AgentsHarnessTruncateArgInto "${harnessArgV_operation}"  ; announceDetail="$harnessValue$harnessTruncated$harnessOff"
@@ -449,11 +414,7 @@ AgentsHarnessAnnounceTool(){
 			announceIcon="🧪"
 			AgentsHarnessTruncateArgInto "${harnessArgV_operation}"  ; announceDetail="$harnessValue$harnessTruncated$harnessOff"
 		;;
-		## Last, after every static arm: an mcp__ prefix must never displace a built-in.
-		## A call carrying a command is announced like Bash/Grep/Glob above: the command
-		## on the announce line, an optional comment on its own labelled line below, no
-		## raw JSON. Only the server knows the shape of anything else, so that still
-		## falls back to showing the whole argument object.
+		## Last, so an mcp__ prefix never displaces a built-in; a command is shown as Bash's, anything else whole.
 		mcp__*)
 			announceIcon="🔌"
 			announcePath="${harnessArgV_command}"
@@ -466,10 +427,7 @@ AgentsHarnessAnnounceTool(){
 			fi
 		;;
 	esac
-	## Named in the title as it starts, so a long call says what it is waiting on
-	## without the reader hunting back through scrollback for the announce line.
-	## What the call is for, as the model said it, on its own labelled line below, for every tool that carries one:
-	## a native run shows it the same way (AgentsClaudeStreamJsonFormat.awk).
+	## What the call is for, in the model's words, on a line of its own.
 	if [ -n "${harnessArgV_description:-}" ] ; then
 		AgentsHarnessTruncateArgInto "${harnessArgV_description}"
 		announceDetail="$announceDetail"$'\n'"     $harnessDim why$harnessOff $harnessValue$harnessTruncated$harnessOff"
@@ -489,48 +447,40 @@ AgentsHarnessArmGate(){ ## tool name -- where the call must wait for arming: set
 	return 1
 }
 
-## The Skill calls of a batch, each with its entry as the batch returned it (text or json), to the arming note.
-AgentsHarnessArmNoteBatch(){ ## batch arguments JSON, batch result
-	local noteAt=0 noteCount noteText
-	type AgentsToolsBatchArg > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.BatchTools.include"
-	set -- "$( AgentsToolsBatchCalls "$1" )" "$2"
-	noteCount="$( AgentsToolsBatchArg "$1" calls.__count )"
-	case "$noteCount" in ''|*[!0123456789]*) return 0 ;; esac
-	while [ "$noteAt" -lt "$noteCount" ] && [ -z "$harnessArmedAt" ] ; do
-		if [ "$( AgentsToolsBatchArg "$1" "calls.$noteAt.tool" )" = Skill ] ; then
-			case "$2" in
-				'{'*) noteText="" ; [ "$( AgentsToolsBatchArg "$2" "entries.$noteAt.status" )" != ok ] || noteText="$( AgentsToolsBatchArg "$2" "entries.$noteAt.result" )" ;;
-				*) noteText="$( printf '%s\n' "$2" | LC_ALL=C awk -v want="$(( noteAt + 1 ))" '/^BATCH-ENTRY: / { on = ( $2 == want && $4 == "ok" ) ; next ; } /^BATCH-RESULT: / { on = 0 ; } on' )" ;;
-			esac
-			[ -z "$noteText" ] || AgentsHarnessArmNote Skill "$( AgentsToolsBatchArg "$1" "calls.$noteAt.arguments" raw )" "$noteText"
-		fi
-		noteAt=$(( noteAt + 1 ))
-	done
-	return 0
-}
-
 AgentsHarnessArmNote(){ ## tool name, arguments JSON, result -- records the arming read
 	## A Skill read in a batch arms the session as it would alone: each one, in call order, with its entry.
 	if [ -z "$harnessArmedAt" ] && [ "$1" = "BatchTools" ] && [ -n "$harnessAgent" ] ; then
-		AgentsHarnessArmNoteBatch "$2" "$3"
+		local noteAt=0 noteCount noteText noteCalls
+		type AgentsToolsBatchArg > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.BatchTools.include"
+		noteCalls="$( AgentsToolsBatchCalls "$2" )"
+		noteCount="$( AgentsToolsBatchArg "$noteCalls" calls.__count )"
+		case "$noteCount" in ''|*[!0123456789]*) return 0 ;; esac
+		while [ "$noteAt" -lt "$noteCount" ] && [ -z "$harnessArmedAt" ] ; do
+			if [ "$( AgentsToolsBatchArg "$noteCalls" "calls.$noteAt.tool" )" = Skill ] ; then
+				case "$3" in
+					'{'*) noteText="" ; [ "$( AgentsToolsBatchArg "$3" "entries.$noteAt.status" )" != ok ] || noteText="$( AgentsToolsBatchArg "$3" "entries.$noteAt.result" )" ;;
+					*) noteText="$( printf '%s\n' "$3" | LC_ALL=C awk -v wantEntry="$(( noteAt + 1 ))" '/^BATCH-ENTRY: / { inEntry = ( $2 == wantEntry && $4 == "ok" ) ; next ; } /^BATCH-RESULT: / { inEntry = 0 ; } inEntry' )" ;;
+				esac
+				[ -z "$noteText" ] || AgentsHarnessArmNote Skill "$( AgentsToolsBatchArg "$noteCalls" "calls.$noteAt.arguments" raw )" "$noteText"
+			fi
+			noteAt=$(( noteAt + 1 ))
+		done
 		return 0
 	fi
 	[ -z "$harnessArmedAt" ] && [ "$1" = "Skill" ] && [ -n "$harnessAgent" ] || return 0
 	AgentsHarnessArgParse "$2"
-	## A whole read of the member's own skill that served its armed file merged in, under that
-	## file's own heading (--intern-merge-md-files, the Skill read), arms as reading it does.
+	## A whole read of the member's own skill that served its armed file merged in arms as reading that file does.
 	local armMerged=""
 	if [ "${harnessArgV_skill}" = "$harnessAgent" ] && [ -z "${harnessArgV_offset}${harnessArgV_limit}${harnessArgV_section}" ] ; then
 		case "$3" in *$'\n'"# $harnessAgent.armed.md"$'\n'*) armMerged=1 ;; esac
 	fi
 	[ -n "$armMerged" ] || { [ "${harnessArgV_name}" = "$harnessAgent" ] && [ "${harnessArgV_file}" = "$harnessAgent.armed.md" ] ; } || return 0
 	case "$3" in ERROR:*|'') return 0 ;; esac
-	## "In full" means every line: each read's range is recorded, and arming waits until the
-	## union covers line 1 to the last. A read with no footer is the whole file.
+	## Arming waits until the recorded read ranges cover the file whole; a read with no footer is the whole file.
 	local armRange
 	armRange="$( printf '%s\n' "$3" | LC_ALL=C awk '
-		/^\.\.\. read [0-9]+ line\(s\) from line [0-9]+; the file has [0-9]+ lines \.\.\.$/ { shown = $3 ; from = $7 ; sub( /;$/, "", from ) ; total = $11 ; footer = 1 ; }
-		END { if ( ! footer ) { print "whole" ; } else if ( shown > 0 ) { print from " " ( from + shown - 1 ) " " total ; } ; }
+		/^\.\.\. read [0-9]+ line\(s\) from line [0-9]+; the file has [0-9]+ lines \.\.\.$/ { shownCount = $3 ; fromLine = $7 ; sub( /;$/, "", fromLine ) ; totalLines = $11 ; footerSeen = 1 ; }
+		END { if ( ! footerSeen ) { print "whole" ; } else if ( shownCount > 0 ) { print fromLine " " ( fromLine + shownCount - 1 ) " " totalLines ; } ; }
 	' )"
 	[ -z "$armMerged" ] || [ "$armRange" = "whole" ] || return 0
 	case "$armRange" in
@@ -540,8 +490,8 @@ AgentsHarnessArmNote(){ ## tool name, arguments JSON, result -- records the armi
 	esac
 	[ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || printf '%s\n' "$harnessArmRanges" > "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.armed-ranges" 2>/dev/null || :
 	[ "$harnessArmRanges" = "whole" ] || [ -n "$( printf '%s\n' "$harnessArmRanges" | LC_ALL=C sort -n -k1,1 | LC_ALL=C awk '
-		{ if ( $3 > total ) { total = $3 ; } ; if ( $1 <= reach + 1 ) { if ( $2 > reach ) { reach = $2 ; } ; } else { gap = 1 ; } ; }
-		END { if ( ! gap && total > 0 && reach >= total ) { print "covered" ; } ; }
+		{ if ( $3 > totalLines ) { totalLines = $3 ; } ; if ( $1 <= reachLine + 1 ) { if ( $2 > reachLine ) { reachLine = $2 ; } ; } else { hasGap = 1 ; } ; }
+		END { if ( ! hasGap && totalLines > 0 && reachLine >= totalLines ) { print "covered" ; } ; }
 	' )" ] || return 0
 	harnessArmedAt="$( date +"%Y-%m-%d %H:%M %z" )"
 	[ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || printf '%s\n' "$harnessArmedAt" > "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.armed" 2>/dev/null || :
@@ -549,8 +499,7 @@ AgentsHarnessArmNote(){ ## tool name, arguments JSON, result -- records the armi
 
 AgentsHarnessRunToolNow(){ ## tool name, arguments JSON -- sets harnessResult
 	local harnessFuncName="$1" harnessFuncArgsRaw="$2"
-	## One parse per call -- a no-op when the announce already parsed this same string --
-	## and every arm below reads its fields from harnessArgV_*/harnessArgD_*.
+	## A no-op where the announce parsed this string.
 	AgentsHarnessArgParse "$harnessFuncArgsRaw"
 	## Text a tool writes is taken byte for byte, ahead of the arms that keep their own spelling.
 	case "$harnessFuncName" in
@@ -568,8 +517,7 @@ AgentsHarnessRunToolNow(){ ## tool name, arguments JSON -- sets harnessResult
 		WebSearch) type AgentsHarnessToolWebSearch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSearch.include" ; harnessResult="$( AgentsHarnessToolWebSearch "${harnessArgV_query}" "$harnessFuncArgsRaw" )" ;;
 		WebFetch) type AgentsHarnessToolWebFetch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSearch.include" ; harnessResult="$( AgentsHarnessToolWebFetch "${harnessArgV_url}" "${harnessArgV_prompt}" )" ;;
 		SendMessage)
-			## answers is a communication-channel-id, <service>:<address>[:<ts>] (AgentsTools.CommsChannel.include), and the service picks the driver.
-			## The service decides the route once: a service this arm dispatches ends the call here, whatever its driver printed.
+			## `answers` is <service>:<address>[:<ts>]; a service dispatched here ends the call, whatever its driver printed.
 			harnessResult=""
 			case "${harnessArgV_answers:-}" in
 				'') ;;
@@ -613,8 +561,7 @@ AgentsHarnessRunToolNow(){ ## tool name, arguments JSON -- sets harnessResult
 		## The plain agent: the dispatch goes on stdin to the operation that starts it, and its answer is the result.
 		PlainAgent) harnessResult="$( printf '%s\n' "${harnessArgV_dispatch:-}" | "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --spawn-plain-agent --from-stdin ${harnessArgV_cli_preset:+--cli-preset "$harnessArgV_cli_preset"} ${harnessArgV_thinking:+--thinking "$harnessArgV_thinking"} ${harnessArgV_tools:+--tools "$harnessArgV_tools"} 2>&1 )" ;;
 		BatchTools) type AgentsHarnessToolBatchTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatchTools.include" ; harnessResult="$( AgentsHarnessToolBatchTools "$harnessFuncArgsRaw" )" ;;
-		## The secondary tools (agentsFrontSecondary): one arm a name, so the population is read here as it is
-		## on the wire, and one handler for all of them, because their difference is the tool file's own name.
+		## One arm a name, as on the wire; one handler, as they differ only in the tool file's name.
 		DistroAgentsSlack) harnessResult="$( AgentsHarnessToolSecondary DistroAgentsSlack "$harnessFuncArgsRaw" )" ;;
 		DistroAgentsAtlassian) harnessResult="$( AgentsHarnessToolSecondary DistroAgentsAtlassian "$harnessFuncArgsRaw" )" ;;
 		DistroAgentsGoogle) harnessResult="$( AgentsHarnessToolSecondary DistroAgentsGoogle "$harnessFuncArgsRaw" )" ;;
@@ -637,11 +584,7 @@ AgentsHarnessRunToolNow(){ ## tool name, arguments JSON -- sets harnessResult
 	esac
 }
 
-## A secondary tool's operation (agentsFrontSecondary): `operation` is the call and `args` its words, run in the tool
-## file that is the tool. Sourced in a subshell, as the MCP server runs it, so a service client it forks dies with the
-## call; its output goes to a file rather than a capture, because a capture returns on pipe EOF, not on the command it
-## ran (the same reason the message tools do). The acting member goes by --team-member, as those tools already pass it;
-## --help-syntax is excepted, because it reads its own next word as the name to show, before any common option.
+## Runs in a subshell, output to a file, since a capture waits for pipe EOF; --help-syntax takes no --team-member.
 AgentsHarnessToolSecondary(){ ## tool file name, arguments JSON -- prints the result
 	local secondaryName="$1" secondaryOp secondaryArgCount=0 secondaryAt=0 secondaryOut=""
 	local secondaryArgs=()
@@ -678,15 +621,7 @@ AgentsHarnessToolSecondary(){ ## tool file name, arguments JSON -- prints the re
 	cat "$secondaryOut"
 }
 
-## EVERY CALL IS A TASK UNDERNEATH (AgentsTools.ToolTask.include). The call runs in a subshell and this shell waits for it. It comes back with
-## its own result when it ends in time, and early, with `TASK-ID=process-N` and a hint, when the caller asked for `background` or `async`, the window of
-## that tool passes (AgentsHarnessToolWindow.include, 10 to 300 s), the caller's `timeout` passes (with `timeout_action` return, the default, or kill), or
-## a message addressed to the member arrives in the session chat. `sync` is the other way: the call runs to its own end here, with no window at all.
-## Not wrapped: the tools that block by design on their own bound (Wait, ThisSession, TaskOutput and TaskStop), the handback (it may
-## end the session) and BatchTools (its entries run apart from this dispatcher). The five tools that ask are wrapped as any tool is, so a
-## question does not hold the run for its whole wait. Bash, WorkspaceContextExecute and the asking tools each keep their own
-## `timeout`, which is theirs unless the caller names a `timeout_action`: then it is the task's, and kills for Bash and
-## WorkspaceContextExecute. An ask's own `timeout` is its seconds per waiting round, and the ask is given none when the action is named.
+## Every call is a task underneath: it returns early with a handle by window, timeout, request or message (MAGIC.md).
 harnessTaskStripTimeout="" harnessTaskScratch=""
 AgentsHarnessTaskBody(){ ## tool name, arguments JSON -- the result on stdout
 	local taskOwnerScratch="${harnessScratch:-}" taskRunMs=""
@@ -698,9 +633,7 @@ AgentsHarnessTaskBody(){ ## tool name, arguments JSON -- the result on stdout
 	fi
 	[ -z "$harnessTaskStripTimeout" ] || harnessArgV_timeout=""
 	AgentsHarnessRunToolNow "$1" "$2"
-	## THE CALL'S OWN RUN GOES BACK TO ITS RECORD. A span kept in the task's own folder goes with that folder, and
-	## the record would count the whole call as machinery. It goes to the caller's scratch under this call's id, so a task that outlives
-	## its call marks no later one (AgentsHarnessContextToolMeta takes it for the id it names only).
+	## The run's span goes to the caller's scratch under this call's id, or the record counts the call as machinery.
 	if [ -n "$harnessTaskScratch" ] && [ -n "$taskOwnerScratch" ] && [ -f "$harnessTaskScratch/tool.run.ms" ] ; then
 		{ IFS= read -r taskRunMs < "$harnessTaskScratch/tool.run.ms" && printf '%s %s\n' "${harnessCallId:-}" "$taskRunMs" > "$taskOwnerScratch/tool.run.ms.call" ; } 2> /dev/null || :
 	fi
@@ -720,8 +653,6 @@ AgentsHarnessArgDeclaredRows(){
 }
 
 AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
-	type AgentsHarnessCwdRefusalText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
-	type AgentsHarnessDismissedAfter > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 	local taskName="$1" taskArgs="$2" taskTimeout taskAction taskBackground taskCwdRefusal taskDeclared="" taskPath taskKey taskUnknown="" taskCacheFrom="" taskCacheTemp taskRows
 	## A KEY THE TOOL DOES NOT DECLARE IS REFUSED, never dropped: dropped, the call would run as if it had none, and its caller would read that as the answer.
 	case "$taskName" in
@@ -768,6 +699,7 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 	case "$taskName" in
 		Wait|ThisSession|TaskOutput|TaskStop|SubagentHandback|BatchTools)
 			AgentsHarnessRunToolNow "$taskName" "$taskArgs"
+			type AgentsHarnessDismissedAfter > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 			AgentsHarnessDismissedAfter "$taskName"
 			return 0
 		;;
@@ -784,8 +716,7 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 			[ "${harnessArgV_detach:-}" != "true" ] || taskBackground=""
 		;;
 		AskQuestion|ConfirmReadback|EscalateDecision|RequestPermission|ProposeApprove)
-			## Their own `timeout` is their seconds per waiting round, and stays theirs, unless the caller named an action: then it is the
-			## task's bound, and the ask is not given it. The same form Bash and WorkspaceContextExecute take above.
+			## An ask's `timeout` is seconds per round and stays its own unless an action is named.
 			if [ -n "$taskAction" ] ; then harnessTaskStripTimeout="yes" ; else taskTimeout="" ; fi
 		;;
 	esac
@@ -793,16 +724,13 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 		true|1|yes)
 			## sync: the caller accepts the wait, so the call runs to its own end here, with no window and no early return.
 			AgentsHarnessRunToolNow "$taskName" "$taskArgs"
+			type AgentsHarnessDismissedAfter > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 			AgentsHarnessDismissedAfter "$taskName"
 			return 0
 		;;
 	esac
 	case "${harnessArgV_async:-}" in true|1|yes) taskBackground="true" ;; esac
-	## A NEW ASK BOUND FOR THE BACKGROUND IS MEASURED FIRST: the asker's own words as its post carries them -- the question bare and the
-	## options split as the ask itself takes them (AgentsHarnessAskQuestionBare, AgentsHarnessAskOptionsSplit), measured as its send measures
-	## them (AgentsHarnessAskProse) -- against the floor a member's send refuses on. A message over it returns the correction as this call's
-	## result and starts no task. A call on a pending record (pending_id, withdraw, readback) posts the record's words, and is measured by its send.
-	## The fields are set in a subshell of their own, so no tool* value of this measurement reaches a function this call runs later.
+	## A background ask is measured against the output floor first, in a subshell so no tool* value leaks (MAGIC.md).
 	if [ -n "$taskBackground" ] && [ -z "${harnessArgV_pending_id}${harnessArgV_withdraw}${harnessArgV_readback}" ] ; then
 		case "$taskName" in
 			AskQuestion|ConfirmReadback|EscalateDecision|RequestPermission|ProposeApprove)
@@ -826,23 +754,23 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 			;;
 		esac
 	fi
-	## A background call returns its handle before the tool runs, so a cwd that tool would refuse is
-	## decided here: otherwise the member is told a task is running that never started. A call with no cwd
-	## runs where the tool runs it (AgentsHarnessToolBash): the run's output folder, else the folder the harness stands in (.).
+	## A background call returns before the tool runs, so a cwd the tool would refuse is refused here.
 	if [ -n "$taskBackground" ] && [ "$taskName" = Bash ] ; then
+		type AgentsHarnessCwdRefusalText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
 		if taskCwdRefusal="$( AgentsHarnessCwdRefusalText "${harnessArgV_cwd:-${harnessSandboxOutReal:-.}}" )" ; then
 			harnessResult="$taskCwdRefusal"
 			return 0
 		fi
 	fi
-	## AN ASK IS NEVER CUT SHORT BY A MESSAGE IN ITS SESSION CHAT: it waits for its answer itself, and that chat carries the very answer it
-	## reads, so the task's message watcher would return the call as a task in place of its verdict. Its window and its rounds stay its own.
+	## A session message never cuts an ask short: that chat carries the answer it waits for.
 	local taskNoMessage="${MDAT_TOOL_TASK_NO_MESSAGE:-}"
 	case "$taskName" in AskQuestion|ConfirmReadback|EscalateDecision|RequestPermission|ProposeApprove) taskNoMessage="yes" ;; esac
 	MDAT_TOOL_TASK_NO_MESSAGE="$taskNoMessage" AgentsToolsTaskCall "$taskName" "$taskBackground" "$taskTimeout" "$taskAction" AgentsHarnessTaskBody "$taskName" "$taskArgs"
 	harnessResult="$agentsTaskOut"
 	## A session that was dismissed and has given its handback is ended by the harness itself.
-	[ "$agentsTaskDetached" = "yes" ] || AgentsHarnessDismissedAfter "$taskName"
+	[ "$agentsTaskDetached" != "yes" ] || return 0
+	type AgentsHarnessDismissedAfter > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
+	AgentsHarnessDismissedAfter "$taskName"
 	return 0
 }
 
@@ -852,7 +780,10 @@ AgentsHarnessReply(){ ## tool name, result -- sets harnessReply
 	case "$2" in NOT-HELD:*) return 0 ;; esac
 	type AgentsTranscriptReplyFinish > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	## A Read given offset, limit or max_bytes is a range, and comes back whole (AgentsTranscriptReplyFinish).
-	harnessReply="$( AgentsTranscriptReplyFinish "$1" "$2" "$( [ "$1" != Read ] || printf '%s' "${harnessArgV_file_path:-${harnessArgV_path}}" )" "$( [ "$1" != Read ] || [ -z "${harnessArgV_offset:-}${harnessArgV_limit:-}${harnessArgV_max_bytes:-}" ] || printf ranged )" )" || harnessReply="$2"
+	local replyPath="" replyRanged=""
+	[ "$1" != Read ] || replyPath="${harnessArgV_file_path:-${harnessArgV_path}}"
+	[ "$1" != Read ] || [ -z "${harnessArgV_offset:-}${harnessArgV_limit:-}${harnessArgV_max_bytes:-}" ] || replyRanged=ranged
+	harnessReply="$( AgentsTranscriptReplyFinish "$1" "$2" "$replyPath" "$replyRanged" )" || harnessReply="$2"
 }
 
 AgentsHarnessFileText(){ ## file

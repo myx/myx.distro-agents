@@ -91,15 +91,15 @@ Three more processes watch a session, and each owns one thing.
 
 ## Whether a tool call can return before it finishes
 
-Yes, and the dispatch that decides it is `AgentsHarnessRunTool`. `sh-lib/harness/AgentsHarnessRun.include:714`, its dispatch arms from `:760` to `:796`.
+Yes, and the dispatch that decides it is `AgentsHarnessRunTool`. `sh-lib/harness/AgentsHarnessRun.include:655`, its dispatch arms from `:699` to `:732`.
 
-Six tools run at once and have no window of their own: `Wait`, `ThisSession`, `TaskOutput`, `TaskStop`, `SubagentHandback` and `BatchTools`. `AgentsHarnessRun.include:760` to `:766`.
+Six tools run at once and have no window of their own: `Wait`, `ThisSession`, `TaskOutput`, `TaskStop`, `SubagentHandback` and `BatchTools`. `AgentsHarnessRun.include:700` to `:705`.
 
 Every other tool is a task, with a `sync`, an `async` and a window.
 
-- `sync` true runs the call to its own end here, with no window and no early return. `AgentsHarnessRun.include:788` to `:795`.
-- `async` true marks it background. `AgentsHarnessRun.include:796`.
-- A background call returns its handle before the tool runs, so a working directory the tool would refuse is refused here. `AgentsHarnessRun.include:825` to `:833`.
+- `sync` true runs the call to its own end here, with no window and no early return. `AgentsHarnessRun.include:723` to `:731`.
+- `async` true marks it background. `AgentsHarnessRun.include:732`.
+- A background call returns its handle before the tool runs, so a working directory the tool would refuse is refused here. `AgentsHarnessRun.include:758` to `:764`.
 
 ### How a background result is collected
 

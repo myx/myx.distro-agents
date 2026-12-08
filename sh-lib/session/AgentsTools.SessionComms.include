@@ -1,74 +1,22 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.SessionComms.include -- the communications reader and writer of a workspace: one
-## process of the tooling on a host that keeps the session chat files (AgentsTools.SessionChat.include) up to date with Slack, and
-## Slack up to date with them. Sourced, never run. Functions only; the operation that runs it is --intern-session-comms
-## (AgentsTools.InternSessionComms.include).
-##
-## WHAT IT DOES, for each session that has a thread and a control thread that lives (--intern-session-control: a session whose
-## thread lives is one that is not finished), and for each session that has something left to deliver:
-##   - READS the session thread from the newest ts the chat file holds for it (`oldest` of conversations.replies, as the team bot),
-##     and brings what is new into the file (AgentsToolsSessionChatImport): a message once, held already if the run's own send
-##     stamped it. It reads as the member whose record opened the session, since the account of a call is a member's.
-##   - WRITES what could not be written to Slack when it was sent. The send operation records a message before it posts it; where
-##     the post failed it leaves the post in the outbox of the session, sessions/<session>/chat.outbox/<block number>.<state>:
-##       retry     Slack was not reached (curl could not connect, or could not resolve): the writer posts it again, as the same
-##                 member under the same identity, once Slack answers, and stamps the block. Line 1 `member<TAB>identity<TAB>method`,
-##                 line 2 why, the rest the payload exactly as it was to go; no token.
-##       unknown   curl failed after the request may have reached Slack: never posted again (it may be there twice), and the
-##                 conversation of its block in the index reads `unknown`.
-##       refused   Slack answered and said no: never posted again, `refused` in the index.
-##     A post that waits in the outbox holds back the floor of every other reader (AgentsSessionChatRead.awk); `refused` and
-##     `unknown` release it.
-##   - TAKES what the console leaves for a session: sessions/<session>/chat.inbox/<name>.msg, written by AgentsToolsSessionCommsInject
-##     (`<from> -> <to>:` and the body) and sent through the one send operation, so it is recorded (origin `console`), posted to the
-##     session thread and stamped like any message. One it cannot send is kept as <name>.msg.refused, with the reason on its first line.
-##
-## ONE READER A HOST. Its files are in $MMDAPP/.local/agents/comms/, outside every session's folder, so that what it keeps on a
-## look that finds nothing is no activity of a session (the advance pass takes a file changed in a session's folder within fifteen
-## minutes for that):
-##   lock    a symlink whose target is `<pid> <start>`, held for the life of the process, as the control thread's (a second start is
-##           refused at once; a holder that is gone, or whose number another process has, is taken over by a rename only one can make)
-##   log     what it did, a line an event, never a line a tick; bounded to 128 KiB, cut back to its last 64
-##   calls   the epochs of its reads in the last minute: the budget, twenty a minute (the Slack tier of conversations.replies is
-##           about fifty a minute for the app, shared by every host and session of it)
-##   pause   the epoch before which it posts nothing: Slack's Retry-After, waited out
-##   looked/<session>   `<epoch of its last read> <the gap to the next>`: what a wait reads (AgentsToolsSessionChatReaderLooked) to
-##           stand down while the reader is current
-## The cadence of a session is five seconds while a wait is blocked on it (its marker, session.chat.waiting, touched in the last
-## fifteen) or its chat file changed in the last minute, else 30 seconds, doubling, to 300. The reads of all the sessions are held
-## to the budget, the most overdue first.
-##
-## IT IS STARTED beside the control thread, by the spawner when it opens a session that has a thread, and by the console's inject;
-## never where MDAT_COMMS_READER is `off` (the runner of the checks sets it). It ends on TERM, in order; by itself when no session
-## has had anything for it to do for ten minutes (MDAT_COMMS_IDLE_SECONDS); and when its folder is gone. It is NOT put back where
-## its shell dies: a wait reads the thread itself where the reader's last look is old, so the file never depends on it alone, and
-## the next spawn starts it again.
-##
-
-type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
-type AgentsToolsSessionChatStamp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+## AgentsTools.SessionComms.include -- the workspace’s reader and writer between the session chat files and Slack.
+## Functions only, run by --intern-session-comms. Its files, outbox states and cadence: MAGIC.md, this file’s section.
 
 ## The reads a minute the whole reader is held to; the gaps of the cadence, in seconds.
 agentsSessionCommsReadsPerMinute=20
 agentsSessionCommsActiveGap=3
-## What one pass takes from a session's own outbox, and from all the channel outboxes together. A pass is still bounded, so it takes the
-## console's messages and reads the threads. The channel bound is 48 posts a pass, and a backlog is drained over many passes.
+## Bounds of one pass: posts from one session’s outbox, and over all the channel outboxes.
 agentsSessionCommsPostsPerSession=2
 agentsSessionCommsPostsPerPass=48
-## The seconds one pass may spend on new work: the console's messages are taken at its top, so a console message waits about this long, and
-## never the length of a pass that a backlog or a slow call would otherwise make.
+## Seconds a pass spends on new work, so a console message waits about this long.
 agentsSessionCommsPassSeconds=5
-## The channels a pass may pull: the rig's cache serves the members' reads, and a workspace of hundreds of marks would otherwise spend its
-## every pass on them, holding the console's messages behind that work.
+## Channels a pass may pull, so a workspace of many marks does not hold the console behind them.
 agentsSessionCommsPullsPerPass=2
-## The seconds between two starts of the reader: a caller inside it starts nothing, and is told the start that stands. A reader that
-## died left its lock behind, and every caller after it would otherwise start another process.
+## Seconds between two starts: a reader that died on its first pass is not replaced by every caller.
 agentsSessionCommsStartGap=60
-## What a running reader does when its lock is gone or names another process: it takes it again this many times, a second apart,
-## before it ends. A lost lock is a fault to survive, never a reason for the next caller to start a process.
+## Retakes of a lost lock before the reader ends.
 agentsSessionCommsLockRetries=5
 
 ## One line of the log, with its moment. A call of `--one` says it to its caller too, on standard error.
@@ -76,8 +24,7 @@ AgentsToolsSessionCommsSay(){ ## text
 	local sayDir
 	[ -n "${MMDAPP:-}" ] || return 0 ; sayDir="$MMDAPP/.local/agents/comms"
 	{ mkdir -p "$sayDir" && printf '%s %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$1" >> "$sayDir/log" ; } 2> /dev/null || :
-	## The log's size, kept for the bound (AgentsToolsSessionCommsLogBound): the stamp, a space, the text and the newline. A say inside
-	## a command substitution adds to its own copy, so the kept size is a floor; the bound reads the file once per process.
+	## The log’s size as a floor: a say inside a substitution adds to its own copy.
 	agentsCommsLogBytes=$(( ${agentsCommsLogBytes:-0} + ${#1} + 22 ))
 	[ "${commsMode:-}" != "--one" ] || echo "# $MDSC_CMD --intern-session-comms: $1" >&2
 	return 0
@@ -86,40 +33,33 @@ AgentsToolsSessionCommsSay(){ ## text
 ## The same, said once for a situation, and not again while it lasts (commsSaid holds the situations said).
 AgentsToolsSessionCommsOnce(){ ## situation, text
 	case "|${commsSaid:-}|" in *"|$1|"*) return 0 ;; esac
-	## Its own list of what it has said, which a caller that never started the reader has not set: it is made here.
+	## A caller that never started the reader has not set the list.
 	[ -n "${commsSaid+set}" ] || commsSaid=""
 	[ "${#commsSaid}" -lt 2000 ] || commsSaid=""
 	commsSaid="${commsSaid:+$commsSaid|}$1"
 	AgentsToolsSessionCommsSay "$2"
 }
 AgentsToolsSessionCommsOnceClear(){ ## situation -- it ended: the next time it comes is said again
-	local clearList="|${commsSaid:-}|"
-	clearList="${clearList//|$1|/|}"
-	clearList="${clearList#|}" ; clearList="${clearList%|}"
-	commsSaid="$clearList"
+	commsSaid="|${commsSaid:-}|"
+	commsSaid="${commsSaid//|$1|/|}"
+	commsSaid="${commsSaid#|}" ; commsSaid="${commsSaid%|}"
 	return 0
 }
 
-## THE ACTIVITY OF THE RUNS, posted by this thread and by nothing else: a run's console log only grows -- the spawner adds to it and sends nothing -- and this
-## reads what is new in it, once for a run in a window of 60 s, renders ONE post for the run in this process (AgentsEventTrackPostQueueLines) and appends it
-## to the comms outbox of the run's thread, from where the pusher posts it. `<now>` is the pass's own epoch. Each run keeps `<epoch of its last window>
-## <lines read>` in comms/activity/<spawn id>, read by the shell; a run is read through tail from its last line, so a long log is never read whole. A pass
-## looks at the runs at most every 20 s and renders at most 8 runs, so the console's messages are not held behind it; a window that could not be rendered
-## is dropped, since tracking is best effort. The lines posted are the tool lines of the log, the shape the spawner's own poller took, 100 at most a window.
-## Sets agentsCommsActivityPosted to `yes` where it posted, for the thread's idle end.
-AgentsToolsCommsActivityPass(){ ## now
+## Posts each live run’s new activity to its thread, once a window; fills the named variable with `yes` where it posted.
+AgentsToolsCommsActivityPass(){ ## now, variable for `yes` where it posted
 	local actNow="$1" actStore actRecord actSpawn actLast=0 actLines=0 actRow actMember actThread actLog actRead actCount actNew actTmp actDone=0 actTrack actFeed actTaken actStamp="" actClock="" actListed
-	agentsCommsActivityPosted=""
+	printf -v "$2" '%s' ""
 	[ -n "${MMDAPP:-}" ] && [ $(( actNow - ${agentsCommsActivityAt:-0} )) -ge 20 ] || return 0
 	agentsCommsActivityAt="$actNow"
 	actStore="$MMDAPP/.local/agents/comms/activity"
 	## An idle pass starts no process: the last listing found no run, and the store is not newer than the date it copied into activity/.idle.
 	[ "${agentsCommsActivityIdle:-}" != yes ] || [ "$MMDAPP/.local/agents/spawned" -nt "$actStore/.idle" ] || return 0
-	type AgentsSpawnedStoreStampInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	## The clock is read before the copy and the stamp, so a stamp older than the clock is of a second already gone.
 	actClock="$( date +%s )" || :
 	mkdir -p "$actStore" 2> /dev/null || return 0
 	touch -r "$MMDAPP/.local/agents/spawned" "$actStore/.idle" 2> /dev/null || :
+	type AgentsSpawnedStoreStampInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	AgentsSpawnedStoreStampInto actStamp "$MMDAPP"
 	case "$actStamp:$actClock" in *[!0123456789:]*|:*|*:) actStamp="" ;; esac
 	type AgentsEventTrackPostQueueLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackPost.include"
@@ -127,7 +67,8 @@ AgentsToolsCommsActivityPass(){ ## now
 	type AgentsEventTrackFeedPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include"
 	type AgentsToolsSessionRecordLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 	## The stamp was read before the list: a record made while it is read moves it. A stamp of the second it was read in is not kept.
-	actListed="$( type AgentsToolsSpawnedStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.include"; AgentsToolsSpawnedStartedRecords )"
+	type AgentsToolsSpawnedStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.include"
+	actListed="$( AgentsToolsSpawnedStartedRecords )"
 	agentsCommsActivityIdle="" ; [ -n "$actListed" ] || agentsCommsActivityIdle=yes
 	## The copied date stands only for a listing that found no run, under a stamp of a second already gone; else the next pass lists again.
 	{ [ -n "$agentsCommsActivityIdle" ] && [ -n "$actStamp" ] && [ "$actStamp" -lt "$actClock" ] ; } || rm -f "$actStore/.idle" 2> /dev/null || :
@@ -141,23 +82,20 @@ AgentsToolsCommsActivityPass(){ ## now
 		[ "$actDone" -lt 8 ] || break
 		actRow="$( LC_ALL=C awk -F': ' '
 			$0 == "---" && NR > 1 { exit ; }
-			$1 == "owner" { m = $2 ; }
-			$1 == "agent-log-thread" { t = $2 ; }
-			$1 == "output-file" { o = $2 ; }
-			END { printf "%s|%s|%s\n", m, t, o ; }
+			$1 == "owner" { ownerName = $2 ; }
+			$1 == "agent-log-thread" { logThread = $2 ; }
+			$1 == "output-file" { outputFile = $2 ; }
+			END { printf "%s|%s|%s\n", ownerName, logThread, outputFile ; }
 		' "$actRecord" 2> /dev/null )"
 		actMember="${actRow%%|*}" ; actRow="${actRow#*|}" ; actThread="${actRow%%|*}" ; actLog="${actRow#*|}"
-		## A run with no thread of its own is not tracked: its window is noted, so it is not looked at again for a minute.
-		## The thread a run's tracking goes to is the session's own record of it, the record's `agent-log-thread` where there is none.
+		## The session’s record of the tracking thread wins over the run record’s; a run with none is noted and skipped.
 		actTrack=""
 		AgentsToolsEventTrackThreadOfInto actTrack "$actSpawn"
 		[ -z "$actTrack" ] || actThread="$actTrack"
 		case "$actThread" in ?*:?*) ;; *) printf '%s %s\n' "$actNow" "$actLines" > "$actStore/$actSpawn" 2> /dev/null ; continue ;; esac
 		[ -n "$actMember" ] || continue
 		AgentsToolsSessionRecordLive "$actRecord" || continue
-		## A RUN WHOSE FEED IS ON posts its feed and never its log: the feed carries the same tool calls, so both would post each call twice. The feed is the
-		## session's buffer, written by every transcript event and tool line: this thread posts what it took a window ago as ONE post, and takes what has come
-		## since, so a writer that opened the feed just before it was taken has landed by the next window. The last 400 lines go in a post.
+		## A run with a feed posts the feed, never its log: taken in one window, posted in the next, so a late writer lands.
 		actFeed=""
 		AgentsEventTrackFeedPathInto actFeed "$actSpawn"
 		if [ -n "$actFeed" ] ; then
@@ -167,7 +105,7 @@ AgentsToolsCommsActivityPass(){ ## now
 				actTmp="$( mktemp "$actStore/.lines.XXXXXX" 2> /dev/null )" || continue
 				tail -n 400 "$actTaken" > "$actTmp" 2> /dev/null
 				if [ -s "$actTmp" ] && AgentsEventTrackPostQueueLines "$actMember" "$actSpawn" "${actThread%%:*}" "${actThread#*:}" "$actTmp" feed ; then
-					agentsCommsActivityPosted="yes"
+					printf -v "$2" '%s' yes
 				fi
 				rm -f "$actTmp" "$actTaken"
 			fi
@@ -177,8 +115,6 @@ AgentsToolsCommsActivityPass(){ ## now
 		fi
 		[ -f "$actLog" ] || continue
 		case "$actLog" in "$MMDAPP/.local/agents/"*) ;; *) continue ;; esac
-		## The same tool lines the spawner's poller took. Every line break here falls right after a binary operator and right before a real token,
-		## as that poller's awk program does: One-true-awk 20200816 (this fleet's floor) hard-fails to parse the other shapes.
 		actRead="$( tail -n +"$(( actLines + 1 ))" "$actLog" 2> /dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionToolRows.awk" )"
 		actCount="${actRead##*$'\037'}"
 		case "$actCount" in ''|*[!0123456789]*) continue ;; esac
@@ -190,7 +126,7 @@ AgentsToolsCommsActivityPass(){ ## now
 		actTmp="$( mktemp "$actStore/.lines.XXXXXX" 2> /dev/null )" || continue
 		printf '%s\n' "$actNew" | tail -n 100 > "$actTmp" 2> /dev/null
 		if AgentsEventTrackPostQueueLines "$actMember" "$actSpawn" "${actThread%%:*}" "${actThread#*:}" "$actTmp" ; then
-			agentsCommsActivityPosted="yes"
+			printf -v "$2" '%s' yes
 		fi
 		rm -f "$actTmp"
 		actDone=$(( actDone + 1 ))
@@ -198,11 +134,7 @@ AgentsToolsCommsActivityPass(){ ## now
 	return 0
 }
 
-## The log is bounded so the process never fills a disk with it: over 128 KiB it is cut back to its last 64, from the first whole
-## line, by one rename, and its own descriptors are pointed at the new file. The size is read from the file once a minute, by the shell's
-## clock, and kept by the writer between (AgentsToolsSessionCommsSay, agentsCommsLogBytes): the clients the thread starts write their errors
-## into the same log, uncounted, so a size read once per process would let the log grow without bound. The bound runs on every pass, and an idle pass
-## starts no process for it.
+## Over 128 KiB the log is cut to its last 64; its size is read again each minute, as other writers append uncounted.
 AgentsToolsSessionCommsLogBound(){
 	local boundDir boundSize
 	[ -n "${MMDAPP:-}" ] || return 0 ; boundDir="$MMDAPP/.local/agents/comms"
@@ -215,18 +147,15 @@ AgentsToolsSessionCommsLogBound(){
 	[ "$agentsCommsLogBytes" -gt 131072 ] || return 0
 	{ LC_ALL=C tail -c 65536 "$boundDir/log" | LC_ALL=C sed 1d > "$boundDir/log.aside" && mv -f "$boundDir/log.aside" "$boundDir/log" ; } 2> /dev/null \
 		|| { rm -f "$boundDir/log.aside" 2> /dev/null ; return 0 ; }
-	## What the cut left is at most 64 KiB; the next say adds to it.
 	agentsCommsLogBytes=65536
 	[ "${commsMode:-}" != "--run" ] || exec < /dev/null >> "$boundDir/log" 2>&1
 	AgentsToolsSessionCommsSay "the log had grown over 128 KiB and holds its last 64 KiB now"
 	return 0
 }
 
-## Takes the lock for this process (commsLock, commsMe). rc 0 held, and commsTookOver names the holder it was taken from, where
-## it was. rc 1 another process holds it: commsHolder names it. rc 2 the lock could not be made.
-AgentsToolsSessionCommsLockTake(){
+## Takes the lock (commsLock, commsMe): rc 0 held, 1 another holds it, 2 not made. Fills the two variables the caller emptied.
+AgentsToolsSessionCommsLockTake(){ ## holder variable, taken-over variable
 	local takeTries=0 takeHolder takeStale takeMoved takeTold
-	commsHolder="" ; commsTookOver=""
 	while [ "$takeTries" -lt 5 ] ; do
 		takeTries=$(( takeTries + 1 ))
 		## Checked first: a lock of an older release may be a directory, which `set -C` cannot make over.
@@ -240,14 +169,14 @@ AgentsToolsSessionCommsLockTake(){
 		[ -n "$takeHolder" ] || continue
 		[ "$takeHolder" != "$commsMe" ] || return 0
 		takeTold=0 ; AgentsToolsSessionCommsHolderLives "$takeHolder" || takeTold=$?
-		[ "$takeTold" = 1 ] || { commsHolder="$takeHolder" ; return 1 ; }
+		[ "$takeTold" = 1 ] || { printf -v "$1" '%s' "$takeHolder" ; return 1 ; }
 		## Claimed by rename, so of two breakers only one moves it; a fresh lock moved by mistake is put back for its holder.
 		takeStale="$( mktemp "$commsLock.stale.XXXXXX" 2> /dev/null )" || continue
 		if mv -f "$commsLock" "$takeStale" 2> /dev/null ; then
 			AgentsToolsSessionCommsLockHolderInto takeMoved "$takeStale" || takeMoved=""
 			rm -f "$takeStale"
 			if [ "$takeMoved" = "$takeHolder" ] ; then
-				commsTookOver="$takeHolder"
+				printf -v "$2" '%s' "$takeHolder"
 				continue
 			fi
 			[ -z "$takeMoved" ] || ( set -C ; printf '%s' "$takeMoved" > "$commsLock" ) 2> /dev/null || :
@@ -257,25 +186,9 @@ AgentsToolsSessionCommsLockTake(){
 	done
 	return 2
 }
-AgentsToolsSessionCommsLockGive(){
-	local giveHolder=""
-	type AgentsToolsSessionCommsLockHolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.include" || return 1
-	AgentsToolsSessionCommsLockHolderInto giveHolder "$commsLock" || :
-	[ "$giveHolder" != "$commsMe" ] || rm -f "$commsLock" 2> /dev/null
-	return 0
-}
 
-## STARTS THE READER, detached, and does not wait for it. Prints one line, what it did:
-##   alive <pid>          one lives: nothing was started. rc 0.
-##   started <pid>        a process was started to be the reader, which it becomes once it holds the lock, within a second or so.
-##   off                  MDAT_COMMS_READER is `off`: nothing was started. rc 0.
-##   failed - <reason>    no process was started. rc 1.
-## The process is the tooling script with the operation as its arguments, which is what makes it no run of any session and shows
-## it in the process list. Its own process group, a hangup ignored, the descriptors 3 to 63 closed, its input /dev/null, its output
-## and its errors appended to comms/log. The names that carry a member's session are taken out of its environment. One line of the
-## log is this function's: the start it made, with the process and when it began.
+## Starts the reader detached and prints `alive|started|recent|off|failed - <why>`; rc 1 only for failed.
 AgentsToolsSessionCommsStart(){ ## what (optional: `restart` for the reader replacing its own ended process, which the start gap lets through)
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local startDir startLive startTool startMonitor startPid="" startBegan startDrop
 	if [ "${MDAT_COMMS_READER:-}" = "off" ] ; then
 		printf 'off\n'
@@ -285,19 +198,14 @@ AgentsToolsSessionCommsStart(){ ## what (optional: `restart` for the reader repl
 	startDir="$MMDAPP/.local/agents/comms"
 	type AgentsToolsSessionCommsLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.include" || { printf 'failed - %s\n' "the comms liveness functions could not be loaded" ; return 1 ; }
 	startLive="$( AgentsToolsSessionCommsLive )" && { printf 'alive %s\n' "$startLive" ; return 0 ; }
-	## ONE START A GAP, NOT ONE AT A TIME: `.starting` records the moment of the last start, and is left in place. A caller within
-	## `agentsSessionCommsStartGap` of it is told `recent`, and starts nothing: a reader that died on its first pass is otherwise
-	## replaced by a new process on every call after it, and a hundred callers make a hundred readers. A live lock still answers first.
-	## THE GAP IS A FAILURE'S, NEVER A CODE CHANGE'S: a reader ending on its own changed code calls with `restart`, and gets its
-	## replacement at once, or the queued posts it was carrying wait for whatever asks next.
+	## One start a gap; `restart` is a reader replacing itself on changed code, and skips the gap.
 	[ "${1:-}" != "restart" ] || rmdir "$startDir/.starting" 2> /dev/null || :
 	if ! mkdir "$startDir/.starting" 2> /dev/null ; then
-		local startMarkAt startMarkNow
+		local startMarkAt
 		type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 		AgentsToolsFileMtimeInto startMarkAt "$startDir/.starting" || startMarkAt=""
-		startMarkNow="$( date +%s )"
 		case "$startMarkAt" in ''|*[!0123456789]*) startMarkAt=0 ;; esac
-		if [ $(( startMarkNow - startMarkAt )) -lt "$agentsSessionCommsStartGap" ] ; then printf 'recent %s\n' "$startMarkAt" ; return 0 ; fi
+		if [ $(( $( date +%s ) - startMarkAt )) -lt "$agentsSessionCommsStartGap" ] ; then printf 'recent %s\n' "$startMarkAt" ; return 0 ; fi
 		rmdir "$startDir/.starting" 2> /dev/null ; mkdir "$startDir/.starting" 2> /dev/null || :
 	fi
 	if ! mkdir -p "$startDir" 2> /dev/null || ! { printf '' >> "$startDir/log" ; } 2> /dev/null ; then
@@ -331,6 +239,7 @@ AgentsToolsSessionCommsStart(){ ## what (optional: `restart` for the reader repl
 		;;
 	esac
 	disown "$startPid" 2> /dev/null || :
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	startBegan="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || :
 	{
 		if [ -n "$startBegan" ] ; then
@@ -343,7 +252,6 @@ AgentsToolsSessionCommsStart(){ ## what (optional: `restart` for the reader repl
 	return 0
 }
 
-## The list without one session's line, printed.
 AgentsToolsSessionCommsListExcept(){ ## session
 	local exceptFile exceptLine
 	[ -n "${MMDAPP:-}" ] || return 0 ; exceptFile="$MMDAPP/.local/agents/comms/sessions"
@@ -377,7 +285,6 @@ AgentsToolsSessionCommsListAdd(){ ## session
 	return 0
 }
 
-## Takes one session's line away.
 AgentsToolsSessionCommsListRemove(){ ## session
 	[ -n "${MMDAPP:-}" ] && [ -f "$MMDAPP/.local/agents/comms/sessions" ] || return 0
 	AgentsToolsSessionCommsListExcept "$1" | AgentsToolsSessionCommsListWrite
@@ -394,9 +301,7 @@ AgentsToolsSessionCommsMark(){
 	return 0
 }
 
-## Clears the mark of a session that has nothing left in its own folder: no post waiting in its outbox, no message of the console. The
-## two reads are the shell's own, so the common case starts no process. rc 0 where the mark was cleared, 1 where the session still has
-## something to deliver.
+## Clears the session’s work mark once nothing waits in its folder; rc 1 while something does.
 AgentsToolsSessionCommsSettle(){ ## session
 	local settleSession="${1:-}" settleDir settleFile settleMark
 	case "$settleSession" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
@@ -415,84 +320,15 @@ AgentsToolsSessionCommsSettle(){ ## session
 	return 0
 }
 
-## The last look at one session, into agentsCommsLastLook; 0 where it was never read. Read by the shell, no process.
-AgentsToolsSessionCommsLastLook(){ ## session
-	local lookLine=""
-	agentsCommsLastLook=0
-	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	[ -n "${MMDAPP:-}" ] || return 0
-	{ IFS= read -r lookLine < "$MMDAPP/.local/agents/comms/looked/$1" ; } 2> /dev/null || return 0
-	lookLine="${lookLine%% *}"
-	case "$lookLine" in ''|*[!0123456789]*) return 0 ;; esac
-	agentsCommsLastLook="$lookLine"
-	return 0
-}
-
-## The less frequent check of the list, about once a minute: of the sessions THE LIST NAMES, which control thread no longer lives,
-## and which folder is gone, are taken away, and the live sessions with a thread that the list does not name are taken in. Only the
-## folders with a control pid are read for that, as the bootstrap reads them, so a closed session costs nothing.
-AgentsToolsSessionCommsListSweep(){
-	local sweepFile sweepId sweepThread sweepIds="" sweepLive=""
-	[ -n "${MMDAPP:-}" ] || return 0 ; sweepFile="$MMDAPP/.local/agents/comms/sessions"
-	[ -f "$sweepFile" ] || { mkdir -p "${sweepFile%/*}" && : > "$sweepFile" ; } 2> /dev/null || return 0
-	while IFS= read -r sweepId sweepThread ; do
-		[ -n "$sweepId" ] || continue
-		[ -d "$MMDAPP/.local/agents/sessions/$sweepId" ] || continue
-		sweepIds="$sweepIds$sweepId"$'\n'
-	done < "$sweepFile"
-	type AgentsToolsSessionControlLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include" || return 1
-	[ -z "$sweepIds" ] || sweepLive="$( printf '%s' "$sweepIds" | AgentsToolsSessionControlLive )" || :
-	## THE LIVE SESSIONS THE LIST MISSES ARE TAKEN IN HERE, once a minute, by the same walk the bootstrap makes once: a session adds its
-	## own line when its control thread starts, and a session whose thread is not known at that moment is taken away instead, and is
-	## taken in here once its thread is known.
-	local sweepWalk="" sweepWalkId sweepWalkThread
-	sweepWalk="$( AgentsToolsSessionCommsSessions 2> /dev/null )" || :
-	{
-		while IFS= read -r sweepId sweepThread ; do
-			[ -n "$sweepId" ] || continue
-			case "
-$sweepIds" in *"
-$sweepId
-"*) ;; *) continue ;; esac
-			case "
-$sweepLive
-" in *"
-$sweepId "*) printf '%s %s\n' "$sweepId" "$sweepThread" ;; esac
-		done < "$sweepFile"
-		while IFS=' ' read -r sweepWalkId sweepWalkThread ; do
-			[ -n "$sweepWalkId" ] && [ -n "$sweepWalkThread" ] || continue
-			case "
-$sweepIds" in *"
-$sweepWalkId
-"*) continue ;; esac
-			printf '%s %s\n' "$sweepWalkId" "$sweepWalkThread"
-		done <<< "$sweepWalk"
-	} | AgentsToolsSessionCommsListWrite
-	return 0
-}
-
-## THE LIST BUILT ONCE, where it is not there yet: a workspace that has never had a reader with this list, one whose list was removed,
-## and the first read after a release. The walk is made once here, and each session that is found adds its own line from then on. Nothing where the list is already there.
-AgentsToolsSessionCommsListBootstrap(){
-	local bootFile bootLive
-	[ -n "${MMDAPP:-}" ] || return 0 ; bootFile="$MMDAPP/.local/agents/comms/sessions"
-	[ ! -f "$bootFile" ] || return 0
-	bootLive="$( AgentsToolsSessionCommsSessions )" || :
-	[ -n "$bootLive" ] || { : > "$bootFile" 2> /dev/null || : ; return 0 ; }
-	printf '%s\n' "$bootLive" | AgentsToolsSessionCommsListWrite
-	return 0
-}
-
-## The sessions to look after, walked: `<session> <channel>:<thread>` for each whose control thread lives and that has a thread. The
-## reader does not call this; it reads the list the control threads keep (AgentsToolsSessionCommsList, AgentsTools.SessionControlStart.include).
+## `<session> <channel>:<thread>` for each session whose control thread lives and that has a thread.
 AgentsToolsSessionCommsSessions(){
-	local sessionPidFile sessionId sessionThread liveId livePid
+	local sessionPidFile sessionId sessionThread liveId
 	type AgentsToolsSessionControlLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include" || return 1
 	for sessionPidFile in "$MMDAPP/.local/agents/sessions"/*/control/pid ; do
 		[ -f "$sessionPidFile" ] || continue
 		sessionId="${sessionPidFile%/control/pid}" ; sessionId="${sessionId##*/}"
 		printf '%s\n' "$sessionId"
-	done | AgentsToolsSessionControlLive | while read -r liveId livePid ; do
+	done | AgentsToolsSessionControlLive | while read -r liveId _ ; do
 		## The session's thread, from its own store (its founding run's record where the session names none).
 		type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		sessionThread="$( AgentsSessionThread "$liveId" )"
@@ -501,90 +337,41 @@ AgentsToolsSessionCommsSessions(){
 	return 0
 }
 
-## The sessions that have something left to deliver, live or not: a post waiting in the outbox, a message left by the console.
-## Prints the session ids, once each: the marks the writer keeps (AgentsToolsSessionCommsMark), one a session, never a walk of the store.
-AgentsToolsSessionCommsWork(){
-	local workMark
-	for workMark in "$MMDAPP/.local/agents/comms/work"/* ; do
-		[ -e "$workMark" ] || continue
-		printf '%s\n' "${workMark##*/}"
-	done
-	return 0
-}
-
-## What a pass is over: `<session> <channel>:<thread>` for the sessions to read and write, `<session> -` for those that have a post or
-## a message of the console left to deliver and are not live (their writer's pass only).
-AgentsToolsSessionCommsPlan(){
-	local planLive planId planRest
-	planLive="$( AgentsToolsSessionCommsSessions )"
-	[ -z "$planLive" ] || printf '%s\n' "$planLive"
-	AgentsToolsSessionCommsWork | while read -r planId planRest ; do
-		[ -n "$planId" ] || continue
-		case "
-$planLive
-" in *"
-$planId "*) continue ;; esac
-		printf '%s -\n' "$planId"
-	done
-	return 0
-}
-
-## The sessions of a pass in the order they are reached: the one the reader looked at longest ago first, one it never read before
-## all, so that the budget goes round the sessions and the same ones do not take it. Reads `<session> <thread>` lines on the
-## standard input and prints them.
-AgentsToolsSessionCommsOrder(){
-	local orderDir orderLine orderSession orderThread orderAt
-	## The folder of AgentsToolsSessionCommsDir, built here: run every pass, so it starts no process.
-	[ -n "${MMDAPP:-}" ] || { cat ; return 0 ; }
-	orderDir="$MMDAPP/.local/agents/comms"
-	while read -r orderSession orderThread ; do
-		[ -n "$orderSession" ] || continue
-		orderAt=0 ; orderLine=""
-		{ IFS= read -r orderLine < "$orderDir/looked/$orderSession" ; } 2> /dev/null && orderAt="${orderLine%% *}"
-		case "$orderAt" in ''|*[!0123456789]*) orderAt=0 ;; esac
-		printf '%s %s %s\n' "$orderAt" "$orderSession" "$orderThread"
-	done | LC_ALL=C sort -n | LC_ALL=C cut -d ' ' -f 2-
-	return 0
-}
-
-## Whether a wait is blocked on the session (its marker touched in the last 15 seconds), or its chat file changed in the last
-## minute. rc 0 it is. THE AGES ARE COMPARED BY THE SHELL against the reader's own beat files, the newest written at least 15 s and 60 s ago, so the test starts no process.
-## Where no beat is set -- a call of `--one`, a caller outside the reader -- that test reads the file's own date.
+## rc 0 where a wait is blocked on the session or its chat changed in the last minute, by the beat files where set.
 AgentsToolsSessionCommsActive(){ ## session, now
 	local activeDir activeAt
-	## The folder of AgentsToolsSessionChatDir, built here: asked of every listed session every pass, so it starts no process.
+	## Built here, not by AgentsToolsSessionChatDir, so a pass starts no process.
 	case "$1" in ''|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 1
 	activeDir="$MMDAPP/.local/agents/sessions/$1"
 	if [ -n "${agentsCommsBeat15:-}" ] && [ -f "${agentsCommsBeat15:-}" ] ; then
-		if [ -e "$activeDir/$agentsSessionChatName.waiting" ] && [ "$activeDir/$agentsSessionChatName.waiting" -nt "$agentsCommsBeat15" ] ; then
+		if [ -e "$activeDir/session.chat.waiting" ] && [ "$activeDir/session.chat.waiting" -nt "$agentsCommsBeat15" ] ; then
 			return 0
 		fi
 	else
 		type AgentsToolsSessionControlWritten > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include" || return 1
-		activeAt="$( AgentsToolsSessionControlWritten "$activeDir/$agentsSessionChatName.waiting" )"
+		activeAt="$( AgentsToolsSessionControlWritten "$activeDir/session.chat.waiting" )"
 		case "$activeAt" in ''|*[!0123456789]*) ;; *) [ $(( $2 - activeAt )) -gt 15 ] || return 0 ;; esac
 	fi
 	if [ -n "${agentsCommsBeat60:-}" ] && [ -f "${agentsCommsBeat60:-}" ] ; then
-		if [ -e "$activeDir/$agentsSessionChatName" ] && [ "$activeDir/$agentsSessionChatName" -nt "$agentsCommsBeat60" ] ; then
+		if [ -e "$activeDir/session.chat" ] && [ "$activeDir/session.chat" -nt "$agentsCommsBeat60" ] ; then
 			return 0
 		fi
 	else
 		type AgentsToolsSessionControlWritten > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include" || return 1
-		activeAt="$( AgentsToolsSessionControlWritten "$activeDir/$agentsSessionChatName" )"
+		activeAt="$( AgentsToolsSessionControlWritten "$activeDir/session.chat" )"
 		case "$activeAt" in ''|*[!0123456789]*) ;; *) [ $(( $2 - activeAt )) -gt 60 ] || return 0 ;; esac
 	fi
 	return 1
 }
 
-## Whether a read of the session is due: never read, or its gap has passed, or it is active and five seconds have. rc 0 it is.
+## Whether a read of the session is due: never read, or its gap has passed, or it is active and the active gap has. rc 0 it is.
 AgentsToolsSessionCommsDue(){ ## session, now
-	local dueDir dueLine="" dueLast=0 dueGap="$agentsSessionCommsActiveGap" dueQuiet=""
-	## The folder of AgentsToolsSessionCommsDir, built here: asked of every session every pass.
+	local dueDir dueLine="" dueLast=0 dueGap="$agentsSessionCommsActiveGap"
 	[ -n "${MMDAPP:-}" ] || return 1
 	dueDir="$MMDAPP/.local/agents/comms"
 	{ IFS= read -r dueLine < "$dueDir/looked/$1" ; } 2> /dev/null || return 0
-	read -r dueLast dueGap dueQuiet <<< "$dueLine" || :
+	read -r dueLast dueGap _ <<< "$dueLine" || :
 	case "$dueLast" in ''|*[!0123456789]*) return 0 ;; esac
 	case "$dueGap" in ''|*[!0123456789]*) dueGap="$agentsSessionCommsActiveGap" ;; esac
 	[ $(( $2 - dueLast )) -lt "$dueGap" ] || return 0
@@ -592,13 +379,12 @@ AgentsToolsSessionCommsDue(){ ## session, now
 	AgentsToolsSessionCommsActive "$1" "$2"
 }
 
-## Keeps the moment of a read of the session and the gap to the next: three seconds where it is active, else backed off linearly
-## from the moment it went quiet, to twenty times that at two hundred times it, 60 s after ten minutes.
+## Keeps the read’s moment and the next gap: short while active, else rising with the quiet time.
 AgentsToolsSessionCommsLookedSet(){ ## session, now
-	local setDir setLine="" setLast setGap="" setQuiet="" setFor setNext
+	local setDir setLine="" setQuiet="" setFor setNext
 	[ -n "${MMDAPP:-}" ] || return 0 ; setDir="$MMDAPP/.local/agents/comms"
 	{ IFS= read -r setLine < "$setDir/looked/$1" ; } 2> /dev/null || :
-	read -r setLast setGap setQuiet <<< "$setLine" || :
+	read -r _ _ setQuiet <<< "$setLine" || :
 	case "$setQuiet" in ''|*[!0123456789]*) setQuiet="$2" ;; esac
 	if AgentsToolsSessionCommsActive "$1" "$2" ; then
 		setNext="$agentsSessionCommsActiveGap" setQuiet="$2"
@@ -615,12 +401,12 @@ AgentsToolsSessionCommsLookedSet(){ ## session, now
 
 ## The budget: rc 0 where a read may be made at this moment, and counted; rc 1 where the last minute holds as many as the budget.
 AgentsToolsSessionCommsBudgetTake(){ ## now
-	local budgetDir budgetKept="" budgetCount=0 budgetLine budgetRest budgetRead=0
+	local budgetDir budgetKept="" budgetCount=0 budgetLine budgetRead=0
 	[ -n "${MMDAPP:-}" ] || return 1 ; budgetDir="$MMDAPP/.local/agents/comms"
 	[ -d "$budgetDir" ] || mkdir -p "$budgetDir" 2> /dev/null || return 1
 	## The reads of the last minute, read and counted by the shell, the first field of each line, with no process.
 	if [ -f "$budgetDir/calls" ] ; then
-		while read -r budgetLine budgetRest ; do
+		while read -r budgetLine _ ; do
 			budgetRead=$(( budgetRead + 1 ))
 			case "$budgetLine" in ''|*[!0123456789]*) continue ;; esac
 			[ "$budgetLine" -gt $(( $1 - 60 )) ] || continue
@@ -637,28 +423,10 @@ AgentsToolsSessionCommsBudgetTake(){ ## now
 	return 0
 }
 
-## The pause Slack asked for: rc 0 where posting is paused at this moment.
-AgentsToolsSessionCommsPaused(){ ## now
-	local pauseDir pauseUntil=""
-	[ -n "${MMDAPP:-}" ] || return 1 ; pauseDir="$MMDAPP/.local/agents/comms"
-	{ IFS= read -r pauseUntil < "$pauseDir/pause" ; } 2> /dev/null || return 1
-	case "$pauseUntil" in ''|*[!0123456789]*) return 1 ;; esac
-	[ "$1" -lt "$pauseUntil" ]
-}
-AgentsToolsSessionCommsPauseSet(){ ## epoch
-	local pauseDir
-	[ -n "${MMDAPP:-}" ] || return 0 ; pauseDir="$MMDAPP/.local/agents/comms"
-	{ mkdir -p "$pauseDir" && printf '%s\n' "$1" > "$pauseDir/pause.aside" && mv -f "$pauseDir/pause.aside" "$pauseDir/pause" ; } 2> /dev/null || rm -f "$pauseDir/pause.aside" 2> /dev/null
-	return 0
-}
-
-## The member a session is read as: the owner of the record of the run that opened it (its own id is the session's), else of any
-## record that carries the id as its session-id. Nothing for none. Its own folder's record first, then a one-file glob over the
-## folders for a record of that id, and the kept per-session list only where neither stands.
+## The member a session is read as: the owner of its founding run’s record.
 AgentsToolsSessionCommsMember(){ ## session
 	local memberRecord="" memberFile
 	case "${1:-}" in ''|.|..|*/*) return 0 ;; esac
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	[ ! -f "$MMDAPP/.local/agents/spawned/$1/$1.spawn.md" ] || memberRecord="$MMDAPP/.local/agents/spawned/$1/$1.spawn.md"
 	if [ -z "$memberRecord" ] ; then
 		for memberFile in "$MMDAPP/.local/agents/spawned"/*/"$1.spawn.md" ; do
@@ -673,39 +441,34 @@ AgentsToolsSessionCommsMember(){ ## session
 		memberRecord="$( AgentsToolsSpawnedSessionRecords "$1" own 2> /dev/null | LC_ALL=C sed -n '1p' )" || :
 	fi
 	[ -n "$memberRecord" ] || return 0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	AgentsToolsFrontmatterKey "$memberRecord" owner
 }
 
-## The number of blocks a chat index holds, read by the shell: its line count, since one line is one block. Sets
-## agentsCommsIndexCount, 0 where the index is missing or empty. Called at every read and take of the reader pass, once a second
-## per live session, so it starts no process. A line is counted by `read`, linear in the file: a pattern substitution over the whole
-## text is quadratic in bash and held a reader on a 16 KB index for seconds a call. A last line with no newline is no block yet and
-## is not counted. Not to be called in a command substitution: what it sets is its caller's.
-AgentsToolsSessionCommsIndexCount(){ ## index file
+## Fills the named variable with the index’s line count; by `read`, as a pattern substitution is quadratic.
+AgentsToolsSessionCommsIndexCount(){ ## count variable, index file
 	local indexLine="" indexCount=0
-	agentsCommsIndexCount=0
-	[ -s "$1" ] || return 0
-	while IFS= read -r indexLine ; do indexCount=$(( indexCount + 1 )) ; done < "$1" 2> /dev/null
-	agentsCommsIndexCount="$indexCount"
+	[ ! -s "$2" ] || while IFS= read -r indexLine ; do indexCount=$(( indexCount + 1 )) ; done < "$2" 2> /dev/null
+	printf -v "$1" '%s' "$indexCount"
 	return 0
 }
 
-## Reads the thread of a session from the newest ts the chat file holds for it, and brings what is new into the file. Sets
-## commsReadAdded to the number of blocks that came in. rc 1 where the read failed (the first error line is in commsReadError).
-## Not to be called in a command substitution: what it sets is its caller's.
-AgentsToolsSessionCommsRead(){ ## session, conversation:thread, member
-	local readSession="$1" readThread="$2" readMember="$3" readDir readWork readOldest readBefore readAfter readRc=0
-	commsReadError="" ; commsReadAdded=0
+## Brings the thread’s new messages into the chat file; fills the two variables with how many, and the first error.
+AgentsToolsSessionCommsRead(){ ## session, conversation:thread, member, added-count variable, error variable
+	local readSession="$1" readThread="$2" readMember="$3" readDir readWork readOldest readBefore=0 readAfter=0 readRc=0
+	printf -v "$4" '%s' 0 ; printf -v "$5" '%s' ""
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	readDir="$( AgentsToolsSessionChatDir "$readSession" )" || return 1
 	[ -n "${MMDAPP:-}" ] || return 1
 	readWork="$( mktemp -d "$MMDAPP/.local/agents/comms/read.XXXXXX" 2> /dev/null )" || return 1
+	type AgentsToolsSessionChatResolvedStream > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	## The newest ts of the thread in the file, compared as text: Slack's are ten digits, a dot and six.
-	readOldest="$( AgentsToolsSessionChatResolvedStream "$readSession" 2> /dev/null | LC_ALL=C awk -F'\t' -v where="$readThread" '$3 == where && $2 ~ /^[0-9]+\.[0-9]+$/ && ( $2 "" ) > ( newest "" ) { newest = $2 ; } END { print newest ; }' )" || :
-	AgentsToolsSessionCommsIndexCount "$readDir/$agentsSessionChatName.index" ; readBefore="$agentsCommsIndexCount"
+	readOldest="$( AgentsToolsSessionChatResolvedStream "$readSession" 2> /dev/null | LC_ALL=C awk -F'\t' -v threadWhere="$readThread" '$3 == threadWhere && $2 ~ /^[0-9]+\.[0-9]+$/ && ( $2 "" ) > ( newestTs "" ) { newestTs = $2 ; } END { print newestTs ; }' )" || :
+	AgentsToolsSessionCommsIndexCount readBefore "$readDir/session.chat.index"
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$readMember" "$readThread" --thread --identity-bot ${readOldest:+--oldest "$readOldest"} > "$readWork/read" 2> "$readWork/err" || readRc=$?
 	if [ "$readRc" != 0 ] ; then
-		commsReadError="$( LC_ALL=C grep -m1 -e 'ERROR' "$readWork/err" 2> /dev/null | LC_ALL=C tr -s '\t\r ' ' ' | LC_ALL=C cut -c1-300 )"
+		printf -v "$5" '%s' "$( LC_ALL=C grep -m1 -e 'ERROR' "$readWork/err" 2> /dev/null | LC_ALL=C tr -s '\t\r ' ' ' | LC_ALL=C cut -c1-300 )"
 		rm -rf "$readWork"
 		return 1
 	fi
@@ -713,61 +476,55 @@ AgentsToolsSessionCommsRead(){ ## session, conversation:thread, member
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessagesFormat.awk" < "$readWork/read" > "$readWork/render" 2> /dev/null || :
 	## What is there before the run began is history for the floor: the launch of the founder of the session is the boundary.
 	( export MDAT_SPAWN_LAUNCH_MARKER="$readDir/launch" ; AgentsToolsSessionChatImport "$readSession" "$readThread" "$readWork/render" slack - )
-	AgentsToolsSessionCommsIndexCount "$readDir/$agentsSessionChatName.index" ; readAfter="$agentsCommsIndexCount"
+	AgentsToolsSessionCommsIndexCount readAfter "$readDir/session.chat.index"
 	rm -rf "$readWork"
-	commsReadAdded="$(( readAfter - readBefore ))"
+	printf -v "$4" '%s' "$(( readAfter - readBefore ))"
 	return 0
 }
 
-## The post of a block that failed, kept in the outbox of its session for the writer, or the verdict on it kept there. Called by the
-## send operation (AgentsTools.MemberCommsSlack.include) in a process of its own. The file is written aside and put in place by one
-## rename. For `unknown` and `refused` the conversation of the block in the index is that word, which releases the floors that
-## wait for it. rc 1 where it could not be kept.
+## Keeps a failed post in the session’s outbox; `unknown` and `refused` release the floors that wait on it.
 AgentsToolsSessionCommsOutboxKeep(){ ## session, block number, state (retry|unknown|refused), member, identity, method, payload, why (may be empty)
 	local keepDir keepWhy
 	case "$3" in retry|unknown|refused) ;; *) return 1 ;; esac
 	case "$2" in ''|*[!0123456789]*) return 1 ;; esac
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	keepDir="$( AgentsToolsSessionChatDir "$1" )/chat.outbox" || return 1
 	mkdir -p "$keepDir" 2> /dev/null || return 1
-	keepWhy="$( printf '%s' "${8:--}" | LC_ALL=C tr '\r\n\t' '   ' | LC_ALL=C cut -c1-300 )"
+	keepWhy="${8:--}" ; keepWhy="${keepWhy//[$'\r\n\t']/ }" ; keepWhy="${keepWhy:0:300}"
 	{ printf '%s\t%s\t%s\n%s\n%s\n' "$4" "$5" "$6" "${keepWhy:--}" "$7" > "$keepDir/$2.$3.aside" && mv -f "$keepDir/$2.$3.aside" "$keepDir/$2.$3" ; } 2> /dev/null \
 		|| { rm -f "$keepDir/$2.$3.aside" 2> /dev/null ; return 1 ; }
 	[ "$3" != "retry" ] || AgentsToolsSessionCommsMark "$1"
+	type AgentsToolsSessionChatStamp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	[ "$3" = "retry" ] || AgentsToolsSessionChatStamp "$1" "$2" - "$3"
 	return 0
 }
 
-## A post of the outbox the writer gives up: `unknown` or `refused`, with the reason on the second line of its file.
-## IT IS SAID TO ITS SENDER: one line goes into the session's chat file, addressed to the member the block was sent as, so the
-## run that sent it reads it in its own Wait. A block left at `-` in the index with nobody told is the fault this serves.
+## Gives a waiting post up, and tells its sender in the chat file, which that run’s Wait reads.
 AgentsToolsSessionCommsOutboxMark(){ ## session, outbox file `<n>.retry`, state (unknown|refused), reason
 	local markDir="${2%/*}" markNo="${2##*/}" markWhy markLine=""
 	markNo="${markNo%%.*}"
-	markWhy="$( printf '%s' "$4" | LC_ALL=C tr '\r\n\t' '   ' | LC_ALL=C cut -c1-300 )"
+	markWhy="${4//[$'\r\n\t']/ }" ; markWhy="${markWhy:0:300}"
 	{ IFS= read -r markLine < "$2" ; } 2> /dev/null || :
 	markLine="${markLine%%$'\t'*}"
 	{ MARK_WHY="$markWhy" LC_ALL=C awk 'NR == 2 { print ENVIRON["MARK_WHY"] ; next ; } { print ; }' "$2" > "$markDir/$markNo.$3.aside" && mv -f "$markDir/$markNo.$3.aside" "$markDir/$markNo.$3" && rm -f "$2" ; } 2> /dev/null \
 		|| { rm -f "$markDir/$markNo.$3.aside" 2> /dev/null ; return 1 ; }
+	type AgentsToolsSessionChatStamp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	AgentsToolsSessionChatStamp "$1" "$markNo" - "$3"
-	case "$markLine" in ''|*[!A-Za-z0-9_-]*) return 0 ;; esac
+	case "$markLine" in ''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-]*) return 0 ;; esac
 	type AgentsToolsSessionChatAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	printf '%s\n' "your post of block $markNo was not posted, $3: ${markWhy:-no reason was given}" \
 		| AgentsToolsSessionChatAppend "$1" tooling "$markLine" - "printback:$1" own > /dev/null 2>&1 || :
 	return 0
 }
 
-## ONE POST OF THE OUTBOX, one attempt, as the send operation would have made it (AgentsTools.MemberCommsSlack.include): the token
-## of the member and the identity it was sent under, resolved now and never kept; the payload as it was to go. rc 0 posted, and the
-## block stamped; rc 1 left for a later pass (Slack not reached, a rate limit and its Retry-After kept, no token, an answer that is
-## no Slack's); rc 2 given up and marked: `unknown` where curl failed after the request may have reached Slack, `refused` where
-## Slack answered and said no.
+## One attempt at one outbox post: rc 0 posted, 1 left for later, 2 given up and marked.
 AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
-	local postCopies="" postSession="$1" postFile="$2" postNo postMeta="" postWhy="" postMember postIdentity postApi postPayload postToken="" postLine postWork postRc=0 postResponse postStatus postWait postTs postChannel postThread postError postNow postLocal="" postText=""
+	local postCopies="" postSession="$1" postFile="$2" postNo postMeta="" postWhy="" postMember postIdentity postApi postPayload postToken="" postLine postWork postRc=0 postResponse postStatus postWait postTs postChannel postThread postError postNow postLocal="" postLinkDir=""
 	postNo="${postFile##*/}" ; postNo="${postNo%%.*}"
 	## Line 2 is the post's kept reason, which the posting line reports rather than claiming a failure.
 	{ IFS= read -r postMeta && { IFS= read -r postWhy || : ; } ; } < "$postFile" 2> /dev/null || return 1
 	IFS=$'\t' read -r postMember postIdentity postApi postLocal <<< "$postMeta" || :
-	case "$postLocal" in ''|*[!0-9A-Za-z-]*) postLocal="" ;; esac
+	case "$postLocal" in ''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-]*) postLocal="" ;; esac
 	if [ -z "$postMember" ] || [ "$postApi" != "chat.postMessage" ] ; then
 		AgentsToolsSessionCommsOutboxMark "$postSession" "$postFile" refused "the outbox file names no member, or a method the writer does not post"
 		return 2
@@ -793,7 +550,7 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 		-H "Content-type: application/json" \
 		--data-binary "@$postWork/body" <<< "Authorization: Bearer $postToken" 2>&1 )" || postRc=$?
 	## The status and the Retry-After, in one read of the headers; `|` keeps an empty status in its own field.
-	IFS='|' read -r postStatus postWait <<< "$( LC_ALL=C awk '/^HTTP\// { s = $2 ; sub(/\r$/, "", s) ; } tolower($1) == "retry-after:" { v = $2 ; sub(/\r$/, "", v) ; } END { print s "|" v ; }' "$postWork/headers" 2> /dev/null )"
+	IFS='|' read -r postStatus postWait <<< "$( LC_ALL=C awk '/^HTTP\// { httpStatus = $2 ; sub(/\r$/, "", httpStatus) ; } tolower($1) == "retry-after:" { retryAfter = $2 ; sub(/\r$/, "", retryAfter) ; } END { print httpStatus "|" retryAfter ; }' "$postWork/headers" 2> /dev/null )"
 	rm -rf "$postWork"
 	postNow="$( date +%s )"
 	if [ "$postRc" != 0 ] ; then
@@ -810,7 +567,7 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 	fi
 	if [ "$postStatus" = "429" ] || [[ "$postResponse" == *'"error":"ratelimited"'* || "$postResponse" == *'"error":"rate_limited"'* ]] ; then
 		case "$postWait" in ''|*[!0123456789]*) postWait=30 ;; esac
-		AgentsToolsSessionCommsPauseSet "$(( postNow + postWait ))"
+		{ mkdir -p "$MMDAPP/.local/agents/comms" && printf '%s\n' "$(( postNow + postWait ))" > "$MMDAPP/.local/agents/comms/pause.aside" && mv -f "$MMDAPP/.local/agents/comms/pause.aside" "$MMDAPP/.local/agents/comms/pause" ; } 2> /dev/null || rm -f "$MMDAPP/.local/agents/comms/pause.aside" 2> /dev/null
 		AgentsToolsSessionCommsSay "Slack asked for ${postWait}s before the next post (Retry-After): the posts that wait are held until then"
 		return 1
 	fi
@@ -820,16 +577,16 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 		postThread="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=message.thread_ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
 		[ -n "$postThread" ] || postThread="$postTs"
 		rm -f "$postFile"
+		type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
+		type AgentsToolsSessionChatStamp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 		if [ -n "$postChannel" ] && [ -n "$postTs" ] ; then
 			AgentsToolsSessionChatStamp "$postSession" "$postNo" "$postTs" "$postChannel:$postThread"
-			## THE TS RECORDED AGAINST THE LOCAL ID: the post's own line stays the message, and this line is the
-			## reference that says which Slack message it became. A post stored with no local id, of an older release, has none.
+			## Links the Slack ts to the post’s local id.
 			if [ -n "$postLocal" ] ; then
 				type AgentsToolsCommsCachePostLink > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
-				local linkDir=""
-				AgentsToolsCommsCacheSlackDirInto linkDir "$postMember" "$( [ "$postIdentity" = "bot" ] && printf true || printf false )" "${postChannel#client:}" "${postThread#*:}" 2> /dev/null || :
-				postText="$( printf '%s\n' "$postPayload" | LC_ALL=C awk -v path=text -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
-				[ -z "$linkDir" ] || AgentsToolsCommsCachePostLink "$linkDir" "$postMember" "$postLocal" "" "$postTs" "$postText" || :
+				AgentsToolsCommsCacheSlackDirInto postLinkDir "$postMember" "$( [ "$postIdentity" = "bot" ] && printf true || printf false )" "${postChannel#client:}" "${postThread#*:}" 2> /dev/null || :
+				[ -z "$postLinkDir" ] || AgentsToolsCommsCachePostLink "$postLinkDir" "$postMember" "$postLocal" "" "$postTs" \
+					"$( printf '%s\n' "$postPayload" | LC_ALL=C awk -v path=text -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 			fi
 			## The copies of this post in the sessions whose thread it went into take the same ts (kept when it was queued).
 			postCopies="$( AgentsToolsSessionChatDir "$postSession" 2> /dev/null )/chat.copies/$postNo"
@@ -843,8 +600,7 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 					AgentsToolsSessionCommsSay "session $postSession: block $postNo, which was queued for this writer when it was sent, is posted: $postChannel:$postTs"
 				;;
 				''|-)
-					## A record of a channel's outbox carries no reason of its own: nothing says this post ever failed, and it is not
-					## told as though it had.
+					## A channel outbox record carries no reason, so this post is not told as one that had failed.
 					AgentsToolsSessionCommsSay "session $postSession: block $postNo, which waited in the outbox, is posted: $postChannel:$postTs"
 				;;
 				*)
@@ -859,7 +615,8 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 		return 0
 	fi
 	if [[ "$postResponse" == *'"ok":false'* ]] ; then
-		postError="$( printf '%s' "$postResponse" | LC_ALL=C sed -n '/.*"error":"\([a-z_]*\)".*/{ s/.*"error":"\([a-z_]*\)".*/\1/p; q; }' )"
+		postError=""
+		case "$postResponse" in *'"error":"'*) postError="${postResponse##*'"error":"'}" ; postError="${postError%%'"'*}" ;; esac
 		AgentsToolsSessionCommsOutboxMark "$postSession" "$postFile" refused "Slack answered and refused it (${postError:-no error code})"
 		AgentsToolsSessionCommsSay "session $postSession: the post of block $postNo is refused by Slack (${postError:-no error code}); it is not posted again"
 		return 2
@@ -868,12 +625,10 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 	return 1
 }
 
-## What the console left for a session, taken: the message is claimed by a rename, sent through the one send operation as its
-## sender, under MDAT_CHAT_ORIGIN=console, into the session thread, which records it, posts it and stamps it. It is a person's, so
-## it carries the sender alone in its metadata and no `tracking: tooling` mark, which the readers of a Wait drop (AgentsTools.TrackingDrop.include). A message the
-## operation did not record is kept aside as <name>.refused with the reason on its first line.
+## Sends a console message as its sender’s own, with no tracking mark; one not recorded is kept as .refused.
 AgentsToolsSessionCommsTake(){ ## session, the file left in chat.inbox
-	local takeSession="$1" takeFile="$2" takeDir takeHead="" takeFrom takeTo takeThread="" takeAddr=() takeOne takeBefore takeAfter takeWhy
+	local takeSession="$1" takeFile="$2" takeDir takeHead="" takeFrom takeTo takeThread="" takeAddr=() takeOne takeBefore=0 takeAfter=0 takeWhy
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	takeDir="$( AgentsToolsSessionChatDir "$takeSession" )" || return 0
 	mv "$takeFile" "$takeFile.taken" 2> /dev/null || return 0
 	{ IFS= read -r takeHead < "$takeFile.taken" ; } 2> /dev/null || takeHead=""
@@ -886,18 +641,19 @@ AgentsToolsSessionCommsTake(){ ## session, the file left in chat.inbox
 		;;
 	esac
 	takeFrom="${takeHead%% -> *}" ; takeTo="${takeHead#* -> }" ; takeTo="${takeTo%:}"
+	type AgentsToolsSessionChatThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	takeThread="$( MDAT_SESSION_THREAD="" AgentsToolsSessionChatThread "$takeSession" )" || :
 	for takeOne in ${takeTo//,/ } ; do
 		[ "$takeOne" = "all" ] || takeAddr+=( --address-to "$takeOne" )
 	done
-	AgentsToolsSessionCommsIndexCount "$takeDir/$agentsSessionChatName.index" ; takeBefore="$agentsCommsIndexCount"
+	AgentsToolsSessionCommsIndexCount takeBefore "$takeDir/session.chat.index"
 	if [ -n "$takeThread" ] ; then
 		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		tail -n +2 "$takeFile.taken" | ( export MDAT_SESSION_ID="$takeSession" MDAT_SESSION_THREAD="$takeThread" MDAT_CHAT_ORIGIN=console ; AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$takeFrom" "$takeThread" ${takeAddr[@]+"${takeAddr[@]}"} --metadata '{"event_type":"magic_sender","event_payload":{"sender":"'"$takeFrom"'"}}' --from-stdin ) > "$takeFile.out" 2>&1 || :
 	else
 		printf 'ERROR: the session has no thread to send into\n' > "$takeFile.out"
 	fi
-	AgentsToolsSessionCommsIndexCount "$takeDir/$agentsSessionChatName.index" ; takeAfter="$agentsCommsIndexCount"
+	AgentsToolsSessionCommsIndexCount takeAfter "$takeDir/session.chat.index"
 	if [ "$takeAfter" -gt "$takeBefore" ] ; then
 		rm -f "$takeFile.taken" "$takeFile.out"
 		AgentsToolsSessionCommsSay "session $takeSession: a message of the console, from $takeFrom to $takeTo, is sent into the session thread"
@@ -909,12 +665,9 @@ AgentsToolsSessionCommsTake(){ ## session, the file left in chat.inbox
 	return 0
 }
 
-## EVERY CONSOLE MESSAGE, at the top of a pass: a message a person left is taken before any session's turn comes, so its wait is a pass of
-## its own and never the queue of the sessions ahead of it. The files are local, so this costs the pass no network call.
-## THE SESSIONS ARE THOSE THE WRITER MARKED (comms/work, AgentsToolsSessionCommsMark): the console's one writer marks the session it leaves a
-## message for once the message is in place, and the mark stays while one is there (AgentsToolsSessionCommsSettle), so no folder is walked.
+## Console messages are taken at the top of a pass, from the sessions the work marks name.
 AgentsToolsSessionCommsTakeAll(){
-	local allSessions=() allCount=0 allIdx allFile allName allMark
+	local allFile allName allMark
 	[ -n "${MMDAPP:-}" ] || return 0
 	for allMark in "$MMDAPP/.local/agents/comms/work"/* ; do
 		[ -f "$allMark" ] || continue
@@ -922,66 +675,44 @@ AgentsToolsSessionCommsTakeAll(){
 		case "$allName" in ''|-|*/*|*[[:space:]]*) continue ;; esac
 		for allFile in "$MMDAPP/.local/agents/sessions/$allName"/chat.inbox/*.msg ; do
 			[ -f "$allFile" ] || continue
-			allSessions[allCount]="$allName" ; allCount=$(( allCount + 1 ))
-			break
-		done
-	done
-	for (( allIdx = 0 ; allIdx < allCount ; allIdx++ )) ; do
-		for allFile in "$MMDAPP/.local/agents/sessions/${allSessions[$allIdx]}"/chat.inbox/*.msg ; do
-			[ -f "$allFile" ] || continue
-			AgentsToolsSessionCommsTake "${allSessions[$allIdx]}" "$allFile"
+			AgentsToolsSessionCommsTake "$allName" "$allFile"
 		done
 	done
 	return 0
 }
 
-## THE WRITER'S PASS over one session: what the console left first, then the posts that wait, the oldest first, none overtaking one that
-## must wait, and no more of them than this pass's share. Nothing is read from the network here but through the posts themselves.
-AgentsToolsSessionCommsDeliver(){ ## session
-	local delSession="$1" delDir delFile delName delRc delAny delPosted=0
-	## The folder of AgentsToolsSessionChatDir, built here: asked of every session every pass.
-	case "$delSession" in ''|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	[ -n "${MMDAPP:-}" ] || return 0
-	delDir="$MMDAPP/.local/agents/sessions/$delSession"
-	## WHAT THE CONSOLE LEFT FIRST: a message a person waits for is never held behind the posts of a backlog.
-	delAny=""
-	for delFile in "$delDir"/chat.inbox/*.msg ; do
-		[ ! -e "$delFile" ] || delAny="yes"
-		break
-	done
-	if [ -n "$delAny" ] ; then
-		for delName in $( ls "$delDir/chat.inbox" 2> /dev/null | LC_ALL=C grep '\.msg$' | LC_ALL=C sort ) ; do
-			AgentsToolsSessionCommsTake "$delSession" "$delDir/chat.inbox/$delName"
-		done
-	fi
-	## THE POSTS THAT WAIT, oldest first, none overtaking one that must wait, and only this pass's share of them: the rest wait for the
-	## next pass, which the reader always reaches because this one is bounded.
-	delAny=""
-	for delFile in "$delDir"/chat.outbox/*.retry ; do
-		[ ! -e "$delFile" ] || delAny="yes"
-		break
-	done
-	if [ -n "$delAny" ] ; then
-		for delName in $( ls "$delDir/chat.outbox" 2> /dev/null | LC_ALL=C grep '^[0-9][0-9]*\.retry$' | LC_ALL=C sort -n ) ; do
-			AgentsToolsSessionCommsPaused "$( date +%s )" && break
-			[ -e "$delDir/chat.outbox/$delName" ] || continue
-			AgentsToolsSessionCommsPost "$delSession" "$delDir/chat.outbox/$delName" ; delRc=$?
-			[ "$delRc" != 1 ] || break
-			delPosted=$(( delPosted + 1 ))
-			[ "$delPosted" -lt "$agentsSessionCommsPostsPerSession" ] || break
-		done
-	fi
-	## NOTHING LEFT: its mark goes, so a later pass reads the session only where the list names it. The reads behind that are the
-	## shell's own, so a session with nothing costs this pass no process.
-	AgentsToolsSessionCommsSettle "$delSession" || :
-	return 0
-}
-
-## ONE SESSION, one pass: the writer's, then a read where one is due (or `force`), within the budget. The read is kept in
-## comms/looked/<session>, which a wait reads to stand down.
+## One session’s pass: deliver what waits, then read where due or forced, within the budget.
 AgentsToolsSessionCommsTick(){ ## session, conversation:thread (may be empty: the writer's pass only), `force` (optional)
-	local tickSession="$1" tickThread="$2" tickNow tickMember
-	AgentsToolsSessionCommsDeliver "$tickSession"
+	local tickSession="$1" tickThread="$2" tickNow tickMember tickDir tickFile tickName tickPaused tickRc tickPosted=0 tickAdded=0 tickError=""
+	[ -z "${MMDAPP:-}" ] || case "$tickSession" in
+		''|.|..|*/*|*[[:space:]]*) ;;
+		*)
+			tickDir="$MMDAPP/.local/agents/sessions/$tickSession"
+			## What the console left goes first, never held behind the posts of a backlog.
+			for tickFile in "$tickDir"/chat.inbox/*.msg ; do
+				[ -e "$tickFile" ] || break
+				for tickName in $( cd "$tickDir/chat.inbox" 2> /dev/null && LC_ALL=C ls -d -- *.msg ) ; do
+					AgentsToolsSessionCommsTake "$tickSession" "$tickDir/chat.inbox/$tickName"
+				done
+				break
+			done
+			## Posts go oldest first, none overtaking one that must wait, and this pass takes its share only.
+			for tickFile in "$tickDir"/chat.outbox/*.retry ; do
+				[ -e "$tickFile" ] || break
+				for tickName in $( LC_ALL=C ls "$tickDir/chat.outbox" 2> /dev/null | LC_ALL=C grep '^[0123456789][0123456789]*\.retry$' | LC_ALL=C sort -n ) ; do
+					tickPaused="" ; { IFS= read -r tickPaused < "$MMDAPP/.local/agents/comms/pause" ; } 2> /dev/null || tickPaused=""
+					case "$tickPaused" in ''|*[!0123456789]*) ;; *) [ "$( date +%s )" -ge "$tickPaused" ] || break ;; esac
+					[ -e "$tickDir/chat.outbox/$tickName" ] || continue
+					tickRc=0 ; AgentsToolsSessionCommsPost "$tickSession" "$tickDir/chat.outbox/$tickName" || tickRc=$?
+					[ "$tickRc" != 1 ] || break
+					tickPosted=$(( tickPosted + 1 ))
+					[ "$tickPosted" -lt "$agentsSessionCommsPostsPerSession" ] || break
+				done
+				break
+			done
+			AgentsToolsSessionCommsSettle "$tickSession" || :
+		;;
+	esac
 	[ -n "$tickThread" ] || return 0
 	## The pass's own moment where the reader keeps one (commsPassNow): one date a pass, not one a session.
 	tickNow="${commsPassNow:-}"
@@ -998,21 +729,20 @@ AgentsToolsSessionCommsTick(){ ## session, conversation:thread (may be empty: th
 		AgentsToolsSessionCommsLookedSet "$tickSession" "$tickNow"
 		return 0
 	fi
-	if AgentsToolsSessionCommsRead "$tickSession" "$tickThread" "$tickMember" ; then
+	if AgentsToolsSessionCommsRead "$tickSession" "$tickThread" "$tickMember" tickAdded tickError ; then
 		AgentsToolsSessionCommsOnceClear "read:$tickSession"
-		[ "$commsReadAdded" = 0 ] || AgentsToolsSessionCommsSay "session $tickSession: $commsReadAdded message(s) came into the chat file from its thread"
+		[ "$tickAdded" = 0 ] || AgentsToolsSessionCommsSay "session $tickSession: $tickAdded message(s) came into the chat file from its thread"
 	else
-		AgentsToolsSessionCommsOnce "read:$tickSession" "session $tickSession: its thread could not be read: ${commsReadError:-the read said nothing}"
+		AgentsToolsSessionCommsOnce "read:$tickSession" "session $tickSession: its thread could not be read: ${tickError:-the read said nothing}"
 	fi
 	AgentsToolsSessionCommsLookedSet "$tickSession" "$( date +%s )"
 	return 0
 }
 
-## What the console leaves for a session: the message and who it is from and for, in the inbox of the
-## session, where the writer takes it. The body is read from the standard input. Prints the name it was left under. rc 1 where it
-## could not be left: no such session, or a name that is no name.
+## Leaves a console message from stdin in the session’s inbox and prints its name; rc 1 where it cannot.
 AgentsToolsSessionCommsInject(){ ## session, from, to (comma-joined; empty for all)
-	local injectDir injectName injectFrom injectTo
+	local injectDir injectName injectTo
+	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	injectDir="$( AgentsToolsSessionChatDir "$1" )" || { echo "⛔ ERROR: $MDSC_CMD --intern-session-comms --inject: '$1' is no session of this workspace" >&2 ; return 1 ; }
 	if [ ! -d "$injectDir" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --intern-session-comms --inject: session $1 has no folder in this workspace, so nothing was left for it" >&2
@@ -1024,13 +754,11 @@ AgentsToolsSessionCommsInject(){ ## session, from, to (comma-joined; empty for a
 			return 1
 		;;
 	esac
-	injectFrom="$2"
-	injectTo="$( printf '%s' "${3:-all}" | LC_ALL=C tr '\r\n\t' '   ' | LC_ALL=C sed 's/ -> / - /g' )"
-	[ -n "$injectTo" ] || injectTo="all"
+	injectTo="${3:-all}" ; injectTo="${injectTo//[$'\r\n\t']/ }" ; injectTo="${injectTo// -> / - }"
 	mkdir -p "$injectDir/chat.inbox" 2> /dev/null || { echo "⛔ ERROR: $MDSC_CMD --intern-session-comms --inject: $injectDir/chat.inbox could not be made" >&2 ; return 1 ; }
 	## Named by its time, then a name of mktemp's, so that two left in one second are two; it is a message only once it ends in .msg.
 	injectName="$( mktemp "$injectDir/chat.inbox/$( date -u +%Y%m%dT%H%M%SZ ).XXXXXX" 2> /dev/null )" || :
-	{ [ -n "$injectName" ] && { printf '%s -> %s:\n' "$injectFrom" "$injectTo" ; cat ; } > "$injectName" && mv -f "$injectName" "$injectName.msg" ; } 2> /dev/null \
+	{ [ -n "$injectName" ] && { printf '%s -> %s:\n' "$2" "$injectTo" ; cat ; } > "$injectName" && mv -f "$injectName" "$injectName.msg" ; } 2> /dev/null \
 		|| { rm -f "$injectName" 2> /dev/null ; echo "⛔ ERROR: $MDSC_CMD --intern-session-comms --inject: the message could not be written to $injectDir/chat.inbox" >&2 ; return 1 ; }
 	printf '%s\n' "${injectName##*/}.msg"
 	## The writer is marked, so the reader takes it without walking the folders of the sessions.

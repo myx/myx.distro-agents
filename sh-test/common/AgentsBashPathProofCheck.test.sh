@@ -171,7 +171,8 @@ rigRefusal(){ ## run name, timeout command or "", tool name, raw arguments -- th
 		eval "$rigLift"
 		. "$rigLib/harness/AgentsHarnessHooks.sh" 2> "$refusalDir/source.err"
 		printf '%s' "$harnessHooksList" > "$refusalDir/list"
-		printf '%s' "$( AgentsHarnessHooksRefusal "$3" "$4" )" > "$refusalDir/refusal"
+		rigVerdict="" ; AgentsHarnessHooksRefusalInto rigVerdict "$3" "$4"
+		printf '%s' "$rigVerdict" > "$refusalDir/refusal"
 	)
 }
 rigSaid(){ ## run name -- the first 60 characters of the refusal

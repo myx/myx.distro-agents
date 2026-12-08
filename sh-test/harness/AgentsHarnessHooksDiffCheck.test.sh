@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Differential check on AgentsHarnessHooks.sh's AgentsHarnessHooksRefusal: the payload a
+## Differential check on AgentsHarnessHooks.sh's AgentsHarnessHooksRefusalInto: the payload a
 ## PreToolUse hook receives on stdin is byte for byte what the previous implementation
 ## sent, and the refusal printed for each answer a hook can give is byte for byte the
 ## same -- now that session_id and cwd are escaped once at source time, the arguments come
@@ -61,6 +61,8 @@ rigRefusal(){ ## legacy|current, tool name, raw args, pre-parse (1/0), out dir, 
 		harnessTimeoutCmd=""
 		## The harness sets this before it sources the hooks file (a batch entry's context); the rig loads nothing from one.
 		harnessFromContext=""
+		## The legacy fixture finds its own files from here.
+		harnessHere="$rigHere"
 		harnessArgRaw="" harnessArgParsed=0 harnessArgPaths=() harnessArgEncs=() harnessArgFound=""
 		rigLegacyField="$rigTest/check-fixtures/AgentsHarnessJsonField.legacy.awk"
 		export RIG_HOOK_DIR="$5" RIG_HOOK_SCRIPT="$rigTmp/hook.sh"
@@ -76,7 +78,12 @@ rigRefusal(){ ## legacy|current, tool name, raw args, pre-parse (1/0), out dir, 
 		fi
 		[ -z "$6" ] || cd "$6" || exit 1
 		[ "$4" != 1 ] || AgentsHarnessArgParse "$3"
-		printf '%s' "$( AgentsHarnessHooksRefusal "$2" "$3" )" > "$5/refusal"
+		if [ "$1" = legacy ] ; then
+			printf '%s' "$( AgentsHarnessHooksRefusal "$2" "$3" )" > "$5/refusal"
+		else
+			rigVerdict="" ; AgentsHarnessHooksRefusalInto rigVerdict "$2" "$3"
+			printf '%s' "$rigVerdict" > "$5/refusal"
+		fi
 	)
 }
 
