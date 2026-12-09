@@ -66,7 +66,7 @@ def countedText(row):
 ## come the rows the level always holds, then the rows its operation gave.
 def levelRowsAt(state, path):
     if not path:
-        return [countedRow(state, path, newRow(sectionId, sectionLabel, "section", True)) for sectionId, sectionLabel in SECTIONS if sectionShown(state, sectionId)]
+        return [countedRow(state, path, newRow(sectionId, sectionLabel, "section", True)) for sectionId, sectionLabel in SECTIONS if SECTIONS_WHEN.get(sectionId) is None or globals()[SECTIONS_WHEN[sectionId]["shown"]](state)]
     rows = [newRow(ROW_UP, ROW_UP, "up")]
     for fixed in fixedRowsShown(state, path):
         rowId, label, kind, dive = fixed[:4]

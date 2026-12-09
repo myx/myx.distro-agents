@@ -1,14 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the executor's own front, sh-scripts/AgentExecutorTools.fn.sh (sketch section 10.7; the design is
-## magic-developer's inbox item inquiry-20261123T0525Z-executor-front-design.md). Held, stage by stage, over a rig workspace:
-##   1. The four moves: the front serves --set-session-topic, --set-session-chapter, --get-uninvited-participants and
-##      --list-session-runs; each old home keeps an arm that says where the name went and reaches the operation; the four rows
-##      stand in the front table and in its stubs; and ThisSession still serves its own three words through the new front.
-##   2. --executor-queue: one block per participant, its open and in-progress items and not its closed ones, whether it has a run in
-##      the session, and each refusal the design lists.
-##   3. --executor-checklist-append: the chair's items land in the participant's list, marked as the chair's, and each refusal the
-##      design lists.
-##   4. --executor-resume: a stopped session's executor is resumed, appending to its queue resumes it, and each refusal the design lists.
+## Behavioural check on the executor's own front, sh-scripts/AgentExecutorTools.fn.sh, over a rig workspace: the four moves (the front serves --set-session-topic, --set-session-chapter, --get-uninvited-participants and --list-session-runs; each old home keeps an arm that says where the name went and reaches the operation; the four rows stand in the front table and in its stubs; ThisSession still serves its own three words through the new front); --executor-queue (one block per participant, its open and in-progress items and not its closed ones, whether it has a run in the session, and each refusal); --executor-checklist-append (the chair's items land in the participant's list marked as the chair's, and each refusal); --executor-resume (a stopped session's executor is resumed, appending to its queue resumes it, and each refusal).
 ## Offline: a Slack-shaped fake curl is first on PATH, every tree is this rig's own, and no model CLI is started.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -19,9 +10,9 @@ rigFixtures="$rigPackage/sh-test/check-fixtures"
 rigFront="$rigPackage/sh-scripts/AgentExecutorTools.fn.sh"
 rigSessionTool="$rigPackage/sh-scripts/DistroAgentsSession.fn.sh"
 rigDispatcher="$rigPackage/sh-scripts/DistroAgentsDispatcher.fn.sh"
-rigHarness="$rigPackage/sh-lib/harness/AgentsUniversalHarness.sh"
-rigTable="$rigPackage/sh-lib/harness/AgentsContext.FrontTable.include"
-rigStore="$rigPackage/sh-lib/session/AgentsTools.SessionStore.include"
+for rigHarness in "$rigPackage"/sh-lib/*/AgentsUniversalHarness.sh ; do break ; done
+for rigTable in "$rigPackage"/sh-lib/*/AgentsContext.FrontTable.include ; do break ; done
+for rigStore in "$rigPackage"/sh-lib/*/AgentsTools.SessionStore.include ; do break ; done
 unset MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID MDAT_SESSION_THREAD MDAT_SPAWN_AGENT MDAT_SPAWN_SANDBOX_ROOT CLAUDE_CODE_SESSION_ID harnessSessionId harnessAgent
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -117,12 +108,12 @@ rigSaid(){ ## fixed text -- how many lines of stdout and stderr together hold it
 }
 rigQueueFile(){ ## member -- the file the CheckList tool keeps that member's list in
 	local queueOut=""
-	MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" . "$rigPackage/sh-lib/session/AgentsTools.CheckListSeed.include"
+	MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" . "$rigPackage"/sh-lib/*/AgentsTools.CheckListSeed.include
 	MMDAPP="$rigWs" AgentsSessionChecklistFileInto queueOut "$rigSession" "$1" || return 1
 	printf '%s' "$queueOut"
 }
 
-echo "-- 1. the four moves: the front serves them, and each old home says where its name went --"
+echo "-- the four moves: the front serves them, and each old home says where its name went --"
 rigScene moves
 rigRecord "$rigSession" rig-chair spawn-started "participants: rig-chair rig-part rig-other
 start-context: spawned"
@@ -140,7 +131,7 @@ if [ -f "$rigFront" ] ; then
 		"$rigRc:$( LC_ALL=C grep -c -x -F 'rig chapter' "$rigWs/.local/agents/sessions/$rigSession/chapter" 2> /dev/null || : )" "0:1"
 	rigCall "$rigFront" rig-chair "$rigSession" --list-session-runs
 	rigAssert "the front's --list-session-runs lists the session, and is no invalid option" \
-		"$rigRc:$( rigSaid 'invalid option' ):$( LC_ALL=C awk -F'\t' -v want="$rigSession" '$1 == "session" && $2 == want { hitCount++ ; } END { print hitCount + 0 ; }' "$rigOut" )" "0:0:1"
+		"$rigRc:$( rigSaid 'invalid option' ):$( LC_ALL=C awk -F'\t' -v wantSession="$rigSession" '$1 == "session" && $2 == wantSession { hitCount++ ; } END { print hitCount + 0 ; }' "$rigOut" )" "0:0:1"
 	rigCall "$rigFront" rig-chair "$rigSession" --rig-no-such-operation
 	rigAssert "control: a name the front has not is its invalid option" \
 		"$( rigSaid 'AgentExecutorTools: ⛔ ERROR: invalid option: --rig-no-such-operation' )" 1
@@ -168,11 +159,11 @@ rigAssert "and each old home keeps its stub row" \
 for rigWord in get-uninvited-participants set-session-topic set-session-chapter ; do
 	rigThisSession rig-chair "$rigSession" "{\"operation\":\"$rigWord\",\"message\":\"rig words\"}"
 	rigAssert "ThisSession still serves $rigWord, from the new front" \
-		"$( rigSaid 'unknown operation' ):$( rigSaid 'invalid option' ):$( printf '%s\n' "$rigRows" | LC_ALL=C awk -F'\t' -v want="--$rigWord" '$2 == want { print $1 ; }' )" \
+		"$( rigSaid 'unknown operation' ):$( rigSaid 'invalid option' ):$( printf '%s\n' "$rigRows" | LC_ALL=C awk -F'\t' -v wantWord="--$rigWord" '$2 == wantWord { print $1 ; }' )" \
 		"0:0:AgentExecutorTools"
 done
 
-echo "-- 2. --executor-queue: the chair's read of its session's queue --"
+echo "-- --executor-queue: the chair's read of its session's queue --"
 rigScene queue
 rigRecord "$rigSession" rig-chair spawn-started "participants: rig-chair rig-part
 start-context: spawned"
@@ -202,7 +193,7 @@ rigAssert "a caller that is not the session's executor is refused" \
 rigCall "$rigFront" '' "$rigSession" --executor-queue
 rigAssert "a call from no member's seat is refused" "$( rigSaid 'a call from no member' )" 1
 
-echo "-- 3. --executor-checklist-append: the chair puts work into a participant's queue --"
+echo "-- --executor-checklist-append: the chair puts work into a participant's queue --"
 rigScene append
 rigRecord "$rigSession" rig-chair spawn-started "participants: rig-chair rig-part
 start-context: spawned"
@@ -236,12 +227,12 @@ rmdir "$( rigQueueFile rig-part ).lock" 2> /dev/null || :
 rigAssert "a list whose lock is held is refused, and nothing is written" \
 	"$( rigSaid 'lock was not taken in five seconds' ):$( LC_ALL=C grep -c -F 'while the list is held' "$( rigQueueFile rig-part )" )" "1:0"
 
-echo "-- 4. --executor-resume: adding to a stopped session's queue resumes its executor --"
+echo "-- --executor-resume: adding to a stopped session's queue resumes its executor --"
 rigScene resume
 rigRecord "$rigSession" rig-chair spawn-succeeded "participants: rig-chair rig-part
 start-context: spawned"
 rigAssert "the executor's run has ended, so nothing of it runs" \
-	"$( MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" bash -c '. "$0/sh-lib/session/AgentsTools.SessionSeats.include" ; AgentsToolsSessionMemberPresent "$1" rig-chair && printf present || printf absent' "$rigPackage" "$rigSession" 2> /dev/null )" absent
+	"$( MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" bash -c '. "$0"/sh-lib/*/AgentsTools.SessionSeats.include ; AgentsToolsSessionMemberPresent "$1" rig-chair && printf present || printf absent' "$rigPackage" "$rigSession" 2> /dev/null )" absent
 rigCall "$rigFront" rig-chair "$rigSession" --executor-checklist-append --member rig-chair --item 'work for a stopped session'
 rigAssert "the item lands, and the append resumes the executor it found stopped" \
 	"$rigRc:$( rigSaid '1 item(s) added, as pending' ):$( rigSaid 'OK: --executor-resume' )" "0:1:1"
@@ -264,17 +255,13 @@ start-context: spawned"
 rigCall "$rigFront" rig-chair "$rigSession" --executor-resume
 rigAssert "a session carrying the owner's dismissal mark is refused, and nothing is started" \
 	"$( rigSaid 'dismissal mark' ):$( rigSaid 'a start of the control thread' )" "1:0"
-rigCall0(){ ## member, the session the call is its own: the same call from no session named, with that session as its own
-	local callRc=0
-	rigCallNo=$(( rigCallNo + 1 ))
-	rigOut="$rigTmp/call-$rigCallNo.out" rigErr="$rigTmp/call-$rigCallNo.err"
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-		MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
-		MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_DATA_ROOT="$rigScn/data" MDAT_SPAWN_AGENT="$1" MDAT_SESSION_ID="$2" MDAT_WAIT_REMIND=off RIG_SCENARIO="$rigScn" \
-		python3 -I -B "$rigFixtures/rig-exec.py" --alarm 60 -- bash "$rigFront" --executor-resume ) > "$rigOut" 2> "$rigErr" < /dev/null || callRc=$?
-	rigRc="$callRc"
-}
-rigCall0 rig-chair rig-no-such-session
+## The same call from no session named, with a session this workspace does not hold as its own.
+rigCallNo=$(( rigCallNo + 1 ))
+rigOut="$rigTmp/call-$rigCallNo.out" rigErr="$rigTmp/call-$rigCallNo.err" ; rigRc=0
+( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+	MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
+	MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_DATA_ROOT="$rigScn/data" MDAT_SPAWN_AGENT=rig-chair MDAT_SESSION_ID=rig-no-such-session MDAT_WAIT_REMIND=off RIG_SCENARIO="$rigScn" \
+	python3 -I -B "$rigFixtures/rig-exec.py" --alarm 60 -- bash "$rigFront" --executor-resume ) > "$rigOut" 2> "$rigErr" < /dev/null || rigRc=$?
 rigAssert "a session this workspace does not hold has no place for a control thread, and is refused" \
 	"$rigRc:$( rigSaid 'is unknown in this workspace' )" "1:1"
 rigCall "$rigFront" rig-part "$rigSession" --executor-resume

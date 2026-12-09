@@ -1,47 +1,19 @@
 #!/usr/bin/env bash
-## Behavioural check: the librarian's standing write on the skills of the team this machine
-## holds (AgentsToolsGrantsMemberSkills, AgentsTools.Grants.include). magic-librarian may edit
-## every .md file of a team member's skill of the machine's skills folder in HOME, where that
-## skill is machine-local (a real folder there) or a link there into the source tree of the
-## workspace it runs from, and it is never asked for these file by file. That access is by
-## approval: each Edit or Write there is held, shown to the human-owner and applied when he
-## approves (AgentsTools.InternOpChange.include; AgentsChangeApprovalCheck.test.sh proves the
-## holding itself), and a read is admitted as any read. Which files it covers is what this
-## check proves: a covered call is held, never refused, and never applied here. Decided on the real
-## file: the same file reached through the HOME link, through .local/agents/members or by
-## its path under source gets the same answer. A skill linked into another workspace's source
-## is asked as today, and so is every other file and every other member.
-## The folders are resolved by the grants index builder, once; a call is checked against the
-## rows of the index, as every standing grant is.
-## Proved through the real paths: served Edit, Write and Read calls decided by the harness
-## gate, what the member holds (`--intern-op-permission-holds`), the grant read, and the
-## session index (the native client's hook, which answers nothing for a call that is held).
-##   1. a skill linked into this workspace's source: its .md files, by any path;
-##   2. a machine-local skill;
-##   3. only .md files, only a member's skill, never the reference-only identity record;
-##   4. a skill linked into another workspace's source, and a link out of this one's;
-##   5. any other member on the same files;
-##   6. the machine changes: a skill added, and one relinked elsewhere;
-##   7. a machine whose HOME holds .agents/skills only;
-##   8. the check says so: a call decided by this standing access is told from every other
-##      (agentsGrantsCheckFrom ending `:skillset`), its own skill's files too: an
-##      Edit or a Write is held for approval (rc 4), ahead of every standing row, and a read admitted.
-## Red recipe: leave the librarian's skill rows out of AgentsToolsGrantsIndexText, and section
-## 1 fails on the first Edit.
-## Offline: HOME, the workspaces and the team data are this rig's own; a Slack-shaped fake curl
-## is first on PATH, which takes the prompt of a held change, and no request leaves the box.
+## Behavioural check: the librarian's standing write on the skills of the team this machine holds (AgentsToolsGrantsMemberSkills, AgentsTools.Grants.include). magic-librarian may edit every .md file of a team member's skill of the machine's skills folder in HOME, where that skill is machine-local (a real folder there) or a link there into the source tree of the workspace it runs from, and it is never asked for these files one by one: each Edit or Write there is held, shown to the human-owner and applied when he approves (AgentsTools.InternOpChange.include; AgentsChangeApprovalCheck.test.sh proves the holding itself), and a read is admitted as any read.
+## Which files it covers is what this check proves: a covered call is held, never refused and never applied here, decided on the real file (the same file reached through the HOME link, through .local/agents/members or by its path under source gets the same answer); only .md files, only a member's skill, never the reference-only identity record; a skill linked into another workspace's source, a link out of this one's and every other member are asked as today; the folders are resolved by the grants index builder once and a call is checked against its rows, so a skill added or relinked later is seen at the next call, and a machine whose HOME holds .agents/skills only works the same; a call decided by this standing access is told from every other (agentsGrantsCheckFrom ending `:skillset`, rc 4 for an Edit or Write held for approval ahead of every standing row, a read admitted).
+## Proved through the real paths: served Edit, Write and Read calls decided by the harness gate, what the member holds (`--intern-op-permission-holds`), the grant read, and the session index (the native client's hook, which answers nothing for a call that is held). Offline: HOME, the workspaces and the team data are this rig's own; a Slack-shaped fake curl is first on PATH, which takes the prompt of a held change, and no request leaves the box.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-rigHarness="$rigLib/harness/AgentsUniversalHarness.sh"
-rigHook="$rigLib/client-hooks/allow-granted-native-tool.sh"
+for rigHarness in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsUniversalHarness.sh ; do break ; done
+for rigHook in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/allow-granted-native-tool.sh ; do break ; done
+for rigGrantsInclude in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.Grants.include ; do break ; done
 rigFixture="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/change-approval.curl.stub.sh"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigFn" "$rigHarness" "$rigHook" "$rigFixture" "$rigLib/grants/AgentsTools.Grants.include" ; do
+for rigFile in "$rigFn" "$rigHarness" "$rigHook" "$rigFixture" "$rigGrantsInclude" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -60,8 +32,7 @@ rigAssert(){ ## what is asserted, got, want
 mkdir -p "$rigTmp/bin" "$rigTmp/slack"
 cp "$rigFixture" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse "could not install the fake curl"
 
-## The machine: ws-main, the workspace the librarian runs from, and ws-other beside it. Each
-## holds members' skills in its source. HOME holds the machine's skills folder.
+## The machine: ws-main, the workspace the librarian runs from, and ws-other beside it, each holding members' skills in its source; HOME holds the machine's skills folder.
 rigHome="$rigTmp/home"
 rigMain="$rigTmp/ws-main"
 rigOther="$rigTmp/ws-other"
@@ -94,8 +65,7 @@ printf 'magic-librarian:ws-main:member:Edit(/%s/magic-librarian/**)\n' "$rigHere
 rigSkill "$rigHere/human-owner" human-owner "status: reference-only"
 ln -s "$rigHere/human-owner" "$rigSkills/human-owner"
 ln -s "$rigHere/human-owner" "$rigMain/.local/agents/members/human-owner"
-## A skill of another workspace, linked from HOME into that workspace's source; and one whose
-## HOME link names a folder under this workspace's source that is itself a link out of it.
+## A skill of another workspace, linked from HOME into that workspace's source; and one whose HOME link names a folder under this workspace's source that is itself a link out of it.
 rigSkill "$rigThere/keeper-other" keeper-other ""
 ln -s "$rigThere/keeper-other" "$rigSkills/keeper-other"
 rigSkill "$rigThere/keeper-out" keeper-out ""
@@ -105,18 +75,14 @@ ln -s "$rigHere/keeper-out" "$rigSkills/keeper-out"
 rigSkill "$rigSkills/keeper-local" keeper-local ""
 mkdir -p "$rigSkills/vendor-skill"
 printf -- '---\nname: vendor-skill\ndescription: rig-seed, not a member\n---\n' > "$rigSkills/vendor-skill/SKILL.md"
-## Files that are no member's skill: an .md elsewhere in source, one in a skillset folder no
-## member holds, one under a folder whose path only holds the word.
+## Files that are no member's skill: an .md elsewhere in source, one in a skillset folder no member holds, one under a folder whose path only holds the word.
 printf 'rig-seed notes\n' > "$rigMain/source/rig/rig-proj/notes.md"
 mkdir -p "$rigHere/draft"
 printf 'rig-seed draft\n' > "$rigHere/draft/draft.md"
 printf 'rig-seed word\n' > "$rigMain/source/rig/rig-proj/not-a-skillset/keeper-here/x.md"
 
 rigRunHome="$rigHome"
-## One served call as one member's run, as the MCP server makes it; its output in call.out.
-## Every call here asks for its own answer with `sync`: past the tool's window (epic S22.7,
-## AgentsHarnessToolWindow.include) the harness returns a handle instead, and a held or refused call's
-## decision is in the answer the tool itself gives.
+## One served call as one member's run, as the MCP server makes it; its output in call.out. Every call asks for its own answer with `sync`: past the tool's window (AgentsHarnessToolWindow.include) the harness returns a handle instead, and a held or refused call's decision is in the answer the tool itself gives.
 rigCall(){ ## member, session, tool, argument object
 	( cd "$rigMain" && printf '%s' "$4" | env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigRunHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigMain" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_DATA_ROOT="$rigData" MDAT_SPAWN_AGENT="$1" MDAT_SPAWN_SESSION_ID="$2" \
@@ -129,17 +95,8 @@ rigCame(){ ## word, text
 		*'not in the allowed access-root set'*|*'not in the allowed write-root set'*) printf 'refused' ;;
 		'HELD: this change to '*' is held for the approval of the human-owner, and nothing is written yet.'*) printf 'held' ;;
 		*"$2"*) printf '%s' "$1" ;;
-		*) printf 'other:%s' "$( head -1 "$rigTmp/call.out" )" ;;
+		*) printf 'other:%s' "$( LC_ALL=C head -1 "$rigTmp/call.out" )" ;;
 	esac
-}
-rigEdit(){ ## member, file -- one more word after its seed
-	rigCall "$1" "s-$1" Edit "{\"file_path\":\"$2\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced'
-}
-rigWrite(){ ## member, file
-	rigCall "$1" "s-$1" Write "{\"file_path\":\"$2\",\"content\":\"rig-seed written\\n\",\"sync\":true}" ; rigCame wrote 'OK: wrote'
-}
-rigRead(){ ## member, file
-	rigCall "$1" "s-$1" Read "{\"file_path\":\"$2\",\"sync\":true}" ; rigCame read rig-seed
 }
 ## One operation of the tooling in ws-main, clean env; stdout in out.
 rigOp(){ ## op and arguments...
@@ -152,14 +109,13 @@ rigOp(){ ## op and arguments...
 }
 rigHolds(){ ## member, tool, path -- the HOLDS or NOT-HOLDS line
 	rigOp --intern-op-permission-holds "$1" "$2" "$3" --session-id "s-$1"
-	LC_ALL=C grep -E '^(HOLDS|NOT-HOLDS)' "$rigTmp/out" | head -1
+	LC_ALL=C grep -E '^(HOLDS|NOT-HOLDS)' "$rigTmp/out" | LC_ALL=C head -1
 }
 rigGrantRead(){ ## member, tool, path -- what grants that call, as its GRANT line says it, or empty
 	rigOp --intern-op-permission-grant-read "$1" --session-id "s-$1" --tool "$2" --target "$3"
-	LC_ALL=C sed -n 's/^GRANT: //p' "$rigTmp/out" | head -1
+	LC_ALL=C sed -n 's/^GRANT: //p' "$rigTmp/out" | LC_ALL=C head -1
 }
-## The native client's PreToolUse hook asked about an Edit, as one member's run. It decides by
-## the session index alone: `allow <what admitted it>`, `none` when no row does, else `deny`.
+## The native client's PreToolUse hook asked about an Edit, as one member's run, deciding by the session index alone: `allow <what admitted it>`, `none` when no row does, else `deny`.
 rigHookEdit(){ ## member, path
 	local hookOut
 	printf '{"session_id":"s-%s","cwd":"%s","hook_event_name":"PreToolUse","tool_name":"Edit","tool_input":{"file_path":"%s","old_string":"a","new_string":"b"}}' "$1" "$rigMain" "$2" > "$rigTmp/hook.in"
@@ -171,11 +127,10 @@ rigHookEdit(){ ## member, path
 		*) printf 'deny' ;;
 	esac
 }
-## The check itself, as the harness gate and the hook call it: its rc, what admitted the call,
-## the origin of that row, and whether it is the librarian's standing write on a skill file.
+## The check itself, as the harness gate and the hook call it: its rc, what admitted the call, the origin of that row, and whether it is the librarian's standing write on a skill file.
 rigCheck(){ ## member, tool, path
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigRunHome" PATH=/usr/bin:/bin:/usr/sbin:/sbin MMDAPP="$rigMain" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_MEMBER="$1" RIG_TOOL="$2" RIG_PATH="$3" bash -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include" || exit 97
+		. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.Grants.include || exit 97
 		AgentsToolsGrantsSessionEnsure "$MMDAPP" "$RIG_MEMBER" "s-$RIG_MEMBER" "" "" "$MDLT_ORIGIN/myx/myx.distro-agents/skillset" || exit 96
 		checkRc=0 ; checkSkill=no
 		AgentsToolsGrantsSessionCheck "$RIG_TOOL" "$RIG_PATH" "s-$RIG_MEMBER" "$MMDAPP" || checkRc=$?
@@ -189,75 +144,67 @@ rigRows(){
 		| LC_ALL=C sed "s|$rigTmp|T|" | LC_ALL=C sort | LC_ALL=C tr '\n' ';'
 }
 
-## ---------------------------------------------------------------- linked into this workspace's source
-echo "-- 1. a skill the machine links into this workspace's source: its .md files, by any path --"
+echo "-- a skill the machine links into this workspace's source: its .md files, by any path --"
 rigFile="keeper-here/keeper-here.armed.md"
-rigAssert "the Edit is held for approval, by its path under source" "$( rigEdit magic-librarian "$rigHere/$rigFile" )" held
-rigAssert "through the HOME link"                             "$( rigEdit magic-librarian "$rigSkills/$rigFile" )" held
-rigAssert "through the workspace's member link, a file deeper in the skill" "$( rigEdit magic-librarian "$rigMain/.local/agents/members/keeper-here/reference/notes.md" )" held
-rigAssert "a new .md file there is held too, through the link, and not written" "$( rigWrite magic-librarian "$rigSkills/keeper-here/new-note.md" ):$( [ -e "$rigHere/keeper-here/new-note.md" ] && printf there || printf none )" "held:none"
+rigAssert "the Edit is held for approval, by its path under source" "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigHere/$rigFile\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' )" held
+rigAssert "through the HOME link"                             "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigSkills/$rigFile\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' )" held
+rigAssert "through the workspace's member link, a file deeper in the skill" "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigMain/.local/agents/members/keeper-here/reference/notes.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' )" held
+rigAssert "a new .md file there is held too, through the link, and not written" "$( rigCall magic-librarian "s-magic-librarian" Write "{\"file_path\":\"$rigSkills/keeper-here/new-note.md\",\"content\":\"rig-seed written\\n\",\"sync\":true}" ; rigCame wrote 'OK: wrote' ):$( [ -e "$rigHere/keeper-here/new-note.md" ] && printf there || printf none )" "held:none"
 rigAssert "nothing is applied before he approves: the files are as they were" "$( cat "$rigHere/$rigFile" ):$( cat "$rigHere/keeper-here/reference/notes.md" )" "rig-seed armed:rig-seed notes"
-rigAssert "reading follows from editing"                      "$( rigRead magic-librarian "$rigSkills/$rigFile" )" read
+rigAssert "reading follows from editing"                      "$( rigCall magic-librarian "s-magic-librarian" Read "{\"file_path\":\"$rigSkills/$rigFile\",\"sync\":true}" ; rigCame read rig-seed )" read
 rigAssert "it is the librarian's standing access by approval: never asked for and never refused, read as its own, and not held to pass on" \
 	"$( rigHolds magic-librarian Edit "$rigHere/$rigFile" )|$( rigGrantRead magic-librarian Edit "$rigHere/$rigFile" )|$( rigHolds magic-librarian Read "$rigHere/$rigFile" )|$( LC_ALL=C grep -c 'REFUSAL-ID' "$rigTmp/call.out" )" "NOT-HOLDS||HOLDS standing|0"
 rigAssert "the session index admits no write of it at once, by the link or by the real path: the native client's call goes on to be held" "$( rigHookEdit magic-librarian "$rigSkills/$rigFile" )|$( rigHookEdit magic-librarian "$rigHere/$rigFile" )" "none|none"
 rigAssert "the index builder prepared the folders: the acting members linked here, and the machine-local one" "$( rigRows )" "T/home/.claude/skills/keeper-local;T/ws-main/source/rig/rig-proj/skillset/keeper-here;T/ws-main/source/rig/rig-proj/skillset/magic-librarian;T/ws-main/source/rig/rig-proj/skillset/magic-tester;"
 
-## ---------------------------------------------------------------- machine-local
-echo "-- 2. a machine-local skill: a real folder of the HOME skills folder --"
-rigAssert "its .md file is held for approval, and so is a new one" "$( rigEdit magic-librarian "$rigSkills/keeper-local/keeper-local.armed.md" ):$( rigWrite magic-librarian "$rigSkills/keeper-local/reference/new.md" )" held:held
+echo "-- a machine-local skill: a real folder of the HOME skills folder --"
+rigAssert "its .md file is held for approval, and so is a new one" "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigSkills/keeper-local/keeper-local.armed.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' ):$( rigCall magic-librarian "s-magic-librarian" Write "{\"file_path\":\"$rigSkills/keeper-local/reference/new.md\",\"content\":\"rig-seed written\\n\",\"sync\":true}" ; rigCame wrote 'OK: wrote' )" held:held
 rigAssert "its standing access by approval, read as its own"  "$( rigHolds magic-librarian Write "$rigSkills/keeper-local/reference/new.md" )|$( rigHolds magic-librarian Read "$rigSkills/keeper-local/keeper-local.armed.md" )" "NOT-HOLDS|HOLDS standing"
 
-## ---------------------------------------------------------------- only .md, only a member's skill
-echo "-- 3. only .md files, only a member's skill, never the identity record --"
-rigAssert "a file there that is no .md is refused, linked or machine-local" "$( rigEdit magic-librarian "$rigHere/keeper-here/resources/mark.txt" ):$( rigWrite magic-librarian "$rigSkills/keeper-here/tool.sh" ):$( rigEdit magic-librarian "$rigSkills/keeper-local/resources/mark.txt" )" refused:refused:refused
-rigAssert "an .md elsewhere in the source tree is refused"    "$( rigEdit magic-librarian "$rigMain/source/rig/rig-proj/notes.md" )" refused
-rigAssert "an .md in a skillset folder no member holds"       "$( rigEdit magic-librarian "$rigHere/draft/draft.md" )" refused
-rigAssert "an .md whose path only holds the word"             "$( rigEdit magic-librarian "$rigMain/source/rig/rig-proj/not-a-skillset/keeper-here/x.md" )" refused
-rigAssert "a real folder in HOME that is no member's skill"   "$( rigEdit magic-librarian "$rigSkills/vendor-skill/SKILL.md" )" refused
-rigAssert "the reference-only identity record, by its path and by the link" "$( rigWrite magic-librarian "$rigHere/human-owner/human-owner.armed.md" ):$( rigWrite magic-librarian "$rigSkills/human-owner/human-owner.armed.md" )" refused:refused
+echo "-- only .md files, only a member's skill, never the identity record --"
+rigAssert "a file there that is no .md is refused, linked or machine-local" "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigHere/keeper-here/resources/mark.txt\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' ):$( rigCall magic-librarian "s-magic-librarian" Write "{\"file_path\":\"$rigSkills/keeper-here/tool.sh\",\"content\":\"rig-seed written\\n\",\"sync\":true}" ; rigCame wrote 'OK: wrote' ):$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigSkills/keeper-local/resources/mark.txt\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' )" refused:refused:refused
+rigAssert "an .md elsewhere in the source tree is refused"    "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigMain/source/rig/rig-proj/notes.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' )" refused
+rigAssert "an .md in a skillset folder no member holds"       "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigHere/draft/draft.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' )" refused
+rigAssert "an .md whose path only holds the word"             "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigMain/source/rig/rig-proj/not-a-skillset/keeper-here/x.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' )" refused
+rigAssert "a real folder in HOME that is no member's skill"   "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigSkills/vendor-skill/SKILL.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' )" refused
+rigAssert "the reference-only identity record, by its path and by the link" "$( rigCall magic-librarian "s-magic-librarian" Write "{\"file_path\":\"$rigHere/human-owner/human-owner.armed.md\",\"content\":\"rig-seed written\\n\",\"sync\":true}" ; rigCame wrote 'OK: wrote' ):$( rigCall magic-librarian "s-magic-librarian" Write "{\"file_path\":\"$rigSkills/human-owner/human-owner.armed.md\",\"content\":\"rig-seed written\\n\",\"sync\":true}" ; rigCame wrote 'OK: wrote' )" refused:refused
 
-## ---------------------------------------------------------------- another workspace's source
-echo "-- 4. a skill linked into another workspace's source is asked as today --"
-rigAssert "by its real path and through the HOME link: refused" "$( rigEdit magic-librarian "$rigThere/keeper-other/keeper-other.armed.md" ):$( rigEdit magic-librarian "$rigSkills/keeper-other/keeper-other.armed.md" )" refused:refused
+echo "-- a skill linked into another workspace's source is asked as today --"
+rigAssert "by its real path and through the HOME link: refused" "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigThere/keeper-other/keeper-other.armed.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' ):$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigSkills/keeper-other/keeper-other.armed.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' )" refused:refused
 rigAssert "it is not held, and the refusal is recorded to ask by" "$( rigHolds magic-librarian Edit "$rigThere/keeper-other/keeper-other.armed.md" ):$( LC_ALL=C grep -c '^REFUSAL-ID: refusal-' "$rigTmp/call.out" )" "NOT-HOLDS:1"
 rigAssert "a HOME link to a folder under this source that is itself a link out of it: the real file decides" \
-	"$( rigEdit magic-librarian "$rigSkills/keeper-out/keeper-out.armed.md" ):$( rigEdit magic-librarian "$rigHere/keeper-out/keeper-out.armed.md" ):$( rigEdit magic-librarian "$rigThere/keeper-out/keeper-out.armed.md" )" refused:refused:refused
+	"$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigSkills/keeper-out/keeper-out.armed.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' ):$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigHere/keeper-out/keeper-out.armed.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' ):$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigThere/keeper-out/keeper-out.armed.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' )" refused:refused:refused
 
-## ---------------------------------------------------------------- another member
-echo "-- 5. any other member on the same files is refused as today --"
-rigAssert "the linked skill, by its path and by the link; the machine-local one" "$( rigEdit magic-tester "$rigHere/$rigFile" ):$( rigEdit magic-tester "$rigSkills/$rigFile" ):$( rigEdit magic-tester "$rigSkills/keeper-local/keeper-local.armed.md" )" refused:refused:refused
+echo "-- any other member on the same files is refused as today --"
+rigAssert "the linked skill, by its path and by the link; the machine-local one" "$( rigCall magic-tester "s-magic-tester" Edit "{\"file_path\":\"$rigHere/$rigFile\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' ):$( rigCall magic-tester "s-magic-tester" Edit "{\"file_path\":\"$rigSkills/$rigFile\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' ):$( rigCall magic-tester "s-magic-tester" Edit "{\"file_path\":\"$rigSkills/keeper-local/keeper-local.armed.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' )" refused:refused:refused
 rigAssert "nor does it hold them"                             "$( rigHolds magic-tester Edit "$rigHere/$rigFile" ):$( rigHookEdit magic-tester "$rigHere/$rigFile" )" "NOT-HOLDS:none"
 
-## ---------------------------------------------------------------- the machine changes
-echo "-- 6. the machine changes: a skill added in HOME, and one relinked elsewhere --"
+echo "-- the machine changes: a skill added in HOME, and one relinked elsewhere --"
 ## A second on, so the HOME skills folder is newer than the grants index built before.
 sleep 1
 rigSkill "$rigSkills/keeper-late" keeper-late ""
-rigAssert "a machine-local skill added since is the librarian's at its next call" "$( rigEdit magic-librarian "$rigSkills/keeper-late/keeper-late.armed.md" )" held
+rigAssert "a machine-local skill added since is the librarian's at its next call" "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigSkills/keeper-late/keeper-late.armed.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' )" held
 sleep 1
 rm -f "$rigSkills/keeper-here"
 rigSkill "$rigThere/keeper-here" keeper-here ""
 ln -s "$rigThere/keeper-here" "$rigSkills/keeper-here"
-rigAssert "a skill the machine now links elsewhere is asked: its new target, and the folder it left" "$( rigEdit magic-librarian "$rigSkills/$rigFile" ):$( rigEdit magic-librarian "$rigHere/$rigFile" )" refused:refused
+rigAssert "a skill the machine now links elsewhere is asked: its new target, and the folder it left" "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigSkills/$rigFile\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' ):$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigHere/$rigFile\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' )" refused:refused
 
-## ---------------------------------------------------------------- the check says so
-echo "-- 8. a call decided by this standing access is told from every other --"
+echo "-- a call decided by this standing access is told from every other --"
 rigAssert "an Edit of a linked skill's .md: held for approval, origin skillset" "$( rigCheck magic-librarian Edit "$rigHere/magic-tester/magic-tester.armed.md" )" "4|approve standing|ws-main:skillset|yes"
 rigAssert "of a machine-local skill's .md: the same"         "$( rigCheck magic-librarian Write "$rigSkills/keeper-local/reference/new.md" )" "4|approve standing|ws-main:skillset|yes"
 rigAssert "of its own skill's .md too, though its own folder would admit it: no standing row comes ahead of the approval" "$( rigCheck magic-librarian Edit "$rigHere/magic-librarian/magic-librarian.armed.md" )" "4|approve standing|ws-main:skillset|yes"
-rigAssert "and through the served tool: its own skill's .md is held, never written at once" "$( rigEdit magic-librarian "$rigHere/magic-librarian/magic-librarian.armed.md" ):$( cat "$rigHere/magic-librarian/magic-librarian.armed.md" )" "held:rig-seed armed"
+rigAssert "and through the served tool: its own skill's .md is held, never written at once" "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigHere/magic-librarian/magic-librarian.armed.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' ):$( cat "$rigHere/magic-librarian/magic-librarian.armed.md" )" "held:rig-seed armed"
 rigAssert "a read of a skill's .md is admitted by the same standing access" "$( rigCheck magic-librarian Read "$rigHere/magic-tester/magic-tester.armed.md" )" "0|standing|ws-main:skillset|yes"
 rigAssert "another file of its own folder is its own folder's, not this" "$( rigCheck magic-librarian Edit "$rigHere/magic-librarian/resources/mark.txt" )" "0|standing|ws-main:member|no"
 rigAssert "the floor is the floor's"                           "$( rigCheck magic-librarian Write "$rigMain/.local/temp/x.txt" )" "0|floor|floor|no"
 rigAssert "a call nothing admits has no origin"               "$( rigCheck magic-librarian Edit "$rigThere/keeper-other/keeper-other.armed.md" )|$( rigCheck magic-tester Edit "$rigHere/magic-tester/magic-tester.armed.md" )" "1|||no|1|||no"
-rigAssert "the session index carries the origin of each row"  "$( LC_ALL=C awk -F'\t' '$1 == "allow" && $5 == "ws-main:skillset" { hit++ ; } END { print hit + 0 ; }' "$rigMain/.local/agents/sessions/s-magic-librarian/permissions.magic-librarian.index" 2> /dev/null )" 4
+rigAssert "the session index carries the origin of each row"  "$( LC_ALL=C awk -F'\t' '$1 == "allow" && $5 == "ws-main:skillset" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigMain/.local/agents/sessions/s-magic-librarian/permissions.magic-librarian.index" 2> /dev/null )" 4
 
-## ---------------------------------------------------------------- .agents/skills only
-echo "-- 7. a machine whose HOME holds .agents/skills only --"
+echo "-- a machine whose HOME holds .agents/skills only --"
 rigRunHome="$rigTmp/home-agents"
 rigSkill "$rigRunHome/.agents/skills/keeper-agents" keeper-agents ""
-rigAssert "its machine-local skill is the librarian's"       "$( rigEdit magic-librarian "$rigRunHome/.agents/skills/keeper-agents/keeper-agents.armed.md" ):$( rigRows )" "held:T/home-agents/.agents/skills/keeper-agents;"
+rigAssert "its machine-local skill is the librarian's"       "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigRunHome/.agents/skills/keeper-agents/keeper-agents.armed.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' ):$( rigRows )" "held:T/home-agents/.agents/skills/keeper-agents;"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ LIBRARIAN SKILLS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

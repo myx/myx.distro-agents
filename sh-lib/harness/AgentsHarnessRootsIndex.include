@@ -1,43 +1,11 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsHarnessRootsIndex.include -- the harness's own index of the access roots
-## AgentsTools.ClientAccessRoots.include yields, already resolved. Written by the
-## installer's --make-harness-indices (install and every upgrade), read by
-## AgentsUniversalHarness.sh at every start -- a served --intern-tool call included --
-## which otherwise sources the producer, reads the config store and resolves every root
-## with its own `cd ... && pwd -P` subshell.
-##
-## What it holds is the member- and origin-independent set: the read set and the write
-## set the harness asks for with no member named and no MDLT_ORIGIN, each root beside
-## what it resolved to at install. One index, whichever origin the harness runs from (the
-## source tree or the installed .local): the one root the producer derives from
-## MDLT_ORIGIN, its skillset, is merged in at run time with a member's own two scratch
-## roots, exactly as the producer's `sort -u` places them, and resolved at run time.
-## Everything else the harness adds at run time (a spawn's sandbox, child sessions,
-## --access-*-root flags) is computed at run time as before.
-##
-## When it is used: only while its fingerprint is what this run would produce -- the
-## workspace, HOME and MDAT_SKILLSET_ROOT and the names under it (the member index's view,
-## not newer than the index), and one cksum line each for the producer, this
-## file, AgentsTools.TeamRegistry.include, the member index, the shared grant pointers and
-## every grant file they name, the two place registries (this workspace's and the shared
-## pointers) and the grants index -- our own data only, never a vendor link folder. A harness whose origin
-## carries other code than the writer's has another checksum, so it computes. A stored
-## resolution is used only while its root is still a directory; any other root is
-## resolved at run time. Anything else is computed the slow way, with the same result.
-## An index of another format version (an older or newer writer's) is never used.
-##
-## Format, version 4, free text encoded for `printf '%b'` (backslash doubled, newline as
-## \n, TAB as \t):
-##   myx.distro harness.roots.index 4
-##   print <TAB> <fingerprint>
-##   read <TAB> <root> <TAB> <resolved, or empty where it did not resolve>
-##   wref <TAB> <root> <TAB> <resolved...>       the write reference roots
-##   grant <TAB> <root> <TAB> <resolved...>      the declared grants
-##   end
+## AgentsHarnessRootsIndex.include -- the harness's own index of the access roots AgentsTools.ClientAccessRoots.include yields, already resolved: written by the installer's --make-harness-indices (install and every upgrade), read by AgentsUniversalHarness.sh at every start (a served --intern-tool call included), which otherwise sources the producer and resolves every root with its own `cd ... && pwd -P` subshell.
+## It holds the member- and origin-independent read set and write set (no member named, no MDLT_ORIGIN), each root beside what it resolved to at install; the root the producer derives from MDLT_ORIGIN (its skillset) and a member's two scratch roots are merged in at run time as the producer's `sort -u` places them, and a spawn's sandbox, child sessions and --access-*-root flags are computed at run time.
+## It is used only while its fingerprint is what this run would produce: the workspace, HOME, MDAT_SKILLSET_ROOT and the names under it, and one cksum line each for the producer, this file, AgentsTools.TeamRegistry.include, the member index, the shared grant pointers and every grant file they name, the two place registries and the grants index; a stored resolution is used only while its root is still a directory, an index of another format version is never used, and anything else is computed the slow way with the same result.
+## Format, version 4, free text encoded for `printf '%b'` (backslash doubled, newline as \n, TAB as \t): `myx.distro harness.roots.index 4`, `print<TAB><fingerprint>`, the writer's ready lines (`readyroots`, `readyreals`, `readytests`), then `read`, `wref` (the write reference roots) and `grant` (the declared grants) rows `<kind><TAB><root><TAB><resolved, or empty where it did not resolve>`, then `end`.
 
-type AgentsToolsTeamGrantWorkspaces > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 agentsRootsIndexHeader="myx.distro harness.roots.index 4"
 
 agentsRootsEnc=""
@@ -56,9 +24,7 @@ AgentsHarnessRootsDec(){ ## encoded -- never `printf -v` an empty result: bash 3
 	esac
 }
 
-## Everything the producer's answer depends on, as one string: names and settings by
-## builtins, file contents by one cksum for them all. Non-zero when a file is there but
-## cannot be summed -- the caller then computes.
+## Everything the producer's answer depends on as one string: names and settings by builtins, file contents by one cksum; non-zero when a file is there but cannot be summed, so the caller computes.
 agentsRootsPrint=""
 AgentsHarnessRootsFingerprint(){ ## workspace
 	local printWorkspace="$1" printEntry printFiles=() printSums printLine printRest printCount=0
@@ -67,12 +33,9 @@ AgentsHarnessRootsFingerprint(){ ## workspace
 	if [ -n "${MDAT_SKILLSET_ROOT:-}" ] && [ -d "$MDAT_SKILLSET_ROOT" ] ; then
 		for printEntry in "$MDAT_SKILLSET_ROOT"/*/ ; do agentsRootsPrint="${agentsRootsPrint}skillset:$printEntry"$'\n' ; done
 	fi
-	## Our own data only (AgentsTools.TeamRegistry.include): the member index the members/
-	## view is generated from, the shared grant pointers, and each grant file they name --
-	## never a vendor link folder. Named by role, not path: the producer and this file are
-	## the same code in either origin.
-	## Each short list is taken a line at a time by parameter expansion: no here-string, so no file on a call.
+	## Our own data only (AgentsTools.TeamRegistry.include), named by role not path: the member index, the shared grant pointers and each grant file they name, never a vendor link folder; each short list is taken a line at a time by parameter expansion, so no here-string and no file per call.
 	local printGrantRoot printGrantList printGrants=()
+	type AgentsToolsTeamGrantWorkspaces > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 	printGrantList="$( AgentsToolsTeamGrantWorkspaces "$printWorkspace" )"
 	while [ -n "$printGrantList" ] ; do
 		printGrantRoot="${printGrantList%%$'\n'*}"
@@ -110,11 +73,7 @@ AgentsHarnessRootsFingerprint(){ ## workspace
 	[ "$printCount" = "${#printFiles[@]}" ] || return 1
 }
 
-## The whole index, on stdout, from the producer sourced here, DistroAgentsTools
-## callable. Non-zero, printing nothing, when the producer fails (the harness then meets
-## that failure itself, and says so) or anything it depends on changed while this ran.
-## The producer runs with MDLT_ORIGIN empty -- DistroAgentsTools keeps the real one -- so
-## the set is the one every origin shares; the file is the caller's to write atomically.
+## The whole index on stdout, from the producer sourced here with DistroAgentsTools callable, run with MDLT_ORIGIN empty so the set is the one every origin shares; non-zero, printing nothing, when the producer fails or anything it depends on changed while this ran; the file is the caller's to write atomically.
 AgentsHarnessRootsIndexText(){ ## workspace
 	type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
 	local writeWorkspace="$1" writeRead writeWref writeGrant writePrint writeOut
@@ -128,8 +87,7 @@ AgentsHarnessRootsIndexText(){ ## workspace
 				eval "AgentsHarnessRootsOriginTools${writeTools#DistroAgentsTools}"
 				DistroAgentsTools(){ MDLT_ORIGIN="$writeOrigin" AgentsHarnessRootsOriginTools "$@" ; }
 			fi
-			## What the producer loads on demand, loaded while MDLT_ORIGIN still names it: every
-			## include is spelled from $MDLT_ORIGIN, so after the blank below it would name no file.
+			## What the producer loads on demand is loaded while MDLT_ORIGIN still names it: every include is spelled from $MDLT_ORIGIN.
 			type AgentsToolsTeamGrantRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 			type AgentsToolsGrantsIndexEnsure > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 			type LocalToolsPlacesMergedText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
@@ -144,9 +102,7 @@ AgentsHarnessRootsIndexText(){ ## workspace
 	writeOut="$(
 		unset CDPATH
 		writeStart="$PWD"
-		## The ready answer, for the call path: the roots and resolutions of each kind on one line, joined by the unit separator, and the
-		## rows whose answer depends on the disk at call time, u unresolved and l through a link, so a call tests those alone. Written
-		## only where every root is absolute plain text; the rows follow it, as every reader of this format reads them.
+		## The ready answer for the call path: the roots and resolutions of each kind on one line joined by the unit separator, and the rows that depend on the disk at call time (u unresolved, l through a link), written only where every root is absolute plain text.
 		writeRows="" writeTests="" writeReady=yes writeSep=$'\037'
 		writeList_read="" writeReals_read="" writeAt_read=0 writeList_wref="" writeReals_wref="" writeAt_wref=0 writeList_grant="" writeReals_grant="" writeAt_grant=0
 		for writeKind in read wref grant ; do
@@ -190,10 +146,7 @@ AgentsHarnessRootsIndexText(){ ## workspace
 	printf '%s\n%s\n' "$agentsRootsIndexHeader" "$writeOut"
 }
 
-## Fills, from the index, what the harness otherwise computes: harnessAccessRoots (and its
-## resolutions in harnessAccessRootsReal, empty where the harness must resolve), and when
-## the caller passes a write count of 0 harnessWriteAccessRoots/harnessWriteAccessRootsReal
-## too. Non-zero, with nothing touched, when the index does not vouch for this run.
+## Fills, from the index, harnessAccessRoots (and harnessAccessRootsReal, empty where the harness must resolve) and, when the write count passed is 0, harnessWriteAccessRoots and harnessWriteAccessRootsReal too; non-zero, with nothing touched, when the index does not vouch for this run.
 harnessAccessRootsReal=()
 harnessWriteAccessRootsReal=()
 AgentsHarnessRootsIndexUse(){ ## workspace, member name, write roots already given
@@ -211,16 +164,14 @@ AgentsHarnessRootsIndexUse(){ ## workspace, member name, write roots already giv
 	AgentsHarnessRootsFingerprint "$useWorkspace" || return 1
 	AgentsHarnessRootsDec "${useLine#*$'\t'}"
 	[ "$agentsRootsDec" = "$agentsRootsPrint" ] || return 1
-	## The ready answer (the writer's ready lines, first after the print line): split by builtins, the rows the writer named tested
-	## against the disk, the member's extras put in their sorted place, so this call does no work per root and starts no process.
+	## The ready answer (the writer's ready lines, first after the print line): split by builtins, the writer's named rows tested against the disk, the member's extras put in their sorted place, so this call starts no process per root.
 	case "$useBody" in *$'\n'"readyroots"$'\t'*)
 		case "$useRaw" in *$'\n'end|*$'\n'end$'\n') ;; *) return 1 ;; esac
 		local LC_ALL=C IFS useKind useField useTest useLow useHigh useMid useAt useTests=() useMergedRoots=() useMergedReals=()
 		## The rows left open, the only ones the harness start resolves: a root made since the index, and the member's extras.
 		local useOpenRead=() useOpenWref=() useOpenGrant=() useOpenWrite=() useOpenShifted=() useOpenPlaced="" useOpenAt useOpenBase="${#harnessAccessRoots[@]}${#harnessWriteAccessRoots[@]}"
 		harnessRootsReadyRead="" harnessRootsReadyWrite=""
-		## The ready lines follow the header and the print line, in the writer's order, each taken whole by `read` from the text read
-		## above. A slice off the body rescans the whole line for each one, which is quadratic in bash 3.2 on lines this long.
+		## The ready lines follow the print line, each taken whole by `read`: a slice off the body rescans the whole line for each one, which is quadratic in bash 3.2.
 		{
 			read -r useLine && read -r useLine || return 1
 			for useKind in read wref grant ; do
@@ -353,9 +304,7 @@ AgentsHarnessRootsIndexUse(){ ## workspace, member name, write roots already giv
 		done
 		[ "${#useWriteRoots[@]}" -gt 0 ] || return 1
 	fi
-	## The read set: this origin's skillset and, with a member named, its two scopes join
-	## the sorted-unique set exactly as the producer's own `sort -u` places them; every
-	## other root keeps its stored resolution, found by walking the two sorted lists together.
+	## The read set: this origin's skillset and, with a member named, its two scopes join the sorted-unique set as the producer's own `sort -u` places them; every other root keeps its stored resolution.
 	[ -z "${MDLT_ORIGIN:-}" ] || useExtra+=( "$MDLT_ORIGIN/myx/myx.distro-agents/skillset" )
 	[ -z "$useMember" ] || useExtra+=( "$useWorkspace/.local/temp/member/$useMember" "$useWorkspace/.local/temp/task/$useMember" )
 	harnessAccessRootsReal=()

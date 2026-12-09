@@ -1,30 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on the root `Consoles` of the manager screen (sh-lib/manager/LocalManagerScreen.py), run rather
-## than read. The screen's own code runs through the stand-in terminal of the driver
-## (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a stand-in script
-## (check-fixtures/manager-screen.tools.stub.sh), which notes each start and prints the fixture: rows in the form
-## `--manager-console-list` prints, `console <key> <group> <label> <terminal> <directory> <word>...`.
-## Held: the root list holds `Consoles` as a folder, ahead of the settings, and `6` and the `Go` menu go
-## there; its list is read only while it is shown, by `--manager-console-list` with no argument; its rows stand in
-## the order of the operation, each by its label with its group at the end of its line, and a line that is no row
-## of a console is left out; the left window shows what the folder holds, group by group, and of the selected row
-## its label, key, group, folder, its command as it will be run, word by word, and whether it needs a terminal; the
-## menu `Console` is in the bar in that view alone, and the status line names Enter as Start; Enter gives the
-## terminal to a child that is started from the words of the row exactly as they were printed, a word with a blank
-## one word, `_` and `-` as they are, in the folder of the row, with no shell; the status line then says how the
-## child ended, by its status or by the signal that ended it, and the list is read again; a command that cannot be
-## started says why in a box, whole; the size the terminal has when the child has ended is the size the screen is
-## drawn in; the three styles draw it.
-## And on a pseudo-terminal, with the real screen and a stand-in console: before the child starts the screen has
-## left its own mode, the mouse no longer reported and the other screen of the terminal left, and the child has the
-## terminal in the shell's mode; while it runs the screen writes nothing; after a normal end, after an end by a
-## signal, and after the terminal was resized meanwhile, the screen is back, drawn whole in the size the terminal
-## has then, the mouse reported again, the status line saying how the child ended; and at its own end the terminal
-## is given back as it was.
-## Offline: no operation of the real tooling is called, and no console of this machine is started.
+## Behavioural check on the root `Consoles` of the manager screen (sh-lib/manager/LocalManagerScreen.py), run rather than read: the screen's own code runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a stand-in script (check-fixtures/manager-screen.tools.stub.sh) that notes each start and prints the fixture, rows in the form `--manager-console-list` prints (`console <key> <group> <label> <terminal> <directory> <word>...`).
+## Held: the root list holds `Consoles` as a folder ahead of the settings, and `6` and the `Go` menu go there; its list is read only while it is shown; its rows stand in the order of the operation, each by its label with its group, a line that is no row left out; the left window shows what the folder holds and of the selected row its label, key, group, folder, command word by word and whether it needs a terminal; Enter gives the terminal to a child started from the words of the row as printed, in the row's folder with no shell, the status line says how it ended (status or signal) and the list is read again; a command that cannot be started says why in a box; the size the terminal has when the child has ended is the size the screen is drawn in; the three styles draw it.
+## And on a pseudo-terminal, with the real screen and a stand-in console: before the child starts the screen has left its own mode (mouse not reported, the other screen left) and the child has the terminal in the shell's mode; while it runs the screen writes nothing; after a normal end, an end by a signal and a resize meanwhile, the screen is back, drawn whole in the size the terminal has then, with the mouse reported again, and at its own end the terminal is given back as it was. Offline: no operation of the real tooling is called, and no console of this machine is started.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
+for rigScreen in "$MDLT_ORIGIN"/myx/myx.distro-.local/sh-lib/*/LocalManagerScreen.py ; do break ; done
 rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
 rigDriver="$rigFixtures/manager-screen.driver.py"
 rigTools="$rigFixtures/manager-screen.tools.stub.sh"
@@ -55,10 +35,7 @@ rigRow(){ ## the fields of one row, joined by TAB
 	while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done
 	printf '%s\n' "$rowText"
 }
-## Four consoles in three groups, as the operation orders them, in a workspace whose path holds a blank. The shell:
-## a word of its command holds blanks, another an underscore. A console of the agents. Two of the distro, the
-## second one that needs no terminal and whose words are `-` and `_`, which are exact there. And two lines that are
-## no row of a console: one of another name, one too short to hold a command.
+## Four consoles in three groups, as the operation orders them, in a workspace whose path holds a blank: the shell (a word of its command holds blanks, another an underscore), a console of the agents, two of the distro (the second needs no terminal and has the words `-` and `_`), and two lines that are no row of a console (one of another name, one too short to hold a command).
 rigRows="$rigTmp/fixture" ; mkdir -p "$rigRows"
 {
 	rigRow console bash shell Bash_Shell terminal "/rig/ws rig" /usr/bin/env "MMDAPP=/rig/ws rig" "REASON=the shell of the workspace, by its own name." /rig/sh_x --rcfile "/rig/ws rig/rc_file" -i
@@ -81,20 +58,8 @@ rigCase(){ ## name
 rigScript(){ ## the commands of the driver on standard input, after the ones that name the stand-in, the time and the size; what it printed is kept in rigOut
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot active-sessions\n' "$rigTools" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
-rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
-}
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
-}
-rigScreenHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
-}
-rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
-}
-rigOthers(){ ## how many starts were neither the list of the sessions nor the list of the consoles with no argument. The list of the locations, which every start of the screen reads, is not counted.
-	LC_ALL=C grep -c -v -x -e '--manager-session-list' -e '--manager-console-list' -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || :
 }
 
 echo "-- Consoles is a root, a folder, and lists what the operation gives --"
@@ -136,20 +101,20 @@ turn
 show g
 RIGSCRIPT
 rigRootLine(){ ## text -- the number of the line of the screen, as first shown, that holds the text
-	printf '%s\n' "$rigOut" | LC_ALL=C grep '^rootShown|' | LC_ALL=C grep -n -F -- "$1" | sed -n 1p | LC_ALL=C cut -d: -f1
+	printf '%s\n' "$rigOut" | LC_ALL=C grep '^rootShown|' | LC_ALL=C grep -n -F -- "$1" | LC_ALL=C sed -n 1p | LC_ALL=C cut -d: -f1
 }
 rigAssert "the root list holds it after the locations and ahead of the settings, as a folder, whatever other roots stand between" "$( [ "$( rigRootLine 'Locations (Places)' )" -lt "$( rigRootLine ' Consoles  ' )" ] && [ "$( rigRootLine ' Consoles  ' )" -lt "$( rigRootLine ' Settings  ' )" ] && echo in-that-order ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^rootShown|' | LC_ALL=C grep -F ' Consoles  ' | LC_ALL=C grep -c -F '►' )" "in-that-order 1"
-rigAssert "not entered: its list is read once the selection has rested on its row, and the left window then holds what the folder holds" "$( rigVal on.selected ) [$( rigVal on.reading )] $( rigVal on.viewLines )" "consoles [] 12"
-rigAssert "Enter enters it, and its list is read by the operation with no argument" "$( rigVal in.path ) $( rigCalled --manager-console-list ) $( rigOthers )" "consoles 1 0"
-rigAssert "its window is titled by its name, without the dots"       "[$( rigVal title )]" "[Consoles]"
-rigAssert "the rows stand in the order of the operation, each by its label with its group at the end" "[$( rigVal row1 )][$( rigVal row2 )][$( rigVal row3 )][$( rigVal row4 )][$( rigVal row5 )]" \
+rigAssert "not entered: its list is read once the selection has rested on its row, and the left window then holds what the folder holds" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^on.selected=//p" | LC_ALL=C sed -n 1p ) [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^on.reading=//p" | LC_ALL=C sed -n 1p )] $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^on.viewLines=//p" | LC_ALL=C sed -n 1p )" "consoles [] 12"
+rigAssert "Enter enters it, and its list is read by the operation with no argument" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^in.path=//p" | LC_ALL=C sed -n 1p ) $( LC_ALL=C grep -c -x -F -- --manager-console-list "$MANAGER_SCREEN_RIG/calls" || : ) $( LC_ALL=C grep -c -v -x -e '--manager-session-list' -e '--manager-console-list' -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || : )" "consoles 1 0"
+rigAssert "its window is titled by its name, without the dots"       "[$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^title=//p" | LC_ALL=C sed -n 1p )]" "[Consoles]"
+rigAssert "the rows stand in the order of the operation, each by its label with its group at the end" "[$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^row1=//p" | LC_ALL=C sed -n 1p )][$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^row2=//p" | LC_ALL=C sed -n 1p )][$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^row3=//p" | LC_ALL=C sed -n 1p )][$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^row4=//p" | LC_ALL=C sed -n 1p )][$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^row5=//p" | LC_ALL=C sed -n 1p )]" \
 	"[>..][ Bash Shell                  shell][ Claude Native Console      agents][ Source Console             distro][ Plain Tool                 distro]"
-rigAssert "a line that is no row of a console, and one too short to hold a command, is left out" "$( rigVal in.rows ) [$( rigVal row6 )]" "5 []"
+rigAssert "a line that is no row of a console, and one too short to hold a command, is left out" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^in.rows=//p" | LC_ALL=C sed -n 1p ) [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^row6=//p" | LC_ALL=C sed -n 1p )]" "5 []"
 rigAssert "on the row that goes up the left window shows the folder itself: every one as a table, nothing above it, and no sentence of what Enter does" "[$( rigPane u 2 )][$( rigPane u 3 | LC_ALL=C sed 's/  */ /g' )]" \
 	"[ Consoles [wrap]][ CONSOLE GROUP COMMAND]"
-rigAssert "the menu Console is in the bar in this view"              "[$( rigVal bar )] [$( rigVal upStatus )]" "[ ≡  Go  Console  View  Help] [ ENTER Open  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut  t Sort]"
-rigAssert "Left goes back to the root, onto its row, and 5 goes there from anywhere" "[$( rigVal root.path )] $( rigVal root.selected ) [$( rigVal six.path )]" "[] consoles [consoles]"
-rigAssert "the Go menu holds it with its key"                        "$( rigScreenHolds g '│ Consoles                 5 │' )" 1
+rigAssert "the menu Console is in the bar in this view"              "[$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^bar=//p" | LC_ALL=C sed -n 1p )] [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^upStatus=//p" | LC_ALL=C sed -n 1p )]" "[ ≡  Go  Console  View  Help] [ ENTER Open  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut  t Sort]"
+rigAssert "Left goes back to the root, onto its row, and 5 goes there from anywhere" "[$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^root.path=//p" | LC_ALL=C sed -n 1p )] $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^root.selected=//p" | LC_ALL=C sed -n 1p ) [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^six.path=//p" | LC_ALL=C sed -n 1p )]" "[] consoles [consoles]"
+rigAssert "the Go menu holds it with its key"                        "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^g|" | LC_ALL=C grep -c -F -- '│ Consoles                 5 │' || : )" 1
 
 echo "-- the left window shows the selected console --"
 rigCase shown
@@ -171,14 +136,14 @@ keys ESC DOWN DOWN DOWN
 turn
 show p
 RIGSCRIPT
-rigAssert "its title is its label, and under it its label as its head, its key and its group" "[$( rigVal cTitle )][$( rigPane c 3 )][$( rigPane c 4 )][$( rigPane c 5 )]" "[Bash Shell [wrap]][ Bash Shell][  key        bash][  group      shell]"
+rigAssert "its title is its label, and under it its label as its head, its key and its group" "[$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^cTitle=//p" | LC_ALL=C sed -n 1p )][$( rigPane c 3 )][$( rigPane c 4 )][$( rigPane c 5 )]" "[Bash Shell [wrap]][ Bash Shell][  key        bash][  group      shell]"
 rigAssert "the folder it is started in, as it is written"            "[$( rigPane c 6 )]" "[  directory  /rig/ws rig]"
 rigAssert "its command as it will be run, word by word: a word with a blank stands between quotes" "[$( rigPane c 7 )][$( rigPane c 8 )][$( rigPane c 9 )]" \
 	"[  command    /usr/bin/env 'MMDAPP=/rig/ws rig' 'REASON=the shell of the workspace,][             by its own name.' /rig/sh_x --rcfile '/rig/ws rig/rc_file' -i][  terminal   yes, on its input and its output]"
-rigAssert "no sentence of what Enter does: its key stands in the status line, and the pane has no keys line of its own" "[$( rigPane c 10 )][$( rigPane c 11 )] [$( rigVal cKeys )] [$( rigVal cStatus )]" \
+rigAssert "no sentence of what Enter does: its key stands in the status line, and the pane has no keys line of its own" "[$( rigPane c 10 )][$( rigPane c 11 )] [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^cKeys=//p" | LC_ALL=C sed -n 1p )] [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^cStatus=//p" | LC_ALL=C sed -n 1p )]" \
 	"[][] [] [ ENTER Start  BSP Up  a Active  / Filter  u Read  m Menu  ^X Exit  TAB Window  ? Help  w Cut]"
-rigAssert "nothing was read for it but the list, and nothing spills" "$( rigCalled --manager-console-list ) $( rigOthers ) $( rigVal c.spills )" "1 0 0"
-rigAssert "the menu Console holds the start, with its key"           "$( rigScreenHolds m '│ Start  ENTER │' )" 1
+rigAssert "nothing was read for it but the list, and nothing spills" "$( LC_ALL=C grep -c -x -F -- --manager-console-list "$MANAGER_SCREEN_RIG/calls" || : ) $( LC_ALL=C grep -c -v -x -e '--manager-session-list' -e '--manager-console-list' -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^c.spills=//p" | LC_ALL=C sed -n 1p )" "1 0 0"
+rigAssert "the menu Console holds the start, with its key"           "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^m|" | LC_ALL=C grep -c -F -- '│ Start  ENTER │' || : )" 1
 rigAssert "one that needs no terminal says so, and its words stand as they are" "[$( rigPane p 7 )][$( rigPane p 8 )]" "[  command    /rig/tool_x - _][  terminal   no]"
 
 echo "-- Enter gives the terminal to a child, started from the words of the row as they are --"
@@ -198,12 +163,12 @@ wait list 30
 turn
 get after
 RIGSCRIPT
-rigAssert "until Enter no child is started"                          "$( rigVal before.children )" 0
-rigAssert "Enter starts one child, from the words as they were printed: a word with a blank is one word" "$( rigVal a.children ) $( rigVal a.childWords )" \
+rigAssert "until Enter no child is started"                          "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^before.children=//p" | LC_ALL=C sed -n 1p )" 0
+rigAssert "Enter starts one child, from the words as they were printed: a word with a blank is one word" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^a.children=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^a.childWords=//p" | LC_ALL=C sed -n 1p )" \
 	"1 [/usr/bin/env][MMDAPP=/rig/ws rig][REASON=the shell of the workspace, by its own name.][/rig/sh_x][--rcfile][/rig/ws rig/rc_file][-i]"
-rigAssert "in the folder of the row, as it was printed"              "[$( rigVal a.childDirectory )]" "[/rig/ws rig]"
-rigAssert "how it ended stands above the command line, by its status" "[$( rigVal a.notice )] [$( rigVal a.dialog )]" "[Bash Shell: ended with status 3] []"
-rigAssert "the selection stays, and the list is read again"          "$( rigVal after.selected ) $( rigCalled --manager-console-list ) $( rigOthers )" "bash 2 0"
+rigAssert "in the folder of the row, as it was printed"              "[$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^a.childDirectory=//p" | LC_ALL=C sed -n 1p )]" "[/rig/ws rig]"
+rigAssert "how it ended stands above the command line, by its status" "[$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^a.notice=//p" | LC_ALL=C sed -n 1p )] [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^a.dialog=//p" | LC_ALL=C sed -n 1p )]" "[Bash Shell: ended with status 3] []"
+rigAssert "the selection stays, and the list is read again"          "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^after.selected=//p" | LC_ALL=C sed -n 1p ) $( LC_ALL=C grep -c -x -F -- --manager-console-list "$MANAGER_SCREEN_RIG/calls" || : ) $( LC_ALL=C grep -c -v -x -e '--manager-session-list' -e '--manager-console-list' -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || : )" "bash 2 0"
 rigCase ends
 rigScript <<'RIGSCRIPT'
 turn
@@ -220,8 +185,8 @@ keys ENTER
 get b
 said bLine
 RIGSCRIPT
-rigAssert "words that are - and _ are given as they are"             "$( rigVal plain.childWords ) [$( rigVal plain.notice )]" "[/rig/tool_x][-][_] [Plain Tool: ended with status 0]"
-rigAssert "a child that a signal ended: the outcome says which, and the screen lives on" "$( rigVal b.children ) [$( rigVal b.notice )] $( rigVal b.quit )" "2 [Claude Native Console: ended by signal 15 (SIGTERM)] no"
+rigAssert "words that are - and _ are given as they are"             "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^plain.childWords=//p" | LC_ALL=C sed -n 1p ) [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^plain.notice=//p" | LC_ALL=C sed -n 1p )]" "[/rig/tool_x][-][_] [Plain Tool: ended with status 0]"
+rigAssert "a child that a signal ended: the outcome says which, and the screen lives on" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^b.children=//p" | LC_ALL=C sed -n 1p ) [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^b.notice=//p" | LC_ALL=C sed -n 1p )] $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^b.quit=//p" | LC_ALL=C sed -n 1p )" "2 [Claude Native Console: ended by signal 15 (SIGTERM)] no"
 
 echo "-- a command that cannot be started says why in a box; the size the terminal has afterwards is taken --"
 rigCase fails
@@ -244,12 +209,12 @@ said sLine
 keys TAB ENTER
 get tab
 RIGSCRIPT
-rigAssert "a box says it whole: what, where, the command, and why"   "[$( rigVal m.dialogTitle )] [$( rigVal m.dialogHolds )]" \
+rigAssert "a box says it whole: what, where, the command, and why"   "[$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^m.dialogTitle=//p" | LC_ALL=C sed -n 1p )] [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^m.dialogHolds=//p" | LC_ALL=C sed -n 1p )]" \
 	"[It did not start] [console: Claude Native Console / directory: /rig/ws rig / command: '/rig/ws rig/DistroAgentsConsole.sh' --cli claude-native / [Errno 2] No such file or directory: '/rig/ws rig/DistroAgentsConsole.sh']"
-rigAssert "and the status line says nothing of an end"               "[$( rigVal m.notice )] [$( rigVal closed.dialog )]" "[] []"
-rigAssert "the terminal was resized while the child ran: the screen is drawn in the size it has now" "$( rigVal sized.columns )x$( rigVal sized.lines ) $( rigVal sized.layout ) $( rigVal sized.spills ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^s|' ) [$( rigVal sized.notice )]" \
+rigAssert "and the status line says nothing of an end"               "[$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^m.notice=//p" | LC_ALL=C sed -n 1p )] [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^closed.dialog=//p" | LC_ALL=C sed -n 1p )]" "[] []"
+rigAssert "the terminal was resized while the child ran: the screen is drawn in the size it has now" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^sized.columns=//p" | LC_ALL=C sed -n 1p )x$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^sized.lines=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^sized.layout=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^sized.spills=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^s|' ) [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^sized.notice=//p" | LC_ALL=C sed -n 1p )]" \
 	"90x24 ok 0 24 [Claude Native Console: ended with status 0]"
-rigAssert "with the keys on the left window Enter starts nothing"    "$( rigVal sized.children ) $( rigVal tab.children ) $( rigVal tab.focus )" "2 2 view"
+rigAssert "with the keys on the left window Enter starts nothing"    "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^sized.children=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^tab.children=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^tab.focus=//p" | LC_ALL=C sed -n 1p )" "2 2 view"
 
 echo "-- the three styles draw it --"
 for rigStyle in tv bw magic ; do
@@ -266,36 +231,34 @@ child 5
 keys ENTER
 get a
 RIGSCRIPT
-	rigAssert "$rigStyle: the list, the left window, and Enter starts the child" "$( rigScreenHolds c ' Claude Native Console ' ) $( rigScreenHolds c 'directory  /rig/ws rig' ) $( rigVal a.children ) [$( rigVal a.notice )] $( rigVal a.spills )" \
+	rigAssert "$rigStyle: the list, the left window, and Enter starts the child" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep "^c|" | LC_ALL=C grep -c -F -- ' Claude Native Console ' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep "^c|" | LC_ALL=C grep -c -F -- 'directory  /rig/ws rig' || : ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^a.children=//p" | LC_ALL=C sed -n 1p ) [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^a.notice=//p" | LC_ALL=C sed -n 1p )] $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^a.spills=//p" | LC_ALL=C sed -n 1p )" \
 		"1 1 1 [Bash Shell: ended with status 5] 0"
 done
 
 echo "-- on a pseudo-terminal: the real screen gives the terminal to a stand-in console and takes it back --"
-## The stand-in console. It notes what it was started with and what it found, says that it is up, and ends as its
-## first word says: `exit`, after a line was typed to it, with status 7; `signal`, by a signal it raises on itself;
-## `resize`, after a line was typed to it, with status 0, noting the size the terminal has then.
+## The stand-in console notes what it was started with and what it found, says that it is up, and ends as its first word says: `exit` after a line was typed to it, with status 7; `signal`, by a signal it raises on itself; `resize` after a line was typed to it, with status 0, noting the size the terminal has then.
 cat > "$rigTmp/standin.py" <<'RIGSTANDIN'
 import os, signal, sys, termios
-how, facts = sys.argv[1], sys.argv[2]
-mode = termios.tcgetattr(0)[3]
-with open(facts, "w") as out:
-    out.write("argv=%s\n" % "".join("[%s]" % word for word in sys.argv[3:]))
-    out.write("cwd=%s\n" % os.getcwd())
-    out.write("tty=%s\n" % ("yes" if os.isatty(0) and os.isatty(1) else "no"))
-    out.write("cooked=%s\n" % ("yes" if mode & termios.ICANON and mode & termios.ECHO else "no"))
-    out.write("size=%dx%d\n" % tuple(os.get_terminal_size(1)))
+standHow, standFacts = sys.argv[1], sys.argv[2]
+standMode = termios.tcgetattr(0)[3]
+with open(standFacts, "w") as standOut:
+    standOut.write("argv=%s\n" % "".join("[%s]" % standWord for standWord in sys.argv[3:]))
+    standOut.write("cwd=%s\n" % os.getcwd())
+    standOut.write("tty=%s\n" % ("yes" if os.isatty(0) and os.isatty(1) else "no"))
+    standOut.write("cooked=%s\n" % ("yes" if standMode & termios.ICANON and standMode & termios.ECHO else "no"))
+    standOut.write("size=%dx%d\n" % tuple(os.get_terminal_size(1)))
 sys.stdout.write("STANDIN-UP\n")
 sys.stdout.flush()
-if how == "signal":
+if standHow == "signal":
     sys.stdout.write("STANDIN-END\n")
     sys.stdout.flush()
     signal.raise_signal(signal.SIGTERM)
 sys.stdin.readline()
-with open(facts, "a") as out:
-    out.write("sizeAtEnd=%dx%d\n" % tuple(os.get_terminal_size(1)))
+with open(standFacts, "a") as standOut:
+    standOut.write("sizeAtEnd=%dx%d\n" % tuple(os.get_terminal_size(1)))
 sys.stdout.write("STANDIN-END\n")
 sys.stdout.flush()
-sys.exit(7 if how == "exit" else 0)
+sys.exit(7 if standHow == "exit" else 0)
 RIGSTANDIN
 mkdir -p "$rigTmp/ws rig"
 printf '#!/usr/bin/env bash\nexec bash %q "$@"\n' "$rigTools" > "$rigTmp/tools" ; chmod +x "$rigTmp/tools"
@@ -306,42 +269,36 @@ rigPtyCase(){ ## name, how the stand-in ends
 rigPty(){ ## the keys -- what the driver says of the run is kept in rigOut
 	rigOut="$( MANAGER_SCREEN_PTY_TRACE="$rigTrace" "$rigPython" -I -B "$rigDriver" "$rigScreen" pty 100 30 "Consoles" "$1" 60 -- "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws rig" --tools "$rigTmp/tools" 2>&1 )"
 }
-rigFact(){ ## name -- what the stand-in console noted under it
-	LC_ALL=C sed -n "s/^$1=//p" "$MANAGER_SCREEN_RIG/facts" 2> /dev/null | sed -n 1p
-}
-## What the trace says of a run, by where the stand-in said it was up and that it ends: how the mouse and the other
-## screen of the terminal stood when it came up; how many times the screen wrote either while it ran; what came
-## after its end, the other screen entered, the mouse reported, what the status line says, the left window as a
-## terminal of 100 columns breaks it and as one of 70 does; and how the two stood at the very end.
+## What the trace says of a run, by where the stand-in said it was up and that it ends: how the mouse and the other screen stood when it came up, how many times the screen wrote either while it ran, what came after its end (the other screen entered, the mouse reported, the status line, the left window broken as 100 columns or 70 break it), and how the two stood at the very end.
 rigTraced(){
-	rigVal pty.trace | LC_ALL=C awk '{
-		for ( at = 1 ; at <= NF ; at++ ) {
-			if ( $at == "up" ) { phase = 1 ; before = mouse "/" other ; continue ; }
-			if ( $at == "end" ) { phase = 2 ; continue ; }
-			if ( $at == "on" || $at == "off" ) { mouse = $at ; if ( phase == 1 ) { during++ ; } if ( phase == 2 && $at == "on" ) { afterOn = 1 ; } ; }
-			if ( $at == "in" || $at == "out" ) { other = $at ; if ( phase == 1 ) { during++ ; } if ( phase == 2 && $at == "in" ) { afterIn = 1 ; } ; }
-			if ( phase == 2 && afterIn && ( $at == "said" || $at == "wide" || $at == "narrow" ) ) { after = after " " $at ; }
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pty.trace=//p" | LC_ALL=C sed -n 1p | LC_ALL=C awk '{
+		for ( fieldNo = 1 ; fieldNo <= NF ; fieldNo++ ) {
+			if ( $fieldNo == "up" ) { phaseNo = 1 ; beforeText = mouseState "/" otherState ; continue ; }
+			if ( $fieldNo == "end" ) { phaseNo = 2 ; continue ; }
+			if ( $fieldNo == "on" || $fieldNo == "off" ) { mouseState = $fieldNo ; if ( phaseNo == 1 ) { duringCount++ ; } if ( phaseNo == 2 && $fieldNo == "on" ) { afterOnSeen = 1 ; } ; }
+			if ( $fieldNo == "in" || $fieldNo == "out" ) { otherState = $fieldNo ; if ( phaseNo == 1 ) { duringCount++ ; } if ( phaseNo == 2 && $fieldNo == "in" ) { afterInSeen = 1 ; } ; }
+			if ( phaseNo == 2 && afterInSeen && ( $fieldNo == "said" || $fieldNo == "wide" || $fieldNo == "narrow" ) ) { afterText = afterText " " $fieldNo ; }
 		}
-		print "up at " before ", " during + 0 " while it ran, then" ( afterIn ? " in" : "" ) ( afterOn ? " on" : "" ) after ", at the end " mouse "/" other ;
+		print "up at " beforeText ", " duringCount + 0 " while it ran, then" ( afterInSeen ? " in" : "" ) ( afterOnSeen ? " on" : "" ) afterText ", at the end " mouseState "/" otherState ;
 	}'
 }
 rigTrace='on=1000h|off=1000l|in=\e[?1049h|out=\e[?1049l|up=STANDIN-UP|end=STANDIN-END|said=ended with status 7|wide=echo foxtrot golf|narrow=hotel india juliet'
 rigPtyCase pty-exit exit
 rigPty '5\p\aStandin\a\eOB\p\r\p\aSTANDIN-UP\ago\r\p\aended with status 7\a\x18'
-rigAssert "a normal end: the screen came up, ended by its own key with status 0, and gave the terminal back as it was" "$( rigVal pty.frame ) $( rigVal pty.rc ) $( rigVal pty.left ) $( rigVal pty.modeBack ) $( rigVal pty.errorAfterLeft )" "yes 0 yes yes none"
-rigAssert "the child was started from its words as they are, in its folder, with no shell" "$( rigFact argv ) [$( rigFact cwd )]" "[a word][_][-] [$rigTmp/ws rig]"
-rigAssert "it had the terminal, in the shell's mode, in its size"    "$( rigFact tty ) $( rigFact cooked ) $( rigFact size )" "yes yes 100x30"
+rigAssert "a normal end: the screen came up, ended by its own key with status 0, and gave the terminal back as it was" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pty.frame=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pty.rc=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pty.left=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pty.modeBack=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pty.errorAfterLeft=//p" | LC_ALL=C sed -n 1p )" "yes 0 yes yes none"
+rigAssert "the child was started from its words as they are, in its folder, with no shell" "$( LC_ALL=C sed -n "s/^argv=//p" "$MANAGER_SCREEN_RIG/facts" 2> /dev/null | LC_ALL=C sed -n 1p ) [$( LC_ALL=C sed -n "s/^cwd=//p" "$MANAGER_SCREEN_RIG/facts" 2> /dev/null | LC_ALL=C sed -n 1p )]" "[a word][_][-] [$rigTmp/ws rig]"
+rigAssert "it had the terminal, in the shell's mode, in its size"    "$( LC_ALL=C sed -n "s/^tty=//p" "$MANAGER_SCREEN_RIG/facts" 2> /dev/null | LC_ALL=C sed -n 1p ) $( LC_ALL=C sed -n "s/^cooked=//p" "$MANAGER_SCREEN_RIG/facts" 2> /dev/null | LC_ALL=C sed -n 1p ) $( LC_ALL=C sed -n "s/^size=//p" "$MANAGER_SCREEN_RIG/facts" 2> /dev/null | LC_ALL=C sed -n 1p )" "yes yes 100x30"
 rigAssert "the screen had left its mode before the child came up, wrote nothing while it ran, and was drawn whole after it with its status" "$( rigTraced )" "up at off/out, 0 while it ran, then in on wide said, at the end off/out"
-rigAssert "and the list was read again after it"                     "$( [ "$( rigCalled --manager-console-list )" -ge 2 ] && echo yes || echo "no ($( rigCalled --manager-console-list ))" )" "yes"
+rigAssert "and the list was read again after it"                     "$( [ "$( LC_ALL=C grep -c -x -F -- --manager-console-list "$MANAGER_SCREEN_RIG/calls" || : )" -ge 2 ] && echo yes || echo "no ($( LC_ALL=C grep -c -x -F -- --manager-console-list "$MANAGER_SCREEN_RIG/calls" || : ))" )" "yes"
 rigTrace='on=1000h|off=1000l|in=\e[?1049h|out=\e[?1049l|up=STANDIN-UP|end=STANDIN-END|said=ended by signal 15'
 rigPtyCase pty-signal signal
 rigPty '5\p\aStandin\a\eOB\p\r\p\aended by signal 15\a\x18'
-rigAssert "an end by a signal: the screen does not end with its child, and gives the terminal back at its own end" "$( rigVal pty.frame ) $( rigVal pty.rc ) $( rigVal pty.left ) $( rigVal pty.modeBack ) $( rigVal pty.errorAfterLeft )" "yes 0 yes yes none"
+rigAssert "an end by a signal: the screen does not end with its child, and gives the terminal back at its own end" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pty.frame=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pty.rc=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pty.left=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pty.modeBack=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pty.errorAfterLeft=//p" | LC_ALL=C sed -n 1p )" "yes 0 yes yes none"
 rigAssert "it is back after the child, and says which signal ended it" "$( rigTraced )" "up at off/out, 0 while it ran, then in on said, at the end off/out"
 rigTrace='on=1000h|off=1000l|in=\e[?1049h|out=\e[?1049l|up=STANDIN-UP|end=STANDIN-END|said=ended with status 0|wide=echo foxtrot golf|narrow=hotel india juliet'
 rigPtyCase pty-resize resize
 rigPty '5\p\aStandin\a\eOB\p\r\p\aSTANDIN-UP\a\z70x24\pgo\r\p\aended with status 0\a\x18'
-rigAssert "a terminal resized while the child ran: the child saw both sizes, and the screen ended as ever" "$( rigFact size ) $( rigFact sizeAtEnd ) $( rigVal pty.rc ) $( rigVal pty.left ) $( rigVal pty.modeBack )" "100x30 70x24 0 yes yes"
+rigAssert "a terminal resized while the child ran: the child saw both sizes, and the screen ended as ever" "$( LC_ALL=C sed -n "s/^size=//p" "$MANAGER_SCREEN_RIG/facts" 2> /dev/null | LC_ALL=C sed -n 1p ) $( LC_ALL=C sed -n "s/^sizeAtEnd=//p" "$MANAGER_SCREEN_RIG/facts" 2> /dev/null | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pty.rc=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pty.left=//p" | LC_ALL=C sed -n 1p ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^pty.modeBack=//p" | LC_ALL=C sed -n 1p )" "100x30 70x24 0 yes yes"
 rigAssert "the screen is back in the size the terminal has now: its left window breaks as 70 columns break it" "$( rigTraced )" "up at off/out, 0 while it ran, then in on narrow said, at the end off/out"
 
 if [ "$rigFailCount" -ne 0 ] ; then

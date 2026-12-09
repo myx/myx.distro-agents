@@ -108,7 +108,7 @@ rigClose="$(
 	DistroAgentsTools(){ if [ "$1" = --intern-op-event-track-post ] ; then printf '%s\n' "$@" > "$rigTmp/close.args" ; cat > /dev/null ; fi ; return 0 ; }
 	set -- --rig-none
 	. "$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.include" 2>/dev/null
-	MDAT_SPAWN_SESSION_ID=s-a AgentsToolsSpawnProxyEventTrackClose "C1:1.2" magic-tester succeeded 0 "" "" 0 0
+	MDAT_SPAWN_SESSION_ID=s-a AgentsToolsSpawnProxyEventTrackClose "C1:1.2" magic-tester succeeded 0 "" 0 0
 	cat "$rigTmp/close.args"
 )"
 rigAssert "the event-track closing post, the end kind, carries the session's totals" \

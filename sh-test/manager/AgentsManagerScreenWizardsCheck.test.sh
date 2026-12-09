@@ -1,24 +1,9 @@
 #!/usr/bin/env bash
-## Behavioural check on the configuration wizards of the manager screen (F11.7 of the refactorings epic), run rather than read. The screen's own code runs
-## through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a stand-in script
-## (check-fixtures/manager-screen.tools.stub.sh), which notes each start and what came on its standard input, and prints the fixture: the rows
-## --manager-wizard-read <wizard> and --manager-keys-list print.
-## Held, from F11.7 and the coordinator's ruling (the CLI-service wizard picks or creates a preset and sets the team's three tiers to presets; the git settings and server-key wizards put each destructive step behind its warning and the typed confirm):
-##   1. the wizards are declared by the features that have them, in a registry of the configuration; `Git Settings` is a folder of the configuration, its three settings its rows
-##   2. the CLI service's wizard: `c` on the CLI services (or on a line of them) reads its form once, and opens the steps in order: the preset (one there is, or a new one named),
-##      its service and the endpoint URL of that service, model and effort (no service for a preset that extends one), the credentials of its service in their one form
-##      (no step for a service with none), and the tiers (the team's CLI service only where no tier is set); Back goes back, Cancel and Esc leave nothing applied; Finish runs
-##      `--manager-wizard-apply cli-service --preset <name>` in the output dialog with the changed answers alone, a line `<key> <TAB> <value>` each, on its standard input
-##   2b. F13.4: `s`, Auto-select CLI..., on the item of the CLI services runs `--owner-setup-cli-auto --check` in the output dialog, the one a command of a workspace runs in, and
-##      the screen computes nothing of it; where it ended with status 0 the dialog offers `Apply` beside OK, which runs `--owner-setup-cli-auto --apply` in a dialog of its own,
-##      and where it ended otherwise OK alone; anywhere else in the configuration it selects nothing
-##   3. the git settings' wizard: one step, the name, the email and the key, each as it stands; Finish applies what was changed through `--manager-wizard-apply git-settings`
-##   4. the server keys: `n` on a key that is not there asks, with its warning, and runs `--manager-keys-generate <key>`; `R` and `d` on a key that is there ask first
-##      for the word typed whole (`regenerate`, `delete`) and run `--manager-keys-regenerate` and `--manager-keys-delete`; a host key of the server takes none
-## Offline: no operation of the real tooling is called.
+## Behavioural check on the configuration wizards of the manager screen, run rather than read: the screen's own code runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a stand-in script (check-fixtures/manager-screen.tools.stub.sh) that notes each start and what came on its standard input, and prints the fixture rows of --manager-wizard-read <wizard> and --manager-keys-list.
+## Held: the wizards are declared by the features that have them (`Git Settings` a folder, its three settings its rows); the CLI-service wizard opens the preset, service and endpoint, model and effort, credentials and tier steps in order, Back goes back, Cancel and Esc apply nothing, and Finish runs `--manager-wizard-apply cli-service --preset <name>` with the changed answers alone on standard input; `s` on the CLI services runs `--owner-setup-cli-auto --check` in the output dialog and offers `Apply` only after status 0; the git settings' wizard applies what was changed; the server keys' generate, regenerate and delete sit behind their warning and the typed word, a host key taking none. Offline: no operation of the real tooling is called.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
+for rigScreen in "$MDLT_ORIGIN"/myx/myx.distro-.local/sh-lib/*/LocalManagerScreen.py ; do break ; done
 rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
 rigDriver="$rigFixtures/manager-screen.driver.py"
 rigTools="$rigFixtures/manager-screen.tools.stub.sh"
@@ -100,16 +85,6 @@ rigCase(){ ## name
 rigScript(){ ## the commands of the driver on standard input, after the ones that name the stand-in, the time and the size
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot active-sessions\n' "$rigTools" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
-rigVal(){ printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p ; }
-rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
-	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
-}
-rigApplied(){ ## how many starts of the operations that apply or change
-	LC_ALL=C grep -c -E '^--manager-(wizard-apply|keys-(generate|regenerate|delete)) ' "$MANAGER_SCREEN_RIG/calls" || :
-}
-rigInput(){ ## the standard input the stand-in was given for an operation, its end of lines written `/`
-	LC_ALL=C tr '\n\t' '/ ' < "$MANAGER_SCREEN_RIG/stdin.$1" 2> /dev/null || :
-}
 ## the first part of every script: to the CLI services in the configuration, `c`, to the first step
 rigToCli='at @configuration clipresets
 turn
@@ -118,7 +93,7 @@ keys DOWN
 turn
 '
 
-echo "-- 1. the wizards are declared by their features; Git Settings is a folder --"
+echo "-- the wizards are declared by their features; Git Settings is a folder --"
 rigCase folder
 rigScript <<'RIGSCRIPT'
 at @configuration
@@ -135,9 +110,9 @@ turn
 rowids kids
 get in
 RIGSCRIPT
-rigAssert "the folder stands in the configuration, after CLI Presets and Tiers and ahead of the subsystems; entered, its rows are the three settings" "$( rigVal ids ) / $( rigVal kids )" ".. checker keys clipresets git harness subsystems diagnostics / .. user.name user.email ssh-key"
+rigAssert "the folder stands in the configuration, after CLI Presets and Tiers and ahead of the subsystems; entered, its rows are the three settings" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^ids=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^kids=//p" | LC_ALL=C sed -n 1p )" ".. checker keys clipresets git harness subsystems diagnostics / .. user.name user.email ssh-key"
 
-echo "-- 2. the CLI service's wizard --"
+echo "-- the CLI service's wizard --"
 rigCase cli1
 rigScript <<RIGSCRIPT
 $rigToCli
@@ -148,7 +123,7 @@ wait plan 30
 turn
 get s1
 RIGSCRIPT
-rigAssert "c on the CLI services reads the form of the wizard once, by the operation, and opens the service form of a new preset: the name field first, empty" "$( rigVal row.selected ) / $( rigCalled '--manager-wizard-read cli-service' ) / $( rigVal s1.dialogTitle ) / $( rigVal s1.dialog )" "presets / 1 / Configure CLI Service: a new preset / wizard:cli-service:0:name|"
+rigAssert "c on the CLI services reads the form of the wizard once, by the operation, and opens the service form of a new preset: the name field first, empty" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^row.selected=//p" | LC_ALL=C sed -n 1p ) / $( LC_ALL=C grep -c -x -F -- '--manager-wizard-read cli-service' "$MANAGER_SCREEN_RIG/calls" || : ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^s1.dialogTitle=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^s1.dialog=//p" | LC_ALL=C sed -n 1p )" "presets / 1 / Configure CLI Service: a new preset / wizard:cli-service:0:name|"
 rigCase cli2
 rigScript <<RIGSCRIPT
 $rigToCli
@@ -181,12 +156,12 @@ wait follow 30
 turn
 get ended
 RIGSCRIPT
-rigAssert "a new preset is named in its one form, and Next opens the credentials of the service chosen: the key it reads" "$( rigVal s3.dialogTitle ) / $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^s3screen|' | LC_ALL=C grep -c -F XAI_API_KEY )" "Configure CLI Service: the credentials of grok / 1"
-rigAssert "the service's own form asks for the endpoint of that service, the field after it: the service URL the preset is reached at, as the universal form asks for its own" "$( rigVal endpoint.dialog | LC_ALL=C cut -d'|' -f1 )" "wizard:cli-service:0:endpoint"
-rigAssert "the last step is the credentials; Finish runs the operation with the preset's name as its words, in the output dialog" "$( rigVal applying.dialogTitle ) / $( rigCalled '--manager-wizard-apply cli-service --preset fresh' )" "Configure CLI Service: fresh / 1"
-rigAssert "what is changed is on its standard input, a line a key: the service, that service's endpoint, the effort, the credential; the tiers are assigned elsewhere" "$( rigInput --manager-wizard-apply )" "PRESET_CLI_SERVICE grok/PRESET_ENDPOINT_URL $rigEndpoint/PRESET_EFFORT high/XAI_API_KEY $rigSecret/"
+rigAssert "a new preset is named in its one form, and Next opens the credentials of the service chosen: the key it reads" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^s3.dialogTitle=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^s3screen|' | LC_ALL=C grep -c -F XAI_API_KEY )" "Configure CLI Service: the credentials of grok / 1"
+rigAssert "the service's own form asks for the endpoint of that service, the field after it: the service URL the preset is reached at, as the universal form asks for its own" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^endpoint.dialog=//p" | LC_ALL=C sed -n 1p | LC_ALL=C cut -d'|' -f1 )" "wizard:cli-service:0:endpoint"
+rigAssert "the last step is the credentials; Finish runs the operation with the preset's name as its words, in the output dialog" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^applying.dialogTitle=//p" | LC_ALL=C sed -n 1p ) / $( LC_ALL=C grep -c -x -F -- '--manager-wizard-apply cli-service --preset fresh' "$MANAGER_SCREEN_RIG/calls" || : )" "Configure CLI Service: fresh / 1"
+rigAssert "what is changed is on its standard input, a line a key: the service, that service's endpoint, the effort, the credential; the tiers are assigned elsewhere" "$( LC_ALL=C tr '\n\t' '/ ' < "$MANAGER_SCREEN_RIG/stdin.--manager-wizard-apply" 2> /dev/null || : )" "PRESET_CLI_SERVICE grok/PRESET_ENDPOINT_URL $rigEndpoint/PRESET_EFFORT high/XAI_API_KEY $rigSecret/"
 rigAssert "no value of an answer is a word of any call, and the credential is in the standard input alone" "$( LC_ALL=C grep -c -F -e "$rigSecret" -e 'fresh:high' "$MANAGER_SCREEN_RIG/calls" || : ) $( LC_ALL=C grep -c -F -- "$rigSecret" "$MANAGER_SCREEN_RIG/words" || : )" "0 0"
-rigAssert "the wizard ends in the output dialog, which closes on OK; the presets are read again afterwards" "$( [ "$( rigCalled '--manager-preset-list' )" -ge 3 ] && echo again || echo once )" "again"
+rigAssert "the wizard ends in the output dialog, which closes on OK; the presets are read again afterwards" "$( [ "$( LC_ALL=C grep -c -x -F -- '--manager-preset-list' "$MANAGER_SCREEN_RIG/calls" || : )" -ge 3 ] && echo again || echo once )" "again"
 rigCase cli3
 rigScript <<RIGSCRIPT
 $rigToCli
@@ -204,8 +179,8 @@ keys TAB
 turn
 get endpoint
 RIGSCRIPT
-rigAssert "n offers the three forms apart; choosing the universal one opens its form, the name field first" "$( rigVal chooser.dialogTitle ) / $( rigVal chooser.dialogHolds | LC_ALL=C grep -c -F 'universal preset' ) / $( rigVal uni.dialogTitle ) / $( rigVal uni.dialog | LC_ALL=C cut -d'|' -f1 )" "New preset / 1 / Configure CLI Service: a new preset / wizard:cli-service-universal:0:name"
-rigAssert "the next field of the universal form is the endpoint URL: the service URL the preset is reached at" "$( rigVal endpoint.dialog | LC_ALL=C cut -d'|' -f1 )" "wizard:cli-service-universal:0:endpoint"
+rigAssert "n offers the three forms apart; choosing the universal one opens its form, the name field first" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^chooser.dialogTitle=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^chooser.dialogHolds=//p" | LC_ALL=C sed -n 1p | LC_ALL=C grep -c -F 'universal preset' ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^uni.dialogTitle=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^uni.dialog=//p" | LC_ALL=C sed -n 1p | LC_ALL=C cut -d'|' -f1 )" "New preset / 1 / Configure CLI Service: a new preset / wizard:cli-service-universal:0:name"
+rigAssert "the next field of the universal form is the endpoint URL: the service URL the preset is reached at" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^endpoint.dialog=//p" | LC_ALL=C sed -n 1p | LC_ALL=C cut -d'|' -f1 )" "wizard:cli-service-universal:0:endpoint"
 rigCase cli4
 rigScript <<RIGSCRIPT
 $rigToCli
@@ -222,8 +197,8 @@ keys ESC
 turn
 get esc
 RIGSCRIPT
-rigAssert "choosing the extending form opens it: a name and the preset it extends, and no service and no credential" "$( rigVal ext.dialogTitle ) / $( rigVal ext.dialog | LC_ALL=C cut -d: -f1-2 )" "Configure CLI Service: a new preset / wizard:cli-service-extend"
-rigAssert "Esc leaves the wizard: no dialog is left, nothing is applied" "[$( rigVal esc.dialog )] $( rigApplied )" "[] 0"
+rigAssert "choosing the extending form opens it: a name and the preset it extends, and no service and no credential" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^ext.dialogTitle=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^ext.dialog=//p" | LC_ALL=C sed -n 1p | LC_ALL=C cut -d: -f1-2 )" "Configure CLI Service: a new preset / wizard:cli-service-extend"
+rigAssert "Esc leaves the wizard: no dialog is left, nothing is applied" "[$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^esc.dialog=//p" | LC_ALL=C sed -n 1p )] $( LC_ALL=C grep -c -E '^--manager-(wizard-apply|keys-(generate|regenerate|delete)) ' "$MANAGER_SCREEN_RIG/calls" || : )" "[] 0"
 rigCase cli5
 rigScript <<RIGSCRIPT
 at @clipresets presets
@@ -242,11 +217,11 @@ keys TAB
 turn
 get ep
 RIGSCRIPT
-rigAssert "e on a preset opens its form directly: the name in its field, and no preset to pick again" "$( rigVal on.selected ) / $( rigVal edit.dialogTitle ) / $( rigVal edit.dialog | LC_ALL=C cut -d'|' -f1-2 )" "agents:preset-base / Configure CLI Service: base / wizard:cli-service:0:name|base"
-rigAssert "the endpoint a preset that is there holds stands in its field, so the preset of a service with no leg of its own is pointed at one by editing it" "$( rigVal ep.dialog )" "wizard:cli-service:0:endpoint|$rigEndpoint"
-rigAssert "its CLI service is said in the form, and is not asked again" "$( rigVal edit.dialogHolds | LC_ALL=C grep -c -F 'Its CLI service is claude' )" "1"
+rigAssert "e on a preset opens its form directly: the name in its field, and no preset to pick again" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^on.selected=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^edit.dialogTitle=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^edit.dialog=//p" | LC_ALL=C sed -n 1p | LC_ALL=C cut -d'|' -f1-2 )" "agents:preset-base / Configure CLI Service: base / wizard:cli-service:0:name|base"
+rigAssert "the endpoint a preset that is there holds stands in its field, so the preset of a service with no leg of its own is pointed at one by editing it" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^ep.dialog=//p" | LC_ALL=C sed -n 1p )" "wizard:cli-service:0:endpoint|$rigEndpoint"
+rigAssert "its CLI service is said in the form, and is not asked again" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^edit.dialogHolds=//p" | LC_ALL=C sed -n 1p | LC_ALL=C grep -c -F 'Its CLI service is claude' )" "1"
 
-echo "-- 2b. Auto-select CLI... (F13.4): the owner's check in the output dialog, and the apply offered from it --"
+echo "-- Auto-select CLI...: the owner's check in the output dialog, and the apply offered from it --"
 rigCase auto1
 printf 'SPAWN_CLI_AUTO: OK\n  pick: claude-native, the first that works\n' > "$MANAGER_SCREEN_RIG/rows.--owner-setup-cli-auto --check"
 printf 'RIG-AUTO-APPLIED\n' > "$MANAGER_SCREEN_RIG/rows.--owner-setup-cli-auto --apply"
@@ -268,10 +243,10 @@ wait follow 30
 turn
 get applied
 RIGSCRIPT
-rigAssert "s on the CLI services runs the owner's check, and only that, in the output dialog, titled by the command, the way a command of a workspace is run" "$( rigVal row.selected ) / $( rigCalled '--owner-setup-cli-auto --check' ) / $( rigVal running.dialogTitle ) / $( rigCalled '--owner-setup-cli-auto --apply' )" "presets / 1 / Auto-select CLI / 1"
-rigAssert "what the check wrote is in the dialog as it wrote it, and the result line is its status" "$( rigVal ended.dialogHolds | LC_ALL=C grep -c -F -e 'SPAWN_CLI_AUTO: OK' -e 'pick: claude-native' -e 'Ended with status 0' )" "1"
-rigAssert "it ended with status 0, so the dialog offers the apply beside OK, OK first" "$( rigVal ended.dialog ) / $( rigVal second.dialog )" "output:ok| / output:then|"
-rigAssert "the apply is run by the operation and no word of the screen's own, in a dialog titled by it; the apply is not run before it is chosen" "$( rigVal applying.dialogTitle ) / $( rigCalled '--owner-setup-cli-auto --apply' ) / $( rigVal applied.dialogHolds | LC_ALL=C grep -c -F -e 'RIG-AUTO-APPLIED' -e 'Ended with status 0' )" "Auto-select CLI: apply / 1 / 1"
+rigAssert "s on the CLI services runs the owner's check, and only that, in the output dialog, titled by the command, the way a command of a workspace is run" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^row.selected=//p" | LC_ALL=C sed -n 1p ) / $( LC_ALL=C grep -c -x -F -- '--owner-setup-cli-auto --check' "$MANAGER_SCREEN_RIG/calls" || : ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^running.dialogTitle=//p" | LC_ALL=C sed -n 1p ) / $( LC_ALL=C grep -c -x -F -- '--owner-setup-cli-auto --apply' "$MANAGER_SCREEN_RIG/calls" || : )" "presets / 1 / Auto-select CLI / 1"
+rigAssert "what the check wrote is in the dialog as it wrote it, and the result line is its status" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^ended.dialogHolds=//p" | LC_ALL=C sed -n 1p | LC_ALL=C grep -c -F -e 'SPAWN_CLI_AUTO: OK' -e 'pick: claude-native' -e 'Ended with status 0' )" "1"
+rigAssert "it ended with status 0, so the dialog offers the apply beside OK, OK first" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^ended.dialog=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^second.dialog=//p" | LC_ALL=C sed -n 1p )" "output:ok| / output:then|"
+rigAssert "the apply is run by the operation and no word of the screen's own, in a dialog titled by it; the apply is not run before it is chosen" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^applying.dialogTitle=//p" | LC_ALL=C sed -n 1p ) / $( LC_ALL=C grep -c -x -F -- '--owner-setup-cli-auto --apply' "$MANAGER_SCREEN_RIG/calls" || : ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^applied.dialogHolds=//p" | LC_ALL=C sed -n 1p | LC_ALL=C grep -c -F -e 'RIG-AUTO-APPLIED' -e 'Ended with status 0' )" "Auto-select CLI: apply / 1 / 1"
 rigCase auto2
 printf 'SPAWN_CLI_AUTO: FAIL\n' > "$MANAGER_SCREEN_RIG/rows.--owner-setup-cli-auto --check"
 printf 'fail' > "$MANAGER_SCREEN_RIG/mode.--owner-setup-cli-auto --check"
@@ -288,7 +263,7 @@ keys ENTER
 turn 2
 get closed
 RIGSCRIPT
-rigAssert "a check that ends with another status offers nothing: OK alone, and the apply is never run" "$( rigVal ended.dialog ) / $( rigVal second.dialog ) / $( rigVal closed.dialogTitle ) / $( rigCalled '--owner-setup-cli-auto --apply' )" "output:ok| / output:ok| /  / 0"
+rigAssert "a check that ends with another status offers nothing: OK alone, and the apply is never run" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^ended.dialog=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^second.dialog=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^closed.dialogTitle=//p" | LC_ALL=C sed -n 1p ) / $( LC_ALL=C grep -c -x -F -- '--owner-setup-cli-auto --apply' "$MANAGER_SCREEN_RIG/calls" || : )" "output:ok| / output:ok| /  / 0"
 rigCase auto3
 rigScript <<RIGSCRIPT
 $rigToCli
@@ -303,7 +278,7 @@ keys s
 turn
 get lineopen
 RIGSCRIPT
-rigAssert "s on a line inside the CLI services is the line's own: nothing is run, and no dialog opens; the item of the CLI services is where it is offered" "$( rigVal line.path ) / $( rigCalled '--owner-setup-cli-auto --check' ) / $( rigVal lineopen.dialogTitle )" "configuration/clipresets/presets / 0 / "
+rigAssert "s on a line inside the CLI services is the line's own: nothing is run, and no dialog opens; the item of the CLI services is where it is offered" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^line.path=//p" | LC_ALL=C sed -n 1p ) / $( LC_ALL=C grep -c -x -F -- '--owner-setup-cli-auto --check' "$MANAGER_SCREEN_RIG/calls" || : ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^lineopen.dialogTitle=//p" | LC_ALL=C sed -n 1p )" "configuration/clipresets/presets / 0 / "
 rigCase auto4
 rigScript <<'RIGSCRIPT'
 at @configuration
@@ -316,9 +291,9 @@ keys s
 turn
 get nope
 RIGSCRIPT
-rigAssert "s anywhere else in the configuration (on the Git Settings) selects nothing: no check is run, no dialog is opened" "$( rigVal onGit.selected ) / $( rigCalled '--owner-setup-cli-auto --check' ) / $( rigVal nope.dialogTitle )" "git / 0 / "
+rigAssert "s anywhere else in the configuration (on the Git Settings) selects nothing: no check is run, no dialog is opened" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^onGit.selected=//p" | LC_ALL=C sed -n 1p ) / $( LC_ALL=C grep -c -x -F -- '--owner-setup-cli-auto --check' "$MANAGER_SCREEN_RIG/calls" || : ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^nope.dialogTitle=//p" | LC_ALL=C sed -n 1p )" "git / 0 / "
 
-echo "-- 3. the git settings' wizard --"
+echo "-- the git settings' wizard --"
 rigCase git
 rigScript <<'RIGSCRIPT'
 root git
@@ -342,8 +317,8 @@ turn 2
 wait follow 30
 turn
 RIGSCRIPT
-rigAssert "c on the folder reads the form and opens its one step, titled by the wizard, the name in its field as it stands" "$( [ "$( rigCalled '--manager-wizard-read git-settings' )" -ge 1 ] && echo read ) / $( rigVal s1.dialogTitle ) / $( rigVal s1.dialog )" "read / Configure Git Settings / wizard:git-settings:0:name|Rig Person"
-rigAssert "Finish applies what was changed alone: the email, on the standard input; the name, which was emptied to be retyped, is not sent" "$( rigCalled '--manager-wizard-apply git-settings' ) / [$( rigInput --manager-wizard-apply )]" "1 / [user.email back@rig.example/]"
+rigAssert "c on the folder reads the form and opens its one step, titled by the wizard, the name in its field as it stands" "$( [ "$( LC_ALL=C grep -c -x -F -- '--manager-wizard-read git-settings' "$MANAGER_SCREEN_RIG/calls" || : )" -ge 1 ] && echo read ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^s1.dialogTitle=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^s1.dialog=//p" | LC_ALL=C sed -n 1p )" "read / Configure Git Settings / wizard:git-settings:0:name|Rig Person"
+rigAssert "Finish applies what was changed alone: the email, on the standard input; the name, which was emptied to be retyped, is not sent" "$( LC_ALL=C grep -c -x -F -- '--manager-wizard-apply git-settings' "$MANAGER_SCREEN_RIG/calls" || : ) / [$( LC_ALL=C tr '\n\t' '/ ' < "$MANAGER_SCREEN_RIG/stdin.--manager-wizard-apply" 2> /dev/null || : )]" "1 / [user.email back@rig.example/]"
 rigCase gitnone
 rigScript <<'RIGSCRIPT'
 root git
@@ -359,9 +334,9 @@ turn 2
 wait follow 30
 turn
 RIGSCRIPT
-rigAssert "a form left as it is applies nothing: the operation is called with an empty standard input" "$( rigCalled '--manager-wizard-apply git-settings' ) / [$( rigInput --manager-wizard-apply )]" "1 / []"
+rigAssert "a form left as it is applies nothing: the operation is called with an empty standard input" "$( LC_ALL=C grep -c -x -F -- '--manager-wizard-apply git-settings' "$MANAGER_SCREEN_RIG/calls" || : ) / [$( LC_ALL=C tr '\n\t' '/ ' < "$MANAGER_SCREEN_RIG/stdin.--manager-wizard-apply" 2> /dev/null || : )]" "1 / []"
 
-echo "-- 3b. Enter on an item that takes no Enter of its own runs its main action : on a setting of the Git Settings it is c Configure --"
+echo "-- Enter on an item that takes no Enter of its own runs its main action : on a setting of the Git Settings it is c Configure --"
 rigCase gitenter
 rigScript <<'RIGSCRIPT'
 at @configuration git
@@ -376,9 +351,9 @@ wait plan 30
 turn
 get entered
 RIGSCRIPT
-rigAssert "Enter on a setting of the Git Settings opens the wizard, as c does: titled by it, on its one step" "$( rigVal row.path ) / $( rigVal entered.dialogTitle ) / $( rigVal entered.dialog | LC_ALL=C cut -d: -f1-2 )" "configuration/git / Configure Git Settings / wizard:git-settings"
+rigAssert "Enter on a setting of the Git Settings opens the wizard, as c does: titled by it, on its one step" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^row.path=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^entered.dialogTitle=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^entered.dialog=//p" | LC_ALL=C sed -n 1p | LC_ALL=C cut -d: -f1-2 )" "configuration/git / Configure Git Settings / wizard:git-settings"
 
-echo "-- 4. the server keys --"
+echo "-- the server keys --"
 rigCase keygen
 rigScript <<'RIGSCRIPT'
 root keys
@@ -398,7 +373,7 @@ turn 2
 wait follow 30
 turn
 RIGSCRIPT
-rigAssert "n on a key that is not there asks first, with its warning, and no word to type; Generate runs the generation of that key alone" "$( rigVal gen.dialogTitle ) / $( rigVal gen.dialog | LC_ALL=C cut -d'|' -f1 ) / $( rigCalled '--manager-keys-generate generated' ) $( rigApplied )" "Generate: Generated Key / wizard:server-key-generate:0:finish / 1 1"
+rigAssert "n on a key that is not there asks first, with its warning, and no word to type; Generate runs the generation of that key alone" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^gen.dialogTitle=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^gen.dialog=//p" | LC_ALL=C sed -n 1p | LC_ALL=C cut -d'|' -f1 ) / $( LC_ALL=C grep -c -x -F -- '--manager-keys-generate generated' "$MANAGER_SCREEN_RIG/calls" || : ) $( LC_ALL=C grep -c -E '^--manager-(wizard-apply|keys-(generate|regenerate|delete)) ' "$MANAGER_SCREEN_RIG/calls" || : )" "Generate: Generated Key / wizard:server-key-generate:0:finish / 1 1"
 rigCase keyreplace
 rigScript <<'RIGSCRIPT'
 root keys
@@ -420,8 +395,8 @@ turn 2
 wait follow 30
 turn
 RIGSCRIPT
-rigAssert "R on a key that is there asks first, with its warning, for the word typed whole" "$( rigVal on.selected ) / $( rigVal asked.dialogTitle ) / $( rigVal asked.dialogHolds | LC_ALL=C grep -c -F 'WARNING' )" "deploy / Regenerate: Deploy Key / 1"
-rigAssert "without the word nothing is run and the dialog says so; with it the operation is called for that key alone" "$( rigVal refused.dialogSays ) / $( rigCalled '--manager-keys-regenerate deploy' ) $( rigApplied )" "nothing is done: the word typed is not regenerate / 1 1"
+rigAssert "R on a key that is there asks first, with its warning, for the word typed whole" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^on.selected=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^asked.dialogTitle=//p" | LC_ALL=C sed -n 1p ) / $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^asked.dialogHolds=//p" | LC_ALL=C sed -n 1p | LC_ALL=C grep -c -F 'WARNING' )" "deploy / Regenerate: Deploy Key / 1"
+rigAssert "without the word nothing is run and the dialog says so; with it the operation is called for that key alone" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^refused.dialogSays=//p" | LC_ALL=C sed -n 1p ) / $( LC_ALL=C grep -c -x -F -- '--manager-keys-regenerate deploy' "$MANAGER_SCREEN_RIG/calls" || : ) $( LC_ALL=C grep -c -E '^--manager-(wizard-apply|keys-(generate|regenerate|delete)) ' "$MANAGER_SCREEN_RIG/calls" || : )" "nothing is done: the word typed is not regenerate / 1 1"
 rigCase keydelete
 rigScript <<'RIGSCRIPT'
 root keys
@@ -439,7 +414,7 @@ turn 2
 wait follow 30
 turn
 RIGSCRIPT
-rigAssert "d asks for the word delete, and then removes that key alone" "$( rigVal asked.dialogTitle ) / $( rigCalled '--manager-keys-delete deploy' ) $( rigApplied )" "Delete: Deploy Key / 1 1"
+rigAssert "d asks for the word delete, and then removes that key alone" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^asked.dialogTitle=//p" | LC_ALL=C sed -n 1p ) / $( LC_ALL=C grep -c -x -F -- '--manager-keys-delete deploy' "$MANAGER_SCREEN_RIG/calls" || : ) $( LC_ALL=C grep -c -E '^--manager-(wizard-apply|keys-(generate|regenerate|delete)) ' "$MANAGER_SCREEN_RIG/calls" || : )" "Delete: Deploy Key / 1 1"
 rigCase keyhost
 rigScript <<'RIGSCRIPT'
 root keys
@@ -460,8 +435,8 @@ keys d
 turn
 get d
 RIGSCRIPT
-rigAssert "a host key of the server takes none of them: nothing opens, nothing runs" "$( rigVal on.selected ) / [$( rigVal g.dialog )][$( rigVal r.dialog )][$( rigVal d.dialog )] $( rigApplied )" "host-ed25519 / [][][] 0"
-rigAssert "and the status line says it is the system's" "$( rigVal d.notice | LC_ALL=C grep -c -F "the system's" )" "1"
+rigAssert "a host key of the server takes none of them: nothing opens, nothing runs" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^on.selected=//p" | LC_ALL=C sed -n 1p ) / [$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^g.dialog=//p" | LC_ALL=C sed -n 1p )][$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^r.dialog=//p" | LC_ALL=C sed -n 1p )][$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^d.dialog=//p" | LC_ALL=C sed -n 1p )] $( LC_ALL=C grep -c -E '^--manager-(wizard-apply|keys-(generate|regenerate|delete)) ' "$MANAGER_SCREEN_RIG/calls" || : )" "host-ed25519 / [][][] 0"
+rigAssert "and the status line says it is the system's" "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^d.notice=//p" | LC_ALL=C sed -n 1p | LC_ALL=C grep -c -F "the system's" )" "1"
 
 printf '\nTOTAL: %d passed, %d failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" = 0 ]

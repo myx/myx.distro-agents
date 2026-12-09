@@ -171,7 +171,7 @@
 			[ "${agentsSpawnProxyHandbackMissing:-}" != "yes" ] || spawnHandback="missing"
 			AgentsToolsSpawnProxyHandbackNotice "" "$callerName" "$eventTrackThread" "" || :
 			AgentsToolsSpawnProxyEndNotice "$sandboxTracking" "$spawnHandback" "$( [ "$timedOut" = "0" ] || printf '%s' "$waitTimeoutSeconds" )" caller-waits || :
-			AgentsToolsSpawnProxyEventTrackClose "$eventTrackThread" "$callerName" "$spawnOutcome" "$exitCode" "$MDAT_SPAWN_LAUNCH_MARKER" "$outputFile" "$timedOut" "$waitTimeoutSeconds" "$eventTrackStart" || :
+			AgentsToolsSpawnProxyEventTrackClose "$eventTrackThread" "$callerName" "$spawnOutcome" "$exitCode" "$MDAT_SPAWN_LAUNCH_MARKER" "$timedOut" "$waitTimeoutSeconds" "$eventTrackStart" || :
 			## Its close is done: the hold is taken off, and the broken pipe is as its caller had
 			## it. What is left has no bound of its own.
 			trap - INT TERM

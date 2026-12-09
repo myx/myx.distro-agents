@@ -2,42 +2,17 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.DispatcherStats.include -- the functions of the Dispatcher's runs and stats store, for DistroAgentsDispatcher.fn.sh. Sourced for its
-## functions only; $MDSC_CMD is the caller's.
-##
-## The store is a block of its own in .local/agents: `stats/`, three index files of tab-separated rows under a header line `myx.distro stats.<name> 1`:
-##   runs.index      one row for each run (AgentsDispatcherStatsRuns.awk's columns): the run, its session, member, routine, status, times, workspaces, the preset
-##                   and the credential it ran under (the credential's name, never its value), and its tokens (in, cache-read, cache-write, out).
-##   routines.index  one row for each routine, the routine being the entity and its runs attached: how many succeeded, failed, run now, when it last ran and,
-##                   beside it, when it last succeeded, its tokens and the members that ran it (AgentsDispatcherStatsRoll.awk, want routines).
-##   tokens.index    the tokens by day, member, routine, preset and credential: the one aggregation the token views read (want tokens).
-## It is an index, never a source. Every fact in it is read from the run records (.local/agents/spawned/<session>/<run>.spawn.md) and the token files the harness
-## keeps (sessions/<session>/tokens, and an older run's own sessions/<run>/tokens); a fact never first appears here, so the store can be deleted and rebuilt and cannot drift. A reader brings it up to date
-## first: the records and token files newer than runs.index are read again, and the rows of those runs replaced (--refresh); a run record that was removed is
-## dropped only by a rebuild (--rebuild-stats). The check that is free: rebuild in a scratch place and compare (--stats-check): a difference is a missed read
-## or a hand edit. Per workspace: it covers the runs recorded in this workspace, of every member, with the workspace each executed and was paid in.
+## AgentsTools.DispatcherStats.include -- the functions of the Dispatcher's runs and stats store, for DistroAgentsDispatcher.fn.sh. Sourced for its functions only; $MDSC_CMD is the caller's.
+## The store is `.local/agents/stats/`: three tab-separated index files under a header line `myx.distro stats.<name> 1` (runs.index, one row for each run; routines.index, one row for each routine with its runs rolled up; tokens.index, the tokens by day, member, routine, preset and credential), derived by AgentsDispatcherStatsRuns.awk and AgentsDispatcherStatsRoll.awk.
+## It is an index, never a source: every fact is read from the run records and the token files, so the store can be deleted and rebuilt. A reader refreshes it first (the records and token files newer than runs.index are read again); a removed run record is dropped only by --rebuild-stats, and --stats-check compares the store with a rebuild in a scratch place.
 ##
 
-agentsStatsHere="${agentsStatsHere:-$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule}"
+agentsStatsHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule"
 agentsStatsFormat="myx.distro stats"
-
-## The runs of the workspace, as paths of run records, one a line; and the token file of a run when it has one.
-## The records come from the registry, never from a walk: `spawned-sessions.registry` lists every run with its status and its
-## sandbox, so a reader resolves a path a row, and no pass scans 1,150 folders.
-AgentsToolsStatsRecords(){
-	AgentsToolsStatsRecordPaths
-}
-
-AgentsToolsStatsRecordPaths(){ ## every run record, one a path a line
-	## A glob is the cheap read of one level of sandboxes, and the shell's own listing, so no `find` process walks the
-	## store. A record a sandbox holds at another name is listed too, which is what the store needs.
-	type AgentsSpawnedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-	AgentsSpawnedRecords
-}
 
 ## Derives the store into a folder: full, or the rows of what changed since the folder's runs.index (refresh). Prints nothing.
 AgentsToolsStatsDerive(){ ## folder, full|refresh
-	local deriveDir="$1" deriveMode="$2" deriveRef deriveList deriveRows deriveOld deriveIds deriveChanged deriveRun deriveTokens deriveNewRuns deriveTokenRows
+	local deriveDir="$1" deriveMode="$2" deriveRef deriveList deriveRows deriveOld deriveIds deriveChanged deriveRun deriveTokens deriveNewRuns deriveTokenRows deriveRec
 	mkdir -p "$deriveDir" "$MMDAPP/.local/temp" 2> /dev/null || return 1
 	deriveRef="$( mktemp "$MMDAPP/.local/temp/mdat-stats-ref.XXXXXX" )" || return 1
 	deriveList="$( mktemp "$MMDAPP/.local/temp/mdat-stats-list.XXXXXX" )" || { rm -f "$deriveRef" ; return 1 ; }
@@ -47,13 +22,13 @@ AgentsToolsStatsDerive(){ ## folder, full|refresh
 	## The token sums come from the transcript's own reading of them, never from a path built here.
 	type AgentsSessionTokensRowsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.include"
 	AgentsSessionTokensRowsInto deriveTokenRows "$MMDAPP"
+	## The run records come from the registry, never from a walk.
+	type AgentsSpawnedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	if [ "$deriveMode" = refresh ] && [ -f "$deriveOld" ] ; then
-		## what changed since the index: the records, and the records of the runs whose token sum was written after it.
-		## A record is tested, not walked for: the registry's rows are the candidates, and the test is whether the file
-		## is newer than the index. One `find` over 1,150 folders bought nothing the registry does not list.
+		## The registry's rows are the candidates: a record is read again when it is newer than the index, as is the record of a run whose token sum was written after it.
 		type AgentsSessionTokensNewRunsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.include"
 		AgentsSessionTokensNewRunsInto deriveNewRuns "$deriveOld" "$MMDAPP"
-		deriveChanged="$( { AgentsToolsStatsRecordPaths 2> /dev/null | while IFS= read -r deriveRec ; do
+		deriveChanged="$( { AgentsSpawnedRecords 2> /dev/null | while IFS= read -r deriveRec ; do
 			[ -n "$deriveRec" ] || continue
 			[ ! "$deriveRec" -nt "$deriveOld" ] || printf '%s\n' "$deriveRec"
 			done
@@ -66,7 +41,7 @@ AgentsToolsStatsDerive(){ ## folder, full|refresh
 		printf '%s\n' "$deriveChanged" > "$deriveList"
 	else
 		deriveMode=full
-		AgentsToolsStatsRecords > "$deriveList"
+		AgentsSpawnedRecords > "$deriveList"
 	fi
 	printf '%s' "$deriveTokenRows" > "$deriveTokens" || { rm -f "$deriveRef" "$deriveList" "$deriveRows" "$deriveTokens" ; return 1 ; }
 	LC_ALL=C awk -v list="$deriveList" -v rows="$deriveTokens" -f "$agentsStatsHere/AgentsDispatcherStatsRuns.awk" > "$deriveRows" || { rm -f "$deriveRef" "$deriveList" "$deriveRows" "$deriveTokens" ; return 1 ; }
@@ -74,7 +49,7 @@ AgentsToolsStatsDerive(){ ## folder, full|refresh
 		## the rows of runs that were not read again stay as they are
 		deriveIds="$( LC_ALL=C cut -f1 "$deriveRows" )"
 		## The ids travel through the environment: they are one a line, and `-v` refuses a newline in its value.
-		DERIVE_IDS="$deriveIds" LC_ALL=C awk -F'\t' 'BEGIN { count = split( ENVIRON["DERIVE_IDS"], parts, "\n" ) ; for ( at = 1 ; at <= count ; at++ ) { skip[parts[at]] = 1 ; } ; } NR > 1 && !( $1 in skip ) { print ; }' "$deriveOld" >> "$deriveRows" \
+		DERIVE_IDS="$deriveIds" LC_ALL=C awk -F'\t' 'BEGIN { idCount = split( ENVIRON["DERIVE_IDS"], idParts, "\n" ) ; for ( idNo = 1 ; idNo <= idCount ; idNo++ ) { skipId[idParts[idNo]] = 1 ; } ; } NR > 1 && !( $1 in skipId ) { print ; }' "$deriveOld" >> "$deriveRows" \
 			|| { rm -f "$deriveRef" "$deriveList" "$deriveRows" "$deriveTokens" ; return 1 ; }
 	fi
 	{
@@ -83,11 +58,11 @@ AgentsToolsStatsDerive(){ ## folder, full|refresh
 	} > "$deriveDir/runs.index.new" || { rm -f "$deriveRef" "$deriveList" "$deriveRows" "$deriveTokens" ; return 1 ; }
 	{
 		printf '%s routines 1\n' "$agentsStatsFormat"
-		tail -n +2 "$deriveDir/runs.index.new" | LC_ALL=C awk -v want=routines -f "$agentsStatsHere/AgentsDispatcherStatsRoll.awk" | LC_ALL=C sort -t $'\t' -k1,1
+		LC_ALL=C tail -n +2 "$deriveDir/runs.index.new" | LC_ALL=C awk -v want=routines -f "$agentsStatsHere/AgentsDispatcherStatsRoll.awk" | LC_ALL=C sort -t $'\t' -k1,1
 	} > "$deriveDir/routines.index.new"
 	{
 		printf '%s tokens 1\n' "$agentsStatsFormat"
-		tail -n +2 "$deriveDir/runs.index.new" | LC_ALL=C awk -v want=tokens -f "$agentsStatsHere/AgentsDispatcherStatsRoll.awk" | LC_ALL=C sort -t $'\t' -k1,5
+		LC_ALL=C tail -n +2 "$deriveDir/runs.index.new" | LC_ALL=C awk -v want=tokens -f "$agentsStatsHere/AgentsDispatcherStatsRoll.awk" | LC_ALL=C sort -t $'\t' -k1,5
 	} > "$deriveDir/tokens.index.new"
 	## the index carries the moment the derivation began, so a record changed during it is read again next time
 	touch -r "$deriveRef" "$deriveDir/runs.index.new" 2> /dev/null || :
@@ -100,11 +75,11 @@ AgentsToolsStatsDerive(){ ## folder, full|refresh
 ## The store of the workspace, brought up to date (built when it is not there).
 AgentsToolsStatsEnsure(){
 	AgentsToolsStatsDerive "$MMDAPP/.local/agents/stats" refresh || { echo "$MDSC_CMD: ⛔ ERROR: the stats store could not be brought up to date" >&2 ; return 1 ; }
-	## An index shorter than its source is derived whole: a refresh keeps every old row it does not read again, so an index once cut short
-	## would stay short for good, and a reader would take a lost row for no run. Fewer rows than run records means rows were lost.
+	## An index shorter than its source is derived whole: a refresh keeps every old row it does not read again, so a lost row would stay lost.
 	local ensureRows ensureRecords
-	ensureRows="$(( $( wc -l < "$MMDAPP/.local/agents/stats/runs.index" 2> /dev/null || echo 1 ) - 1 ))"
-	ensureRecords="$( AgentsToolsStatsRecords | LC_ALL=C awk 'END { print NR + 0 }' )"
+	type AgentsSpawnedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+	ensureRows="$(( $( LC_ALL=C wc -l < "$MMDAPP/.local/agents/stats/runs.index" 2> /dev/null || echo 1 ) - 1 ))"
+	ensureRecords="$( AgentsSpawnedRecords | LC_ALL=C awk 'END { print NR + 0 }' )"
 	if [ "$ensureRows" -lt "$ensureRecords" ] ; then
 		echo "# $MDSC_CMD: the stats index held $ensureRows run(s) of $ensureRecords run record(s), so it is derived whole" >&2
 		AgentsToolsStatsDerive "$MMDAPP/.local/agents/stats" full || { echo "$MDSC_CMD: ⛔ ERROR: the stats store could not be derived whole" >&2 ; return 1 ; }
@@ -115,7 +90,7 @@ AgentsToolsStatsEnsure(){
 AgentsToolsStatsRebuild(){ ## the operation, its arguments...
 	[ $# -eq 1 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: takes no option: $2" >&2 ; return 1 ; }
 	AgentsToolsStatsDerive "$MMDAPP/.local/agents/stats" full || { echo "$MDSC_CMD: ⛔ ERROR: $1: the stats store could not be built" >&2 ; return 1 ; }
-	printf 'STATS: rebuilt %s run(s), %s routine(s), %s token row(s)\n' "$(( $( wc -l < "$MMDAPP/.local/agents/stats/runs.index" ) - 1 ))" "$(( $( wc -l < "$MMDAPP/.local/agents/stats/routines.index" ) - 1 ))" "$(( $( wc -l < "$MMDAPP/.local/agents/stats/tokens.index" ) - 1 ))"
+	printf 'STATS: rebuilt %s run(s), %s routine(s), %s token row(s)\n' "$(( $( LC_ALL=C wc -l < "$MMDAPP/.local/agents/stats/runs.index" ) - 1 ))" "$(( $( LC_ALL=C wc -l < "$MMDAPP/.local/agents/stats/routines.index" ) - 1 ))" "$(( $( LC_ALL=C wc -l < "$MMDAPP/.local/agents/stats/tokens.index" ) - 1 ))"
 }
 
 ## --stats-check: the store, brought up to date, against the same derived whole in a scratch place. rc 0 the same; rc 1 and the rows that differ.
@@ -133,7 +108,7 @@ AgentsToolsStatsCheck(){ ## the operation, its arguments...
 		fi
 	done
 	rm -rf "$checkDir"
-	[ "$checkRc" != 0 ] || printf 'STATS-CHECK: same (%s run(s))\n' "$(( $( wc -l < "$MMDAPP/.local/agents/stats/runs.index" ) - 1 ))"
+	[ "$checkRc" != 0 ] || printf 'STATS-CHECK: same (%s run(s))\n' "$(( $( LC_ALL=C wc -l < "$MMDAPP/.local/agents/stats/runs.index" ) - 1 ))"
 	return "$checkRc"
 }
 
@@ -153,12 +128,11 @@ AgentsToolsStatsRuns(){ ## the operation, its arguments...
 	done
 	AgentsToolsStatsDatesCheck "$runsOp" "$runsSince" "$runsUntil" || return 1
 	AgentsToolsStatsEnsure || return 1
-	tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C awk -F'\t' -v member="$runsMember" -v routine="$runsRoutine" -v status="$runsStatus" -v since="$runsSince" -v until="$runsUntil" '
-		( member == "" || $3 == member ) && ( routine == "" || $4 == routine ) && ( status == "" || $5 == status ) && ( since == "" || $8 >= since ) && ( until == "" || ( $8 != "-" && $8 <= until ) ) { print "run\t" $0 ; }'
+	LC_ALL=C tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C awk -F'\t' -v wantMember="$runsMember" -v wantRoutine="$runsRoutine" -v wantStatus="$runsStatus" -v wantSince="$runsSince" -v wantUntil="$runsUntil" '
+		( wantMember == "" || $3 == wantMember ) && ( wantRoutine == "" || $4 == wantRoutine ) && ( wantStatus == "" || $5 == wantStatus ) && ( wantSince == "" || $8 >= wantSince ) && ( wantUntil == "" || ( $8 != "-" && $8 <= wantUntil ) ) { print "run\t" $0 ; }'
 }
 
-## --run-history [--member <m>] [--routine <r>] [--since <YYYY-MM-DD>] [--limit <n>]: the history view of the runs, the same rows as --run-stats, newest first,
-## the last <n> of them where --limit is given.
+## --run-history [--member <m>] [--routine <r>] [--since <YYYY-MM-DD>] [--limit <n>]: the runs rows of --run-stats, newest first, the last <n> where --limit is given.
 AgentsToolsStatsHistory(){ ## the operation, its arguments...
 	local historyOp="$1" historyMember="" historyRoutine="" historySince="" historyLimit=""
 	shift
@@ -175,8 +149,8 @@ AgentsToolsStatsHistory(){ ## the operation, its arguments...
 	AgentsToolsStatsDatesCheck "$historyOp" "$historySince" || return 1
 	case "$historyLimit" in ''|*[!0123456789]*|0) [ -z "$historyLimit" ] || { echo "$MDSC_CMD: ⛔ ERROR: $historyOp: --limit is a whole number above 0: $historyLimit" >&2 ; return 1 ; } ;; esac
 	AgentsToolsStatsEnsure || return 1
-	tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C sort -t $'\t' -k6,6r -k1,1r | LC_ALL=C awk -F'\t' -v member="$historyMember" -v routine="$historyRoutine" -v since="$historySince" -v limit="$historyLimit" '
-		( member == "" || $3 == member ) && ( routine == "" || $4 == routine ) && ( since == "" || $8 >= since ) { if ( limit != "" && ++taken > limit ) { exit ; } print "run\t" $0 ; }'
+	LC_ALL=C tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C sort -t $'\t' -k6,6r -k1,1r | LC_ALL=C awk -F'\t' -v wantMember="$historyMember" -v wantRoutine="$historyRoutine" -v wantSince="$historySince" -v wantLimit="$historyLimit" '
+		( wantMember == "" || $3 == wantMember ) && ( wantRoutine == "" || $4 == wantRoutine ) && ( wantSince == "" || $8 >= wantSince ) { if ( wantLimit != "" && ++takenCount > wantLimit ) { exit ; } print "run\t" $0 ; }'
 }
 
 ## A date given to a filter is YYYY-MM-DD, or none.
@@ -191,13 +165,12 @@ AgentsToolsStatsDatesCheck(){ ## the operation, dates...
 	done
 }
 
-## --routine-stats [<routine>]: the routines rows (a routine, its runs, succeeded, failed, running, when it last ran, how that run ended, when it last succeeded,
-## its tokens and its members), by routine; one routine's, or every one. rc 1 for a routine with no run.
+## --routine-stats [<routine>]: the routines rows, one routine's or every one; rc 1 for a routine with no run.
 AgentsToolsStatsRoutines(){ ## the operation, [routine]
 	local routinesOp="$1" routinesWant="${2:-}" routinesRows
 	[ $# -le 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $routinesOp: syntax is [<routine>]" >&2 ; return 1 ; }
 	AgentsToolsStatsEnsure || return 1
-	routinesRows="$( tail -n +2 "$MMDAPP/.local/agents/stats/routines.index" | LC_ALL=C awk -F'\t' -v want="$routinesWant" 'want == "" || $1 == want { print "routine\t" $0 ; }' )"
+	routinesRows="$( LC_ALL=C tail -n +2 "$MMDAPP/.local/agents/stats/routines.index" | LC_ALL=C awk -F'\t' -v wantRoutine="$routinesWant" 'wantRoutine == "" || $1 == wantRoutine { print "routine\t" $0 ; }' )"
 	if [ -z "$routinesRows" ] && [ -n "$routinesWant" ] ; then
 		echo "$MDSC_CMD: $routinesOp: no run of the routine $routinesWant is recorded" >&2
 		return 1
@@ -205,13 +178,8 @@ AgentsToolsStatsRoutines(){ ## the operation, [routine]
 	[ -z "$routinesRows" ] || printf '%s\n' "$routinesRows"
 }
 
-## --token-stats --by day|member|routine|preset|credential|session [--since <date>] [--until <date>] [--member <m>] [--routine <r>] [--preset <p>] [--credential <c>] [--average] [--share] [--cache]:
-## the tokens summed by the one key asked for, a row `tokens <key> <runs> <in> <cache-read> <cache-write> <out>`, by key. The views of the console read this.
-## --average: the four token fields are the average of a run (whole tokens, 0 for a key with no run). --share: two fields after them, the share of the `in` tokens
-## (the average with --average) of the key in the total of all keys, and in the largest of them, each in whole percent. The console draws what is printed and computes nothing.
-## --cache: one field after the four, before the shares: the cache-hit of the key in whole percent, cache-read over in + cache-read + cache-write (the harness keeps `in` as the
-## input that was not cached), 0 for a key with no input; it is of the sums, also with --average.
-## --by session: one row for each session of the runs (a coworking run is a run of its own).
+## --token-stats --by day|weekday|hour|member|routine|preset|credential|session [--since <date>] [--until <date>] [--member <m>] [--routine <r>] [--preset <p>] [--credential <c>] [--average] [--share] [--cache]: the tokens summed by the key asked for, a row `tokens <key> <runs> <in> <cache-read> <cache-write> <out>`, by key.
+## --average: the average of a run in whole tokens. --share: two more fields, the share of the `in` tokens in the total of all keys and in the largest, in whole percent. --cache: one field before the shares, the cache-hit in whole percent of the sums. --by session: one row for each session of the runs.
 AgentsToolsStatsTokens(){ ## the operation, its arguments...
 	local tokensOp="$1" tokensArgs=() tokensAverage="" tokensShare="" tokensCache="" tokensRows tokensRc=0
 	shift
@@ -230,17 +198,17 @@ AgentsToolsStatsTokens(){ ## the operation, its arguments...
 		printf '%s\n' "$tokensRows"
 		return 0
 	fi
-	printf '%s\n' "$tokensRows" | LC_ALL=C awk -F'\t' -v OFS='\t' -v average="$tokensAverage" -v share="$tokensShare" -v cache="$tokensCache" '
+	printf '%s\n' "$tokensRows" | LC_ALL=C awk -F'\t' -v OFS='\t' -v averageOn="$tokensAverage" -v shareOn="$tokensShare" -v cacheOn="$tokensCache" '
 		{
-			hit[NR] = ( $4 + $5 + $6 > 0 ) ? int( ( ( $5 + 0 ) * 100 + ( $4 + $5 + $6 ) / 2 ) / ( $4 + $5 + $6 ) ) : 0
-			if ( average != "" ) { for ( field = 4 ; field <= 7 ; field++ ) { $field = ( $3 + 0 > 0 ) ? int( ( $field + 0 ) / ( $3 + 0 ) ) : 0 ; } ; }
-			rows[NR] = $0 ; held[NR] = $4 + 0 ; total += $4 ; if ( $4 + 0 > peak ) { peak = $4 + 0 ; }
+			hitPercent[NR] = ( $4 + $5 + $6 > 0 ) ? int( ( ( $5 + 0 ) * 100 + ( $4 + $5 + $6 ) / 2 ) / ( $4 + $5 + $6 ) ) : 0
+			if ( averageOn != "" ) { for ( fieldNo = 4 ; fieldNo <= 7 ; fieldNo++ ) { $fieldNo = ( $3 + 0 > 0 ) ? int( ( $fieldNo + 0 ) / ( $3 + 0 ) ) : 0 ; } ; }
+			rowText[NR] = $0 ; heldIn[NR] = $4 + 0 ; totalIn += $4 ; if ( $4 + 0 > peakIn ) { peakIn = $4 + 0 ; }
 		}
 		END {
-			for ( row = 1 ; row <= NR ; row++ ) {
-				line = rows[row] ; if ( cache != "" ) { line = line "\t" hit[row] ; }
-				if ( share == "" ) { print line ; continue ; }
-				printf "%s\t%d\t%d\n", line, ( total > 0 ) ? int( ( held[row] * 100 + total / 2 ) / total ) : 0, ( peak > 0 ) ? int( ( held[row] * 100 + peak / 2 ) / peak ) : 0
+			for ( rowNo = 1 ; rowNo <= NR ; rowNo++ ) {
+				outLine = rowText[rowNo] ; if ( cacheOn != "" ) { outLine = outLine "\t" hitPercent[rowNo] ; }
+				if ( shareOn == "" ) { print outLine ; continue ; }
+				printf "%s\t%d\t%d\n", outLine, ( totalIn > 0 ) ? int( ( heldIn[rowNo] * 100 + totalIn / 2 ) / totalIn ) : 0, ( peakIn > 0 ) ? int( ( heldIn[rowNo] * 100 + peakIn / 2 ) / peakIn ) : 0
 			}
 		}'
 }
@@ -259,8 +227,7 @@ AgentsToolsStatsTokensRows(){ ## the operation, its arguments...
 			*) echo "$MDSC_CMD: ⛔ ERROR: $tokensOp: unknown option: $1 -- syntax is --by day|weekday|hour|member|routine|preset|credential|session [--since <date>] [--until <date>] [--member <m>] [--routine <r>] [--preset <p>] [--credential <c>] [--average] [--share] [--cache]" >&2 ; return 1 ;;
 		esac
 	done
-	## `--by weekday` groups the days by the day of the week: a distribution over seven bins, all
-	## seven always printed -- a Sunday with no runs is a fact of the distribution, not an absence.
+	## `--by weekday` is a distribution over seven bins, all printed: a Sunday with no runs is a fact, not an absence.
 	local tokensWeekday=""
 	case "$tokensBy" in day) tokensColumn=1 ;; member) tokensColumn=2 ;; routine) tokensColumn=3 ;; preset) tokensColumn=4 ;; credential) tokensColumn=5 ;;
 		weekday|hour|session) tokensColumn=1 ; tokensWeekday="$tokensBy" ;;
@@ -268,60 +235,41 @@ AgentsToolsStatsTokensRows(){ ## the operation, its arguments...
 	esac
 	AgentsToolsStatsDatesCheck "$tokensOp" "$tokensSince" "$tokensUntil" || return 1
 	AgentsToolsStatsEnsure || return 1
-	## A time grouping is rolled from the runs store: it carries the moment each run started, which
-	## is what a weekday or an hour is read from; the tokens index is the day aggregation of the
-	## same rows and holds no hour at all. Every bin is printed, the empty ones too.
+	## A time grouping is rolled from the runs store, which carries the moment each run started; every bin is printed, the empty ones too.
 	if [ -n "$tokensWeekday" ] ; then
-		tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C awk -F'\t' -v by="$tokensWeekday" -v since="$tokensSince" -v until="$tokensUntil" -v member="$tokensMember" -v routine="$tokensRoutine" -v preset="$tokensPreset" -v credential="$tokensCredential" '
-			function weekdayOf( day,   year, month, date, century, short, held ) {
-				year = substr( day, 1, 4 ) + 0 ; month = substr( day, 6, 2 ) + 0 ; date = substr( day, 9, 2 ) + 0
-				if ( month < 3 ) { month += 12 ; year -= 1 ; }
-				short = year % 100 ; century = int( year / 100 )
-				held = ( date + int( 13 * ( month + 1 ) / 5 ) + short + int( short / 4 ) + int( century / 4 ) + 5 * century ) % 7
-				split( "Sat Sun Mon Tue Wed Thu Fri", names, " " )
-				return names[held + 1]
+		LC_ALL=C tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C awk -F'\t' -v groupBy="$tokensWeekday" -v wantSince="$tokensSince" -v wantUntil="$tokensUntil" -v wantMember="$tokensMember" -v wantRoutine="$tokensRoutine" -v wantPreset="$tokensPreset" -v wantCredential="$tokensCredential" '
+			function weekdayOf( dayText,   dayYear, dayMonth, dayDate, dayCentury, dayShort, dayHeld ) {
+				dayYear = substr( dayText, 1, 4 ) + 0 ; dayMonth = substr( dayText, 6, 2 ) + 0 ; dayDate = substr( dayText, 9, 2 ) + 0
+				if ( dayMonth < 3 ) { dayMonth += 12 ; dayYear -= 1 ; }
+				dayShort = dayYear % 100 ; dayCentury = int( dayYear / 100 )
+				dayHeld = ( dayDate + int( 13 * ( dayMonth + 1 ) / 5 ) + dayShort + int( dayShort / 4 ) + int( dayCentury / 4 ) + 5 * dayCentury ) % 7
+				split( "Sat Sun Mon Tue Wed Thu Fri", dayNames, " " )
+				return dayNames[dayHeld + 1]
 			}
 			{
-				day = $8 ; started = $6
-				if ( !( ( since == "" || day >= since ) && ( until == "" || day <= until ) && ( member == "" || $3 == member ) && ( routine == "" || $4 == routine ) && ( preset == "" || $12 == preset ) && ( credential == "" || $13 == credential ) ) ) { next ; }
-				key = by == "weekday" ? weekdayOf( day ) : ( by == "session" ? $2 : substr( started, 12, 2 ) )
-				runs[key] += 1 ; tin[key] += $14 + 0 ; tcr[key] += $15 + 0 ; tcw[key] += $16 + 0 ; tout[key] += $17 + 0
+				runDay = $8 ; runStarted = $6
+				if ( !( ( wantSince == "" || runDay >= wantSince ) && ( wantUntil == "" || runDay <= wantUntil ) && ( wantMember == "" || $3 == wantMember ) && ( wantRoutine == "" || $4 == wantRoutine ) && ( wantPreset == "" || $12 == wantPreset ) && ( wantCredential == "" || $13 == wantCredential ) ) ) { next ; }
+				binKey = groupBy == "weekday" ? weekdayOf( runDay ) : ( groupBy == "session" ? $2 : substr( runStarted, 12, 2 ) )
+				binRuns[binKey] += 1 ; binIn[binKey] += $14 + 0 ; binCacheRead[binKey] += $15 + 0 ; binCacheWrite[binKey] += $16 + 0 ; binOut[binKey] += $17 + 0
 			}
 			END {
-				if ( by == "weekday" ) {
-					split( "Mon Tue Wed Thu Fri Sat Sun", order, " " )
-					for ( bin = 1 ; bin <= 7 ; bin++ ) { key = order[bin] ; printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", key, runs[key], tin[key], tcr[key], tcw[key], tout[key] ; }
-				} else if ( by == "session" ) {
-					for ( key in runs ) { printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", key, runs[key], tin[key], tcr[key], tcw[key], tout[key] ; }
+				if ( groupBy == "weekday" ) {
+					split( "Mon Tue Wed Thu Fri Sat Sun", dayOrder, " " )
+					for ( binNo = 1 ; binNo <= 7 ; binNo++ ) { binKey = dayOrder[binNo] ; printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", binKey, binRuns[binKey], binIn[binKey], binCacheRead[binKey], binCacheWrite[binKey], binOut[binKey] ; }
+				} else if ( groupBy == "session" ) {
+					for ( binKey in binRuns ) { printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", binKey, binRuns[binKey], binIn[binKey], binCacheRead[binKey], binCacheWrite[binKey], binOut[binKey] ; }
 				} else {
-					for ( bin = 0 ; bin <= 23 ; bin++ ) { key = sprintf( "%02d", bin ) ; printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", key, runs[key], tin[key], tcr[key], tcw[key], tout[key] ; }
+					for ( binNo = 0 ; binNo <= 23 ; binNo++ ) { binKey = sprintf( "%02d", binNo ) ; printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", binKey, binRuns[binKey], binIn[binKey], binCacheRead[binKey], binCacheWrite[binKey], binOut[binKey] ; }
 				}
 			}' | { if [ "$tokensWeekday" = session ] ; then LC_ALL=C sort -t $'\t' -k2,2 ; else cat ; fi }
 		return 0
 	fi
-	tail -n +2 "$MMDAPP/.local/agents/stats/tokens.index" | LC_ALL=C awk -F'\t' -v col="$tokensColumn" -v weekday="$tokensWeekday" -v since="$tokensSince" -v until="$tokensUntil" -v member="$tokensMember" -v routine="$tokensRoutine" -v preset="$tokensPreset" -v credential="$tokensCredential" '
-		## The day of the week by arithmetic, not by strftime: BSD awk has neither strftime nor
-		## mktime, and this file must read the same on every machine (Zeller, for the Gregorian
-		## calendar: 0 = Saturday, 1 = Sunday, and so on).
-		function weekdayOf( day,   year, month, date, century, short, held ) {
-			year = substr( day, 1, 4 ) + 0 ; month = substr( day, 6, 2 ) + 0 ; date = substr( day, 9, 2 ) + 0
-			if ( month < 3 ) { month += 12 ; year -= 1 ; }
-			short = year % 100 ; century = int( year / 100 )
-			held = ( date + int( 13 * ( month + 1 ) / 5 ) + short + int( short / 4 ) + int( century / 4 ) + 5 * century ) % 7
-			split( "Sat Sun Mon Tue Wed Thu Fri", names, " " )
-			return names[held + 1]
-		}
-		( since == "" || $1 >= since ) && ( until == "" || ( $1 != "-" && $1 <= until ) ) && ( member == "" || $2 == member ) && ( routine == "" || $3 == routine ) && ( preset == "" || $4 == preset ) && ( credential == "" || $5 == credential ) {
-			key = weekday == "" ? $col : weekdayOf( $1 )
-			runs[key] += $6 ; tin[key] += $7 ; tcr[key] += $8 ; tcw[key] += $9 ; tout[key] += $10
+	LC_ALL=C tail -n +2 "$MMDAPP/.local/agents/stats/tokens.index" | LC_ALL=C awk -F'\t' -v keyColumn="$tokensColumn" -v wantSince="$tokensSince" -v wantUntil="$tokensUntil" -v wantMember="$tokensMember" -v wantRoutine="$tokensRoutine" -v wantPreset="$tokensPreset" -v wantCredential="$tokensCredential" '
+		( wantSince == "" || $1 >= wantSince ) && ( wantUntil == "" || ( $1 != "-" && $1 <= wantUntil ) ) && ( wantMember == "" || $2 == wantMember ) && ( wantRoutine == "" || $3 == wantRoutine ) && ( wantPreset == "" || $4 == wantPreset ) && ( wantCredential == "" || $5 == wantCredential ) {
+			binKey = $keyColumn
+			binRuns[binKey] += $6 ; binIn[binKey] += $7 ; binCacheRead[binKey] += $8 ; binCacheWrite[binKey] += $9 ; binOut[binKey] += $10
 		}
 		END {
-			## all seven bins, in the order of the week, each printed even where nothing ran
-			if ( weekday != "" ) {
-				split( "Mon Tue Wed Thu Fri Sat Sun", order, " " )
-				for ( bin = 1 ; bin <= 7 ; bin++ ) { key = order[bin] ; printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", key, runs[key], tin[key], tcr[key], tcw[key], tout[key] ; }
-			} else {
-				for ( key in runs ) { printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", key, runs[key], tin[key], tcr[key], tcw[key], tout[key] ; }
-			}
-		}' | { if [ -n "$tokensWeekday" ] ; then cat ; else LC_ALL=C sort -t $'\t' -k2,2 ; fi }
+			for ( binKey in binRuns ) { printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", binKey, binRuns[binKey], binIn[binKey], binCacheRead[binKey], binCacheWrite[binKey], binOut[binKey] ; }
+		}' | LC_ALL=C sort -t $'\t' -k2,2
 }

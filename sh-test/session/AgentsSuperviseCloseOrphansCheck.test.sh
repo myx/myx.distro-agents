@@ -1,35 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on `--supervise-close-orphans` (S5.2; AgentsTools.SuperviseClose.include), run against a rig of this check's own:
-## a test rig left running is a control thread alive inside a run's output folder after that run's record closed, and the tooling
-## closes it only after checking that the pid still names the process the file recorded. Held:
-##   1. The readout names what it would close and signals nothing: a matching pid reads `would-close`, a pid whose began moment is
-##      not the process's own reads `kept-mismatch`, and both processes still live after.
-##   2. --execute closes the matching one, which reads `closed` and is gone, and leaves the mismatched one alive.
-##   3. A second --execute finds the closed one no more, and the mismatched one still kept.
-##   4. A workspace with nothing to close says `none`.
-##   5. A control thread that answers no TERM reads `still-alive` and lives, and the pass leaves a note beside its pid file
-##      naming that process.
-##   6. The readout then says `would-kill` for it and signals nothing, and the note is what says so.
-##   7. The next --execute ends it with KILL: it reads `killed`, its process is gone, and the note has gone with it.
-##   8. A note naming another process is not obeyed: it is removed, the row reads `would-close`, and nothing is signalled.
-##   9. A note whose process has gone is cleared by the next pass, which reads no row and signals nothing.
-##  10. A process that outlives KILL reads `survived-kill`, and its note stays for the next pass. A real process cannot outlive KILL,
-##      so the began reader's ps is a stand-in for that one pass (check-fixtures/supervise-close-orphans.ps.stub.sh): the KILL is real.
-##  11. A rig under no record the writer names closed is kept, with no row and no signal: a record with no status line, a status the
-##      writer gives no closed run (spawn-awaiting-review), and a sandbox with no record. Its control: a record still spawn-started.
-##  12. A session's control thread that outlived its session is closed with TERM only: its pid and start match, its log is quiet past the
-##      no-run limit, and every record of its session is closed. It reads would-close, then closed, or still-alive on every pass, never KILL.
-##      Kept with no row: a session with an open record, one with no record, a fresh log, a start mismatch, the supervising session's own.
-##  13. A stuck thread whose pid names no such process by the time its session's records are read is sent no TERM: the signal goes to the
-##      pid the thread's own files give at that moment, checked against its start, never to the number read before the records were walked.
-##      The began reader's ps is a stand-in that names no process at its second call naming that pid, as when the number came round.
-## Red before the operation: each call is refused as an invalid option, so 1 to 4 fail. Red before the harder signal: no pass writes a
-## note and no pass sends KILL, so 5 to 8 fail, and 8's first assertion fails because the owner's note call is not there to write one.
-## Red before the note sweep: a note whose process ended on its own stands for ever, so 9 fails.
-## Red before the closed-status rule: each of 11's rigs but the started one reads would-close, then closed, and its process is gone.
-## Red before the session close: none of 12's threads has a row, and the one that answers TERM is never sent it.
-## Red on a pass that signals the pid it read before walking the records: 13's thread is ended.
-## Offline: the tool from the package under test, over a rig workspace; the control threads are sleepers, ended at the end.
+## Behavioural check on `--supervise-close-orphans` (AgentsTools.SuperviseClose.include), run against a rig of this check's own: a test rig left running is a control thread alive inside a run's output folder after that run's record closed, and the tooling closes it only after checking that the pid still names the process the file recorded.
+## Held: the readout names what it would close (`would-close`, or `kept-mismatch` for a pid whose began moment is not the process's own) and signals nothing; --execute closes the matching one (`closed`) and keeps the mismatched one; a second --execute finds the closed one no more; a workspace with nothing to close says `none`; a thread that answers no TERM reads `still-alive` and leaves a note beside its pid file, the readout then says `would-kill`, the next --execute ends it with KILL (`killed`, the note gone); a note naming another process is removed and not obeyed; a note whose process has gone is cleared; a process that outlives KILL reads `survived-kill` with its note kept (the began reader's ps is a stand-in for that one pass, check-fixtures/supervise-close-orphans.ps.stub.sh).
+## Also held: a rig under no record the writer names closed is kept with no row and no signal; a session's control thread that outlived its session is closed with TERM only, and kept with no row where its session has an open record, no record, a fresh log, a start mismatch or is the supervising session's own; a stuck thread whose pid names no such process by the time its session's records are read is sent no TERM. Offline: the tool from the package under test, over a rig workspace; the control threads are sleepers, ended at the end.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
@@ -66,18 +38,20 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 	return 0
 }
-. "$rigPackage/sh-lib/team-data/AgentsTools.Registries.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunProcesses.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunProcessesBegan.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunState.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunLeft.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunRecords.include" ; . "$rigPackage/sh-lib/session/AgentsTools.SessionStore.include" ; . "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.include" > /dev/null 2>&1 || rigRefuse "the registries' functions could not be sourced"
+for rigInclude in Registries RunProcesses RunProcessesBegan RunState RunLeft RunRecords SessionStore SpawnSandbox ; do
+	. "$rigPackage"/sh-lib/*/AgentsTools.$rigInclude.include > /dev/null 2>&1 || rigRefuse "the registries' functions could not be sourced: $rigInclude"
+done
 type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || rigRefuse "AgentsToolsRunProcessesBegan is not defined"
 type AgentsSessionRigTermNoteInto > /dev/null 2>&1 || rigRefuse "AgentsSessionRigTermNoteInto is not defined"
 ## One sleeper and its pid file: `<pid> <began>` as the tooling writes it, or the rest the caller gives.
 rigControlThread(){ ## the pid-file path, the rest of the line or `began` for the real one
-	local rest="$2"
+	local controlRest="$2"
 	python3 -I -B -c 'import time; time.sleep(300)' > /dev/null 2>&1 &
 	rigLastPid="$!" ; rigProcNote "$rigLastPid"
 	sleep 0.2
-	[ "$rest" != began ] || { rest="$( printf '%s\n' "$rigLastPid" | AgentsToolsRunProcessesBegan )" ; rest="${rest#"$rigLastPid" }" ; }
+	[ "$controlRest" != began ] || { controlRest="$( printf '%s\n' "$rigLastPid" | AgentsToolsRunProcessesBegan )" ; controlRest="${controlRest#"$rigLastPid" }" ; }
 	mkdir -p "${1%/*}" || exit 1
-	printf '%s %s\n' "$rigLastPid" "$rest" > "$1"
+	printf '%s %s\n' "$rigLastPid" "$controlRest" > "$1"
 }
 ## One control thread that answers no TERM, the same pid file: the polite signal is one it was started to ignore.
 rigDeafThread(){ ## the pid-file path
@@ -94,18 +68,18 @@ rigClosedRun(){ ## the spawn id -- its output folder, its closed record and its 
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: rig-keeper\nstatus: spawn-succeeded\nstarted-at: 2026-11-06 10:00 +0000\nresolved-at: 2026-11-06 10:30 +0000\n---\n' "$1" "$1" > "$rigAgents/spawned/$1/$1.spawn.md"
 }
 rigClose(){ ## the workspace, the options...
-	local ws="$1" ; shift
+	local closeWs="$1" ; shift
 	## A supervisor write runs as magic-coordinator's session, as the hands check calls one.
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="${rigClosePath:-/usr/bin:/bin:/usr/sbin:/sbin}" RIG_SURVIVOR="${rigSurvivor:-}" RIG_SURVIVOR_BEGAN="${rigSurvivorBegan:-}" RIG_GONE_AFTER="${rigGoneAfter:-}" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDSC_CMD=AgentDispatcherTools \
 		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_TEAM_DATA_COMMIT_THREAD=off MDAT_COMMS_READER=off MDAT_COLLECT_THREAD=off MDAT_SPAWN_AGENT=magic-coordinator ${rigOwnSession:+"MDAT_SPAWN_SESSION_ID=$rigOwnSession"} \
 		MDAT_SUPERVISE_RIG_WALK_SECONDS=0 \
-		bash "$rigFn" --supervise-close-orphans --workspace "$ws" "$@" 2>&1
+		bash "$rigFn" --supervise-close-orphans --workspace "$closeWs" "$@" 2>&1
 }
 rigRow(){ ## the output, the spawn id -- that row's verdict, or `absent`
-	local row
-	row="$( printf '%s\n' "$1" | LC_ALL=C awk -v id="$2" '$1 == "rig-orphan" && $3 == id { print $NF ; exit ; }' )"
-	printf '%s' "${row:-absent}"
+	local rowVerdict
+	rowVerdict="$( printf '%s\n' "$1" | LC_ALL=C awk -v spawnId="$2" '$1 == "rig-orphan" && $3 == spawnId { print $NF ; exit ; }' )"
+	printf '%s' "${rowVerdict:-absent}"
 }
 
 echo "-- the rig: two closed runs, each with a control thread in its output folder --"
@@ -115,13 +89,13 @@ done
 rigControlThread "$rigAgents/spawned/rig-amat/sessions/run-a/output/control/pid" began ; rigPidA="$rigLastPid"
 rigControlThread "$rigAgents/spawned/rig-bmis/sessions/run-a/output/control/pid" 'Mon_Jan_1_00:00:00_2001' ; rigPidB="$rigLastPid"
 
-echo "-- 1. the readout names what it would close and signals nothing --"
+echo "-- the readout names what it would close and signals nothing --"
 rigOut="$( rigClose "$rigWs" )"
 rigAssert "a matching pid reads would-close" "$( rigRow "$rigOut" rig-amat )" "would-close"
 rigAssert "a pid whose began moment is not the process's own reads kept-mismatch" "$( rigRow "$rigOut" rig-bmis )" "kept-mismatch"
 rigAssert "both still live after the readout" "$( kill -0 "$rigPidA" 2> /dev/null && kill -0 "$rigPidB" 2> /dev/null && echo alive || echo gone )" "alive"
 
-echo "-- 2. --execute closes the matching one and keeps the mismatched one --"
+echo "-- --execute closes the matching one and keeps the mismatched one --"
 rigOut="$( rigClose "$rigWs" --execute )"
 rigAssert "the matching one reads closed" "$( rigRow "$rigOut" rig-amat )" "closed"
 sleep 0.3
@@ -129,16 +103,16 @@ rigAssert "and its process is gone" "$( kill -0 "$rigPidA" 2> /dev/null && echo 
 rigAssert "the mismatched one is kept" "$( rigRow "$rigOut" rig-bmis )" "kept-mismatch"
 rigAssert "and its process lives" "$( kill -0 "$rigPidB" 2> /dev/null && echo alive || echo gone )" "alive"
 
-echo "-- 3. a second --execute finds the closed one no more --"
+echo "-- a second --execute finds the closed one no more --"
 rigOut="$( rigClose "$rigWs" --execute )"
 rigAssert "the closed one has no row" "$( rigRow "$rigOut" rig-amat )" "absent"
 rigAssert "the mismatched one is still kept" "$( rigRow "$rigOut" rig-bmis )" "kept-mismatch"
 
-echo "-- 4. a workspace with nothing to close says none --"
+echo "-- a workspace with nothing to close says none --"
 rigOut="$( rigClose "$rigEmpty" --execute )"
 rigAssert "none is said" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^none - - no rig-orphan' )" "1"
 
-echo "-- 5. a control thread that answers no TERM is left alive, and the pass notes the process it left --"
+echo "-- a control thread that answers no TERM is left alive, and the pass notes the process it left --"
 rigClosedRun rig-cdef
 rigDeafThread "$rigAgents/spawned/rig-cdef/sessions/run-a/output/control/pid" ; rigPidC="$rigLastPid"
 rigNoteC="$rigAgents/spawned/rig-cdef/sessions/run-a/output/control/pid.term"
@@ -149,18 +123,18 @@ rigAssert "a note stands beside that rig's pid file" "$( [ -f "$rigNoteC" ] && e
 rigAssert "and it names the process the pid file names" "$( LC_ALL=C awk '{ print $1 ; }' "$rigNoteC" 2> /dev/null )" "$rigPidC"
 rigAssert "and with the began moment the tooling reads for it" "$( LC_ALL=C awk '{ print $2 ; }' "$rigNoteC" 2> /dev/null )" "$( printf '%s\n' "$rigPidC" | AgentsToolsRunProcessesBegan | LC_ALL=C awk '{ print $2 ; }' )"
 
-echo "-- 6. the readout says it would be killed, and signals nothing --"
+echo "-- the readout says it would be killed, and signals nothing --"
 rigOut="$( rigClose "$rigWs" )"
 rigAssert "the noted one reads would-kill" "$( rigRow "$rigOut" rig-cdef )" "would-kill"
 rigAssert "and it is not signalled: its process lives" "$( kill -0 "$rigPidC" 2> /dev/null && echo alive || echo gone )" "alive"
 
-echo "-- 7. the next --execute ends it harder, and the note goes with it --"
+echo "-- the next --execute ends it harder, and the note goes with it --"
 rigOut="$( rigClose "$rigWs" --execute )"
 rigAssert "the noted one reads killed" "$( rigRow "$rigOut" rig-cdef )" "killed"
 rigAssert "its process is gone" "$( ps -o stat= -p "$rigPidC" 2> /dev/null | LC_ALL=C grep -c '[^Z ]' )" "0"
 rigAssert "and its note is gone" "$( [ -f "$rigNoteC" ] && echo kept || echo none )" "none"
 
-echo "-- 8. a note naming another process is removed and is not obeyed --"
+echo "-- a note naming another process is removed and is not obeyed --"
 rigClosedRun rig-efgh
 rigControlThread "$rigAgents/spawned/rig-efgh/sessions/run-a/output/control/pid" began ; rigPidD="$rigLastPid"
 rigNoteE="$rigAgents/spawned/rig-efgh/sessions/run-a/output/control/pid.term"
@@ -171,7 +145,7 @@ rigAssert "the row reads would-close, as for a rig no pass has signalled yet" "$
 rigAssert "and that note is removed" "$( [ -f "$rigNoteE" ] && echo kept || echo none )" "none"
 rigAssert "and that one is not signalled either" "$( kill -0 "$rigPidD" 2> /dev/null && echo alive || echo gone )" "alive"
 
-echo "-- 9. a note whose process has gone is cleared by the next pass --"
+echo "-- a note whose process has gone is cleared by the next pass --"
 rigClosedRun rig-gijk
 rigDeafThread "$rigAgents/spawned/rig-gijk/sessions/run-a/output/control/pid" ; rigPidE="$rigLastPid"
 rigNoteG="$rigAgents/spawned/rig-gijk/sessions/run-a/output/control/pid.term"
@@ -185,7 +159,7 @@ rigOut="$( rigClose "$rigWs" )"
 rigAssert "a pass reads no row for it" "$( rigRow "$rigOut" rig-gijk )" "absent"
 rigAssert "and its note is cleared" "$( [ -f "$rigNoteG" ] && echo kept || echo none )" "none"
 
-echo "-- 10. a process that outlives KILL reads survived-kill, and its note stays --"
+echo "-- a process that outlives KILL reads survived-kill, and its note stays --"
 rigClosedRun rig-lmno
 rigDeafThread "$rigAgents/spawned/rig-lmno/sessions/run-a/output/control/pid" ; rigPidF="$rigLastPid"
 rigNoteF="$rigAgents/spawned/rig-lmno/sessions/run-a/output/control/pid.term"
@@ -203,7 +177,7 @@ rigWaitF=0
 while [ "$rigWaitF" -lt 20 ] && [ "$( ps -o stat= -p "$rigPidF" 2> /dev/null | LC_ALL=C grep -c '[^Z ]' )" != 0 ] ; do sleep 0.1 ; rigWaitF=$(( rigWaitF + 1 )) ; done
 rigAssert "the KILL was real: the host's own ps finds the process gone" "$( ps -o stat= -p "$rigPidF" 2> /dev/null | LC_ALL=C grep -c '[^Z ]' )" "0"
 
-echo "-- 11. a rig under no record the writer names closed is kept: no row, no signal --"
+echo "-- a rig under no record the writer names closed is kept: no row, no signal --"
 rigPidsK=""
 for rigSpid in rig-nost rig-word rig-none rig-open ; do
 	mkdir -p "$rigAgents/spawned/$rigSpid/sessions/run-a/output/control" || exit 1
@@ -225,7 +199,7 @@ for rigEach in $rigPidsK ; do
 	rigAssert "and no signal reached its process $rigEach" "$( kill -0 "$rigEach" 2> /dev/null && echo alive || echo gone )" "alive"
 done
 
-echo "-- 12. a session's control thread that outlived its session is closed with TERM only --"
+echo "-- a session's control thread that outlived its session is closed with TERM only --"
 rigPidsS=""
 rigSessionThread(){ ## session id, deaf (yes|no), log age in minutes, its record's status or none
 	mkdir -p "$rigAgents/sessions/$1/control" || exit 1
@@ -238,12 +212,9 @@ rigSessionThread(){ ## session id, deaf (yes|no), log age in minutes, its record
 	[ "$4" = none ] || { mkdir -p "$rigAgents/spawned/$1" && printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: rig-keeper\nstatus: %s\nstarted-at: 2026-11-06 10:00 +0000\n---\n' "$1" "$1" "$4" > "$rigAgents/spawned/$1/$1.spawn.md" ; } || exit 1
 }
 rigCtlRow(){ ## the output, the session id -- that row's verdict, or `absent`
-	local row
-	row="$( printf '%s\n' "$1" | LC_ALL=C awk -v id="$2" '$1 == "control-stuck" && $3 == id { print $NF ; exit ; }' )"
-	printf '%s' "${row:-absent}"
-}
-rigAlive(){ ## pid -- alive or gone, a process the host still runs and not one ended and uncollected
-	[ "$( ps -o stat= -p "$1" 2> /dev/null | LC_ALL=C grep -c '[^Z ]' )" != 0 ] && echo alive || echo gone
+	local ctlVerdict
+	ctlVerdict="$( printf '%s\n' "$1" | LC_ALL=C awk -v sessionId="$2" '$1 == "control-stuck" && $3 == sessionId { print $NF ; exit ; }' )"
+	printf '%s' "${ctlVerdict:-absent}"
 }
 rigSessionThread rig-sq01 no 120 spawn-succeeded ; rigPidSq="$rigLastPid"
 rigSessionThread rig-sd01 yes 120 spawn-failed ; rigPidSd="$rigLastPid"
@@ -260,30 +231,30 @@ for rigSid in rig-so01 rig-sn01 rig-sf01 rig-sm01 rig-sw01 ; do
 	rigAssert "the readout gives $rigSid no row" "$( rigCtlRow "$rigOut" "$rigSid" )" "absent"
 done
 for rigEach in $rigPidsS ; do
-	rigAssert "the readout signals nothing: $rigEach lives" "$( rigAlive "$rigEach" )" "alive"
+	rigAssert "the readout signals nothing: $rigEach lives" "$( [ "$( ps -o stat= -p "$rigEach" 2> /dev/null | LC_ALL=C grep -c '[^Z ]' )" != 0 ] && echo alive || echo gone )" "alive"
 done
 rigOut="$( rigOwnSession=rig-sw01 rigClose "$rigWs" --execute )"
 rigAssert "--execute closes it with TERM" "$( rigCtlRow "$rigOut" rig-sq01 )" "closed"
-rigAssert "and its process is gone" "$( rigAlive "$rigPidSq" )" "gone"
+rigAssert "and its process is gone" "$( [ "$( ps -o stat= -p "$rigPidSq" 2> /dev/null | LC_ALL=C grep -c '[^Z ]' )" != 0 ] && echo alive || echo gone )" "gone"
 rigAssert "the one that ignores TERM reads still-alive" "$( rigCtlRow "$rigOut" rig-sd01 )" "still-alive"
 for rigSid in rig-so01 rig-sn01 rig-sf01 rig-sm01 rig-sw01 ; do
 	rigAssert "--execute gives $rigSid no row" "$( rigCtlRow "$rigOut" "$rigSid" )" "absent"
 done
 rigOut="$( rigOwnSession=rig-sw01 rigClose "$rigWs" --execute )"
 rigAssert "the next --execute reads it still-alive again" "$( rigCtlRow "$rigOut" rig-sd01 )" "still-alive"
-rigAssert "and sends no KILL: its process lives" "$( rigAlive "$rigPidSd" )" "alive"
+rigAssert "and sends no KILL: its process lives" "$( [ "$( ps -o stat= -p "$rigPidSd" 2> /dev/null | LC_ALL=C grep -c '[^Z ]' )" != 0 ] && echo alive || echo gone )" "alive"
 rigAssert "the closed one has no row" "$( rigCtlRow "$rigOut" rig-sq01 )" "absent"
 for rigEach in $rigPidsS ; do
-	[ "$rigEach" = "$rigPidSq" ] || rigAssert "no thread but the closed one was ended: $rigEach lives" "$( rigAlive "$rigEach" )" "alive"
+	[ "$rigEach" = "$rigPidSq" ] || rigAssert "no thread but the closed one was ended: $rigEach lives" "$( [ "$( ps -o stat= -p "$rigEach" 2> /dev/null | LC_ALL=C grep -c '[^Z ]' )" != 0 ] && echo alive || echo gone )" "alive"
 done
 
-echo "-- 13. a stuck thread whose pid names no such process by the time its session's records are read is sent no TERM --"
+echo "-- a stuck thread whose pid names no such process by the time its session's records are read is sent no TERM --"
 rigSessionThread rig-sg01 no 120 spawn-succeeded ; rigPidSg="$rigLastPid"
 mkdir -p "$rigTmp/gone" || exit 1
 cat > "$rigTmp/gone/ps" <<'RIGPS'
 #!/bin/sh
 ## The rig's ps: the host's own, except that from its second call naming the pid in RIG_GONE_AFTER on it names no process.
-case ",$( printf '%s' "$*" | tr ' ' ',' )," in
+case ",$( printf '%s' "$*" | LC_ALL=C tr ' ' ',' )," in
 	*",$RIG_GONE_AFTER,"*) ! read -r rigSeen 2> /dev/null < "$HOME/rig-gone.seen" || exit 0 ; printf 'seen\n' > "$HOME/rig-gone.seen" ;;
 esac
 PATH="/usr/bin:/bin:/usr/sbin:/sbin" exec ps "$@"
@@ -291,7 +262,7 @@ RIGPS
 chmod +x "$rigTmp/gone/ps" || exit 1
 rigOut="$( rigClosePath="$rigTmp/gone:/usr/bin:/bin:/usr/sbin:/sbin" rigGoneAfter="$rigPidSg" rigOwnSession=rig-sw01 rigClose "$rigWs" --execute )"
 rigAssert "control: the pass took it for a stuck thread at its first look" "$( rigCtlRow "$rigOut" rig-sg01 )" "closed"
-rigAssert "and sent it no TERM once its pid read as no such process: it lives" "$( rigAlive "$rigPidSg" )" "alive"
+rigAssert "and sent it no TERM once its pid read as no such process: it lives" "$( [ "$( ps -o stat= -p "$rigPidSg" 2> /dev/null | LC_ALL=C grep -c '[^Z ]' )" != 0 ] && echo alive || echo gone )" "alive"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SUPERVISE CLOSE ORPHANS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
