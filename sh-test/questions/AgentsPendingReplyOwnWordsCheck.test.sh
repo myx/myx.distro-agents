@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 ## Behavioural check on what is kept of a reply to a question, in two respects.
-## A MEMBER'S OWN WORDS: the recorded answer and its clarifications are never the send header
+## A member's own words: the recorded answer and its clarifications are never the send header
 ## a member's reply starts with (mark, sender, alias, arrow, addressees), which the team's own
 ## send writes ahead of every message. AgentsPendingReplyOwnWords.awk takes that header off
 ## the answers on their way to the two readers that keep what a reply says:
 ## AgentsPendingReplyAnswerText.awk, the recorded answer, and
 ## AgentsPendingReplyClarifications.awk, what is kept with it.
-## A COMMENT WHOLE: a line belongs to the reply above it whatever it starts with -- `# `,
+## A comment whole: a line belongs to the reply above it whatever it starts with -- `# `,
 ## `reaction on the question: `, `AMBIGUOUS-REPLY ` -- and only the head of a next reply ends a
 ## reply. So the answer is a reply's first line that is no quote even when
 ## a line like those stands before it, and every line after it is kept. The wait's own lines
@@ -24,7 +24,8 @@
 ## scenario runs in its own workspace under this check's temp tree, in $MMDAPP/.local/temp.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigToolFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
@@ -37,10 +38,10 @@ rigRefuse(){
 [ -f "$rigToolFile" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigToolFile"
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so the tool would have no identity to send under"
 
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsPendingReplyOwnWordsCheck.XXXXXX" )" || exit 1
+. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsPendingReplyOwnWordsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 ## A model call anywhere would reach one of these first, and it only logs.
@@ -118,9 +119,6 @@ rigAssert "the answer is the first line that is no quote, a heading too" "$( rig
 rigAssert "and what follows that line is what is kept with it" "$( rigClarifyOf 1700000001.000200 "$rigReply &gt; May the rig keep it?" '# Yes' 'keep it' )" "1700000001.000200|URIGOWNER|keep it#"
 rigAssert "a heading under the answer leaves the answer as it is" "$( rigAnswerOf "$rigReply yes, keep it" '# why' 'it is the final one' )" "yes, keep it"
 
-rigCalls(){ ## method
-	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null || printf 'no-such-log'
-}
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
 	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
@@ -147,10 +145,10 @@ rigRecordId(){
 	printf '%s' "${recordId%.md}"
 }
 rigRecordField(){ ## field
-	LC_ALL=C awk -v key="$1" '$0 == "---" { if ( ++dashes == 2 ) { exit ; } next ; } dashes == 1 && index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v key="$1" '$0 == "---" { if ( ++dashes == 2 ) { exit ; } next ; } dashes == 1 && index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$( rigRecordFile )" 2> /dev/null || printf 'no-record'
 }
 rigRecordLines(){ ## fixed text -> how many lines of the record hold it
-	LC_ALL=C grep -c -F -- "$1" "$( rigRecordFile )" 2>/dev/null || :
+	LC_ALL=C grep -c -F -- "$1" "$( rigRecordFile )" 2> /dev/null || :
 }
 
 rigScenarioDir=""
@@ -188,12 +186,12 @@ rigCall(){ ## guard seconds, tool, argument object
 		bash "$rigHarness" --intern-tool "$2" --access-read-root "$rigScenarioDir/ws" --access-write-root "$rigScenarioDir/ws/IN" ) > "$rigScenarioDir/out" 2> "$rigScenarioDir/err" &
 	callPid=$!
 	set +m
-	while kill -0 "$callPid" 2>/dev/null && [ "$callLeft" -gt 0 ] ; do sleep 1 ; callLeft=$(( callLeft - 1 )) ; done
-	if kill -0 "$callPid" 2>/dev/null ; then
+	while kill -0 "$callPid" 2> /dev/null && [ "$callLeft" -gt 0 ] ; do sleep 1 ; callLeft=$(( callLeft - 1 )) ; done
+	if kill -0 "$callPid" 2> /dev/null ; then
 		rigKilled="yes"
-		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2>/dev/null
+		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2> /dev/null
 	fi
-	wait "$callPid" 2>/dev/null || :
+	wait "$callPid" 2> /dev/null || :
 }
 
 ## One operation of the tool itself, under the scenario's workspace, with no model key.
@@ -295,7 +293,7 @@ rigCall 60 Wait '{"mode":"continue"}'
 rigAssert "control: the wait says the question is closed, in its own line under the replies" "$rigKilled:$( LC_ALL=C grep -c "^# pending reply $( rigRecordId ) is closed: reply-received\$" "$rigScenarioDir/out" )" "no:1"
 rigAssert "the replies are kept whole, and the wait's own line is kept nowhere" "$( rigCommentKept ):$( rigRecordLines 'is closed: reply-received' )" "1:1:0"
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
+rigUnknown="$( cat "$rigTmp"/*/curl.log 2> /dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
 rigAssert "and no model was called"                    "$( [ -e "$rigTmp/model-calls" ] && printf called || printf none )" none
 

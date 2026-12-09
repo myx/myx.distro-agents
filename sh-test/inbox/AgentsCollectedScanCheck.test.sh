@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-## Behavioural check on the scan that reads a collected source (F4.2): the session-context scan's email and Trello sections read the
-## notes the collection (AgentsTools.Collect.include) brought into the member's inbox, and no longer ask the source themselves.
+## Behavioural check on the scan that reads a collected source: the session-context scan's email and Trello sections read the
+## notes the collection (AgentsTools.Collect.include) brought into the member's inbox, and do not ask the source themselves.
 ## Held, against a fake imaplib and a fake curl, in a rig tree of this check's own:
-##   1. THE EMAIL SECTION prints the blocks it always printed, from the notes; the collection runs inside the scan when the TTL has
+##   1. the email section prints its blocks from the notes; the collection runs inside the scan when the TTL has
 ##      passed and not otherwise, so the next scan inside it connects to nothing; the scan holds no password
-##   2. THE CUT-OFF narrows the search and what is shown, as before
-##   3. A MESSAGE THE SERVER WOULD NOT GIVE is said as not read, never dropped; a failed session is not scanned, never empty
-##   4. A MAILBOX PAST A PASS'S REACH says so, and the next scan past the TTL brings the rest
-##   5. TRELLO is read from its notes the same way
-##   6. THE INBOX SECTIONS: the collected notes are shown once -- in the section of the source the scan reads, in the notes
+##   2. the cut-off narrows the search and what is shown
+##   3. a message the server would not give is said as not read, never dropped; a failed session is not scanned, never empty
+##   4. a mailbox past a pass's reach says so, and the next scan past the TTL brings the rest
+##   5. Trello is read from its notes the same way
+##   6. the inbox sections: the collected notes are shown once -- in the section of the source the scan reads, in the notes
 ##      section of a scan that does not read it
-##   7. A SOURCE NOT CONFIGURED is said as before
+##   7. a source not configured is said
 ## Offline: every tree is this rig's own.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -71,8 +71,8 @@ rigScan(){
 }
 rigIncoming="$rigData/inboxes/rig-member/incoming"
 rigState="$rigWs/.local/agents/collect"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigSkills"
 rigAge(){ ## state name, seconds -- the check time of a source moved back
 	LC_ALL=C awk -v old="$(( $(date +%s) - $2 ))" '$1 == "checked-at" { print "checked-at " old ; next ; } { print ; }' "$rigState/$1.state" > "$rigState/$1.state.new" && mv "$rigState/$1.state.new" "$rigState/$1.state"
 }
@@ -82,14 +82,14 @@ rigMailbox "201 unseen" "202 unseen" "203 seen"
 rigScan rig-member --do-email --no-trello --no-inbox-notes
 rigAssert "the scan reads its one source" "$rigRc:$( rigCount "$rigTmp/out" '^sources-scanned: 1 of 1$' )" "0:1"
 rigAssert "each unseen message is a block of the document, the seen one is none" "$( rigCount "$rigTmp/out" '^## email-message (201|202)$' ):$( rigCount "$rigTmp/out" '^## email-message 203$' )" "2:0"
-rigAssert "a block is what the scan always printed" "$( rigCount "$rigTmp/out" '^subject: collect rig mail 201$' ):$( rigCount "$rigTmp/out" '^status: unseen$' ):$( rigCount "$rigTmp/out" '^mailbox: INBOX$' )" "1:2:2"
+rigAssert "a block is what the scan prints" "$( rigCount "$rigTmp/out" '^subject: collect rig mail 201$' ):$( rigCount "$rigTmp/out" '^status: unseen$' ):$( rigCount "$rigTmp/out" '^mailbox: INBOX$' )" "1:2:2"
 rigAssert "the instrument line and the identity are the same" "$( rigCount "$rigTmp/out" '^instrument: unread-semantics \(IMAP UID SEARCH UNSEEN\)$' ):$( rigCount "$rigTmp/out" '^identity: email rig@rig.invalid ' )" "1:1"
 rigAssert "one session was made, by the collection, read-only" "$( rigCount "$rigFix/imap.log" '^CONNECT ' ):$( rigCount "$rigFix/imap.log" '^EXAMINE INBOX$' ):$( rigCount "$rigFix/imap.log" '^UID FETCH [0-9]+ \(BODY\.PEEK\[\]\)$' ):$( rigCount "$rigFix/imap.log" 'STORE|COPY|EXPUNGE' )" "1:1:2:0"
 rigAssert "the document is not the notes' frontmatter: no note is printed as an inbox item" "$( rigCount "$rigTmp/out" '^## inbox/' )" "0"
-rigAssert "the password is in no output" "$( LC_ALL=C grep -l -F "$rigSecret" "$rigTmp/out" "$rigTmp/err" 2> /dev/null | wc -l | tr -d '[:space:]' )" "0"
+rigAssert "the password is in no output" "$( LC_ALL=C grep -l -F "$rigSecret" "$rigTmp/out" "$rigTmp/err" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d '[:space:]' )" "0"
 rigScan rig-member --do-email --no-trello --no-inbox-notes
 rigAssert "a scan inside the TTL connects to nothing and prints the same" "$( rigCount "$rigFix/imap.log" '^CONNECT ' ):$( rigCount "$rigTmp/out" '^## email-message (201|202)$' )" "0:2"
-rigAssert "no mdat-* file is left" "$( ls -1 "$rigWs/.local/temp" | LC_ALL=C grep -c '^mdat-' || : )" "0"
+rigAssert "no mdat-* file is left" "$( find "$rigWs/.local/temp" -mindepth 1 -maxdepth 1 -name 'mdat-*' | LC_ALL=C grep -c . || : )" "0"
 
 echo "-- 2. the cut-off --"
 rigAge mail.rig-member 3600
@@ -110,7 +110,7 @@ rigAssert "a UID with no message is said, not dropped" "$( rigCount "$rigTmp/out
 rigAge mail.rig-member 3600
 rigScan rig-member --do-email --no-trello --no-inbox-notes
 rigAssert "a failed session is not scanned, said, never an empty source" "$( rigCount "$rigTmp/out" '^sources-scanned: 0 of 1$' ):$( rigCount "$rigTmp/out" 'NOTE:\*\* no scan was made -- the IMAP session' ):$( rigCount "$rigTmp/out" '^## email-message ' ):$( [ "$rigRc" != 0 ] && echo partial )" "1:1:0:partial"
-rigAssert "and says why on its error output, without the password" "$( rigCount "$rigTmp/err" 'collect: mail:rig-member: failed' ):$( LC_ALL=C grep -l -F "$rigSecret" "$rigTmp/err" 2> /dev/null | wc -l | tr -d '[:space:]' )" "1:0"
+rigAssert "and says why on its error output, without the password" "$( rigCount "$rigTmp/err" 'collect: mail:rig-member: failed' ):$( LC_ALL=C grep -l -F "$rigSecret" "$rigTmp/err" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d '[:space:]' )" "1:0"
 rm -f "$rigFix/login-fails"
 rigScan rig-member --do-email --no-trello --no-inbox-notes
 rigAssert "the next scan tries again at once" "$rigRc:$( rigCount "$rigTmp/out" '^sources-scanned: 1 of 1$' )" "0:1"
@@ -127,7 +127,7 @@ rigAssert "the next scan past the TTL brings the rest, and nothing is cut" "$( r
 echo "-- 5. Trello --"
 printf '%s' '[{"id":"n2","type":"commentCard","date":"2026-10-06T11:00:00.000Z","unread":true,"memberCreator":{"username":"alice"},"data":{"text":"second","card":{"name":"Card B"},"board":{"name":"Board X"}}},{"id":"n1","type":"addedToCard","date":"2026-10-06T09:05:00.000Z","unread":true,"memberCreator":{"username":"bob"},"data":{"card":{"name":"Card A"},"board":{"name":"Board X"}}}]' > "$rigFix/trello.json"
 rigScan rig-member --do-trello --no-email --no-inbox-notes
-rigAssert "the section is read from the notes, oldest first" "$rigRc:$( rigCount "$rigTmp/out" '^sources-scanned: 1 of 1$' ):$( LC_ALL=C grep -E '^## trello-notification ' "$rigTmp/out" | tr '\n' ' ' )" "0:1:## trello-notification n1 ## trello-notification n2 "
+rigAssert "the section is read from the notes, oldest first" "$rigRc:$( rigCount "$rigTmp/out" '^sources-scanned: 1 of 1$' ):$( LC_ALL=C grep -E '^## trello-notification ' "$rigTmp/out" | LC_ALL=C tr '\n' ' ' )" "0:1:## trello-notification n1 ## trello-notification n2 "
 rigAssert "the identity line is the member's" "$( rigCount "$rigTmp/out" '^identity: trello @rigtrello / rigtrelloid ' )" "1"
 rigAssert "one read of the unread notifications was made, a GET" "$( rigCount "$rigFix/curl.log" '^GET https://api.trello.com/1/members/me/notifications\?read_filter=unread$' )" "1"
 rigScan rig-member --do-trello --no-email --no-inbox-notes
@@ -141,7 +141,7 @@ rigAssert "a scan that does not read them lists them as the inbox items they are
 
 echo "-- 7. a source not configured --"
 rigScan rig-plain --do-email --do-trello --no-inbox-notes
-rigAssert "is said as before, and asks for nothing" "$( rigCount "$rigTmp/out" 'EMAIL_IMAP_HOST/EMAIL_USER/EMAIL_APP_PASSWORD are not all set' ):$( rigCount "$rigTmp/out" 'TRELLO_KEY/TRELLO_TOKEN are not both set' ):$( rigCount "$rigFix/imap.log" '^CONNECT ' ):$( rigCount "$rigFix/curl.log" 'notifications' )" "1:1:0:0"
+rigAssert "is said, and asks for nothing" "$( rigCount "$rigTmp/out" 'EMAIL_IMAP_HOST/EMAIL_USER/EMAIL_APP_PASSWORD are not all set' ):$( rigCount "$rigTmp/out" 'TRELLO_KEY/TRELLO_TOKEN are not both set' ):$( rigCount "$rigFix/imap.log" '^CONNECT ' ):$( rigCount "$rigFix/curl.log" 'notifications' )" "1:1:0:0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ COLLECTED SCAN CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

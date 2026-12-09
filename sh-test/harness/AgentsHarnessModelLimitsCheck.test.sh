@@ -12,7 +12,8 @@
 ## Offline by construction: nothing is run but the wrappers' own assignments.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigLimits="$rigHere/harness/AgentsHarnessLimits.include"
 [ -f "$rigLimits" ] || { echo "⛔ ERROR: not found at the origin this workspace resolves: $rigLimits -- refusing to report a result" >&2 ; exit 1 ; }
 rigPassCount=0 rigFailCount=0
@@ -49,7 +50,7 @@ rigEffort(){ ## none form, effort -- what the wire is given: reasoning effort, t
 	  printf '[%s] [%s] [%s]' "$harnessReasoningEffort" "$harnessThinkingOff" "$harnessEffortNote" )
 }
 
-## THE HARD MARGIN (the human-owner's rule, AgentsHarnessLimits.include): the restart comes no later than the window less the
+## The hard margin (AgentsHarnessLimits.include): the restart comes no later than the window less the
 ## output and less 5% of the window, whatever set the threshold. An expected "window output threshold ..." takes that cap.
 rigCap(){ ## "window output threshold rest..."
 	printf '%s\n' "$1" | LC_ALL=C awk '{ cap = $1 - $2 - int( $1 * 5 / 100 ) ; if ( $3 + 0 > cap ) { $3 = cap ; } print ; }'
@@ -60,10 +61,10 @@ rigCase(){ ## wrapper, table, model, want "window output threshold noneform"
 
 echo "-- 1. each family of each wrapper --"
 rigClaude="$( rigTable AgentsClaudeHarness.sh )"
-## each row read from the vendor's own page on 2026-10-28 (the source and date are in the row): the legacy Haiku 4.5 and Opus 4.5 are 200K and 64K, the current models 1M and 128K
+## each row read from the vendor's own page (the source and date are in the row): the legacy Haiku 4.5 and Opus 4.5 are 200K and 64K, the current models 1M and 128K
 rigCase claude "$rigClaude" claude-haiku-4-5  "200000 32768 167232 thinking:disabled"
 rigCase claude "$rigClaude" claude-haiku-5-5  "1000000 128000 872000 thinking:disabled"
-## the none form per model, from the vendor's page of 2026-10-28: Fable 5 and 5.1 and Opus 5.5 think always ("Adaptive (always on)"), Sonnet 5.5 rejects thinking disabled; the effort none of those is refused, not remapped
+## the none form per model, from the vendor's page: Fable 5 and 5.1 and Opus 5.5 think always ("Adaptive (always on)"), Sonnet 5.5 rejects thinking disabled; the effort none of those is refused, not remapped
 rigCase claude "$rigClaude" claude-opus-4-5   "200000 32768 167232 thinking:disabled"
 rigCase claude "$rigClaude" claude-sonnet-5-5 "1000000 128000 872000 refuse"
 rigCase claude "$rigClaude" claude-opus-5-5   "1000000 128000 872000 refuse"
@@ -82,14 +83,14 @@ rigScaleway="$( rigTable AgentsScalewayHarness.sh )"
 rigCase scaleway "$rigScaleway" deepseek-v4-flash-0731 "256000 32768 223232 effort:low"
 rigCase scaleway "$rigScaleway" gemma-3-27b-it         "40000 8192 31808 omit"
 rigCase scaleway "$rigScaleway" gemma-4-26b-a4b-it     "256000 32768 223232 omit"
-## Scaleway takes any model the user's key serves (sketch 13.2): a model no row was read for gets the open table's default
+## Scaleway takes any model the user's key serves: a model no row was read for gets the open table's default
 rigAssert "scaleway: a gemma of a size the page gives no serverless figure for gets the default, not gemma-3's" "$( rigJudge "$rigScaleway" gemma-4-31b-it )" "$( rigCap "32768 8192 24576 omit" )"
 rigAssert "scaleway: a model of no family gets the default, not a refusal" "$( rigJudge "$rigScaleway" mystery-model-9 )" "$( rigCap "32768 8192 24576 omit" )"
 rigStandard="$( rigTable AgentsStandardV1Harness.sh )"
 rigCase standard-v1 "$rigStandard" qwen3-4b          "32768 4096 28672 thinking:template"
 rigCase standard-v1 "$rigStandard" qwen3.5-9b-q8_0   "262144 32768 229376 thinking:template"
-## Every Qwen row switches its thinking off by the chat template: the 27B server does not obey the thinking field (measured on
-## mdv-gpu001-qwen, 2026-11-28), and the Qwen3 template is the one switch every Qwen server takes.
+## Every Qwen row switches its thinking off by the chat template: the 27B server does not obey the thinking field,
+## and the Qwen3 template is the one switch every Qwen server takes.
 rigCase standard-v1 "$rigStandard" qwen3.8-27b-q8_0  "262144 32768 229376 thinking:template"
 rigLocal="$( rigTable AgentsLocalHarness.sh )"
 rigCase local "$rigLocal" qwen3.5-9b-q8_0             "262144 32768 229376 thinking:template"
@@ -106,8 +107,8 @@ rigCase standard-v1 "$rigStandard" deepseek-r1       "131072 32768 98304 thinkin
 rigCase standard-v1 "$rigStandard" llama3.1:8b       "131072 8192 122880 omit"
 rigCase standard-v1 "$rigStandard" gemma-3-4b-it     "131072 4096 126976 omit"
 rigCase standard-v1 "$rigStandard" llama-3.2-3b      "131072 8192 122880 omit"
-## a generic row is only as wide as the versions its figures were read for (2026-10-28): Gemma 3 (128k), Llama 3.1, 3.2 and 3.3 (128k), DeepSeek-R1 distills (131072); a model of any other version
-## or family gets the reasonable default of the open table (sketch 13.1: "the universal standard-v1 default is reasonable"), with one note on standard error, and is never refused
+## a generic row is only as wide as the versions its figures were read for: Gemma 3 (128k), Llama 3.1, 3.2 and 3.3 (128k), DeepSeek-R1 distills (131072); a model of any other version
+## or family gets the reasonable default of the open table, with one note on standard error, and is never refused
 for rigOther in gemma-3n-e4b gemma2:9b gemma-4-31b-it llama-3-8b-instruct llama3:8b llama-4-scout llama2:13b deepseek-v3.2 deepseek-v4-flash mistral-7b-instruct ; do
 	rigAssert "standard-v1: $rigOther is of no row this table was read for, so it gets the default limits, not a refusal" "$( rigJudge "$rigStandard" "$rigOther" )" "$( rigCap "32768 8192 24576 omit" )"
 done
@@ -138,7 +139,7 @@ for rigName in claude copilot deepseek grok ; do
 done
 rigAssert "the preset's size does not make a model of no family known" "$( rigJudge "$rigClaude" mystery-model-9 PRESET_CONTEXT_MAX_SIZE=50000 | LC_ALL=C cut -c1-7 )" REFUSED
 
-## Scaleway's credential is the one key the user generates (sketch 13.2); the old per-model names are not read, and it says so
+## Scaleway's credential is the one key the user generates; the old per-model names are not read, and it says so
 rigScalewayCred(){ ## env assignments...
 	( exec(){ return 0 ; } ; unset SCALEWAY_API_KEY SCALEWAY_DEEPSEEK SCALEWAY_GEMMA
 	  while [ $# -gt 0 ] ; do export "$1" ; shift ; done

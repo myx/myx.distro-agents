@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-## Behavioural check on S23.5: a pending handback addressed to the duty is a ready input. The work-duty scan lists the review items addressed to the member's duty
+## Behavioural check that a pending handback addressed to the duty is a ready input. The work-duty scan lists the review items addressed to the member's duty
 ## (`review-by: <member>.work-duty.routine`) under `## Handbacks ready for the duty`, with `# ready: <N>`, and a Wait on `scan:work-duty` returns at once while a
 ## ready one is left: the duty takes its ready inputs, and a Wait that finds the report as it last gave it still returns where one stands (AgentsWaitProbeScan).
 ## Held, in steps through the real Wait and the real scan:
 ##   1. the first wait reads the report: RECEIVED, with no ready handback in it (`# ready: 0`)
 ##   2. read again, nothing changed: TIMEOUT (the control: a wait on an unchanged report must be able to idle)
 ##   3. a review item addressed to the duty appears: RECEIVED, with the item listed and `# ready: 1`
-##   4. NOT TAKEN, the next wait returns at once again, with the same item: RECEIVED
+##   4. not taken, the next wait returns at once again, with the same item: RECEIVED
 ##   5. an item addressed to another member's duty is no input of this one: the report is as before, and a wait on it idles once the ready one is taken
-##   6. TAKEN (moved out of review): the report changes once (RECEIVED, `# ready: 0`), and the wait after it idles: TIMEOUT
-##   7. AN INQUIRY STANDING in the member's inbox is a ready input too, under `## Inquiries standing in the inbox` with its own `# ready: <N>` line, and a
+##   6. taken (moved out of review): the report changes once (RECEIVED, `# ready: 0`), and the wait after it idles: TIMEOUT
+##   7. an inquiry standing in the member's inbox is a ready input too, under `## Inquiries standing in the inbox` with its own `# ready: <N>` line, and a
 ##      handback section that keeps to handbacks: a note alone and a reflection alone leave the wait idle (TIMEOUT), an inquiry makes it return at once, twice
 ##      in a row (RECEIVED), and once the inquiry is marked processed the report changes once and the wait idles again
 ##   8. the table of spawned sessions that a scan prints comes from a render kept for each question it answers: the live form the housekeeping asks leaves the
@@ -17,7 +17,8 @@
 ## Offline: a Slack-shaped fake curl logs and answers any call; every tree is this rig's own; the collect window of the scan is one second.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigTool="${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){
@@ -57,8 +58,8 @@ rigReview(){ ## item stem, review-by -- a handback in review
 	printf -- '---\ntype: dispatch\nowner: keeper-rig\nstatus: dispatch-review\nreview-by: %s\nreview-since-epoch: %s\n---\n\n# Rig handback\n' "$2" "$( date +%s )" | rigOwnerBoardPut review "$1.md"
 }
 rigSession="rig-handback-ready-session" rigRun="rig-handback-ready-run"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
+. "$rigTest/check-fixtures/rig-owner-writes.include.sh" || exit 1
+rigOwnerWs="$rigW" rigOwnerData="$rigD" rigOwnerHome="$rigH" rigOwnerSkills="$rigTmp/skills"
 rigOwnerBoardReady
 rigWait(){ ## result name -- one Wait on the scan source, timeout 0, as a run of the team session
 	local waitRc=0
@@ -69,7 +70,7 @@ rigWait(){ ## result name -- one Wait on the scan source, timeout 0, as a run of
 }
 rigResult(){ ## result name -- the outcome word of its WAIT-RESULT line, or none
 	local resultWord
-	resultWord="$( LC_ALL=C sed -n 's/^WAIT-RESULT: \([A-Z]*\).*/\1/p' "$rigTmp/$1.out" | head -1 )"
+	resultWord="$( LC_ALL=C sed -n 's/^WAIT-RESULT: \([A-Z]*\).*/\1/p' "$rigTmp/$1.out" | LC_ALL=C sed -n 1p )"
 	printf '%s' "${resultWord:-none}"
 }
 rigHolds(){ ## result name, text -- yes or no
@@ -91,9 +92,9 @@ rigViewOfReport(){ ## report file -- its view, with the run's spawn id named, as
 rigDiffReports(){ ## first result name, second result name -- the lines of the second report's view that the first lacks, and the lines gone, as a failure names them
 	rigReportOf "$1" > "$rigTmp/$1.report" ; rigReportOf "$2" > "$rigTmp/$2.report"
 	rigViewOfReport "$rigTmp/$1.report" > "$rigTmp/$1.view" ; rigViewOfReport "$rigTmp/$2.report" > "$rigTmp/$2.view"
-	printf '        lines of the view: %s before, %s after\n' "$( wc -l < "$rigTmp/$1.view" | tr -d ' ' )" "$( wc -l < "$rigTmp/$2.view" | tr -d ' ' )"
-	LC_ALL=C grep -v -x -F -f "$rigTmp/$1.view" "$rigTmp/$2.view" | head -8 | LC_ALL=C cut -c1-200 | sed 's/^/        new line: /'
-	LC_ALL=C grep -v -x -F -f "$rigTmp/$2.view" "$rigTmp/$1.view" | head -8 | LC_ALL=C cut -c1-200 | sed 's/^/        gone line: /'
+	printf '        lines of the view: %s before, %s after\n' "$( LC_ALL=C wc -l < "$rigTmp/$1.view" | LC_ALL=C tr -d ' ' )" "$( LC_ALL=C wc -l < "$rigTmp/$2.view" | LC_ALL=C tr -d ' ' )"
+	LC_ALL=C grep -v -x -F -f "$rigTmp/$1.view" "$rigTmp/$2.view" | LC_ALL=C sed -n 1,8p | LC_ALL=C cut -c1-200 | LC_ALL=C sed 's/^/        new line: /'
+	LC_ALL=C grep -v -x -F -f "$rigTmp/$2.view" "$rigTmp/$1.view" | LC_ALL=C sed -n 1,8p | LC_ALL=C cut -c1-200 | LC_ALL=C sed 's/^/        gone line: /'
 }
 
 echo "-- 1. the first wait reads the report --"
@@ -153,9 +154,9 @@ rigWait w15
 rigAssert "and the wait after it idles, the note and the reflection still in the inbox" "$( rigResult w15 )" "TIMEOUT"
 echo "-- 8. the render of the spawned sessions that a scan prints is kept for each question it answers --"
 ## The scan prints the table of spawned sessions from a copy kept for the question (AgentsToolsRegistryRenderSpawnedSessionsKept). The pass of the housekeeping asks the
-## render in its live form, by the fifth argument, and a copy of that form kept in the file of the agents view cut the table of every scan after it down to its first lines: a
-## scan whose table came and went was a different report at the next look, and a wait on it returned on lines it had only lost. The order is fixed here, not left to the hour
-## the housekeeping runs at: the copy of the agents view goes stale, the live form is asked, its refresh is waited for, and the agents view is asked again.
+## render in its live form, by the fifth argument, and a copy of that form is never kept in the file of the agents view: a scan whose table came and went would be a different
+## report at the next look, and a wait on it would return on lines it had only lost. The order is fixed here, not left to the hour the housekeeping runs at: the copy of the
+## agents view goes stale, the live form is asked, its refresh is waited for, and the agents view is asked again.
 rigRenderCall(){ ## function, arguments -- one call of the render, as a pass of the tooling makes it, in the rig's own workspace
 	( cd "$rigW" && env -i HOME="$rigH" PATH="$PATH" MMDAPP="$rigW" MDLT_ORIGIN="$rigW/source" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include" ; "$@"' rig-render "$@" ) 2> /dev/null < /dev/null
 }
@@ -165,7 +166,7 @@ rigKeptFirst="$( rigRenderCall AgentsToolsRegistryRenderSpawnedSessionsKept agen
 sleep 2
 rigRenderCall AgentsToolsRegistryRenderSpawnedSessionsKept agents 1 "" "" live > /dev/null
 rigTries=0
-while [ -n "$( find "$rigW/.local/agents" -maxdepth 1 -name 'spawned-sessions.render.??????' 2> /dev/null | head -1 )" ] && [ "$rigTries" -lt 60 ] ; do sleep 0.5 ; rigTries=$(( rigTries + 1 )) ; done
+while [ -n "$( find "$rigW/.local/agents" -maxdepth 1 -name 'spawned-sessions.render.??????' 2> /dev/null | LC_ALL=C sed -n 1p )" ] && [ "$rigTries" -lt 60 ] ; do sleep 0.5 ; rigTries=$(( rigTries + 1 )) ; done
 sleep 1
 rigKeptSecond="$( rigRenderCall AgentsToolsRegistryRenderSpawnedSessionsKept agents 600 )"
 rigAssert "control: the agents view prints the table of spawned sessions" "$( printf '%s\n' "$rigKeptFirst" | LC_ALL=C grep -c '^columns: ' || : )" 1

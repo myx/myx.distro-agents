@@ -7,25 +7,26 @@
 ## and nothing may call it. A scan below is one take of the advance routine's lock, freed before each: the
 ## housekeeping runs there, and the input scan only reads.
 ## Held:
-##   1. THE COST. A scan with no thread to start asks for the whole process list as often as it did before the
+##   1. The cost. A scan with no thread to start asks for the whole process list as often as it did before the
 ##      check was in it, and asks once whether the threads its sessions name are still themselves.
 ##   2. A scan starts the thread of a session that has a live run and none: it runs after the scan, detached. What
 ##      was started is one line of the housekeeping report, which names the session, and no line of the scan's
 ##      output or of its errors.
 ##   3. A scan leaves a live thread alone, and with none to start it reports nothing: its output is byte for byte
 ##      what it was with one to start.
-##   4. WHICH SESSIONS. A session with no run alive and the record of a run of this host still open gets its
+##   4. Which sessions. A session with no run alive and the record of a run of this host still open gets its
 ##      thread. A finished one, one of another host alone, one whose open record names no run and one that a start
 ##      its caller waits on opened get none. A dead record the same scan closes leaves its session finished, and it
 ##      gets none.
 ##   5. A thread that cannot be started is one warning, and the scan ends with status 0, its output whole.
-##   6. NO STORM. A session whose thread ends at once is started once: the scans that follow leave it alone, in
+##   6. No storm. A session whose thread ends at once is started once: the scans that follow leave it alone, in
 ##      silence, until the last line of the log of its thread is five minutes old.
-## Red before the change: every assertion but the controls. Offline: only the rig's own tree is read or written,
+## Offline: only the rig's own tree is read or written,
 ## and every thread and stand-in this check starts is ended by it, through the rig's process helper.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigPackage="${rigHere%/sh-lib}"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigOp="--intern-op-routine-lock-take"
@@ -38,7 +39,7 @@ rigRefuse(){
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 ## And the control threads the tooling starts in this rig are ended by it, each only while it is still the process that was started.
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionControlScanCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## The ids of this run's sessions carry the name mktemp gave it, so that a copy of this check that runs beside it never counts this one's threads.
@@ -63,7 +64,7 @@ rigThreadsEnd(){ ## -- every thread a call of this rig started is ended, and eve
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rigProcSignalWithChildren KILL $rigStarted ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
 
-## THE RIG'S OWN PROCESS LIST: the ps first on PATH answers the whole-host listing from the rig's own list, one
+## The rig's own process list: the ps first on PATH answers the whole-host listing from the rig's own list, one
 ## `<pid> <command line>` line a process, each listed only while it lives, and hands every other call to the real
 ## ps. It counts the whole-host listings, and the questions whether processes are still themselves
 ## (`-o pid= -o stat= -o lstart=`), which is how a thread named by a pid file is told alive.
@@ -219,7 +220,7 @@ rigAssert "what the scan prints on standard output is byte for byte the same wit
 echo "-- 4. which sessions get a thread --"
 ## d: no run alive and a record of this host still open. c: ended. e: an open record of another host only. f: a live
 ## run, opened by a start its caller waits on. g: a dead run whose record this same scan closes, by its age. u: an
-## open record that names no run, as one written before a run had an id of its own, which no scan closes.
+## open record that names no run, which no scan closes.
 rigRec d d d "$rigHost" spawn-started ''
 rigRec d d2 d "$rigHost" spawn-succeeded "$rigClosed"
 rigRec c c c "$rigHost" spawn-succeeded "$rigClosed"
@@ -233,7 +234,7 @@ rigWaitFor 20 rigHeld d
 rigAssert "a session with no run alive and a record of this host still open gets its thread, and the report names it alone" \
 	"$rigRc:$( rigThreads d ):$( rigHk which | LC_ALL=C grep -F -e 'control thread' )" "0:1:housekeeping: started the control thread of 1 session(s): $( rigId d )"
 rigAssert "a finished one, one of another host alone, one whose open record names no run and one that a start its caller waits on opened get none, nor a control folder" \
-	"$( rigThreads c ):$( rigThreads e ):$( rigThreads f ):$( rigThreads u ):$( ls -d "$rigStores/$( rigId c )/control" "$rigStores/$( rigId e )/control" "$rigStores/$( rigId f )/control" "$rigStores/$( rigId u )/control" 2> /dev/null | LC_ALL=C grep -c . )" "0:0:0:0:0"
+	"$( rigThreads c ):$( rigThreads e ):$( rigThreads f ):$( rigThreads u ):$( find "$rigStores/$( rigId c )/control" "$rigStores/$( rigId e )/control" "$rigStores/$( rigId f )/control" "$rigStores/$( rigId u )/control" -maxdepth 0 2> /dev/null | LC_ALL=C grep -c . )" "0:0:0:0:0"
 rigAssert "a dead run whose record the same scan closes leaves its session finished: closed first, and no thread" \
 	"$( rigStatus g g ):$( rigHk which | LC_ALL=C grep -c -F -e "housekeeping: closed record $( rigId g ) $( rigId g )" ):$( rigThreads g ):$( [ -e "$rigStores/$( rigId g )" ] && echo folder || echo none )" "spawn-ended-without-close:1:0:none"
 

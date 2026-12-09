@@ -1,19 +1,8 @@
 #!/usr/bin/env bash
-## Behavioural check on S12.11, the shared on-demand thread, and on its first use, S12.4's team-data committer.
-##   1. THE CONTROL, and the instrument's known positive: one thread serves a caller's request, and the answer the
-##      caller reads is the handler's own words. A second case reads the same assertion against a handler that
-##      answers other words, so a green here is a reading and not a blind instrument.
-##   2. Two callers at once are served in order, each with its own answer: no answer crosses to the other caller.
-##   3. A caller that wants no answer returns at once, rc 0, and its work is done.
-##   4. A request naming a reply fifo that is gone does not end the thread, and the next caller is still answered.
-##   5. A handler that ran and said nothing reads as served-and-empty, rc 0 with no output. A folder
-##      holding no thread at all reads rc 1. The two outcomes separate.
-##   6. The thread ends by itself once no request came for its idle bound, and gives its lock back.
-##   7. TERM ends the thread, and it gives its lock back.
-##   8. A start says alive for a thread that lives, and starts one where none lives.
-##   9. The team data's first use: the thread the store's writers start holds the request fifo, the commit reaches the store,
-##      and the thread is ended rather than left behind.
-##  10. A request written in the moment a thread is started is answered: the start holds the fifo open across its fork.
+## Behavioural check on the shared on-demand thread and its first use, the team-data committer. Held: a caller reads the handler's own answer (a second handler shows the
+## instrument can fail); two callers at once are each answered; a no-answer call returns at once; a gone reply fifo does not end the thread; a silent handler reads served-and-empty
+## and a folder with no thread rc 1; the thread ends on its idle bound and on TERM and gives its lock back; a start says alive or starts one; a request written at the thread's birth
+## is answered; an unreadable lock is no living thread; a dead holder's lock is taken over; two starts at once start one thread.
 ## Offline: every thread, store and reply fifo is under this rig's own temp folder.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -29,9 +18,9 @@ rigRefuse(){
 [ -f "$rigFn" ] || rigRefuse "the tooling is not at the origin this workspace resolves: $rigFn"
 command -v git > /dev/null || rigRefuse "git is not installed"
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$rigPkg/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 . "$rigPkg/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
-## And every thread on the shared on-demand pattern, by its lock, ended before the rig goes.
+## Every thread on the shared on-demand pattern is ended by its lock before the rig goes.
 . "$rigPkg/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsOnDemandThreadCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -47,8 +36,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## The owner the thread serves here: its handler answers the request's fields, its tick counts itself. A handler that
-## answers other words stands beside it, so case 1 can read the same assertion twice and get two answers.
+## The owner the thread serves here: its handler answers the request's fields, its tick counts itself, and a second handler answers other words.
 rigOwner="$rigTmp/owner.sh"
 cat > "$rigOwner" <<'RIGOWNER'
 rigAnswerHandler(){
@@ -64,9 +52,7 @@ rigTickCount(){ printf 'tick\n' >> "$RIG_TICK_FILE" ; }
 rigTickWork(){ return 2 ; }
 RIGOWNER
 
-## One serving thread of its own, under its own folder: started the way an owner starts one, in the background, and
-## stopped by its pid. Its folder is what the cases read.
-rigThreadPid="" rigThreadDir=""
+## One serving thread of its own, under its own folder: started in the background as an owner starts one, stopped by its pid.
 rigThreadsStop(){
 	[ -z "${rigThreadPids:-}" ] || rigProcSignal TERM $rigThreadPids
 	rigThreadPids=""
@@ -81,7 +67,6 @@ rigServe(){ ## folder, idle seconds, handler, tick -- starts a serving thread th
 		AgentsToolsOnDemandThreadServe "$1" "$2" "$3" "$4" no
 	) >> "$1.log" 2>&1 &
 	rigThreadPids="$rigThreadPids $!" ; rigProcNote "${rigThreadPids##* }"
-	set -- "$1"
 	rigWaitForFifo "$1"
 }
 rigWaitForFifo(){ ## folder -- up to 20s, then says so loudly
@@ -97,10 +82,6 @@ rigAsk(){ ## folder, bound, the request's fields... -- the answer, and the calle
 	) > "$rigTmp/ask.out" 2>&1
 	printf '%s' "$?"
 }
-rigAskAnswer(){ cat "$rigTmp/ask.out" 2> /dev/null ; }
-rigLocks(){ ## folder -- how many lock files stand there
-	LC_ALL=C find "$1" -maxdepth 1 -name 'thread.lock' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' '
-}
 
 echo "-- 1. control: a caller's answer is the handler's own words --"
 rigDir1="$rigTmp/thread1"
@@ -108,13 +89,13 @@ mkdir -p "$rigDir1"
 export RIG_TICK_FILE="$rigTmp/ticks1"
 rigServe "$rigDir1" 20 rigAnswerHandler rigTickCount
 rigAssert "1. the caller's ask exits 0" "$( rigAsk "$rigDir1" 8 hello )" 0
-rigAssert "1. and its answer is the handler's own words" "$( rigAskAnswer )" "handled hello"
+rigAssert "1. and its answer is the handler's own words" "$( cat "$rigTmp/ask.out" 2> /dev/null )" "handled hello"
 ## The known positive for the assertion above: the same reading, against words the assertion does not claim.
 rigDir1b="$rigTmp/thread1b"
 mkdir -p "$rigDir1b"
 rigServe "$rigDir1b" 20 rigAnswerHandler rigTickCount
 rigAsk "$rigDir1b" 8 wrong > /dev/null
-rigAssert "1. the instrument is not blind: other words read as other words" "$( rigAskAnswer )" "the other words"
+rigAssert "1. the instrument is not blind: other words read as other words" "$( cat "$rigTmp/ask.out" 2> /dev/null )" "the other words"
 rigThreadsStop
 
 echo "-- 2. two callers at once are each answered with their own request --"
@@ -126,13 +107,13 @@ rigServe "$rigDir2" 20 rigAnswerHandler rigTickCount
 	. "$rigInc" || exit 1
 	AgentsToolsOnDemandThreadAsk "$rigDir2" 10 first
 ) > "$rigTmp/ask2a.out" 2>&1 &
-rigA=$!
+rigAskFirst=$!
 (
 	. "$rigInc" || exit 1
 	AgentsToolsOnDemandThreadAsk "$rigDir2" 10 second
 ) > "$rigTmp/ask2b.out" 2>&1 &
-rigB=$!
-wait "$rigA" ; wait "$rigB"
+rigAskSecond=$!
+wait "$rigAskFirst" ; wait "$rigAskSecond"
 rigAssert "2. the first caller holds its own answer" "$( cat "$rigTmp/ask2a.out" )" "handled first"
 rigAssert "2. the second caller holds its own answer" "$( cat "$rigTmp/ask2b.out" )" "handled second"
 rigThreadsStop
@@ -145,7 +126,7 @@ rigServe "$rigDir3" 20 rigAnswerHandler rigTickCount
 rigFrom="$SECONDS"
 rigAsk "$rigDir3" - fire > /dev/null
 rigTook=$(( SECONDS - rigFrom ))
-rigAssert "3. and it returns in under 3s" "$([ "$rigTook" -lt 3 ] && printf at-once || printf "took ${rigTook}s" )" at-once
+rigAssert "3. and it returns in under 3s" "$( [ "$rigTook" -lt 3 ] && printf at-once || printf "took ${rigTook}s" )" at-once
 sleep 2
 rigAssert "3. its request reached the handler" "$( [ -s "$rigTmp/ticks3" ] && printf ticked || printf quiet )" ticked
 rigThreadsStop
@@ -161,9 +142,9 @@ printf 'gone\t%s\n' "$rigDir4/reply.gone" > "$rigDir4/request.fifo"
 exec 7>&-
 rm -f "$rigDir4/reply.gone"
 sleep 2
-rigAssert "4. the thread is still there" "$( rigLocks "$rigDir4" )" 1
+rigAssert "4. the thread is still there" "$( LC_ALL=C find "$rigDir4" -maxdepth 1 -name 'thread.lock' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 1
 rigAsk "$rigDir4" 8 after > /dev/null
-rigAssert "4. and the next caller is still answered" "$( rigAskAnswer )" "handled after"
+rigAssert "4. and the next caller is still answered" "$( cat "$rigTmp/ask.out" 2> /dev/null )" "handled after"
 rigThreadsStop
 
 echo "-- 5. a handler that ran and said nothing reads as served-and-empty; no thread at all is no answer --"
@@ -172,7 +153,7 @@ mkdir -p "$rigDir5"
 export RIG_TICK_FILE="$rigTmp/ticks5"
 rigServe "$rigDir5" 20 rigSilentHandler rigTickCount
 rigAssert "5. a caller served by a silent handler reads rc 0, its answer empty" "$( rigAsk "$rigDir5" 5 quiet )" 0
-rigAssert "5. and its answer is empty" "$( rigAskAnswer )" ""
+rigAssert "5. and its answer is empty" "$( cat "$rigTmp/ask.out" 2> /dev/null )" ""
 rigAssert "5. and the caller left no reply fifo behind" \
 	"$( LC_ALL=C find "$rigDir5" -maxdepth 1 -name 'reply.*' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
 rigThreadsStop
@@ -186,10 +167,10 @@ rigDir6="$rigTmp/thread6"
 mkdir -p "$rigDir6"
 export RIG_TICK_FILE="$rigTmp/ticks6"
 rigServe "$rigDir6" 3 rigAnswerHandler rigTickCount
-rigAssert "6. the thread held its lock while it lived" "$( rigLocks "$rigDir6" )" 1
+rigAssert "6. the thread held its lock while it lived" "$( LC_ALL=C find "$rigDir6" -maxdepth 1 -name 'thread.lock' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 1
 rigWaited=0
-while [ "$rigWaited" -lt 25 ] && [ "$( rigLocks "$rigDir6" )" != 0 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
-rigAssert "6. and gave its lock back within 25s of its idle bound" "$( rigLocks "$rigDir6" )" 0
+while [ "$rigWaited" -lt 25 ] && [ "$( LC_ALL=C find "$rigDir6" -maxdepth 1 -name 'thread.lock' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" != 0 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
+rigAssert "6. and gave its lock back within 25s of its idle bound" "$( LC_ALL=C find "$rigDir6" -maxdepth 1 -name 'thread.lock' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
 rigAssert "6. its log says why it left" "$( LC_ALL=C grep -c 'no request came for' "$rigDir6.log" )" 1
 rigThreadsStop
 
@@ -208,15 +189,15 @@ rigWaitForFifo "$rigDir7"
 rigProcSignal TERM "$rigSeven"
 rigWaited=0
 while [ "$rigWaited" -lt 10 ] && kill -0 "$rigSeven" 2> /dev/null ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
-rigAssert "7. the thread ended on TERM within 10s" "$([ "$rigWaited" -lt 10 ] && printf ended || printf alive)" ended
-rigAssert "7. and gave its lock back" "$( rigLocks "$rigDir7" )" 0
+rigAssert "7. the thread ended on TERM within 10s" "$( [ "$rigWaited" -lt 10 ] && printf ended || printf alive )" ended
+rigAssert "7. and gave its lock back" "$( LC_ALL=C find "$rigDir7" -maxdepth 1 -name 'thread.lock' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
 rigAssert "7. its log names the TERM" "$( LC_ALL=C grep -c 'ended by TERM' "$rigDir7.log" )" 1
 
 echo "-- 8. a start says alive for a living thread, and starts one where none lives --"
 rigDir8="$rigTmp/thread8"
 mkdir -p "$rigDir8"
 export RIG_TICK_FILE="$rigTmp/ticks8"
-rigSaid8="$( . "$rigInc" ; . "$rigOwner" ; AgentsToolsOnDemandThreadStart "$rigDir8" --intern-team-data-commit --one )"
+rigSaid8="$( . "$rigInc" || exit 1 ; . "$rigOwner" || exit 1 ; AgentsToolsOnDemandThreadStart "$rigDir8" --intern-team-data-commit --one )"
 rigAssert "8. a start with no thread there starts one" "$( printf '%s\n' "$rigSaid8" | LC_ALL=C awk 'NR == 1 { print $1 ; }' )" started
 rigWaitForFifo "$rigDir8"
 ## The started process holds the start's claim until it ends. Its operation serves another folder, so it ends, and the thread below takes the lock it left.
@@ -231,9 +212,9 @@ while [ -n "$rigPid8" ] && [ "$rigWaited" -lt 20 ] && kill -0 "$rigPid8" 2> /dev
 ) >> "$rigDir8.log" 2>&1 &
 rigThreadPids="$rigThreadPids $!" ; rigProcNote "${rigThreadPids##* }"
 rigWaited=0
-while [ "$rigWaited" -lt 20 ] && [ "$( rigLocks "$rigDir8" )" != 1 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
+while [ "$rigWaited" -lt 20 ] && [ "$( LC_ALL=C find "$rigDir8" -maxdepth 1 -name 'thread.lock' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" != 1 ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "8. a start over a living thread says alive" \
-	"$( . "$rigInc" ; AgentsToolsOnDemandThreadStart "$rigDir8" --intern-team-data-commit --one | LC_ALL=C awk '{ print $1 ; }' )" alive
+	"$( . "$rigInc" || exit 1 ; AgentsToolsOnDemandThreadStart "$rigDir8" --intern-team-data-commit --one | LC_ALL=C awk '{ print $1 ; }' )" alive
 rigThreadsStop
 
 echo "-- 9. the team data's first use: a request fifo and the commit reaching the store --"
@@ -260,28 +241,26 @@ rigOwnerBoardWrite running "note-rig-s12.md" -- '---\ntype: note\nowner: rig-mem
 		bash "$rigFn" --intern-op-board-upsert-move-edit running note-rig-s12.md \
 			--from-state:running --header:upsert:rig-word:s12 --context rig
 ) > "$rigTmp/s12.out" 2>&1 < /dev/null
-rigAssert "9. the writer exits 0" "$( printf '%s' "$?" )" 0
+rigAssert "9. the writer exits 0" "$?" 0
 rigAssert "9. its item holds the new word" "$( LC_ALL=C grep -c -x -F 'rig-word: s12' "$rigData/board/running/note-rig-s12.md" )" 1
-rigAssert "9. the thread's request fifo is there" "$([ -p "$rigThreadFolder/request.fifo" ] && printf fifo || printf none)" fifo
+rigAssert "9. the thread's request fifo is there" "$( [ -p "$rigThreadFolder/request.fifo" ] && printf fifo || printf none )" fifo
 rigAssert "9. and the thread is the one the store's writers start" \
 	"$( LC_ALL=C grep -c 'the thread runs as pid' "$rigThreadFolder/thread.log" 2> /dev/null )" 1
 rigWaited=0
 while [ "$rigWaited" -lt 30 ] && [ -n "$( git -C "$rigData" status --porcelain --untracked-files=all )" ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "9. the store ends clean within 30s" \
-	"$([ -z "$( git -C "$rigData" status --porcelain --untracked-files=all )" ] && printf clean || printf dirty)" clean
+	"$( [ -z "$( git -C "$rigData" status --porcelain --untracked-files=all )" ] && printf clean || printf dirty )" clean
 rigAssert "9. and the item's own path is committed" \
 	"$( LC_ALL=C git -C "$rigData" log --format=%s -1 -- board/running/note-rig-s12.md 2> /dev/null | LC_ALL=C grep -c . )" 1
 ## The store's thread is this rig's, and it is ended here rather than left behind.
 if [ -f "$rigThreadFolder/thread.lock" ] ; then
-	rigStoreThread="$( cat "$rigThreadFolder/thread.lock" 2> /dev/null )"
-	rigProcNoteFrom "$rigThreadFolder/thread.lock" ; rigProcSignal TERM "${rigStoreThread%% *}"
+	rigProcNoteFrom "$rigThreadFolder/thread.lock" ; rigProcSignal TERM "$( LC_ALL=C cut -d ' ' -f 1 "$rigThreadFolder/thread.lock" )"
 	rigWaited=0
 	while [ "$rigWaited" -lt 15 ] && [ -f "$rigThreadFolder/thread.lock" ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 fi
-rigAssert "9. the rig's own thread is ended, with no lock left" "$([ -f "$rigThreadFolder/thread.lock" ] && printf locked || printf clear)" clear
+rigAssert "9. the rig's own thread is ended, with no lock left" "$( [ -f "$rigThreadFolder/thread.lock" ] && printf locked || printf clear )" clear
 
-## A request written in the moment the thread is born is not lost: the start holds the fifo open across its fork, so the writer's
-## line waits for the thread instead of going with the last descriptor. Three starts of the real team-data thread, each asked at once.
+## A request written at the thread's birth is not lost, as the start holds the fifo open across its fork: three starts of the real team-data thread, each asked at once.
 echo "-- 10. a request written the moment a thread is started is answered --"
 rigData10="$rigTmp/store10"
 mkdir -p "$rigTmp/ws10/.local/agents" "$rigData10"
@@ -298,16 +277,17 @@ while [ "$rigRound" -le 3 ] ; do
 		MDAT_DATA_ROOT="$rigData10" MMDAPP="$rigTmp/ws10" MDLT_ORIGIN="$rigOrigin" MDAT_TEAM_DATA_COMMIT_IDLE_SECONDS=20 \
 			bash -c '
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.include" || exit 1
-				folder="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include" ; AgentsToolsTeamDataThreadDir )" || exit 1
-				AgentsToolsOnDemandThreadStart "$folder" --intern-team-data-commit --run > /dev/null
-				AgentsToolsOnDemandThreadAsk "$folder" 40 commit
-			' rigten > "$rigTmp/ask10.out" 2>&1 && printf 'answered\n' > "$rigTmp/ask10.ok"
+				threadFolder="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include" || exit 1 ; AgentsToolsTeamDataThreadDir )" || exit 1
+				AgentsToolsOnDemandThreadStart "$threadFolder" --intern-team-data-commit --run > /dev/null
+				AgentsToolsOnDemandThreadAsk "$threadFolder" 40 commit
+			' rigten > "$rigTmp/ask10.out" 2>&1 || exit 1
+		printf 'answered\n' > "$rigTmp/ask10.ok"
 	) > /dev/null 2>&1 &
 	rigTen=$!
 	rigWaited=0
 	while [ "$rigWaited" -lt 60 ] && [ ! -f "$rigTmp/ask10.ok" ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 	[ ! -f "$rigTmp/ask10.ok" ] || rigAnswered=$(( rigAnswered + 1 ))
-	printf 'round %s waited %ss: %s\n' "$rigRound" "$rigWaited" "$( cat "$rigTmp/ask10.out" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" >> "$rigTmp/ask10.detail"
+	printf 'round %s waited %ss: %s\n' "$rigRound" "$rigWaited" "$( LC_ALL=C tr '\n' ' ' < "$rigTmp/ask10.out" 2> /dev/null )" >> "$rigTmp/ask10.detail"
 	rm -f "$rigTmp/ask10.ok"
 	if [ -f "$rigData10/.git/team-data-commit/thread.lock" ] ; then
 		rigProcNoteFrom "$rigData10/.git/team-data-commit/thread.lock"
@@ -322,25 +302,23 @@ rigAssert "10. all three requests written at the thread's birth are answered" "$
 [ "$rigAnswered" = 3 ] || { printf '  what each round read:\n' ; sed 's/^/    /' "$rigTmp/ask10.detail" 2> /dev/null ; }
 
 echo "-- 11. a lock whose holder cannot be told is no living thread --"
-## The lock names this shell's own pid, with a start that does not match, and `ps` answers nothing at all: the reader can prove
-## neither that the process lives nor that it is gone, which is its rc 2. A start must then say so and start nothing, never claim
-## a thread that it cannot see. That was the defect: rc 2 read as alive.
+## The lock names this shell's own pid with a start that does not match, and ps answers nothing: the holder is proved neither alive nor gone (rc 2), so a start says so and starts nothing.
 rigDir11="$rigTmp/thread11"
 mkdir -p "$rigDir11" "$rigTmp/bin11"
 printf '#!/bin/sh\nexit 1\n' > "$rigTmp/bin11/ps"
 chmod +x "$rigTmp/bin11/ps"
 printf '%s %s\n' "$$" "Sun_Nov__1_00:00:00_2026" > "$rigDir11/thread.lock"
 rigAssert "11. a lock that cannot be told reads as a failed start, not an alive one" \
-	"$( PATH="$rigTmp/bin11:$PATH" ; . "$rigInc" ; . "$rigOwner" ; AgentsToolsOnDemandThreadStart "$rigDir11" --intern-team-data-commit --one | LC_ALL=C awk '{ print $1 ; }' )" "failed"
-rigAssert "11. and nothing was started there" "$([ -p "$rigDir11/request.fifo" ] && printf fifo || printf none)" none
+	"$( PATH="$rigTmp/bin11:$PATH" ; . "$rigInc" || exit 1 ; . "$rigOwner" || exit 1 ; AgentsToolsOnDemandThreadStart "$rigDir11" --intern-team-data-commit --one | LC_ALL=C awk '{ print $1 ; }' )" "failed"
+rigAssert "11. and nothing was started there" "$( [ -p "$rigDir11/request.fifo" ] && printf fifo || printf none )" none
 
-echo "-- 12. a lock whose holder is gone is taken over, and the start says so (S12.14) --"
+echo "-- 12. a lock whose holder is gone is taken over, and the start says so --"
 rigDir12="$rigTmp/t12" ; mkdir -p "$rigDir12"
 ## The holder: a process that ended, its pid and start kept as the lock names them.
 rigGone12="$( sleep 0 & echo $! )" ; wait "$rigGone12" 2> /dev/null || :
 printf '%s %s\n' "$rigGone12" "Sun_Nov__1_00:00:00_2026" > "$rigDir12/thread.lock"
-rigSaid12="$( . "$rigInc" ; . "$rigOwner" ; AgentsToolsOnDemandThreadStart "$rigDir12" --intern-team-data-commit --one )"
-rigAssert "12. the first line is the start, as its readers match it" "$( printf '%s\n' "$rigSaid12" | LC_ALL=C sed -n '1p' | LC_ALL=C sed -n 's/^started [0-9][0-9]*$/started/p' )" started
+rigSaid12="$( . "$rigInc" || exit 1 ; . "$rigOwner" || exit 1 ; AgentsToolsOnDemandThreadStart "$rigDir12" --intern-team-data-commit --one )"
+rigAssert "12. the first line is the start, as its readers match it" "$( printf '%s\n' "$rigSaid12" | LC_ALL=C sed -n '1s/^started [0-9][0-9]*$/started/p' )" started
 rigAssert "12. the second line names the lock that outlived its process" "$( printf '%s\n' "$rigSaid12" | LC_ALL=C sed -n '2p' )" "the lock of $rigGone12 outlived its process: taken over"
 rigAssert "12. and the thread's log records the take-over" "$( LC_ALL=C grep -c -F "the lock of $rigGone12 Sun_Nov__1_00:00:00_2026 outlived its process: taken over by this start" "$rigDir12/thread.log" 2> /dev/null )" 1
 rigPid12="$( printf '%s\n' "$rigSaid12" | LC_ALL=C sed -n '1s/^started //p' )"
@@ -351,8 +329,8 @@ rigDir13="$rigTmp/t13" ; rigDir13b="$rigTmp/t13b" ; mkdir -p "$rigDir13" "$rigDi
 MDAT_WORKSPACE_MODE=team-rig rigServe "$rigDir13" 2 rigSilentHandler rigTickWork
 MDAT_WORKSPACE_MODE= rigServe "$rigDir13b" 2 rigSilentHandler rigTickWork
 sleep 7
-rigAssert "13. in a check's rig the thread ended on its idle bound, its lock given back" "$( rigLocks "$rigDir13" )" 0
-rigAssert "13. control: outside a rig the same thread is still there" "$( rigLocks "$rigDir13b" )" 1
+rigAssert "13. in a check's rig the thread ended on its idle bound, its lock given back" "$( LC_ALL=C find "$rigDir13" -maxdepth 1 -name 'thread.lock' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
+rigAssert "13. control: outside a rig the same thread is still there" "$( LC_ALL=C find "$rigDir13b" -maxdepth 1 -name 'thread.lock' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 1
 
 echo "-- 14. of two starts at once, one claims the start and starts the thread, and the other reads the claim and says alive --"
 rigData14="$rigTmp/store14"
@@ -390,9 +368,8 @@ fi
 
 echo "-- 15. a thread that cannot take the lock ends at once, and runs no pass --"
 rigDir15="$rigTmp/t15" ; mkdir -p "$rigDir15"
-## The lock names this rig's own shell, which lives: a thread served over it is the second one. The lock goes at the end of the
-## case, so the rig's own end never reads this shell as a thread to end.
-rigMe15="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunProcessesBegan.include ; printf '%s\n' "$$" | AgentsToolsRunProcessesBegan )"
+## The lock names this rig's own shell, which lives, so a thread served over it is the second one; the lock goes at the end of the case.
+rigMe15="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunProcessesBegan.include || exit 1 ; printf '%s\n' "$$" | AgentsToolsRunProcessesBegan )"
 printf '%s' "$rigMe15" > "$rigDir15/thread.lock"
 export RIG_TICK_FILE="$rigTmp/ticks15"
 rigBegan15="$SECONDS"

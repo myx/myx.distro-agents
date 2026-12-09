@@ -56,7 +56,7 @@ case "$1" in
 					;;
 					## Both optional, and only together: the message this file came with, letting the fetch
 					## go through the comms cache (fetched once there, served after) instead of a fresh GET
-					## every time. Neither given: today's direct fetch, unchanged.
+					## every time. Neither given: the direct fetch.
 					--channel)
 						[ -n "${2:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --slack-file-fetch: --channel: value required (a Slack conversation id)" >&2 ; set +e ; return 1 ; }
 						fetchChannel="$2" ; shift 2
@@ -88,7 +88,7 @@ case "$1" in
 			local fetchDestDir="" fetchDestBase="" fetchDestDirAbs=""
 			fetchDestDir="${fetchDest%/*}"
 			fetchDestBase="${fetchDest##*/}"
-			fetchDestDirAbs="$( cd "$fetchDestDir" 2>/dev/null && pwd -P )" || :
+			fetchDestDirAbs="$( cd "$fetchDestDir" 2> /dev/null && pwd -P )" || :
 			if [ -z "$fetchDestDirAbs" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --slack-file-fetch: the destination directory '$fetchDestDir' does not exist or cannot be entered. Nothing was called. This op writes a file; it does not create the directory tree above it." >&2
 				set +e ; return 1
@@ -115,7 +115,7 @@ case "$1" in
 			fi
 			echo "# $MDSC_CMD --slack-file-fetch: reading metadata for $fetchFileId before fetching (expected size and type come from there)" >&2
 			## The metadata op's own diagnostic goes straight to stderr rather than
-			## through a capture: it was only ever re-emitted there.
+			## through a capture.
 			infoOut="$( AgentsToolsCommsSlackFileInfo "$memberName" "$fetchFileId" ${infoIdentityArgs[@]+"${infoIdentityArgs[@]}"} )" || infoRc=$?
 			case "$infoRc" in
 				0) ;;
@@ -142,7 +142,7 @@ case "$1" in
 			infoUrlDownload="$( LC_ALL=C sed -n '/^URL_PRIVATE_DOWNLOAD=/{ s/^URL_PRIVATE_DOWNLOAD=//p; q; }' <<< "$infoOut" )"
 			infoUrlPrivateState="$( LC_ALL=C sed -n '/^URL_PRIVATE_STATE=/{ s/^URL_PRIVATE_STATE=//p; q; }' <<< "$infoOut" )"
 			infoUrlPrivate="$( LC_ALL=C sed -n '/^URL_PRIVATE=/{ s/^URL_PRIVATE=//p; q; }' <<< "$infoOut" )"
-			## THROUGH THE COMMS CACHE, when the caller names the message this file came with: fetched
+			## Through the comms cache, when the caller names the message this file came with: fetched
 			## once there (AgentsToolsCommsCacheSlackFile), and every later ask for the same file is a
 			## copy, not a fresh GET. Falls through to the direct fetch below on any cache miss.
 			if [ -n "$fetchChannel" ] && [ -n "$fetchTs" ] ; then
@@ -181,7 +181,7 @@ case "$1" in
 				set +e ; return 1
 			fi
 			## The partial download's whole life is this subshell, so the trap is the
-			## SUBSHELL'S own: it cannot replace the caller's -- a console session
+			## subshell's own: it cannot replace the caller's -- a console session
 			## and the MCP server both keep one -- and it fires on every way out,
 			## including a failure not enumerated here. Every check below therefore
 			## states only what went wrong; none of them removes the file itself,
@@ -227,7 +227,7 @@ case "$1" in
 				## bash 3.2 suppresses errexit inside a subshell whose status is
 				## tested, so an unchecked step here would be skipped in silence.
 				## Digits enumerated, never a bracket range -- see MAGIC.md.
-				fetchActualBytes="$( wc -c < "$fetchTmp" | tr -d '[:space:]' )"
+				fetchActualBytes="$( LC_ALL=C wc -c < "$fetchTmp" | LC_ALL=C tr -d '[:space:]' )"
 				case "$fetchActualBytes" in
 					''|*[!0123456789]*)
 						echo "⛔ ERROR: $MDSC_CMD --slack-file-fetch: NOT FETCHED -- the bytes that arrived for $fetchFileId could not be counted, so the size check that decides whether this is the file never ran. An uncounted body is never treated as a verified one. Nothing was written to '$fetchDestAbs'." >&2

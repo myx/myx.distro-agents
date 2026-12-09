@@ -5,12 +5,12 @@
 ## AgentsTools.SuperviseGuide.include -- the supervisor speaks to a run: guidance into its session thread, and
 ## items added to its CheckList. Sourced, never run; functions only.
 ##
-## WHY IT IS NOT A --manager-* OPERATION. Those post as the account at the console and are refused from inside a member's
+## Why it is not a --manager-* operation: those post as the account at the console and are refused from inside a member's
 ## session (AgentsToolsManagerCallerCheck). The supervisor is magic-coordinator's own run, so this operation posts as
 ## magic-coordinator, through the one path a message of a session takes: the thread where the session has one, the chat file
 ## otherwise (AgentsTools.SessionComms.include).
 ##
-## THE CHECKLIST IS THE RUN'S OWN. `CheckList append` adds items to the list of a child's executor only, from that session's
+## The checklist is the run's own: `CheckList append` adds items to the list of a child's executor only, from that session's
 ## parent (AgentsHarnessBatch.include). A supervisor founds no such session, so it adds here through that file's one appender
 ## (AgentsHarnessCheckListAppendLines), which takes the list's lock, marks the item `parent` and wakes its owner.
 ##
@@ -43,7 +43,7 @@ AgentsToolsSuperviseGuide(){ ## <run-id> [--text <text>|--from-file <path>] [--w
 		guideBody="$( cat )" || :
 	fi
 	case "$guideBody" in *[![:space:]]*) ;; *) echo "$MDSC_CMD: ⛔ ERROR: --supervise-guide: the guidance is empty -- nothing was posted" >&2 ; return 1 ;; esac
-	## HIS WORDS ARE NEVER GUIDANCE: what the human-owner typed to the coordinator is the coordinator's to act on, in the
+	## His words are never guidance: what the human-owner typed to the coordinator is the coordinator's to act on, in the
 	## tooling and the rules. A guide is a direct message in the coordinator's own words, as requirements. A quote of him, and the verbatim
 	## marker that carries a relay of his answer, are refused here, whatever the thread: a session thread is a channel others read.
 	case "$guideBody" in
@@ -130,14 +130,14 @@ AgentsToolsSuperviseChecklistAdd(){ ## <run-id> (--item <text>)... [--workspace 
 	addFolder="${addRecord%/*}"
 	addMember="$( AgentsToolsFrontmatterKey "$addRecord" owner )"
 	case "$addMember" in ''|-) echo "$MDSC_CMD: ⛔ ERROR: --supervise-checklist-add: the record of $addRun names no member, so it keeps no list" >&2 ; return 1 ;; esac
-	## ONE APPENDER WRITES A LIST. The lock, the wake and the item's mark are the list writer's own, so a supervisor's
+	## One appender writes a list: the lock, the wake and the item's mark are the list writer's own, so a supervisor's
 	## item is `parent` and wakes its owner exactly as a parent session's does.
 	type AgentsHarnessCheckListAppendLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
 	if ! addCount="$( printf '%s\n' "${addItems[@]}" | AgentsHarnessCheckListAppendLines "$addFolder" "$addMember" )" ; then
 		echo "$MDSC_CMD: ⛔ ERROR: --supervise-checklist-add: the list of $addMember is being written by another call, or could not be written -- nothing was written" >&2 ; return 1
 	fi
 	printf 'checklist\t%s\t%s\t%s\n' "$addRun" "$addMember" "$addCount"
-	## A STOPPED EXECUTOR IS STARTED AGAIN (sketch 3.4's floor): an item added to a session whose agents stopped resumes
+	## A stopped executor is started again: an item added to a session whose agents stopped resumes
 	## it. The resume is the one the supervisor already owns -- its sleep gate, its item-in-review check and its
 	## kept-context start -- asked for this workspace, so the add grows no second, weaker restart path.
 	type AgentsToolsSpawnRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"

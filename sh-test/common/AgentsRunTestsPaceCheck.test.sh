@@ -28,7 +28,7 @@ rigTmp="$( rigTempDir AgentsRunTestsPaceCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
-## THE FUNCTION UNDER TEST, cut out of the runner whole: from its own first line to the line holding its closing brace at
+## The function under test, cut out of the runner whole: from its own first line to the line holding its closing brace at
 ## column one. A cut that finds no such function refuses, so a stage that reached nothing never reports a result.
 rigCut(){ ## function name, the file to write
 	LC_ALL=C awk -v want="$1" '
@@ -56,7 +56,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## THE RIGS OF THE MACHINE are the two folders ws-a and ws-b of this check: the name of the rigs is replaced by a function that prints
+## The rigs of the machine are the two folders ws-a and ws-b of this check: the name of the rigs is replaced by a function that prints
 ## them as the real one does, `<root><TAB><owner>` a line, so the reading of their measures is the function's and the rig list is
 ## not this check's. One NAME=value pair a case wants in the environment goes after the case's own arguments.
 rigRoot="$rigTmp/rigs"

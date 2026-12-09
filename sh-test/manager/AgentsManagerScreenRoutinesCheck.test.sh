@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on `Routines` under `Magic-Team (Agents)` in the manager screen (sh-lib/manager/AgentsManagerScreen.Routines.py), run rather than read (F11.11, stage one). The
+## Behavioural check on `Routines` under `Magic-Team (Agents)` in the manager screen (sh-lib/manager/AgentsManagerScreen.Routines.py), run rather than read. The
 ## screen's own code runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a stand-in
 ## script (check-fixtures/manager-screen.tools.stub.sh) that prints the fixture. Held: the root stands in Magic-Team (Agents) with a row for each routine `--manager-routine-list`
 ## prints, by its name, with its state at the end of the row; the routine selected shows its title and, as facts, its file, owner, executors, kind of session, state in its
@@ -20,7 +20,7 @@ rigRefuse(){
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenRoutinesCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -56,9 +56,9 @@ rigCase(){ ## name -- a fresh rig whose listing holds four routines
 		rigRoutineRow keeper-myx.nightly.routine.md keeper-myx startable keeper-myx - Nightly_gap_check - - failed 2026-10-19_01:00 yes workdays_01:00 keeper-myx.gone.routine.md "no:runs-after:_keeper-myx.gone.routine.md_names_no_routine" "no:today_is_not_one_of_its_days_(workdays)"
 		rigRoutineRow keeper-myx.fresh.routine.md keeper-myx startable keeper-myx - Not_yet_run - - never - no none - yes yes
 	} > "$MANAGER_SCREEN_RIG/rows.--manager-routine-list"
-	## the frontmatter of the daily routine, as `--manager-routine-frontmatter` prints it: a value is kept as printed (an underscore in it is no space)
 	## the routine's own text, with the verdicts after the marker, as `--manager-routine-text --with-verdict <selector>` prints it
 	printf '%s\n' '# Daily meeting' '' 'The team meets and a **bold** step comes first.' '' '- first item' '- second item' '' '# --- verdicts of the routine ---' 'valid	yes' > "$MANAGER_SCREEN_RIG/rows.--manager-routine-text --with-verdict magic-coordinator.daily.routine.md"
+	## the frontmatter of the daily routine, as `--manager-routine-frontmatter` prints it: a value is kept as printed (an underscore in it is no space)
 	mkdir -p "$MANAGER_SCREEN_RIG/rows.--manager-routine-frontmatter magic-coordinator"
 	printf 'fm\ttype\troutine\nfm\truns-at\tworkdays 10:00\nfm\tinput-scan-def\twork_duty_def\n' > "$MANAGER_SCREEN_RIG/rows.--manager-routine-frontmatter magic-coordinator/magic-coordinator.daily.routine.md"
 	: > "$MANAGER_SCREEN_RIG/calls" ; : > "$MANAGER_SCREEN_RIG/words" ; echo rows > "$MANAGER_SCREEN_RIG/mode"
@@ -67,7 +67,7 @@ rigScript(){
 	rigOut="$( { printf 'tools bash %s\nwall 2026-10-13 02:30 +0000\nsize 140 40\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
 }
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
@@ -102,10 +102,10 @@ turn
 get started
 RIGSCRIPT
 rigAssert "Magic-Team (Agents) holds Routines, and Routines a row for each routine, by its name as the listing gave it" "$( printf '%s' "$( rigVal team )" | LC_ALL=C grep -c -w routines ) | $( rigVal rows )" "1 | .. magic-coordinator/magic-coordinator.daily.routine.md magic-team/magic-team.coworking.routine.md keeper-myx/keeper-myx.nightly.routine.md keeper-myx/keeper-myx.fresh.routine.md"
-## The table's own words, as the owner's sketch gives them: routine, executors, kind, state, last run
+## The table's own words: routine, executors, kind, state, last run
 ## and autorun, and no WOULD START column and no valid one. The column widths are the renderer's
-## business, so nothing here pins padding -- only what the table SAYS.
-rigAssert "the section selected shows all of them as one table: routine, executors, kind of session, state, last run, whether it runs by itself, and NO valid or startable column: the sketch removes the one and the list reads the frontmatter for the other" \
+## business, so nothing here pins padding -- only what the table says.
+rigAssert "the section selected shows all of them as one table: routine, executors, kind of session, state, last run, whether it runs by itself, and no valid or startable column: the list reads the frontmatter for them" \
 	"$( rigHolds r 'ROUTINE' ):$( rigHolds r 'EXECUTORS' ):$( rigHolds r 'KIND' ):$( rigHolds r 'STATE' ):$( rigHolds r 'LAST RUN' ):$( rigHolds r 'AUTO' ):$( rigHolds r 'VALID' ):$( rigHolds r 'STARTABLE' )" "1:1:1:1:1:1:0:0"
 rigAssert "every routine of the listing is a row of that table, and its STARTABLE answer is a word of the row" \
 	"$( [ "$( rigHolds r 'magic-coordinator.daily' )" -gt 0 ] && printf 1 || printf 0 ):$( [ "$( rigHolds r 'magic-team.coworking' )" -gt 0 ] && printf 1 || printf 0 ):$( [ "$( rigHolds r 'keeper-myx.nightly' )" -gt 0 ] && printf 1 || printf 0 ):$( [ "$( rigHolds r 'keeper-myx.fresh' )" -gt 0 ] && printf 1 || printf 0 ):$( [ "$( rigHolds r 'yes' )" -gt 0 ] && printf 1 || printf 0 )" "1:1:1:1:1"
@@ -116,7 +116,7 @@ rigAssert "Enter starts the routine, as s does: the slots of the routine are ask
 rigAssert "the frontmatter of the routine selected is read through the tooling, once, and shown as facts under its own heading: the screen parses no text of the file; a value stays as printed" \
 	"$( rigCalled '--manager-routine-frontmatter magic-coordinator/magic-coordinator.daily.routine.md' ):$( rigHolds s 'frontmatter' | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' ):$( rigHolds s 'runs-at' ):$( rigHolds s 'workdays 10:00' ):$( rigHolds s 'work_duty_def' )" "1:1:1:1:1"
 rigAssert "the listing was read once for it, the frontmatter's own facts" "$( rigCalled '--manager-routine-list --facts-only' )" "1"
-## R15: the summary of the routine selected states its verdicts, read for it alone.
+## The summary of the routine selected states its verdicts, read for it alone.
 rigAssert "the selected routine's summary states its verdicts" "$( rigHolds s 'startable' | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' ):$( rigHolds s 'valid' | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' )" "1:1"
 rigScript <<'RIGSCRIPT'
 turn

@@ -1,27 +1,11 @@
 #!/usr/bin/env bash
-## Behavioural check on what the wait of a session returns on, run through --intern-tool, the
-## path the myx.distro MCP uses. A wait of a session returns on any update that is of interest
-## to that session, not only on the one thing the call was started for. Covers: the wait inside
-## a call that asks (here RequestPermission) is the session's stored wait whole, so an answer
-## standing on another open ask of the session, or arriving there while the call waits, is
-## taken -- read with the identity its record names, applied, confirmed once in its own
-## thread -- and given to the asker with the call saying which ask it answers, that its own
-## ask is still open, and the exact call that goes on waiting for it; that waiting again
-## takes the call's own answer; the three shapes of such an answer (one option clicked,
-## several with the send mark, a typed reply that names no option and comes back with its
-## words); that an answer is taken once, whatever waits or collects after it; that the Wait
-## tool returns the same answers for a question posted with wait=false and for an ask of
-## another kind whose call was cut short; and that a message in a conversation the session
-## already waits on ends an asking call the same way.
-## Offline: a Slack-shaped fake curl is first on PATH, a ps that lists the rig's own runs only
-## is beside it, and every scenario runs in its own workspace under this check's temp tree, in
-## $MMDAPP/.local/temp.
+## Behavioural check on what the wait of a session returns on, run through --intern-tool, the path the MCP uses: a wait of a session returns on any update of interest to that session, not only on the one thing the call was started for.
+## Held: the wait inside a call that asks (here RequestPermission) takes an answer standing on, or arriving at, another open ask of the session, read with the identity its record names and confirmed once in its own thread, and says which ask it answers and the call that goes on waiting; the three shapes of such an answer (one option clicked, several with the send mark, a typed reply that names no option); an answer taken once; the Wait tool returning the same answers; and a message in a conversation the session already waits on ending an asking call.
+## Offline: a Slack-shaped fake curl is first on PATH, with a ps that lists the rig's own runs only, and every scenario runs in its own workspace under this check's temp tree.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHarness="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh"
 rigMember="magic-tester"
 
 rigRefuse(){
@@ -35,12 +19,10 @@ mkdir -p "$MMDAPP/.local/temp" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessAskSessionWaitCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rigTempRemove "$rigTmp"' EXIT
-mkdir -p "$rigTmp/bin" "$rigTmp/tmp"
-cp "$rigTest/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
+mkdir -p "$rigTmp/bin"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
-## THE RIG'S OWN PROCESS LIST: the ps first on PATH answers the whole-host listing from the
-## rig's own list, and hands every other call to the real ps, so no process of this host is
-## taken for a run of the rig's.
+## The rig's own process list: the ps first on PATH answers the whole-host listing from the rig's own list and hands every other call to the real ps, so no process of this host is taken for a run of the rig's.
 RIG_PS_REAL="$( command -v ps )" || rigRefuse "no ps on PATH to hand the other calls to"
 RIG_PS_LIST="$rigTmp/ps.list"
 export RIG_PS_REAL RIG_PS_LIST
@@ -76,7 +58,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigHolds(){ ## file, text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	case "$( cat "$1" )" in
+	case "$(< "$1")" in
 		*"$2"*) printf 'yes' ;;
 		*)      printf 'no' ;;
 	esac
@@ -94,22 +76,24 @@ rigCalls(){ ## method
 }
 ## Whether one method went out under one token at all.
 rigUsedAs(){ ## method, token
-	LC_ALL=C awk -v wantCall="$1 $2" 'index( $0 " ", wantCall " " ) == 1 { hit = 1 ; } END { print ( hit ? "yes" : "no" ) ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
+	LC_ALL=C awk -v wantCall="$1 $2" 'index( $0 " ", wantCall " " ) == 1 { hitFound = 1 ; } END { print ( hitFound ? "yes" : "no" ) ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
 }
 ## The posts of the scenario that went into one thread and hold one text: how many, and under which tokens.
 rigPostsIn(){ ## thread ts suffix, text
-	local postFile postCount=0 postTokens=""
+	local postFile postCount=0 postTokens="" postToken
 	for postFile in "$rigScenarioDir"/post.[0-9]* ; do
 		[ -f "$postFile" ] || continue
 		LC_ALL=C grep -q -F "\"thread_ts\":\"1700000001.$1\"" "$postFile" && LC_ALL=C grep -q -F -- "$2" "$postFile" || continue
 		postCount=$(( postCount + 1 ))
-		postTokens="$postTokens$( cat "$rigScenarioDir/posted-as.${postFile##*.}" 2>/dev/null ) "
+		postToken=""
+		{ IFS= read -r postToken ; } 2> /dev/null < "$rigScenarioDir/posted-as.${postFile##*.}" || :
+		postTokens="$postTokens$postToken "
 	done
 	printf '%s:%s' "$postCount" "${postTokens% }"
 }
 ## The one line of the result that starts with a prefix, or a value saying there is none.
 rigLineOf(){ ## prefix
-	LC_ALL=C awk -v wantPrefix="$1" 'index( $0, wantPrefix ) == 1 { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-" wantPrefix "line" ; } ; }' "$rigScenarioDir/out"
+	LC_ALL=C awk -v wantPrefix="$1" 'index( $0, wantPrefix ) == 1 { print ; lineFound = 1 ; exit ; } END { if ( ! lineFound ) { print "no-" wantPrefix "line" ; } ; }' "$rigScenarioDir/out"
 }
 ## The record of the scenario's one ask of a kind, and one field of a record.
 rigRecordOf(){ ## kind
@@ -126,17 +110,13 @@ rigField(){ ## pending id, field
 	## A closed record leaves the live store for pending/closed/ (AgentsTools.InternOpPendingReply.include).
 	local fieldRecord="$rigScenarioDir/ws/.local/agents/pending/$1.md"
 	[ -f "$fieldRecord" ] || fieldRecord="$rigScenarioDir/ws/.local/agents/pending/closed/$1.md"
-	LC_ALL=C awk -v key="$2" '$0 == "---" { if ( ++dashes == 2 ) { exit ; } next ; } dashes == 1 && index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$fieldRecord" 2>/dev/null || printf 'no-record'
-}
-rigRefusal(){ ## output file -> the refusal id it printed
-	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$1" | head -1
+	LC_ALL=C awk -v fieldKey="$2" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, fieldKey ": " ) == 1 { print substr( $0, length( fieldKey ) + 3 ) ; fieldFound = 1 ; exit ; } END { if ( ! fieldFound ) { print "none" ; } ; }' "$fieldRecord" 2>/dev/null || printf 'no-record'
 }
 
 rigBotToken="rig-bot-token-TEAM"
 rigOwnToken="rig-user-token-TESTER"
 
-## One scenario's workspace. The asking member has an account of its own, as the member of the
-## live case had: its asks to the human-owner are the team bot's posts all the same.
+## One scenario's workspace. The asking member has an account of its own, as the member of the live case had: its asks to the human-owner are the team bot's posts all the same.
 rigScenarioDir=""
 rigScenarioName=""
 rigStart(){ ## scenario directory name
@@ -151,8 +131,7 @@ rigStart(){ ## scenario directory name
 	: > "$RIG_CURL_LOG"
 }
 
-## One thread of its own as conversations.replies returns it: its first message, the n-th post
-## of the scenario (1700000001.000n01), with what the scenario puts on it, then the later messages.
+## One thread as conversations.replies returns it: its first message, the n-th post of the scenario (1700000001.000n01), with what the scenario puts on it, then the later messages.
 rigThread(){ ## first message ts suffix, its extra fields (may be empty), later messages (may be empty)
 	printf '{"ok":true,"messages":[{"ts":"1700000001.%s","user":"URIGSELF1","text":"first"%s}%s],"has_more":false}\n' \
 		"$1" "$2" "$3" > "$rigScenarioDir/replies.1700000001.$1.json.next" && mv -f "$rigScenarioDir/replies.1700000001.$1.json.next" "$rigScenarioDir/replies.1700000001.$1.json"
@@ -170,13 +149,7 @@ rigMessage(){ ## thread ts suffix, ts suffix, user, text
 	printf ',{"ts":"1700000001.%s","user":"%s","text":"%s","thread_ts":"1700000001.%s"}' "$2" "$3" "$4" "$1"
 }
 
-## One served call of a tool, as the asking member in the scenario's one session. An ask nobody
-## answers is re-waited without end by design, so the guard is the scenario's: a killed run is
-## reported as such, never as a result. The rig's posts are of 2023, so every reminder of an
-## ask would be due at once: the waits here send none, and each post counted is the call's own.
-## The comms cache is off (MDAT_SLACK_THREAD_CACHE_SECONDS=0): its 15 s serve is the design's
-## floor on re-reading one thread, and a rig round is 1 s, so a scenario about WHEN an arrival
-## reaches the caller must read the thread it changed. The cache has its own check.
+## One served call of a tool, as the asking member in the scenario's one session. An ask nobody answers is re-waited without end by design, so the guard is the scenario's: a killed run is reported as such, never as a result. The rig's posts are old, so no wait sends a reminder and each post counted is the call's own. The comms cache is off: its serve is the design's floor on re-reading one thread, so a scenario about when an arrival reaches the caller must read the thread it changed.
 rigKilled=""
 rigCall(){ ## guard seconds, tool, argument object
 	local callPid callLeft="$1"
@@ -194,11 +167,6 @@ rigCall(){ ## guard seconds, tool, argument object
 	fi
 	wait "$callPid" 2>/dev/null || :
 }
-## One team operation in the scenario's workspace, as no session of its own.
-rigOp(){ ## operation and its arguments
-	( cd "$rigScenarioDir/ws" && env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_THREAD \
-		MDAT_DATA_ROOT="$rigScenarioDir/data" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" bash "$rigTools" "$@" ) > "$rigScenarioDir/op.out" 2> "$rigScenarioDir/op.err"
-}
 
 rigOptions='"options":"alpha -- the unit checks\nbeta -- the lint\ngamma -- the smoke run"'
 ## A question to the human-owner posted with wait=false: the scenario's first post, 000101.
@@ -206,11 +174,10 @@ rigAskNoWait(){ ## select (one|many)
 	rigCall 30 AskQuestion "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check first?\",\"select\":\"$1\",$rigOptions,\"wait\":false}"
 	rigQuestion="$( rigRecordOf question )"
 }
-## A write the gate refuses, and the permission asked for it of the human-owner: the scenario's
-## second post, 000201, whose thread holds the prompt alone until the scenario has it answered.
+## A write the gate refuses, and the permission asked for it of the human-owner: the scenario's second post, 000201, whose thread holds the prompt alone until the scenario has it answered.
 rigRefused(){
 	rigCall 30 Write "{\"path\":\"/dev/null/rig-anyupdate/x\",\"content\":\"x\"}"
-	rigRefusalId="$( rigRefusal "$rigScenarioDir/out" )"
+	rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | sed -n 1p )"
 	[ -n "$rigRefusalId" ] || rigRefuse "the rig produced no refusal to ask permission for"
 	rigThread 000201 "" ""
 }
@@ -218,13 +185,11 @@ rigAskPermission(){ ## guard seconds
 	rigCall "$1" RequestPermission "{\"to\":\"human-owner\",\"question\":\"May the rig write this file?\",\"refusal_id\":\"$rigRefusalId\",\"reason\":\"the rig needs it\",\"task_ref\":\"dispatch-rig\"}"
 	rigPermission="$( rigRecordOf permission )"
 }
-## What a call that returned on another ask's answer must say of its own ask: the first line,
-## that its own ask is open, and the exact call that goes on waiting for it as its last line.
+## What a call that returned on another ask's answer must say of its own ask: the first line, that its own ask is open, and the exact call that goes on waiting for it as its last line.
 rigReturnedOnOther(){
 	printf '%s:%s:%s:%s' "$rigKilled" "$( rigFirstLine "$rigScenarioDir/out" )" "$( rigField "$rigPermission" status )" "$( [ "$( rigLastLine "$rigScenarioDir/out" )" = "RequestPermission pending_id=$rigPermission" ] && printf 'names-the-call' || rigLastLine "$rigScenarioDir/out" )"
 }
-## The answer a call gave of the question, and which ask it said it is of: "<names the
-## question's record>:<its own first words>:<verdict>:<by>".
+## The answer a call gave of the question, and which ask it said it is of: "<names the question's record>:<its own first words>:<verdict>:<by>".
 rigGaveQuestion(){
 	printf '%s:%s:%s:%s' "$( rigHolds "$rigScenarioDir/out" "# --- pending reply $rigQuestion, as the asking call would take it ---" )" \
 		"$( LC_ALL=C grep -c '^ASKED: question, .*: Which check first?$' "$rigScenarioDir/out" )" "$( rigLineOf 'VERDICT: ' )" "$( rigLineOf 'ANSWERED-BY: ' )"
@@ -237,9 +202,7 @@ rigTookPermission(){ ## reaction the owner clicks on the prompt
 }
 
 echo "-- a question posted with wait=false and answered, then a permission asked in the same session --"
-## The live case: two questions of a session stood answered in the bot's conversation with the
-## owner while that session sat in one permission call after another, each waiting on its own
-## ask alone. Nothing read them, and nothing confirmed them.
+## The live case: two questions of a session stood answered in the bot's conversation while that session sat in one permission call after another, each waiting on its own ask alone; nothing read them and nothing confirmed them.
 rigStart standing-one
 rigAskNoWait one
 rigAssert "control: the question is posted with no wait, and its ask is open" "$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigField "$rigQuestion" status )" "no:ASK-RESULT: POSTED:reply-pending"
@@ -257,7 +220,9 @@ rigAssert "waiting again takes the permission's own answer" "$( rigTookPermissio
 rigAssert "and the question's answer is neither given nor confirmed a second time" \
 	"$( rigHolds "$rigScenarioDir/out" "pending reply $rigQuestion," ):$( rigPostsIn 000101 'Read: ' )" "no:1:$rigBotToken"
 rigCall 30 Wait '{"mode":"continue","timeout":3}'
-rigOp --intern-op-pending-reply-collect --session-id "rig-anyupdate-$rigScenarioName"
+## The collect as a team operation in the scenario's workspace, as no session of its own.
+( cd "$rigScenarioDir/ws" && env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_THREAD \
+	MDAT_DATA_ROOT="$rigScenarioDir/data" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-pending-reply-collect --session-id "rig-anyupdate-$rigScenarioName" ) > "$rigScenarioDir/op.out" 2> "$rigScenarioDir/op.err"
 rigAssert "taken once: a Wait and a collect after it bring nothing, and post nothing" \
 	"$( rigFirstLine "$rigScenarioDir/out" | cut -c1-20 ):$( rigLastLine "$rigScenarioDir/op.out" ):$( rigCalls chat.postMessage )" "WAIT-RESULT: TIMEOUT:COLLECT: answered=0 unmatched=0 open=0 unreadable=0:4"
 
@@ -369,8 +334,8 @@ rigCall 45 EscalateDecision "{\"pending_id\":\"$rigDecision\"}"
 rigAssert "a dismissal there ends the call that waits again as a dismissal, the decision still open" \
 	"$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigField "$rigDecision" status )" "no:ASK-RESULT: DISMISSED:reply-pending"
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
-rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
+rigAssert "no request went anywhere but a Slack method" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "control: the same scan reads a Slack method that went out" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 == "chat.postMessage" { hitCount++ ; } END { print ( hitCount > 0 ) ? "found" : "none" ; }' )" found
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ASK SESSION WAIT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

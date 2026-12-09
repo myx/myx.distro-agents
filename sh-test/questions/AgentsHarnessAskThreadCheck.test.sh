@@ -1,23 +1,11 @@
 #!/usr/bin/env bash
-## AskQuestion and the threads its questions live in (AgentsTools.AskThread.include):
-## every question to a person is a new top-level message of its own, with no opener, and a
-## second question to the same person never joins the first one's thread; an identical
-## open question is not posted again. Where several questions do share a thread -- one the
-## asker named with to=<channel>:<ts> -- a reaction on Q2 answers Q2 only, a reply "Q1: yes"
-## answers Q1 only, a plain reply answers the latest question above it (Q2) only, and a
-## plain reply after Q2 was answered is RETURNED to Q1 with its record left
-## open; once Q1 is answered, a late reply tagged Q1 still does not answer Q2, since a
-## thread that has held two questions stays shared. Only a question in a named thread is
-## numbered: a top-level one carries no number. Two asks at once get distinct numbers,
-## numbers count per person across threads, and a different party has its own. Only the
-## tool numbers a question: a number the asker put in front of the text is removed, and
-## no post says "tag". Offline: the Slack-shaped ask fixture is first on PATH; each
-## scenario has its own workspace under the workspace's .local/temp.
+## AskQuestion and the threads its questions live in (AgentsTools.AskThread.include): a question to a person is a top-level message of its own and an identical open one is not posted again; questions sharing a named thread (to=<channel>:<ts>) are numbered per person and each reply or reaction answers one of them.
+## Held: a reaction on Q2 answers Q2 only, "Q1: yes" answers Q1 only, a plain reply answers the latest question above it, a plain reply after Q2 was answered is RETURNED to Q1, a late reply tagged Q1 does not answer Q2, and only the tool numbers a question.
+## Offline: the Slack-shaped ask fixture is first on PATH; each scenario has its own workspace under .local/temp.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHarness="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh"
 rigMember="magic-tester"
 
 rigRefuse(){
@@ -27,8 +15,8 @@ rigRefuse(){
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so the tool would have no identity to send under"
 rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsHarnessAskThreadCheck.XXXXXX" )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
-mkdir -p "$rigTmp/bin" "$rigTmp/tmp"
-cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
+mkdir -p "$rigTmp/bin"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
 export PATH
@@ -47,20 +35,18 @@ rigHolds(){ ## file, text
 	LC_ALL=C grep -q -F -- "$2" "$1" 2>/dev/null && printf yes || printf no
 }
 rigPosts(){
-	cat "$rigScenarioDir/posts" 2>/dev/null || echo 0
+	local rigPostCount=0
+	{ IFS= read -r rigPostCount ; } 2> /dev/null < "$rigScenarioDir/posts" || :
+	printf '%s\n' "$rigPostCount"
 }
-## A closed record is retained, not deleted: it moves into pending/closed/ (retention, T9), so
-## the live store is read first and the retained one after it.
-rigStatusFile(){ ## pending id -- its record's path, live or retained-closed
+## A closed record is retained in pending/closed/, so the live store is read first and the retained one after it.
+rigStatus(){ ## pending id
 	local rigStatusPath="$rigScenarioDir/ws/.local/agents/pending/$1.md"
 	[ -f "$rigStatusPath" ] || rigStatusPath="$rigScenarioDir/ws/.local/agents/pending/closed/$1.md"
-	printf '%s' "$rigStatusPath"
-}
-rigStatus(){ ## pending id
-	LC_ALL=C awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$( rigStatusFile "$1" )" 2>/dev/null
+	LC_ALL=C awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$rigStatusPath" 2>/dev/null
 }
 rigPendingOf(){ ## output file -> the pending id it names
-	LC_ALL=C sed -n 's/.*recorded as pending reply \([0-9a-f-]*\).*/\1/p' "$1" | head -1
+	LC_ALL=C sed -n 's/.*recorded as pending reply \([0-9a-f-]*\).*/\1/p' "$1" | sed -n 1p
 }
 
 rigScenarioDir=""
@@ -73,8 +59,7 @@ rigStart(){ ## scenario directory name
 	export RIG_CURL_LOG
 	: > "$RIG_CURL_LOG"
 }
-## A thread the asker named, which Q1 and Q2 share: its root is someone else's, then Q1,
-## Q2, then the scenario's later messages.
+## A thread the asker named, shared by Q1 and Q2: someone else's root, then Q1, Q2, then the later messages.
 rigNamed="CRIG00001:1700000001.000100"
 rigReplies(){ ## Q2's own extra fields, later messages
 	printf '{"ok":true,"messages":[{"ts":"1700000001.000100","user":"URIGOTHER","text":"the named thread"},{"ts":"1700000001.000101","user":"URIGSELF1","text":"Q1","thread_ts":"1700000001.000100"},{"ts":"1700000001.000102","user":"URIGSELF1","text":"Q2","thread_ts":"1700000001.000100"%s}%s],"has_more":false}\n' "$1" "$2" > "$rigScenarioDir/replies.json"
@@ -102,8 +87,7 @@ rigAsk(){ ## output name, guard seconds, argument object
 }
 rigQ1='May the rig keep its first report file?'
 rigQ2='May the rig also keep its second report file?'
-## Two questions to the same person, both posted without waiting, to where the
-## fragment says: the person (human-owner) or a thread the asker names.
+## Two questions to the same person, posted without waiting, to the person or the thread the fragment names.
 rigTwoOpen(){ ## scenario name, "to" fragment of the argument object
 	rigStart "$1"
 	rigReplies "" ""
@@ -113,11 +97,10 @@ rigTwoOpen(){ ## scenario name, "to" fragment of the argument object
 	rigQ2Id="$( rigPendingOf "$rigScenarioDir/ask2" )"
 	[ -n "$rigQ1Id" ] && [ -n "$rigQ2Id" ] || rigRefuse "the two questions were not both recorded: $( head -2 "$rigScenarioDir/ask1" ) / $( head -2 "$rigScenarioDir/ask2" )"
 }
-rigToPerson='"to":"human-owner","level":"scope"'
 rigToNamed="\"to\":\"$rigNamed\",\"address_to\":\"human-owner\",\"level\":\"scope\""
 
 echo "-- each question to the same person is a new top-level message of its own --"
-rigTwoOpen separate "$rigToPerson"
+rigTwoOpen separate '"to":"human-owner","level":"scope"'
 rigAssert "two posts, one per question, and no opener"    "$( rigPosts )" 2
 rigAssert "the first is a question heading"               "$( rigHolds "$rigScenarioDir/post.1" 'Question' )" yes
 rigAssert "with no number, being top-level"               "$( rigHolds "$rigScenarioDir/post.1" 'Question Q' )" no
@@ -138,22 +121,21 @@ echo "-- asked again once its thread holds the answer: nothing is posted, the re
 rigStart reask
 rigOwnReplies ""
 rigAsk ask1 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false}"
-rigReaskId="$( rigPendingOf "$rigScenarioDir/ask1" )"
 rigOwnReplies ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, keep it","thread_ts":"1700000001.000101"}'
 rigAsk ask2 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false}"
 rigAssert "it says received"                              "$( head -1 "$rigScenarioDir/ask2" )" "ASK-RESULT: RECEIVED"
 rigAssert "with the answer from the thread"               "$( rigHolds "$rigScenarioDir/ask2" 'yes, keep it' )" yes
 rigAssert "nothing more is posted"                        "$( rigPosts )" 1
-rigAssert "and the record is closed"                      "$( rigStatus "$rigReaskId" )" reply-received
+rigAssert "and the record is closed"                      "$( rigStatus "$( rigPendingOf "$rigScenarioDir/ask1" )" )" reply-received
 
 ## Closes a record as an answered one, setting the fields given ("key: value" lines).
 rigCloseRecord(){ ## pending id, extra header lines
 	local closeFile="$rigScenarioDir/ws/.local/agents/pending/$1.md"
 	RIG_EXTRA="$2" LC_ALL=C awk '
-		BEGIN { extra = ENVIRON["RIG_EXTRA"] ; }
-		!done && $0 == "status: reply-pending" { print "status: reply-received" ; next ; }
-		!done && /^(owner|ask-identity): / && index(extra, substr($0, 1, index($0, ":"))) { next ; }
-		!done && $0 == "---" && seen++ { printf "%s", extra ; done = 1 ; }
+		BEGIN { extraText = ENVIRON["RIG_EXTRA"] ; }
+		!headerDone && $0 == "status: reply-pending" { print "status: reply-received" ; next ; }
+		!headerDone && /^(owner|ask-identity): / && index(extraText, substr($0, 1, index($0, ":"))) { next ; }
+		!headerDone && $0 == "---" && dashCount++ { printf "%s", extraText ; headerDone = 1 ; }
 		{ print ; }
 	' "$closeFile" > "$closeFile.tmp" && mv -f "$closeFile.tmp" "$closeFile"
 }
@@ -162,8 +144,7 @@ echo "-- the same question asked again once closed, from another session, goes i
 rigStart sameclosed
 rigOwnReplies ""
 rigAsk ask1 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false}"
-rigSameId="$( rigPendingOf "$rigScenarioDir/ask1" )"
-rigCloseRecord "$rigSameId" ""
+rigCloseRecord "$( rigPendingOf "$rigScenarioDir/ask1" )" ""
 RIG_SESSION=rig-session-b rigAsk ask2 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false}"
 rigAssert "it is posted"                                  "$( head -1 "$rigScenarioDir/ask2" )" "ASK-RESULT: POSTED"
 rigAssert "as one more post, no new top-level one"        "$( rigPosts )" 2
@@ -177,10 +158,7 @@ echo "-- the same: asked first as the team bot by another member, it still goes 
 rigStart samebot
 rigOwnReplies ""
 rigAsk ask1 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false,\"as_bot\":true}"
-rigSameId="$( rigPendingOf "$rigScenarioDir/ask1" )"
-rigCloseRecord "$rigSameId" "owner: magic-developer
-ask-identity: bot
-"
+rigCloseRecord "$( rigPendingOf "$rigScenarioDir/ask1" )" $'owner: magic-developer\nask-identity: bot\n'
 RIG_SESSION=rig-session-b rigAsk ask2 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false}"
 rigAssert "inside the first asking's thread"              "$( rigHolds "$rigScenarioDir/post.2" '"thread_ts":"1700000001.000101"' )" yes
 rigAssert "and recorded as asked by the bot, like the first" "$( LC_ALL=C grep -c -x -F 'ask-identity: bot' "$rigScenarioDir/ws/.local/agents/pending/$( rigPendingOf "$rigScenarioDir/ask2" ).md" )" 1
@@ -189,10 +167,7 @@ echo "-- control: asked first in another member's own DM, the asker cannot post 
 rigStart sameother
 rigOwnReplies ""
 rigAsk ask1 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false}"
-rigSameId="$( rigPendingOf "$rigScenarioDir/ask1" )"
-rigCloseRecord "$rigSameId" "owner: magic-developer
-ask-identity: member
-"
+rigCloseRecord "$( rigPendingOf "$rigScenarioDir/ask1" )" $'owner: magic-developer\nask-identity: member\n'
 RIG_SESSION=rig-session-b rigAsk ask2 20 "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"$rigQ1\",\"wait\":false}"
 rigAssert "it is posted"                                  "$( head -1 "$rigScenarioDir/ask2" )" "ASK-RESULT: POSTED"
 rigAssert "so it is a message of its own"                 "$( [ -f "$rigScenarioDir/post.2" ] && rigHolds "$rigScenarioDir/post.2" '"thread_ts"' )" no
@@ -211,8 +186,7 @@ rigAssert "and none in its record"                        "$( LC_ALL=C grep -c '
 rigOwnReplies ',{"ts":"1700000001.000102","user":"URIGSELF1","text":"follow-up","thread_ts":"1700000001.000101"},{"ts":"1700000001.000200","user":"URIGOWNER","text":"yes, only that one","thread_ts":"1700000001.000101"}'
 rigAsk wait2 20 "{\"pending_id\":\"$rigFollowUp\"}"
 rigAssert "the answer in the thread answers the follow-up" "$( head -1 "$rigScenarioDir/wait2" )" "ASK-RESULT: RECEIVED"
-## A wait of a session returns on every update of interest to that session: the wait for the
-## follow-up takes that answer for the question it follows up too, said as what else arrived.
+## The wait for the follow-up takes that answer for the question it follows up too, said as what else arrived.
 rigAssert "and the question it follows up, in the same wait" \
 	"$( rigHolds "$rigScenarioDir/wait2" 'ALSO-ARRIVED: ' ):$( rigHolds "$rigScenarioDir/wait2" "# --- pending reply $rigFollowRoot, as the asking call would take it ---" ):$( rigStatus "$rigFollowRoot" )" "yes:yes:reply-received"
 
@@ -228,8 +202,7 @@ rigAssert "Q2's record carries its number"                "$( LC_ALL=C grep -c '
 echo "-- two open in the named thread: a reaction on Q2 answers Q2 only --"
 rigTwoOpen reaction "$rigToNamed"
 rigReplies ',"reactions":[{"name":"white_check_mark","count":1,"users":["URIGOWNER"]}]' ""
-## The call that waits for Q1 returns on it, as on every update of interest to its session:
-## taken for Q2, never for Q1.
+## The call that waits for Q1 returns on the reaction as an update for Q2, never as an answer to Q1.
 rigAsk wait1 20 "{\"pending_id\":\"$rigQ1Id\"}"
 rigAssert "Q1 is not answered by it: its call returns on it as something else" "$rigKilled:$( head -1 "$rigScenarioDir/wait1" )" "no:ASK-RESULT: ARRIVED-OTHER"
 rigAssert "Q2 is answered"                                "$( rigHolds "$rigScenarioDir/wait1" "# --- pending reply $rigQ2Id, as the asking call would take it ---" ):$( LC_ALL=C grep -c -x 'ASK-RESULT: RECEIVED' "$rigScenarioDir/wait1" )" "yes:1"
@@ -263,8 +236,7 @@ rigAsk wait1b 6 "{\"pending_id\":\"$rigQ1Id\"}"
 rigAssert "Q1 is still waited on"                         "$rigKilled" yes
 
 echo "-- Q2 answered: a later plain reply answers nothing, and says so --"
-rigStrayTs="$(( $( date +%s ) + 120 )).000300"
-rigReplies "" ",{\"ts\":\"1700000001.000200\",\"user\":\"URIGOWNER\",\"text\":\"yes\",\"thread_ts\":\"1700000001.000100\"},{\"ts\":\"$rigStrayTs\",\"user\":\"URIGOWNER\",\"text\":\"yes\",\"thread_ts\":\"1700000001.000100\"}"
+rigReplies "" ",{\"ts\":\"1700000001.000200\",\"user\":\"URIGOWNER\",\"text\":\"yes\",\"thread_ts\":\"1700000001.000100\"},{\"ts\":\"$(( $( date +%s ) + 120 )).000300\",\"user\":\"URIGOWNER\",\"text\":\"yes\",\"thread_ts\":\"1700000001.000100\"}"
 rigStrayPosts="$( rigPosts )"
 rigAsk wait1c 20 "{\"pending_id\":\"$rigQ1Id\"}"
 rigAssert "the wait returns rather than keeps waiting"    "$rigKilled" no
@@ -273,6 +245,7 @@ rigAssert "Q1 gets RETURNED"                              "$( LC_ALL=C grep -m1 
 rigAssert "naming the record to re-wait on"               "$( LC_ALL=C grep -c -x -F "AskQuestion pending_id=$rigQ1Id" "$rigScenarioDir/wait1c" )" 1
 rigAssert "with a reason naming the plain text Q1"        "$( rigHolds "$rigScenarioDir/wait1c" 'starts with the plain text Q1' )" yes
 rigAssert "and never saying tag"                          "$( LC_ALL=C grep -c -i -E '(^|[^a-z])(un)?tag(ged)?([^a-z]|$)' "$rigScenarioDir/wait1c" )" 0
+rigAssert "the same scan finds a word the answer holds"   "$( LC_ALL=C grep -c -i -E '(^|[^a-z])(un)?returned([^a-z]|$)' "$rigScenarioDir/wait1c" | LC_ALL=C sed 's/^[1-9][0-9]*$/found/' )" found
 rigAssert "and its record stays open"                     "$( rigStatus "$rigQ1Id" )" reply-pending
 
 echo "-- two asks at once to the same person in the named thread get distinct numbers --"
@@ -292,8 +265,7 @@ rigReplies "" ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"Q1: yes","t
 rigAsk wait1 20 "{\"pending_id\":\"$rigQ1Id\"}"
 rigAssert "Q1 is answered and closed"                     "$( rigStatus "$rigQ1Id" )" reply-received
 rigReplies "" ',{"ts":"1700000001.000200","user":"URIGOWNER","text":"Q1: yes","thread_ts":"1700000001.000100"},{"ts":"1700000001.000300","user":"URIGOWNER","text":"Q1 actually no","thread_ts":"1700000001.000100"}'
-## It is a later word on Q1's answer, of interest to the session that asked Q1: the call that
-## waits for Q2 returns on it as that, and Q2 is not answered.
+## The call that waits for Q2 returns on this later word on Q1's answer, and Q2 is not answered.
 rigAsk wait2 20 "{\"pending_id\":\"$rigQ2Id\"}"
 rigAssert "Q2 is not answered by it: its call returns on it as a later word on Q1's answer" "$rigKilled:$( head -1 "$rigScenarioDir/wait2" ):$( LC_ALL=C grep -c -x 'ASK-RESULT: CLARIFIED' "$rigScenarioDir/wait2" )" "no:ASK-RESULT: ARRIVED-OTHER:1"
 rigAssert "and stays open"                                "$( rigStatus "$rigQ2Id" )" reply-pending
@@ -341,6 +313,7 @@ rigAssert "no line about earlier questions"               "$( rigHolds "$rigScen
 rigAssert "and no rule that holds only sometimes"         "$( rigHolds "$rigScenarioDir/post.1" 'more than one question is open' )" no
 rigAssert "nor in the thread question"                    "$( rigHolds "$rigScenarioDir/post.2" 'earlier question' )" no
 rigAssert "no post says tag"                              "$( cat "$rigScenarioDir"/post.* | LC_ALL=C grep -c -w -i 'tag' )" 0
+rigAssert "the same scan finds a word the posts hold"     "$( cat "$rigScenarioDir"/post.* | LC_ALL=C grep -c -w -i 'question' | LC_ALL=C sed 's/^[1-9][0-9]*$/found/' )" found
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ HARNESS ASK THREAD CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

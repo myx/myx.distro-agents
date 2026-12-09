@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-## In a one-to-one direct message an account the caller names as the addressee must be the other party of that conversation (a reply to one person went
-## out headed for another). The refusal posts nothing and names the right account. The right account, no address at all, and a team member's name go through.
+## In a one-to-one direct message an account the caller names as the addressee must be the other party of that conversation. The refusal posts nothing and names the right account. The right account, no address at all, and a team member's name go through.
 ## Temp workspace only, a fake curl of this check's own that answers conversations.info as a direct message with one other party. Nothing leaves the machine.
 ## A post of the tooling's own (no MDAT_SEND_FLOOR=hold) that names nobody, in a thread of the human-owner's conversation with the bot, names nobody: it is
 ## never addressed to him by inference, from the conversation's other party or from the author of the thread's first message. Named, it reaches him.
@@ -15,7 +14,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -x "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSlackDmAddresseeCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -66,14 +65,13 @@ rigSend(){ ## result file, session id (empty: none), body, [extra option]
 		' > "$1" 2>&1
 	printf '%s' "$?" > "$1.rc"
 }
-rigPosts(){ LC_ALL=C grep -c 'chat.postMessage' "$rigTmp/scenario/argv.log" 2>/dev/null || :; }
 rigRc(){ cat "$1.rc"; }
 
 rigFloor=hold
 ## rigSend takes a body and an --address-to word through RIG_OPT, the channel being the direct message.
 ## The other party is a person outside the team, so the send also asks that the person be a known contact (the outside-person rule): the rig
 ## holds a contact record of URIGJULIA1 in its own data root. Its one message in the fake thread is the last word, so one reply is due.
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
 rigContactSeed "$rigTmp/data" magic-team julia URIGJULIA1 - || exit 1
 rigDm(){ ## result file, the address-to word (may be empty); rigFloor, rigDmId, rigParty, rigRoot, rigBody, rigTarget and rigSess set the rest
 	rm -f "$rigTmp/scenario/post.body"

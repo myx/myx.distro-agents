@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-## Behavioural check on RootSession (F1.1 of the root-harness epic, corrected 2026-10-25): the
+## Behavioural check on RootSession (F1.1 of the root-harness epic): the
 ## myx.distro MCP server serves one tool of its own, beside execute, that carries the root-harness
 ## session of the server instance. It serves three operations -- mint, adopt and info -- and its
-## results name the system, never the filesystem. Read OFF THE WIRE, from a real server's own
+## results name the system, never the filesystem. Read off the wire, from a real server's own
 ## tools/list and tools/call answers, the way AgentsMcpSecondaryToolCheck reads them -- never by
 ## re-applying the dispatch here, which would only report that the two agree.
 ##
@@ -21,16 +21,17 @@
 ## test is whatever MDLT_ORIGIN names -- so a red run needs the planted tree named there, not
 ## merely executed.
 ##
-## THE RIG ORIGIN. The server loads the sibling myx.distro-system context when it starts, and the
+## The rig origin. The server loads the sibling myx.distro-system context when it starts, and the
 ## settings reader of myx.distro-.local when an operation reads a setting. A lab origin may carry
-## this package alone, so this check assembles an origin of its own under its scratch: a COPY of the
-## tree UNDER TEST, and a stand-in for each sibling the start needs and the origin does not carry.
+## this package alone, so this check assembles an origin of its own under its scratch: a copy of the
+## tree under test, and a stand-in for each sibling the start needs and the origin does not carry.
 ## The server, the tool list, the request handler and every file the tool writes are the package's
 ## own; only siblings outside this wave are stood in for, and only where there is none.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
-rigSource="${MDLT_ORIGIN:=$MMDAPP/.local}"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigSource="$MDLT_ORIGIN"
 rigPackage="$rigSource/myx/myx.distro-agents"
 rigHere="$rigPackage/sh-lib"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
@@ -56,7 +57,7 @@ rigBin="$rigTmp/bin"
 rigSlack="$rigTmp/slack"
 mkdir -p "$rigOrigin/myx/myx.distro-system/sh-lib" "$rigOrigin/myx/myx.distro-.local/sh-lib" \
 	"$rigHome" "$rigBin" "$rigSlack"
-## The ground rule is a COPY, never a link: a tool of the rig that writes into its own origin
+## The ground rule is a copy, never a link: a tool of the rig that writes into its own origin
 ## must never reach the package under test.
 rigCopyTree "$rigPackage" "$rigOrigin/myx/myx.distro-agents" || rigRefuse "cannot copy the tree under test into the rig origin"
 printf '%s\n' '#!/usr/bin/env bash' \

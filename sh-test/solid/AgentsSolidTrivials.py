@@ -1,39 +1,12 @@
 #!/usr/bin/env python3
-## AgentsSolidTrivials.py -- the trivial functions and trivial variables of myx.distro-agents, one row each:
-## `trivial\t<file>:<line>\t<function|variable> <name>: <why it is trivial>`, for AgentsSolidBreachScan.sh.
-## The rule: every trivial is inlined. A trivial function's body is one simple command, or one printf of its
-## arguments: no pipeline, no `||`, no `;`, no `if`, never two statements. A trivial variable is value-only: one
-## value, from a literal or from another variable, read once nearby.
-## A trivial function is kept only where the mechanism needs a function, never because another file calls it: a call
-## from another file is inlined at its callers. A name is kept for one of these reasons, each in
-## `magic-developer/reference/code-craft.md`:
-##   callback   its own file hands it over as a bare word: a value, an array entry, a case arm's command, or a
-##              `trap` handler. The shell runs it by that name, so no caller line names it.
-##   API        another file holds the name as data -- an argument word, a value, an array entry -- and runs it by that
-##              name: a dispatcher, a hook registry, a callback table.
-##   interface  the same name is defined in two files of the package: each file is one implementation of it, and the
-##              code that calls the name does not know which file it has, so inlining either copy breaks the other.
-##   shim       another file defines the same name and names it again inside that body: the name is rebound on first
-##              use, so inlining the real definition leaves the shim calling a name nothing defines.
-##   filter     its input arrives on its own stdin, and a call site feeds it there with a redirect or a pipe: no
-##              argument carries the document, so inlining it writes its reader into every call site.
-##   contract   a file of a sibling package names it, one optional part of one system naming another's.
-##   knowledge  a comment attached to it states a reason, a trap or a consequence, which `knowledgeWords` reads.
-##   algorithm  for a variable: assigned twice, read twice, read further than `nearbyLines` away, read outside its
-##              function, sliced or substituted at the read, built by a command substitution, written by `read` or
-##              `printf -v`, or named by another file.
-## Left out on purpose: an exported or readonly name, an environment name, text inside a heredoc, a function indented
-## inside another, and a comment that names a name (prose, never a call).
-## The class is a gauge, not a verdict: a row names a name that carries less than the body behind it, and a reader
-## settles it. It sits beside the existing classes and changes none of them.
-## Usage: AgentsSolidTrivials.py <package root> [--explain]
+## AgentsSolidTrivials.py -- the trivial functions and trivial variables of myx.distro-agents, one row each: `trivial\t<file>:<line>\t<function|variable> <name>: <why it is trivial>`, for AgentsSolidBreachScan.sh. Usage: AgentsSolidTrivials.py <package root> [--explain].
+## A trivial function is one simple command, or one printf of its arguments: no pipeline, no `||`, no `;`, no `if`. A trivial variable is one value from a literal or another variable, read once nearby. Every trivial is inlined, except a name kept for a reason code-craft.md names: callback (its own file hands it over as a bare word), API (another file holds the name as data), interface (two files each define it), shim (another file's definition rebinds it), filter (its input arrives on its stdin), contract (a sibling package names it), knowledge (its comment states a reason), algorithm (a variable the algorithm needs).
+## The class is a gauge, not a verdict: a row names a name that carries less than the body behind it, and a reader settles it. `--explain` prints each kept name and why to stderr.
 import glob, os, re, sys
 
 nearbyLines = 3
-explain = '--explain' in sys.argv
-kept = []
-## A comment states more than the signature when it carries one of these: a reason, a trap, a consequence, or a rule
-## a caller must keep. `## file, key` is the signature, which the body already shows, so it marks nothing.
+keptRows = []
+## A comment states more than the signature when it carries a reason, a trap, a consequence or a rule a caller must keep.
 knowledgeWords = re.compile(r'''(?ix)
     \b(?: because | never | must | always | otherwise | silently | silent | gotcha | warning | carefull?y
        | deliberate(?:ly)? | intentional(?:ly)? | legacy | quirk | workaround | cannot | breaks | fails
@@ -43,378 +16,310 @@ knowledgeWords = re.compile(r'''(?ix)
        | owner\s+\d{4} | \d{4}-\d{2}-\d{2} )
 ''')
 
-root = sys.argv[1] if len(sys.argv) > 1 else os.getcwd()
-os.chdir(root)
+rootDir = sys.argv[1] if len(sys.argv) > 1 else os.getcwd()
+os.chdir(rootDir)
 if not os.path.isdir('sh-lib'):
-    sys.exit(f'⛔ ERROR: no package at {root}')
+    sys.exit(f'⛔ ERROR: no package at {rootDir}')
 
-code = [f for f in sorted(glob.glob('sh-lib/**/*', recursive=True)) + sorted(glob.glob('sh-scripts/*.sh'))
-        if os.path.isfile(f) and (f.endswith('.include') or f.endswith('.sh'))
-        and '/client-hooks/' not in f and '.include-green' not in f and not f.endswith('template.sh')]
-tests = sorted(f for f in glob.glob('sh-test/**/*.sh', recursive=True) if os.path.isfile(f))
-linesOf = {f: open(f, errors='replace').read().split('\n') for f in code + tests}
+codeFiles = [fileName for fileName in sorted(glob.glob('sh-lib/**/*', recursive=True)) + sorted(glob.glob('sh-scripts/*.sh'))
+             if os.path.isfile(fileName) and (fileName.endswith('.include') or fileName.endswith('.sh'))
+             and '/client-hooks/' not in fileName and '.include-green' not in fileName and not fileName.endswith('template.sh')]
+testFiles = sorted(fileName for fileName in glob.glob('sh-test/**/*.sh', recursive=True) if os.path.isfile(fileName))
+linesOf = {fileName: open(fileName, errors='replace').read().split('\n') for fileName in codeFiles + testFiles}
 
-def maskHeredocs(lines):
-    mask, tag = [False] * len(lines), None
-    for i, line in enumerate(lines):
-        if tag:
-            mask[i] = True
-            if line.strip() == tag: tag = None
+def maskHeredocs(textLines):
+    maskList, heredocTag = [False] * len(textLines), None
+    for lineIdx, lineText in enumerate(textLines):
+        if heredocTag:
+            maskList[lineIdx] = True
+            if lineText.strip() == heredocTag: heredocTag = None
             continue
-        m = re.search(r"<<-?\s*'?\"?([A-Za-z_][A-Za-z0-9_]*)'?\"?", line)
-        if m and '<<<' not in line: tag = m.group(1)
-    return mask
+        tagMatch = re.search(r"<<-?\s*'?\"?([A-Za-z_][A-Za-z0-9_]*)'?\"?", lineText)
+        if tagMatch and '<<<' not in lineText: heredocTag = tagMatch.group(1)
+    return maskList
 
-## one pass over every file: the heredoc mask, the lines each name appears on, the lines each name is assigned on,
-## the function each line belongs to, and the names each file hands over as a bare word. Comments are left out
-## throughout: a comment naming a thing is prose.
-maskOf, mentions, assigns, spanOf, handedOver = {}, {}, {}, {}, {}
-## the code files' own definitions, `name` -> the `(file, line)` of every one of them: a name two files define is a
-## shape, and one name is never a shape on its own.
-defines = {}
-codeHere = set(code)
-## a name, whole. A dot either side is part of a longer name, as `AgentsHarnessSkillSection.awk` names a file and not
-## the function, so it is not this name.
+## One pass over every file: the heredoc mask, the lines each name appears on and is assigned on, the function each line belongs to, and the names the file hands over as a bare word. Comments are left out throughout.
+maskOf, mentionLines, assignLines, spanOf, handedOver = {}, {}, {}, {}, {}
+## The code files' own definitions, `name` -> the `(file, line)` of every one: a name two files define is a shape.
+defineSites = {}
+## A name, whole: a dot either side is part of a longer name (a file name), so it is not this name.
 wordRe = re.compile(r'(?<![A-Za-z0-9_.])[A-Za-z_][A-Za-z0-9_]*(?![A-Za-z0-9_.])')
 assignRe = re.compile(r'^[ \t]*(?:(local|declare|typeset|export|readonly)\s+)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$')
 defStartRe = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)\(\)\s*\{')
-## a command position: the start of a line, or after an operator, a keyword or a `$(`, where the shell runs a word
+## A command position: the start of a line, or after an operator, a keyword or a `$(`, where the shell runs a word.
 commandRe = re.compile(r'(?:^|[;|&({]|\$\(|\b(?:then|do|else|elif|if|while|until)\b|!|\|\||&&)\s*'
                        r'([A-Za-z_][A-Za-z0-9_]*)')
 holderRe = re.compile(r'^[ \t]*(?:(?:local|export|readonly|declare|typeset)\s+)?[A-Za-z_][A-Za-z0-9_]*=(.*)$')
 armRe = re.compile(r'^\s*[A-Za-z0-9_|*.-]+\)\s*(.*?)\s*(?:;;)?\s*$')
-for f in linesOf:
-    lines = linesOf[f]
-    maskOf[f] = maskHeredocs(lines)
-    mentions[f], assigns[f], spanOf[f] = {}, {}, {}
-    handed = set()
-    at = None
-    for n, line in enumerate(lines, 1):
-        if not maskOf[f][n - 1]:
-            d = defStartRe.match(line)
-            if d:
-                at = n
-                if f in codeHere: defines.setdefault(d.group(1), []).append((f, n))
-            elif at and line.strip() == '}': at = None
-        spanOf[f][n] = at or 0
-        if maskOf[f][n - 1] or line.lstrip().startswith('#'): continue
-        for m in wordRe.finditer(line): mentions[f].setdefault(m.group(0), []).append(n)
-        m = assignRe.match(line)
-        if m: assigns[f].setdefault(m.group(2), []).append(n)
-        ## a name handed over as a bare word: a trap handler, a case arm's command, a value or an array entry
-        if re.search(r'\btrap\b', line):
-            handed.update(re.findall(r'(?<![A-Za-z0-9_$])[A-Za-z_][A-Za-z0-9_]*(?![A-Za-z0-9_(])', line))
-        m = armRe.match(line)
-        if m: handed.update(x[1] for x in commandRe.finditer(m.group(1)))
-        m = holderRe.match(line)
-        if m:
-            held = m.group(1).strip()
-            if held.startswith('('): handed.update(w for w in wordRe.findall(held) if len(w) > 3)
+for fileName in linesOf:
+    textLines = linesOf[fileName]
+    maskOf[fileName] = maskHeredocs(textLines)
+    mentionLines[fileName], assignLines[fileName], spanOf[fileName] = {}, {}, {}
+    handedWords = set()
+    defStartLine = None
+    fileIsCode = fileName in codeFiles
+    for lineNo, lineText in enumerate(textLines, 1):
+        if not maskOf[fileName][lineNo - 1]:
+            defMatch = defStartRe.match(lineText)
+            if defMatch:
+                defStartLine = lineNo
+                if fileIsCode: defineSites.setdefault(defMatch.group(1), []).append((fileName, lineNo))
+            elif defStartLine and lineText.strip() == '}': defStartLine = None
+        spanOf[fileName][lineNo] = defStartLine or 0
+        if maskOf[fileName][lineNo - 1] or lineText.lstrip().startswith('#'): continue
+        for wordMatch in wordRe.finditer(lineText): mentionLines[fileName].setdefault(wordMatch.group(0), []).append(lineNo)
+        assignMatch = assignRe.match(lineText)
+        if assignMatch: assignLines[fileName].setdefault(assignMatch.group(2), []).append(lineNo)
+        ## A name handed over as a bare word: a trap handler, a case arm's command, a value or an array entry.
+        if re.search(r'\btrap\b', lineText):
+            handedWords.update(re.findall(r'(?<![A-Za-z0-9_$])[A-Za-z_][A-Za-z0-9_]*(?![A-Za-z0-9_(])', lineText))
+        armMatch = armRe.match(lineText)
+        if armMatch: handedWords.update(commandMatch[1] for commandMatch in commandRe.finditer(armMatch.group(1)))
+        holderMatch = holderRe.match(lineText)
+        if holderMatch:
+            heldText = holderMatch.group(1).strip()
+            if heldText.startswith('('): handedWords.update(wordText for wordText in wordRe.findall(heldText) if len(wordText) > 3)
             else:
-                word = held.strip('"\'')
-                if re.match(r'^[A-Za-z_][A-Za-z0-9_]*$', word): handed.add(word)
-    handedOver[f] = handed
+                bareWord = heldText.strip('"\'')
+                if re.match(r'^[A-Za-z_][A-Za-z0-9_]*$', bareWord): handedWords.add(bareWord)
+    handedOver[fileName] = handedWords
 
-## The names a sibling package names, one `name\tfile` an entry: every package beside this one is an optional part of
-## one system at matching versions, so a sibling's naming a name is a contract and that name stays. A folder beside
-## this one holding no sh-lib and no sh-scripts is no package and is not read. A sibling file that cannot be read is
-## left out rather than ending the scan, and so is the contract it would have given. Comments and heredocs are left
-## out, the same as in this package's own files.
+## The names a sibling package names, one entry a name: every package beside this one is an optional part of one system at matching versions, so a sibling's naming a name is a contract and that name stays. A folder with no sh-lib and no sh-scripts is no package, and a file that cannot be read is left out.
 siblingNames = {}
-packageHere = os.getcwd()
-for sibling in sorted(glob.glob(os.path.join(os.pardir, '*'))):
-    if not os.path.isdir(sibling) or os.path.abspath(sibling) == packageHere: continue
-    if not (os.path.isdir(os.path.join(sibling, 'sh-lib')) or os.path.isdir(os.path.join(sibling, 'sh-scripts'))): continue
-    for area in ('sh-lib', 'sh-scripts', 'sh-test'):
-        for g in sorted(glob.glob(os.path.join(sibling, area, '**', '*'), recursive=True)):
-            if not os.path.isfile(g) or not g.endswith(('.include', '.sh', '.py', '.awk')): continue
-            try: siblingText = open(g, errors='replace').read()
+for siblingDir in sorted(glob.glob(os.path.join(os.pardir, '*'))):
+    if not os.path.isdir(siblingDir) or os.path.abspath(siblingDir) == os.getcwd(): continue
+    if not (os.path.isdir(os.path.join(siblingDir, 'sh-lib')) or os.path.isdir(os.path.join(siblingDir, 'sh-scripts'))): continue
+    for areaName in ('sh-lib', 'sh-scripts', 'sh-test'):
+        for siblingFile in sorted(glob.glob(os.path.join(siblingDir, areaName, '**', '*'), recursive=True)):
+            if not os.path.isfile(siblingFile) or not siblingFile.endswith(('.include', '.sh', '.py', '.awk')): continue
+            try: siblingLines = open(siblingFile, errors='replace').read().split('\n')
             except OSError: continue
-            siblingLines = siblingText.split('\n')
             siblingMask = maskHeredocs(siblingLines)
-            for k, line in enumerate(siblingLines):
-                if siblingMask[k] or line.lstrip().startswith('#'): continue
-                for word in wordRe.findall(line): siblingNames.setdefault(word, g)
+            for lineIdx, lineText in enumerate(siblingLines):
+                if siblingMask[lineIdx] or lineText.lstrip().startswith('#'): continue
+                for wordText in wordRe.findall(lineText): siblingNames.setdefault(wordText, siblingFile)
 
-def namedElsewhere(name, home):
-    return sorted(f for f in mentions if f != home and name in mentions[f])
-
-def textMask(line):
-    ## the characters of a line that are text rather than code: inside a single-quoted string, or inside a
-    ## double-quoted one. A `$(` opens code again, and the quotes inside that code open their own strings, so a
-    ## pattern in a single-quoted grep inside a `$( )` is text exactly as it is anywhere else.
-    text = [False] * len(line)
-    stack = [['code', 0, False]]                       ## mode, the `$(` depth, entered from a double-quoted string
-    i = 0
-    while i < len(line):
-        c, mode = line[i], stack[-1][0]
-        if mode == 'single':
-            text[i] = True
-            if c == "'": stack.pop()
-            i += 1 ; continue
-        if mode == 'double':
-            if c == '"': stack.pop() ; i += 1 ; continue
-            if c == '\\': text[i] = True ; i += 2 ; continue
-            if line[i:i + 2] == '$(':
-                stack.append(['code', 1, True]) ; i += 2 ; continue
-            text[i] = True ; i += 1 ; continue
-        if c == "'": stack.append(['single', 0, False]) ; i += 1 ; continue
-        if c == '"': stack.append(['double', 0, True]) ; i += 1 ; continue
-        if c == '\\': i += 2 ; continue
-        if line[i:i + 2] == '$(':
-            stack[-1][1] += 1 ; i += 2 ; continue
-        if c == '(' and stack[-1][1]: stack[-1][1] += 1 ; i += 1 ; continue
-        if c == ')' and stack[-1][1]:
-            stack[-1][1] -= 1
-            if not stack[-1][1] and stack[-1][2]: stack.pop()
-            i += 1 ; continue
-        i += 1
-    return text
-
-def runsOf(name, home, ownLine):
-    ## the lines of its own file that run the name at a command position, and those that name it in code any other
-    ## way -- a trap handler, a case arm's command, a value, an array entry: `(runs, handedOver)`. A mention inside a
-    ## quoted string is text, so it counts for neither. Neither ever counts `$name`.
-    runs, handed = [], []
-    for n in mentions[home].get(name, []):
-        if n == ownLine: continue
-        line = linesOf[home][n - 1]
-        text = textMask(line)
-        codeChars = ''.join(' ' if text[i] else c for i, c in enumerate(line))
-        words = [(m.start(), m.end()) for m in re.finditer(r'(?<![A-Za-z0-9_$])' + re.escape(name) + r'(?![A-Za-z0-9_])', codeChars)]
-        if not words: continue
-        if any(m.group(1) == name for m in commandRe.finditer(codeChars)): runs.append(n)
-        else: handed.append(n)
-    return runs, handed
+def textMask(lineText):
+    ## One flag a character: inside a single-quoted string or a double-quoted one. A `$(` opens code again, and the quotes inside that code open their own strings.
+    textFlags = [False] * len(lineText)
+    modeStack = [['code', 0, False]]                   ## mode, the `$(` depth, entered from a double-quoted string
+    charAt = 0
+    while charAt < len(lineText):
+        charText, modeName = lineText[charAt], modeStack[-1][0]
+        if modeName == 'single':
+            textFlags[charAt] = True
+            if charText == "'": modeStack.pop()
+            charAt += 1 ; continue
+        if modeName == 'double':
+            if charText == '"': modeStack.pop() ; charAt += 1 ; continue
+            if charText == '\\': textFlags[charAt] = True ; charAt += 2 ; continue
+            if lineText[charAt:charAt + 2] == '$(':
+                modeStack.append(['code', 1, True]) ; charAt += 2 ; continue
+            textFlags[charAt] = True ; charAt += 1 ; continue
+        if charText == "'": modeStack.append(['single', 0, False]) ; charAt += 1 ; continue
+        if charText == '"': modeStack.append(['double', 0, True]) ; charAt += 1 ; continue
+        if charText == '\\': charAt += 2 ; continue
+        if lineText[charAt:charAt + 2] == '$(':
+            modeStack[-1][1] += 1 ; charAt += 2 ; continue
+        if charText == '(' and modeStack[-1][1]: modeStack[-1][1] += 1 ; charAt += 1 ; continue
+        if charText == ')' and modeStack[-1][1]:
+            modeStack[-1][1] -= 1
+            if not modeStack[-1][1] and modeStack[-1][2]: modeStack.pop()
+            charAt += 1 ; continue
+        charAt += 1
+    return textFlags
 
 ## The keywords a command position starts after, beside the `!` and `time` prefixes.
 commandWords = {'if', 'elif', 'while', 'until', 'then', 'do', 'else', '!', 'time'}
-## The commands that only ask whether a name exists: a load guard tests loaded-ness and never runs the name, so the name
-## a guard holds is no API. The flag forms are `command -v`, `declare -F` and their siblings.
+## The commands that only ask whether a name exists: a load guard tests loaded-ness and never runs the name, so the name a guard holds is no API.
 guardWords = {'type', 'command', 'declare', 'hash', 'builtin', 'whence', 'which'}
 guardFlags = {'-v', '-V', '-t', '-F', '-f', '-p', '-a', '-A'}
 ## A word that sets a variable for one command, as `LC_ALL=C`: the command is the word after it, not this one.
 assignWord = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*=')
 
-def previousWords(code, at):
-    ## the words of the line before `at`, nearest first, read from the masked code: a quoted span is blanked, so the
-    ## words are the code words. A blanked word still ends a word, which is what keeps the argument after it an
-    ## argument.
-    words, rest = [], code[:at].rstrip()
-    while rest:
-        cut = len(rest)
-        while cut and not rest[cut - 1].isspace(): cut -= 1
-        prev, rest = rest[cut:], rest[:cut].rstrip()
-        words.append(prev)
-    return words
-
-def positionKind(code, at):
-    ## how a file names a name at `at`: `guard` where it only tests loaded-ness, `runs` where the shell runs it there,
-    ## `holds` where it stands as data -- an argument word, a value, an array entry -- and is run by that name.
-    ## A name straight after `=` is that assignment's value. Every other word is read back to the start of its command:
-    ## after an operator, a keyword or an assignment prefix the name is the command, and after anything else it is an
-    ## argument to the command before it. Where the words before it are all blanked -- a name handed over inside a
-    ## quoted command, as `"$runner" name` -- the name is read as a call, so the gauge names it and a reader settles it.
-    if at and code[at - 1] == '=': return 'holds'
-    words = [w for w in previousWords(code, at) if w]
-    if words and words[0] in guardWords: return 'guard'
-    if len(words) > 1 and words[0] in guardFlags and words[1] in guardWords: return 'guard'
-    if not words: return 'runs'
-    for prev in words:
-        prev = prev.rstrip()
-        if not prev: continue
-        bare = prev.rstrip('"\'')
-        if not bare: continue                               ## a run of quote marks is the quote of a blanked value
-        prev = bare                                         ## `NAME="` before a blanked value is the prefix `NAME=`
-        if prev[-1] in ';|&=': 
-            if prev[-1] == '=': continue                  ## an assignment prefix: `X=` or a blanked `="value"`
+def positionKind(codeText, charAt):
+    ## How a file names a name at `charAt`: `guard` where it only tests loaded-ness, `runs` where the shell runs it there, `holds` where it stands as data (an argument word, a value, an array entry) and is run by that name. A name straight after `=` is that assignment's value; every other word is read back to the start of its command. Where the words before it are all blanked, as in `"$runner" name`, the name is read as a call.
+    if charAt and codeText[charAt - 1] == '=': return 'holds'
+    wordList, restText = [], codeText[:charAt].rstrip()
+    while restText:
+        cutAt = len(restText)
+        while cutAt and not restText[cutAt - 1].isspace(): cutAt -= 1
+        wordList.append(restText[cutAt:]) ; restText = restText[:cutAt].rstrip()
+    wordList = [wordText for wordText in wordList if wordText]
+    if wordList and wordList[0] in guardWords: return 'guard'
+    if len(wordList) > 1 and wordList[0] in guardFlags and wordList[1] in guardWords: return 'guard'
+    if not wordList: return 'runs'
+    for prevText in wordList:
+        prevText = prevText.rstrip()
+        if not prevText: continue
+        bareText = prevText.rstrip('"\'')
+        if not bareText: continue                           ## a run of quote marks is the quote of a blanked value
+        prevText = bareText                                 ## `NAME="` before a blanked value is the prefix `NAME=`
+        if prevText[-1] in ';|&=':
+            if prevText[-1] == '=': continue                ## an assignment prefix: `X=` or a blanked `="value"`
             return 'runs'
-        if prev.endswith(')'): return 'runs'
-        if prev.endswith('{') or prev.endswith('('):
-            return 'holds' if (prev.endswith('(') and len(prev) > 1 and (prev[-2].isalnum() or prev[-2] in '_=')) else 'runs'
-        if prev in commandWords: return 'runs'
-        if assignWord.match(prev): continue
+        if prevText.endswith(')'): return 'runs'
+        if prevText.endswith('{') or prevText.endswith('('):
+            return 'holds' if (prevText.endswith('(') and len(prevText) > 1 and (prevText[-2].isalnum() or prevText[-2] in '_=')) else 'runs'
+        if prevText in commandWords: return 'runs'
+        if assignWord.match(prevText): continue
         return 'holds'
     return 'runs'
 
-def mentionsElsewhere(name, home):
-    ## one `(kind, `<file>:<line>`)` for each place another file names the name in code, in file order: `defines` where
-    ## that file defines it too, `runs` where the shell calls it there, `guard` where it only tests the name exists, and
-    ## `holds` where it stands as data -- an argument word, a value, an array entry -- and is run by that name rather
-    ## than called.
-    found = []
-    for g in sorted(f for f in mentions if f != home and name in mentions[f]):
-        for n in mentions[g][name]:
-            line = linesOf[g][n - 1]
-            text = textMask(line)
-            codeChars = ''.join(' ' if text[i] else c for i, c in enumerate(line))
-            m = re.search(r'(?<![A-Za-z0-9_$])' + re.escape(name) + r'(?![A-Za-z0-9_])', codeChars)
-            if not m: continue
-            if defStartRe.match(line): found.append(('defines', f'{g}:{n}'))
-            else: found.append((positionKind(codeChars, m.start()), f'{g}:{n}'))
-    return found
-
-def commentAbove(f, at):
-    ## the comment block attached to the item at `at`: the run of comment lines straight above it. A run reaching
-    ## the file's first line is the file's own header, so only the part after its last bare `#` line counts.
-    above, k = [], at - 1
-    while k >= 1 and linesOf[f][k - 1].lstrip().startswith('#'):
-        above.insert(0, linesOf[f][k - 1].strip())
-        k -= 1
-    if k < 1:
-        for i in range(len(above) - 1, -1, -1):
-            if re.match(r'^#+$', above[i]):
-                return above[i + 1:]
-    return above
-
-def knowledgeIn(comments):
-    return any(c and knowledgeWords.search(c) for c in comments)
-
-def otherDefiners(name, home):
-    ## the `(file, line)` of every definition of the name in a code file other than its home
-    return [(g, n) for g, n in defines.get(name, []) if g != home]
-
-def bodyNamesItself(name, g, at):
-    ## whether the definition at `g:at` names the name again inside its own body, which is a rebind: the file hands the
-    ## name its real definition when the shim is first run. The body may stand on the definition line itself.
-    defLine = linesOf[g][at - 1]
-    same = re.search(r'(?<![A-Za-z0-9_$])' + re.escape(name) + r'(?![A-Za-z0-9_])', defLine[defLine.index('{') + 1:])
-    if same: return True
-    for k in range(at + 1, len(linesOf[g]) + 1):
-        line = linesOf[g][k - 1]
-        if maskOf[g][k - 1] or line.lstrip().startswith('#'): continue
-        if line.strip() == '}': return False
-        if re.search(r'(?<![A-Za-z0-9_$])' + re.escape(name) + r'(?![A-Za-z0-9_])', line): return True
+def bodyNamesItself(nameText, fileName, defLineNo):
+    ## Whether the definition at `fileName:defLineNo` names the name again inside its own body, which is a rebind: the file hands the name its real definition when the shim is first run. The body may stand on the definition line itself.
+    namePattern = r'(?<![A-Za-z0-9_$])' + re.escape(nameText) + r'(?![A-Za-z0-9_])'
+    defText = linesOf[fileName][defLineNo - 1]
+    if re.search(namePattern, defText[defText.index('{') + 1:]): return True
+    for lineIdx in range(defLineNo + 1, len(linesOf[fileName]) + 1):
+        lineText = linesOf[fileName][lineIdx - 1]
+        if maskOf[fileName][lineIdx - 1] or lineText.lstrip().startswith('#'): continue
+        if lineText.strip() == '}': return False
+        if re.search(namePattern, lineText): return True
     return False
 
-def shimOf(name, home):
-    ## the `file:line` of a definition of the name in another file whose body names it again, empty where there is none
-    for g, n in otherDefiners(name, home):
-        if bodyNamesItself(name, g, n): return f'{g}:{n}'
-    return ''
-
-def stdinSites(name, home):
-    ## one `file:line` for each place the name is run and fed on its own stdin: a `<` redirect after it, or a single `|`
-    ## before it. `||` and `&&` are no pipe, and `<<`/`<<<` and `<(` feed something else. No argument carries such a
-    ## document, so the reader has to stay one name.
-    found = []
-    for g in sorted(f for f in mentions if name in mentions[f]):
-        for n in mentions[g][name]:
-            line = linesOf[g][n - 1]
-            text = textMask(line)
-            codeChars = ''.join(' ' if text[i] else c for i, c in enumerate(line))
-            for m in re.finditer(r'(?<![A-Za-z0-9_$])' + re.escape(name) + r'(?![A-Za-z0-9_])', codeChars):
-                if positionKind(codeChars, m.start()) != 'runs': continue
-                if re.search(r'(?<![\|])\|(?![\|])', codeChars[:m.start()]) or \
-                        re.search(r'(?<!<)<(?![<(])', codeChars[m.end():]):
-                    found.append(f'{g}:{n}')
-                    break
-    return found
-
-rows = []
-compound = re.compile(r'[|;&]|\bthen\b|\bdo\b|\besac\b|\bdone\b|\bfi\b')
+reportRows = []
+compoundRe = re.compile(r'[|;&]|\bthen\b|\bdo\b|\besac\b|\bdone\b|\bfi\b')
 leadWord = re.compile(r'^(?:if|case|for|while|until|select|function|eval|\{|\()\b')
 trailingComment = re.compile(r'(?:^|\s)#.*$')
 
 ## --- functions: the definition line, then every line of the body up to the bare `}` that closes it
-for f in code:
-    lines = linesOf[f]
-    for i, line in enumerate(lines):
-        if maskOf[f][i] or line.lstrip().startswith('#'): continue
-        d = defStartRe.match(line)
-        if not d: continue
-        name = d.group(1)
-        rest = line[d.end():]
-        remark, inner = '', []
-        if '}' in rest:
+for fileName in codeFiles:
+    textLines = linesOf[fileName]
+    for lineIdx, lineText in enumerate(textLines):
+        if maskOf[fileName][lineIdx] or lineText.lstrip().startswith('#'): continue
+        defMatch = defStartRe.match(lineText)
+        if not defMatch: continue
+        funcName = defMatch.group(1)
+        restText = lineText[defMatch.end():]
+        remarkText, innerLines = '', []
+        if '}' in restText:
             ## a whole body on the definition line, as `f(){ body ; }`
-            body = [rest.split('}')[0].strip().strip(';').strip()]
+            bodyLines = [restText.split('}')[0].strip().strip(';').strip()]
         else:
-            rm = re.match(r'^\s*(##.*)$', rest)
-            if rm: remark = rm.group(1).strip()
+            remarkMatch = re.match(r'^\s*(##.*)$', restText)
+            if remarkMatch: remarkText = remarkMatch.group(1).strip()
             else:
-                first = trailingComment.sub('', rest).strip()
-                if first: inner.append(first)
-            j = i + 1
-            while j < len(lines) and lines[j].strip() != '}':
-                inner.append(lines[j])
-                j += 1
-            if any(maskOf[f][k] for k in range(i + 1, min(j + 1, len(lines)))): continue
-            body = [l.strip() for l in inner if l.strip() and not l.strip().startswith('#')]
-        if len(body) != 1: continue
-        stmt = body[0]
-        if not stmt or compound.search(stmt) or leadWord.match(stmt): continue
-        runs, handed = runsOf(name, f, i + 1)
-        elsewhere = mentionsElsewhere(name, f)
-        comments = [remark] + commentAbove(f, i + 1) + [l.strip() for l in inner if l.strip().startswith('#')]
-        held = [w for k, w in elsewhere if k == 'holds']
-        if held: kept.append(f'function\t{f}:{i + 1} {name}\ta name another file runs by string, from {held[0].rsplit(":", 1)[0]}') ; continue
-        ## a rebind: another file defines the same name and names it again inside that definition, so that copy is a lazy
-        ## shim and this file's is the real one. Inlining this copy leaves the shim loading a name nothing defines.
-        rebind = shimOf(name, f)
-        if rebind: kept.append(f'function\t{f}:{i + 1} {name}\trebound by the shim at {rebind}, which loads this file') ; continue
-        ## an interface: another file defines the same name as a plain implementation, and a file that defines neither
-        ## copy runs or holds it. The name is what the caller names, so each file is one implementation of it. Two copies
-        ## and no third caller is a duplicate, which is no API.
-        definers = [(g, n) for g, n in otherDefiners(name, f) if not bodyNamesItself(name, g, n)]
-        if definers:
-            callers = {w.rsplit(':', 1)[0] for k, w in elsewhere if k in ('runs', 'holds')}
-            callers -= {f} | {g for g, _ in definers}
-            if callers:
-                kept.append(f'function\t{f}:{i + 1} {name}\tan interface, defined again at {definers[0][0]}:{definers[0][1]} '
-                            f'and run from {sorted(callers)[0]}') ; continue
-        if name in siblingNames: kept.append(f'function\t{f}:{i + 1} {name}\tthe sibling package names it, in {siblingNames[name]}') ; continue
-        if handed or name in handedOver[f]: kept.append(f'function\t{f}:{i + 1} {name}\thanded over as a bare word') ; continue
-        if knowledgeIn(comments): kept.append(f'function\t{f}:{i + 1} {name}\tits comment states why') ; continue
-        fed = stdinSites(name, f)
-        if fed: kept.append(f'function\t{f}:{i + 1} {name}\ta filter, its document arrives on its stdin, as at {fed[0]}') ; continue
-        where = (f'{len(runs)} call site' + ('' if len(runs) == 1 else 's')) if runs else 'no call site'
-        calledFrom = [w for k, w in elsewhere if k == 'runs']
+                firstText = trailingComment.sub('', restText).strip()
+                if firstText: innerLines.append(firstText)
+            endIdx = lineIdx + 1
+            while endIdx < len(textLines) and textLines[endIdx].strip() != '}':
+                innerLines.append(textLines[endIdx])
+                endIdx += 1
+            if any(maskOf[fileName][maskIdx] for maskIdx in range(lineIdx + 1, min(endIdx + 1, len(textLines)))): continue
+            bodyLines = [innerText.strip() for innerText in innerLines if innerText.strip() and not innerText.strip().startswith('#')]
+        if len(bodyLines) != 1: continue
+        stmtText = bodyLines[0]
+        if not stmtText or compoundRe.search(stmtText) or leadWord.match(stmtText): continue
+        namePattern = r'(?<![A-Za-z0-9_$])' + re.escape(funcName) + r'(?![A-Za-z0-9_])'
+        ## The lines of its own file that run the name at a command position, and those that name it in code any other way (a trap handler, a case arm's command, a value, an array entry). A mention inside a quoted string is text and counts for neither.
+        runLines, handedLines = [], []
+        for mentionNo in mentionLines[fileName].get(funcName, []):
+            if mentionNo == lineIdx + 1: continue
+            mentionText = textLines[mentionNo - 1]
+            textFlags = textMask(mentionText)
+            codeText = ''.join(' ' if textFlags[charIdx] else charText for charIdx, charText in enumerate(mentionText))
+            if not re.search(namePattern, codeText): continue
+            if any(commandMatch.group(1) == funcName for commandMatch in commandRe.finditer(codeText)): runLines.append(mentionNo)
+            else: handedLines.append(mentionNo)
+        ## Each place another file names the name in code: `defines` where it defines it too, `runs` where the shell calls it, `guard` where it only tests the name exists, `holds` where it stands as data and is run by that name.
+        elsewhere = []
+        for otherFile in sorted(otherName for otherName in mentionLines if otherName != fileName and funcName in mentionLines[otherName]):
+            for mentionNo in mentionLines[otherFile][funcName]:
+                otherText = linesOf[otherFile][mentionNo - 1]
+                textFlags = textMask(otherText)
+                codeText = ''.join(' ' if textFlags[charIdx] else charText for charIdx, charText in enumerate(otherText))
+                nameMatch = re.search(namePattern, codeText)
+                if not nameMatch: continue
+                if defStartRe.match(otherText): elsewhere.append(('defines', f'{otherFile}:{mentionNo}'))
+                else: elsewhere.append((positionKind(codeText, nameMatch.start()), f'{otherFile}:{mentionNo}'))
+        ## The comment block attached to the definition: the run of comment lines straight above it. A run reaching the file's first line is its own header, so only the part after its last bare `#` line counts.
+        commentLines, aboveIdx = [], lineIdx
+        while aboveIdx >= 1 and textLines[aboveIdx - 1].lstrip().startswith('#'):
+            commentLines.insert(0, textLines[aboveIdx - 1].strip())
+            aboveIdx -= 1
+        if aboveIdx < 1:
+            for markIdx in range(len(commentLines) - 1, -1, -1):
+                if re.match(r'^#+$', commentLines[markIdx]):
+                    commentLines = commentLines[markIdx + 1:]
+                    break
+        commentLines = [remarkText] + commentLines + [innerText.strip() for innerText in innerLines if innerText.strip().startswith('#')]
+        heldFiles = [position for kindName, position in elsewhere if kindName == 'holds']
+        if heldFiles: keptRows.append(f'function\t{fileName}:{lineIdx + 1} {funcName}\ta name another file runs by string, from {heldFiles[0].rsplit(":", 1)[0]}') ; continue
+        ## A rebind: another file defines the same name and names it again inside that definition, so that copy is a lazy shim and this file's is the real one.
+        otherDefs = [(defFile, defNo) for defFile, defNo in defineSites.get(funcName, []) if defFile != fileName]
+        rebindAt = ''
+        for defFile, defNo in otherDefs:
+            if bodyNamesItself(funcName, defFile, defNo): rebindAt = f'{defFile}:{defNo}' ; break
+        if rebindAt: keptRows.append(f'function\t{fileName}:{lineIdx + 1} {funcName}\trebound by the shim at {rebindAt}, which loads this file') ; continue
+        ## An interface: another file defines the same name as a plain implementation, and a file that defines neither copy runs or holds it. Two copies and no third caller is a duplicate, which is no API.
+        plainDefs = [(defFile, defNo) for defFile, defNo in otherDefs if not bodyNamesItself(funcName, defFile, defNo)]
+        if plainDefs:
+            callerFiles = {position.rsplit(':', 1)[0] for kindName, position in elsewhere if kindName in ('runs', 'holds')}
+            callerFiles -= {fileName} | {defFile for defFile, _ in plainDefs}
+            if callerFiles:
+                keptRows.append(f'function\t{fileName}:{lineIdx + 1} {funcName}\tan interface, defined again at {plainDefs[0][0]}:{plainDefs[0][1]} and run from {sorted(callerFiles)[0]}') ; continue
+        if funcName in siblingNames: keptRows.append(f'function\t{fileName}:{lineIdx + 1} {funcName}\tthe sibling package names it, in {siblingNames[funcName]}') ; continue
+        if handedLines or funcName in handedOver[fileName]: keptRows.append(f'function\t{fileName}:{lineIdx + 1} {funcName}\thanded over as a bare word') ; continue
+        if any(commentText and knowledgeWords.search(commentText) for commentText in commentLines): keptRows.append(f'function\t{fileName}:{lineIdx + 1} {funcName}\tits comment states why') ; continue
+        ## A filter: the name is run and fed on its own stdin, by a `<` redirect after it or a single `|` before it. `||` and `&&` are no pipe, and `<<`/`<<<` and `<(` feed something else.
+        fedAt = []
+        for stdinFile in sorted(otherName for otherName in mentionLines if funcName in mentionLines[otherName]):
+            for mentionNo in mentionLines[stdinFile][funcName]:
+                stdinText = linesOf[stdinFile][mentionNo - 1]
+                textFlags = textMask(stdinText)
+                codeText = ''.join(' ' if textFlags[charIdx] else charText for charIdx, charText in enumerate(stdinText))
+                for nameMatch in re.finditer(namePattern, codeText):
+                    if positionKind(codeText, nameMatch.start()) != 'runs': continue
+                    if re.search(r'(?<![\|])\|(?![\|])', codeText[:nameMatch.start()]) or \
+                            re.search(r'(?<!<)<(?![<(])', codeText[nameMatch.end():]):
+                        fedAt.append(f'{stdinFile}:{mentionNo}')
+                        break
+        if fedAt: keptRows.append(f'function\t{fileName}:{lineIdx + 1} {funcName}\ta filter, its document arrives on its stdin, as at {fedAt[0]}') ; continue
+        siteText = (f'{len(runLines)} call site' + ('' if len(runLines) == 1 else 's')) if runLines else 'no call site'
+        calledFrom = [position for kindName, position in elsewhere if kindName == 'runs']
         alsoFrom = f', also called from {calledFrom[0]}' if calledFrom else ''
-        rows.append(f'trivial\t{f}:{i + 1}\tfunction {name}: one simple command, `{stmt[:90]}`, {where} in this file{alsoFrom}')
+        reportRows.append(f'trivial\t{fileName}:{lineIdx + 1}\tfunction {funcName}: one simple command, `{stmtText[:90]}`, {siteText} in this file{alsoFrom}')
 
 ## --- variables
 literalRe = re.compile(r'^(?:"[^"$`\\]*"|\'[^\']*\'|[A-Za-z0-9_./:%,+=@-]+)$')
 copyRe = re.compile(r'^(?:"?)\$\{?[A-Za-z_][A-Za-z0-9_]*\}?(?:"?)(?:/[^ $]*)?$')
 envRe = re.compile(r'^[A-Z][A-Z0-9_]*$')
 writeTarget = re.compile(r'(?:\bread\s+(?:-\S+\s+)*|printf\s+-v\s+|\blet\s+)([A-Za-z_][A-Za-z0-9_]*)')
-for f in code:
-    for n, line in enumerate(linesOf[f], 1):
-        if maskOf[f][n - 1] or line.lstrip().startswith('#'): continue
-        m = assignRe.match(line)
-        if not m: continue
-        declare, name, value = m.group(1) or '', m.group(2), m.group(3).strip()
-        if declare in ('export', 'readonly') or envRe.match(name): continue
-        if not (literalRe.match(value) or copyRe.match(value)): continue
+for fileName in codeFiles:
+    for lineNo, lineText in enumerate(linesOf[fileName], 1):
+        if maskOf[fileName][lineNo - 1] or lineText.lstrip().startswith('#'): continue
+        assignMatch = assignRe.match(lineText)
+        if not assignMatch: continue
+        declareWord, varName, valueText = assignMatch.group(1) or '', assignMatch.group(2), assignMatch.group(3).strip()
+        if declareWord in ('export', 'readonly') or envRe.match(varName): continue
+        if not (literalRe.match(valueText) or copyRe.match(valueText)): continue
         ## one assignment of the name in its own function
-        if assigns[f][name] != [n]: continue
+        if assignLines[fileName][varName] != [lineNo]: continue
         ## exactly one other mention in the file: the read. Anything more is not one value read once.
-        others = [k for k in mentions[f].get(name, []) if k != n]
-        if len(others) != 1: continue
-        readAt = others[0]
-        if not (n < readAt <= n + nearbyLines): continue
-        if spanOf[f].get(n) != spanOf[f].get(readAt): continue
-        readLine = linesOf[f][readAt - 1]
+        otherLines = [mentionNo for mentionNo in mentionLines[fileName].get(varName, []) if mentionNo != lineNo]
+        if len(otherLines) != 1: continue
+        readAt = otherLines[0]
+        if not (lineNo < readAt <= lineNo + nearbyLines): continue
+        if spanOf[fileName].get(lineNo) != spanOf[fileName].get(readAt): continue
+        readText = linesOf[fileName][readAt - 1]
         ## a second assignment, a counter's read-modify-write, or a line the shell writes the value into
-        if re.match(r'^[ \t]*(?:(?:local|declare|typeset|export|readonly)\s+)?' + re.escape(name) + r'=', readLine): continue
-        if re.search(r'\$\(\(|\$\{\{|\$\{!' + re.escape(name), readLine): continue
-        ## the read slices or substitutes the variable itself (`${n:2}`, `${#n}`, `${s//a/b}`): the algorithm needs a
-        ## name there, and the value written out would not do the same thing
-        if re.search(r'\$(?:\{#' + re.escape(name) + r'|\{' + re.escape(name) + r'[:#%/^,-])', readLine): continue
-        if writeTarget.search(readLine): continue
-        ## a copy of another variable: inlining writes that variable where the copy is read, so the copy only goes
-        ## where the source cannot change in between. A source set in more than one place, in any file, keeps it.
-        ## An environment name is set once by the caller's environment, so it counts as one place.
-        src = re.match(r'^"?\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?"?', value)
-        if src and not envRe.match(src.group(1)):
-            source = src.group(1)
-            if sum(len(assigns[g][source]) for g in assigns if source in assigns[g]) > 1: continue
-        away = namedElsewhere(name, f)
-        if away:
-            kept.append(f'variable\t{f}:{n} {name}\tnamed in {away[0]}') ; continue
-        rows.append(f'trivial\t{f}:{n}\tvariable {name}: one value `{value[:70]}`, '
-                    f'read once at {f}:{readAt}, nothing else uses it')
+        if re.match(r'^[ \t]*(?:(?:local|declare|typeset|export|readonly)\s+)?' + re.escape(varName) + r'=', readText): continue
+        if re.search(r'\$\(\(|\$\{\{|\$\{!' + re.escape(varName), readText): continue
+        ## the read slices or substitutes the variable itself (`${n:2}`, `${#n}`, `${s//a/b}`): the algorithm needs a name there
+        if re.search(r'\$(?:\{#' + re.escape(varName) + r'|\{' + re.escape(varName) + r'[:#%/^,-])', readText): continue
+        if writeTarget.search(readText): continue
+        ## a copy of another variable: inlining writes that variable where the copy is read, so the copy only goes where the source cannot change in between. A source set in more than one place, in any file, keeps it; an environment name counts as one place.
+        sourceMatch = re.match(r'^"?\$\{?([A-Za-z_][A-Za-z0-9_]*)\}?"?', valueText)
+        if sourceMatch and not envRe.match(sourceMatch.group(1)):
+            sourceName = sourceMatch.group(1)
+            if sum(len(assignLines[otherName][sourceName]) for otherName in assignLines if sourceName in assignLines[otherName]) > 1: continue
+        awayFiles = sorted(otherName for otherName in mentionLines if otherName != fileName and varName in mentionLines[otherName])
+        if awayFiles:
+            keptRows.append(f'variable\t{fileName}:{lineNo} {varName}\tnamed in {awayFiles[0]}') ; continue
+        reportRows.append(f'trivial\t{fileName}:{lineNo}\tvariable {varName}: one value `{valueText[:70]}`, '
+                          f'read once at {fileName}:{readAt}, nothing else uses it')
 
-if explain:
-    for line in sorted(kept): print(f'kept\t{line}', file=sys.stderr)
-if rows: print('\n'.join(sorted(rows)))
+if '--explain' in sys.argv:
+    for keptLine in sorted(keptRows): print(f'kept\t{keptLine}', file=sys.stderr)
+if reportRows: print('\n'.join(sorted(reportRows)))

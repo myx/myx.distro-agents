@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the server date in every tool reply (F2.3 of the refactorings epic): a labelled field,
+## Behavioural check on the server date in every tool reply: a labelled field,
 ## `current-date`, in the form `YYYY-MM-DD HH:MM +ZZZZ`, the host's local time with its UTC offset, the form every
 ## spawn record's started-at uses. The one reply layer adds it as a content part of its own beside the tool's result,
 ## never inside a tool's output: in MCP a second text item of `result.content`, in the model loop a separate part of
@@ -19,7 +19,8 @@
 ## one canned round; MMDAPP and HOME are this rig's own.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigTool="${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh"
@@ -29,7 +30,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigHarness" ] && [ -f "$rigTool" ] && [ -f "$rigField" ] || rigRefuse "the harness, the tool or the JSON reader is not at the origin this workspace resolves: $MDLT_ORIGIN"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsReplyCurrentDateCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -89,7 +90,7 @@ rigNow(){ ## name -- whether the MCP reply's field holds the host's time at the 
 	if [ -n "$nowValue" ] && { [ "$nowValue" = "$( cat "$rigTmp/$1.before" )" ] || [ "$nowValue" = "$( cat "$rigTmp/$1.after" )" ] ; } ; then printf now ; else printf '%s' "${nowValue:-none}" ; fi
 }
 rigOffset(){ ## name -- the offset the MCP reply's field carries
-	rigItem "$1" date text | LC_ALL=C grep -o -E "$rigForm" | sed -n 1p | LC_ALL=C awk '{ print $NF ; }'
+	rigItem "$1" date text | LC_ALL=C grep -o -E "$rigForm" | LC_ALL=C sed -n 1p | LC_ALL=C awk '{ print $NF ; }'
 }
 
 rigServe glob UTC Glob "{\"pattern\":\"*.txt\",\"path\":\"$rigFix\"}"
@@ -99,7 +100,7 @@ rigMcp mglob UTC Glob "{\"pattern\":\"*.txt\",\"path\":\"$rigFix\"}"
 rigMcp mexec Asia/Tokyo execute '{"command":"echo rig-hello"}'
 rigMcp mnext UTC execute '{"command":"printf \"line one\\nNEXT: carry on\\n\""}'
 for rigName in glob read wait mglob mexec mnext ; do
-	[ -s "$rigTmp/$rigName.out" ] || rigRefuse "the $rigName call gave no reply, so nothing below would be measured: $( head -3 "$rigTmp/$rigName.err" | LC_ALL=C tr '\n' ' ' )"
+	[ -s "$rigTmp/$rigName.out" ] || rigRefuse "the $rigName call gave no reply, so nothing below would be measured: $( LC_ALL=C head -3 "$rigTmp/$rigName.err" | LC_ALL=C tr '\n' ' ' )"
 done
 
 echo "-- 1. an MCP reply carries exactly one current-date field, as a text item of its own right after the result --"
@@ -121,7 +122,7 @@ rigAssert "TZ=Asia/Tokyo: +0900"                             "$( rigOffset mexec
 echo "-- 4. the tool's own result is the first item, as printed, and a NEXT: part stays its last line --"
 rigAssert "Glob: the result item is what the served call prints" "$( rigItem mglob result text )" "$( cat "$rigTmp/glob.out" )"
 rigAssert "execute: the result item is the command's output alone" "$( rigItem mexec result text )" "rig-hello"
-rigAssert "a result ending with NEXT: ends with it, in its own item" "$( rigItem mnext result text | LC_ALL=C grep . | tail -n 1 ):$( rigItem mnext result text | LC_ALL=C grep -c current-date )" "NEXT: carry on:0"
+rigAssert "a result ending with NEXT: ends with it, in its own item" "$( rigItem mnext result text | LC_ALL=C grep . | LC_ALL=C tail -n 1 ):$( rigItem mnext result text | LC_ALL=C grep -c current-date )" "NEXT: carry on:0"
 
 echo "-- 5. a served call prints no current-date, and a Wait's TIMEOUT is its one line --"
 for rigName in glob read wait ; do
@@ -146,8 +147,8 @@ env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigLoopDir/bin:/u
 	HARNESS_TOKEN_LIGHT="rig-not-a-credential" HARNESS_TOKEN_MAIN="rig-not-a-credential" MDAT_HARNESS_CONTEXT_TOKENS=0 MDAT_HARNESS_MAX_RESTARTS=1 \
 	bash -c 'cd "$MMDAPP" && exec bash "$0" --access-read-root "$MMDAPP" --access-read-root "$MDAT_SKILLSET_ROOT" --access-write-root "$MMDAPP/OUT" --agent magic-tester RIG-TASK' "$rigHarness" \
 	> "$rigLoopDir/out" 2> "$rigLoopDir/err" < /dev/null || :
-[ -s "$rigLoopDir/req.2" ] || rigRefuse "the loop never gave the model the tool's result, so nothing below would be measured: $( tail -3 "$rigLoopDir/err" | LC_ALL=C tr '\n' ' ' )"
-rigToolMsg="$( LC_ALL=C grep -o -E '\{"role":"tool","tool_call_id":"rig-call-1","content":\[[^]]*\]\}' "$rigLoopDir/req.2" | sed -n 1p )"
+[ -s "$rigLoopDir/req.2" ] || rigRefuse "the loop never gave the model the tool's result, so nothing below would be measured: $( LC_ALL=C tail -3 "$rigLoopDir/err" | LC_ALL=C tr '\n' ' ' )"
+rigToolMsg="$( LC_ALL=C grep -o -E '\{"role":"tool","tool_call_id":"rig-call-1","content":\[[^]]*\]\}' "$rigLoopDir/req.2" | LC_ALL=C sed -n 1p )"
 rigAssert "control: the model is given the Glob's result"     "$( printf '%s' "$rigToolMsg" | LC_ALL=C grep -c -F "$rigFix/a.txt" | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "given" : "not-given" ; }' )" given
 rigAssert "as the first text part of the tool message, the field as the second and last" \
 	"$( printf '%s' "$rigToolMsg" | LC_ALL=C grep -c -E "^\{\"role\":\"tool\",\"tool_call_id\":\"rig-call-1\",\"content\":\[\{\"type\":\"text\",\"text\":\"[^\"]*a\.txt\"\},\{\"type\":\"text\",\"text\":\"$rigForm\"\}\]\}\$" )" 1

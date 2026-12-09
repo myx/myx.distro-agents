@@ -15,7 +15,7 @@
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 			waitTimeoutSeconds="$( AgentsToolsConfigOption magic-team --select-default SPAWN_WAIT_TIMEOUT_SECONDS 0 )"
 			case "$waitTimeoutSeconds" in *[!0123456789]*|'') waitTimeoutSeconds=0 ;; esac
-			## A spawn made from inside a session is detached (backlog :229): its own process
+			## A spawn made from inside a session is detached: its own process
 			## group, HUP ignored, so the bound that ends its caller's pass does not end it.
 			## The main loop's own pass spawn has no parent session and stays in the group.
 			## session-id/session-thread reach this one console process as an explicit
@@ -23,7 +23,7 @@
 			## running this op as a sourced function in its own long-lived shell
 			## carries nothing of this forward into its own next, unrelated call.
 			## Which shell supervises this run is read now, before the launch, so that the launch is
-			## kept on the record as soon after it as it always was (AgentsToolsSpawnProxyShellNote).
+			## kept on the record as soon after it as can be (AgentsToolsSpawnProxyShellNote).
 			AgentsToolsSpawnProxyShellNote
 			if [ -n "$parentSessionId" ] ; then
 				set -m
@@ -78,9 +78,9 @@
 			## that would otherwise leave them behind.
 			## A detached spawn (made from inside a session) is meant to outlive its caller's pass, so a TERM sent to the pass never reaches it.
 			## Each reader is signalled only while it is still the process this shell started (AgentsToolsSpawnProxyHelperEnd).
-			trap '[ -z "$spawnPid" ] || [ -n "$parentSessionId" ] || kill -TERM "$spawnPid" 2>/dev/null ; AgentsToolsSpawnProxyHelperEnd "$tailBegan" ; AgentsToolsSpawnProxyHelperEnd "$batchBegan" ; AgentsToolsSpawnProxyHelperEnd "$launchedBegan"' INT TERM
+			trap '[ -z "$spawnPid" ] || [ -n "$parentSessionId" ] || kill -TERM "$spawnPid" 2> /dev/null ; AgentsToolsSpawnProxyHelperEnd "$tailBegan" ; AgentsToolsSpawnProxyHelperEnd "$batchBegan" ; AgentsToolsSpawnProxyHelperEnd "$launchedBegan"' INT TERM
 			## The transcript's start milestone, now that an interrupt reaches the close.
-			[ -z "$transcriptRel" ] || { AgentsToolsStartStepMark brief-launch ; AgentsTranscriptMilestone "$MDAT_SPAWN_SESSION_ID" "$( AgentsToolsStartStepsSay "$scanStepsFile" )" 2>/dev/null ; } || :
+			[ -z "$transcriptRel" ] || { AgentsToolsStartStepMark brief-launch ; AgentsTranscriptMilestone "$MDAT_SPAWN_SESSION_ID" "$( AgentsToolsStartStepsSay "$scanStepsFile" )" 2> /dev/null ; } || :
 			## The bound, where SPAWN_WAIT_TIMEOUT_SECONDS sets one. TERM first so the CLI
 			## reaps its own children; KILL after a grace period for one that ignores TERM.
 			## The watcher's own exit status is how the foreground learns it fired -- a
@@ -90,23 +90,23 @@
 				[ "$waitTimeoutSeconds" != 0 ] || exit 0
 				waitedSeconds=0
 				while [ "$waitedSeconds" -lt "$waitTimeoutSeconds" ] ; do
-					kill -0 "$spawnPid" 2>/dev/null || exit 0
+					kill -0 "$spawnPid" 2> /dev/null || exit 0
 					sleep 1
 					waitedSeconds=$(( waitedSeconds + 1 ))
 				done
-				kill -TERM "$spawnPid" 2>/dev/null
+				kill -TERM "$spawnPid" 2> /dev/null
 				sleep 5
-				kill -KILL "$spawnPid" 2>/dev/null
+				kill -KILL "$spawnPid" 2> /dev/null
 				exit 1
 			) &
 			watchPid=$!
 			exitCode=0
-			wait "$spawnPid" 2>/dev/null || exitCode=$?
-			while kill -0 "$spawnPid" 2>/dev/null ; do
+			wait "$spawnPid" 2> /dev/null || exitCode=$?
+			while kill -0 "$spawnPid" 2> /dev/null ; do
 				exitCode=0
-				wait "$spawnPid" 2>/dev/null || exitCode=$?
+				wait "$spawnPid" 2> /dev/null || exitCode=$?
 			done
-			wait "$watchPid" 2>/dev/null
+			wait "$watchPid" 2> /dev/null
 			timedOut=$?
 			set -e
 			## Stopped now, not left to die with the process group: the child is
@@ -117,10 +117,10 @@
 			## signal landing in this exact gap still reaches them.
 			## A reader is signalled only while it is still the process this shell started, and is
 			## waited for only where it was signalled (AgentsToolsSpawnProxyHelperEnd).
-			[ -z "$tailPid" ] || ! AgentsToolsSpawnProxyHelperEnd "$tailBegan" || wait "$tailPid" 2>/dev/null || :
-			[ -z "$batchPid" ] || ! AgentsToolsSpawnProxyHelperEnd "$batchBegan" || wait "$batchPid" 2>/dev/null || :
-			[ -z "$launchedPid" ] || ! AgentsToolsSpawnProxyHelperEnd "$launchedBegan" || wait "$launchedPid" 2>/dev/null || :
-			## THIS SHELL HOLDS UNTIL ITS CLOSE IS DONE (AgentsToolsSpawnProxyHeld). The interrupt and
+			[ -z "$tailPid" ] || ! AgentsToolsSpawnProxyHelperEnd "$tailBegan" || wait "$tailPid" 2> /dev/null || :
+			[ -z "$batchPid" ] || ! AgentsToolsSpawnProxyHelperEnd "$batchBegan" || wait "$batchPid" 2> /dev/null || :
+			[ -z "$launchedPid" ] || ! AgentsToolsSpawnProxyHelperEnd "$launchedBegan" || wait "$launchedPid" 2> /dev/null || :
+			## This shell holds until its close is done (AgentsToolsSpawnProxyHeld). The interrupt and
 			## the polite end that reached its run until here are held from here on: the run is gone,
 			## and what is left is its close. A caller that is gone, its end of this call's output
 			## closed, does not end it either: a write there fails, and the close goes on. And each
@@ -141,14 +141,14 @@
 			## The handback retry first, before any close step: it resumes this very session, so it
 			## runs while the record still says started.
 			! AgentsToolsSpawnProxyRecordOwn "$sandboxTracking" || AgentsToolsSpawnProxyHandbackWarn "$sessionThread" "$callerName" "$outputFile" "$sessionId" "$eventTrackThread" "$spawnerMember" ${spawnCliArgs[@]+"${spawnCliArgs[@]}"} || :
-			## THE RECORD IS CLOSED FIRST, and then the item: both are files of this machine. Whatever
-			## is posted follows, in the order it always had, so a network that does not answer
+			## The record is closed first, and then the item: both are files of this machine. Whatever
+			## is posted follows, in its order, so a network that does not answer
 			## delays what is said about the end and never the close.
-			## THE REASON THE BOUND GAVE IS IN THE RECORD IT CLOSES. It is written before the close, because the
+			## The reason the bound gave is in the record it closes. It is written before the close, because the
 			## record is the file a later reader opens: a notice is a message, and a message is not the record.
 			! AgentsToolsSpawnProxyRecordOwn "$sandboxTracking" || AgentsToolsSpawnProxyCloseSandbox "$sandboxTracking" "$spawnOutcome" "$exitCode" "$( AgentsToolsSpawnProxyBoundReason "$timedOut" "$waitTimeoutSeconds" )" || :
 			local spawnEndReason=""
-			spawnEndReason="$( AgentsToolsFrontmatterKey "$sandboxTracking" end-reason 2>/dev/null )" || :
+			spawnEndReason="$( AgentsToolsFrontmatterKey "$sandboxTracking" end-reason 2> /dev/null )" || :
 			if [ "$dispatchDocMode" = "create" ] ; then
 				AgentsToolsSpawnProxyCloseDispatch "$dispatchItemName" "$dispatchBriefBody" "$exitCode" "$outputFile" "$spawnOutcome" running review wait-pass-ended "${spawnEndReason:-}" || :
 			elif [ "$dispatchDocMode" = "reuse" ] && [ -n "$trackedItemState" ] ; then
@@ -160,11 +160,11 @@
 			fi
 			## The session's tokens onto its item, so the closing post sums what is there now.
 			type AgentsSessionTokensHeaderUpdate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.include"
-			AgentsSessionTokensHeaderUpdate "$MDAT_SPAWN_SESSION_ID" 2>/dev/null || :
+			AgentsSessionTokensHeaderUpdate "$MDAT_SPAWN_SESSION_ID" 2> /dev/null || :
 			## A launch the poller had no time to see, said now, before the end post.
 			AgentsToolsSpawnProxyEventTrackLaunchedPost "$eventTrackThread" "$callerName" "$MDAT_SPAWN_LAUNCH_MARKER" "$spawnCliResolved" || :
-			## The box of a missing handback, in the tracking thread. And HOW THE RUN ENDED, TOLD TO
-			## THE SESSION THAT REQUESTED IT (AgentsToolsSpawnProxyEndNotice): a missing handback, an
+			## The box of a missing handback, in the tracking thread. And how the run ended, told to
+			## the session that requested it (AgentsToolsSpawnProxyEndNotice): a missing handback, an
 			## end with its handback elsewhere, a kill, a stop, the bound of this wait. Here, behind
 			## the record and the item, so a post that cannot be made is one warning and holds
 			## neither open.
@@ -192,7 +192,7 @@
 			## The spawn's questions nobody waited on: answers collected now, and the ones
 			## still open marked for the main loop, since this session is over. Tooling only.
 			local spawnCollected=""
-						spawnCollected="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-collect --session-id "$MDAT_SPAWN_SESSION_ID" --mark-ended \
+			spawnCollected="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-collect --session-id "$MDAT_SPAWN_SESSION_ID" --mark-ended \
 				--context --intern-op-agent-spawn-proxy )" || spawnCollected=""
 			echo "PENDING_ANSWERED=$( printf '%s\n' "$spawnCollected" | LC_ALL=C grep -c '^ANSWERED ' )"
 			echo "PENDING_OPEN=$( printf '%s\n' "$spawnCollected" | LC_ALL=C grep -c -E '^(OPEN|UNMATCHED|UNREADABLE) ' )"

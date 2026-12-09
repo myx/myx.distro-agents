@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-## Behavioural check on a routine's own input scan (F6.3 of the refactorings epic, open-names 34, 35 and 36): a routine
+## Behavioural check on a routine's own input scan: a routine
 ## declares its scans in frontmatter, one repeatable line for each, `input-scan-def: <scan> [--option value ...]`, or
 ## `input-scan-def: none` for no scan; a value that exists only at session time is a macro in the template fill's own form,
-## `{{<option-name>}}` over F2.2's five names. The spawner runs the scan itself, with no
+## `{{<option-name>}}` over the five names. The spawner runs the scan itself, with no
 ## instruction to an agent; its result is saved to `input/input-scan.md` of the session sandbox, beside `dispatch.md`,
 ## `pointers.md` and `conversation.md`, and it is presented through the brief and the pointers, in the code's fill order.
 ## Run through the spawn proxy, with a stand-in console that records its brief and runs no model.
@@ -14,10 +14,10 @@
 ##   4. several lines run in order, each result under `## input scan: <scan>`; the brief names the scans
 ##   5. a line that names no scan of the tooling stops the start before anything is made; `none` runs no scan
 ##   6. a scan that fails does not stop the start: the file says it failed, and what it said
-##   7. the spawner keeps the scan's pointer in the run's session (F10.5 gate B): `scan:<scan>:<member>` holds the sum of the report the run was
+##   7. the spawner keeps the scan's pointer in the run's session: `scan:<scan>:<member>` holds the sum of the report the run was
 ##      given, so the first wait on the scan as a source (`--idle-wait`'s) wakes only on what is new beyond it, and a scan the spawner did not
 ##      run, or one that failed, has none
-## Red before F6.3: no input-scan-def: is read (1 and 2 fail).
+## Red recipe: a spawner that reads no input-scan-def: fails 1 and 2.
 ## Offline: a fake curl first on PATH; every tree is this rig's own.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -31,10 +31,10 @@ rigRefuse(){
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 ## A spawn of this rig starts its session's control thread, which outlives this check: the rig ends it.
 . "$rigTest/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsInputScanDefCheck.XXXXXX" )" || exit 1
+. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsInputScanDefCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data"
 mkdir -p "$rigWs/.local/.agents" "$rigTmp/bin" "$rigSkills/magic-team" "$rigData/board"
 cp "$rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
@@ -136,13 +136,13 @@ rigAssert "7. each scan of two has its pointer, and the first wait on one has no
 
 echo "-- 5. a line naming no scan stops the start; none runs none --"
 rigSpawn rigbad
-rigAssert "the start fails naming the line, and no brief reached a console" "$( LC_ALL=C grep -c -F "input-scan-def: 'nosuch-scan' does not start with a scan of the tooling" "$rigTmp/spawn.out" ):$( ls "$rigTmp"/brief.* 2> /dev/null | LC_ALL=C grep -c . )" "1:0"
+rigAssert "the start fails naming the line, and no brief reached a console" "$( LC_ALL=C grep -c -F "input-scan-def: 'nosuch-scan' does not start with a scan of the tooling" "$rigTmp/spawn.out" ):$( find "$rigTmp" -maxdepth 1 -name 'brief.*' | LC_ALL=C grep -c . )" "1:0"
 rigSpawn rignone
 rigAssert "none: a sandbox, and no input/input-scan.md in it" "$( [ -n "$rigSandbox" ] && echo sandbox || echo none ):$( [ -e "$rigTmp/input-scan.seen" ] && echo saved || echo none )" "sandbox:none"
 
 echo "-- 6. a scan that fails does not stop the start --"
 rigSpawn rigfail
-rigAssert "the start ran; the file says the scan failed and names the line" "$( ls "$rigTmp"/brief.* 2> /dev/null | LC_ALL=C grep -c . ):$( LC_ALL=C grep -c -F '## input scan failed' "$rigTmp/input-scan.seen" 2> /dev/null ):$( LC_ALL=C grep -c -F 'permission-escalation-input-scan keeper-rig --bogus keeper-rig' "$rigTmp/input-scan.seen" 2> /dev/null )" "1:1:1"
+rigAssert "the start ran; the file says the scan failed and names the line" "$( find "$rigTmp" -maxdepth 1 -name 'brief.*' | LC_ALL=C grep -c . ):$( LC_ALL=C grep -c -F '## input scan failed' "$rigTmp/input-scan.seen" 2> /dev/null ):$( LC_ALL=C grep -c -F 'permission-escalation-input-scan keeper-rig --bogus keeper-rig' "$rigTmp/input-scan.seen" 2> /dev/null )" "1:1:1"
 rigAssert "7. a scan that failed has no pointer"                                           "$( rigPointerOf permission-escalation )" "none"
 
 echo "-- 7. the pointer of a definition with options is of the view by name, and of the report a scan kept (the function alone) --"

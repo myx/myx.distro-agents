@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on WHICH SCOPE a CLI service's credential is written in and read
+## Behavioural check on which scope a CLI service's credential is written in and read
 ## from by the owner setup, run rather than read, against scenario workspaces built
 ## here -- no file of the real workspace is read or written, and no host is reached.
 ##
@@ -22,34 +22,15 @@
 ##   F. the same move holds mechanically for grok and copilot, whose credentials are
 ##      in preset-grok and preset-copilot and in no team scope
 ##
-## RED RECIPE (live, before this change) -- every cause is the same scope defect, seen
-## from the write side, the read side and the service list; none is a fault of the rig.
-## Keep a pristine copy of the live package as a rig origin and run THIS file, from the
-## patched package, against it:
-##   mkdir -p <pristine>/myx
-##   cp -R <live>/myx.distro-agents <pristine>/myx/myx.distro-agents
-##   cp -R <live>/myx.distro-.local <live>/myx.distro-system <pristine>/myx/
-##   MMDAPP=<scratch workspace> MDLT_ORIGIN=<pristine> \
-##     bash <patched>/myx.distro-agents/sh-test/config/AgentsOwnerSetupCredentialScopeCheck.test.sh
-## Expected red, 30 of 52 assertions, in four groups:
-##   - A stops at "the deepseek setup applies and ends 0" (got 1, want 0): the deepseek
-##     option is in no catalogue row, so the settings step refuses before writing, and
-##     every A/C/D assertion that wants the key in preset-deepseek fails with nothing
-##     stored at all;
-##   - E stops at "deepseek is a CLI service a preset may name" (got 1, want 0):
-##     AgentsTools.Preset.include's service list has no deepseek, so a preset cannot
-##     name it, and its credential is refused with it;
-##   - F's grok apply ends 1 and its key lands in magic-team (preset-grok, wanted, holds
-##     none); copilot stores its token there too, and both "not in the team scope"
-##     assertions fail -- the write side of the defect;
-##   - B fails because the check reads magic-team: with the key in preset-deepseek the
-##     check says FAIL, and its remedy names magic-team instead of preset-deepseek.
+## Red recipe: run this file, from the patched package, against a pristine copy of the previous package as the rig origin (MDLT_ORIGIN): the write side of
+## A, C, D and F, the read side of B and the service list of E all fail, since every cause is the one scope defect.
 ##
 ## Offline: a private origin, a scratch workspace and HOME, stub myx.common and
 ## myx.distro-source of the rig's own, and no network and no credential.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigOrigin="${MDLT_ORIGIN:-$MMDAPP/.local}"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigOrigin="$MDLT_ORIGIN"
 rigPackage="$rigOrigin/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigLocalContext="$rigOrigin/myx/myx.distro-.local/sh-lib/LocalContext.include"
@@ -65,8 +46,8 @@ rigTmp="$( rigTempDir AgentsOwnerSetupCredentialScopeCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
-## The origin every call in this rig runs from: the package under test by link, the two
-## siblings it needs by link, and a minimal myx.distro-source. The source scan is not
+## The origin every call in this rig runs from: the package under test by copy, the two
+## siblings it needs by copy, and a minimal myx.distro-source. The source scan is not
 ## this check's subject, and a sandbox may carry no source package; the stub makes the
 ## integrations step end 0 with no project instead of depending on the origin's shape.
 rigToolOrigin="$rigTmp/origin"
@@ -129,7 +110,7 @@ rigCksum(){ ## file -- its checksum, or no-file
 }
 
 ## A scenario workspace: its own HOME, the empty source folder the integrations step
-## scans, the three packages by link at the private origin, and a myx.common of the
+## scans, the packages by link at the private origin, and a myx.common of the
 ## rig's own carrying only what the integrations step runs -- the MCP server script,
 ## the home setup and the JSON escaper. Nothing of the machine's own myx.common is read.
 rigSerial=0
@@ -156,7 +137,7 @@ rigRun(){ ## arguments of the dispatcher -- the scene's workspace, home and PATH
 	cat "$rigTmp/out" "$rigTmp/err" > "$rigTmp/all"
 	cat "$rigTmp/out" "$rigTmp/err" >> "$rigTmp/all.out"
 }
-## The reader that ANSWERS a credential on purpose (the console asks it for the value), so
+## The reader that answers a credential on purpose (the console asks it for the value), so
 ## its answer is kept out of the leak log: a whole value there is the read working, not a
 ## diagnostic echoing a secret. Every other call's output is in that log.
 rigRunValue(){
@@ -220,7 +201,7 @@ rigMakeWs
 rigRun --owner-setup-deepseek --check
 rigAssert "on a fresh workspace, --check ends non-zero"                           "$( [ "$rigRc" != 0 ] && printf yes || printf no )" yes
 rigAssert "and says the credential is not set"                                    "$( rigHolds "$( cat "$rigTmp/all" )" 'DEEPSEEK_CREDENTIAL: FAIL' )" yes
-rigAssert "and it made no file at all: a check writes nothing"                    "$( ls "$rigAgents" 2> /dev/null | wc -l | tr -d ' ' )" 0
+rigAssert "and it made no file at all: a check writes nothing"                    "$( find "$rigAgents" -mindepth 1 2> /dev/null | wc -l | tr -d ' ' )" 0
 printf 'SPAWN_TIER_NORMAL=deepseek\nDEEPSEEK_API_KEY=%s\n' "$rigKeyA" > "$rigAgents/magic-team.agent.env"
 printf 'PRESET_CLI_SERVICE=deepseek\n' > "$rigAgents/preset-deepseek.agent.env"
 rigRun --owner-setup-deepseek --check

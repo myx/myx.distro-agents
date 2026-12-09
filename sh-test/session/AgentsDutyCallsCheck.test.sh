@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-## Behavioural check on what calls a work-duty at any hour (F7.12, ; AgentsToolsScheduleTagNews, AgentsToolsScheduleTeamTags,
-
+## Behavioural check on what calls a work-duty at any hour (AgentsToolsScheduleTagNews, AgentsToolsScheduleTeamTags,
 ## AgentsToolsScheduleDmTags, sh-lib/schedule/AgentsTools.DispatcherSchedule.include, and AgentsTools.TrackingDrop.include). The real loop (--one) and the real
-## spawner run, as in AgentsScheduleLoopCheck; the console, curl, date and every setting are this rig's own. GUARD: every tooling call goes through one `env -i`
+## spawner run, as in AgentsScheduleLoopCheck; the console, curl, date and every setting are this rig's own. Guard: every tooling call goes through one `env -i`
 ## whose child refuses to start unless MMDAPP and MDAT_DATA_ROOT sit under this rig's tree and PATH holds no agent CLI. Held:
-##   5. OUT OF THE FLAGS A CALL BY NAME KEEPS A DUTY, and nothing else does. A person's tag in the team channel and a person's DM keep a duty that has been idle
+##   5. Out of the flags a call by name keeps a duty, and nothing else does. A person's tag in the team channel and a person's DM keep a duty that has been idle
 ##      for hours; an untagged message does not; a tracking post of the tooling that names the member does not (the start post of a session its duty launched,
 ##      though the duty was rewound since it launched it); the hand-back of a run it launched that reports to nobody does not, one that reports to it does; a tag
 ##      the duty's own session has taken (its pointer, collect:<member>:tagged:<member>) is no news.
-##   6. OUT OF THE FLAGS A CALL BY NAME STARTS A DUTY: a person's DM or tag does, a post of the tooling naming the member does not, nor an untagged message.
+##   6. Out of the flags a call by name starts a duty: a person's DM or tag does, a post of the tooling naming the member does not, nor an untagged message.
 ## Offline, rig tree only.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -88,7 +87,7 @@ rigDutyMembers="12 13 14 15 16 17"
 for rigM in $rigDutyMembers ; do rigItem keeper-rig-$rigM ; done
 rigAt $(( rigMon13 + 20 ))
 rigOneRun start0 ; rigWaitStarts
-rigAssert "the items arrive: the duty of each member that has one is started; keeper-rig-11 and 18, with none, have none" "$( for rigM in $rigDutyMembers ; do rigDutyCount keeper-rig-$rigM ; done | tr -d '\n' ):$( rigDutyCount keeper-rig-11 ):$( rigDutyCount keeper-rig-18 )" "111111:0:0"
+rigAssert "the items arrive: the duty of each member that has one is started; keeper-rig-11 and 18, with none, have none" "$( for rigM in $rigDutyMembers ; do rigDutyCount keeper-rig-$rigM ; done | LC_ALL=C tr -d '\n' ):$( rigDutyCount keeper-rig-11 ):$( rigDutyCount keeper-rig-18 )" "111111:0:0"
 for rigM in $rigDutyMembers ; do
 	rigLive keeper-rig-$rigM idle ; eval "rigSpawnOf$rigM=\"\$rigLiveSpawn\""
 	rm -f "$rigData/inboxes/keeper-rig-$rigM/incoming/note-20261019T0900Z-rig-work.md"
@@ -139,7 +138,7 @@ rigAssert "the hand-back of a run keeper-rig-15's duty launched that reports to 
 rigAssert "a DM to keeper-rig-16 from a person counts as a tag: its duty stays" "$( rigTold tag1 keeper-rig-16 )" "0"
 rigAssert "the hand-back of a run keeper-rig-17 launched that reports to it is news: its duty stays" "$( rigTold tag1 keeper-rig-17 )" "0"
 ## The duty's own session keeps its pointer into the tagged source (collect:<member>:tagged:<member>, session.chat.pointers); a tag it has been given is not news.
-rigSession12="$( LC_ALL=C sed -n 's/^session-id: //p' "$rigSp/$rigSpawnOf12/$rigSpawnOf12.spawn.md" | head -1 )"
+rigSession12="$( LC_ALL=C sed -n 's/^session-id: //p' "$rigSp/$rigSpawnOf12/$rigSpawnOf12.spawn.md" | LC_ALL=C sed -n 1p )"
 mkdir -p "$rigStores/$rigSession12"
 printf 'collect:keeper-rig-12:tagged:keeper-rig-12\t%s.000100\n' "$rigNowTs" >> "$rigStores/$rigSession12/session.chat.pointers"
 rigAt $(( rigMon18 + 620 ))
@@ -161,7 +160,7 @@ rigAt $(( rigMon18 + 1000 ))
 rigNowTs=$(( rigMon18 + 995 ))
 rigMentionCache ; rigOneRun tag3 ; rigWaitStarts
 rigAssert "five minutes on, the DM from a person to keeper-rig-11 starts its duty out of worktime; keeper-rig-18, with none, still has none" "$( rigDutyCount keeper-rig-11 ):$( rigDutyCount keeper-rig-18 ):$( rigSaid tag3 'work-duty: started the duty of keeper-rig-11' )" "1:0:1"
-## S11.2, sketch 12.3 (settled): the seen reaction goes on when the member is handed the message
+## The seen reaction goes on when the member is handed the message
 ## (its Wait, or the work-duty scan's collect: AgentsWaitOwnerDmsCheck), never when the loop only notices it. The loop reads the DM and starts the duty; it reacts to nothing.
 rigEyesOn(){ ## ts -- how many eyes reactions the fake curl logged on that message
 	LC_ALL=C grep -F -- "$1" "$rigScn/reactions" 2> /dev/null | LC_ALL=C grep -c -F eyes || :

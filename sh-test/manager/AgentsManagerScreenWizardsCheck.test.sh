@@ -3,12 +3,7 @@
 ## through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a stand-in script
 ## (check-fixtures/manager-screen.tools.stub.sh), which notes each start and what came on its standard input, and prints the fixture: the rows
 ## --manager-wizard-read <wizard> and --manager-keys-list print.
-## Held (F11.7: "Configurable features have items to show and to configure, as a wizard: one step as a form, or several steps, with proper enums, types, layout and
-## flow. The subsystem's console plugin provides the form descriptions for the common popup, form and dialog view. Examples: agents configure cli service. `.local`
-## generate server keys. `.local` delete or regenerate server keys, with warnings. `.local` configure git settings. Configuration asks interactively, then performs
-## the extra actions needed to apply the state change, possibly with dialogs showing command output"; the coordinator's ruling: "the CLI-service wizard: pick or
-## create a preset (cli service, model or macro, effort, its credentials shown as F11.8 defines), and set the team's three tiers to presets with an optional :effort;
-## SPAWN_CLI_SERVICE only where no tier is set ... Git settings and the server-key wizards ... each destructive step behind its warning and the typed confirm"):
+## Held, from F11.7 and the coordinator's ruling (the CLI-service wizard picks or creates a preset and sets the team's three tiers to presets; the git settings and server-key wizards put each destructive step behind its warning and the typed confirm):
 ##   1. the wizards are declared by the features that have them, in a registry of the configuration; `Git Settings` is a folder of the configuration, its three settings its rows
 ##   2. the CLI service's wizard: `c` on the CLI services (or on a line of them) reads its form once, and opens the steps in order: the preset (one there is, or a new one named),
 ##      its service and the endpoint URL of that service, model and effort (no service for a preset that extends one), the credentials of its service in their one form
@@ -29,7 +24,6 @@ rigDriver="$rigFixtures/manager-screen.driver.py"
 rigTools="$rigFixtures/manager-screen.tools.stub.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-
 }
 [ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin: $rigScreen"
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
@@ -54,11 +48,11 @@ rigSecret="Hd3mTyRIGSECRET31Vq7zKe"
 ## the endpoint a service with no leg of its own is reached at, typed whole in the form
 rigEndpoint="https://api.rig.example/v1"
 rigShown="Hd3mT******************"
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigRows="$rigTmp/fixture" ; mkdir -p "$rigRows"
 {
 	rigRow subject cli 1 CLI_Services
 	rigRow line cli workspace SPAWN_CLI_SERVICE set claude Spawn_CLI_Service 'The_agent_CLI.' 'no:set_at_deployment:_a_wizard_will_change_it' - - - - - configuration
-} > "$rigF/rows.--manager-config-digest --full"
+} > "$rigRows/rows.--manager-config-digest --full"
 rigCli(){ ## the rows the CLI wizard's read prints, the tiers given as arguments: low normal high
 	for rigOne in claude copilot grok gemini scaleway universal deepseek claude-native copilot-native grok-native ; do rigRow option cli-service "$rigOne" "$rigOne" ; done
 	for rigOne in low default normal high hard ; do rigRow option effort "$rigOne" "$rigOne" ; done
@@ -73,19 +67,19 @@ rigCli(){ ## the rows the CLI wizard's read prints, the tiers given as arguments
 	rigRow team SPAWN_TIER_NORMAL missing -
 	rigRow team SPAWN_TIER_HIGH missing -
 }
-rigCli > "$rigF/rows.--manager-wizard-read cli-service"
+rigCli > "$rigRows/rows.--manager-wizard-read cli-service"
 rigCli set base > "$rigTmp/cli-with-tier"
 {
 	rigRow preset agents:preset-base Agents:_preset-base 2 yes yes /rig/preset-base.agent.env - claude normal - preset-ext
 	rigRow preset agents:preset-ext Agents:_preset-ext 1 yes yes /rig/preset-ext.agent.env base claude - - -
-} > "$rigF/rows.--manager-preset-list"
+} > "$rigRows/rows.--manager-preset-list"
 {
 	rigRow current user.name Rig_Person
 	rigRow current user.email rig@rig.example
 	rigRow current ssh-key /rig/home/.ssh/id_ed25519
 	rigRow option ssh-key /rig/home/.ssh/id_ed25519 Deploy_Key_To_Add_To_Git
 	rigRow option ssh-key /rig/home/.ssh/id_work Work_Key
-} > "$rigF/rows.--manager-wizard-read git-settings"
+} > "$rigRows/rows.--manager-wizard-read git-settings"
 rigFull='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123 mdci@rig-host'
 rigKeyRow(){ rigRow key "$1" "$2" "$3" "$4" "$5" "$6" SHORT-never-shown "$7" "$8" "${9:--}" ; }
 {
@@ -94,12 +88,12 @@ rigKeyRow(){ rigRow key "$1" "$2" "$3" "$4" "$5" "$6" SHORT-never-shown "$7" "$8
 	rigKeyRow deploy Deploy_Key add-to-git 'for_git' ssh-ed25519 SHA256:abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ /rig/home/.ssh/id_ed25519.pub present "${rigFull// /_}"
 	rigKeyRow generated Generated_Key add-to-git 'a_key' - - /rig/home/.ssh/id_other.pub absent -
 	rigKeyRow host-ed25519 Host_Key_ED25519 trust-on-connect 'a_host_key' ssh-ed25519 SHA256:ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponmlkj /rig/etc/ssh/ssh_host_ed25519_key.pub present "rig-host_ssh-ed25519_AAAAC3NzaC1lZDI1NTE5AAAAIhost"
-} > "$rigF/rows.--manager-keys-list"
-rigRow counters 0 0 0 0 0 0.42 > "$rigF/rows"
+} > "$rigRows/rows.--manager-keys-list"
+rigRow counters 0 0 0 0 0 0.42 > "$rigRows/rows"
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigRows"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls" ; : > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 }

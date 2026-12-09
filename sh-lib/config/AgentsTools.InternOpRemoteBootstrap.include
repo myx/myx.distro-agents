@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.InternOpRemoteBootstrap.include -- --intern-op-remote-bootstrap-emit.
-## Read-only, writes nothing anywhere. Emits on stdout ONE self-contained
+## Read-only, writes nothing anywhere. Emits on stdout one self-contained
 ## POSIX /bin/sh script that an already-provisioned host runs from its own
 ## stdin: it makes a random private temp root -- in the scratch folder of the
 ## host's own workspace, --remote-workspace, never in the system's temp folder,
@@ -212,7 +212,7 @@ case "$1" in
 			emitRelativeName="${payloadNames[$emitIndex]}"
 			emitBodyFile="${payloadPaths[$emitIndex]}"
 			emitBlockTag="BLK_$( cksum < "$emitBodyFile" | LC_ALL=C awk '{ print $1 "_" $2 }' )"
-			if grep -q -x -F -- "$emitBlockTag" "$emitBodyFile" ; then
+			if LC_ALL=C grep -q -x -F -- "$emitBlockTag" "$emitBodyFile" ; then
 				echo "$MDSC_CMD: remote-bootstrap-emit: ⛔ ERROR: payload file contains its own block delimiter, refusing to emit: $emitBodyFile" >&2
 				set +e ; return 1
 			fi
@@ -225,15 +225,15 @@ case "$1" in
 			cat "$emitBodyFile"
 			## A heredoc delimiter has to start a line, so a file with no final newline
 			## gains one and one that has it stays byte-exact. Command substitution
-			## strips trailing newlines, so an empty result IS the final newline.
-			[ -z "$( tail -c 1 "$emitBodyFile" )" ] || printf '\n'
+			## strips trailing newlines, so an empty result is the final newline.
+			[ -z "$( LC_ALL=C tail -c 1 "$emitBodyFile" )" ] || printf '\n'
 			printf '%s\n\n' "$emitBlockTag"
 			emitIndex=$(( emitIndex + 1 ))
 		done
 
 		if [ "$taskFromStdin" = "true" ] ; then
 			emitBlockTag="BLK_$( printf '%s\n' "$taskFromStdinBody" | cksum | LC_ALL=C awk '{ print $1 "_" $2 }' )"
-			if printf '%s\n' "$taskFromStdinBody" | grep -q -x -F -- "$emitBlockTag" ; then
+			if printf '%s\n' "$taskFromStdinBody" | LC_ALL=C grep -q -x -F -- "$emitBlockTag" ; then
 				echo "$MDSC_CMD: remote-bootstrap-emit: ⛔ ERROR: task body contains its own block delimiter, refusing to emit ($opContext)" >&2
 				set +e ; return 1
 			fi
@@ -242,13 +242,13 @@ case "$1" in
 			printf '%s\n\n' "$emitBlockTag"
 		else
 			emitBlockTag="BLK_$( cksum < "$taskLocalPath" | LC_ALL=C awk '{ print $1 "_" $2 }' )"
-			if grep -q -x -F -- "$emitBlockTag" "$taskLocalPath" ; then
+			if LC_ALL=C grep -q -x -F -- "$emitBlockTag" "$taskLocalPath" ; then
 				echo "$MDSC_CMD: remote-bootstrap-emit: ⛔ ERROR: task file contains its own block delimiter, refusing to emit: $taskLocalPath" >&2
 				set +e ; return 1
 			fi
 			printf 'cat > "$bootstrapTempRoot/%s" << '"'"'%s'"'"' || exit 1\n' "$taskStagedName" "$emitBlockTag"
 			cat "$taskLocalPath"
-			[ -z "$( tail -c 1 "$taskLocalPath" )" ] || printf '\n'
+			[ -z "$( LC_ALL=C tail -c 1 "$taskLocalPath" )" ] || printf '\n'
 			printf '%s\n\n' "$emitBlockTag"
 		fi
 

@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.SpawnProxyNotices.include -- what a run says as it ends: the session notice, the handbacks, the end notice. Split out of AgentsTools.SpawnSandbox.include by concern, its functions unchanged. Sourced, never
+## AgentsTools.SpawnProxyNotices.include -- what a run says as it ends: the session notice, the handbacks, the end notice. Sourced, never
 ## run; it relies on what AgentsTools.SpawnSandbox.include sources for it.
 ##
 ## What the tooling itself tells the participants of a session, in a thread, about the run of
@@ -43,7 +43,7 @@ AgentsToolsSpawnProxySessionNotice(){ ## thread or conversation, the member it i
 		echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: the $noticeName line could not be filled from sh-lib/templates/tooling-note.post.format.md, so $noticeThread was not told" >&2
 		return 0
 	fi
-	## A SESSION ON THE PRINTBACK CHANNEL HAS NO THREAD: its notice is RECORDED there, never printed,
+	## A session on the printback channel has no thread: its notice is recorded there, never printed,
 	## and the next foreground call of that session surfaces it as one line of its digest. Nothing is sent
 	## through the member send, and the printback channel's own rule -- a message prints -- does not apply:
 	## a notice is not a message and has no caller to print to. The record is the session's one chat file.
@@ -61,12 +61,10 @@ AgentsToolsSpawnProxySessionNotice(){ ## thread or conversation, the member it i
 	local noticeOut="" noticeInbox
 	mkdir -p "${MMDAPP:-/nonexistent}/.local/temp" 2> /dev/null && noticeOut="$( mktemp "${MMDAPP:-/nonexistent}/.local/temp/mdat-session-notice.XXXXXX" 2> /dev/null )" || :
 	[ -n "$noticeOut" ] || noticeOut="/dev/null"
-	## NO SEND FLOOR HERE: a notice is the tooling's own fixed line, never a member's own text, and
+	## No send floor here: a notice is the tooling's own fixed line, never a member's own text, and
 	## the plain-language floor holds back only a member's own Slack send (MDAT_SEND_FLOOR=hold, set
-	## by the member stub): the tooling's own sends pass gating predicates of `none`, measured and
-	## recorded but never held (MAGIC.md). A line of tooling-note.post.format.md cannot be rewritten
-	## to answer a CORRECTION, so a held notice would never be posted at all -- `## run-closed` is 30
-	## words against a cap of 25, and the run it is about would go untold.
+	## by the member stub). A line of tooling-note.post.format.md cannot be rewritten to answer a
+	## correction, so a held notice would never be posted at all and its run would go untold.
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	if printf '%s\n' "$noticeText" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${noticeArgs[@]+"${noticeArgs[@]}"} --from-stdin > "$noticeOut" 2>&1 ; then
 		agentsSpawnProxyNoticePosted="yes"
@@ -91,10 +89,10 @@ AgentsToolsSpawnProxySessionNotice(){ ## thread or conversation, the member it i
 	return 0
 }
 
-## WHETHER A RUN HANDED BACK, AND WHERE EACH HANDBACK WENT: the one reading of it, for the
+## Whether a run handed back, and where each handback went: the one reading of it, for the
 ## close of a run, which resumes it once for a handback it has not given
 ## (AgentsToolsSpawnProxyHandbackWarn, --intern-op-agent-spawn-proxy), and for the note of
-## its end (AgentsToolsSpawnProxyEndNotice). THE TRANSCRIPT OF THE RUN IS BELIEVED FIRST: it
+## its end (AgentsToolsSpawnProxyEndNotice). The transcript of the run is believed first: it
 ## holds a HANDBACK event for each handback that was delivered, with where it went
 ## (AgentsTranscriptToolDone), whichever CLI ran and however its log shows a call. The
 ## output of the run is read only where the transcript holds none, or the run has no
@@ -124,14 +122,14 @@ AgentsToolsSpawnProxyHandbacks(){ ## the run, by its own spawn id; its output fi
 	return 0
 }
 
-## THE END OF A RUN IS TOLD TO WHOEVER REQUESTED IT, by whoever closes its record: its
+## The end of a run is told to whoever requested it, by whoever closes its record: its
 ## supervising shell, at the end of its close (--intern-op-agent-spawn-proxy), and, where
 ## that shell is gone, the advance pass for a dead run that it closes as ended without close
 ## (AgentsToolsAdvanceSpawnHousekeeping). One message for an end, a fact and no question:
 ## that the run has ended, and how. Its caller calls it once the record and the item of the
 ## run are closed, so a post that cannot be made holds neither open. An end is told once:
 ## by the shell while it lives, and else by the one pass that closes the record.
-## WHERE. Where the run reports to (AgentsToolsRunRoute), as its handback does, and nowhere for
+## Where: where the run reports to (AgentsToolsRunRoute), as its handback does, and nowhere for
 ## a run that reports to no one (`none`): a session in
 ## its thread, addressed to its member (AgentsToolsRunRouteMember), its own session thread
 ## where that session has none to find; a member in its own conversation; a person, the
@@ -139,7 +137,7 @@ AgentsToolsSpawnProxyHandbacks(){ ## the run, by its own spawn id; its output fi
 ## record of one. Two runs reporting to a person stay where their note stood, in their own
 ## session thread: a start its caller waits on, which that caller reads itself, and any such
 ## run in a workspace that has no conversation with the human-owner (SLACK_CHANNEL_HUMAN_OWNER).
-## HOW IT ENDED, each a line of its own under `# Session` of the note template:
+## How it ended, each a line of its own under `# Session` of the note template:
 ##   run-killed        its record says that the console killed it, by whom and when
 ##                     (`killed-by`, `killed-at`, AgentsToolsManagerKillMark).
 ##   run-closed        the same marks, on a record the kill of its session closed with no
@@ -165,12 +163,12 @@ AgentsToolsSpawnProxyHandbacks(){ ## the run, by its own spawn id; its output fi
 ## `session-current` is the run's own session thread; a `<channel>:<ts>` is itself;
 ## `human-owner` is his conversation, and a member's name its own; any other target is
 ## another place.
-## A DEATH is told by the control thread of the run's session, in a call of its own, with
+## A death is told by the control thread of the run's session, in a call of its own, with
 ## `died` as what its closer saw (AgentsTools.SessionControlDeath.include): the line is then
 ##   run-died          its process is gone, and nothing closed its record,
 ## whatever else is recorded of its ending, and nothing where a handback of it stands where
-## its end would be told. That thread then keeps `death-told` on the record, and AN END THAT
-## WAS TOLD AS A DEATH IS TOLD BY NO OTHER CLOSER: for a record that carries it, a later
+## its end would be told. That thread then keeps `death-told` on the record, and an end that
+## was told as a death is told by no other closer: for a record that carries it, a later
 ## call says nothing. agentsSpawnProxyEndNoticeSaid is left for the caller that asks:
 ## `posted`, `none` where nothing was due, `failed` where the line could not be posted.
 ## Posted by the one function a note of a session is posted by
@@ -192,7 +190,7 @@ AgentsToolsSpawnProxyEndNotice(){ ## the run's record, what its closer saw of a 
 	endMember="$( AgentsToolsFrontmatterKey "$endRecord" owner )"
 	[ -n "$endMember" ] || return 0
 	## Whether it stopped on the provider's usage limit, and the one wording of it with the
-	## date it reopens: A REFUSAL THE HARNESS KEPT is the only source. Its own marker
+	## date it reopens: a refusal the harness kept is the only source. Its own marker
 	## beside the record, and the store that marker flags, are where a refusal is read. The
 	## record's end-reason is no source: a caller states why it ended a run -- the accept of its
 	## item -- and reading that as a refusal made an accepted run read as a refused one.
@@ -214,7 +212,7 @@ AgentsToolsSpawnProxyEndNotice(){ ## the run's record, what its closer saw of a 
 			AgentsToolsSpawnConversationThreadValid "$endRouted" || endRouted=""
 			endTo="${endRouted:-$endOwn}"
 			endTell="$( AgentsToolsRunRouteMember "$endRoute" 2> /dev/null )" || :
-			## A SESSION ON THE PRINTBACK CHANNEL HAS NO THREAD: its notice is recorded there and the
+			## A session on the printback channel has no thread: its notice is recorded there and the
 			## next foreground call of it surfaces the line. Where a thread was found above -- a session
 			## that keeps one -- the Slack route is what it was, and nothing changes.
 			if [ -z "$endTo" ] ; then

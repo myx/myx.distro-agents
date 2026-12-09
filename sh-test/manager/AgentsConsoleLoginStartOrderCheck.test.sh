@@ -8,23 +8,23 @@
 ##      the rig's own workspace. A console that only runs in a window is a guard on that line, and this check reads the
 ##      line as it stands rather than as it is meant to be.
 ## Emulated, not measured: screen, the `-s` word, the `~/.screenrc` line `shell -$SHELL` and login's own flags. On a host
-## with that rc line the rc wins over `-s`, so a window is a login bash only where BOTH name a bash: the `-s` word begins
+## with that rc line the rc wins over `-s`, so a window is a login bash only where both name a bash: the `-s` word begins
 ## with a dash, and `$SHELL` at the call is a bash. A rig with no rc `shell` line would pass the `-s` row and still leave a
-## login sh, so both are asserted. NOTHING here was measured on FreeBSD, on real screen, or on the rig's own console.
+## login sh, so both are asserted. Nothing here was measured on FreeBSD, on real screen, or on the rig's own console.
 ## Held:
 ##   1. in a screen window (TERM=screen) the login include starts no second screen, and the console autostart line runs
 ##      there, so each window gets a console. This row is also the probe's positive control: the same line is seen to run
 ##      here, so a line that does not print in row 3 was not run.
-##   2. at a login over ssh outside screen, the window screen makes is a LOGIN BASH: the `-s` word is a bash and begins
-##      with a dash, and `$SHELL` at the call is a bash. Today it is `-s bash` with the account's `/bin/sh`, whose login
-##      window reads `.profile` and never the `.bash_profile` the console line is in.
+##   2. at a login over ssh outside screen, the window screen makes is a login bash: the `-s` word is a bash and begins
+##      with a dash, and `$SHELL` at the call is a bash. The account's `/bin/sh` would start a login
+##      window that reads `.profile` and never the `.bash_profile` the console line is in.
 ##   3. at that same login, the console autostart line does not run on the raw ssh tty. The line carries its own guard,
-##      `test "$TERM" = screen`, so it prints nothing outside a window. Today it has no guard and runs there as well as in
-##      the windows, so a login starts the console twice, or once with no screen at all. `exec` is not the fix and is not
+##      `test "$TERM" = screen`, so it prints nothing outside a window. Without the guard it would run there as well as in
+##      the windows, so a login would start the console twice, or once with no screen at all. `exec` is not the fix and is not
 ##      asserted: it would reach every bash ssh login on every host and change what `exit` does.
 ##   4. the line the deploy writes into the profile holds no `$`. `sudo -s` leaves a dollar sign unescaped, so the
-##      shell it starts expands it at deploy time: `test "$TERM" = screen` reached the profile as `test "dumb" =
-##      screen`, false in every window and outside one, so no window started a console. Held as the absence of the
+##      shell it starts would expand it at deploy time: `test "$TERM" = screen` would reach the profile as `test "dumb" =
+##      screen`, false in every window and outside one, so no window would start a console. Held as the absence of the
 ##      character, which is the one form no shell sudo starts can change, and not by running sudo here.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -50,7 +50,7 @@ rigMake(){ ## file, text... -- an executable stand-in
 	printf '%s\n' "$@" > "$rigFile" ; chmod +x "$rigFile"
 }
 
-## THE MYXROOT of the rig: the login include and the files it sources, taken from the tree under test as they are.
+## The myxroot of the rig: the login include and the files it sources, taken from the tree under test as they are.
 rigRoot="$rigTmp/myxroot" rigBin="$rigTmp/bin" rigHome="$rigTmp/home"
 rigWorkspace="$rigTmp/workspace.mdci" rigMdciHome="$rigTmp/mdci-home"
 mkdir -p "$rigRoot/include/console/bash" "$rigRoot/include/console/etc" "$rigRoot/include/console/screen" "$rigBin" "$rigHome" \
@@ -91,7 +91,7 @@ rigMake "$rigBin/screen" '#!/bin/sh' \
 	'printf "WINDOW prog=%s login=%s from=%s\n" "$scProg" "$scLogin" "$scFrom" >> "$RIG_LOG"' \
 	'exit 0'
 
-## THE PROFILE, from the two sources that write it: the login line, and the console autostart line as the fragment writes
+## The profile, from the two sources that write it: the login line, and the console autostart line as the fragment writes
 ## it. The fragment line is read between its own double quotes and run with ${mdciWorkspace} at the rig's workspace. Below
 ## both sits one unguarded marker line, which the deploy does not write: it is the control for row 3, since it proves the
 ## line below the login line is reached at all. So a console line that prints nothing outside a window did so because of
@@ -137,7 +137,7 @@ rigLoginRun login xterm-256color "1.2.3.4 5000 22 5.6.7.8 22" /bin/sh
 rigAssert "a login over ssh outside screen starts screen once" "$( rigLog login 'SCREEN ' )" "1"
 rigAssert "the -s word names a bash and begins with a dash, so login marks it a login shell" \
 	"$( LC_ALL=C sed -n 's/^SCREEN sArg=\([^ ]*\).*/\1/p' "$rigTmp/log.login" | LC_ALL=C sed -n 1p | LC_ALL=C sed -e 's|^-\(.*\)$|dash \1|' -e 's|.*/||' )" "dash bash"
-rigAssert "and SHELL at the call is a bash, so the family screenrc line shell -\$SHELL names one too: today the account's sh" \
+rigAssert "and SHELL at the call is a bash, so the family screenrc line shell -\$SHELL names one too, not the account's sh" \
 	"$( LC_ALL=C sed -n 's/^SCREEN sArg=[^ ]* shell=\([^ ]*\).*/\1/p' "$rigTmp/log.login" | LC_ALL=C sed -n 1p | LC_ALL=C sed 's|.*/||' )" "bash"
 rigAssert "so the window the two rules leave is a login bash, which reads .bash_profile: login-ness alone is a login sh" \
 	"$( rigField login login ) $( rigField login prog | LC_ALL=C sed -e 's|^-||' -e 's|.*/||' )" "yes bash"

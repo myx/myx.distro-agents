@@ -4,8 +4,6 @@
 ## dismisses it: an accept, a DISMISSED from its reports-to, or the tooling. The tooling's own review-wait limit never
 ## dismisses a run while another participant of its session runs. A member that is not the executor is dismissed as
 ## soon as its reports-to dismisses it after its work is accepted. A run without the seat is no running participant.
-## Seen live on 2026-10-18: three members dismissed on a review-wait expiry while their session was live and their
-## work open, and a coordinator that left a coworking session before the others had finished.
 ## Held, through the served Wait of each run and the accept operation, each scene a workspace of its own:
 ##   1. past the review-wait limit, the coordinator, founder of a coworking session, is not dismissed while a member
 ##      it brought in runs, nor that member while the coordinator runs; no dismissal is recorded, both stay in review
@@ -14,19 +12,19 @@
 ##   4. a member that is not the executor is dismissed when its reports-to dismisses it after the accept
 ##   5. once the others have ended, the last executor is dismissed at the limit, recorded once
 ##   6. a second run of the executor's own member, without the seat, does not hold the executor back
-##   7. a lone run is dismissed at the limit, as today
+##   7. a lone run is dismissed at the limit
 ##   8. a run is held from dismissal while a live run in a child session names it in `reports-to` (on its record) or
 ##      in `review-by` (on its item), and its dismissal is given at its first Wait after that run ends
 ## The participants of a session are its spawn records (F6.8: session-id is the team session); the executor is the
 ## run that founded the session (start-context spawned); a participant runs while its own process does.
-## Red before F6.9: whatever reaches a run dismisses it, whoever else runs (1, 2, 3 and 8 fail).
 ## Offline: a Slack-shaped fake curl answers the served calls and the accept's sends; every run is a stand-in process
 ## of this rig carrying its own spawn id, which no other process carries; each workspace is this rig's own temp tree.
 set -u
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
+. "$rigTest/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigFn="${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh"
 
@@ -37,7 +35,8 @@ rigRefuse(){
 [ -f "$rigFn" ] || rigRefuse "the dispatcher is not at the origin this workspace resolves: $rigFn"
 ## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
 . "$rigTest/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
-rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsSessionDismissLastCheck.XXXXXX" )" || exit 1
+. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsSessionDismissLastCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigRunPids=""
 trap 'rigProcSignal KILL $rigRunPids ; rm -rf -- "$rigTmp"' EXIT
@@ -198,7 +197,7 @@ rigAssert "the accept leaves the executor no dismissal mark"               "$( r
 echo "-- 3. a DISMISSED from its reports-to does not dismiss the executor while that participant runs --"
 rigAssert "the executor's Wait, the DISMISSED in its thread, is no dismissal" "$( rigWaits "$rigExec" keeper-myx "$rigRoutine" )" waits
 
-## Added by the builder of F6.9: the dismissal held is given once the participant has ended.
+## The dismissal held is given once the participant has ended.
 echo "-- 3b. once that participant has ended, the executor's next Wait is its dismissal --"
 rigEnd "$rigPartPid"
 rigAssert "the participant has ended: the executor is dismissed"         "$( rigWaits "$rigExec" keeper-myx "$rigRoutine" )" dismissed

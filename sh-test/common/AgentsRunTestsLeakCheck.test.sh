@@ -2,24 +2,23 @@
 ## Behavioural check on the runner's net under what a test leaves running (sh-test/AgentsRunTests.sh and its slot keeper),
 ## run rather than read, on a fixture machine built here: a HOME with its own line and worker budget, a workspace, and one
 ## copy of the package holding the runner under test and tiny tests. Held:
-##   1. CONTROL. A test that starts nothing, and one that starts a process and ends it before it ends, both PASS, nothing
+##   1. Control. A test that starts nothing, and one that starts a process and ends it before it ends, both PASS, nothing
 ##      is named as a leak, and the run's own status is 0. A runner that failed every test is caught here.
 ##   2. A test that ends leaving a process running FAILS, and the run's own status is a failure.
-##   3. It NAMES that process: a `leak-pids:` line holds its pid, and a `leak-pid:` line of its own holds the command line
+##   3. It names that process: a `leak-pids:` line holds its pid, and a `leak-pid:` line of its own holds the command line
 ##      read of that very process. A name is checkable; a count of processes is not.
 ##   4. The process it left is ended with the test, so a FAIL costs no orphan.
 ##   5. A test ended at its time limit leaves nothing running either, and the status it is given is the limit's own.
 ##   6. The guard: no file of sh-test spins a stand-in round a sleep, in a loop that never ends by itself.
-##   7. The keeper runs on the python this machine has. It called os.waitid, which /usr/bin/python3 3.9.6 does not have,
-##      so every test raised AttributeError and the runner reported FAIL while the test's log said OK.
+##   7. The keeper runs on the python this machine has: it needs no os.waitid, which /usr/bin/python3 3.9.6 does not have.
+##   8. A lane is given back when the run ends, however the run ends.
 ##   9. A process the test gave a group of its own and left, init its parent, is in neither net: it is found by the rig it names.
-## Red recipe: before the keeper named what it ended and failed the test for it, sections 2 and 3 report PASS and name
-## nothing; with waitid back in the keeper, section 7 reports FAIL where the test's own log says OK; without the rig read, section 9 reports PASS.
 ## Offline: every tree is the rig's own, the line and the budget are under the rig's HOME, and every process this check
 ## starts is ended by it.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigRunner="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-test/AgentsRunTests.sh"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigRunner="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/AgentsRunTests.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -27,7 +26,7 @@ rigRefuse(){
 [ -f "${MYXROOT:-/usr/local/share/myx.common}/bin/lib/parallel.Common" ] || rigRefuse "myx.common lib/parallel, which the runner runs its tests with, is not at ${MYXROOT:-/usr/local/share/myx.common}"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-blocking-stand-in.include.sh" || rigRefuse "the rig's stand-in helper is missing from the package"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRunTestsLeakCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -48,7 +47,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 ## The machine's lanes as this rig's own: a lane count it fixes, and a pace floor so fast that the count is that number
-## on any host (the count is the floor over the pace now, capped by the count). Lane 1 is the hand rule's lock, and
+## on any host (the count is the floor over the pace, capped by the count). Lane 1 is the hand rule's lock, and
 ## lane.<n> a folder of its own (sh-test/AgentsRunTests.sh, WAITING IN THE LINE).
 rigLanes(){ ## number -- how many lanes this rig's machine allows: fixed by the rig, so the count is that number on any host
 	mkdir -p "$rigLaneDir" && printf '%s\n' "$1" > "$rigLaneDir/max" && printf '%s\n' "$1" > "$rigLaneDir/count"
@@ -172,45 +171,41 @@ rigEndMarked "rig-leak-$rigMark" ; rigEndMarked "rig-tidy-$rigMark"
 echo "-- 6. the guard: no file of sh-test spins a stand-in round a sleep, in a loop that never ends by itself --"
 ## A stand-in that waits by polling a bare loop costs a wake-up a second for as long as it lives, and it lives past its
 ## check whenever the check is killed. It blocks on a pipe instead (check-fixtures/rig-blocking-stand-in.include.sh). This
-## is the guard over that: the four checks that forked 32 such spinners, some 18 hours old, read `while : ; do sleep 1 ; done`.
-
+## is the guard over that.
 ## A bounded poll, `while [ ... ] && [ "$left" -gt 0 ] ; do sleep ...`, is no stand-in and is not what this reads.
-
-## IT READS THE LOOP'S WHOLE BODY (S12.8). The pattern this replaces read the opening line alone, and so saw only a loop
-## whose `do` and its `sleep` share that line. A spinner written the way anyone writes one -- `while : ; do`, then
-
-## `:` or a bare wait, then `sleep 1`, then `done` -- is the same spinner and went unseen. A loop is flagged when its
-## body holds nothing but waits: every line of it is blank, a comment, a bare `:`, a `sleep` or a nested `do`/`done`.
+## It reads the loop's whole body (S12.8), not its opening line alone: `while : ; do`, then `:` or a bare wait, then `sleep 1`,
+## then `done` is the same spinner as `while : ; do sleep 1 ; done`. A loop is flagged when its body holds nothing but waits:
+## every line of it is blank, a comment, a bare `:`, a `sleep` or a nested `do`/`done`.
 rigSpinAwk='
 	{ line[NR] = $0 ; }
 	END {
-		for ( n = 1 ; n <= NR ; n++ ) {
-			if ( line[n] ~ /^[[:space:]]*#/ ) continue
-			if ( !match( line[n], /^[[:space:]]*(while[[:space:]]*(:[[:space:]]*;|true[[:space:]]*;)|until[[:space:]]+false[[:space:]]*;)[[:space:]]*do/ ) ) continue
-			closed = 0 ; body = substr( line[n], RLENGTH + 1 )
+		for ( lineNo = 1 ; lineNo <= NR ; lineNo++ ) {
+			if ( line[lineNo] ~ /^[[:space:]]*#/ ) continue
+			if ( !match( line[lineNo], /^[[:space:]]*(while[[:space:]]*(:[[:space:]]*;|true[[:space:]]*;)|until[[:space:]]+false[[:space:]]*;)[[:space:]]*do/ ) ) continue
+			closed = 0 ; body = substr( line[lineNo], RLENGTH + 1 )
 			if ( match( body, /done[[:space:]]*;?[[:space:]]*$/ ) ) {
-				body = substr( body, 1, RSTART - 1 ) ; closed = n
+				body = substr( body, 1, RSTART - 1 ) ; closed = lineNo
 			} else {
 				depth = 1
-				for ( m = n + 1 ; m <= NR ; m++ ) {
-					if ( line[m] ~ /^[[:space:]]*#/ ) continue
-					if ( line[m] ~ /(^|[[:space:]])(while|until)[[:space:]]/ && line[m] ~ /do[[:space:]]*;?[[:space:]]*$/ ) depth++
-					if ( line[m] ~ /^[[:space:]]*done([[:space:]]|;|$)/ ) { depth-- ; if ( depth == 0 ) { closed = m ; break ; } ; continue ; }
-					body = body line[m] "\n"
+				for ( innerNo = lineNo + 1 ; innerNo <= NR ; innerNo++ ) {
+					if ( line[innerNo] ~ /^[[:space:]]*#/ ) continue
+					if ( line[innerNo] ~ /(^|[[:space:]])(while|until)[[:space:]]/ && line[innerNo] ~ /do[[:space:]]*;?[[:space:]]*$/ ) depth++
+					if ( line[innerNo] ~ /^[[:space:]]*done([[:space:]]|;|$)/ ) { depth-- ; if ( depth == 0 ) { closed = innerNo ; break ; } ; continue ; }
+					body = body line[innerNo] "\n"
 				}
 			}
 			if ( !closed ) continue
 			waitsOnly = 1
 			nbody = split( body, rows, /[;\n]/ )
-			for ( i = 1 ; i <= nbody ; i++ ) {
-				one = rows[i]
+			for ( partNo = 1 ; partNo <= nbody ; partNo++ ) {
+				one = rows[partNo]
 				if ( one ~ /^[[:space:]]*$/ ) continue
 				if ( one ~ /^[[:space:]]*#/ ) continue
 				if ( one ~ /^[[:space:]]*:[[:space:]]*$/ ) continue
 				if ( one ~ /^[[:space:]]*sleep[[:space:]]/ ) continue
 				waitsOnly = 0 ; break
 			}
-			if ( waitsOnly ) printf "%d\t%s\n", n, line[n]
+			if ( waitsOnly ) printf "%d\t%s\n", lineNo, line[lineNo]
 		}
 	}'
 rigSpin(){ ## -- each unbounded spinning loop of sh-test, in code and not in a comment, as <file>:<line>, on one line
@@ -246,9 +241,8 @@ rigAssert "control: the guard flags a bare-wait loop in either layout, and neith
 	"$( LC_ALL=C awk "$rigSpinAwk" "$rigTmp/spin.sh" | LC_ALL=C awk -F'\t' '{ printf "%s ", $1 ; }' | LC_ALL=C sed 's/ $//' )" "1 2 5"
 
 echo "-- 7. the keeper runs on the python this machine has, not only on the one on PATH --"
-## The fault this pins, 2026-11-03: the keeper called os.waitid, which the machine's /usr/bin/python3 (3.9.6) does not have.
-## Every test then raised AttributeError, and the runner reported FAIL while the test's own log said OK. The keeper now
-## reads an ended and unreaped leader from the process table, which needs no waitid, no WNOWAIT and no python 3.10.
+## The keeper reads an ended and unreaped leader from the process table, which needs no waitid, no WNOWAIT and no python 3.10:
+## the machine's /usr/bin/python3 (3.9.6) has no os.waitid.
 rigPyOldly=""
 for rigPy in /usr/bin/python3 /usr/local/bin/python3 ; do
 	[ -x "$rigPy" ] || continue
@@ -264,7 +258,7 @@ rigPyOut="$( cd "$rigWs" && env -i HOME="$rigHome" PATH="$rigPyPath" MMDAPP="$ri
 	RIG_SHARED="$rigTmp" RIG_MARK="$rigMark" bash "$rigPkg/sh-test/AgentsRunTests.sh" -w 1 -t 60 RigQuiet 2>&1 )" || rigPyRc=$?
 rigPyFolder="$( printf '%s\n' "$rigPyOut" | LC_ALL=C sed -n 's/^# AgentsRunTests\.sh: .* run folder: //p' | LC_ALL=C sed -n 1p )"
 rigAssert "a passing test reports PASS under that python, with the run's own status 0" \
-	"$( printf '%s\n' "$rigPyOut" | LC_ALL=C awk '$1 == "PASS" && $2 == "RigQuiet" { n++ ; } END { print n + 0 ; }' ):$rigPyRc" "1:0"
+	"$( printf '%s\n' "$rigPyOut" | LC_ALL=C awk '$1 == "PASS" && $2 == "RigQuiet" { hitCount++ ; } END { print hitCount + 0 ; }' ):$rigPyRc" "1:0"
 rigAssert "and no traceback of the keeper is in its log" \
 	"$( LC_ALL=C grep -c 'Traceback' "${rigPyFolder:-/nonexistent}/RigQuiet.log" 2> /dev/null || : )" 0
 
@@ -275,7 +269,7 @@ echo "-- 8. a lane is given back when the run ends, however the run ends --"
 rigLanes 2
 rigHold=""
 rigRun -t 60 RigQuiet
-rigAssert "a run that ends by itself leaves no lane held, and no lane folder behind" "$rigRc $( rigLaneHeld )|$( ls "$rigLaneDir" 2> /dev/null | LC_ALL=C grep -c '^lane\.' )" "0 |0"
+rigAssert "a run that ends by itself leaves no lane held, and no lane folder behind" "$rigRc $( rigLaneHeld )|$( find "$rigLaneDir" -mindepth 1 -maxdepth 1 -name 'lane.*' 2> /dev/null | LC_ALL=C grep -c . )" "0 |0"
 ## A lane whose holder is gone is given back by whoever asks for a lane next, so a run killed outright holds nothing.
 mkdir -p "$rigLaneDir/lane.2"
 rigDeadPid="$( ( exit 0 ) & printf '%s' "$!" ; wait 2> /dev/null )"
@@ -283,7 +277,7 @@ printf 'pid=%s\nrunner-pid: %s\n' "$rigDeadPid" "$rigDeadPid" > "$rigLaneDir/lan
 rigRun -t 60 RigQuiet
 rigAssert "a lane listed for a process that no longer exists: the run takes a lane at once, says nothing of waiting, and runs" \
 	"$rigRc $( LC_ALL=C grep -c 'waits its turn' <<< "$rigOut" || : ) $( rigVerdict RigQuiet )" "0 0 PASS"
-rigAssert "and the stale lane is gone: a dead run holds no lane" "$( ls "$rigLaneDir" 2> /dev/null | LC_ALL=C grep -c '^lane\.' )" 0
+rigAssert "and the stale lane is gone: a dead run holds no lane" "$( find "$rigLaneDir" -mindepth 1 -maxdepth 1 -name 'lane.*' 2> /dev/null | LC_ALL=C grep -c . )" 0
 ## A test that measures its own timing takes every lane, so nothing of another run is busy beside it. Declared in its
 ## header alone, and the run of it leaves every lane free again. Lane 1 is the hand rule's lock, so what it found held
 ## for it is that lock plus every `lane.<n>` folder beside it.
@@ -292,7 +286,7 @@ cat > "$rigPkg/sh-test/RigTimed.test.sh" <<'RIGTIMED'
 ## lane: alone
 rigTimedFirst=0
 LC_ALL=C grep -q '^runner-pid: ' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null && rigTimedFirst=1
-rigTimedRest="$( ls "$HOME/.agents/magic-team/suite-lanes" 2> /dev/null | LC_ALL=C grep -c '^lane\.' )"
+rigTimedRest="$( find "$HOME/.agents/magic-team/suite-lanes" -mindepth 1 -maxdepth 1 -name 'lane.*' 2> /dev/null | LC_ALL=C grep -c . )"
 case "$rigTimedRest" in ''|*[!0123456789]*) rigTimedRest=0 ;; esac
 printf 'TIMED_LANES %s\n' "$(( rigTimedFirst + rigTimedRest ))" >> "$RIG_SHARED/timed"
 echo "RIG_TIMED: OK"

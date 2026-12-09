@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
-## Behavioural check on the scans as pure reads (F3.1 of the refactorings epic): the acting parts of a scan are
+## Behavioural check on the scans as pure reads: the acting parts of a scan are
 ## lifted out of it -- closing dead spawns, moving a dispatch item from running to review, rewriting the review-by of
 ## an item whose reviewer session has ended, starting control threads. They run
 ## in the bundled routine they belong to, right after that routine takes its lock, by the tooling itself, and their
 ## output goes to the tooling log (the daemon line, file descriptor 4), never into the agent's input.
 ## Held, against a rig board and workspace with a dead spawn, its running dispatch item, a review item whose reviewer
 ## session has ended, and a live session with no control thread:
-##   1. the board sections of the coordinator's scan (the advance scan that carried them alone is retired, F7.12) act on none of them: the dead spawn's record, the item's state, the review-by, the
+##   1. the board sections of the coordinator's scan act on none of them: the dead spawn's record, the item's state, the review-by, the
 ##      sessions' control folders are as they were; nothing is posted and no housekeeping line is printed
 ##   2. it still reports them: the running item as a running/ row, the review item as a review/ row
 ##   3. --intern-op-routine-lock-take advance, the advance routine taking its lock, does the housekeeping: the dead spawn is
 ##      closed, its item moves to review, the review-by becomes magic-coordinator, the control thread is started
 ##   4. its housekeeping lines go to the tooling log, and none to its standard output
-##   5. the main loop does the housekeeping at every iteration, by script and with no agent (F7.12), and makes the other end of a `blocks`/`blocked-by`
+##   5. the main loop does the housekeeping at every iteration, by script and with no agent, and makes the other end of a `blocks`/`blocked-by`
 ##      edge whole (AgentsTools.BoardDependencies.include)
-## Red before F3.1: the advance scan does the housekeeping itself, and its lock does none (1, 2 and 3 fail).
 ## Offline: a ps first on PATH lists the rig's own runs only; a Slack-shaped fake curl logs any post; every tree is
 ## this rig's own.
 set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigTool="${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh"
 
@@ -31,15 +31,15 @@ rigRefuse(){
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 ## A scan starts the control thread of a session of its rig that is not finished: what was started is ended before the tree is removed.
 . "$rigTest/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsInputScanPureReadCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
-printf '#!/bin/sh\ncase " $* " in\n\t*" -A "*)\n\t\tcase "$*" in\n\t\t\t*pid=*) cat "${0%%/*}/../ps.list" 2> /dev/null ;;\n\t\t\t*) sed '"'"'s/^[^ ]* //'"'"' "${0%%/*}/../ps.list" 2> /dev/null ;;\n\t\tesac\n\t\texit 0\n\t;;\nesac\nexec "${0%%/*}/ps.real" "$@"\n' > "$rigTmp/bin/ps"
+printf '#!/bin/sh\ncase " $* " in\n\t*" -A "*)\n\t\tcase "$*" in\n\t\t\t*pid=*) cat "${0%%/*}/../ps.list" 2> /dev/null ;;\n\t\t\t*) LC_ALL=C sed '"'"'s/^[^ ]* //'"'"' "${0%%/*}/../ps.list" 2> /dev/null ;;\n\t\tesac\n\t\texit 0\n\t;;\nesac\nexec "${0%%/*}/ps.real" "$@"\n' > "$rigTmp/bin/ps"
 cp "$rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/ps" "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
@@ -57,7 +57,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 
 ## ---------------------------------------------------------------- the rig
-rigHost="$( hostname -s 2>/dev/null || echo unknown )"
+rigHost="$( hostname -s 2> /dev/null || echo unknown )"
 rigW="$rigTmp/ws" rigD="$rigTmp/data" rigH="$rigTmp/home"
 mkdir -p "$rigW/.local/.agents" "$rigW/.local/agents/spawned" "$rigW/.local/agents/members/magic-coordinator" "$rigH"
 printf '# magic-coordinator\n' > "$rigW/.local/agents/members/magic-coordinator/SKILL.md"
@@ -74,7 +74,7 @@ rigItem(){ ## board state, item filename, type, status, review-by or none, sessi
 	local itemReview="" itemSession=""
 	[ "$5" = none ] || itemReview="review-by: $5"$'\n'
 	[ "$6" = none ] || itemSession="session-id: $6"$'\n'"spawn-id: $6"$'\n'
-	rigOwnerData="$rigD" rigOwnerBoardWrite $1 "$2" -- '---\ntype: %s\nowner: rig-member\nstatus: %s\n%s%s---\n\nrig item\n' "$3" "$4" "$itemReview" "$itemSession"
+	rigOwnerData="$rigD" rigOwnerBoardWrite "$1" "$2" -- '---\ntype: %s\nowner: rig-member\nstatus: %s\n%s%s---\n\nrig item\n' "$3" "$4" "$itemReview" "$itemSession"
 }
 ## A dead spawn and its running item; a review item whose reviewer session has ended; a live session with no thread.
 rigSandbox rig-ldead spawn-started ; rigItem running dispatch-rig-ldead.md dispatch dispatch-started none rig-ldead
@@ -103,17 +103,17 @@ rigLoc(){ ## item filename -- which board/<state>/ holds it
 	printf 'not-found'
 }
 rigHeader(){ ## file, header
-	LC_ALL=C sed -n "s/^$2: //p" "$1" 2> /dev/null | head -1
+	LC_ALL=C sed -n "s/^$2: //p" "$1" 2> /dev/null | LC_ALL=C head -1
 }
 rigControl(){ ## session id -- whether its control folder holds anything: started, or none
-	[ -n "$( ls -A "$rigW/.local/agents/sessions/$1/control" 2> /dev/null )" ] && printf started || printf none
+	[ -n "$( find "$rigW/.local/agents/sessions/$1/control" -mindepth 1 -maxdepth 1 2> /dev/null )" ] && printf started || printf none
 }
 rigPosts(){ LC_ALL=C grep -c '^chat.postMessage ' "$rigTmp/calls" 2> /dev/null || : ; }
 : > "$rigTmp/calls" ; : > "$rigTmp/bodies" ; : > "$rigTmp/tooling.log"
 
 rigDeadBefore="$( rigSum "$rigW/.local/agents/spawned/rig-ldead/rig-ldead.spawn.md" )"
 rigRun "$rigTmp/scan" --board-scan magic-coordinator
-[ "$( cat "$rigTmp/scan.rc" )" = 0 ] || rigRefuse "the board sections of the scan failed in the rig: $( tail -2 "$rigTmp/scan.err" | LC_ALL=C tr '\n' ' ' )"
+[ "$( cat "$rigTmp/scan.rc" )" = 0 ] || rigRefuse "the board sections of the scan failed in the rig: $( LC_ALL=C tail -2 "$rigTmp/scan.err" | LC_ALL=C tr '\n' ' ' )"
 
 echo "-- 1. the board sections of the scan act on nothing --"
 rigAssert "the dead spawn's record is as it was"              "$( rigSum "$rigW/.local/agents/spawned/rig-ldead/rig-ldead.spawn.md" )" "$rigDeadBefore"

@@ -8,14 +8,13 @@
 ## Sourced by AgentsTools.InternMcpRequest.include for its functions only, in the one arm that
 ## serves it; no `--` operation of its own.
 ##
-## THE SESSION IS THE SERVER'S, for the life of the server, and the server's scratch root names it:
+## The session is the server's, for the life of the server, and the server's scratch root names it:
 ## `agent-mcp.<server pid>/root-session` holds its id and token, one line, in the calling session's
 ## output folder where it has one, else the workspace's .local/temp. Every
-
 ## request is a process of its own, so that file -- not the requesting process -- is what makes a
-## second mint the same session (F1.1 S3).
+## second mint the same session.
 ##
-## A minted session is REGISTERED in the session store every session of this workspace keeps
+## A minted session is registered in the session store every session of this workspace keeps
 ## (AgentsToolsSessionChatDir, the folder conventions of AgentsTools.SessionStore.Paths.include): its own
 ## folder, and the token mint printed, kept there so a later process adopts the id it is given
 ## with that token. A minted id is a bare lowercased UUID, the spawner's own form
@@ -23,14 +22,14 @@
 ## Neither a transcript pointer nor any team data is written: the operations' results carry no path,
 ## and nothing here reaches Slack, the board or a team channel.
 ##
-## THE CHANNEL KIND IS SET AT MINT: the session's external side is chosen once, from this workspace's
+## The channel kind is set at mint: the session's external side is chosen once, from this workspace's
 ## `ROOT_HARNESS_VERBOSITY` (AgentsTools.RootHarnessKind.include) -- `none`, `track` or `full`, `none` where
-## nothing sets it -- and recorded in the session's folder beside the token, so the inference F2.3 added for
+## nothing sets it -- and recorded in the session's folder beside the token, so the inference for
 ## a session whose kind was never recorded never decides against an explicit choice. Adopting a session
 ## reads the record; it never rewrites it. The kind is a channel, never a path, and nothing of it reaches a
 ## result.
 ##
-## A REFUSAL NEVER REPEATS A CALLER'S VALUE. Every refusal is fixed text: the operation, the id and the
+## A refusal never repeats a caller's value. Every refusal is fixed text: the operation, the id and the
 ## token a caller sent never reach a result, so nothing a caller sends can come back as a path-shaped
 ## value -- the bare-name gate that chooses the folder is not what makes that true, and the one path
 ## a result could carry is a minted id, which is printed only after it passes the gate.
@@ -90,16 +89,12 @@ AgentsToolsRootSessionFacts(){ ## id, token (empty: omit it)
 	printf 'USE: %s\n' "$agentsRootSessionUse"
 }
 
-## Serves one RootSession call: prints the facts, rc 0. Prints `ERROR: ...`, rc 1, where the
-
-## operation or its arguments are wrong, where the id is unknown, where the token is missing or
-## does not match, or where a session cannot be made. A refusal writes nothing.
-## THE SESSION'S RUN RECORD: a root session is a session of this workspace, listed with the others. Its run is the
+## The session's run record: a root session is a session of this workspace, listed with the others. Its run is the
 ## client's own, carried by this server, so the record names the server as its process: alive while the server lives. Written at a
 ## mint and at an adopt, one rename. Quiet, and never a reason for the call to fail.
 AgentsToolsRootSessionRecord(){ ## id, server pid, member
 	local recordStart recordMember="${3:-magic-coordinator}" recordStore="" recordFor=""
-	## THE SESSION'S OWN SANDBOX, as a spawn has one (AgentsTools.InternOpAgentSpawnProxy.include): input/ and output/ in the session's
+	## The session's own sandbox, as a spawn has one (AgentsTools.InternOpAgentSpawnProxy.include): input/ and output/ in the session's
 	## folder of the spawned store, beside this record. A request serving the session names it its sandbox (AgentsTools.InternMcpRequest.include).
 	type AgentsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	AgentsSpawnedStoreDirInto recordStore "${MMDAPP:-}" || return 0
@@ -108,7 +103,7 @@ AgentsToolsRootSessionRecord(){ ## id, server pid, member
 	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 	recordStart="$( AgentsToolsRunProcessStart "$2" )" || :
 	[ -n "$recordStart" ] || return 0
-	## THE PERSON THIS SESSION SERVES: the one at the console it was started from, so every post of its chain
+	## The person this session serves: the one at the console it was started from, so every post of its chain
 	## says who it acted for. Written only where the account resolves: a name is never made up.
 	type AgentsToolsConsoleAccount > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	recordFor="$( AgentsToolsConsoleAccount )" || :
@@ -123,6 +118,8 @@ AgentsToolsRootSessionRecord(){ ## id, server pid, member
 	return 0
 }
 
+## Serves one RootSession call: prints the facts, rc 0. Prints `ERROR: ...`, rc 1, where the operation or its arguments are wrong,
+## where the id is unknown, where the token is missing or does not match, or where a session cannot be made. A refusal writes nothing.
 ## The server's session is kept in `<scratch root>/root-session`, one line, in the scratch root the request hands in first.
 AgentsToolsRootSessionServe(){ ## scratch root, server pid, operation, id given, token given, member given
 	local rootScratch="$1" rootPid="$2" rootOp="$3" rootGiven="$4" rootTokenGiven="$5" rootMemberGiven="$6"
@@ -191,7 +188,7 @@ AgentsToolsRootSessionServe(){ ## scratch root, server pid, operation, id given,
 				printf 'ERROR: RootSession: the session record folder could not be made, so no session was made.\n'
 				return 1
 			fi
-			## THE CHANNEL KIND, read from this workspace's setting and kept before the token: a session
+			## The channel kind, read from this workspace's setting and kept before the token: a session
 			## whose kind could not be recorded is not made, since the inference would then decide against the
 			## choice the workspace made. The value names a channel, never a path.
 			type AgentsToolsRootHarnessKindSetting > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/chat/AgentsTools.RootHarnessKind.include"

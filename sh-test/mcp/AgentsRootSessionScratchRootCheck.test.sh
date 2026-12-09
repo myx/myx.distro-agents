@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
-## Behavioural check on S6.6 of `20261102-refactorings.epic.md`: "Every MCP server instance, a root
-## harness included, uses its workspace's `.local/agents` and `.local/temp` as its scratch root, even
-## on a workspace that is not a rig. Its sessions are recorded and shown in the console. A root that
-## spawns into other workspaces keeps its own session in its own workspace."
+## Behavioural check on the scratch root of an MCP server: every instance, a root harness included, uses its workspace's
+## `.local/agents` and `.local/temp` as its scratch root, even on a workspace that is not a rig. Its sessions are recorded and
+## shown in the console. A root that spawns into other workspaces keeps its own session in its own workspace.
 ##
-## Held, run rather than read: ONE REAL SERVER per case, given its own stdin and answering its own
+## Held, run rather than read: one real server per case, given its own stdin and answering its own
 ## tools/call requests. The workspace is a plain one -- `.local/agents` and `.local/temp`, no rig
 ## marker, no spawn of its own -- and nothing stands in for the server.
 ##   1. the server carries a scratch root in that workspace, named in its own start, and `mint`
@@ -18,11 +17,8 @@
 ##   4. `info` returns the id the server carries, and a SECOND server in another workspace adopts
 ##      that id with the token mint printed and carries it in turn.
 ##
-## WHY IT IS RED ON THE TREE BEFORE THE FIX: `AgentsToolsRootSessionServe` takes four arguments
-## (server pid, operation, id, token), and its one caller passes five, the scratch root first
-## (`AgentsTools.InternMcpRequest.include:689`). The scratch root is read as the server's pid, the
-## store path is built from a folder that is not there, and every operation answers "this server has
-## no scratch root" -- mint, adopt and info alike.
+## Red recipe: a serve function that reads the scratch root as the server's pid builds the store path from a folder that is not
+## there, and every operation answers "this server has no scratch root" -- mint, adopt and info alike.
 ##
 ## Offline: no socket is opened. A fake curl stands first on PATH, so a server that reached the
 ## network would be caught here; every workspace is a folder of this rig's own. The tree under test
@@ -48,7 +44,7 @@ rigTmp="$( rigTempDir AgentsRootSessionScratchRootCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
-## THE RIG ORIGIN: a COPY of the tree under test, and a stand-in for each sibling the server's start
+## The rig origin: a copy of the tree under test, and a stand-in for each sibling the server's start
 ## reads and that origin does not carry. The server, its tools and every file it writes are the
 ## package's own.
 rigOrigin="$rigTmp/origin"

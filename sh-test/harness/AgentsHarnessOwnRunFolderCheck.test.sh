@@ -2,16 +2,14 @@
 ## Behavioural check on what the file tools read of a spawned run's own folders, and what a refused read says.
 ## A run reads what its spawner made for it with Read, Glob and Grep from its first round, by every path form the tooling prints to it: the input scan
 ## the dispatch names, its brief, and its own output folder. A path outside the roots is refused in words that say what the run holds and the one ask
-## that widens it. The write gate is not touched: a Write outside the write roots is refused as before, and the run's own output is writable.
+## that widens it. The write gate is not touched: a Write outside the write roots is refused, and the run's own output is writable.
 ##
 ## Offline and self-contained: the Slack-shaped fake curl is first on PATH and no event-track is configured. HOME, the workspace, the team data and
 ## the member set are this check's own, so no live grant row, team store or skillset is read or written.
-##
-## Red recipe, run: take the roots text out of the refusal in AgentsHarnessReadGate (sh-lib/harness/AgentsHarnessAccess.include): the refusal rows fail.
-## The roots it names are those beside the path, so the skillset, a root away from it, fails the row where it is named.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigDutyInclude="$rigHere/schedule/AgentsTools.WorkDutyDispatch.include"
@@ -25,7 +23,7 @@ rigRefuse(){
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessOwnRunFolderCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
@@ -127,7 +125,7 @@ rigRealUnset=""
 echo "-- a path outside the roots is refused and the refusal says what works --"
 rigTarget="$rigWs/OUT/seed.txt"
 rigAssert "a Read outside the roots is refused"                             "$( rigRead "$rigWs" "$rigTarget" )" refused
-rigAssert "the first line opens as it did, with the path"                   "$( head -1 "$rigTmp/out" | cut -c1-$(( ${#rigTarget} + 48 )) )" "ERROR: path not in the allowed access-root set: $rigTarget"
+rigAssert "the first line opens with the path"                   "$( LC_ALL=C head -1 "$rigTmp/out" | LC_ALL=C cut -c1-$(( ${#rigTarget} + 48 )) )" "ERROR: path not in the allowed access-root set: $rigTarget"
 rigAssert "the refusal lists the folders the run holds as roots"            "$( rigHas "$rigTmp/out" "The folders this run holds as roots: " )" yes
 rigAssert "they include the run's own input and output folders"             "$( rigHas "$rigTmp/out" "$rigSandbox/input, $rigSandbox/output" )" yes
 rigAssert "and no root that lies away from the path, as the skillset does"    "$( rigHas "$rigTmp/out" "$rigSkills" )" no
@@ -149,7 +147,7 @@ rigAssert "its record, outside its output, is refused"                      "$( 
 rigAssert "the output of a run another member started is refused"           "$( rigRead "$rigWs" "$rigWs/.local/agents/spawned/$rigForeign/output/magic-devops/CHECK.md" )" refused
 rigAssert "the started run's output is not writable"                        "$( rigWrite "$rigWs" "$rigWs/.local/agents/spawned/$rigStarted/output/magic-devops/new.txt" ):$( [ -e "$rigWs/.local/agents/spawned/$rigStarted/output/magic-devops/new.txt" ] && printf yes || printf no )" refused:no
 
-echo "-- the write gate is the one it was --"
+echo "-- the write gate holds --"
 rigAssert "a Write outside the write roots is refused"                      "$( rigWrite "$rigWs" "$rigWs/OUT/new.txt" )" refused
 rigAssert "it names the write-root set and writes nothing"                  "$( rigHas "$rigTmp/out" 'ERROR: path not in the allowed write-root set' ):$( [ -e "$rigWs/OUT/new.txt" ] && printf yes || printf no )" yes:no
 rigAssert "the run's own input folder is not writable"                      "$( rigWrite "$rigWs" "$rigSandbox/input/$rigRunId/new.txt" )" refused

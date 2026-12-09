@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-## Behavioural check on S6.47: an interrupted task states it clearly. A task, a search or a check ended by a time
+## Behavioural check on interrupted states: an interrupted task states it clearly. A task, a search or a check ended by a time
 ## limit, a kill or a lost process says so in its result, with what it covered, and its output never reads like a
-## complete empty answer (20261102-refactorings.epic.md, item 47). Run rather than read, each case through the real
+## complete empty answer. Run rather than read, each case through the real
 ## entry point of its own surface. Held:
 ##   1. a tool task ended at the tool ceiling carries the ceiling's own words on its handle, so a reader of the handle
 ##      learns a limit ended it and what that limit was
 ##   2. the Bash read of a handle whose status is a signal death says it was ended by a signal and that its output may
-##      be incomplete, and never that its output is complete; a clean end still reads as it always did
+##      be incomplete, and never that its output is complete; a clean end still reads as a complete end
 ##   3. the Wait probe of the same handle says it too, on its own `End:` line, and its `State: FINISHED` line is the
-##      one it always printed
+##      one a finished handle prints
 ##   4. a Wait whose sources could not be probed returns its quiet TIMEOUT one-liner AND the line naming the sources
 ##      whose reads failed, so a wait that read nothing never reads like a wait that read everything and found it quiet
 ##   5. a check ended at its time limit has that said in its receipt, its FAIL line and the summary, and never only as
@@ -17,9 +17,6 @@
 ##      went unread instead of reading as a complete empty answer
 ##   7. the reason a run ended at the tooling's own spawn bound is one written function, so the record and the notice
 ##      cannot disagree about it
-## Red before S6.47: the ceiling file is linked nowhere (1), a 137 status reads as a complete output (2, 3), the
-## one-line TIMEOUT drops the probe-failure line (4), the receipt carries a bare rc=142 (5), an unreadable source is
-## silent (6), and the bound is passed to a notice only, never to the record (7).
 ## Offline: every case is a rig under this check's own temp tree; no endpoint, credential or network is touched.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -40,7 +37,7 @@ done
 [ -x "$rigKnowledge" ] || rigRefuse "the knowledge tool is not executable: $rigKnowledge"
 [ -f "${MYXROOT:-/usr/local/share/myx.common}/bin/lib/parallel.Common" ] || rigRefuse "myx.common lib/parallel, which the runner runs its tests with, is not at ${MYXROOT:-/usr/local/share/myx.common}"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsInterruptedStatesCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigPath="/usr/bin:/bin:/usr/sbin:/sbin"
@@ -146,7 +143,7 @@ chmod 000 "$rigTmp/unreadable-source"
 cat "$rigTmp/unreadable-source" > /dev/null 2>&1 && rigRefuse "a mode-000 file is readable here (running as root?), so no source can be made to fail its probe"
 printf 'rig\n' > "$rigTmp/readable-source"
 ## The bound is long enough for at least one round to reach the file: at two seconds the round can be spent on the
-ejob default sources and the file is then never-read, which is a different fact from a probe that ran and failed.
+## default sources and the file is then never-read, which is a different fact from a probe that ran and failed.
 rigCall Wait "{\"sources\":\"file:$rigTmp/unreadable-source\",\"timeout\":6}" "rig-interrupt-wait" wait-failed
 rigAssert "the quiet result is still its own one line"           "$( LC_ALL=C sed -n '1s/^WAIT-RESULT: TIMEOUT ([0-9][0-9]*s) NEXT: .*$/the-line/p' "$rigTmp/wait-failed.out" )" "the-line"
 rigAssert "and the sources whose reads failed are named"         "$( rigHas "$rigTmp/wait-failed.out" "probes that could not run this wait" )" yes
@@ -171,8 +168,8 @@ chmod +x "$rigRunRoot/myx/myx.distro-agents/sh-test/RigHang.test.sh"
 rigRunRc=0
 ( cd "$rigRunRoot/myx/myx.distro-agents/sh-test" && env -i HOME="$rigRunHome" PATH="$rigPath" MMDAPP="$rigRunWs" MDLT_ORIGIN="$rigRunRoot" MYXROOT="${MYXROOT:-/usr/local/share/myx.common}" \
 	bash "$rigRunRoot/myx/myx.distro-agents/sh-test/AgentsRunTests.sh" -t 2 --stall-margin 1 ) > "$rigTmp/run.out" 2> "$rigTmp/run.err" || rigRunRc=$?
-rigRunDir="$( cat "$rigRunWs/.local/temp/mdat-tests/latest/progress.txt" 2> /dev/null > /dev/null ; readlink "$rigRunWs/.local/temp/mdat-tests/latest" 2> /dev/null )"
-rigRunDir="${rigRunDir:-$( ls -d "$rigRunWs/.local/temp/mdat-tests"/*/ 2> /dev/null | LC_ALL=C sort | tail -1 )}"
+rigRunDir="$( readlink "$rigRunWs/.local/temp/mdat-tests/latest" 2> /dev/null )"
+rigRunDir="${rigRunDir:-$( find "$rigRunWs/.local/temp/mdat-tests" -mindepth 1 -maxdepth 1 -type d 2> /dev/null | LC_ALL=C sort | tail -1 )}"
 rigRunDir="${rigRunDir%/}"
 [ -n "$rigRunDir" ] && [ -d "$rigRunDir" ] || rigRefuse "the run left no run folder under $rigRunWs/.local/temp/mdat-tests"
 rigAssert "the test's receipt says a limit ended it"             "$( LC_ALL=C sed -n 's/^ended-by=//p' "$rigRunDir/RigHang.receipt" 2> /dev/null | head -1 )" "time-limit"
@@ -182,7 +179,7 @@ rigAssert "the summary names it too"                             "$( rigHas "$ri
 rigAssert "control: the run itself says nothing of standing still" "$( rigHas "$rigTmp/run.err" "stood still and was ended as stalled" )" no
 
 echo "-- 6. a Knowledge source that cannot be read --"
-: || exit 1  ## the store folders are made by the write that fills them
+## The store folders are made by the write that fills them.
 rigOwnerData="$rigTmp/data" rigOwnerBoardWrite backlog "task-20261019T0100Z-rig-read.md" -- '---\ntype: task\nowner: rig-a\n---\n\n# Rig read\n\nThe RIGKNOWNWORD stands here.\n'
 rigOwnerData="$rigTmp/data" rigOwnerBoardWrite backlog "task-20261019T0101Z-rig-lost.md" -- '---\ntype: task\nowner: rig-a\n---\n\n# Rig lost\n\nThe RIGLOSTWORD stands here.\n'
 chmod 000 "$rigTmp/data/board/backlog/task-20261019T0101Z-rig-lost.md"

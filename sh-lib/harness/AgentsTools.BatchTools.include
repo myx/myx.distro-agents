@@ -137,9 +137,9 @@ AgentsToolsBatchRun(){ ## runner, served test, raw arguments, the function that 
 	type AgentsHarnessBashReadOnly > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include"
 	type AgentsHarnessContextToolMeta > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
 	local batchRunner="$1" batchServes="$2" batchArgs="$3" batchLister="${4:-}" batchMode batchWorkers batchFormat batchCount batchAt batchTool batchGot
-	local batchDir batchRunning batchStarted batchNext batchStatus batchOk=0 batchFound="" batchLine batchPid="" batchRunAt batchKeys
+	local batchDir batchRunning batchStarted batchNext batchStatus batchOk=0 batchFound="" batchLine batchPid="" batchRunAt batchKeys batchMachList batchWhole batchRan batchMach
 	batchMode="$( AgentsToolsBatchArg "$batchArgs" mode )"
-	## NO MODE IS AUTO: every call that only reads (Read, Grep, Glob, a Bash command that is a pure read) runs at once, and any batch
+	## No mode is auto: every call that only reads (Read, Grep, Glob, a Bash command that is a pure read) runs at once, and any batch
 	## holding one call that may write runs one call after another, every one. A Bash call is a write unless it matches a known read.
 	case "${batchMode:-auto}" in auto) batchMode="" ;; esac
 	[ -z "$batchMode" ] || case " $agentsBatchModes " in
@@ -192,7 +192,7 @@ AgentsToolsBatchRun(){ ## runner, served test, raw arguments, the function that 
 		fi
 		batchAt=$(( batchAt + 1 ))
 	done
-	## A KEY BESIDE `arguments` OTHER THAN `tool` AND `description` IS REFUSED, NAMED, in one pass over the batch: it has two readings, and a dropped key would hide its cause.
+	## A key beside `arguments` other than `tool` and `description` is refused, named, in one pass over the batch: it has two readings, and a dropped key would hide its cause.
 	batchKeys="$( printf '%s\n' "$batchArgs" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsBatchCallKeys.awk" 2> /dev/null )" || :
 	if [ -n "$batchKeys" ] ; then
 		batchKeys="${batchKeys%%$'\n'*}"
@@ -225,7 +225,7 @@ AgentsToolsBatchRun(){ ## runner, served test, raw arguments, the function that 
 		[ -s "$batchDir/$batchAt.args" ] || printf '{}\n' > "$batchDir/$batchAt.args"
 		batchAt=$(( batchAt + 1 ))
 	done
-	## THE CALLS ARE WHAT THE BATCH RAN (the owner's pace ruling): each call counts once, at its own tooling time, and the batch
+	## The calls are what the batch ran: each call counts once, at its own tooling time, and the batch
 	## itself counts nothing. The engine times each call whole (AgentsToolsBatchStart, AgentsToolsBatchWhole) and the call keeps
 	## what it itself ran (<n>.ran, AgentsHarnessBatchCall), so the two are taken apart here, one reading a call. The list goes
 	## to the record (AgentsHarnessContextToolMeta) through the run's scratch, and a call that left no span leaves no value.
@@ -249,7 +249,7 @@ AgentsToolsBatchRun(){ ## runner, served test, raw arguments, the function that 
 				batchRunning=0
 				for batchAt in $batchStarted ; do
 					[ ! -f "$batchDir/$batchAt.rc" ] || { AgentsToolsBatchWhole "$batchDir" "$batchAt" ; continue ; }
-					## A CALL WITH NO PROCESS AND NO STATUS NEVER ENDS ON ITS OWN: its fork failed (the process limit), or it was killed
+					## A call with no process and no status never ends on its own: its fork failed (the process limit), or it was killed
 					## before it wrote its status, which it writes before it exits. It ends here as an error, so the pool does not wait for ever.
 					batchPid="" ; IFS= read -r batchPid < "$batchDir/$batchAt.pid" 2> /dev/null || batchPid=""
 					if [ -z "$batchPid" ] || ! kill -0 "$batchPid" 2> /dev/null ; then

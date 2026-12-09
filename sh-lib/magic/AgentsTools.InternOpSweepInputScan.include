@@ -36,10 +36,10 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 			esac
 		done
 
-		## THE BYTE BOUND OF A PASS on the incoming messages of the team's section: the oldest that fit, whole; the rest wait for the next pass (AgentsSessionContextImRender.awk).
+		## The byte bound of a pass on the incoming messages of the team's section: the oldest that fit, whole; the rest wait for the next pass (AgentsSessionContextImRender.awk).
 		local sweepImBytes=200000
 		local phaseAOutput
-				phaseAOutput="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.include" --intern-op-session-context-scan "$callingMember" \
+		phaseAOutput="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.include" --intern-op-session-context-scan "$callingMember" \
 			--state ${agentsBoardAwaitingStates// / --state } \
 			--header communication-channel-id \
 			--all-types \
@@ -55,29 +55,28 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 			set +e ; return 1
 		}
 
-		## MENTIONS ARE ASKED FOR EXPLICITLY. `--do-all` is Slack, email and
-		## Trello; it has never implied the tag search, so until now the only way a
-		## channel mention reached this sweep was as a side effect of thread
-		## discovery. Asking for it here is what makes the mention path stand on
-		## its own, which has to be true before discovery stops carrying it.
+		## Mentions are asked for explicitly. `--do-all` is Slack, email and
+		## Trello; it does not imply the tag search. Asking for it here is what makes
+		## the mention path stand on its own, and not as a side effect of thread
+		## discovery.
 		##
-		## USER_TOKEN ONLY, AND THAT IS SLACK'S LIMIT RATHER THAN A GAP HERE:
+		## User token only, and that is Slack's limit rather than a gap here:
 		## search.messages is refused to a bot token at any scope, so the bot
 		## persona's mentions are only ever the ones sitting in a conversation
 		## already read above. A member holding no SLACK_USER_TOKEN says so in its
 		## own partial note rather than reporting silence.
-		## THE TEAM PART RESUMES FROM THE CALLING MEMBER'S OWN STORED POSITION when
+		## The team part resumes from the calling member's own stored position when
 		## no cut-off is stated -- the default window only when none is stored. A
 		## stated cut-off wins and applies to the team part alone: it is never
 		## forwarded to a client, which resolves its own (below).
 		type AgentsToolsMagicSweepStoredPosition > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicSweepState.include"
-		## A SOURCE WHOSE STORED POSITION IS OLDER THAN THE PASS POSITION READS
-		## FROM ITS OWN. That is the whole point of the store: one source left
+		## A source whose stored position is older than the pass position reads
+		## from its own. That is the whole point of the store: one source left
 		## behind by an earlier pass is caught up on its own floor, and the pass
 		## position is the fallback for a source with no position of its own. The
 		## floors are stated only when the caller stated no cut-off: an explicit
 		## --comms-since-* is a deliberate re-read and outranks every stored value.
-		local sourceFloorArgs=() teamFloorRows="" teamFloorRc=0 teamFloorCount=0
+		local sourceFloorArgs=() teamFloorRows="" teamFloorRc=0 teamFloorCount=0 teamFloorKey teamFloorTs
 		if [ ${#commsCutoffArgs[@]} -eq 0 ] ; then
 			local teamStoredTs="" teamStoredRc=0
 			teamStoredTs="$( AgentsToolsMagicSweepStoredPosition "$callingMember" magic-sweep-input-scan )" || teamStoredRc=$?
@@ -110,15 +109,15 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 
 		local commsArgs=( --do-all --do-slack-tags ${commsCutoffArgs[@]+"${commsCutoffArgs[@]}"} ${sourceFloorArgs[@]+"${sourceFloorArgs[@]}"} )
 
-		local phaseBArgs=( --state ${agentsBoardAwaitingStates// / --state } ) n
-		while IFS= read -r n ; do
-			if [ -n "$n" ] ; then phaseBArgs+=( --item "$n" ) ; fi
-		done < <( sort -u <<< "$survivorNames" )
+		local phaseBArgs=( --state ${agentsBoardAwaitingStates// / --state } ) survivorName
+		while IFS= read -r survivorName ; do
+			if [ -n "$survivorName" ] ; then phaseBArgs+=( --item "$survivorName" ) ; fi
+		done < <( LC_ALL=C sort -u <<< "$survivorNames" )
 
 		## The members that exist, not the ones a cache remembers. The name is asserted
 		## here because a worker's command line is built from it before the callee sees it.
-		## A name that fails is held until the team's own document is out, where it has
-		## always been reported, and no client is swept.
+		## A name that fails is held until the team's own document is out, where it is
+		## reported, and no client is swept.
 		## Every workspace's clients, from the member directory (AgentsTools.TeamRegistry.include):
 		## each is invited here, and its own operation reaches its other organisation from here.
 		local clientMembers="" clientMember clientMemberDir clientNameRefused=""
@@ -151,7 +150,7 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 			AgentsToolsMagicSweepAccountOne(){ ## team | client <member>
 				local accountStatus=0
 				if [ "$1" = "team" ] ; then
-										. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.include" --intern-op-session-context-scan "$callingMember" ${phaseBArgs[@]+"${phaseBArgs[@]}"} --all-types ${commsArgs[@]+"${commsArgs[@]}"} \
+					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSessionContextScan.include" --intern-op-session-context-scan "$callingMember" ${phaseBArgs[@]+"${phaseBArgs[@]}"} --all-types ${commsArgs[@]+"${commsArgs[@]}"} \
 						--im-byte-bound "$sweepImBytes" \
 						--do-inbox-inquiry-active --do-inbox-reflections \
 						--do-inbox-notes --do-inbox-other \
@@ -160,18 +159,17 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 					printf '%s\n' "$accountStatus" > "$clientSweepDir/team.status"
 					return 0
 				fi
-				## NO CUT-OFF IS FORWARDED, deliberately. This pass's own cut-off is a
-				## position in the TEAM's traffic; a client-* member's conversations are
+				## No cut-off is forwarded, deliberately. This pass's own cut-off is a
+				## position in the team's traffic; a client-* member's conversations are
 				## a different stream under different credentials, and the two have no
-				## common position. Forwarding it -- which is what this call used to do
-				## -- filtered every client's messages by the team's last team-side pass
-				## and reported the remainder as "nothing new": against the live NRT
-				## workspace that hid all ten of its messages. --intern-op-client-sweep-input-scan
-				## resolves that member's OWN stored position itself (its own
-				## sweep-state record, the default window only when it has none).
-				## SWEPT AS THAT CLIENT. The scan reads one client's own accounts, and this pass is the
+				## common position. Forwarding it would filter every client's messages by
+				## the team's last team-side pass and report the remainder as "nothing new".
+				## --intern-op-client-sweep-input-scan resolves that member's own stored
+				## position itself (its own sweep-state record, the default window only
+				## when it has none).
+				## Swept as that client. The scan reads one client's own accounts, and this pass is the
 				## coordinator's: it runs the scan as the client named, for the one call.
-								( local -x MDAT_SPAWN_AGENT="$2" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientSweep.include" --intern-op-client-sweep-input-scan "$2" ) \
+				( local -x MDAT_SPAWN_AGENT="$2" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientSweep.include" --intern-op-client-sweep-input-scan "$2" ) \
 					> "$clientSweepDir/$2.document" || accountStatus=$?
 				printf '%s\n' "$accountStatus" > "$clientSweepDir/$2.status"
 				return 0
@@ -181,10 +179,10 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 				Parallel AgentsToolsMagicSweepAccountOne ) < <( printf 'team\n' ; for clientMember in $clientMembers ; do printf 'client %s\n' "$clientMember" ; done ) \
 				|| echo "# $MDSC_CMD --intern-op-sweep-input-scan: the concurrent sweeps did not all report; each one missing is stated below" >&2
 
-			## The team's own document, and its verdict, exactly where they always were.
-			IFS= read -r magicSweepStatus < "$clientSweepDir/team.status" 2>/dev/null || :
+			## The team's own document, and its verdict.
+			IFS= read -r magicSweepStatus < "$clientSweepDir/team.status" 2> /dev/null || :
 			[ -n "$magicSweepStatus" ] || magicSweepStatus=1
-			cat "$clientSweepDir/team.document" 2>/dev/null
+			cat "$clientSweepDir/team.document" 2> /dev/null
 			case "$magicSweepStatus" in
 				0|3|4) ;;
 				*) exit "$magicSweepStatus" ;;
@@ -198,7 +196,7 @@ type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-
 			if [ "$magicSweepStatus" != 0 ] ; then sweepComplete="false" ; fi
 			case "$magicSweepStatus" in 0|3) sweepScannedSomething="true" ;; esac
 			for clientMember in $clientMembers ; do
-				IFS= read -r memberStatus < "$clientSweepDir/$clientMember.status" 2>/dev/null || :
+				IFS= read -r memberStatus < "$clientSweepDir/$clientMember.status" 2> /dev/null || :
 				case "$memberStatus" in
 					0|3|4)
 						## Tested: a document that cannot be read is no coverage, and

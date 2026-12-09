@@ -14,11 +14,12 @@
 ## nothing: the syntax lines its help include echoes that its help file does not hold, then that help file as it is
 ## written, both from the help folder of the package its file lies in; a command with no help file beside it prints
 ## nothing; a command of the family has its own. Refused in one line, rc 1, nothing on stdout: an argument that
-## names no tooling command, and a second argument. THE CALLER RULE of the family holds. And its help pair.
+## names no tooling command, and a second argument. The caller rule of the family holds. And its help pair.
 ## Offline; only the help files of the origin and of the rig are read.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTool="${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh"
 rigRead="--manager-help-read"
 rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"
@@ -28,7 +29,7 @@ rigRefuse(){
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 [ -f "$rigHelpMd" ] || rigRefuse "the manual is not at the origin this workspace resolves: $rigHelpMd"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerHelpReadCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -72,7 +73,7 @@ rigLeftOut="$( LC_ALL=C sed -n "s/^[[:space:]]*local helpReadOut='\(.*\)'$/\1/p"
 rigAssert "the families it leaves out are named in one line of the read, the internal and the librarian's among them, and none of them shows" "$( printf '%s\n' $rigLeftOut | LC_ALL=C grep -c -x -e '--intern-' -e '--librarian-' ) $( for rigFamily in $rigLeftOut ; do LC_ALL=C grep -F -e "fn.sh $rigFamily" -e "fn.sh [$rigFamily" "$rigTmp/first" ; done | LC_ALL=C grep -c '' )" "2 0"
 
 echo "-- 2. the rule in a help that has every kind: a rig origin, its help with an operation of four families more --"
-## The rig origin: every package of the real tree by symlink, and the agents package by symlink too except the
+## The rig origin: every package of the real tree copied, and the agents package too except the
 ## include of its help, a copy with four syntax lines more in the arm of --help-syntax.
 rigOrigin="$rigTmp/origin"
 mkdir -p "$rigOrigin/myx/myx.distro-agents/sh-lib/help"
@@ -133,11 +134,11 @@ rigAssert "no syntax line and no option of the manual among the chapters" "$( ca
 
 echo "-- 4. what it refuses, the caller rule of the family, and its help pair --"
 rigRun "$rigRead" extra
-rigAssert "an argument that names no tooling command: rc 1, nothing on stdout, one error line" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigErrors )" "1 0 1"
+rigAssert "an argument that names no tooling command: rc 1, nothing on stdout, one error line" "$rigRc $(( $( LC_ALL=C wc -c < "$rigTmp/out" ) )) $( rigErrors )" "1 0 1"
 rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" )
 rigRun "$rigRead"
 rigPre=()
-rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in the one line of the family" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
+rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, in the one line of the family" "$rigRc $(( $( LC_ALL=C wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
 rigLine="📘 syntax: DistroAgentsTools.fn.sh $rigRead"
 rigAssert "it has its syntax echo, its syntax line and its entry, once each" "$( LC_ALL=C grep -c -x -F -- "echo \"$rigLine\" >&2" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -x -F -- "$rigLine" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s' "$rigRead" )" "$rigHelpMd" || : )" "1 1 1"
 rigAssert "and so has its form with a command: its syntax echo, its syntax line, and the line that heads the same entry" "$( LC_ALL=C grep -c -x -F -- "echo \"$rigLine <Name>.fn.sh\" >&2" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -x -F -- "$rigLine <Name>.fn.sh" "$rigHelpMd" || : ) $( LC_ALL=C grep -A1 -x -F -- "$( printf '\t\t%s' "$rigRead" )" "$rigHelpMd" | LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s <Name>.fn.sh' "$rigRead" )" || : )" "1 1 1"
@@ -159,15 +160,15 @@ printf '📘 syntax: RigHelp.fn.sh <arg>\n📘 syntax: RigHelp.fn.sh [--help]\n\
 { printf '📘 syntax: RigHelp.fn.sh --only-in-the-include\n' ; cat "$rigProject/sh-lib/help/Help.RigHelp.help.md" ; } > "$rigTmp/want.help"
 rigRun "$rigRead" RigHelp.fn.sh
 rigAssert "rc 0, no error: first the syntax lines its help include echoes that its help file does not hold, once each, then its help file as it is written" "$rigRc $( rigErrors ) $( cmp -s "$rigTmp/want.help" "$rigTmp/out" && echo same || echo differs )" "0 0 same"
-rigAssert "the command itself is not run" "$( ls "$rigTmp" | LC_ALL=C grep -c '^ran\.' || : )" "0"
+rigAssert "the command itself is not run" "$( find "$rigTmp" -maxdepth 1 -name 'ran.*' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "0"
 rigRun "$rigRead" RigBare.fn.sh
-rigAssert "a command with no help file beside it: rc 0, nothing printed, and it is not run either" "$rigRc $( rigErrors ) $(( $( wc -c < "$rigTmp/out" ) )) $( ls "$rigTmp" | LC_ALL=C grep -c '^ran\.' || : )" "0 0 0 0"
+rigAssert "a command with no help file beside it: rc 0, nothing printed, and it is not run either" "$rigRc $( rigErrors ) $(( $( LC_ALL=C wc -c < "$rigTmp/out" ) )) $( find "$rigTmp" -maxdepth 1 -name 'ran.*' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "0 0 0 0"
 rigRun "$rigRead" DistroAgentsTools.fn.sh
 rigAssert "a command of the family: its own help file, from the package its file lies in, as it is written, last" "$rigRc $( rigErrors ) $( tail -n "$( LC_ALL=C grep -c '' "$rigHelpMd" )" "$rigTmp/out" | cmp -s - "$rigHelpMd" && echo same || echo differs )" "0 0 same"
 rigRun "$rigRead" NoSuchRig.fn.sh
-rigAssert "a name the list of the tooling commands does not hold: rc 1, nothing on stdout, one error line" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigErrors )" "1 0 1"
+rigAssert "a name the list of the tooling commands does not hold: rc 1, nothing on stdout, one error line" "$rigRc $(( $( LC_ALL=C wc -c < "$rigTmp/out" ) )) $( rigErrors )" "1 0 1"
 rigRun "$rigRead" RigHelp.fn.sh extra
-rigAssert "a second argument: rc 1, nothing on stdout, one error line, and nothing run" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigErrors ) $( ls "$rigTmp" | LC_ALL=C grep -c '^ran\.' || : )" "1 0 1 0"
+rigAssert "a second argument: rc 1, nothing on stdout, one error line, and nothing run" "$rigRc $(( $( LC_ALL=C wc -c < "$rigTmp/out" ) )) $( rigErrors ) $( find "$rigTmp" -maxdepth 1 -name 'ran.*' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "1 0 1 0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER HELP READ CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

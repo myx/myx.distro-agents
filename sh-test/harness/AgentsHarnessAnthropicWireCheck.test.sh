@@ -7,7 +7,8 @@
 ## the tool call. Offline by construction: no socket, no credential.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 [ -f "$rigHarness" ] || { echo "⛔ ERROR: harness not found at the origin this workspace resolves: $rigHarness" >&2 ; exit 1 ; }
@@ -16,7 +17,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessAnthropicWireCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
@@ -154,7 +155,7 @@ rigAssert "the thinking block is replayed exactly"            "$( rigHolds "$rig
 rigAssert "thinking, text and call keep their stream order"   "$( rigHolds "$rigScenarioDir/req.2" '"signature":"RIG-SIGNATURE-MARKER"},{"type":"text","text":"RIG-TEXT-MARKER"},{"type":"tool_use","id":"toolu_RIG","name":"Glob","input":{"pattern": "*", "path": ' )" yes
 rigAssert "the result answers that exact call"                "$( rigHolds "$rigScenarioDir/req.2" '{"type":"tool_result","tool_use_id":"toolu_RIG","content":[{"type":"text","text":"' )" yes
 rigAssert "and the date is a text part of its own beside the result" "$( rigHolds "$rigScenarioDir/req.2" '"},{"type":"text","text":"current-date: ' )" yes
-## Its result is the listing itself, or, once it is over the reply's keep threshold (4096 since 2026-11-10), the preview and the kept file.
+## Its result is the listing itself, or, once it is over the reply's keep threshold (4096), the preview and the kept file.
 rigAssert "the Glob call ran and its result went back"        "$( { [ "$( rigHolds "$rigScenarioDir/req.2" 'req.1' )" = yes ] || [ "$( rigHolds "$rigScenarioDir/req.2" '... KEPT: the whole result' )" = yes ] ; } && printf yes || printf no )" yes
 rigAssert "round 1 reports what it wrote to the cache"        "$( rigHolds "$rigScenarioDir/err" 'cached: 0, written: 5000' )" yes
 rigAssert "round 2 reports the cache it read"                 "$( rigHolds "$rigScenarioDir/err" '5360 prompt tokens this round, cached: 5100' )" yes
@@ -204,7 +205,7 @@ rigAssert "the refusal is named, type and message"            "$( rigHolds "$rig
 rigAssert "nothing was printed as an answer"                  "$( cat "$rigScenarioDir/out" )" ""
 rigVerdict "a refusal body -- reported loudly, never read as an empty round"
 
-## A refusal arriving INSIDE the stream: an `event: error` frame after text has started,
+## A refusal arriving inside the stream: an `event: error` frame after text has started,
 ## with no message_stop behind it. The fixture is the whole of what the fake curl emits.
 rigPartialStream(){ ## canned-stream file
 	{

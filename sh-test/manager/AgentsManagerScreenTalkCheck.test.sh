@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
-## Behavioural check on what the manager screen says to a session (F11.6 of the refactorings epic), run rather than read: a send-message key on a session
+## Behavioural check on what the manager screen says to a session, run rather than read: a send-message key on a session
 ## and on a participant (`M`), and magic-coordinator joined into a session that has finished, waits or is stuck (`J`). The screen's own code runs through
 ## the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a stand-in script
 ## (check-fixtures/manager-screen.tools.stub.sh), which notes each start and what came on its standard input, and prints the fixture.
-## Held (F11.6: "In a session, a send-message key sends to the session or to a participant, through the same file and Slack system. For each active session,
-## a command posts into its session thread, or into the abstract session communications channel. For a session whose participants have all finished, or that
-## is waiting or stuck, a command joins `magic-coordinator` into that session, with a task to assess it, unblock it interactively, and report."):
+## Held:
 ##   1. `M` on a session of the list opens the dialog of a message, titled by the session, whose list offers the whole session first and then each participant
 ##      once; Send calls `--manager-session-message --session-id <id>` once, with the message alone on the standard input and no word of it among the arguments
 ##   2. a participant chosen in the list is the one `--to <member>` names; on the row of a participant the list stands on that participant at first
@@ -77,7 +75,7 @@ rigCase(){ ## name
 rigScript(){ ## the commands of the driver on standard input, after the ones that name the stand-in, the time and the size
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot active-sessions\n' "$rigTools" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
-rigVal(){ printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p ; }
+rigVal(){ printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p ; }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
 	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
@@ -290,7 +288,7 @@ keys J
 turn
 get run
 RIGSCRIPT
-rigAssert "on a session that runs the key asks first too (sketch 5.4: any session): its box opens, and nothing is called until OK" "[$( rigVal run.dialog )] [$( rigVal run.notice )] $( rigCalls )" "[join:ok|] [] 0"
+rigAssert "on a session that runs the key asks first too, for any session: its box opens, and nothing is called until OK" "[$( rigVal run.dialog )] [$( rigVal run.notice )] $( rigCalls )" "[join:ok|] [] 0"
 rigCase joinfin
 rigScript <<'RIGSCRIPT'
 root closed-sessions

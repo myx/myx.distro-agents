@@ -12,7 +12,7 @@
 agentsWaitCovered=""
 agentsWaitCoverSources=""
 
-## THE RECORD OF AN ASK into the variable, from the live pending store, its closed one or the questions store (AgentsToolsPendingRecordPathInto); where none holds it, the live store's path, which is no file. Every reader of an ask: source resolves it here.
+## The record of an ask into the variable, from the live pending store, its closed one or the questions store (AgentsToolsPendingRecordPathInto); where none holds it, the live store's path, which is no file. Every reader of an ask: source resolves it here.
 AgentsWaitAskRecordInto(){ ## variable, pending id
 	type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
 	AgentsToolsPendingRecordPathInto "$1" "$2" 2> /dev/null || printf -v "$1" '%s' "${MMDAPP:-/nonexistent}/.local/agents/pending/$2.md"
@@ -89,7 +89,7 @@ AgentsWaitRosterListsUser(){ ## roster, conversation
 	return 1
 }
 
-## THE TTL OF A SOURCE. The timing of a source is a TTL and no interval: Wait loops, and a source whose previous check is
+## The TTL of a source. The timing of a source is a TTL and no interval: Wait loops, and a source whose previous check is
 ## still inside its own TTL is skipped on that pass. The TTLs are hardcoded, in seconds, and each is where its source is read:
 ##   - the session thread, read into the chat file (AgentsWaitChatTopUp) when no other source of the wait reads it: after 3, and 1
 ##     more for every 20 it has been quiet, from its newest message in the file, to 60 at most, so it is looked at ever more
@@ -102,6 +102,7 @@ AgentsWaitRosterListsUser(){ ## roster, conversation
 ## The inbox, the board, a file and an ask are read at every pass, and so is a Slack source a caller names, at the divider of its
 ## kind (agentsWaitKindEvery, 1): the caller chose where to look. Email has no source of its own in Wait; its TTL, and Trello's, are in the table all the same,
 ## for the collection of the sources a scan reads.
+
 ## The order of the round plan: rc 0 where the kept source stands after the new one, its interval
 ## longer, or the same and its name later in byte order, which is where `sort -n` over `<interval> <source>` lines placed them.
 AgentsWaitPlanAfter(){ ## kept interval, kept source, new interval, new source
@@ -111,13 +112,13 @@ AgentsWaitPlanAfter(){ ## kept interval, kept source, new interval, new source
 	return 1
 }
 
-## THE IMMEDIATE SOURCES OF A WORK-DUTY: its DMs, mentions and tags are read at the DM poll, never on the mentions' own 60 s TTL
+## The immediate sources of a work-duty: its DMs, mentions and tags are read at the DM poll, never on the mentions' own 60 s TTL
 ## nor on the slow gap, which grows to 300 s. The poll is 15 s, and that is the longest a message for the member can wait.
 ## A plain session keeps every source's own TTL: its own thread and its open asks are its immediate sources, and both are read every round.
 agentsWaitImmediateGap=15
 agentsWaitImmediateKinds="dms mentions tagged"
 
-## Advances a STORED wait's own floor for one slack:<channel>:<ts>:conversation source, to the ts the session's own
+## Advances a stored wait's own floor for one slack:<channel>:<ts>:conversation source, to the ts the session's own
 ## floor (AgentsToolsSessionChatFloor, a tool return) just delivered on that same thread -- never backward
 ## (AgentsWaitTsNewer), and never where wait/state has no floor line for that exact source already: a source this
 ## wait never watched, or a session with no stored wait yet (no --wait-for-input of it ever ran), is left alone, so
@@ -162,7 +163,7 @@ AgentsWaitPut(){ ## file, text
 	printf '%s' "$2" > "$1"
 }
 
-## WHAT A STEP OF A WAIT WROTE IS THERE WHEN THE NEXT STEP READS IT. Where it is not -- the
+## What a step of a wait wrote is there when the next step reads it. Where it is not -- the
 ## directory was taken from under the wait, or one file of it was -- the wait cannot tell an
 ## arrival from nothing: a rendering that is not there differs from every baseline, and was
 ## returned as RECEIVED with nothing in it, or its probes failed round after round and the

@@ -15,7 +15,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -x "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsItemCreateShapeCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -38,10 +38,10 @@ rigHolds(){ ## file, fixed text
 }
 ## The value of one frontmatter field, bounded to the first --- block.
 rigField(){ ## file, field
-	LC_ALL=C awk -v f="$2" '$0 == "---" { d++ ; if (d >= 2) exit ; next ; } d == 1 && index($0, f ": ") == 1 { print substr($0, length(f) + 3) ; exit ; }' "$1"
+	LC_ALL=C awk -v wantField="$2" '$0 == "---" { dashCount++ ; if (dashCount >= 2) exit ; next ; } dashCount == 1 && index($0, wantField ": ") == 1 { print substr($0, length(wantField) + 3) ; exit ; }' "$1"
 }
 rigFieldCount(){ ## file, field
-	LC_ALL=C awk -v f="$2" '$0 == "---" { d++ ; if (d >= 2) exit ; next ; } d == 1 && index($0, f ": ") == 1 { n++ ; } END { print n + 0 ; }' "$1"
+	LC_ALL=C awk -v wantField="$2" '$0 == "---" { dashCount++ ; if (dashCount >= 2) exit ; next ; } dashCount == 1 && index($0, wantField ": ") == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
 }
 ## One team op, guarded, against the rig's own stores; rc into <result>.rc. RIG_AGENT, when
 ## set, becomes MDAT_SPAWN_AGENT -- the spawned session's own member.
@@ -61,8 +61,8 @@ rigOp(){ ## result file, op and arguments...
 
 echo "-- board create: names --"
 rigB1=approval-20261006T0930Z-rig-matter.md
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+rigOwnerWs="$rigTmp/ws" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigSkills"
 printf 'body one\n' | rigOp "$rigTmp/b1" --create-running --team-member rig-member "$rigB1" --upsert-from-stdin --header:upsert:blocks:task-20261006T0900Z-rig-gated
 rigAssert "a well-formed name is created as given, rc 0"    "$( cat "$rigTmp/b1.rc" ):$( [ -f "$rigData/board/running/$rigB1" ] && echo yes || echo no ):$( rigHolds "$rigTmp/b1" 'naming Rule' )" "0:yes:no"
 rigAssert "type from the prefix"                            "$( rigField "$rigData/board/running/$rigB1" type )" approval
@@ -92,7 +92,7 @@ printf -- '---\n---\nbody none\n' | RIG_PATH="$rigTmp/noid:/usr/bin:/bin" rigOp 
 rigAssert "with no acting member and no account, a create is refused, nothing written" "$( cat "$rigTmp/b3n.rc" ):$( [ -f "$rigData/board/pending/task-20261006T0930Z-noactor.md" ] && echo written || echo absent ):$( rigHolds "$rigTmp/b3n" 'the key owner is required and absent' )" "1:absent:yes"
 
 printf -- '---\nopen\n' | rigOp "$rigTmp/b4" --intern-op-board-upsert-move-edit pending task-20261006T0930Z-open.md --create --upsert-from-stdin --context rig
-rigAssert "an unclosed frontmatter is written as before"    "$( cat "$rigTmp/b4.rc" ):$( cat "$rigData/board/pending/task-20261006T0930Z-open.md" 2>/dev/null | tr '\n' '|' )" "0:---|open|"
+rigAssert "an unclosed frontmatter is written as before"    "$( cat "$rigTmp/b4.rc" ):$( LC_ALL=C tr '\n' '|' < "$rigData/board/pending/task-20261006T0930Z-open.md" 2> /dev/null )" "0:---|open|"
 
 rigB5=task-20261006T0930Z-rig-groomed.md
 printf 'grooming body\n' | rigOp "$rigTmp/b5" --grooming-create-backlog --team-member rig-member "$rigB5" --owner-header-value rig-other --upsert-from-stdin
@@ -190,7 +190,7 @@ rigAssert "header, platform and @here forms"                "$( rigLines )" "aut
 printf '%s\n' '{"ok":true,"messages":[{"ts":"1.000009","bot_id":"B1","text":"*_magic-team_* @Team → this conversation.\nbody"}],"has_more":false}' \
 	| LC_ALL=C awk -v kind=slack -v source=magic-team -v channel=CRIG -f "$rigLib/comms/AgentsSessionContextCommsItems.awk" > "$rigTmp/s2"
 rigAssert "a post headed 'this conversation' names nobody, as the send writes it" "$( LC_ALL=C grep -E '^addressees: ' "$rigTmp/s2" )" "addressees: @here (unaddressed)"
-rigAssert "placed right after user:"                        "$( LC_ALL=C awk '/^user: / { u = NR ; } /^author: / { print ( NR == u + 1 ) ? "ok" : "bad" ; exit ; }' "$rigTmp/s1" )" ok
+rigAssert "placed right after user:"                        "$( LC_ALL=C awk '/^user: / { userLine = NR ; } /^author: / { print ( NR == userLine + 1 ) ? "ok" : "bad" ; exit ; }' "$rigTmp/s1" )" ok
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ITEM CREATE SHAPE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

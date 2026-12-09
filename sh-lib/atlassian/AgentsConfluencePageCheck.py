@@ -129,7 +129,7 @@ for page in pages:
     else:
         logLine = blockList[-1] if blockList else ""
         logVersions = [oneField.strip() for oneField in logLine.split(",") if re.match(r"^v?\d+(\.\d+)*$", oneField.strip())]
-        currentVersions = ["v" + pageVersion, pageVersion] + ([fieldValues["version"]] if fieldValues.get("version") else [])
+        currentVersions = ["v" + pageVersion, pageVersion]
         if not logVersions:
             rows.append((page["id"], "R5", "the change log's last line names no version: %s" % logLine))
         elif not [oneVersion for oneVersion in logVersions if oneVersion in currentVersions]:

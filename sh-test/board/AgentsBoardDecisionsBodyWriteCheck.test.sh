@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on a board item's recorded `## Decisions` across a body write (board task
-## 2026-11-09T1400Z): two writers on one item, one recording a decision and the other writing the
+## Behavioural check on a board item's recorded `## Decisions` across a body write: two writers on one item, one recording a decision and the other writing the
 ## body. Held: the recorded block is kept whole on every whole-body mode; a body that brings
 ## decision lines of its own merges them and never replaces the block; a write derived from the
 ## item that would drop a recorded line is refused, that line named, and nothing written; a patch
@@ -17,14 +16,14 @@ rigRefuse(){
 }
 [ -x "$rigToolsFn" ] || rigRefuse "dispatcher not found: $rigToolsFn"
 [ -f "$rigQuestFn" ] || rigRefuse "questions dispatcher not found: $rigQuestFn"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigOut="$( rigTempDir AgentsBoardDecisionsBodyWriteCheck )" || exit 1
 rigOut="$( cd "$rigOut" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigOut"' EXIT
 rigStore="$rigOut/data"
 rigWs="$rigOut/ws"
 mkdir -p "$rigWs/.local" "$rigOut/home/skills/magic-coordinator" "$rigOut/home/skills/magic-developer" || rigRefuse "could not create the rig"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigOwnerWs="$rigWs" rigOwnerData="$rigStore" rigOwnerHome="$rigOut/home" rigOwnerSkills="$rigOut/home/skills"
 rigOwnerBoardReady || rigRefuse "could not create the rig's board"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigOut/home/skills/magic-coordinator/magic-coordinator.basic.md"
@@ -49,7 +48,7 @@ rigRun(){ ## dispatcher-fn, outname, args...
 		bash "$rigFn" "$@" ) > "$rigOut/$opOut.out" 2> "$rigOut/$opOut.err" || rigRc=$?
 }
 rigDecisions(){ ## item file -> its Decisions section lines, in file order
-	LC_ALL=C awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1" 2>/dev/null
+	LC_ALL=C awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1" 2> /dev/null
 }
 ## The whole document writer B hands over, with real newlines. A second argument
 ## appends a Decisions block the writer built itself.
@@ -104,7 +103,7 @@ rigAssert "CLAIM 9: the refusal names the line"     "$( LC_ALL=C grep -c 'RIG-DE
 rigAssert "the original line still stands"          "$( rigDecisions "$( rigItemPath )" | LC_ALL=C grep -c 'RIG-DECISION-F must stand\.' )" 1
 rigAssert "and the rewording was not written"       "$( LC_ALL=C grep -c 'RIG-DECISION-F was reworded\.' "$( rigItemPath )" )" 0
 
-echo "== 5. CONTROL DIRECTION: a patch of ordinary body text =="
+echo "== 5. control direction: a patch of ordinary body text =="
 rigSeeded 1004 "RIG-DECISION-G must stand."
 rigRun "$rigToolsFn" b5 --intern-op-board-upsert-move-edit running "$rigItem.md" --from-state:running --edit-patch-from-stdin --context rig \
 	<<< '[{"old":"Body of task-20261101T1004Z-rig.","new":"A patched body line."}]'
@@ -119,7 +118,7 @@ rigAssert "CLAIM 10: the script write is refused"   "$( [ "$rigRc" -ne 0 ] && pr
 rigAssert "CLAIM 11: the refusal names the line"    "$( LC_ALL=C grep -c 'RIG-DECISION-H must stand\.' "$rigOut/b6.err" )" 1
 rigAssert "the decision survives untouched"         "$( rigDecisions "$( rigItemPath )" | LC_ALL=C grep -c 'RIG-DECISION-H must stand\.' )" 1
 
-echo "== 7. CONTROL DIRECTION: a script that appends a section =="
+echo "== 7. control direction: a script that appends a section =="
 rigSeeded 1006 "RIG-DECISION-I must stand."
 rigRun "$rigToolsFn" b7 --intern-op-board-upsert-move-edit running "$rigItem.md" --from-state:running --edit-script-from-stdin:awk --context rig <<< '{ print ; } END { print "" ; print "## Notes" ; print "" ; print "A later section." ; }'
 rigAssert "a section-appending script is accepted"  "$rigRc" 0
@@ -145,7 +144,7 @@ rigItem="task-20261101T1009Z-rig"
 rigRun "$rigToolsFn" b10 --intern-op-board-upsert-move-edit running "$rigItem.md" --create --upsert-from-stdin --context rig <<< "$( rigDoc "A born body." "- 2026-11-01T11:00Z magic-developer clarification: RIG-DECISION-L born with it." )"
 rigAssert "a create bringing a decision is refused" "$( [ "$rigRc" -ne 0 ] && printf refused || printf taken ):$( [ -f "$( rigItemPath )" ] && echo written || echo absent )" refused:absent
 
-echo "== 11. CONTROL DIRECTION: the decisions writer and the strike still write =="
+echo "== 11. control direction: the decisions writer and the strike still write =="
 rigSeeded 1010 "RIG-DECISION-M must stand."
 rigRun "$rigToolsFn" b11 --intern-op-decisions-append magic-coordinator "$rigItem" --kind clarification --text "RIG-DECISION-N recorded by the writer."
 rigAssert "the writer's own line lands"             "$rigRc:$( rigDecisions "$( rigItemPath )" | LC_ALL=C grep -c 'RIG-DECISION-N recorded by the writer\.' )" 0:1

@@ -17,10 +17,7 @@
 ##  12. --by takes chair, routine or tool, and any other word is refused (D4)
 ##  13. --return-to naming the frame already in force is refused, and no move line is written (D3)
 ##  14. a routine that stands twice on the stack resolves to the one below the top (D3)
-## 15. every move line carries its own instant, `at: <YYYY-MM-DD HH:MM +HHMM>`, which the supervisor's frame-stall reads
-## Red before stage 2: 1 to 8 fail (the operation does not exist yet); 9 and 10 hold from before it.
-## Red before the four defects were fixed on live: 11, 12, 13 and 14 fail, and 9 and 10 hold.
-## Red before stage 6: 15 fails, since the move line carried no instant at all.
+##  15. every move line carries its own instant, `at: <YYYY-MM-DD HH:MM +HHMM>`, which the supervisor's frame-stall reads
 ## Offline: a fake curl answers Slack; every workspace is a folder of the rig's own.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -90,7 +87,7 @@ rigScene(){ ## scenario name
 		"$rigSession" "$rigSession" "$rigSession" > "$rigRecord"
 }
 rigOut="" rigErr="" rigRc=""
-## ONE CALL, THEN ITS DRAIN WAITED OUT. The tooling starts the drain of its event-track outbox apart, and
+## One call, then its drain waited out. The tooling starts the drain of its event-track outbox apart, and
 ## that drain waits the channel's own window before it posts: a few seconds past the call, after the call's
 ## own process has gone. So a call is followed by a bounded wait on the outbox itself: a queued record is
 ## taken once the drain has posted it, and the drain's lock is given back when it ends.
@@ -105,7 +102,7 @@ rigCall(){ ## name, then the operation and its arguments
 		python3 -I -B "$rigFixtures/rig-exec.py" --alarm 120 -- bash "$rigSessionFn" "$@" ) > "$rigOut" 2> "$rigErr" < /dev/null || callRc=$?
 	rigRc="$callRc"
 	while [ "$callLeft" -gt 0 ] ; do
-		[ -n "$( ls -d "$rigWs"/.local/agents/event-track-send/*/[0-9]* "$rigWs"/.local/agents/locks/event-track-send-* 2> /dev/null )" ] || return 0
+		[ -n "$( { find "$rigWs/.local/agents/event-track-send" -mindepth 2 -maxdepth 2 -name '[0-9]*' ; find "$rigWs/.local/agents/locks" -mindepth 1 -maxdepth 1 -name 'event-track-send-*' ; } 2> /dev/null )" ] || return 0
 		sleep 1 ; callLeft=$(( callLeft - 1 ))
 	done
 	return 0
@@ -118,7 +115,7 @@ rigFrames(){
 }
 ## The move lines the record holds, one a line in the order the record keeps them.
 rigMoveLines(){
-	LC_ALL=C awk '$0 == "---" { n++ ; if ( n > 1 ) exit ; next ; } n == 1 && index( $0, "routine-stack-" ) == 1' "$rigRecord" 2> /dev/null
+	LC_ALL=C awk '$0 == "---" { fence++ ; if ( fence > 1 ) exit ; next ; } fence == 1 && index( $0, "routine-stack-" ) == 1' "$rigRecord" 2> /dev/null
 }
 ## The same, joined by a vertical bar, for one line of an assertion.
 rigMoves(){
@@ -129,7 +126,7 @@ rigMovesNoInstant(){
 	rigMoveLines | LC_ALL=C sed -E 's/ at: [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} [+-][0-9]{4} / /' | LC_ALL=C awk 'BEGIN { ORS = "" ; } { printf "%s%s", ( NR > 1 ? "|" : "" ), $0 ; }'
 }
 rigHeader(){ ## header -- one header of the record
-	LC_ALL=C awk -v want="$1" '$0 == "---" { if ( ++n > 1 ) exit ; next ; } n == 1 && index( $0, want ": " ) == 1 { print substr( $0, length( want ) + 3 ) ; exit ; }' "$rigRecord" 2> /dev/null
+	LC_ALL=C awk -v want="$1" '$0 == "---" { if ( ++fence > 1 ) exit ; next ; } fence == 1 && index( $0, want ": " ) == 1 { print substr( $0, length( want ) + 3 ) ; exit ; }' "$rigRecord" 2> /dev/null
 }
 rigOutHolds(){ LC_ALL=C grep -c -F -- "$1" "$rigOut" 2> /dev/null || : ; }
 rigErrHolds(){ LC_ALL=C grep -c -F -- "$1" "$rigErr" 2> /dev/null || : ; }
@@ -164,7 +161,7 @@ rigAssert "the named frame is current, and every frame above it ends" "$( rigFra
 
 echo "-- 6. the move lines stand in the record in the order they were made --"
 rigAssert "five moves, five lines, each with its by: and reason" \
-	"$( rigMoves | LC_ALL=C tr '|' '\n' | LC_ALL=C awk 'BEGIN { ORS = "" ; } { n++ ; if ( index( $0, " by: chair reason: " ) == 0 ) bad++ ; } END { printf "%d lines, %d without by: and reason", n, bad + 0 ; }' )" \
+	"$( rigMoves | LC_ALL=C tr '|' '\n' | LC_ALL=C awk 'BEGIN { ORS = "" ; } { lineCount++ ; if ( index( $0, " by: chair reason: " ) == 0 ) bad++ ; } END { printf "%d lines, %d without by: and reason", lineCount, bad + 0 ; }' )" \
 	"5 lines, 0 without by: and reason"
 rigAssert "and the lines name the four verbs in the order of the moves" \
 	"$( rigMoveLines | LC_ALL=C awk 'BEGIN { ORS = "" ; } { sub( /:$/, "", $1 ) ; printf "%s%s", ( NR > 1 ? "," : "" ), $1 ; }' )" \
@@ -172,13 +169,13 @@ rigAssert "and the lines name the four verbs in the order of the moves" \
 
 echo "-- 7. the frames' own lines are the frames alone --"
 rigAssert "the record still holds three frame lines, and no move line reads as a frame" \
-	"$( LC_ALL=C awk '$0 == "---" { n++ ; if ( n > 1 ) exit ; next ; } n == 1 && index( $0, "routine-stack: " ) == 1 { c++ ; } END { print c + 0 ; }' "$rigRecord" )" 3
+	"$( LC_ALL=C awk '$0 == "---" { fence++ ; if ( fence > 1 ) exit ; next ; } fence == 1 && index( $0, "routine-stack: " ) == 1 { frameCount++ ; } END { print frameCount + 0 ; }' "$rigRecord" )" 3
 rigAssert "the reader of the frames takes them alone, never a move line" \
 	"$( rigFrames | LC_ALL=C grep -c -E 'routine-stack-(push|replace|rewind|return)' )" 0
 
 echo "-- 8. each move posts into the session's event-track thread --"
 rigAssert "the moves were posted: one event-track post for the first move" \
-	"$( LC_ALL=C grep -c -F 'routine-stack-push' "$rigScn"/post.* 2> /dev/null | LC_ALL=C awk '{ s += $1 ; } END { printf "%d", ( s > 0 ? 1 : 0 ) ; }' )" 1
+	"$( LC_ALL=C grep -c -F 'routine-stack-push' "$rigScn"/post.* 2> /dev/null | LC_ALL=C awk '{ hitCount += $1 ; } END { printf "%d", ( hitCount > 0 ? 1 : 0 ) ; }' )" 1
 rigAssert "and the post names the move it records"          "$( LC_ALL=C grep -l -F 'routine-stack-push: rig-b.routine.md' "$rigScn"/post.* 2> /dev/null | LC_ALL=C grep -c . )" 1
 
 echo "-- 9. control: a routine name the resolver does not know is refused --"
@@ -225,7 +222,7 @@ rigCall t-4 --routine-stack --return-to rig-a.routine.md --reason "the frame bel
 rigAssert "the return-to is made"                            "$rigRc:$( rigOutHolds 'OK: --routine-stack return-to' )" "0:1"
 rigAssert "and it lands on the lower frame of that routine"   "$( rigFrames )" "rig-a.routine.md:current → rig-b.routine.md:done → rig-a.routine.md:done"
 
-## THE MOVE'S OWN INSTANT (stage 6): the supervisor's frame-stall reads when a frame came into force from this line, and nothing
+## The move's own instant: the supervisor's frame-stall reads when a frame came into force from this line, and nothing
 ## else in the record carries it but the session's own start. This scene has made three moves: two pushes and one return-to.
 echo "-- 15. every move line carries its own instant --"
 rigAssert "every move line of the record carries an at: in the record's own date-time form" \
@@ -237,14 +234,14 @@ rigAssert "and it reads that frame's instant as an epoch, never a date to parse 
 	"$( env -i HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDAT_DATA_ROOT="$rigScn/data" \
 		bash -c '. "$1" ; AgentsToolsRoutineStackFrameRow "$2"' rig "$rigHere/routine/AgentsTools.RoutineStack.include" "$rigRecord" 2> /dev/null | LC_ALL=C cut -f2 | LC_ALL=C grep -c -E '^[0-9]{9,}$' )" 1
 
-## THE RIG'S OWN PROCESSES ARE BACK BEFORE THIS CHECK ENDS. A move posts into the session's event-track
+## The rig's own processes are back before this check ends. A move posts into the session's event-track
 ## thread, and that post is queued and drained by a process started apart, at most one message every seven
 ## seconds: it outlives the call by a few seconds. A runner that watches for left processes cannot tell that
 ## from a leak, so the check waits them out, bounded, and asserts that it did.
 rigSettle(){ ## -- rc 0 once no process of this rig is left, rc 1 at the bound
 	local settleLeft=90
 	while [ "$settleLeft" -gt 0 ] ; do
-		[ "$( ps -A -ww -o args= 2>/dev/null | LC_ALL=C awk -v rig="$rigTmp" 'index( $0, rig ) && !/awk/ { n++ ; } END { print n + 0 ; }' )" != "0" ] || return 0
+		[ "$( ps -A -ww -o args= 2> /dev/null | LC_ALL=C awk -v rig="$rigTmp" 'index( $0, rig ) && !/awk/ { hitCount++ ; } END { print hitCount + 0 ; }' )" != "0" ] || return 0
 		sleep 1 ; settleLeft=$(( settleLeft - 1 ))
 	done
 	return 1

@@ -1,28 +1,27 @@
 #!/usr/bin/env bash
-## Behavioural check on `--manager-scope-reset` and the screen binding that asks it (S7, the console floors of the
-## refactorings epic, 14.7 `Settings` and `Scope Settings`: "can clear/reset/delete ... whole subsection"). Gap 6 of
-## `inquiry-20261124T0530Z-console-floor-gaps`.
+## Behavioural check on `--manager-scope-reset` and the screen binding that asks it.
 ## Held: a scope whose keys all declare a default is reset by the one operation, so each reads that default again, and
 ## every other line of its file and the other scopes stay; a declaration is a `settings-rows.list` row of an installed
 ## package or a `settings` line of the agents console's digest, and never a line of the configuration; a scope holding
 ## any key that no declaration gives a default is refused whole, and no key is taken out; Clear and Delete still stand beside it; the screen binds `R` to the reset
 ## on a scope, as it binds `c` to Clear and `D` to Delete.
-## Red before the change: `--manager-scope-reset` is not an operation of the tool, and no part declares the binding.
+## Red recipe: a tool with no `--manager-scope-reset` and a screen part that declares no binding fail every row.
 ## Offline: only the rig's own tree is written.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigPackage="${rigHere%/sh-lib}"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigScopeParts="${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.Scopes.py"
-rigScopeImpl="${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerScope.include"
+rigScopeParts="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.Scopes.py"
+rigScopeImpl="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerScope.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 [ -f "$rigScopeParts" ] || rigRefuse "the Scope Settings part is not at the origin this workspace resolves: $rigScopeParts"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScopeResetCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
@@ -212,10 +211,9 @@ rigAssert "and that line names the file, and no row of it" \
 	"$( LC_ALL=C sed -n 's/.*WARNING: \(.*\): the file names no form line.*/\1/p' "$rigTmp/decl.warn" )" "$rigDeclareFile"
 
 echo "== both list files of the real package carry their form on the anchor"
-## One rule covers both files only when each names its form the same way. The labels file's line moves to the anchor as
-## part of this change, and no reader parses its form today, so the move costs nothing.
-rigRowsList="${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-.local/sh-lib/config/settings-rows.list"
-rigLabelsList="${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-.local/sh-lib/config/settings-labels.list"
+## One rule covers both files only when each names its form the same way.
+rigRowsList="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/config/settings-rows.list"
+rigLabelsList="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/config/settings-labels.list"
 rigAssert "the rows list names its form on the anchor, seven fields" \
 	"$( LC_ALL=C sed -n 's/^## Form: \(.*\)\.$/\1/p' "$rigRowsList" )" "subject|group|key|kind|places|default|takes"
 rigAssert "the labels list names its form on the anchor, six fields" \

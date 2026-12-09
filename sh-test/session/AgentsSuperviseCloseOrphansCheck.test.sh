@@ -2,25 +2,25 @@
 ## Behavioural check on `--supervise-close-orphans` (S5.2; AgentsTools.SuperviseClose.include), run against a rig of this check's own:
 ## a test rig left running is a control thread alive inside a run's output folder after that run's record closed, and the tooling
 ## closes it only after checking that the pid still names the process the file recorded. Held:
-##   1. THE READOUT NAMES WHAT IT WOULD CLOSE and signals nothing: a matching pid reads `would-close`, a pid whose began moment is
+##   1. The readout names what it would close and signals nothing: a matching pid reads `would-close`, a pid whose began moment is
 ##      not the process's own reads `kept-mismatch`, and both processes still live after.
-##   2. --execute CLOSES THE MATCHING ONE, which reads `closed` and is gone, and leaves the mismatched one alive.
-##   3. A SECOND --execute finds the closed one no more, and the mismatched one still kept.
-##   4. A WORKSPACE WITH NOTHING TO CLOSE says `none`.
-##   5. A CONTROL THREAD THAT ANSWERS NO TERM reads `still-alive` and lives, and the pass leaves a note beside its pid file
+##   2. --execute closes the matching one, which reads `closed` and is gone, and leaves the mismatched one alive.
+##   3. A second --execute finds the closed one no more, and the mismatched one still kept.
+##   4. A workspace with nothing to close says `none`.
+##   5. A control thread that answers no TERM reads `still-alive` and lives, and the pass leaves a note beside its pid file
 ##      naming that process.
-##   6. THE READOUT THEN SAYS `would-kill` for it and signals nothing, and the note is what says so.
-##   7. THE NEXT --execute ENDS IT WITH KILL: it reads `killed`, its process is gone, and the note has gone with it.
-##   8. A NOTE NAMING ANOTHER PROCESS IS NOT OBEYED: it is removed, the row reads `would-close`, and nothing is signalled.
-##   9. A NOTE WHOSE PROCESS HAS GONE IS CLEARED by the next pass, which reads no row and signals nothing.
-##  10. A PROCESS THAT OUTLIVES KILL reads `survived-kill`, and its note stays for the next pass. A real process cannot outlive KILL,
+##   6. The readout then says `would-kill` for it and signals nothing, and the note is what says so.
+##   7. The next --execute ends it with KILL: it reads `killed`, its process is gone, and the note has gone with it.
+##   8. A note naming another process is not obeyed: it is removed, the row reads `would-close`, and nothing is signalled.
+##   9. A note whose process has gone is cleared by the next pass, which reads no row and signals nothing.
+##  10. A process that outlives KILL reads `survived-kill`, and its note stays for the next pass. A real process cannot outlive KILL,
 ##      so the began reader's ps is a stand-in for that one pass (check-fixtures/supervise-close-orphans.ps.stub.sh): the KILL is real.
-##  11. A RIG UNDER NO RECORD THE WRITER NAMES CLOSED IS KEPT, with no row and no signal: a record with no status line, a status the
+##  11. A rig under no record the writer names closed is kept, with no row and no signal: a record with no status line, a status the
 ##      writer gives no closed run (spawn-awaiting-review), and a sandbox with no record. Its control: a record still spawn-started.
-##  12. A SESSION'S CONTROL THREAD THAT OUTLIVED ITS SESSION is closed with TERM only: its pid and start match, its log is quiet past the
+##  12. A session's control thread that outlived its session is closed with TERM only: its pid and start match, its log is quiet past the
 ##      no-run limit, and every record of its session is closed. It reads would-close, then closed, or still-alive on every pass, never KILL.
 ##      Kept with no row: a session with an open record, one with no record, a fresh log, a start mismatch, the supervising session's own.
-##  13. A STUCK THREAD WHOSE PID NAMES NO SUCH PROCESS BY THE TIME ITS SESSION'S RECORDS ARE READ is sent no TERM: the signal goes to the
+##  13. A stuck thread whose pid names no such process by the time its session's records are read is sent no TERM: the signal goes to the
 ##      pid the thread's own files give at that moment, checked against its start, never to the number read before the records were walked.
 ##      The began reader's ps is a stand-in that names no process at its second call naming that pid, as when the number came round.
 ## Red before the operation: each call is refused as an invalid option, so 1 to 4 fail. Red before the harder signal: no pass writes a
@@ -69,7 +69,7 @@ rigAssert(){ ## what is asserted, got, want
 . "$rigPackage/sh-lib/team-data/AgentsTools.Registries.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunProcesses.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunProcessesBegan.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunState.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunLeft.include" ; . "$rigPackage/sh-lib/run/AgentsTools.RunRecords.include" ; . "$rigPackage/sh-lib/session/AgentsTools.SessionStore.include" ; . "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.include" > /dev/null 2>&1 || rigRefuse "the registries' functions could not be sourced"
 type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || rigRefuse "AgentsToolsRunProcessesBegan is not defined"
 type AgentsSessionRigTermNoteInto > /dev/null 2>&1 || rigRefuse "AgentsSessionRigTermNoteInto is not defined"
-## ONE SLEEPER and its pid file: `<pid> <began>` as the tooling writes it, or the rest the caller gives.
+## One sleeper and its pid file: `<pid> <began>` as the tooling writes it, or the rest the caller gives.
 rigControlThread(){ ## the pid-file path, the rest of the line or `began` for the real one
 	local rest="$2"
 	python3 -I -B -c 'import time; time.sleep(300)' > /dev/null 2>&1 &
@@ -79,7 +79,7 @@ rigControlThread(){ ## the pid-file path, the rest of the line or `began` for th
 	mkdir -p "${1%/*}" || exit 1
 	printf '%s %s\n' "$rigLastPid" "$rest" > "$1"
 }
-## ONE CONTROL THREAD THAT ANSWERS NO TERM, the same pid file: the polite signal is one it was started to ignore.
+## One control thread that answers no TERM, the same pid file: the polite signal is one it was started to ignore.
 rigDeafThread(){ ## the pid-file path
 	sh -c 'trap "" TERM ; exec sleep 300' > /dev/null 2>&1 &
 	rigLastPid="$!" ; rigProcNote "$rigLastPid"

@@ -8,16 +8,16 @@
 ## which otherwise sources the producer, reads the config store and resolves every root
 ## with its own `cd ... && pwd -P` subshell.
 ##
-## WHAT IT HOLDS is the member- and origin-independent set: the read set and the write
+## What it holds is the member- and origin-independent set: the read set and the write
 ## set the harness asks for with no member named and no MDLT_ORIGIN, each root beside
-## what it resolved to at install. ONE index, whichever origin the harness runs from (the
+## what it resolved to at install. One index, whichever origin the harness runs from (the
 ## source tree or the installed .local): the one root the producer derives from
 ## MDLT_ORIGIN, its skillset, is merged in at run time with a member's own two scratch
 ## roots, exactly as the producer's `sort -u` places them, and resolved at run time.
 ## Everything else the harness adds at run time (a spawn's sandbox, child sessions,
 ## --access-*-root flags) is computed at run time as before.
 ##
-## WHEN IT IS USED: only while its fingerprint is what this run would produce -- the
+## When it is used: only while its fingerprint is what this run would produce -- the
 ## workspace, HOME and MDAT_SKILLSET_ROOT and the names under it (the member index's view,
 ## not newer than the index), and one cksum line each for the producer, this
 ## file, AgentsTools.TeamRegistry.include, the member index, the shared grant pointers and
@@ -37,7 +37,7 @@
 ##   grant <TAB> <root> <TAB> <resolved...>      the declared grants
 ##   end
 
-type AgentsToolsTeamGrantWorkspaces >/dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
+type AgentsToolsTeamGrantWorkspaces > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 agentsRootsIndexHeader="myx.distro harness.roots.index 4"
 
 agentsRootsEnc=""
@@ -99,7 +99,7 @@ AgentsHarnessRootsFingerprint(){ ## workspace
 		fi
 	done
 	[ "${#printFiles[@]}" -gt 0 ] || return 0
-	printSums="$( LC_ALL=C cksum ${printFiles[@]+"${printFiles[@]}"} 2>/dev/null )" || return 1
+	printSums="$( LC_ALL=C cksum ${printFiles[@]+"${printFiles[@]}"} 2> /dev/null )" || return 1
 	while [ -n "$printSums" ] ; do
 		printLine="${printSums%%$'\n'*}"
 		case "$printSums" in *$'\n'*) printSums="${printSums#*$'\n'}" ;; *) printSums="" ;; esac
@@ -123,7 +123,7 @@ AgentsHarnessRootsIndexText(){ ## workspace
 	writeRead="$(
 		writeOrigin="${MDLT_ORIGIN:-}"
 		if [ -n "$writeOrigin" ] ; then
-			if type DistroAgentsTools >/dev/null 2>&1 ; then
+			if type DistroAgentsTools > /dev/null 2>&1 ; then
 				writeTools="$( declare -f DistroAgentsTools )"
 				eval "AgentsHarnessRootsOriginTools${writeTools#DistroAgentsTools}"
 				DistroAgentsTools(){ MDLT_ORIGIN="$writeOrigin" AgentsHarnessRootsOriginTools "$@" ; }
@@ -136,15 +136,15 @@ AgentsHarnessRootsIndexText(){ ## workspace
 			type AgentsToolsWorkspaceSwitch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
 			MDLT_ORIGIN=""
 		fi
-		AgentsToolsClientAccessRoots "$writeWorkspace" "" 2>/dev/null
+		AgentsToolsClientAccessRoots "$writeWorkspace" "" 2> /dev/null
 	)" || return 1
-	writeWref="$( AgentsToolsClientAccessReferenceRoots write "$writeWorkspace" "" 2>/dev/null )" || return 1
-	writeGrant="$( AgentsToolsClientAccessGrantRoots 2>/dev/null )" || return 1
+	writeWref="$( AgentsToolsClientAccessReferenceRoots write "$writeWorkspace" "" 2> /dev/null )" || return 1
+	writeGrant="$( AgentsToolsClientAccessGrantRoots 2> /dev/null )" || return 1
 	## Every root resolved in this one subshell, each from where it started.
 	writeOut="$(
 		unset CDPATH
 		writeStart="$PWD"
-		## THE READY ANSWER, for the call path: the roots and resolutions of each kind on one line, joined by the unit separator, and the
+		## The ready answer, for the call path: the roots and resolutions of each kind on one line, joined by the unit separator, and the
 		## rows whose answer depends on the disk at call time, u unresolved and l through a link, so a call tests those alone. Written
 		## only where every root is absolute plain text; the rows follow it, as every reader of this format reads them.
 		writeRows="" writeTests="" writeReady=yes writeSep=$'\037'
@@ -159,8 +159,8 @@ AgentsHarnessRootsIndexText(){ ## workspace
 			[ -n "$writeLines" ] || continue
 			while IFS= read -r writeRoot ; do
 				## `cd && pwd -P` as the harness resolves, by builtins: PWD after `cd -P .` is what pwd -P prints.
-				cd "$writeStart" 2>/dev/null
-				cd "$writeRoot" 2>/dev/null && cd -P . 2>/dev/null && writeReal="$PWD" || writeReal=""
+				cd "$writeStart" 2> /dev/null
+				cd "$writeRoot" 2> /dev/null && cd -P . 2> /dev/null && writeReal="$PWD" || writeReal=""
 				AgentsHarnessRootsEnc "$writeRoot" ; writeRows="$writeRows$writeKind"$'\t'"$agentsRootsEnc"
 				AgentsHarnessRootsEnc "$writeReal" ; writeRows="$writeRows"$'\t'"$agentsRootsEnc"$'\n'
 				case "$writeRoot" in (/*) ;; (*) writeReady="" ;; esac
@@ -211,12 +211,12 @@ AgentsHarnessRootsIndexUse(){ ## workspace, member name, write roots already giv
 	AgentsHarnessRootsFingerprint "$useWorkspace" || return 1
 	AgentsHarnessRootsDec "${useLine#*$'\t'}"
 	[ "$agentsRootsDec" = "$agentsRootsPrint" ] || return 1
-	## THE READY ANSWER (the writer's ready lines, first after the print line): split by builtins, the rows the writer named tested
+	## The ready answer (the writer's ready lines, first after the print line): split by builtins, the rows the writer named tested
 	## against the disk, the member's extras put in their sorted place, so this call does no work per root and starts no process.
 	case "$useBody" in *$'\n'"readyroots"$'\t'*)
 		case "$useRaw" in *$'\n'end|*$'\n'end$'\n') ;; *) return 1 ;; esac
 		local LC_ALL=C IFS useKind useField useTest useLow useHigh useMid useAt useTests=() useMergedRoots=() useMergedReals=()
-		## THE ROWS LEFT OPEN, the only ones the harness start resolves: a root made since the index, and the member's extras.
+		## The rows left open, the only ones the harness start resolves: a root made since the index, and the member's extras.
 		local useOpenRead=() useOpenWref=() useOpenGrant=() useOpenWrite=() useOpenShifted=() useOpenPlaced="" useOpenAt useOpenBase="${#harnessAccessRoots[@]}${#harnessWriteAccessRoots[@]}"
 		harnessRootsReadyRead="" harnessRootsReadyWrite=""
 		## The ready lines follow the header and the print line, in the writer's order, each taken whole by `read` from the text read

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the THREE HELP FORMS of every tool file of this package, run rather than read. The forms are the family's
-## three levels (docs/commands.md, "Help levels"), and DistroAgentsTools.fn.sh is the file that has held all three from the beginning:
+## Behavioural check on the three help forms of every tool file of this package, run rather than read. The forms are the family's
+## three levels (docs/commands.md, "Help levels"), and DistroAgentsTools.fn.sh is the file that holds all three:
 ##   - a bare call prints the help: the default syntax, the entry points a reader starts from (or, where the bare call is a start of
 ##     something, as AgentsConsoleManager.fn.sh opens the manager screen, it starts it and is not asked for a help here);
 ##   - `--help-syntax` prints the syntax lines of its operations, rc 0;
@@ -16,7 +16,7 @@
 ##      manual and there, or, where it renders none, the file's own help lines (its syntax line, its `<file>: ` head or its options)
 ##   4. no args: the help printed and not refused -- rc 0 or 1, for a bare call names no operation and the files that start something
 ##      end it 1 -- never "invalid option", and where it prints syntax lines, its own among them. The small tools of the front
-##      table print their own syntax lines, one per operation: the short syntax list a reader starts from (sketch 4), never the
+##      table print their own syntax lines, one per operation: the short syntax list a reader starts from, never the
 ##      bare names of the operations
 ##   5. the check is able to fail: a scratch package of one file that answers all three forms and one that answers none of them (the
 ##      "invalid option" itself) gives exactly the three rows of the one that answers none
@@ -137,7 +137,7 @@ rigScan(){ ## package root
 
 echo "-- 1. every tool file of this package --"
 rigScan "$rigPackage"
-rigAsked="$( LC_ALL=C ls "$rigPackage"/sh-scripts/*.fn.sh | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+rigAsked="$( find "$rigPackage/sh-scripts" -maxdepth 1 -type f -name '*.fn.sh' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
 rigAssert "every sh-scripts/*.fn.sh was scanned -- $rigAsked of them, not an empty pass" "$rigRuns" "$rigAsked"
 [ "$rigRuns" -ge 10 ] 2> /dev/null || rigRefuse "the scan found too few tool files to be reading the package right: $rigRuns"
 rigAssert "no args: the help printed and not refused, rc 0 or 1" "[${rigNoBare# }]" "[]"
@@ -175,9 +175,8 @@ rigAssert "control, --help-syntax: the same file is named" "[${rigNoSyntax# }]" 
 rigAssert "control, --help: the same file is named" "[${rigNoHelp# }]" "[Bad(rc1,1 refusal)]"
 
 echo "-- 3. a syntax line printed by several surfaces names the same options on each --"
-## The four help surfaces are hand-maintained siblings and nothing compares them, so one gains an option and the others do not:
-## `--routine-chain` was written into the aggregate manual alone, and the dispatcher's own manual and the two includes still
-## printed the operation without it (S6.27 defect 3). Every line naming this operation, on every surface, is read here.
+## The four help surfaces are hand-maintained siblings, so one could gain an option the others lack: every line naming
+## `--spawn-session`, on every surface, is read here and must name `--routine-chain`.
 rigChainShown="$( cat "$rigPackage"/sh-lib/help/Help.DistroAgentsDispatcher.help.md "$rigPackage"/sh-lib/help/Help.DistroAgentsDispatcher.include \
 	"$rigPackage"/sh-lib/help/Help.DistroAgentsTools.include "$rigPackage"/sh-lib/help/Help.DistroAgentsTools.help.md 2> /dev/null \
 	| LC_ALL=C grep -c -e '--spawn-session (--routine' )"

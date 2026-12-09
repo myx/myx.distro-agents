@@ -6,9 +6,8 @@
 ## operations of DistroAgentsItems.fn.sh. Sourced lazily from its arm; relies on being
 ## dot-sourced for $1/$@/$MDSC_CMD. Rationale: myx.distro-agents/MAGIC.md.
 ## Also the in-context helper AgentsToolsBoardToProcessed, which has no operation of its
-## own (MAGIC.md, section 1). DUAL USE: a name not its own runs nothing, so a caller sources it:
+## own (MAGIC.md, section 1). Dual use: a name not its own runs nothing, so a caller sources it:
 ##   type AgentsToolsBoardToProcessed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardMoves.include"
-
 ##
 
 ## Moves one board item to processed with its receipt and processed-at stamps, then releases
@@ -74,15 +73,15 @@ AgentsToolsBoardToProcessed(){ ## <team-member> <item-filename> --from-state:<st
 	## An accept releases the item's own spawned child (AgentsToolsBoardAcceptDismissChild):
 	## only on a real move into processed, never a same-state edit, and never failing the move.
 	if [ "$processedRc" = "0" ] && [ "${fromStateArg#--from-state:}" != "processed" ] && [ -f "$MDAT_DATA_ROOT/board/processed/$itemName" ] ; then
-		## S6.27 stage 4: the accept closes the frame it reviews, before the child is released, so a session whose stack
-		## still holds a frame that asks for work keeps its run live (design lines 257 to 265). Both accept routes pass
+		## The accept closes the frame it reviews, before the child is released, so a session whose stack
+		## still holds a frame that asks for work keeps its run live. Both accept routes pass
 		## here, so the rule is written once.
 		type AgentsToolsBoardAcceptFrameClosed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"
-		acceptFramesLeft="$( AgentsToolsBoardAcceptFrameClosed "$MDAT_DATA_ROOT/board/processed/$itemName" "$itemName" )" || :
+		acceptFramesLeft="$( AgentsToolsBoardAcceptFrameClosed "$MDAT_DATA_ROOT/board/processed/$itemName" )" || :
 		## The child is released only where no frame of its session still asks for work. Where one does, the run keeps
 		## its session and the line says why, which both accept routes read as their child line.
 		case "$acceptFramesLeft" in
-			0|'') 
+			0|'')
 				type AgentsToolsBoardAcceptDismissChild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
 				AgentsToolsBoardAcceptDismissChild "$callingMember" "$MDAT_DATA_ROOT/board/processed/$itemName" || :
 			;;
@@ -93,12 +92,12 @@ AgentsToolsBoardToProcessed(){ ## <team-member> <item-filename> --from-state:<st
 	## The closed item's token totals, summed now over its sessions and sub-items, for the closing message (AgentsTools.SessionTokens.include).
 	type AgentsSessionTokensLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.include"
 	if [ "$processedRc" = "0" ] ; then
-		AgentsSessionTokensLine "$itemName" "" 2>/dev/null || :
+		AgentsSessionTokensLine "$itemName" "" 2> /dev/null || :
 	fi
-	return $processedRc
+	return "$processedRc"
 }
 
-## magic-coordinator is the board's only writer (ban #2): an agent-facing stub refuses any other resolved
+## magic-coordinator is the board's only writer: an agent-facing stub refuses any other resolved
 ## member here; the internal operations the tooling calls decide no grant.
 case "$1" in
 	--move-to-*|--create-running)
@@ -344,7 +343,7 @@ case "$1" in
 		set +e ; return 1
 	;;
 
-	## DEFINITIONS-ONLY SOURCE: a caller sourcing this file for its helper. Nothing to dispatch.
+	## Definitions-only source: a caller sourcing this file for its helper. Nothing to dispatch.
 	*)
 		:
 	;;

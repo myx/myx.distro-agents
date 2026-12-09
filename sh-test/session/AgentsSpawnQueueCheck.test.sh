@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-## Behavioural check on S23.1: the CheckList is also the queue. A spawn that finds the limit of runs reached is not made: it is filed as an inquiry for the coordinator and added as an
+## Behavioural check on the CheckList as the queue. A spawn that finds the limit of runs reached is not made: it is filed as an inquiry for the coordinator and added as an
 ## item to the CheckList of the coordinator's running work-duty (AgentsToolsSpawnLimitReached, AgentsToolsSpawnQueue, AgentsTools.SpawnSessionParent.include). Held:
-##   1. THE CAP: unset, 0 or no number is 12, the cap where no setting names one; below it is not reached; at it, reached, and prints `<running> <limit>`. The population is the
+##   1. The cap: unset, 0 or no number is 12, the cap where no setting names one; below it is not reached; at it, reached, and prints `<running> <limit>`. The population is the
 ##      spawned-sessions registry's rows of this host reading running, and the process table is never read.
-##   2. THE QUEUE, a duty running: the request is filed as an inquiry (its routine, members, description and task in the text) and the duty's list holds one pending item naming it.
-##   3. THE QUEUE, no duty running: the inquiry is filed, and the answer says there is no list (none).
-##   4. A REFUSED FILING SAYS WHY: the writer's own reason reaches the caller's stderr, never swallowed.
+##   2. The queue, a duty running: the request is filed as an inquiry (its routine, members, description and task in the text) and the duty's list holds one pending item naming it.
+##   3. The queue, no duty running: the inquiry is filed, and the answer says there is no list (none).
+##   4. A refused filing says why: the writer's own reason reaches the caller's stderr, never swallowed.
 ## The end to end start (--spawn-session at the limit) is held by AgentsMagicSpawnSessionCheck.
 ## Every call goes through the front door production loads (AgentsContext.UseAgentsTools.include), because the queue's own file
 ## assumes a caller that loaded AgentsToolsAssertBareName and nothing else loads it for a direct caller. The store is a rig
@@ -13,6 +13,7 @@
 ## skillset, because the writer refuses an unseated recipient. No stand-in stands in for the writer: the inquiry is read back
 ## from the rig's own inbox, and the refusal is the writer's own.
 set -u
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
@@ -132,7 +133,7 @@ rigDrainInbox(){
 	local drainOne
 	for drainOne in "$rigData/inboxes/magic-coordinator/incoming"/inquiry-*.md ; do
 		[ -f "$drainOne" ] || continue
-		rigMarkInbox "${drainOne##*/}" > "$rigTmp/mark.out" 2>&1 || rigRefuse "an open inquiry could not be marked processed: $( head -3 "$rigTmp/mark.out" )"
+		rigMarkInbox "${drainOne##*/}" > "$rigTmp/mark.out" 2>&1 || rigRefuse "an open inquiry could not be marked processed: $( LC_ALL=C head -3 "$rigTmp/mark.out" )"
 	done
 }
 rigMarkInbox(){ ## the item filename -- the inbox operation, in the rig's own store

@@ -4,23 +4,21 @@
 ## that include answers the arm's own word as a case arm of its own. An arm whose load line is gone does nothing and
 ## returns the status of a command it no longer runs, and no other check reads that for every arm.
 ## Held, run and not read:
-##   1. THE ROUTER. One line per arm at any case depth, for every arm that admits an operation word: the include it
+##   1. The router. One line per arm at any case depth, for every arm that admits an operation word: the include it
 ##      loads, and whether that file answers every word the arm admits. An arm that loads nothing is a fault, and so
 ##      is a load of a file that is not there. A label of several words, or one ending in a star, is answered word by
 ##      word, the star standing for the words it prefixes. A word a file carries only in a comment is not an answer.
-##   2. THE INSTRUMENT. The readers on routers made by hand: a bare load, a guarded load, a body of two loads, no
+##   2. The instrument. The readers on routers made by hand: a bare load, a guarded load, a body of two loads, no
 ##      load, a label of two words one of which the include does not answer, and a file that is no router.
-## Red recipe: on a copy of the router with all eleven load lines deleted, section 1 fails naming all eleven arms and
-## section 2 passes; with the react include's case label renamed, section 1 fails naming that arm alone.
 ## Offline: it reads files, and writes only inside its own rig folder.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-: "${MDLT_ORIGIN:=$MMDAPP/.local}"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 
 rigPackageRel="myx/myx.distro-agents"
 rigRouterName="AgentsTools.MemberCommsSlack.include"
 rigArmPrefix="--intern-op-comms-slack-"
-## The arms the router carried when this check was written: a control on the reader, never a list of what may exist.
+## The known arms of the router: a control on the reader, never a list of what may exist.
 rigKnownArms='--intern-op-comms-slack-presence-*
 --intern-op-comms-slack-profile-*
 --intern-op-comms-slack-socket-*
@@ -41,7 +39,7 @@ rigRouter="$rigPackage/sh-lib/slack/$rigRouterName"
 [ -f "$rigRouter" ] || rigRefuse "no $rigRouterName at the origin this workspace resolves: $rigPackage/sh-lib/slack"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSlackArmCensusCheck )" || exit 1
-trap '[ -n "${RIG_KEEP:-}" ] && echo "kept: $rigTmp" || { chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp" ; }' EXIT
+trap '[ -n "${RIG_KEEP:-}" ] && echo "kept: $rigTmp" || { chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp" ; }' EXIT
 
 rigPassCount=0
 rigFailCount=0
@@ -54,7 +52,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## THE READERS. One census line per arm, and whether an include answers a word.
+## The readers. One census line per arm, and whether an include answers a word.
 rigCensus(){ ## router file -- one line per arm: <label> <load>...
 	LC_ALL=C awk '
 		function noteLoads(atDepth, text) {
@@ -64,10 +62,10 @@ rigCensus(){ ## router file -- one line per arm: <label> <load>...
 				text = substr(text, RSTART + RLENGTH)
 			}
 		}
-		function flushArm(atDepth,   i, out) {
+		function flushArm(atDepth,   loadPos, out) {
 			if ( atDepth < 1 || labelAt[atDepth] == "" ) { return ; }
 			out = labelAt[atDepth]
-			for ( i = 1 ; i <= loadCountAt[atDepth] ; i++ ) { out = out " " loadAt[atDepth, i] ; }
+			for ( loadPos = 1 ; loadPos <= loadCountAt[atDepth] ; loadPos++ ) { out = out " " loadAt[atDepth, loadPos] ; }
 			printf "%s\n", out
 			labelAt[atDepth] = ""
 			loadCountAt[atDepth] = 0
@@ -221,13 +219,13 @@ rigAssert "the census reads a file that is no router as no arm at all" \
 	"$( rigCensusFaults "$rigTmp/rig-no-router.include" )" ""
 
 echo "-- 1. $rigRouterName: every operation arm loads an include that answers it --"
-rigAssert "$rigRouterName: the census reads one arm line for each of the eleven the router carried" \
+rigAssert "$rigRouterName: the census reads one arm line for each of the eleven" \
 	"$( rigCensusLabels "$rigRouter" | LC_ALL=C grep -c . )" "11"
 rigAssert "$rigRouterName: a plain word scan over the same router finds the same count, so the census missed no arm" \
 	"$( rigGrepLabels "$rigRouter" | LC_ALL=C grep -c . )" "$( rigCensusLabels "$rigRouter" | LC_ALL=C grep -c . )"
 rigAssert "$rigRouterName: no operation arm is left without an include that exists and answers its own word" \
 	"$( rigCensusFaults "$rigRouter" )" ""
-rigAssert "the reader reached the arms the router carried when this check was written (control on the census itself)" \
+rigAssert "the reader reached the known arms of the router (control on the census itself)" \
 	"$( for rigArm in $rigKnownArms ; do rigCensusLabels "$rigRouter" | LC_ALL=C grep -Fx -- "$rigArm" > /dev/null || printf '%s ' "$rigArm" ; done )" ""
 
 if [ "$rigFailCount" -ne 0 ] ; then

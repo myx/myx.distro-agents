@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
-## Behavioural check on the two halves of task-20261113T1619Z: a team-data pull must not be refused by a file this store did not write, and
-## the audit-log family a live session appends to must be out of the tracked set. Measured on the live store at 13:30, 14:51 and 16:03 +0200
-## on 2026-11-13: `Your local changes to the following files would be overwritten by merge` on a tracked audit log, then `fatal: Cannot
-## fast-forward your working tree`, after the member's own write had already landed.
+## Behavioural check on two halves of the team-data sync: a pull must not be refused by a file this store did not write (`Your local changes to the
+## following files would be overwritten by merge` on a tracked audit log, then `fatal: Cannot fast-forward your working tree`), and the audit-log family a
+## live session appends to must be out of the tracked set.
 ## Held:
-##   1. THE LIVE LOG: origin and this store both appended to one tracked session log. The pull runs, and the store comes out with no tracked
+##   1. the live log: origin and this store both appended to one tracked session log. The pull runs, and the store comes out with no tracked
 ##      log and with every line of the log on disk.
-##   2. THE FAMILY LEAVES THE INDEX: no `audit/*.log` is tracked afterwards, the store's own `.gitignore` names the family, and the rule
+##   2. the family leaves the index: no `audit/*.log` is tracked afterwards, the store's own `.gitignore` names the family, and the rule
 ##      reaches origin.
-##   3. A FOREIGN WRITER'S PATH: an item another member changed and did not commit does not refuse the pull, and its change survives.
-##   4. A PATH NOBODY RECORDED IS NAMED, NOT REFUSED SILENTLY: the pull's own answer names the path that stopped it, and the store keeps
+##   3. a foreign writer's path: an item another member changed and did not commit does not refuse the pull, and its change survives.
+##   4. a path nobody recorded is named, not refused silently: the pull's own answer names the path that stopped it, and the store keeps
 ##      every file.
-##   5. CONTROL, BOTH DIRECTIONS: an in-step store pulls leaving its history alone, and a store behind its origin with nothing waiting is
+##   5. control, both directions: an in-step store pulls leaving its history alone, and a store behind its origin with nothing waiting is
 ##      brought level. The instrument sees both.
 ## Offline: a bare remote and a store of this rig's own folder; no ssh, no network.
 set -u

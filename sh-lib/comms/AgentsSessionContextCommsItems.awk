@@ -7,10 +7,10 @@
 # `-v kind=slack|trello`; Slack additionally takes `-v source=<watched-target-name>`
 # and `-v channel=<channel-id>`.
 #
-# EMPTY IS NOT THE SAME AS FAILED: a Slack `"ok":false` inside a 200 body, or a
+# Empty is not the same as failed: a Slack `"ok":false` inside a 200 body, or a
 # Trello plain-text error line with curl still exiting 0, goes to stderr and exits 1.
 #
-# LC_ALL=C IS REQUIRED, not advisory: `split(s, sc, "")` counts CHARACTERS rather
+# LC_ALL=C is required, not advisory: `split(lineText, charList, "")` counts characters rather
 # than bytes under a UTF-8 locale, and dropping it parses emoji subtly wrong.
 
 BEGIN {
@@ -28,22 +28,22 @@ BEGIN {
 	}
 }
 
-function skipws(   c) {
-	while (p <= n) {
-		c = sc[p]
-		if (c == " " || c == "\t" || c == "\n" || c == "\r") p++
+function skipws(   oneChar) {
+	while (cursorAt <= charTotal) {
+		oneChar = charList[cursorAt]
+		if (oneChar == " " || oneChar == "\t" || oneChar == "\n" || oneChar == "\r") cursorAt++
 		else break
 	}
 }
 
-function hex2dec(h,   i, c, v, r) {
-	r = 0
-	for (i = 1; i <= length(h); i++) {
-		c = tolower(substr(h, i, 1))
-		v = index("0123456789abcdef", c) - 1
-		r = r * 16 + v
+function hex2dec(hexText,   loopAt, oneChar, valueNo, hexSum) {
+	hexSum = 0
+	for (loopAt = 1; loopAt <= length(hexText); loopAt++) {
+		oneChar = tolower(substr(hexText, loopAt, 1))
+		valueNo = index("0123456789abcdef", oneChar) - 1
+		hexSum = hexSum * 16 + valueNo
 	}
-	return r
+	return hexSum
 }
 
 function utf8enc(cp,   c1, c2, c3, c4) {
@@ -67,34 +67,34 @@ function utf8enc(cp,   c1, c2, c3, c4) {
 	}
 }
 
-function parseString(   c, out, hex, code, hex2, code2, cp) {
-	p++ # skip opening quote
+function parseString(   oneChar, out, hex, code, hex2, code2, cp) {
+	cursorAt++ # skip opening quote
 	out = ""
-	while (p <= n) {
-		c = sc[p]
-		if (c == "\"") { p++; break; }
-		if (c == "\\") {
-			p++
-			c = sc[p]
-			if (c == "\"") out = out "\""
-			else if (c == "\\") out = out "\\"
-			else if (c == "/") out = out "/"
-			else if (c == "b") out = out "\b"
-			else if (c == "f") out = out "\f"
-			else if (c == "n") out = out "\n"
-			else if (c == "r") out = out "\r"
-			else if (c == "t") out = out "\t"
-			else if (c == "u") {
-				hex = sc[p+1] sc[p+2] sc[p+3] sc[p+4]
+	while (cursorAt <= charTotal) {
+		oneChar = charList[cursorAt]
+		if (oneChar == "\"") { cursorAt++; break; }
+		if (oneChar == "\\") {
+			cursorAt++
+			oneChar = charList[cursorAt]
+			if (oneChar == "\"") out = out "\""
+			else if (oneChar == "\\") out = out "\\"
+			else if (oneChar == "/") out = out "/"
+			else if (oneChar == "b") out = out "\b"
+			else if (oneChar == "f") out = out "\f"
+			else if (oneChar == "n") out = out "\n"
+			else if (oneChar == "r") out = out "\r"
+			else if (oneChar == "t") out = out "\t"
+			else if (oneChar == "u") {
+				hex = charList[cursorAt+1] charList[cursorAt+2] charList[cursorAt+3] charList[cursorAt+4]
 				code = hex2dec(hex)
-				p += 4
-				if (code >= 55296 && code <= 56319 && (sc[p+1] sc[p+2]) == "\\u") {
-					hex2 = sc[p+3] sc[p+4] sc[p+5] sc[p+6]
+				cursorAt += 4
+				if (code >= 55296 && code <= 56319 && (charList[cursorAt+1] charList[cursorAt+2]) == "\\u") {
+					hex2 = charList[cursorAt+3] charList[cursorAt+4] charList[cursorAt+5] charList[cursorAt+6]
 					code2 = hex2dec(hex2)
 					if (code2 >= 56320 && code2 <= 57343) {
 						cp = 65536 + (code - 55296) * 1024 + (code2 - 56320)
 						out = out utf8enc(cp)
-						p += 6
+						cursorAt += 6
 					} else {
 						out = out utf8enc(code)
 					}
@@ -102,20 +102,20 @@ function parseString(   c, out, hex, code, hex2, code2, cp) {
 					out = out utf8enc(code)
 				}
 			}
-			else out = out c
-			p++
+			else out = out oneChar
+			cursorAt++
 		} else {
-			out = out c
-			p++
+			out = out oneChar
+			cursorAt++
 		}
 	}
 	return out
 }
 
 ## One `key: value` per line: an embedded newline in a value would forge a key line.
-function oneLine(v) {
-	gsub(/[\n\r\t]/, " ", v)
-	return v
+function oneLine(valueNo) {
+	gsub(/[\n\r\t]/, " ", valueNo)
+	return valueNo
 }
 
 ## A text with every Slack date token in it, `<!date^<epoch>^<token string>|<fallback>>`,
@@ -136,24 +136,23 @@ function dateFallbacks(textValue,   outText, tokenText, barAt) {
 }
 
 ## A raw `U…` beside the handle it belongs to, when the caller supplied a map.
-## The id STAYS and the handle is ADDED, never substituted: a reader needs the
+## The id stays and the handle is added, never substituted: a reader needs the
 ## name, and every follow-up call in this family is addressed by the id, so
 ## dropping either one costs the other. An id the map does not carry is printed
-## exactly as before -- unnamed, never blank.
+## as it is -- unnamed, never blank.
 ##
 ## The map travels in the ENVIRONMENT, not through `-v`: one-true-awk rejects a
 ## newline inside a `-v` assigned value outright ("awk: newline in string ... at
-## source line 1", measured in this package), and this map is one entry per
-## line. `-v` would separately backslash-decode what it carried.
-function whoIs(id,   raw, nl, i, f) {
+## source line 1"), and this map is one entry per line. `-v` would separately backslash-decode what it carried.
+function whoIs(id,   raw, nl, loopAt, fieldList) {
 	if (!handlesLoaded) {
 		handlesLoaded = 1
 		raw = ENVIRON["COMMS_USER_HANDLES"]
 		nl = split(raw, hl, "\n")
-		for (i = 1; i <= nl; i++) {
-			if (hl[i] == "") continue
-			split(hl[i], f, "\t")
-			if (f[1] != "" && f[2] != "") handleOf[f[1]] = f[2]
+		for (loopAt = 1; loopAt <= nl; loopAt++) {
+			if (hl[loopAt] == "") continue
+			split(hl[loopAt], fieldList, "\t")
+			if (fieldList[1] != "" && fieldList[2] != "") handleOf[fieldList[1]] = fieldList[2]
 		}
 	}
 	if (id == "") return "?"
@@ -167,7 +166,7 @@ function whoIs(id,   raw, nl, i, f) {
 ## where each addressee is `[<mark> ]*_<member>_*[ <handle>]`, `<@U…>`, `<#C…>`, or the
 ## whole field is `@here` -- addressed to nobody in particular. Sets hdrAuthor and
 ## hdrAddressees; both empty when the text carries no such header.
-function readHeader(text,   arrow, fromPart, toPart, endPos, n, parts, k, entry, nm, out) {
+function readHeader(text,   arrow, fromPart, toPart, endPos, entryTotal, parts, entryAt, entry, nm, out) {
 	hdrAuthor = "" ; hdrAddressees = ""
 	arrow = index(text, " → ")
 	if (arrow == 0) return
@@ -182,12 +181,12 @@ function readHeader(text,   arrow, fromPart, toPart, endPos, n, parts, k, entry,
 	if (endPos == 0) { endPos = length(toPart) ; if (substr(toPart, endPos, 1) == ".") endPos-- ; else endPos = length(toPart) ; }
 	else endPos--
 	toPart = substr(toPart, 1, endPos)
-	## A post that names nobody is headed "this conversation" (the owner's ruling; the send writes it); "@here" is the older form, still read.
+	## A post that names nobody is headed "this conversation", which the send writes; "@here" is the older form, read as well.
 	if (toPart == "this conversation" || toPart == "@here") { hdrAddressees = "@here (unaddressed)" ; return ; }
-	n = split(toPart, parts, "; ")
+	entryTotal = split(toPart, parts, "; ")
 	out = ""
-	for (k = 1; k <= n; k++) {
-		entry = parts[k]
+	for (entryAt = 1; entryAt <= entryTotal; entryAt++) {
+		entry = parts[entryAt]
 		if (match(entry, /\*_[^*]+_\*/)) nm = substr(entry, RSTART + 2, RLENGTH - 4)
 		else if (match(entry, /<@[A-Z0-9]+>/)) nm = whoIs(substr(entry, RSTART + 2, RLENGTH - 3))
 		else if (match(entry, /<#[A-Z0-9]+>/)) nm = substr(entry, RSTART + 2, RLENGTH - 3)
@@ -211,28 +210,28 @@ function textMentions(text,   rest, out, id) {
 	return (out == "" ? "(none stated)" : out)
 }
 
-## Prints the CURRENT leg under its own legChannel; resetLeg() is the separate reset.
-function flushLeg(   i, oneText) {
+## Prints the current leg under its own legChannel; resetLeg() is the separate reset.
+function flushLeg(   loopAt, oneText) {
 	if (itemCount == 0) return
-	for (i = 0; i < itemCount; i++) {
-		printf("## slack-message %s:%s\n", legChannel, tsOf[i])
+	for (loopAt = 0; loopAt < itemCount; loopAt++) {
+		printf("## slack-message %s:%s\n", legChannel, tsOf[loopAt])
 		printf("source: %s\n", source)
 		printf("channel: %s\n", legChannel)
 		if (legIdentity != "") printf("identity: %s\n", legIdentity)
-		printf("ts: %s\n", tsOf[i])
-		printf("user: %s\n", (i in userOf) ? whoIs(userOf[i]) : "?")
+		printf("ts: %s\n", tsOf[loopAt])
+		printf("user: %s\n", (loopAt in userOf) ? whoIs(userOf[loopAt]) : "?")
 		## A date token reads as its fallback, in the header fields and in the text alike.
-		oneText = oneLine(dateFallbacks(textOf[i]))
+		oneText = oneLine(dateFallbacks(textOf[loopAt]))
 		readHeader(oneText)
 		if (hdrAuthor != "") {
 			printf("author: %s\n", hdrAuthor)
 			printf("addressees: %s\n", (hdrAddressees == "" ? "(none stated)" : hdrAddressees))
 		} else {
-			printf("author: %s\n", (i in userOf) ? whoIs(userOf[i]) : "?")
+			printf("author: %s\n", (loopAt in userOf) ? whoIs(userOf[loopAt]) : "?")
 			printf("addressees: %s\n", textMentions(oneText))
 		}
-		if (i in threadTsOf) printf("thread-ts: %s\n", threadTsOf[i])
-		if ((i in replyCountOf) && replyCountOf[i] + 0 > 0) printf("reply-count: %s\n", replyCountOf[i])
+		if (loopAt in threadTsOf) printf("thread-ts: %s\n", threadTsOf[loopAt])
+		if ((loopAt in replyCountOf) && replyCountOf[loopAt] + 0 > 0) printf("reply-count: %s\n", replyCountOf[loopAt])
 		printf("text: %s\n", oneText)
 		printf("\n")
 	}
@@ -286,77 +285,77 @@ function emitLeaf(path, raw, val,   rest, idx, after) {
 	if (after == "data.board.name") { boardOf[idx] = val; return; }
 }
 
-function parseValue(path,   c, startp, val, raw, rawPos) {
+function parseValue(path,   oneChar, startp, val, raw, rawPos) {
 	skipws()
-	c = sc[p]
-	if (c == "\"") {
+	oneChar = charList[cursorAt]
+	if (oneChar == "\"") {
 		val = parseString()
 		emitLeaf(path, "", val)
-	} else if (c == "{") {
+	} else if (oneChar == "{") {
 		if (path == "") sawJsonRoot = 1
 		parseObject(path)
-	} else if (c == "[") {
+	} else if (oneChar == "[") {
 		if (path == "") sawJsonRoot = 1
 		parseArray(path)
-	} else if (c == "t") {
-		p += 4
+	} else if (oneChar == "t") {
+		cursorAt += 4
 		emitLeaf(path, "true", "true")
-	} else if (c == "f") {
-		p += 5
+	} else if (oneChar == "f") {
+		cursorAt += 5
 		emitLeaf(path, "false", "false")
-	} else if (c == "n") {
-		p += 4
+	} else if (oneChar == "n") {
+		cursorAt += 4
 		emitLeaf(path, "null", "")
 	} else {
-		startp = p
-		while (p <= n) {
-			c = sc[p]
-			if (c == "-" || c == "+" || c == "." || c == "e" || c == "E" || (c >= "0" && c <= "9")) p++
+		startp = cursorAt
+		while (cursorAt <= charTotal) {
+			oneChar = charList[cursorAt]
+			if (oneChar == "-" || oneChar == "+" || oneChar == "." || oneChar == "e" || oneChar == "E" || (oneChar >= "0" && oneChar <= "9")) cursorAt++
 			else break
 		}
 		raw = ""
-		for (rawPos = startp; rawPos < p; rawPos++) raw = raw sc[rawPos]
+		for (rawPos = startp; rawPos < cursorAt; rawPos++) raw = raw charList[rawPos]
 		emitLeaf(path, raw, raw)
 	}
 }
 
-function parseObject(path,   key, keypath, c) {
-	p++ # skip {
+function parseObject(path,   key, keypath, oneChar) {
+	cursorAt++ # skip {
 	skipws()
-	if (sc[p] == "}") { p++; return; }
+	if (charList[cursorAt] == "}") { cursorAt++; return; }
 	while (1) {
 		skipws()
 		key = parseString()
 		skipws()
-		p++ # skip :
+		cursorAt++ # skip :
 		keypath = (path == "") ? key : path "." key
 		parseValue(keypath)
 		skipws()
-		c = sc[p]
-		if (c == ",") { p++; continue; }
-		else if (c == "}") { p++; break; }
+		oneChar = charList[cursorAt]
+		if (oneChar == ",") { cursorAt++; continue; }
+		else if (oneChar == "}") { cursorAt++; break; }
 		else break
 	}
 }
 
-function parseArray(path,   idx, c) {
-	p++ # skip [
+function parseArray(path,   idx, oneChar) {
+	cursorAt++ # skip [
 	skipws()
 	idx = 0
-	if (sc[p] == "]") { p++; return; }
+	if (charList[cursorAt] == "]") { cursorAt++; return; }
 	while (1) {
 		parseValue(path "." idx)
 		idx++
 		skipws()
-		c = sc[p]
-		if (c == ",") { p++; continue; }
-		else if (c == "]") { p++; break; }
+		oneChar = charList[cursorAt]
+		if (oneChar == ",") { cursorAt++; continue; }
+		else if (oneChar == "]") { cursorAt++; break; }
 		else break
 	}
 }
 
-## LEG-BOUNDARY MARKER (Slack only), matched BEFORE the catch-all parse rule below:
-## flushes the previous leg under ITS OWN channel id, resets, opens the new leg.
+## Leg-boundary marker (Slack only), matched before the catch-all parse rule below:
+## flushes the previous leg under its own channel id, resets, opens the new leg.
 ## More than one marker per leg is expected; flushLeg()'s itemCount guard makes the
 ## extra hits update legChannel and nothing else.
 kind == "slack" && /^## dm=/ {
@@ -377,7 +376,7 @@ kind == "slack" && /^## dm=/ {
 }
 
 ## One split, then sc[p] per byte: substr() per call makes the walk quadratic.
-{ s = $0; n = split(s, sc, ""); p = 1; parseValue(""); }
+{ lineText = $0; charTotal = split(lineText, charList, ""); cursorAt = 1; parseValue(""); }
 
 END {
 	if (kindBad) exit 1
@@ -394,21 +393,21 @@ END {
 	if (kind == "slack") {
 		flushLeg()
 	} else {
-		## OLDEST FIRST. Trello's notifications endpoint returns newest-first, so
+		## Oldest first. Trello's notifications endpoint returns newest-first, so
 		## the array is walked BACKWARDS here -- every list an input-scan returns is
 		## ordered oldest to newest, and a source's own ordering is not the
 		## document's. The Slack path above reaches the same order by sorting on
 		## `ts`; Trello carries no comparable key on every notification, so its own
 		## documented ordering is reversed rather than a key invented for it.
-		for (i = itemCount - 1; i >= 0; i--) {
-			printf("## trello-notification %s\n", idOf[i])
-			printf("type: %s\n", (i in typeOf) ? typeOf[i] : "?")
-			printf("date: %s\n", (i in dateOf) ? dateOf[i] : "?")
-			printf("unread: %s\n", (i in unreadOf) ? unreadOf[i] : "?")
-			printf("from: %s\n", (i in fromOf) ? fromOf[i] : "?")
-			if (i in boardOf) printf("board: %s\n", oneLine(boardOf[i]))
-			if (i in cardOf) printf("card: %s\n", oneLine(cardOf[i]))
-			if (i in textOf) printf("text: %s\n", oneLine(textOf[i]))
+		for (loopAt = itemCount - 1; loopAt >= 0; loopAt--) {
+			printf("## trello-notification %s\n", idOf[loopAt])
+			printf("type: %s\n", (loopAt in typeOf) ? typeOf[loopAt] : "?")
+			printf("date: %s\n", (loopAt in dateOf) ? dateOf[loopAt] : "?")
+			printf("unread: %s\n", (loopAt in unreadOf) ? unreadOf[loopAt] : "?")
+			printf("from: %s\n", (loopAt in fromOf) ? fromOf[loopAt] : "?")
+			if (loopAt in boardOf) printf("board: %s\n", oneLine(boardOf[loopAt]))
+			if (loopAt in cardOf) printf("card: %s\n", oneLine(cardOf[loopAt]))
+			if (loopAt in textOf) printf("text: %s\n", oneLine(textOf[loopAt]))
 			printf("\n")
 		}
 	}

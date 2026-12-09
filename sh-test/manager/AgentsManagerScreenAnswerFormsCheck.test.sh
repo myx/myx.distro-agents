@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the answer forms of the console app (the F6.10 line of the refactorings epic: "For its answer
-## forms, the Slack question is the reference"). In Slack a person picks an answer, and may also write in the thread,
+## Behavioural check on the answer forms of the console app. In Slack a person picks an answer, and may also write in the thread,
 ## which the bot reads as a comment on that answer; the question has the forms yes-no, one, many and a plain text. The
 ## console does the same: a selector, plus a small text box whose text goes with the chosen answer as its comment, and
 ## a plain question takes the text alone. Run rather than read: the screen's own code (sh-lib/manager/LocalManagerScreen.py)
@@ -15,10 +14,8 @@
 ##      them (`1 3`), and the words after --text
 ##   3. a plain question: a field for its answer and no list; its words are the answer alone, an empty one refused inside
 ##   4. the words are optional with a chosen answer: none, no --text
-## Red before: a question of the form many has the list of one answer, so it can be answered with one only (1 and 2
-## fail, and the rest holds).
 ## Offline: no operation of the real tooling is called, and no ask is read from this machine.
-## Reconciled for F11.5: Pending Questions is the second root, key 2, and the list of the sessions is Active Sessions of Activity (`root active-sessions`).
+## Pending Questions is the second root, key 2, and the list of the sessions is Active Sessions of Activity (`root active-sessions`).
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
@@ -32,7 +29,7 @@ rigRefuse(){
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigFixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenAnswerFormsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -82,7 +79,7 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:magic-team/activity none\nwall 2026-10-13 02:30 +0300\nroot active-sessions\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
 }
 rigBoxHolds(){ ## tag, text -- how many lines of that box hold the text
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :

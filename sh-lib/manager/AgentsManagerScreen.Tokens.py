@@ -48,7 +48,7 @@ def trendLevel():
     return pluginLevel("tokens") + "/*/trend"
 ## Whether the views show a chart in place of the table: one switch for all of them, `c`.
 TOKENS_CHART = [True]
-## The second chart view: a column divided by token kind. ONE key cycles the three views of the
+## The second chart view: a column divided by token kind. One key cycles the three views of the
 ## pane -- plain chart, stacked chart, table -- so this says which of the two charts is shown.
 TOKENS_STACK = [False]
 
@@ -95,25 +95,20 @@ def tokensChart(state, tokens, label, view=None):
     def figure(token, held):
         return {"block": "tokens", "key": token["key"], "label": token["key"], "value": tokenChartValue(token),
                 "unit": "count", "level": "ok", "share": str(held)}
-    ## VERTICAL BAR CHARTS, fitted to the room the pane has: a column per key, as many as fit,
+    ## Vertical bar charts, fitted to the room the pane has: a column per key, as many as fit,
     ## each at most `col` cells wide with its label, value and share cut to that width -- so a
     ## narrow pane or many keys never overflows, it only shortens what a column can say.
     def columns(title, names, numbers, labels, percents, room, height=TOKEN_CHART_HEIGHT, kinds=None):
         count = max(1, len(names))
         gap = 1 if count > 1 else 0
-        ## A column is a BAND, not a wall: it never grows past a readable width, and it shrinks
-        ## to fit when there are many keys or the pane is narrow.
-        ## FITTING THE PANE: the columns take the width it has and no more, and the chart takes
-        ## the HEIGHT it has -- a wide, squat plot reads as a strip, not as a chart.
-        ## FIT OR SCROLL: with WRAP on the chart fills the pane it has -- the columns share its
-        ## width and no more, whatever the room. With WRAP off it is drawn WIDE, at a readable
-        ## column, and the pane pans over it (LEFT/RIGHT), which is what nowrap is for.
+        ## A column is a band: it never grows past a readable width, and shrinks to fit many keys or a narrow pane. With wrap on the chart fills
+        ## the width and the height of the pane; with wrap off it is drawn wide, at a readable column, and the pane pans over it (LEFT/RIGHT).
         if wrapOn:
             col = min(6, max(2, (room - gap * (count - 1)) // count))
         else:
             col = 10
         top = max(numbers + [0])
-        ## EIGHTHS: a bar is measured in eighths of a cell, so its top stands on a partial block
+        ## Eighths: a bar is measured in eighths of a cell, so its top stands on a partial block
         ## (▁▂▃▄▅▆▇█) and two values a tenth apart no longer draw the same height.
         EIGHTHS = " ▁▂▃▄▅▆▇█"
         eighths = [max(0, (value * height * 8 + top // 2) // top) if value and top else 0 for value in numbers]
@@ -123,7 +118,7 @@ def tokensChart(state, tokens, label, view=None):
             if len(text) <= col:
                 return text
             return (text[:col - 1] + "~") if col > 1 else text[:col]
-        ## A BAR IS NARROW: at most three cells of block inside its column's band, centred, so a
+        ## A bar is narrow: at most three cells of block inside its column's band, centred, so a
         ## chart reads as bars with air around them and not as a wall of blocks.
         KIND_GLYPHS = tuple(glyph for name, glyph, look in TOKEN_KINDS)
         def stackedCells(amounts, top):
@@ -146,7 +141,7 @@ def tokensChart(state, tokens, label, view=None):
         bar = "\u2588" * min(2, col)
         pad = " " * ((col - len(bar)) // 2)
         cell = pad + bar + " " * (col - len(bar) - len(pad))
-        ## THE AXIS IS NEVER A FULL NAME: the columns are numbered, the interval is said on top,
+        ## The axis is never a full name: the columns are numbered, the interval is said on top,
         ## and the legend below maps a number to its key -- a wide key never widens the chart.
         interval = ""
         if len(names) > 1:
@@ -159,7 +154,7 @@ def tokensChart(state, tokens, label, view=None):
             kindCells.append(stackedCells(amounts, top))
         for level in range(height, 0, -1):
             if TOKENS_STACK[0]:
-                ## A SEGMENT OF A STACK CARRIES ITS OWN COLOUR: the shade glyph of a kind maps to a
+                ## A segment of a stack carries its own colour: the shade glyph of a kind maps to a
                 ## look of its own, so `in`, `cache read`, `cache write` and `out` are four colours
                 ## as well as four shades, and a reader who cannot tell the shades still sees them.
                 KIND_LOOK = dict((glyph, look) for name, glyph, look in TOKEN_KINDS)
@@ -180,16 +175,16 @@ def tokensChart(state, tokens, label, view=None):
                     full = held // 8
                     rest = held % 8
                     if level <= full:
-                        return looked(cell, BOLD) if False else cell
+                        return cell
                     if level == full + 1 and rest:
                         glyph = EIGHTHS[rest]
                         return (pad + glyph * len(bar) + " " * (col - len(bar) - len(pad)))
                     return " " * col
                 out.append(looked(filler.join(plainCell(index, level) for index in range(len(numbers))).rstrip(), BOLD))
         out.append(looked(filler.join("-" * col for name in names).rstrip(), DIM))
-        ## THE AXIS CARRIES THE SHORT OF A KEY, never the whole of it: a date is its day, an hour
+        ## The axis carries the short of a key, never the whole of it: a date is its day, an hour
         ## its hour, and a name is itself while it fits its column. Only what does not fit is
-        ## numbered, and then a LEGEND below maps the number -- wrapped, several to a line.
+        ## numbered, and then a legend below maps the number -- wrapped, several to a line.
         def axisOf(name):
             text = str(name)
             if len(text) == 10 and text[4] == "-" and text[7] == "-":
@@ -201,7 +196,7 @@ def tokensChart(state, tokens, label, view=None):
             return text
         short = [axisOf(name) for name in names]
         fitting = all(len(name) <= col for name in short)
-        ## EVERY FIELD OF A COLUMN IS CENTRED IN ITS BAND, as the bar is: a label left-aligned
+        ## Every field of a column is centred in its band, as the bar is: a label left-aligned
         ## under a centred bar sits a cell or two off it, and an operator reads that as a wrong
         ## chart rather than as a misaligned caption.
         def centred(text):
@@ -226,13 +221,13 @@ def tokensChart(state, tokens, label, view=None):
         return out
     room = max(12, state.viewWidth - 2)
     wrapOn = bool(getattr(state, "wrap", True))
-    ## THE KEY, THE NUMBER AND THE LABEL OF EVERY TOKEN, before anything decides what to draw with
+    ## The key, the number and the label of every token, before anything decides what to draw with
     ## them: the short-pane branch below reads them too, and taking them after it raised a
     ## NameError that left the whole pane empty (which is what a short terminal showed).
     numbers = [int(tokenChartValue(token)) if tokenChartValue(token).isdigit() else 0 for token in tokens]
     labels = [tokenChartValue(token) for token in tokens]
     names = [token.get("key") or token.get("member") or "" for token in tokens]
-    ## A PANE TOO SHORT FOR A PLOT GETS A SPARKLINE: one line of eighths, the labels beneath, so
+    ## A pane too short for a plot gets a sparkline: one line of eighths, the labels beneath, so
     ## the shape is still there when the height is not (T11: "doesn't fit").
     if (getattr(state, "viewHeight", 0) or 0) < 14:
         return sparkLines(names, numbers, labels, room)
@@ -243,7 +238,7 @@ def tokensChart(state, tokens, label, view=None):
         token.get("in", "0"), token.get("cacheRead", "0"), token.get("cacheWrite", "0"), token.get("out", "0"))] for token in tokens]
     ## A panel view shows its own panel alone; a data view shows both.
     dedicated = view in TOKEN_PANELS
-    ## ONE CHART A VIEW: the Distribution view draws the distribution, the Trend view the
+    ## One chart a view: the Distribution view draws the distribution, the Trend view the
     ## trend, and a data view (day, preset, …) draws the ONE chart of what it groups -- never
     ## two charts of the same rows in one pane, which is what made the pair read as a duplicate.
     wantDistribution = (not dedicated) or view == "distribution"
@@ -252,7 +247,7 @@ def tokensChart(state, tokens, label, view=None):
         chart += columns("Distribution of the tokens (in)", names, numbers, labels, ["%s%%" % token.get("share", "0") for token in tokens], room, kinds=kinds)
         if TOKENS_STACK[0]:
             chart.append(tokenKindsLegend())
-    ## THE TREND IS OVER ITS DAY BUCKETS, not over the view's keys: the `trend` read of every
+    ## The trend is over its day buckets, not over the view's keys: the `trend` read of every
     ## view is the same `--by day` rows (trendLevel), so the second chart shows the tokens moving
     ## over the days even when the first one splits them by preset, credential, member or routine.
     trendRows = state.rows.get(trendLevel()) or []
@@ -268,7 +263,7 @@ def tokensChart(state, tokens, label, view=None):
         trendNumbers = [int(held["tokens"]["in"]) if held["tokens"].get("in", "").isdigit() else 0 for held in trendTokens]
         trendLabels = [held["tokens"]["in"] for held in trendTokens]
         trendPeak = max(trendNumbers + [0])
-        ## A TIME SERIES PLOTS THE VALUES, not a share of its own peak: normalising by the peak
+        ## A time series plots the values, not a share of its own peak: normalising by the peak
         ## makes the largest bar always 100% and hides whether the series rose or fell -- a
         ## manipulated axis (the classic "avoid manipulated axes" rule). The scale is stated in
         ## the title instead, so the reader knows what 12 cells mean.
@@ -283,7 +278,7 @@ def tokensChart(state, tokens, label, view=None):
 def tokensSummary(state, path, row, form):
     rows = state.rows.get(levelKey(path))
     if rows is None:
-        ## A PANE THAT IS READING SAYS SO: it never stands empty, which reads as a screen that
+        ## A pane that is reading says so: it never stands empty, which reads as a screen that
         ## has nothing to show (and is what a half-read flow looks like on a real terminal).
         return [looked("Tokens: the runs are being read...", BOLD)]
     tokens = [held["tokens"] for held in rows if held.get("tokens")]
@@ -321,7 +316,7 @@ ACTION_HANDLERS["tokensmode"] = tokensMode
 
 ## `c`: the chart in place of the table, and back. The rows of the views are drawn from their tokens at every turn, so none is read again.
 def tokensChartMode(state, row):
-    ## ONE key cycles the three views of this pane: plain chart -> stacked chart -> table -> plain.
+    ## One key cycles the three views of this pane: plain chart -> stacked chart -> table -> plain.
     if not TOKENS_CHART[0]:
         TOKENS_CHART[0] = True ; TOKENS_STACK[0] = False
     elif not TOKENS_STACK[0]:

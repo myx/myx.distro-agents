@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on S6.14: a settled run shows finished, and an accept is no provider refusal.
-## The owner's case, end to end: a run handed back and parked, and the accept of its item then settled it, so
-## its store kept a mark whose verdict had already arrived. The mark alone held the session in
-## `awaiting-review` for good -- session d3206c74 on SOU read so from 2 November, its item in `processed`.
+## Behavioural check on a settled run showing finished, and on an accept being no provider refusal. A run handed back and parked,
+## whose item's accept then settled it, must not keep a mark whose verdict has already arrived: the mark alone would hold the
+## session in `awaiting-review` for good.
 ## Three things are held here, each measured on a rig workspace of this check's own:
 ##   - a close takes its run's mark away, even where the record has already settled, so no new one is left;
-##   - the pass over dead spawns clears a mark an accept left, so a store kept from before that fix is freed;
+##   - the pass over dead spawns clears a mark an accept left;
 ##   - an accept's own words in a run's store are no provider refusal, on its session row and in its end notice.
 ## Controls, both directions: an open record with a mark still reads parked and its session still waits, a
 ## settled record with no mark still reads finished, a record that failed on its start still reads failed, a
@@ -13,9 +12,9 @@
 ## every mark, sweeps every mark, or hides every flag fails here.
 ## Offline: the workspace, its records, its stores and its board are this rig's own temp tree. No socket.
 set -u
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPkg="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
+. "$rigPkg/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigRegistries="$rigPkg/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 rigSandbox="$rigPkg/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
 rigControl="$rigPkg/sh-lib/session/AgentsTools.InternSessionControl.include"
@@ -32,8 +31,8 @@ rigRefuse(){
 for rigNeeded in "$rigRegistries" "$rigSandbox" "$rigControl" "$rigRowsAwk" "$rigTokensAwk" "$rigMinutesAwk" "$rigTools" "$rigStoreInclude" ; do
 	[ -f "$rigNeeded" ] || rigRefuse "the package is not at the origin this workspace resolves: $rigNeeded"
 done
-mkdir -p "$MMDAPP/.local/temp"
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsSettledRunReadsFinishedCheck.XXXXXX" )" || exit 1
+. "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsSettledRunReadsFinishedCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## And every thread a scene of this rig starts, by its log or lock, ended before the rig goes.
 . "$rigPkg/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends threads is missing from the package"
@@ -147,7 +146,7 @@ rigNoticeRefusals(){ ## record path -- how many provider-refusal lines its end n
 	LC_ALL=C cat "$rigTmp"/post.* 2> /dev/null | LC_ALL=C grep -c 'provider refusal' || :
 }
 
-echo "-- 1. the owner's case: a handback's mark outlives the accept that settled the run, and the pass frees it --"
+echo "-- 1. a handback's mark outlives the accept that settled the run, and the pass frees it --"
 ## The run handed back and parked; the accept of its item then settled the record, and the mark stayed. The mark
 ## is read first as it stood, then the pass over dead spawns runs, and the session reads finished from there on.
 rigRecord rig-accepted rig-accepted-$$ rig-accepted-$$ spawn-succeeded 'end-reason: the accept of dispatch-rig by magic-coordinator'
@@ -178,12 +177,12 @@ printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\ntracking-na
 	"rig-closing-$$" "rig-closing-$$" "rig-closing-$$" "$rigHost" > "$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md"
 : > "$rigStores/rig-closing-$$/parked"
 rigInRig "$rigSandbox" "$rigTmp/close.sh" "$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md" succeeded unknown "the accept of rig-item by magic-coordinator" > /dev/null
-rigAssert "the settled record is left as it was"               "$( LC_ALL=C sed -n 's/^status: //p' "$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md" | head -1 )" "spawn-succeeded"
+rigAssert "the settled record is left as it was"               "$( LC_ALL=C sed -n 's/^status: //p' "$rigSpawned/rig-closing-$$/rig-closing-$$.spawn.md" | LC_ALL=C head -1 )" "spawn-succeeded"
 rigAssert "and its mark is gone"                               "$( rigMark rig-closing-$$ )" "gone"
 
 echo "-- 4. an accept is never shown as a provider refusal --"
-## A run settled by a review verdict carries the accept's own words in its store, left there while a close wrote
-## an accept as a refusal. A settled run stopped on nothing: its row shows no refusal.
+## A run settled by a review verdict carries the accept's own words in its store. A settled run stopped on nothing: its row
+## shows no refusal.
 printf 'stopped by a provider refusal: the accept of dispatch-rig by magic-coordinator\n' > "$rigStores/rig-accepted-$$/usage-limit"
 rigAssert "the settled session shows no provider refusal"      "$( rigSessionRow rig-accepted-$$ )" "finished|-"
 rigAssert "and its end notice says nothing of a refusal"       "$( rigNoticeRefusals "$rigSpawned/rig-accepted-$$/rig-accepted-$$.spawn.md" )" "0"

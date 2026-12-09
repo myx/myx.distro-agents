@@ -24,7 +24,6 @@
 					shift
 				;;
 				## The ts of the reply taken as the answer, marked :eyes: once the record is closed.
-
 				--answer-ts)
 					pendingAnswerTs="${2:-}"
 					shift 2
@@ -199,7 +198,7 @@
 		AgentsToolsLocalLockGive "$pendingLock"
 		## One row in the kept list of closed asks the late-reply pass reads (AgentsTools.InternOpPendingReplyLate.include): its close moment, never read, no floor. Best effort.
 		[ -n "$pendingAmend" ] || { mkdir -p "$MMDAPP/.local/agents/pending-late" && printf '%s 0 -\n' "$( date +%s )" > "$MMDAPP/.local/agents/pending-late/$pendingId" ; } 2> /dev/null || :
-		## AN ANSWERED ASK RESTARTS THE REVIEW COUNT OF ITS SESSION (AgentsReviewWaitLeft): its moment goes in
+		## An answered ask restarts the review count of its session (AgentsReviewWaitLeft): its moment goes in
 		## one line beside the records, after the record's own rename, and never lowers a later one. Best effort.
 		if [ "$pendingStatus" = "reply-received" ] && [ -z "$pendingAmend" ] ; then
 			local answerSession answerEpoch answerKept=""
@@ -210,13 +209,13 @@
 				mkdir -p "$MMDAPP/.local/agents/pending/answers" 2> /dev/null || :
 				{ IFS= read -r answerKept < "$MMDAPP/.local/agents/pending/answers/$answerSession.epoch" ; } 2> /dev/null || answerKept=""
 				case "$answerKept" in ''|*[!0123456789]*) ;; *) [ "$answerKept" -le "$answerEpoch" ] || answerEpoch="$answerKept" ;; esac
-				## A WRITE THAT FAILED LEAVES NO FILE: absent reads as no answer, never as a stale one.
+				## A write that failed leaves no file: absent reads as no answer, never as a stale one.
 				printf '%s\n' "$answerEpoch" > "$MMDAPP/.local/agents/pending/answers/$answerSession.epoch" 2> /dev/null \
 					|| rm -f "$MMDAPP/.local/agents/pending/answers/$answerSession.epoch" 2> /dev/null || :
 			;;
 			esac
 		fi
-		## AN ANSWERED ASK REACHES ITS ASKER ON THE SESSION FLOOR: one message on the asking session's printback channel in its chat file,
+		## An answered ask reaches its asker on the session floor: one message on the asking session's printback channel in its chat file,
 		## addressed to the member that asked (AgentsToolsPendingReplyFloorNotice). It names the ask, its question and its
 		## result, so a run that rewound to its checkpoint since it asked still learns the answer and what it answers: a floor Wait or an
 		## idle wait needs no `ask:` source to hear it. Best effort, after the record is closed; a session with no folder gets nothing.
@@ -225,19 +224,19 @@
 		if [ "$pendingStatus" = "reply-received" ] ; then
 			AgentsToolsPendingReplyFloorNotice "$pendingFile" "$pendingId" "$pendingVerdict" "${pendingAnsweredBy:-$pendingAmendedBy}" "${pendingAmend:+amended}" || :
 		fi
-		## AN ANSWER REACHES THE STATUS OF THE OPEN ITEMS THAT NAME ITS ASK, before its Decisions line clears a condition naming it.
+		## An answer reaches the status of the open items that name its ask, before its Decisions line clears a condition naming it.
 		if [ "$pendingStatus" = "reply-received" ] && [ -n "$pendingVerdict" ] ; then
 			type AgentsToolsDecisionsStatusFromPending > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			AgentsToolsDecisionsStatusFromPending "$pendingId" "$pendingFile" || :
 		fi
-		## THE OUTCOME ON THE ASK'S ITEM: one line on its Decisions (AgentsToolsDecisionsFromPending), and a blocker naming the ask
+		## The outcome on the ask's item: one line on its Decisions (AgentsToolsDecisionsFromPending), and a blocker naming the ask
 		## cleared, for every close -- answered, settled, unknown, withdrawn or amended -- unless the answer came from those Decisions
 		## (--no-decision). Best effort: a record with no item records nothing, and a failed board edit never undoes the close.
 		if [ -z "$pendingNoDecision" ] ; then
 			type AgentsToolsDecisionsFromPending > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			AgentsToolsDecisionsFromPending "$pendingId" "$pendingFile" "$pendingStatus" "$pendingAmend" "$pendingAnswerTs" || :
 		fi
-		## A QUESTION CLOSED WITH NO VERDICT LEAVES THE ASK'S WAIT SOURCE: a withdrawn one, or one settled elsewhere, can never answer the wait that watches it.
+		## A question closed with no verdict leaves the ask's wait source: a withdrawn one, or one settled elsewhere, can never answer the wait that watches it.
 		## An answered one stays in the stored wait while its thread is watched from its follow floor (AgentsWaitStateStore, AgentsTools.MemberWait.include):
 		## a later message there arrives as a CLARIFIED of this question.
 		if [ -z "$pendingVerdict" ] ; then
@@ -246,17 +245,13 @@
 			dropOwner="$( AgentsToolsFrontmatterKey "$pendingFile" owner )" || :
 			dropSession="$( AgentsToolsFrontmatterKey "$pendingFile" session-id )" || :
 			if [ -n "$dropOwner" ] && [ -n "$dropSession" ] ; then
-								. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$dropOwner" --wait-drop --wait-session-id "$dropSession" --wait-source "ask:$pendingId" > /dev/null
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWait.include" --intern-op-wait-for-input "$dropOwner" --wait-drop --wait-session-id "$dropSession" --wait-source "ask:$pendingId" > /dev/null
 			fi
 		fi
-		## The outcome goes to the ask's item, where a reopened or continued task reads it.
 		## A resolved question shows it where people look: :eyes: on the reply taken as its
-
 		## answer, a mark on the question in its thread (:white_check_mark: answered,
 		## :ballot_box_with_check: settled), the answer emoji the tooling placed there taken off
-
 		## with that mark, and :white_check_mark: on the thread's opener in
-
 		## the conversation once no question in that thread is open. Best effort, after the
 		## record is closed: a reaction that fails is logged and never undoes the close. Never
 		## an answer either: only an addressee's reaction answers.
@@ -314,18 +309,17 @@
 			fi
 		fi
 		## Retention (T9): a record closed here leaves the live store for pending/closed/, its sidecars (.options, .fields and the rest) with it, so
-
 		## a scan of the store opens only the live ones. The record is already closed and read whole above; a failed move leaves it in place, still closed.
 		## Only a record of the live store moves; one of the team's questions store stays where the team keeps it.
 		if [ "$pendingStatus" != "reply-pending" ] && [ -f "$pendingFile" ] && [ "${pendingFile%/*}" = "$MMDAPP/.local/agents/pending" ] ; then
-			mkdir -p "$MMDAPP/.local/agents/pending/closed" 2>/dev/null || :
+			local pendingMove
+			mkdir -p "$MMDAPP/.local/agents/pending/closed" 2> /dev/null || :
 			for pendingMove in "$pendingFile" "${pendingFile%.md}".* ; do
 				## The .options, .fields and .set sidecars move with the record. The .answered claim directory stays in pending/
-
 				## until the escalation apply has finished, and moves after that (AgentsToolsEscalationApplyFinish).
 				[ -e "$pendingMove" ] || continue
 				case "$pendingMove" in *.answered) continue ;; esac
-				mv -f "$pendingMove" "$MMDAPP/.local/agents/pending/closed/${pendingMove##*/}" 2>/dev/null || :
+				mv -f "$pendingMove" "$MMDAPP/.local/agents/pending/closed/${pendingMove##*/}" 2> /dev/null || :
 			done
 		fi
 		## The pending-replies registry is rebuilt whole now, so its readers no longer list the closed ask as open (the open rebuilds it too).

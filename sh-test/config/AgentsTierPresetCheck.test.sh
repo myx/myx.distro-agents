@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the tiers (F10.2 of the refactorings epic): the team defaults and, optionally, each member
 ## configure three tier presets, SPAWN_TIER_LOW, SPAWN_TIER_NORMAL and SPAWN_TIER_HIGH, each `<preset>[:<effort>]`; the
-## minimum to run team members is one default tier in the team defaults. The preset is resolved to a tier BEFORE it
+## minimum to run team members is one default tier in the team defaults. The preset is resolved to a tier before it
 ## reaches the harness (the harness gate takes light, normal or heavy and stays as it is): the spawn settings a
 ## spawn reads from magic-team (the CLI service, the credentials, the harness tier, and the model of the tier) are
 ## answered from the resolved preset where tier settings are configured, and are read as ever where none is.
@@ -245,7 +245,6 @@ rigAssert "the team's tier setting and the preset are the paying workspace's: it
 rigAssert "its credential"                                                         "$( rigSame XAI_API_KEY "$rigSecretC" )" same
 rigPreset="rig-paid"
 rigAssert "a spawn's preset is read there too"                                     "$( rigSelect SPAWN_CLI_SERVICE )" grok
-rigPreset=""
 rigPreset="-grok"
 rigAssert "a named service finds its credential in the paying workspace's block first"  "$( rigSame XAI_API_KEY "$rigSecretC" )" same
 rigPreset="-scaleway"

@@ -5,16 +5,15 @@
 ## team-data thread answers before its commit exists, so a read-back made at once sees the commit
 ## before the claim's, the subject differs, and every claim refuses: no number is ever secured and
 ## no publish can follow. Held here, over a real git store cloned from a bare origin this rig makes:
-##   1. THE INSTRUMENT. A fake `git` first on PATH logs every add and commit with the calling
+##   1. The instrument. A fake `git` first on PATH logs every add and commit with the calling
 ##      process's own words. A commit of the rig's own is seen there, with the process that made it,
 ##      so a reading of who made the claim's commit is a measurement and not a blind instrument.
-##   2. WHERE IT IS VERIFIED IT IS COMMITTED. The claim returns 0 and hands out ADR-001, and the
+##   2. Where it is verified it is committed. The claim returns 0 and hands out ADR-001, and the
 ##      commit it read back is its own: the record's commit is made in the claim's own process, and
 ##      no add or commit of it is made by the team-data thread. This is the discriminating half: a
 ##      tree that queues the commit makes no commit in the caller at all.
-##   3. THE RECORD SURVIVES, and the next claim takes the next number on the same store, so the
+##   3. The record survives, and the next claim takes the next number on the same store, so the
 ##      read-back is not reading a commit some earlier call left.
-## Fault 1 of session 4fbfce66, measured by magic-coordinator at 2026-11-03 16:53Z and 16:54Z.
 ## Offline: the store, its bare origin, the fake `git`, the skills folder and the record are this
 ## rig's own; no socket is opened, and no live team data is read or written.
 set -u
@@ -46,7 +45,7 @@ printf 'rig\n' > "$rigSkills/magic-tester/magic-tester.basic.md"
 printf 'rig\n' > "$rigSkills/magic-tester/magic-tester.armed.md"
 export GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=rig GIT_AUTHOR_EMAIL=rig@example.invalid GIT_COMMITTER_NAME=rig GIT_COMMITTER_EMAIL=rig@example.invalid
 
-## THE FAKE GIT: every add and commit logged with the calling process's own words, then passed to the real
+## The fake git: every add and commit logged with the calling process's own words, then passed to the real
 ## one. A commit the claim makes has the caller of the tooling as its parent; one the team-data thread makes
 ## has that thread, whose own words name --intern-team-data-commit. Nothing else of git is read here.
 rigGitLog="$rigTmp/git.log"
@@ -133,14 +132,14 @@ rigLastSubject(){ "$rigRealGit" -C "$rigData" log -1 --format=%s 2> /dev/null ; 
 ## must make too. HEAD is not that read, so a check built on HEAD cannot see the defect it would guard.
 rigRecordSubject(){ "$rigRealGit" -C "$rigData" log -1 --format=%s -- "audit" 2> /dev/null ; }
 ## Add and commit calls whose calling process's own words hold the fixed text given.
-rigCallsBy(){ LC_ALL=C awk -F'\t' -v want="$1" 'index( $2, want ) > 0 { n++ ; } END { print n + 0 ; }' "$rigGitLog" 2> /dev/null || printf '0' ; }
+rigCallsBy(){ LC_ALL=C awk -F'\t' -v want="$1" 'index( $2, want ) > 0 { callCount++ ; } END { print callCount + 0 ; }' "$rigGitLog" 2> /dev/null || printf '0' ; }
 rigAnyCalls(){ LC_ALL=C wc -l < "$rigGitLog" 2> /dev/null | LC_ALL=C tr -d ' ' || printf '0' ; }
 ## The state the claim left its record in, read off the record's own frontmatter; `none` when no record is there.
 rigRecordState(){
 	local recordFile="" recordCount
-	recordCount="$( ls "$rigData/audit"/artifact-*.md 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
+	recordCount="$( find "$rigData/audit" -maxdepth 1 -name 'artifact-*.md' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
 	[ "$recordCount" = 1 ] || { printf '%s records' "$recordCount" ; return 0 ; }
-	recordFile="$( ls "$rigData/audit"/artifact-*.md 2> /dev/null )"
+	recordFile="$( find "$rigData/audit" -maxdepth 1 -name 'artifact-*.md' 2> /dev/null )"
 	LC_ALL=C awk '$0 == "---" { if ( ++fence > 1 ) exit ; next ; } fence == 1 && index( $0, "state: " ) == 1 { print substr( $0, 8 ) ; exit ; }' "$recordFile" 2> /dev/null
 }
 
@@ -181,7 +180,7 @@ rigAssert "the claim returned 0 behind another writer's commit"               "$
 rigAssert "and handed out the next number"                                    "$( LC_ALL=C sed -n 's/^CLAIM_NUMBER=//p' "$rigTmp/third.out" )" "ADR-003"
 rigAssert "and did not report the number unsecured"                           "$( LC_ALL=C grep -c -F 'could not be committed to the team data' "$rigTmp/third.err" )" "0"
 rigAssert "the claim's own record is the newest commit touching it"            "$( rigRecordSubject | LC_ALL=C sed 's/, rig-session [0-9]*$//' )" "* intern-artifact-publish: ADR-003 claimed by magic-tester"
-rigAssert "and its record is still on disk"                                   "$( ls "$rigData/audit"/artifact-*.md 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "3"
+rigAssert "and its record is still on disk"                                   "$( find "$rigData/audit" -maxdepth 1 -name 'artifact-*.md' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "3"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ ARTIFACT CLAIM COMMIT CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

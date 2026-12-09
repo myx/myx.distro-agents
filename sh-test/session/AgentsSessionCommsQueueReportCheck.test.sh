@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
 ## Behavioural check on the comms reader's queue report and its restart rate (task-20261120T1710Z-comms-reader-drops-queued-posts).
 ## Held:
-##   1. A QUEUED BLOCK SLACK REFUSES IS REPORTED TO ITS SENDER. A post queued for the reader (MDAT_SEND_ASYNC, the SendMessage tool's
-##      path) and then refused by Slack gets `refused` on its block's own stamp line, AND one block reaches the sending session's chat
-##      file addressed to the member that sent it, naming that block and saying it was not posted. Today the mark is written and the
-##      sender is never told.
-##   2. TWO STARTS OF THE READER WITHIN ONE MINUTE START ONE PROCESS. A start meets a lock whose note names a process that is gone -- the
-##      shape the live log holds thousands of (`took over the lock of pid N, which is gone or is another process now`) -- and starts a
+##   1. A queued block Slack refuses is reported to its sender. A post queued for the reader (MDAT_SEND_ASYNC, the SendMessage tool's
+##      path) and then refused by Slack gets `refused` on its block's own stamp line, and one block reaches the sending session's chat
+##      file addressed to the member that sent it, naming that block and saying it was not posted.
+##   2. Two starts of the reader within one minute start one process. A start meets a lock whose note names a process that is gone -- the
+##      shape of (`took over the lock of pid N, which is gone or is another process now`) -- and starts a
 ##      reader. A second start inside that same minute, meeting a lock whose note is again none of the reader's, answers that a start
-##      was made recently and starts nothing. Today each such start makes another process.
-##   3. A PULL OF A DIRECT CONVERSATION THE USER IDENTITY CANNOT REACH RESOLVES, AND THE SOURCE STAYS ONE FOLDER. A `slack-conversation`
+##      was made recently and starts nothing.
+##   3. A pull of a direct conversation the user identity cannot reach resolves, and the source stays one folder. A `slack-conversation`
 ##      pull of a `D`-prefixed direct conversation whose cached recipe names `false` reads it, serves its messages, and the bot identity
 ##      answers the read the user's was refused for. The recipe keeps its `false`, and the folder stays the one the ingest pass lists: a
-##      recipe turned `true` resolves the ingest to another folder, and the source is read once and never again. Today nothing is served.
+##      recipe turned `true` resolves the ingest to another folder, and the source is read once and never again.
 ## Each arm carries its control, shown to answer either way on the same run: no block addressed to the sender before the refusal, a
 ## first start that does make one process, and a pull shown to reach its conversation at all.
 ## Offline: a Slack-shaped fake curl first on PATH, every workspace a folder of this rig's own, no model CLI started, and every process
@@ -182,7 +181,7 @@ rigWaited=0
 while [ "$rigWaited" -lt 40 ] && [ "$( rigLockPid )" != "${rigDaemon:-none}" ] ; do sleep 0.5 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "control: the first start does make one process, which takes the lock and is named by it" \
 	"$( rigStarts ):$( [ -n "$rigDaemon" ] && [ "$( rigLockPid )" = "$rigDaemon" ] && printf named || printf unnamed ):$( rigProcStill "${rigDaemon:-0}" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "1:named:1"
-## Past the five seconds one start used to be marked for, and well inside the minute statement 2 is about.
+## A pause, well inside the minute statement 2 is about.
 sleep 8
 rigScndFrom="$( date +%s )"
 rigLostLock
@@ -253,39 +252,39 @@ rigPull(){ ## output basename -- one pull of the watched channels
 	rigRc=$?
 }
 rigDmCalls(){ ## method, identity -- how many calls of that method went out under that identity
-	LC_ALL=C awk -v want="$1" -v who="$2" '$1 == want && $2 == who { n++ } END { print n + 0 }' "$rigDir/dm-calls" 2> /dev/null
+	LC_ALL=C awk -v want="$1" -v who="$2" '$1 == want && $2 == who { hitCount++ } END { print hitCount + 0 }' "$rigDir/dm-calls" 2> /dev/null
 }
 rigDmSeen(){ ## every call the arm's fake curl took, as `<method>=<identity>`, for a reader who has to know what happened
 	LC_ALL=C awk '{ printf "%s=%s ", $1, $2 ; }' "$rigDir/dm-calls" 2> /dev/null
 }
 rigRecipe(){ LC_ALL=C tail -n 1 "$rigDmDir/.state.txt" 2> /dev/null ; }
-rigServed(){ LC_ALL=C grep -c -F -e RIG-DM-ONE "$rigDmDir"/*/messages.txt 2> /dev/null | LC_ALL=C awk -F: '{ n += $NF } END { print n + 0 }' ; }
+rigServed(){ LC_ALL=C grep -c -F -e RIG-DM-ONE "$rigDmDir"/*/messages.txt 2> /dev/null | LC_ALL=C awk -F: '{ hitCount += $NF } END { print hitCount + 0 }' ; }
 ## The channel aged past the reader's TTL: the state a later pass meets. A fresh one would be served from the cache and no
 ## identity would be asked at all, so the identity a later pull chooses could not be measured.
 rigAge(){ printf '%s %s %s\n' "$(( rigNow - 3600 ))" 1795300000.000001 1795300000.000001 > "$rigDir/state.head" ; { cat "$rigDir/state.head" ; LC_ALL=C tail -n +2 "$rigDmDir/.state.txt" ; } > "$rigDir/state.next" && mv -f "$rigDir/state.next" "$rigDmDir/.state.txt" ; }
 rigPull dm-1
 rigAssert "control: the pull reaches the conversation at all -- it ends well, and calls it as $( rigDmSeen )" \
-	"$( [ "$rigRc" = 0 ] && printf ok || printf "rc=$rigRc" ):$( LC_ALL=C awk '$1 == "conversations.history" { n++ } END { print ( n > 0 ) ? "reached" : "unreached" }' "$rigDir/dm-calls" 2> /dev/null )" "ok:reached"
+	"$( [ "$rigRc" = 0 ] && printf ok || printf "rc=$rigRc" ):$( LC_ALL=C awk '$1 == "conversations.history" { hitCount++ } END { print ( hitCount > 0 ) ? "reached" : "unreached" }' "$rigDir/dm-calls" 2> /dev/null )" "ok:reached"
 rigAssert "the direct conversation's message is served from the cache after the pull" "$( rigServed )" "1"
 rigAssert "the user's read was refused and the bot's answered it: $( rigDmSeen )" \
 	"$( rigDmCalls conversations.history user ):$( rigDmCalls conversations.history bot )" "1:1"
 rigAssert "the recipe keeps its one folder, `false`: $( rigRecipe )" \
 	"$( printf '%s\n' "$( rigRecipe )" | LC_ALL=C awk '{ print $4 }' )" "false"
-## AND THE SOURCE STAYS THE PASS'S: the list its next pass builds over this same store holds the folder.
+## And the source stays the pass's: the list its next pass builds over this same store holds the folder.
 ( cd "$rigDir/ws" && env "MMDAPP=$rigDir/ws" "MDLT_ORIGIN=$MDLT_ORIGIN" bash -c ". \"$rigHere/comms/AgentsTools.CommsIngestPass.include\" || exit 9 ; AgentsCommsIngestPassSources \"$rigDir/ingest.list\" \"$rigDir/ws/.local/cache/comms/slack\"" ) > /dev/null 2>&1
 rigAssert "and the ingest pass still lists that direct conversation" "$( LC_ALL=C grep -c -F "$rigDmEntry" "$rigDir/ingest.list" 2> /dev/null )" 1
 rigAssert "and no second folder of that conversation was made" \
-	"$( ls "$rigDir/ws/.local/cache/comms/slack" | LC_ALL=C grep -c -- "$rigDm$" )" 1
+	"$( find "$rigDir/ws/.local/cache/comms/slack" -mindepth 1 -maxdepth 1 -name "*$rigDm" | LC_ALL=C grep -c . )" 1
 : > "$rigDir/dm-calls"
 rigAge
-## THE SWEEP IS KEPT OUT OF THIS MEASUREMENT: the pull runs AgentsCommsSweepPass first, and a source whose ingest is 15 s old is read again
+## The sweep is kept out of this measurement: the pull runs AgentsCommsSweepPass first, and a source whose ingest is 15 s old is read again
 ## there, under the bot. That read is the sweep's, not the pull's: refreshing the marker makes it not due, so the assertions below count the
 ## pull's own call alone.
 : > "$rigDmDir/.ingest.txt"
 : > "$rigDmDir/.want"
 rigPull dm-2
 rigAssert "control: the second pull reaches the conversation too, and calls it as $( rigDmSeen )" \
-	"$( LC_ALL=C awk '$1 == "conversations.history" { n++ } END { print ( n > 0 ) ? "reached" : "unreached" }' "$rigDir/dm-calls" 2> /dev/null )" "reached"
+	"$( LC_ALL=C awk '$1 == "conversations.history" { hitCount++ } END { print ( hitCount > 0 ) ? "reached" : "unreached" }' "$rigDir/dm-calls" 2> /dev/null )" "reached"
 rigAssert "and still answers it under the bot: $( rigDmSeen )" "$( rigDmCalls conversations.history bot )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then

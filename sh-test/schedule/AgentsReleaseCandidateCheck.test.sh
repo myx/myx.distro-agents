@@ -12,7 +12,7 @@
 ##      the next candidate waits for a worktime start of its own, not for the stamp of the one applied
 ##   9. an apply that fails after the stop starts the duties again, once, and keeps the candidate; duties that do not stop apply nothing
 ##  10. the stop tells a live duty to go and waits for it; the start takes the dismissal marker away so the schedule restarts the duty
-## Red before the change: none of these functions exists, so every section fails. Offline: a rig workspace of this check's own.
+## Offline: a rig workspace of this check's own.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -180,9 +180,9 @@ rigShell 'AgentsToolsReleaseCandidateRun ; printf "rc %s\n" "$?" >> "$rigLog"'
 rigAssert "level, plan, stop, apply, start, report, in that order, once each" "$( rigEvents )" "tool level | tool plan | stop | tool apply | start dutyA | report | rc 0"
 rigAssert "the report names what was applied" "$( rigReports )" "release candidate applied: pkg-one/skillset/a.md"
 rigAssert "the list is empty" "$( [ -e "$rigDir/changed-files.txt" ] && [ ! -s "$rigDir/changed-files.txt" ] && echo empty || echo "not empty" )" "empty"
-rigAssert "base and source are cleared and their folders kept" "$( [ -d "$rigDir/base" ] && [ -d "$rigDir/source" ] && [ -z "$( ls -A "$rigDir/base" )" ] && [ -z "$( ls -A "$rigDir/source" )" ] && echo cleared || echo kept )" "cleared"
-rigAssert "the lane's own files are gone" "$( ls "$rigDir/packages.txt" "$rigDir/apply-order.txt" "$rigDir/levelled.sums" "$rigDir/applied-steps.txt" "$rigDir/applied-at.txt" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "0"
-rigAssert "the duties start once in the run" "$( grep -c '^start' "$rigLog" )" "1"
+rigAssert "base and source are cleared and their folders kept" "$( [ -d "$rigDir/base" ] && [ -d "$rigDir/source" ] && [ -z "$( LC_ALL=C find "$rigDir/base" -mindepth 1 -maxdepth 1 )" ] && [ -z "$( LC_ALL=C find "$rigDir/source" -mindepth 1 -maxdepth 1 )" ] && echo cleared || echo kept )" "cleared"
+rigAssert "the lane's own files are gone" "$( LC_ALL=C find "$rigDir" -maxdepth 1 \( -name packages.txt -o -name apply-order.txt -o -name levelled.sums -o -name applied-steps.txt -o -name applied-at.txt \) | LC_ALL=C awk 'END { print NR ; }' )" "0"
+rigAssert "the duties start once in the run" "$( LC_ALL=C grep -c '^start' "$rigLog" )" "1"
 rigAssert "the last-run stamp is given back with the candidate" "$( [ -e "$rigDir/release-last.stamp" ] && echo kept || echo gone )" "gone"
 [ ! -e "$rigDir/release-last.stamp" ] || printf '%s\n' "$(( rigNow - 8 * 86400 ))" > "$rigDir/release-last.stamp"
 printf 'myx/pkg-one/skillset/a.md\n' > "$rigDir/changed-files.txt"

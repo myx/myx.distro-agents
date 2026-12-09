@@ -42,7 +42,7 @@ AgentsToolsOwedRepliesMessageHere(){ ## member, reply address
 ## Notes every message on stdin (a Wait's arrivals) that is not yet owed, and judges every stored row by the same rule, which is
 ## AgentsOwedRepliesRule.awk. Never fails.
 AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
-	local owedFile owedNow="${2:-}" owedNew owedRc=0 owedSkip="" owedOwner="" owedMemberId="" owedIdFile owedIdAt owedId owedRowMember owedRowId owedRowRest owedDismissed="" owedProved="" owedProveMax owedProveLeft owedProveAfter owedProveStart owedProveRow owedProveFound owedLineEpoch owedLineKey owedLineUser owedLineText owedProvedRc
+	local owedFile owedNow="${2:-}" owedNew owedRc=0 owedSkip="" owedOwner="" owedMemberId="" owedIdFile owedIdAt owedId owedRowMember owedRowId owedRowRest owedDismissed="" owedProved="" owedProveMax owedProveLeft owedProveAfter owedProveStart owedProveRow owedProveFound owedLineEpoch owedLineKey owedLineUser owedLineText owedLineRest owedProvedRc
 	AgentsToolsOwedRepliesFile "$1" || { cat > /dev/null ; return 0 ; }
 	case "$owedNow" in ''|*[!0123456789]*) owedNow="$( date +%s )" ;; esac
 	## The accounts never owed: the team bot's and the member's own, as the tooling's caches give them (slack/.user-id-magic-team.txt,
@@ -67,10 +67,10 @@ AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
 	[ ! -f "$owedFile.proved" ] || while IFS=$'\t' read -r owedLineEpoch owedLineKey owedLineRest ; do
 		[ -z "$owedLineKey" ] || owedProved="$owedProved $owedLineKey "
 	done < "$owedFile.proved"
-	## A ROW IS PROVED ONCE, AND A PASS PROVES AT MOST ITS BOUND. Only a row whose time stamp may name no message is proved: an ask
+	## A row is proved once, and a pass proves at most its bound. Only a row whose time stamp may name no message is proved: an ask
 	## row, whose record keeps the ts of its first post through a revise, and a whole-second ts, which is the local mirror's own
 	## store line. Either shape is one call of `chat.getPermalink`, whose verdict is kept in <member>.proved or <member>.dismissed
-	## so no later pass asks again. AN ANSWER THAT PROVES NOTHING EITHER WAY KEEPS THE ROW OWED AND IS ASKED AGAIN, and the walk
+	## so no later pass asks again. An answer that proves nothing either way keeps the row owed and is asked again, and the walk
 	## then begins at the row after it: `<member>.proveat` holds that row, so the bound is spent on the next rows and never on the
 	## same one every pass. Past the bound the rest wait a pass, which costs the member nothing: such a row is owed and listed already.
 	owedProveMax="${MDAT_OWED_PROVE_MAX:-4}"
@@ -111,7 +111,7 @@ AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
 		## The pass reached the end of the tail without spending its bound, so every row was looked at: the next begins at the top.
 		if [ "$owedProveRow" -le "$owedProveStart" ] || [ "$owedProveLeft" -gt 0 ] ; then rm -f "$owedFile.proveat" 2> /dev/null || : ; fi
 	fi
-	## ONE PASS judges every row against the one rule: a stored row leaves the store where it does not address the member, where it
+	## One pass judges every row against the one rule: a stored row leaves the store where it does not address the member, where it
 	## is dismissed, or where it is the local mirror's second row of a message the store already holds under a real ts. The awk
 	## exits 3 when a stored row was dropped: its output is then the whole store, kept rows first, and the store is rewritten.
 	owedNew="$( LC_ALL=C awk -v now="$owedNow" -v known="$owedFile" -v skip="$owedSkip" -v owner="$owedOwner" -v member="$1" -v memberId="$owedMemberId" -v dismissedKeys="$owedDismissed" -v provedKeys="$owedProved" \
@@ -135,7 +135,7 @@ AgentsToolsOwedRepliesClear(){ ## member, service, conversation, thread ts (may 
 	owedKey="${2:-slack}:$owedConv:$owedThread"
 	[ -s "$owedFile" ] || return 0
 	owedKept="$( LC_ALL=C awk -F'\t' -v key="$owedKey" -v now="$( date +%s )" -v dismissedFile="$owedFile.dismissed" '
-		BEGIN { while ( ( getline line < dismissedFile ) > 0 ) { split( line, f, "\t" ) ; if ( f[2] == key ) { known = 1 } } close( dismissedFile ) }
+		BEGIN { while ( ( getline line < dismissedFile ) > 0 ) { split( line, fieldList, "\t" ) ; if ( fieldList[2] == key ) { known = 1 } } close( dismissedFile ) }
 		$2 == key { found = 1 ; next }
 		{ print }
 		END { if ( found && !known ) { printf "%s\t%s\t%s\n", now, key, "answered in its thread" >> dismissedFile } }' "$owedFile" )"
@@ -145,7 +145,7 @@ AgentsToolsOwedRepliesClear(){ ## member, service, conversation, thread ts (may 
 
 ## Prints the owed block of a Wait result: the replies owed longer than MDAT_OWED_REPLY_SECONDS (1800, 0 for all), the human-owner's first,
 ## newest first in each group, at most MDAT_OWED_REPLY_LINES rows (12), then one line counting the rows left out. Nothing when none is due.
-## ONLY THE CONVERSATIONS THE WAIT READS (the third argument, spaced): a conversation id, `D` for the member's direct conversations, or `*`
+## Only the conversations the Wait reads (the third argument, spaced): a conversation id, `D` for the member's direct conversations, or `*`
 ## for any, always named: a call naming none is refused. The block is the queue that run drains, answering each, so it never lists a conversation its sources do not read.
 ## A row is listed only where it addresses the member by the one rule, and never where the member dismissed it.
 AgentsToolsOwedRepliesPrint(){ ## member, now (epoch), conversations
@@ -228,7 +228,7 @@ AgentsToolsOwedRepliesNewest(){ ## out variable, member, channel, user, max age 
 		fi
 	done < "$owedStoreFile"
 	if [ -n "$owedBadKeys" ] ; then
-		OWED_BAD_KEYS="$owedBadKeys" LC_ALL=C awk -F'\t' 'BEGIN { n = split( ENVIRON["OWED_BAD_KEYS"], bad, "\n" ) ; for ( i = 1 ; i <= n ; i++ ) drop[bad[i]] = 1 ; } !( $2 in drop )' "$owedStoreFile" > "$owedStoreFile.tmp" 2> /dev/null && mv -f "$owedStoreFile.tmp" "$owedStoreFile" 2> /dev/null || rm -f "$owedStoreFile.tmp"
+		OWED_BAD_KEYS="$owedBadKeys" LC_ALL=C awk -F'\t' 'BEGIN { badCount = split( ENVIRON["OWED_BAD_KEYS"], bad, "\n" ) ; for ( badAt = 1 ; badAt <= badCount ; badAt++ ) drop[bad[badAt]] = 1 ; } !( $2 in drop )' "$owedStoreFile" > "$owedStoreFile.tmp" 2> /dev/null && mv -f "$owedStoreFile.tmp" "$owedStoreFile" 2> /dev/null || rm -f "$owedStoreFile.tmp"
 	fi
 	[ -n "$owedBestKey" ] || return 1
 	printf -v "$1" '%s' "${owedBestKey#slack:}"

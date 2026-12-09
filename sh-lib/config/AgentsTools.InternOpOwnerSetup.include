@@ -48,7 +48,7 @@ case "$1" in
 						--service-value)  setupServiceValue="$2" ;;
 						--require)        setupRequired="$setupRequired $2" ; setupAllowed="$setupAllowed $2" ;;
 						--allow)          setupAllowed="$setupAllowed $2" ;;
-						## A setting the WORKSPACE owns, which this domain accepts
+						## A setting the workspace owns, which this domain accepts
 						## without owning. Allowed exactly as --allow is, so --apply
 						## takes the same set either way; the difference is only that
 						## the rendered command is one domain's own syntax and a
@@ -195,7 +195,7 @@ case "$1" in
 				[ -n "$setupAnyMissing" ] || return 0
 			else
 				[ -n "$setupAnyMissing" ] || [ -n "$setupServiceKey" ] || return 0
-				## The flag that points the workspace's selection at THIS domain.
+				## The flag that points the workspace's selection at this domain.
 				## Part of the domain's own syntax rather than one of its values, so
 				## it is written here rather than declared, and only where the
 				## domain owns a selection there is something to point.
@@ -283,7 +283,7 @@ case "$1" in
 		## it is configured. A domain whose subject is not something this machine
 		## installs declares no probe and this does nothing.
 		if [ -n "$setupInstallProbe" ] ; then
-			if sh -c "$setupInstallProbe" >/dev/null 2>&1 ; then
+			if sh -c "$setupInstallProbe" > /dev/null 2>&1 ; then
 				echo "# $MDSC_CMD --owner-setup-$setupDomain --apply: $setupDomain is already installed"
 			elif [ -z "$setupInstallCommand" ] ; then
 				echo "$MDSC_CMD: owner-setup: ⛔ ERROR: $setupDomain is not installed and this domain declares no way to install it" >&2
@@ -390,7 +390,7 @@ case "$1" in
 		## instead of it: a setup that wrote every value and still cannot reach
 		## its subject is not set up, and says so here rather than at first use.
 		if [ -n "$setupVerifyCommand" ] ; then
-			if ( MMDAPP="$setupWorkspace" ; sh -c "$setupVerifyCommand" ) >/dev/null 2>&1 ; then
+			if ( MMDAPP="$setupWorkspace" ; sh -c "$setupVerifyCommand" ) > /dev/null 2>&1 ; then
 				echo "# $MDSC_CMD --owner-setup-$setupDomain --apply: verified working"
 			else
 				echo "$MDSC_CMD: owner-setup: ⛔ ERROR: $setupDomain was configured but its own check does not pass -- the values are stored; something they name is wrong or unreachable" >&2

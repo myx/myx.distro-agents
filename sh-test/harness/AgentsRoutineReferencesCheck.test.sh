@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on a routine's `references:` key (epic S6.15): a routine's frontmatter names the references its executor
+## Behavioural check on a routine's `references:` key: a routine's frontmatter names the references its executor
 ## needs, one `<member>/<file>` a line, and the spawner prefetches them, so a coding routine's `code-craft.md` and `shell.md`
 ## arrive with its text and no instruction to read them. Held, through the real harness against a fake `curl` replaying canned
 ## streams and recording each request body:
@@ -13,14 +13,14 @@
 ## Offline by construction: no socket, no credential.
 set -u
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
-: "${MMDAPP:?ERROR: MMDAPP is not set}"
-: "${MDLT_ORIGIN:?ERROR: MDLT_ORIGIN is not set}"
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test"
 rigTesting="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTesting.fn.sh"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigRefuse(){
-	echo "ERROR: $1 -- refusing to report a result" >&2 ; exit 1
+	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigHarness" ] || rigRefuse "harness not found at the origin this workspace resolves: $rigHarness"
 [ -f "$rigTesting" ] || rigRefuse "the testing file is not at the origin this workspace resolves: $rigTesting"
@@ -50,7 +50,7 @@ rigIn(){ ## text, needle
 }
 rigCount(){ ## file, text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C grep -o -F -- "$2" "$1" | awk 'END { print NR + 0 ; }'
+	LC_ALL=C grep -o -F -- "$2" "$1" | LC_ALL=C awk 'END { print NR + 0 ; }'
 }
 
 ## A routine file of the rig: its name, and the frontmatter lines after requires-session-kind. A quoted heredoc, so nothing of
@@ -215,12 +215,12 @@ rigRecord magic-team.rigroutine.routine.md ; rigTextStream "$rigDir/res.1" RIG-D
 rigAssert "the run ends normally" "$rigRunStatus" 0
 rigAssert "the reference text is in the first message" "$( rigIn "$( rigReq 1 )" 'RIG-REFERENCE-CRAFT' )" yes
 rigAssert "beside the armed file, which comes first" \
-	"$( rigIn "$( rigReq 1 )" 'RIG-A-ARMED-BODY' ):$( LC_ALL=C awk 'BEGIN { RS = "\001" ; } { a = index( $0, "RIG-A-ARMED-BODY" ) ; b = index( $0, "RIG-REFERENCE-CRAFT" ) ; print ( a > 0 && b > a ) ? "after" : "not" ; }' "$rigDir/req.1" )" "yes:after"
+	"$( rigIn "$( rigReq 1 )" 'RIG-A-ARMED-BODY' ):$( LC_ALL=C awk 'BEGIN { RS = "\001" ; } { armedAt = index( $0, "RIG-A-ARMED-BODY" ) ; refAt = index( $0, "RIG-REFERENCE-CRAFT" ) ; print ( armedAt > 0 && refAt > armedAt ) ? "after" : "not" ; }' "$rigDir/req.1" )" "yes:after"
 rigAssert "it is read as a file inside the rig-a skill folder" "$( rigIn "$( rigReq 1 )" 'rig-ref.md' )" yes
 
 echo "-- 2. it is kept, and a later read of that very file is answered in one line --"
 rigAssert "the prefetch kept an entry for it" "$( [ -f "$( rigRefEntry )" ] && printf kept || printf missing )" kept
-rigAssert "the entry holds the text, under a stamp of its sources" "$( rigIn "$( cat "$( rigRefEntry )" 2>/dev/null )" 'RIG-REFERENCE-CRAFT' ):$( head -1 "$( rigRefEntry )" 2>/dev/null | LC_ALL=C cut -c1-6 )" "yes:stamp "
+rigAssert "the entry holds the text, under a stamp of its sources" "$( rigIn "$( cat "$( rigRefEntry )" 2> /dev/null )" 'RIG-REFERENCE-CRAFT' ):$( head -1 "$( rigRefEntry )" 2> /dev/null | LC_ALL=C cut -c1-6 )" "yes:stamp "
 rigScene named-again "$rigRefLine" 0
 rigRecord magic-team.rigroutine.routine.md
 rigToolStream "$rigDir/res.1" Skill '{"name":"rig-a","file":"reference/rig-ref.md"}' ; rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun
@@ -303,6 +303,6 @@ rigAssert "the root that names the file: accepted, the control" "$( rigRefRoot "
 rigAssert "a root in which the file is not there: refused, the second control" "$( rigRefRoot "$rigSkills" 'rig-a/reference/no-such-file.md' | LC_ALL=C cut -d: -f1 )" 1
 
 if [ "$rigFail" -ne 0 ] ; then
-	echo "ROUTINE REFERENCES CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1
+	echo "⛔ ROUTINE REFERENCES CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1
 fi
 printf 'ROUTINE_REFERENCES: OK (%d assertions, offline)\n' "$rigPass"

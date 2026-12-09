@@ -1,7 +1,7 @@
 #!/usr/bin/env awk
 
 # Upserts myx.distro-agents' workspace-level Claude Code restrictions into a
-# TARGET WORKSPACE's own `.claude/settings.json`: `permissions.deny` entries
+# target workspace's own `.claude/settings.json`: `permissions.deny` entries
 # plus `hooks.PreToolUse` entries. Merge-only, awk (no jq dependency).
 # DistroAgentsTools.fn.sh --install-workspace-restrictions
 # (AgentsTools.Install.include) is the only caller.
@@ -31,7 +31,7 @@
 #                                        or `...\t<event>` to add the element under
 #                                        that hooks event instead of PreToolUse.
 #                                        <dedupe-key> is a plain substring (not
-#                                        JSON) searched for within the CURRENT
+#                                        JSON) searched for within the current
 #                                        hooks.PreToolUse array's raw text --
 #                                        present means "already installed, skip";
 #                                        absent means "append this element".

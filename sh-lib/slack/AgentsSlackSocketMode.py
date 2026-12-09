@@ -36,8 +36,8 @@ LOG_REASON_CAP = 200
 
 def logClean(text):
     ## The send writer's sanitising, byte for byte: LC_ALL=C tr -c 'A-Za-z0-9_.:=/ -' '_'.
-    return "".join(chr(b) if b in LOG_KEPT_BYTES else "_"
-                   for b in str(text).encode("utf-8", "replace"))
+    return "".join(chr(byteValue) if byteValue in LOG_KEPT_BYTES else "_"
+                   for byteValue in str(text).encode("utf-8", "replace"))
 
 
 ## One row per receiver event in the workspace Slack log, in the member send's own
@@ -124,7 +124,7 @@ def sendFrame(wrappedSocket, opcodeValue, framePayload=b""):
         frameHeader += struct.pack("!BQ", 0x80 | 127, payloadLength)
     frameMask = os.urandom(4)
     wrappedSocket.sendall(
-        frameHeader + frameMask + bytes(b ^ frameMask[i % 4] for i, b in enumerate(framePayload)))
+        frameHeader + frameMask + bytes(byteValue ^ frameMask[byteIndex % 4] for byteIndex, byteValue in enumerate(framePayload)))
 
 
 def recvExact(wrappedSocket, byteCount):
@@ -160,7 +160,7 @@ def recvFrame(wrappedSocket):
     if framePayload is None:
         return None, None, None
     if frameMask:
-        framePayload = bytes(b ^ frameMask[i % 4] for i, b in enumerate(framePayload))
+        framePayload = bytes(byteValue ^ frameMask[byteIndex % 4] for byteIndex, byteValue in enumerate(framePayload))
     return opcodeValue, framePayload, isFinal
 
 
@@ -197,7 +197,7 @@ def fileInquiry(eventBody, toolPath):
         eventBody.get("text", ""),
     )
     ## Started with the bash the tooling runs in where it handed one on (MDAT_BASH, set at the tool's own
-    ## entry), so that no `bash` has to be found on the PATH; handed none, by the tool's own path, as before.
+    ## entry), so that no `bash` has to be found on the PATH; handed none, by the tool's own path.
     bashPath = os.environ.get("MDAT_BASH", "")
     toolCommand = [bashPath, toolPath] if os.path.isabs(bashPath) and os.access(bashPath, os.X_OK) else [toolPath]
     filingResult = subprocess.run(

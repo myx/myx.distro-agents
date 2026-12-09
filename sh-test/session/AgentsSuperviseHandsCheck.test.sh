@@ -8,9 +8,9 @@
 ##         evidence, and one line in the run's dispatch item linking the two.
 ##   S13.10 `--supervise-commit-transcripts`: the transcripts the store holds changed reach one commit and the store's
 ##         push debt is paid; a transcript nobody touched is not committed.
-## WHY THESE AND NOT THE CONSOLE'S. `--manager-session-*` is the console's own and is refused from inside a member's
-## session; a supervisor is such a session, so those reads were closed to it, and nothing read another run's thread at all.
-## TWO RUNS, because the two ways a session keeps a message are two cases: a run with a Slack thread, whose thread the read
+## Why these and not the console's: `--manager-session-*` is the console's own and is refused from inside a member's
+## session, and a supervisor is such a session.
+## Two runs, because the two ways a session keeps a message are two cases: a run with a Slack thread, whose thread the read
 ## shows, and a run with none, whose message is recorded in its chat file. A check posts in Slack to nobody.
 ## Held:
 ##   1. the read: the run row, the transcript's last lines only, the thread's last message only, the list's items, and
@@ -23,7 +23,6 @@
 ##   6. the sweep: the changed transcript committed, an untouched one left alone, `--dry-run` committing nothing, and a
 ##      second sweep finding nothing
 ##   7. the operations are the supervisor's: another member's session is refused
-## Red before these operations: each call is refused as an invalid option, so 1 to 7 fail.
 ## Offline: a rig workspace, its spawn records, its team data and its git store are this rig's own temp tree, and no
 ## process outlives the check.
 set -u
@@ -54,7 +53,7 @@ rigInboxReady "$rigData" magic-tester || rigRefuse "the rig could not be made: $
 printf 'rig\n' > "$rigSkills/magic-coordinator/magic-coordinator.basic.md"
 printf 'rig\n' > "$rigSkills/magic-tester/magic-tester.basic.md"
 printf 'rig\n' > "$rigSkills/magic-developer/magic-developer.basic.md"
-## A SLACK-SHAPED CURL, so the guidance path that posts into a run's thread is exercised too (S13.5): it opens no socket,
+## A Slack-shaped curl, so the guidance path that posts into a run's thread is exercised too (S13.5): it opens no socket,
 ## and it keeps each posted body under `$rigTmp/slack`, one file a post.
 ## It holds the first message of the run's thread ($rigThread), posted by the bot: a reply goes only under a message its conversation holds.
 mkdir -p "$rigTmp/bin" "$rigTmp/slack"
@@ -95,7 +94,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## ONE RUN: its record with the thread it is given, its session's transcript pointer and store, its list, and its chat file.
+## One run: its record with the thread it is given, its session's transcript pointer and store, its list, and its chat file.
 rigRunRecord(){ ## run id, session-thread or -
 	local runDir="$rigAgents/spawned/$1"
 	mkdir -p "$runDir" "$rigAgents/sessions/$1" || rigRefuse "the run could not be made: $1"
@@ -106,14 +105,14 @@ rigRunRecord(){ ## run id, session-thread or -
 	printf -- '- [~] Rig step one (in progress: Doing it)\n- [ ] Rig step two\n' > "$runDir/magic-developer.checklist.md"
 }
 
-## THE RUN WITH A THREAD: a transcript of four lines, of which a tail of two wants the last two, and a chat file of two messages.
+## The run with a thread: a transcript of four lines, of which a tail of two wants the last two, and a chat file of two messages.
 rigRunRecord "$rigRun" "$rigThread"
 printf '2026-11-04T05:00:00Z START session %s\n2026-11-04T05:01:00Z ROUND n=1 in=0 out=10\n2026-11-04T05:02:00Z TOOL Bash cmd=rig -> ok 1B/1L 1s\n2026-11-04T05:03:00Z LINE-THREE after the milestone\n' \
 	"$rigRun" > "$rigTranscript"
 printf '2026-11-04T05:02:00Z magic-developer -> all:\nhello from the run\n\n2026-11-04T05:03:00Z magic-coordinator -> all:\ncarry on with the check\n\n' \
 	> "$rigAgents/sessions/$rigRun/session.chat"
 printf '1\t-\t%s\town\t1\t-\n2\t-\t%s\town\t5\t-\n' "$rigThread" "$rigThread" > "$rigAgents/sessions/$rigRun/session.chat.index"
-## THE RUN WITH NO THREAD: what a supervisor's guidance is recorded in when there is no Slack thread to post into.
+## The run with no thread: what a supervisor's guidance is recorded in when there is no Slack thread to post into.
 rigRunRecord "$rigRunBare" -
 printf '2026-11-04T05:00:00Z START session %s\n' "$rigRunBare" > "$rigData/audit/2026-11/session-rig-$rigRunBare.log"
 
@@ -127,7 +126,7 @@ git -C "$rigData" add -A && git -C "$rigData" commit -q -m seed || rigRefuse "th
 ## The line no milestone of the run ever carries: written after the commit, as a verdict or a death note is.
 printf '2026-11-04T05:04:00Z VERDICT item=dispatch-rig-item kind=verdict by=magic-coordinator text=accepted\n' >> "$rigTranscript"
 
-## A SECOND RIG (S13.10): another workspace on this machine, whose own store a supervisor commits by naming that workspace.
+## A second rig (S13.10): another workspace on this machine, whose own store a supervisor commits by naming that workspace.
 ## Its store is where the one rule resolves a workspace's store with no setting: the workspace's own
 ## `.local/agents/team-data-root`, a repository of its own.
 rigOtherWs="$rigTmp/other-ws"
@@ -198,7 +197,7 @@ rigAssert "and it is in the run's chat file, from magic-coordinator to its membe
 	"$( LC_ALL=C grep -c -F -e 'magic-coordinator -> magic-developer:' -e 'check the exit status, then hand back' "$rigAgents/sessions/$rigRunBare/session.chat" )" "2"
 rigOut="$( printf ' \n' | rigCall --supervise-guide "$rigRunBare" )" ; rigRc=$?
 rigAssert "empty guidance is refused, and posts nothing" "$rigRc $( LC_ALL=C grep -c -F 'check the exit status, then hand back' "$rigAgents/sessions/$rigRunBare/session.chat" )" "1 1"
-## THE PATH WITH A THREAD (S13.5): a run whose session carries a thread is guided there, and its chat file is left alone.
+## The path with a thread (S13.5): a run whose session carries a thread is guided there, and its chat file is left alone.
 : > "$rigTmp/slack/posts" 2> /dev/null
 rigOut="$( printf 'read the failure, then hand back\n' | rigCall --supervise-guide "$rigRun" )" ; rigRc=$?
 rigAssert "guidance to a run with a thread is posted into that thread, addressed to its member" \
@@ -231,7 +230,7 @@ rigAssert "the fault names the run, its member, its session and its item" "$rigF
 rigAssert "and carries the evidence it was filed with" \
 	"$( LC_ALL=C grep -c -F -e 'the check fails at row 3' -e 'stack: line 44' "$rigData/inboxes/magic-tester/incoming/$rigFault" )" "2"
 rigAssert "the item's Decisions link the fault to the run" \
-	"$( LC_ALL=C awk -v fault="$rigFault" -v run="$rigRun" 'index( $0, fault ) && index( $0, "blocks run " run ) { n++ ; } END { print n + 0 ; }' "$rigData/board/review/dispatch-rig-item.md" )" "1"
+	"$( LC_ALL=C awk -v fault="$rigFault" -v run="$rigRun" 'index( $0, fault ) && index( $0, "blocks run " run ) { hitCount++ ; } END { print hitCount + 0 ; }' "$rigData/board/review/dispatch-rig-item.md" )" "1"
 rigAssert "and the link names the item" "$( rigField "$rigOut" linked 2 )" "dispatch-rig-item"
 
 echo "-- 6. the transcripts nobody committed reach a commit --"

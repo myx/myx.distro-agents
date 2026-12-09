@@ -19,7 +19,7 @@ rigRefuse(){
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenTokensCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -39,7 +39,7 @@ rigRow(){ ## the fields of one row, joined by TAB
 	while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done
 	printf '%s\n' "$rowText"
 }
-## The block of the team data of the dashboard, as the tooling prints it: its mode and whether the folder is there.
+## The rows of one tokens view, as the tooling prints them: the key, the runs, and the four token figures.
 rigRows(){ ## the rows of one view
 	case "$1" in
 		day) printf 'tokens\t2026-10-18\t4\t1000\t2000000\t300000\t4000\ntokens\t2026-10-19\t6\t3000\t6000000\t900000\t12000\n' ;;
@@ -62,10 +62,10 @@ rigCase(){ ## name -- a fresh rig: the Dashboard with the group of the tokens an
 	} > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read"
 	: > "$MANAGER_SCREEN_RIG/calls" ; : > "$MANAGER_SCREEN_RIG/words" ; echo rows > "$MANAGER_SCREEN_RIG/mode"
 	for rigOne in "day day" "preset preset" "credential credential" "agent member" "routine routine" "weekday weekday" "hour hour" ; do
-		rigRows "${rigOne#* }" | LC_ALL=C sed 's/^/&/' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by ${rigOne#* }"
+		rigRows "${rigOne#* }" > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by ${rigOne#* }"
 		## what the tooling prints with --share: the same rows with the share and the peak share after them (the stand-in gives 0 0 but for the day), and with --average the averages
 		rigRows "${rigOne#* }" | LC_ALL=C awk -F'\t' -v OFS='\t' '{ print $0, 0, 0 ; }' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by ${rigOne#* } --share"
-		rigRows "${rigOne#* }" | LC_ALL=C awk -F'\t' -v OFS='\t' '{ r = $3 + 0 ; print $1, $2, $3, ( r ? int($4 / r) : 0 ), ( r ? int($5 / r) : 0 ), ( r ? int($6 / r) : 0 ), ( r ? int($7 / r) : 0 ), 0, 0 ; }' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by ${rigOne#* } --share --average"
+		rigRows "${rigOne#* }" | LC_ALL=C awk -F'\t' -v OFS='\t' '{ runCount = $3 + 0 ; print $1, $2, $3, ( runCount ? int($4 / runCount) : 0 ), ( runCount ? int($5 / runCount) : 0 ), ( runCount ? int($6 / runCount) : 0 ), ( runCount ? int($7 / runCount) : 0 ), 0, 0 ; }' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by ${rigOne#* } --share --average"
 	done
 	## the day, with the shares of the `in` tokens the tooling would print: 1000 and 3000 of 4000 (25 and 75), of the largest (33 and 100); the averages, which the stand-in picks apart from what a division would give (777 and 333, not 500 and 250)
 	printf 'tokens\t2026-10-18\t4\t1000\t2000000\t300000\t4000\t25\t33\ntokens\t2026-10-19\t6\t3000\t6000000\t900000\t12000\t75\t100\n' > "$MANAGER_SCREEN_RIG/rows.--manager-stats-tokens --by day --share"
@@ -75,7 +75,7 @@ rigScript(){
 	rigOut="$( { printf 'tools bash %s\nwall 2026-10-13 02:30 +0000\nsize 140 40\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
 }
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
@@ -181,11 +181,6 @@ rigAssert "and s again, the sums" "$( rigHolds b 'summed over its runs' ) $( rig
 rigAssert "s asked the Dispatcher for the averages (--average) and the screen divided nothing: the average rows came from the stand-in's fixture" "$( rigCalled '--manager-stats-tokens --by day --share --average' )" "1"
 rigAssert "s does nothing where no tokens view is shown: the group, then the view, is still summed" "$( rigHolds c 'summed over its runs' )" "1"
 
-if [ "$rigFailCount" -ne 0 ] ; then
-	echo "⛔ MANAGER SCREEN TOKENS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
-fi
-echo "MANAGER_SCREEN_TOKENS: OK ($rigPassCount assertions, offline, stand-in terminal and stand-in dispatcher)"
-
 echo "-- the two panels are views of their own: each shows its panel alone --"
 rigScript <<'RIGSCRIPT'
 at dashboard tokens distribution
@@ -245,3 +240,8 @@ turn
 get downed
 RIGSCRIPT
 rigAssert "the hour chart is wider than the pane, so it PANS: viewLeft is not 0 after RIGHT" "$( rigVal tall.viewWidth | LC_ALL=C awk '$1 > 0 { print 1 ; }' ):$( rigVal downed.viewLeft | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' )" "1:1"
+
+if [ "$rigFailCount" -ne 0 ] ; then
+	echo "⛔ MANAGER SCREEN TOKENS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
+fi
+echo "MANAGER_SCREEN_TOKENS: OK ($rigPassCount assertions, offline, stand-in terminal and stand-in dispatcher)"

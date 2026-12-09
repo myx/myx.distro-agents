@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on what a spawn does with the security tier (stage 3 of the security context tier
-## set), run rather than read, against a rig workspace and a rig skillset built here, with a console
+## Behavioural check on what a spawn does with the security tier, run rather than read, against a rig workspace and a rig skillset built here, with a console
 ## stand-in that records the brief and starts no model, and a Slack-shaped fake curl.
 ## Held, one case per statement:
 ##   1. `--security-tier private` is a flag the proxy takes, and the tier it names is on the spawn
@@ -13,8 +12,6 @@
 ##   7. the tier lands in the session's own folder, one line, and no other folder of the session store
 ##   8. a second spawn into the same session never rewrites the tier the session already holds
 ##   9. a word that is none of the four refuses the spawn, and nothing is launched or recorded
-## Red before stage 3: every case fails -- the proxy refuses `--security-tier` as an invalid option, so
-## no record carries a tier and no session folder holds one.
 ## Offline: a fake console, a fake curl, every workspace a folder of the rig's own.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -100,20 +97,19 @@ rigSpawn(){ ## the proxy's own arguments...
 		bash "$rigTool" --intern-op-agent-spawn-proxy rig-member "$@" --dispatch-doc:none --wait --context rig-tier 2>&1 <<< 'RIG-TASK-TEXT' ) )" ; rigSpawnRc=$?
 }
 rigLastSession(){ ## the session id the last spawn's own output names
-	printf '%s\n' "$rigSpawnOut" | LC_ALL=C sed -n 's/^SESSION_ID=//p' | head -1
+	printf '%s\n' "$rigSpawnOut" | LC_ALL=C sed -n 's/^SESSION_ID=//p' | LC_ALL=C head -1
 }
 rigHeaderOf(){ ## session, header -- the value the record of that session carries
-	LC_ALL=C sed -n "s/^$2: //p" "$rigWs/.local/agents/spawned/$1/$1.spawn.md" 2> /dev/null | head -1
+	LC_ALL=C sed -n "s/^$2: //p" "$rigWs/.local/agents/spawned/$1/$1.spawn.md" 2> /dev/null | LC_ALL=C head -1
 }
 rigTierOf(){ ## session -- what the session's own folder records
 	cat "$rigWs/.local/agents/sessions/$1/security.tier" 2> /dev/null || :
 }
 
 echo "-- 0. control: the rig itself works on the untouched tree --"
-## The control the coordinator requires: it passes on the untouched tree, so a case failing beside it
-## is the tier's, not a broken rig. It proves the console stand-in is accepted, the task text reaches
-## the proxy on stdin, and the same fixture file's frontmatter reads back through the package's own key
-## reader -- the three things the four rig defects broke.
+## The control: it passes on the untouched tree, so a case failing beside it is the tier's, not a broken rig.
+## It proves the console stand-in is accepted, the task text reaches the proxy on stdin, and the same fixture
+## file's frontmatter reads back through the package's own key reader.
 rigScope ""
 rigRoutine magic-team.rig-ctl.routine.md ""
 rigSpawn

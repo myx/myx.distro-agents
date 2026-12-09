@@ -82,11 +82,9 @@ AgentsToolsScheduleStartHeld(){ ## key
 	return 0
 }
 
-## rc 0 when this pass may start anything; a thread whose end cannot be read counts as ended.
+## rc 0 when this pass may start anything: its thread was not told to end (serveEnd is the serve loop's).
 AgentsToolsScheduleStartingAllowed(){
-	type AgentsToolsOnDemandThreadEnding > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.include"
-	type AgentsToolsOnDemandThreadEnding > /dev/null 2>&1 || { printf '⛔ ERROR: the schedule cannot ask whether its thread was told to end, so it starts nothing\n' >&2 ; return 1 ; }
-	! AgentsToolsOnDemandThreadEnding
+	[ -z "${serveEnd:-}" ]
 }
 
 ## Removes expired holds, tried or not, so a dead start cannot block its key.
@@ -1725,7 +1723,7 @@ AgentsToolsScheduleLoop(){ ## [variable name: filled with each step's seconds]
 	type AgentsToolsScheduleOverrideLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 	[ -z "$( AgentsToolsScheduleOverrideLeft MDAT_SCHEDULE_HOLDING "$agentsSchedulePassNow" )" ] || { loopHold=yes ; printf 'holding: no new work is started while holding is set, except the urgent and emergency tiers; no duty runs, and only the human-owner’s direct message starts the coordinator duty; the dead and finished runs are still ended\n' ; }
 	## An ending thread runs no step that prepares a start, as the next one would have to undo it.
-	AgentsToolsScheduleStartingAllowed || { printf 'schedule: the pass starts nothing: the thread was told to end, or its end could not be read\n' ; AgentsToolsScheduleLearningStep ; [ -z "${1:-}" ] || printf -v "$1" '%s' "$loopTimes" ; return 0 ; }
+	AgentsToolsScheduleStartingAllowed || { printf 'schedule: the pass starts nothing: the thread was told to end\n' ; AgentsToolsScheduleLearningStep ; [ -z "${1:-}" ] || printf -v "$1" '%s' "$loopTimes" ; return 0 ; }
 	if [ -n "$loopHold" ] ; then
 		loopAt="$SECONDS" ; AgentsToolsScheduleWorkDuty loopDutyTimes ; loopTimes="$loopTimes, work-duty $(( SECONDS - loopAt ))s${loopDutyTimes:+ [$loopDutyTimes]}"
 		loopAt="$SECONDS" ; AgentsToolsScheduleStartPending ; loopTimes="$loopTimes, start-pending $(( SECONDS - loopAt ))s"

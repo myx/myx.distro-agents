@@ -3,7 +3,7 @@
 ## (AgentsOpenAiChatStream.awk, AgentsAnthropicMessagesStream.awk) leave exactly the
 ## stream.* files the previous per-event shell loops left -- every name, every byte --
 ## and write exactly the same live display to stderr, byte for byte, thinking-line
-## wrapping included. The previous loops are kept ONLY here, as
+## wrapping included. The previous loops are kept only here, as
 ## check-fixtures/*-stream-consume.legacy.sh, reading through the legacy field engine.
 ## The canned streams carry what the display and the files are sensitive to: reasoning
 ## split across deltas and newlines, control bytes and ESC in text, \u pairs, tool-call
@@ -13,10 +13,11 @@
 ## this rig's own.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-harness-text.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-harness-text.include.sh" || exit 1
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -29,10 +30,9 @@ for rigFile in "$rigHarness" "$rigHere/harness/AgentsOpenAiChatWire.sh" "$rigHer
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWireStreamDiffCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
-
 
 rigPass=0
 rigFail=0

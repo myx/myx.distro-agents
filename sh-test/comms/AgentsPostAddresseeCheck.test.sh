@@ -1,22 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on who a post is addressed to, run rather than read. The posting tools
-## SendMessage, PushNotification and Artifact take address_to as the tools that ask take it:
-## the member send names it in the header of the post, by its one rule, exactly as it does for
-## a question. With none the post is as it always was, headed "this conversation" in a thread
-## (never @here, which pings everyone), and never refused. A handback takes no to and no
-## address_to: it goes where the session reports to, addressed to the member that route
-## names, never the run itself, else to magic-coordinator, never to the human-owner. A report
-## of a spawned session (ReportFindings) is addressed the same way, whatever address_to it
-## gives. A word is an account or a conversation only by the whole shape of a Slack id,
-## never by its first letters, and a word that names nobody is refused in one plain line.
-## An account or a conversation the caller names is one the tooling resolved: a coordinate of a
-## contact the sending member holds, or an id the send read itself. One it never resolved is
-## refused, and nothing is sent.
-## A DISMISSED sent with SendMessage and address_to dismisses the member it names and nobody
-## else, read by the one dismissal rule the Wait uses, and no text inside a message body
-## dismisses anybody. Offline: the Slack-shaped fake curl is first on PATH, model CLIs on
-## PATH only log, the skillset is a fixture, and each scenario has its own workspace in
-## a rigTempDir folder (under .local/agents/scratch/sh-test).
+## Who a post is addressed to: SendMessage, PushNotification and Artifact name address_to in the post's header as a question does, a handback or report goes where the session reports to, and a DISMISSED dismisses only the member it names. Offline: Slack-shaped fake curl first on PATH, model CLIs only log.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -37,9 +20,7 @@ rigRefuse(){
 [ -f "$rigContacts" ] || rigRefuse "the contacts tool is not at the origin this workspace resolves: $rigContacts"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsPostAddresseeCheck )" || exit 1
-## The parent's run, alive by the one rule a run is alive by: a stand-in whose own --session-id is
-## the parent's id, ended with the rig, through the one way a check signals what it kept
-## (sh-test/check-fixtures/rig-processes.include.sh). A route to a session goes to a member that runs there.
+## The parent's run, alive by the one rule a run is alive by: a stand-in whose own --session-id is the parent's id, signalled at the end through rig-processes.include.sh.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 ## The control threads the tooling starts in a rig outlive the call that started them, so the rig ends them.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's control-thread helper is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
@@ -75,8 +56,7 @@ rigAssert(){ ## what is asserted, got, want
 ## The two threads of every scenario: the session's own, and the one of the session that started it.
 rigCurrent="CSESS001:1700000002.000202"
 rigParent="CPARENT1:1700000001.000101"
-## The header the member send writes, with no row in the names registry: each member by its
-## member name, with the default icon of its prefix group.
+## The header the member send writes with no row in the names registry: each member by its name, with the default icon of its prefix group.
 rigFrom="🤖 *_${rigMember}_* → "
 rigToOther="${rigFrom}🤖 *_${rigOther}_*."
 rigToLead="${rigFrom}🤖 *_${rigLead}_*."
@@ -95,8 +75,7 @@ rigStart(){ ## scenario directory name
 	export RIG_CURL_LOG
 	: > "$RIG_CURL_LOG"
 }
-## The session's spawn records: its own, naming the session that started it, and that
-## session's, naming the member it acts as. Each sits in a folder named for neither id.
+## The session's spawn records: its own, naming the session that started it, and that session's, naming the member it acts as; each sits in a folder named for neither id.
 rigRecords(){ ## parent id in the child's record (none for no parent), owner in the parent's record (empty: the record names none; no-record: the parent has no record), the member the child's record says made the spawn call (optional: a record written before that line has none)
 	local spawnDir="$rigScenarioDir/ws/.local/agents/spawned"
 	mkdir -p "$spawnDir/child-folder" "$spawnDir/parent-folder"
@@ -129,8 +108,7 @@ rigRow(){ ## scenario name, tool, arguments JSON
 	rigScene "$1"
 	rigCall "$2" "$3"
 }
-## The contact the sending member holds, whose coordinates are the shaped rows' Slack ids: recorded by the tool
-## that keeps contacts, so a change to that store's own write contract reddens these rows.
+## The contact the sending member holds, recorded by the contacts tool so a change to its write contract reddens these rows.
 rigPeer(){
 	( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT -u MDAT_SPAWN_SESSION_ID \
 		MDAT_WORKSPACE_MODE=team-rig MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigScenarioDir/data" \
@@ -174,18 +152,14 @@ rigAddressTools="$( printf '%s\n' "$rigTools" | LC_ALL=C grep -v '^ReportFinding
 [ "$( LC_ALL=C grep -c -F '"name":"SendMessage"' "$rigWire" )" = 1 ] || rigRefuse "the wire adapter declares no SendMessage, so nothing here would be measured"
 
 echo "-- every posting tool declares address_to, and the MCP mirror serves it --"
-rigMirror="$( MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2>/dev/null )"
 while IFS= read -r rigPair ; do
 	rigAssert "${rigPair%%=*} declares it" \
 		"$( LC_ALL=C grep -F "{\"type\":\"function\",\"function\":{\"name\":\"${rigPair%%=*}\"," "$rigWire" | LC_ALL=C grep -c -F '"address_to":{"type":"string","description":"Optional. ' )" 1
 done <<< "$rigTools"
 rigAssert "SubagentHandback declares neither to nor address_to" \
 	"$( LC_ALL=C grep -F '{"type":"function","function":{"name":"SubagentHandback",' "$rigWire" | LC_ALL=C grep -c -e '"to":{' -e '"address_to":{' )" 0
-## The count to want is read from the wire adapter itself, never a fixed number: a tool gains or loses
-## address_to there first, and the mirror is only ever asked to match it (S18.1 drift: ThisSession's own
-## post gained address_to, and a literal 10 here went stale against it).
-rigWireAddressToCount="$( LC_ALL=C grep -o -F '"address_to":{"type":"string"' "$rigWire" | awk 'END { print NR ; }' )"
-rigAssert "the mirror serves address_to for exactly the tools the wire adapter declares it for" "$( printf '%s\n' "$rigMirror" | LC_ALL=C grep -o -F '"address_to":{"type":"string"' | awk 'END { print NR ; }' )" "$rigWireAddressToCount"
+## The count to want is read from the wire adapter itself, never a fixed number: a tool gains or loses address_to there first.
+rigAssert "the mirror serves address_to for exactly the tools the wire adapter declares it for" "$( MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2>/dev/null | LC_ALL=C grep -o -F '"address_to":{"type":"string"' | awk 'END { print NR ; }' )" "$( LC_ALL=C grep -o -F '"address_to":{"type":"string"' "$rigWire" | awk 'END { print NR ; }' )"
 rigAssert "SendMessage says how a dismissal is sent" \
 	"$( LC_ALL=C grep -F '"name":"SendMessage",' "$rigWire" | LC_ALL=C grep -c -F 'send the one word DISMISSED to its session thread, with address_to naming that member. Sent with no address_to, DISMISSED dismisses no one.' )" 1
 rigAssert "and so does its address_to" \
@@ -328,8 +302,7 @@ rigRowKnown shapePlace SendMessage '{"to":"session-current","address_to":"CRIGSO
 rigAssert "a conversation: C, D or G the same way"                   "$( rigPosts ):$( rigHeader )" "1:${rigFrom}<#CRIGSOME1>."
 rigRowKnown shapeBoth SendMessage "{\"to\":\"session-current\",\"address_to\":\"URIGSOME1 $rigOther DRIGSOME1\",\"message\":\"m\"}"
 rigAssert "an account, a member and a conversation, each named as what it is" "$( rigPosts ):$( rigHeader )" "1:${rigFrom}<@URIGSOME1>; 🤖 *_${rigOther}_*; <#DRIGSOME1>."
-## A well-shaped id says only what a word IS. Whether the tooling holds it is the gate's own question,
-## asked of every id the caller names: one the send never resolved is refused, and nothing is posted.
+## A well-shaped id says only what a word is; whether the tooling holds it is the gate's question: one the send never resolved is refused, and nothing is posted.
 rigRow shapeUnresolvedAccount SendMessage '{"to":"session-current","address_to":"URIGNEVER1","message":"m"}'
 rigAssert "an account of the right shape that no contact holds: refused, nothing posted" \
 	"$( rigPosts ):$( rigReported | LC_ALL=C grep -c -F -- "REFUSED -- 'URIGNEVER1' is not a known contact" )" "0:1"
@@ -373,9 +346,7 @@ for rigPair in 'SendMessage={"to":"session-current","message":"m"}' ; do
 	rigAssert "control: the route's member is the addressee of a handback and a report only, never of ${rigPair%%=*}" "$( rigPosts ):$( rigHeader )" "1:$rigToNobody"
 done
 
-## The posts of a scenario as Slack returns them from the thread, each with the text and the
-## sender metadata its own payload carries, rendered by the one formatter every reader of a
-## thread uses and judged by the one dismissal rule the Wait uses.
+## The posts of a scenario as Slack returns them, rendered by the formatter every reader of a thread uses and judged by the dismissal rule the Wait uses.
 rigDismissed(){ ## member -- yes when the rendered thread dismisses it
 	local dismissPost dismissList="" dismissNo=0
 	for dismissPost in "$rigScenarioDir"/post.* ; do

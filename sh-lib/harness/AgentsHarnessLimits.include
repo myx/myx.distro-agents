@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsHarnessLimits.include -- the ONE place a harness run judges its limits and its effort for the
+## AgentsHarnessLimits.include -- the one place a harness run judges its limits and its effort for the
 ## model it actually runs. Sourced by AgentsUniversalHarness.sh; the thin wrappers (Agents*Harness.sh) supply
 ## only their family table and exec the core, so a function cannot travel with them: the table travels as
 ## HARNESS_MODEL_TABLE, one row a line, fields separated by `|`:
@@ -18,13 +18,13 @@
 ## (AgentsHarnessEffortApply returns 1), never remapped to another effort.
 ## A source holds no `|`.
 ##
-## THE MODEL IS ALWAYS KNOWN: the preset gives a macro (low or easy, normal or default, high or hard), which the
+## The model is always known: the preset gives a macro (low or easy, normal or default, high or hard), which the
 ## wrapper maps to the concrete model of its service (HARNESS_MODEL_LIGHT, HARNESS_MODEL_MAIN), or an explicit
 ## model name, which maps through the family table. A name no family holds is refused at start (a table that ends in a catch-all row `*`, the open table of the
 ## standard-v1 and local legs, gives it that row's default and one note instead), with the
 ## families listed, and is never guessed.
 ##
-## THE ORDER of the restart threshold: MDAT_HARNESS_CONTEXT_TOKENS, an operator's own override; then the
+## The order of the restart threshold: MDAT_HARNESS_CONTEXT_TOKENS, an operator's own override; then the
 ## preset's PRESET_CONTEXT_MAX_SIZE; then the limits of the model chosen: its window less its output maximum.
 ## The window and the output maximum come from the family; the preset's size sets the threshold only.
 ## A leg that declares no table (HARNESS_MODEL_TABLE empty) keeps the pair it declares for the tier
@@ -70,7 +70,7 @@ AgentsHarnessLimitsResolve(){ ## model, fallback window (may be empty), fallback
 		harnessContextTokens="$(( ${harnessWindowTokens:-400000} - ${harnessOutputTokens:-0} ))"
 		harnessThresholdSource="the window less the output"
 	fi
-	## A HARD MARGIN FOR THE COMPACTION RITUAL (the human-owner's rule): the restart comes no later than the window less the output and
+	## A hard margin for the compaction ritual: the restart comes no later than the window less the output and
 	## less 5% of the window, whatever set the threshold, so a run is never past the point where it can still write its checkpoint.
 	local limCeiling="$(( ${harnessWindowTokens:-400000} - ${harnessOutputTokens:-0} - ${harnessWindowTokens:-400000} * 5 / 100 ))"
 	case "$harnessContextTokens" in ''|*[!0123456789]*) ;; *)
@@ -134,7 +134,7 @@ AgentsHarnessEffortApply(){
 	return 0
 }
 
-## THE OPEN CHAT MODELS this estate serves from a server it cannot ask (the standard-v1 leg) or runs itself (the local leg):
+## The open chat models this estate serves from a server it cannot ask (the standard-v1 leg) or runs itself (the local leg):
 ## the family table of both, stated once. The popular families by name, in the sizes of the three machine profiles --
 ## 1. a normal CPU with constrained or shared RAM (about 4b), 2. a dedicated or bigger CPU with more RAM (about 8b), 3. the
 ## GPU machine (about 14b). A name carries its size after a `-`, `:` or `_`, as qwen3-8b, qwen3:8b or Qwen3_8B-Instruct. The

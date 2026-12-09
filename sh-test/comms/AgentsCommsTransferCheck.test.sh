@@ -25,7 +25,7 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-## A RIG INHERITS ITS RUNNER'S SESSION, and this check must read none of it.
+## A rig inherits its runner's session, and this check must read none of it.
 for rigDrop in ${!MDAT_SPAWN_@} MDAT_SESSION_ID MDAT_SESSION_THREAD MDAT_CONVERSATION_THREADS MDAT_WAIT_REMIND harnessSessionId harnessAgent CLAUDE_CODE_SESSION_ID ; do
 	unset "$rigDrop" 2> /dev/null || :
 done
@@ -42,10 +42,10 @@ mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/skills/keeper-rig" "$rigTmp/skill
 printf 'keeper-rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md"
 printf 'unread-rig\n' > "$rigTmp/skills/unread-rig/unread-rig.basic.md"
 rigReader="keeper-rig" rigReaderId="URIGME01" rigOther="unread-rig" rigOtherId="URIGOTHER1"
-## A PERSON writes the messages handed over, and the team's own accounts (the members' reading ids, the team bot) write none a reader is given.
+## A person writes the messages handed over, and the team's own accounts (the members' reading ids, the team bot) write none a reader is given.
 rigPersonId="URIGPERSON1" rigContactId="URIGCONTACT1" rigBotId="URIGBOT0001" rigForeignBotId="URIGFOREIGN1"
 
-## THE SUBJECT HAS TO BE THERE. A check whose include is absent would report rows about nothing: an empty store, a pointer never
+## The subject has to be there. A check whose include is absent would report rows about nothing: an empty store, a pointer never
 ## written and a pass that never ran all look alike from here.
 rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsTransfer.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the transfer is not at the origin this workspace resolves: $rigInclude" >&2 ; exit 1 ; }
@@ -60,13 +60,13 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## ONE SOURCE of the rig's store: its `.state.txt` pulling line, its own folder, and the month folder the events go in.
+## One source of the rig's store: its `.state.txt` pulling line, its own folder, and the month folder the events go in.
 rigSource(){ ## the folder name, the target, the member
 	mkdir -p "$rigStore/$1/202611"
 	printf '1793600000 %s 0\n\nslack-thread %s %s false\n' "$2" "$2" "$3" > "$rigStore/$1/.state.txt"
 	printf '%s\n' "$rigStore/$1/202611"
 }
-## ONE EVENT: `id`, kind, message id, author, text. Sixteen columns, the store's own form, a TAB between each.
+## One event: `id`, kind, message id, author, text. Sixteen columns, the store's own form, a TAB between each.
 rigEvent(){ ## the month folder, the id, the kind, the message id, the author, the text
 	printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
 		"$2" "$3" "$4" "$5" "$4" "" "$6" "" "" "" "" "" "" "" "" "" >> "$1/events.txt"
@@ -102,12 +102,12 @@ rigCursors(){ LC_ALL=C awk '$1 == "source" { print $2 ; }' "$( rigPointerFile "$
 rigCursorOf(){ ## member, the source folder's own name
 	LC_ALL=C awk -v key="$2" '$1 == "source" && $2 == key { print $3 ; exit ; }' "$( rigPointerFile "$1" )" 2> /dev/null
 }
-rigItems(){ ls -1 "$rigData/inboxes/$1/incoming" 2> /dev/null ; }
+rigItems(){ find "$rigData/inboxes/$1/incoming" -mindepth 1 -maxdepth 1 2> /dev/null | LC_ALL=C sed 's|.*/||' ; }
 rigItemCount(){ rigItems "$1" | LC_ALL=C awk 'NF' | LC_ALL=C awk 'END { print NR ; }' ; }
 rigItemField(){ LC_ALL=C sed -n "s/^$3: //p" "$rigData/inboxes/$1/incoming/$2" 2> /dev/null | sed -n 1p ; }
 rigHas(){ rigItems "$1" | LC_ALL=C grep -c -F -e "$2" ; }
 
-## ONE PASS of the transfer for a member: the include sourced where the rig's workspace is, its one function called. The pass runs
+## One pass of the transfer for a member: the include sourced where the rig's workspace is, its one function called. The pass runs
 ## in a subshell of this shell, so nothing of it outlives the rig.
 rigPass(){ ## member -- the pass's rc
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
@@ -116,7 +116,7 @@ rigPass(){ ## member -- the pass's rc
 		bash -c '. "$1" ; AgentsCommsTransferSlack "$2"' _ "$rigInclude" "$1" ) > "$rigScn/pass.out" 2> "$rigScn/pass.err"
 }
 
-## ONE SWEEP, the transfer's one caller in the tooling: its ingest and its commit are stand-ins, and each ask of the team-data gate is a
+## One sweep, the transfer's one caller in the tooling: its ingest and its commit are stand-ins, and each ask of the team-data gate is a
 ## line of gates before the gate's own answer.
 rigSweep(){ ## -- the sweep's rc
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
@@ -133,7 +133,7 @@ rigSweep(){ ## -- the sweep's rc
 
 echo "-- 0. the control: the rig's store holds the events this check wrote --"
 rigAssert "the store holds 7 events" "$( rigStoreEvents | LC_ALL=C awk 'NF' | LC_ALL=C awk 'END { print NR ; }' )" 7
-rigAssert "and every id is the EventIdentifier form" "$( rigStoreEvents | LC_ALL=C cut -f1 | LC_ALL=C awk '$0 ~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/ { n++ ; } END { print n + 0 ; }' )" 7
+rigAssert "and every id is the EventIdentifier form" "$( rigStoreEvents | LC_ALL=C cut -f1 | LC_ALL=C awk '$0 ~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/ { idCount++ ; } END { print idCount + 0 ; }' )" 7
 
 echo "-- 1. a reader with no pointer gets one cursor a source, each its newest ingested id, and hands over nothing --"
 rigPass "$rigReader"
@@ -205,7 +205,7 @@ rigEvent "$rigCh2Month" 20261110T100800000Z-000009A01 msg 1793600000.000032 "$ri
 printf '20261110T100800000Z-000009A01\n' > "$rigStore/$rigCh2Name/.ingest.txt"
 rigPass "$rigOther"
 rigAssert "the pass ran" "$?" 0
-## THE FIRST PASS SEEDS EACH SOURCE TO ITS OWN NEWEST, so it hands nothing over by design. A message that arrives after
+## The first pass seeds each source to its own newest, so it hands nothing over by design. A message that arrives after
 ## that seed is the one this row asks about, and its id sorts after the seed because the store mints ids in time order.
 rigEvent "$rigOt2Month" 20261110T100900000Z-00000BA01 msg 1793600000.000033 "$rigPersonId" RIG-OTHER-DM-THREE
 sleep 1 ; printf '20261110T100900000Z-00000BA01\n' > "$rigStore/$rigOt2Name/.ingest.txt"
@@ -232,7 +232,7 @@ echo "-- 11. the pointer file is \`pointer <id>\` and one \`source <key> <id>\` 
 rigAssert "its first line is the reader's mark" "$( head -1 "$( rigPointerFile "$rigReader" )" | LC_ALL=C awk '$1 == "pointer" { print "yes" ; exit ; }' )" yes
 rigAssert "its other lines are cursors, one a source" "$( rigCursors "$rigReader" )" 2
 rigAssert "every id in it is the EventIdentifier form" \
-	"$( LC_ALL=C awk '{ id = ( $1 == "pointer" ) ? $2 : $3 ; n++ ; if (id ~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/) ok++ ; } END { print ( n == ok ) ? "all" : n - ok ; }' "$( rigPointerFile "$rigReader" )" )" all
+	"$( LC_ALL=C awk '{ id = ( $1 == "pointer" ) ? $2 : $3 ; lineCount++ ; if (id ~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/) okCount++ ; } END { print ( lineCount == okCount ) ? "all" : lineCount - okCount ; }' "$( rigPointerFile "$rigReader" )" )" all
 rigAssert "and its moment is this pass's" \
 	"$( [ -n "$( find "$( rigPointerFile "$rigReader" )" -newer "$rigStore/$rigDmName/.ingest.txt" 2> /dev/null )" ] && printf newer || printf older )" newer
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on sketch 5.4, "a spawn does not wait on a full team-data sync" (S5.5), at the guard a
+## Behavioural check on the rule that a spawn does not wait on a full team-data sync, at the guard a
 ## spawner's routine lock runs: `AgentsToolsAdvanceLockSync` in AgentsTools.RoutineLock.include brings the branch
 ## level with origin by a fetch and a fast-forward, and asks the store thread for its whole-store sync only where
 ## that fast-forward is refused.
@@ -7,20 +7,20 @@
 ## part this check is not about: the item write, which is the writer every real start has; the store thread, which is
 ## counted and never started; and the member directory. The guard, the state checks and the store lock are real.
 ## Held:
-##   1. A STORE BEHIND ORIGIN, CLEAN: the acquire takes the lock, the copy is level with origin, and the thread is
-##      asked for NO sync at all. That count is what the sketch's rule is about, and it is 1 before the fix.
-##   2. THE CHECKOUT IS LEFT CLEAN: nothing to report and nothing staged, so a later commit carries no path of this.
-##   3. CONTROL, THE OTHER DIRECTION: a store holding its own commit on a path origin moved is refused the fast-forward,
+##   1. a store behind origin, clean: the acquire takes the lock, the copy is level with origin, and the thread is
+##      asked for no sync at all. That count is what the rule is about.
+##   2. the checkout is left clean: nothing to report and nothing staged, so a later commit carries no path of this.
+##   3. control, the other direction: a store holding its own commit on a path origin moved is refused the fast-forward,
 ##      the thread carries it, and the acquire still takes the lock. A refusal is never the answer to a working store.
-##   4. A STORE AHEAD OF ORIGIN ON THE LOCK PATH, origin unmoved: `git merge --ff-only` answers nothing to do, so the
+##   4. a store ahead of origin on the lock path, origin unmoved: `git merge --ff-only` answers nothing to do, so the
 ##      bring compares the tip with the fetched commit and falls back to the thread. The lock is taken and the store's
 ##      own commit reaches origin. Without that comparison the acquire refuses with LOCK_STALE.
-##   5. A STORE BEHIND ORIGIN HOLDING WORK OF ITS OWN ELSEWHERE is no fallback: the fast-forward carries it, and the
+##   5. a store behind origin holding work of its own elsewhere is no fallback: the fast-forward carries it, and the
 ##      thread is asked for nothing.
-##   6. A BRANCH ORIGIN DOES NOT HAVE is refused with its own reason, and nothing is left staged.
-##   7. THE WALL TIME of the acquire is printed on both paths, so the wait the item is about is stated, not claimed.
-## Red before the fix: row 1's count reads 1, because the guard asks for the whole sync before it looks at the branch.
-## Row 4 is red too, on a tree holding the guard without the tip comparison.
+##   6. a branch origin does not have is refused with its own reason, and nothing is left staged.
+##   7. the wall time of the acquire is printed on both paths, so the wait the item is about is stated, not claimed.
+## Red recipe: a guard that asks for the whole sync before it looks at the branch reads 1 in row 1, and row 4 is red on a guard
+## without the tip comparison.
 ## Offline: a bare remote and a store of this rig's own folder; no network, no real team data.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -52,7 +52,7 @@ rigAssert(){ ## what is asserted, got, want
 	return 0
 }
 
-## THE RIG: a bare remote, a store clone of it, and a second clone that publishes origin's commits. The lock note is
+## The rig: a bare remote, a store clone of it, and a second clone that publishes origin's commits. The lock note is
 ## a note of the store's own, in the inbox folder the acquire reads and writes it in.
 rigWs="$rigTmp/ws"
 rigRemote="$rigTmp/remote.git"
@@ -84,7 +84,7 @@ rigPublishNote(){ ## the receipt origin's lock note carries
 	git -C "$rigPublish" push -q origin main || rigRefuse "the publishing commit could not be pushed"
 }
 
-## ONE ACQUIRE of the rig's lock note, in a shell of its own. The item write is a real writer, as every start has one: it
+## One acquire of the rig's lock note, in a shell of its own. The item write is a real writer, as every start has one: it
 ## writes the note, commits it and pushes it, under its own message. The store thread is counted and never started; its
 ## sync does what the real one does for this store, which is to fetch and integrate origin.
 rigAcquire(){ ## the store, a name for this run
@@ -94,7 +94,7 @@ rigAcquire(){ ## the store, a name for this run
 		MDAT_TEAM_DATA_COMMIT_THREAD=off MDAT_TEAM_DATA_COMMIT_WAIT=no \
 		bash -c '
 			. "$1" || exit 1
-			## THE WRITER: the note, committed and pushed, which is what the real item write leaves behind. Its headers
+			## The writer: the note, committed and pushed, which is what the real item write leaves behind. Its headers
 			## arrive as the acquire own words, so the state and session it reads are the ones it asked for.
 			AgentsToolsItemUpsert(){
 				local upWord upState="" upSession=""
@@ -119,14 +119,14 @@ rigAcquire(){ ## the store, a name for this run
 			AgentsToolsInboxNoteProcessed(){ return 0 ; }
 			AgentsToolsRoutineLockHolderHeaders(){ return 0 ; }
 			AgentsToolsRoutineLockDiscard(){ return 0 ; }
-			## THE STORE THREAD, COUNTED AND NEVER STARTED. Its sync does the one thing this store needs of it, which is
+			## The store thread, counted and never started. Its sync does the one thing this store needs of it, which is
 			## to integrate origin, and its head read answers origin as git shows it.
 			AgentsToolsTeamDataRequestAsk(){
 				printf "%s\n" "$1" >> "$RIG_REQUESTS"
 				case "$1" in
 					sync)
 						git -C "$MDAT_DATA_ROOT" fetch -q origin "refs/heads/$4" > /dev/null 2>&1 || return 1
-						## The real thread settles its writers before it moves the tree (S12.4), so a path this
+						## The real thread settles its writers before it moves the tree, so a path this
 						## store holds edited is committed by it and is no refusal. Its stand-in does the same.
 						git -C "$MDAT_DATA_ROOT" add -A > /dev/null 2>&1 || :
 						git -C "$MDAT_DATA_ROOT" commit -q -m "the store own work, carried by the sync" > /dev/null 2>&1 || :

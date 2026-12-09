@@ -268,7 +268,7 @@ keys ENTER$( rigType 'mine' ) ENTER
 wait action 30
 RIGSCRIPT
 rigAssert "a name typed goes as --name" "[$( LC_ALL=C grep -F -- '[--manager-feature-preset]' "$MANAGER_SCREEN_RIG/words" )]" "[[--manager-feature-preset][qwen3-4b-q4_k_m][--name][mine]]"
-echo "-- a new preset of the local service has its own form: its model is chosen from the installed chat models (sketch 13.4) --"
+echo "-- a new preset of the local service has its own form: its model is chosen from the installed chat models --"
 rigCase localform
 rigScript <<'RIGSCRIPT'
 at @clipresets presets

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on S13.3 of `20261102-refactorings.epic.md`: "Resume a run that ended without a handback, after the fixed
-## sleep, honouring the runs the owner dismissed." Run rather than read, through `--supervise-resume` and the real spawn proxy,
+## Behavioural check on resuming a run that ended without a handback, after the fixed sleep, honouring the runs the owner
+## dismissed. Run rather than read, through `--supervise-resume` and the real spawn proxy,
 ## on a stand-in console. Held:
 ##   1. a run that ended with no handback, past the fixed sleep, is resumed: its item is returned, the member is started again
 ##      in its session, and one `resumed` line names the run, the item and how it was started
@@ -9,8 +9,6 @@
 ##      not in review at all
 ##   3. the sleep is a setting, SUPERVISE_RESUME_SECONDS, and a run that ended a moment ago resumes under it once its own
 ##      sleep has passed
-## Red before S13.3: `--supervise-resume` does not exist, so the operation is refused as an invalid option and every one of
-## 1 and 3 fails.
 ## Offline: a rig workspace, its spawn records, its board and its team data are this rig's own tree; the console is a
 ## stand-in that keeps the brief and waits to be let go; every process this check starts is ended on the way out.
 set -u
@@ -53,7 +51,7 @@ printf 'rig\n' > "$rigSkills/magic-coordinator/magic-coordinator.basic.md"
 printf 'rig\n' > "$rigSkills/keeper-rig/keeper-rig.basic.md"
 rigHost="$( hostname -s 2> /dev/null )" ; [ -n "$rigHost" ] || rigHost=unknown
 
-## THE STAND-IN CONSOLE: it keeps the brief it was given, says which run and which item it is, and waits until this check lets
+## The stand-in console: it keeps the brief it was given, says which run and which item it is, and waits until this check lets
 ## every run go, so a resumed run lives by the process its record names.
 printf '%s\n' '#!/bin/sh' '## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli) -- the stand-in of a console and its CLI' \
 	'cat > "$RIG_TMP/brief.$MDAT_SPAWN_SESSION_ID"' \
@@ -76,8 +74,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-rigTimeoutHeader(){ LC_ALL=C sed -n 's/^timeout-seconds: //p' "$rigTmp/home/.local/agents/config/execution-receipts"/*.md 2> /dev/null | head -1 ; }
-## A CREDENTIAL IN A READ-ONLY ENVIRONMENT WOULD POISON A LATER RUN: these calls carry none, and a run started under one is
+## A credential in a read-only environment would poison a later run: these calls carry none, and a run started under one is
 ## refused by the proxy rather than started. So the record names the CLI by name alone.
 rigRecord(){ ## run id, member, status, extra frontmatter lines (may be empty)
 	local recFile="$rigAgents/spawned/$1/$1.spawn.md"
@@ -113,7 +110,7 @@ rigResume(){ ## extra NAME=value words...
 		MDAT_SPAWN_AGENT=magic-coordinator "$@" bash "$rigFn" --supervise-resume --workspace "$rigWs" 2>&1
 }
 
-## THE RIG'S RUNS. One run that ended ten minutes ago with no handback, its item in review for that reason: the resume.
+## The rig's runs. One run that ended ten minutes ago with no handback, its item in review for that reason: the resume.
 ## Each control is one reason a run is left where it lies.
 rigRecord rigdead keeper-rig spawn-succeeded "spawns: item-dead
 cli: deepseek
@@ -150,7 +147,7 @@ cli: deepseek
 cli-setting: lab-deepseek-flash+-"
 rigEndedAgo rigproc 600
 rigItem item-proc rigproc processed ""
-## A NEWER RUN THAT HOLDS THE ITEM (S13.3): the run went, the item is in review for that reason, and its own `spawn-id`
+## A newer run that holds the item: the run went, the item is in review for that reason, and its own `spawn-id`
 ## names a run of the same task that is still going. That run is a process of this host, named by its record, so the guard's
 ## own reading of liveness has a real answer to read.
 sleep 300 > /dev/null 2>&1 < /dev/null &

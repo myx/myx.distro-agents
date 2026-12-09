@@ -4,7 +4,7 @@
 ## (AgentsTools.InternArtifact.include): one HTML document and the files given beside it,
 ## rewritten for the backend it is published to.
 ##
-## WHY PYTHON: rewriting references and closing what HTML leaves open needs a real
+## Why Python: rewriting references and closing what HTML leaves open needs a real
 ## tokeniser, and Confluence takes only well-formed XHTML. The stdlib html.parser does
 ## the tokenising, so no dependency is added.
 ##

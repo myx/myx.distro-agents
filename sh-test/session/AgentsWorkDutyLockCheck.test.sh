@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-## Behavioural check on the per-member lock of the work-duty routine (magic-team.work-duty.routine.md, F4.2's mechanism): one member can
+## Behavioural check on the per-member lock of the work-duty routine (magic-team.work-duty.routine.md): one member can
 ## not run work-duty twice, on this host or on another that shares the team data. Held, run and not read, in a rig of this check's own with
 ## the real routine file:
-##   1. THE ROUTINE declares `routine-lock-document: inbox:{{team-member}}:<note>.md`, and the routine validator takes it.
-##   2. A START takes the lock of its member: the note is made at the first start, in the member's processed/ (stamped), never in incoming/,
+##   1. the routine declares `routine-lock-document: inbox:{{team-member}}:<note>.md`, and the routine validator takes it.
+##   2. a start takes the lock of its member: the note is made at the first start, in the member's processed/ (stamped), never in incoming/,
 ##      which is the member's work: the schedule reads a non-empty incoming/ as demand, the scans list it and Wait wakes on it.
-##   3. A SECOND START FOR THE SAME MEMBER while the first lives is refused at once, with the routine-is-already-running line, before the
+##   3. a second start for the same member while the first lives is refused at once, with the routine-is-already-running line, before the
 ##      scan, the brief or any console; another member's start is not; and after the first ends the lock is given back and a start goes through.
-##   4. THE MAIN LOOP says that refusal as a wait, naming the lock that refused it (AgentsToolsScheduleSpawnReport), never as a failure: the assertion
+##   4. the main loop says that refusal as a wait, naming the lock that refused it (AgentsToolsScheduleSpawnReport), never as a failure: the assertion
 ##      counts that start's `failed:` line alone, and still says the first error of any other failed start.
-##   5. A JUST AGENTS WORKSPACE keeps no board for the duty to work: a start of work-duty (or of any routine that locks a document) is refused at once
+##   5. a Just Agents workspace keeps no board for the duty to work: a start of work-duty (or of any routine that locks a document) is refused at once
 ##      with the gate's own line, and makes nothing; a standalone routine that locks nothing starts there.
 ## Offline: a fake curl first on PATH; every tree is this rig's own.
 set -u
@@ -28,7 +28,7 @@ rigRefuse(){
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWorkDutyLockCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap ': > "$rigTmp/release" ; chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap ': > "$rigTmp/release" ; chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" rigSkills="$rigTmp/skills" rigData="$rigTmp/data"
 rigNoteName="note-20261020T000000Z-work-duty-state-and-lock.md"
 rigKeeperIncoming="$rigData/inboxes/rig-keeper/incoming" rigKeeperProcessed="$rigData/inboxes/rig-keeper/processed"
@@ -41,7 +41,7 @@ cp "$rigRoutineFile" "$rigSkills/magic-team/magic-team.work-duty.routine.md"
 ## The console stand-in: it records the brief and the run's lock note, says it is live, and holds until the rig releases it.
 printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records the context.' \
-	'rigN="$( ls "$RIG_SCENARIO"/brief.* 2> /dev/null | wc -l | tr -d " " )"' \
+	'rigN="$( find "$RIG_SCENARIO" -maxdepth 1 -name "brief.*" | LC_ALL=C wc -l | LC_ALL=C tr -d " " )"' \
 	'cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_AGENT.$rigN"' \
 	'cat "$RIG_DATA/inboxes/$MDAT_SPAWN_AGENT/processed/note-20261020T000000Z-work-duty-state-and-lock.md" > "$RIG_SCENARIO/seen.$MDAT_SPAWN_AGENT.$rigN" 2> /dev/null || :' \
 	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
@@ -86,7 +86,7 @@ rigAssert "the real work-duty routine declares the per-member lock" "$( LC_ALL=C
 ## The validator refuses a maintainer no member answers to: its own skills root holds the routine's maintainers, so the spawn rig keeps its two.
 rigValidateSkills="$rigTmp/skills-validate"
 mkdir -p "$rigValidateSkills/magic-team" && cp "$rigRoutineFile" "$rigValidateSkills/magic-team/"
-for rigMember in $( LC_ALL=C awk 'NR > 1 && $0 == "---" { exit ; } index( $0, "maintainers: " ) == 1 { gsub( /,/, " ", $0 ) ; for ( i = 2 ; i <= NF ; i++ ) print $i ; }' "$rigRoutineFile" ) ; do
+for rigMember in $( LC_ALL=C awk 'NR > 1 && $0 == "---" { exit ; } index( $0, "maintainers: " ) == 1 { gsub( /,/, " ", $0 ) ; for ( fieldAt = 2 ; fieldAt <= NF ; fieldAt++ ) print $fieldAt ; }' "$rigRoutineFile" ) ; do
 	case "$rigMember" in human-owner|magic-team) continue ;; esac
 	mkdir -p "$rigValidateSkills/$rigMember"
 	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigValidateSkills/$rigMember/$rigMember.basic.md"
@@ -103,9 +103,9 @@ rigWaitFor "$rigTmp/live.rig-keeper.0"
 rigAssert "the first start runs: briefed, live" "$( [ -e "$rigTmp/live.rig-keeper.0" ] && echo live || echo none )" live
 rigAssert "its lock note was made in the keeper's processed/, with the stamp of that folder" "$( [ -f "$rigKeeperProcessed/$rigNoteName" ] && echo there || echo missing ):$( [ -n "$( rigField "$rigKeeperProcessed/$rigNoteName" processed-at )" ] && echo stamped || echo unstamped )" "there:stamped"
 rigAssert "live: work-duty-running, with a session id" "$( rigField "$rigTmp/seen.rig-keeper.0" state ):$( [ -n "$( rigField "$rigTmp/seen.rig-keeper.0" session-id )" ] && echo id || echo none )" "work-duty-running:id"
-rigAssert "the keeper's incoming/ holds nothing: the lock is no work, no demand" "$( ls -A "$rigKeeperIncoming" 2> /dev/null | LC_ALL=C grep -c . || : )" 0
+rigAssert "the keeper's incoming/ holds nothing: the lock is no work, no demand" "$( find "$rigKeeperIncoming" -mindepth 1 -maxdepth 1 2> /dev/null | LC_ALL=C grep -c . || : )" 0
 ## The wait of the run keeps the lock held: nothing while the last write is young, a fresh recheck-date once it is older than half the hold.
-rigSpawnId="$( ls "$rigWs"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | LC_ALL=C sed -n '1s#.*/##p' | LC_ALL=C sed 's#\.spawn\.md$##' )"
+rigSpawnId="$( find "$rigWs/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' 2> /dev/null | LC_ALL=C sort | LC_ALL=C sed -n '1s#.*/##p' | LC_ALL=C sed 's#\.spawn\.md$##' )"
 rigEpochOf(){ ## a recheck-date
 	printf '%s\n' "$1" | LC_ALL=C awk -f "$rigPackage/../myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null
 }
@@ -127,7 +127,7 @@ rigSpawn rig-keeper second
 rigSecondSeconds=$(( $( date +%s ) - rigStart ))
 rigAssert "a second start for the same member is refused, rc 1" "$( cat "$rigTmp/second.rc" )" 1
 rigAssert "with the routine-is-already-running line, naming the keeper's document" "$( LC_ALL=C grep -c -F "the routine is already running: its locking document $rigNoteName (rig-keeper)" "$rigTmp/second.out" || : )" 1
-rigAssert "at once: in seconds, with no brief and no console for it" "$( [ "$rigSecondSeconds" -le 20 ] && echo fast || echo "slow:$rigSecondSeconds" ):$( ls "$rigTmp"/brief.rig-keeper.* 2> /dev/null | LC_ALL=C grep -c . || : )" "fast:1"
+rigAssert "at once: in seconds, with no brief and no console for it" "$( [ "$rigSecondSeconds" -le 20 ] && echo fast || echo "slow:$rigSecondSeconds" ):$( find "$rigTmp" -maxdepth 1 -name 'brief.rig-keeper.*' | LC_ALL=C grep -c . || : )" "fast:1"
 rigSpawn rig-other third &
 rigThirdPid=$!
 rigWaitFor "$rigTmp/live.rig-other.1"
@@ -136,8 +136,8 @@ rigAssert "another member's start is not refused: its own note" "$( [ -e "$rigTm
 wait "$rigFirstPid" "$rigThirdPid"
 rigAssert "the first start ended well, and gave the lock back: work-duty-finished" "$( cat "$rigTmp/first.rc" ):$( rigField "$rigKeeperProcessed/$rigNoteName" state )" "0:work-duty-finished"
 rigSpawn rig-keeper fourth
-rigAssert "after the end a start for the keeper goes through again" "$( cat "$rigTmp/fourth.rc" ):$( ls "$rigTmp"/brief.rig-keeper.* 2> /dev/null | LC_ALL=C grep -c . || : )" "0:2"
-rigAssert "and still nothing of the lock in the keeper's incoming/" "$( ls -A "$rigKeeperIncoming" 2> /dev/null | LC_ALL=C grep -c . || : )" 0
+rigAssert "after the end a start for the keeper goes through again" "$( cat "$rigTmp/fourth.rc" ):$( find "$rigTmp" -maxdepth 1 -name 'brief.rig-keeper.*' | LC_ALL=C grep -c . || : )" "0:2"
+rigAssert "and still nothing of the lock in the keeper's incoming/" "$( find "$rigKeeperIncoming" -mindepth 1 -maxdepth 1 2> /dev/null | LC_ALL=C grep -c . || : )" 0
 
 echo "-- 4. the main loop takes the refusal quietly --"
 rigStore="$rigWs/.local/agents/schedule/starting"
@@ -150,7 +150,7 @@ rigReport="$( env -i HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT=
 rigAssert "a start the lock refused is not reported as a failure" "$( printf '%s\n' "$rigReport" | LC_ALL=C grep -c -F 'schedule: the start of work-duty.rig-keeper failed:' || : )" 0
 rigAssert "a start that failed otherwise still is, with its first error" "$( printf '%s\n' "$rigReport" | LC_ALL=C grep -c -F 'schedule: the start of work-duty.rig-other failed: ⛔ ERROR: DistroAgentsTools: rig failure of another kind' || : )" 1
 rigAssert "a start that went well is not" "$( printf '%s\n' "$rigReport" | LC_ALL=C grep -c 'rig-fine' || : )" 0
-rigAssert "the starts' status and output files are gone, the failed start's kept output alone stays" "$( ls "$rigStore" | LC_ALL=C grep -v -c -x -F 'work-duty.rig-other.failed.out' || : )" 0
+rigAssert "the starts' status and output files are gone, the failed start's kept output alone stays" "$( find "$rigStore" -mindepth 1 -maxdepth 1 | LC_ALL=C sed 's#.*/##' | LC_ALL=C grep -v -c -x -F 'work-duty.rig-other.failed.out' || : )" 0
 rigAssert "and the failed start's whole output is kept" "$( [ -f "$rigStore/work-duty.rig-other.failed.out" ] && printf kept || printf gone )" kept
 
 echo "-- 5. a Just Agents workspace has no board for the duty to work: the start is refused --"
@@ -162,7 +162,7 @@ rigStart="$( date +%s )"
 rigSpawn rig-keeper justagents
 rigJustSeconds=$(( $( date +%s ) - rigStart ))
 rigAssert "work-duty is refused, rc 1, with the gate's own line naming the start" "$( cat "$rigTmp/justagents.rc" ):$( LC_ALL=C grep -c -F -e 'magic-team.work-duty.routine.md: this workspace keeps no team data' "$rigTmp/justagents.out" || : )" "1:1"
-rigAssert "at once, with no brief, no console, no note, nothing in the team data" "$( [ "$rigJustSeconds" -le 20 ] && echo fast || echo "slow:$rigJustSeconds" ):$( ls "$rigTmp"/brief.* 2> /dev/null | LC_ALL=C grep -c . || : ):$( find "$rigData" -mindepth 1 2> /dev/null | LC_ALL=C grep -c . || : )" "fast:0:0"
+rigAssert "at once, with no brief, no console, no note, nothing in the team data" "$( [ "$rigJustSeconds" -le 20 ] && echo fast || echo "slow:$rigJustSeconds" ):$( find "$rigTmp" -maxdepth 1 -name 'brief.*' | LC_ALL=C grep -c . || : ):$( find "$rigData" -mindepth 1 2> /dev/null | LC_ALL=C grep -c . || : )" "fast:0:0"
 ## A standalone routine that locks nothing runs there.
 {
 	printf -- '---\ntype: routine\nexecutors: rig-keeper\nmaintainers: rig-keeper\nrequires-session-kind: standalone\nruns-at: none\n---\n'
@@ -172,7 +172,7 @@ rigAssert "at once, with no brief, no console, no note, nothing in the team data
 env -i MDAT_WORKSPACE_MODE=just-agents HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \
 	MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" RIG_TMP="$rigTmp" RIG_FN="$rigTool" RIG_DATA="$rigData" \
 	bash -c 'case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac ; cd "$MMDAPP" && exec bash "$RIG_FN" --intern-op-agent-spawn-proxy "$@"' rig-plain rig-keeper --routine rig-keeper.plain --session-new --dispatch-doc:none --wait <<< "RIG-TASK-TEXT" > "$rigTmp/plain.out" 2>&1
-rigAssert "a standalone routine with no lock starts there: rc 0, briefed, nothing in the team data" "$?:$( ls "$rigTmp"/brief.rig-keeper.* 2> /dev/null | LC_ALL=C grep -c . || : ):$( find "$rigData" -mindepth 1 2> /dev/null | LC_ALL=C grep -c . || : )" "0:1:0"
+rigAssert "a standalone routine with no lock starts there: rc 0, briefed, nothing in the team data" "$?:$( find "$rigTmp" -maxdepth 1 -name 'brief.rig-keeper.*' | LC_ALL=C grep -c . || : ):$( find "$rigData" -mindepth 1 2> /dev/null | LC_ALL=C grep -c . || : )" "0:1:0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ WORK DUTY LOCK CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

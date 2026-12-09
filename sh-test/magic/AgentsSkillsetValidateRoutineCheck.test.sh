@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on the routine validator's operation (F7.6 of the refactorings epic, and the rejection F6.7
-## requires): `DistroAgentsTesting.fn.sh --skillset-validate-routine <routine-file|--from-stdin>` checks frontmatter
-## and required headers and reports what is missing or wrong. The validator rejects, not warns, a routine missing
-## requires-session-kind: (F6.7), the one mandatory key of F6.1. `tracking-item:`, `operations:` and `start-context:`
+## Behavioural check on the routine validator's operation: `DistroAgentsTesting.fn.sh --skillset-validate-routine
+## <routine-file|--from-stdin>` checks frontmatter and required headers and reports what is missing or wrong. The validator
+## rejects, not warns, a routine missing requires-session-kind:, the one mandatory key. `tracking-item:`, `operations:` and `start-context:`
 ## are flat, optional keys, a key left out meaning `any`; there is no `requires:` line.
 ## Held:
-##   1. a routine complete by the contract (F5.4's keys and sections) passes, exit 0
+##   1. a routine complete by the contract (its keys and sections) passes, exit 0
 ##   2. it rejects, exit non-zero, naming what is missing: no requires-session-kind:; no `# Opening steps`; no
 ##      `# Closure steps`; and a routine missing the key and a heading has both named
 ##   2b. the optional keys: a routine that leaves out tracking-item:, operations: and start-context: is complete
@@ -17,7 +16,7 @@
 ##   3. --from-stdin gives the same verdicts for the same text
 ##   4. magic-tester's session may call it, as the console may
 ##   5. it is read-only: the routine file is unchanged
-## Red before F7.6: neither operation exists (every case fails).
+## Red recipe: a tree with no such operation fails every case.
 ## Offline: rig files only.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -28,13 +27,15 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTesting" ] || rigRefuse "the testing file is not at the origin this workspace resolves: $rigTesting"
-rigTmp="$( mkdir -p "${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsSkillsetValidateRoutineCheck.XXXXXX" )" || exit 1
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
+. "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsSkillsetValidateRoutineCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
 mkdir -p "$rigWs/.local/agents" "$rigTmp/home" "$rigTmp/skills/magic-tester" "$rigTmp/routines"
 printf 'rig\n' > "$rigTmp/skills/magic-tester/magic-tester.basic.md" ; printf 'rig\n' > "$rigTmp/skills/magic-tester/magic-tester.armed.md"
-## Reconciled for F7.5: a `runs-after:` must name a routine that exists (epic 1751), so the routine section 2d names stands in the rig's skillset.
+## A `runs-after:` must name a routine that exists, so the routine section 2d names stands in the rig's skillset.
 mkdir -p "$rigTmp/skills/magic-coordinator" ; printf 'rig\n' > "$rigTmp/skills/magic-coordinator/magic-coordinator.basic.md"
 printf -- '---\ntype: routine\n---\n# Steps\n' > "$rigTmp/skills/magic-coordinator/magic-coordinator.daily.routine.md"
 
@@ -138,7 +139,7 @@ rigWithRun scan-mixed 'input-scan-def: none
 input-scan-def: grooming'
 rigAssert "none beside a scan: refused"                         "$( rigVerdict input-scan-def 'stands alone' )" "refused input-scan-def stands alone"
 rigWithRun scan-advance 'input-scan-def: advance'
-rigAssert "the advance scan, retired (F7.12), is no scan the line may name: refused" "$( rigVerdict input-scan-def "'advance' does not start with a scan of the tooling" )" "refused input-scan-def 'advance' does not start with a scan of the tooling"
+rigAssert "the advance scan, retired, is no scan the line may name: refused" "$( rigVerdict input-scan-def "'advance' does not start with a scan of the tooling" )" "refused input-scan-def 'advance' does not start with a scan of the tooling"
 rigWithRun scan-old 'input-scan-def: --intern-op-advance-input-scan {{team-member}}'
 rigAssert "the old operation form: refused"                     "$( rigVerdict input-scan-def )" "refused input-scan-def"
 rigWithRun scan-wait 'input-scan-def: work-duty --session-id {{session-id}} --wait 300'
@@ -168,7 +169,7 @@ rigAssert "runs-after: one routine passes"                      "$rigRc" "0"
 rigWithRun after-bad 'runs-after: magic-coordinator.daily.routine, magic-team.grooming.routine'
 rigAssert "runs-after: two: refused, named"                     "$( rigVerdict runs-after )" "refused runs-after"
 
-echo "-- 2e. cache-prefix: armed, routine or extended (F10.7, sketch 8) --"
+echo "-- 2e. cache-prefix: armed, routine or extended --"
 for rigCache in armed routine extended ; do
 	rigWithRun cache-ok "cache-prefix: $rigCache"
 	rigAssert "cache-prefix: $rigCache passes"                      "$rigRc" "0"

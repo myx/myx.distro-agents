@@ -13,12 +13,13 @@
 ## its folder, sorted, with their size and whether they are text, dot files and links aside; one of them prints
 ## whole where it is text. Refused in one line, rc 1, nothing on stdout: a word that is no store, a name that is
 ## not bare, a folder or an item that is not there, a path the list of a member's files does not give, and a file
-## that is no text. BOTH ONLY READ: every file of the team data and of the member's folder is as it was. THE CALLER RULE of the family holds for
+## that is no text. both only read: every file of the team data and of the member's folder is as it was. The caller rule of the family holds for
 ## both. And the help pair of each. Offline; only the rig's own tree is read.
-## Reconciled for F4.3: the team data read takes --include-processed, for the inboxes store it now lists.
+## The team data read takes --include-processed, for the inboxes store it lists.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTool="${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh"
 rigData="--manager-team-data-read"
 rigFiles="--manager-team-member-files"
@@ -26,8 +27,8 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerBrowseCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -76,7 +77,7 @@ rigErrors(){ ## -- how many lines of the last stderr say ERROR or ASSERT, but fo
 	LC_ALL=C grep -E 'ERROR|ASSERT' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || :
 }
 rigRefused(){ ## -- the status, the bytes on stdout and the count of error lines of the last call
-	printf '%s %s %s' "$rigRc" "$(( $( wc -c < "$rigTmp/out" ) ))" "$( rigErrors )"
+	printf '%s %s %s' "$rigRc" "$(( $( LC_ALL=C wc -c < "$rigTmp/out" ) ))" "$( rigErrors )"
 }
 rigSums(){ ## -- every file of the team data, of the member's folder and beside it, with the sum of its bytes, as one sum: the registries a call of the family rebuilds aside
 	( cd "$rigTmp" && find ws/.local/agents/team-data-root skills outside -type f -exec cksum {} + | LC_ALL=C sort | cksum )
@@ -135,7 +136,7 @@ for rigWords in "keeper-rig resources/keeper-rig.icon.png" "keeper-rig linked.md
 	[ "$( rigRefused )" = "1 0 1" ] || rigBad="$rigBad [$rigWords: $( rigRefused )]"
 done
 rigAssert "a file that is no text, a link, a dot file, a path out of the folder, a member that is not set up, a name that is not bare, a wrong count of words: rc 1, nothing on stdout, one error line" "${rigBad:-each refused}" "each refused"
-rigAssert "BOTH ONLY READ: every file of the team data and of the member's folder is as it was" "$( rigSums )" "$rigBefore"
+rigAssert "both only read: every file of the team data and of the member's folder is as it was" "$( rigSums )" "$rigBefore"
 
 echo "-- 6. the caller rule of the family, and the help pair of each --"
 rigBad=""

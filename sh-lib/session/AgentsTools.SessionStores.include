@@ -7,7 +7,7 @@
 ## the runs blocks `.local/agents/spawned-rows/<tracking name>.rows`. Sourced, never run. Functions only. A reader of one
 ## reads blocks, so a list costs what it shows and never what the workspace holds.
 ##
-## A BLOCK IS VALID WHEN THE TOKEN IT CARRIES IS THE TOKEN ITS OWN SOURCE CARRIES NOW. The live block's token is its
+## A block is valid when the token it carries is the token its own source carries now. The live block's token is its
 ## session's `seq:` counter, in `sessions/<id>/control/state`. The runs block's token is three headers of the record it was
 ## built from. Neither is an mtime: mtime has one-second resolution, so two writes inside one second are one write to a
 ## stat test (MAGIC.md, the store's own stamp). The closed index has no token, being append-only.
@@ -28,7 +28,7 @@ AgentsToolsSpawnRowsDirInto(){ ## variable, workspace
 	printf -v "$1" '%s/.local/agents/spawned-rows' "${2%/}"
 }
 
-## ONE SESSION'S ROWS, in the registry's rendered form: its state entry, its records from the session's own kept list, and, for
+## One session's rows, in the registry's rendered form: its state entry, its records from the session's own kept list, and, for
 ## a session whose kept list names no record yet, the one row a sandbox with no record gets. The kept list is a file of the
 ## session's folder, so no store is walked and no other session's record is opened. A session is always its own row, even
 ## before its first run writes a record: a session just started is one the list shows.
@@ -73,11 +73,11 @@ AgentsToolsSessionLiveBlockWrite(){ ## session id, seq
 	return 0
 }
 
-## THE LIVE BLOCKS, as one registry text: `<id><TAB><alive|gone|none><TAB><pid>` a block for the control column of every list,
+## The live blocks, as one registry text: `<id><TAB><alive|gone|none><TAB><pid>` a block for the control column of every list,
 ## and the block's own rows after it. The folder's own listing is the answer, and no store is walked for it. A block whose
 ## `seq:` is not its session's is `stale`, and its rows are left out: its owner rewrites it at its next state write, and until
 ## then it is no fact. A block whose thread is gone is still listed with its rows, so a crashed thread is read and never
-## hidden. A finished session is no live one: its block is removed, never listed. The process list is read ONCE for every
+## hidden. A finished session is no live one: its block is removed, never listed. The process list is read once for every
 ## block, never once a block.
 AgentsToolsSessionLiveBlockText(){
 	local liveDir liveFile liveId liveLine liveNumber liveWord livePid liveState liveEnded liveOut="" liveOwners="" liveNow="" liveTab=$'\t' liveCount=0 liveIndex=0
@@ -123,13 +123,13 @@ AgentsToolsSessionLiveBlockText(){
 				"seq: "*) liveState="${liveLine#seq: }" ; break ;;
 			esac
 		done < "$MMDAPP/.local/agents/sessions/$liveId/control/state" 2> /dev/null
-		## A FINISHED SESSION HAS NO LIVE BLOCK: the closed index holds it, and a block its close left behind is removed here.
+		## A finished session has no live block: the closed index holds it, and a block its close left behind is removed here.
 		if [ -n "$liveEnded" ] ; then
 			rm -f -- "$liveDir/$liveId.rows" 2> /dev/null || :
 			liveIndex=$(( liveIndex + 1 ))
 			continue
 		fi
-		## A BLOCK ITS OWNER HAS NOT CAUGHT UP IS REBUILT HERE, by the same writer that owns it, at the token its state carries
+		## A block its owner has not caught up is rebuilt here, by the same writer that owns it, at the token its state carries
 		## now: the reader never takes a stale block as fact, and never drops a live session from a list for want of a row.
 		if [ -z "$liveState" ] || [ "$liveState" != "${liveSeqs[liveIndex]}" ] ; then
 			if [ -n "$liveState" ] && AgentsToolsSessionLiveBlockWrite "$liveId" "$liveState" ; then
@@ -215,7 +215,7 @@ AgentsToolsSpawnRowsBlockText(){ ## tracking name
 	return 0
 }
 
-## THE CLOSED INDEX, APPENDED BY THE ONE CLOSE THAT ENDS A SESSION. One line holds ten TAB-separated fields: the sequence
+## The closed index, appended by the one close that ends a session. One line holds ten TAB-separated fields: the sequence
 ## number, the session id, its member, its routine, its host, the moment it ended, its end word, the moment it started, its
 ## token sum, and the sandbox folders of its runs comma-joined (`-` for none). Every date is the registry's own shape, a space
 ## written `_`. Appended in end order and never rewritten: a session that closes again appends one more line, and a reader takes
@@ -236,7 +236,7 @@ AgentsToolsSessionClosedAppend(){ ## session id, end word, token sum
 		case "$cdSeq" in ''|*[!0123456789]*) cdSeq=0 ;; esac
 	fi
 	cdSeq=$(( cdSeq + 1 ))
-	## ONE PASS OVER THE SESSION'S OWN RECORDS, from its kept list: the sandbox folder of each of its runs, by the bare
+	## One pass over the session's own records, from its kept list: the sandbox folder of each of its runs, by the bare
 	## name a runs block is read by, and the first of them, whose record carries the session's own headers. The list is
 	## asked for the session's `own` records and prints one path a line, so each line is a path and nothing else.
 	while IFS= read -r cdOne ; do
@@ -263,7 +263,7 @@ AgentsToolsSessionClosedAppend(){ ## session id, end word, token sum
 	return 0
 }
 
-## THE CLOSED LIST'S WINDOW, newest first: `tail -n` of the index for the page's own lines, and one awk to turn them round.
+## The closed list's window, newest first: `tail -n` of the index for the page's own lines, and one awk to turn them round.
 ## Nothing proportional to the store is opened, and a page past the count is answered empty, never rebuilt.
 AgentsToolsSessionClosedWindow(){ ## page, page size
 	local wnPage="${1:-0}" wnSize="${2:-40}" wnFile wnWant

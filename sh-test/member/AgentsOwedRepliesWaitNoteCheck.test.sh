@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 ## Behavioural check on where a Wait notes the replies a member owes (sh-lib/wait/AgentsTools.MemberWaitResult.include). It runs the real Wait over a fake Slack and a real inbox. Held:
-##   1. A PERSON'S SLACK MESSAGE a stateful Wait hands over is noted in schedule/owed/<member> by its reply address, with the account and the text.
-##   2. A LINE OF THE TOOLING (`[tracking:`) in the same return is not noted. The same message returned to another run adds no second line.
+##   1. A person's Slack message a stateful Wait hands over is noted in schedule/owed/<member> by its reply address, with the account and the text.
+##   2. A line of the tooling (`[tracking:`) in the same return is not noted. The same message returned to another run adds no second line.
 ##      A run's own next Wait is not used for this. It does not hand an unchanged conversation over again, so it would add no line whatever the noting did.
-##   3. AN INBOX ITEM that carries a thread address in its header is noted by that address, with its author from the item body.
-##   4. THE WAIT SHOWS THAT ADDRESS under the item's name, as a `# reply-to:` line.
-##   5. ONLY WHAT IS NEW is noted. An item already in the baseline of the same hit is not noted again by a later return.
-##   6. WITH NO BASELINE only an item younger than three owed periods is noted. An old item of a first Wait is not, and a young one beside it is.
-##   7. ONCE PER WAIT: a Wait with a Slack hit and an inbox hit notes each address once, with the Wait's own epoch. A collect that names the
+##   3. An inbox item that carries a thread address in its header is noted by that address, with its author from the item body.
+##   4. The Wait shows that address under the item's name, as a `# reply-to:` line.
+##   5. Only what is new is noted. An item already in the baseline of the same hit is not noted again by a later return.
+##   6. With no baseline only an item younger than three owed periods is noted. An old item of a first Wait is not, and a young one beside it is.
+##   7. Once per Wait: a Wait with a Slack hit and an inbox hit notes each address once, with the Wait's own epoch. A collect that names the
 ##      member's mentions, as a duty's collect does, notes the same way.
-##   8. THE OWED BLOCK IS THE WAIT'S OWN QUEUE: it lists only replies owed in a conversation the wait's sources read. A wait of one named
+##   8. The owed block is the Wait's own queue: it lists only replies owed in a conversation the wait's sources read. A wait of one named
 ##      conversation, in a session with no routine, lists the reply owed there and not one owed in another conversation.
 ##      Variants: a session that reads no conversation prints no block; a floor of dms: alone lists a direct conversation's owed
 ##      reply and not a channel's; a floor with mentions: (the duty's) lists both.
-##   9. WHAT ARRIVED COMES FIRST: with 200 replies owed and one new message, the message is printed before the owed block.
-##  10. THE HUMAN-OWNER'S MESSAGE COMES FIRST among what arrived, though another person's came before it.
+##   9. What arrived comes first: with 200 replies owed and one new message, the message is printed before the owed block.
+##  10. The human-owner's message comes first among what arrived, though another person's came before it.
 ## The kinds run here are slack, inbox and a collect. Replies, chat, dms, mentions, channel and thread take the same arm of the same case and are not run.
 ## Red before the change: the owed store stays empty, because the noting read renderings that carried no reply address.
 ## Each rig run is a run of a routine that declares dms: and mentions: of its member: a wait notes what is owed only where its
@@ -22,7 +22,8 @@
 ## Offline: a Slack-shaped fake curl is first on PATH, every workspace is a folder of the rig's own, and no model CLI is started.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigFixtures="$rigTest/check-fixtures"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -82,12 +83,12 @@ rigWait(){ ## output basename, then the operation's arguments after the member
 		MDAT_WAIT_POLL_SECONDS=1 MDAT_WAIT_SETTLE_SECONDS=1 MDAT_WAIT_REMIND=off \
 		"$rigTool" --wait-for-input --team-member "$rigMember" "$@" > "$rigOut" 2> "$rigDir/$waitName.err" &
 	waitPid=$!
-	( waitLeft=60 ; while [ "$waitLeft" -gt 0 ] ; do kill -0 "$waitPid" 2>/dev/null || exit 0 ; sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
-	  printf 'rig: the wait did not return within 60s, and was killed\n' >> "$rigDir/$waitName.err" ; kill -TERM "$waitPid" 2>/dev/null ; sleep 2 ; kill -KILL "$waitPid" 2>/dev/null ) &
+	( waitLeft=60 ; while [ "$waitLeft" -gt 0 ] ; do kill -0 "$waitPid" 2> /dev/null || exit 0 ; sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
+	printf 'rig: the wait did not return within 60s, and was killed\n' >> "$rigDir/$waitName.err" ; kill -TERM "$waitPid" 2> /dev/null ; sleep 2 ; kill -KILL "$waitPid" 2> /dev/null ) &
 	waitWatch=$!
-	wait "$waitPid" 2>/dev/null
+	wait "$waitPid" 2> /dev/null
 	## The watcher ends by itself within a second of the wait: a kill would leave its sleep running past this check.
-	wait "$waitWatch" 2>/dev/null || :
+	wait "$waitWatch" 2> /dev/null || :
 }
 rigFirst(){ LC_ALL=C awk 'NR == 1 { print ; exit ; }' "$rigOut" ; }
 rigOwedFile(){ printf '%s' "$rigWs/.local/agents/schedule/owed/$rigMember" ; }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on a routine's start context (F6.1 of the refactorings epic): a routine declares
+## Behavioural check on a routine's start context: a routine declares
 ## `start-context: inline | spawned | any`. `inline` runs only inside another run, `spawned` only as a run of its own,
 ## `any` either way, and a joined start counts as `spawned`. Each declared mode keeps its closure line in the Closure
 ## steps, in the form the routines already use: `Run inline: ...` and `Run as its own session: ...`.
@@ -9,7 +9,7 @@
 ## The key is `start-context:`, a flat, optional frontmatter key, and a key left out means `any` (rigContextLine below
 ## is the one place the line is written). There is no `requires:` line.
 ## Held:
-##   1. the validator (F7.6's --skillset-validate-routine) takes inline, spawned and any, each with its closure
+##   1. the validator (--skillset-validate-routine) takes inline, spawned and any, each with its closure
 ##      lines; it refuses joined and both, naming start-context
 ##   2. it refuses a declared mode whose closure line is missing: inline with no `Run inline:`, spawned with no
 ##      `Run as its own session:`, any with only one of the two, and a closure line that stands outside the Closure steps
@@ -18,12 +18,13 @@
 ##      and the refusal names the start to use
 ##   4. allowed starts run: a spawned routine started as its own run and joined; an inline routine started inline;
 ##      an any routine started either way, and so a routine that leaves the key out
-## Red before F6.1: no validator and no start gate (1, 2 and 3 fail; 4 holds today, and must stay).
 ## Offline: a fake curl first on PATH, a stand-in console that records each brief and runs no model.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTest="$rigPackage/sh-test"
+. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigTesting="$rigPackage/sh-scripts/DistroAgentsTesting.fn.sh"
 rigRefuse(){
@@ -32,9 +33,9 @@ rigRefuse(){
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 ## A spawn of this rig starts its session's control thread, which outlives this check: the rig ends it.
 . "$rigTest/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
-rigTmp="$( mkdir -p "${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsStartContextCheck.XXXXXX" )" || exit 1
+rigTmp="$( rigTempDir AgentsStartContextCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data"
 mkdir -p "$rigWs/.local/.agents" "$rigTmp/bin" "$rigSkills/magic-team" "$rigSkills/rig-member-a" "$rigSkills/magic-coordinator" "$rigData/board" "$rigTmp/routines"
 cp "$rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
@@ -53,7 +54,7 @@ for rigMember in rig-member-a magic-coordinator ; do
 done
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 
-## THE KEY FORM, written in this one place while it is open.
+## The key form is written in this one place.
 rigContextLine(){ ## mode, or `left-out` -- the frontmatter line that declares it, with its newline; none where left out
 	[ "$1" = left-out ] || printf 'start-context: %s\n' "$1"
 }

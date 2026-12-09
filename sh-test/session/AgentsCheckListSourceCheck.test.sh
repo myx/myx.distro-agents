@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on where a CheckList item came from (S6.27, the smallest first slice): an item that is the step of a
+## Behavioural check on where a CheckList item came from: an item that is the step of a
 ## routine, one a parent added and one its owner wrote are told apart, and a `--replace` swaps the replaced routine's
 ## steps for the new routine's while every other item stays. Held:
 ##   1. the seed keeps the source of what it seeds: `parent` for the brief's item, `step` for the routine's duty
@@ -11,11 +11,8 @@
 ##   6. control: a replace on a list holding no step item adds the new steps, drops nothing and keeps every item
 ##   7. the source of an item that stays stays, and no ` [step]` of the replaced routine is left
 ##   8. a mark whose item has left the list is gone, so a member's own item that reuses a dropped step's text
-##      survives the next replace (R1)
-##   9. a member that writes its own read back keeps its items' sources, and its text carries no suffix (R2)
-## Red before the source was built: 1 to 9 fail (no source is kept, shown or acted on), and only the launch holds.
-## Red before the stale mark was pruned: 8 fails. Red before the echoed suffix was read: 9 fails.
-## Red before a replace added the new routine's steps: 5 and 6 fail, and 8 goes red with them.
+##      survives the next replace
+##   9. a member that writes its own read back keeps its items' sources, and its text carries no suffix
 ## Offline: a fake console and a fake curl answer the spawn, every tree is this rig's own.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -37,7 +34,7 @@ done
 . "$rigFixtures/rig-control-threads.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsCheckListSourceCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-## Every thread a scene started ends before the rig goes (rigControlThreadsEnd, T1905Z).
+## Every thread a scene started ends before the rig goes (rigControlThreadsEnd).
 trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
 rigSkills="$rigTmp/skills"
@@ -45,7 +42,7 @@ rigData="$rigTmp/data"
 rigMember="rig-member"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigTmp/bin" "$rigTmp/home" "$rigSkills/magic-team" "$rigSkills/$rigMember" || exit 1
 rigBoardStates "$rigData" running || exit 1
-rigInboxReady "$rigData" $rigMember || exit 1
+rigInboxReady "$rigData" "$rigMember" || exit 1
 printf 'rig member\n' > "$rigSkills/$rigMember/$rigMember.basic.md"
 printf '# rig armed\n' > "$rigSkills/$rigMember/$rigMember.armed.md"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSLACK_WORKSPACE_DOMAIN=rig.slack.com\n' > "$rigWs/.local/.agents/magic-team.agent.env"
@@ -105,7 +102,7 @@ rigScene(){
 	rigSession="$( LC_ALL=C sed -n 's/^session-id: //p' "$rigRecord" | LC_ALL=C head -1 )"
 	[ -n "$rigSpawn" ] && [ -n "$rigSession" ] || rigRefuse "the spawn record names no session: $rigRecord"
 	rigList="${rigRecord%/*}/$rigMember.checklist.md"
-	## THE PARENT OF THE RUN: the append below is the parent's own, so the record names one; the tooling wrote the record
+	## The parent of the run: the append below is the parent's own, so the record names one; the tooling wrote the record
 	## and a rig may add the line its own scenario needs (another check's record is written whole by the same reading).
 	LC_ALL=C awk '$0 == "---" { if ( ++dashes == 2 ) { print "parent-session-id: rig-parent" ; } ; } { print ; }' "$rigRecord" > "$rigRecord.new" \
 		&& mv -f "$rigRecord.new" "$rigRecord"
@@ -131,7 +128,7 @@ rigItems(){ ## the items of the read, as the read shows them, one a line
 	LC_ALL=C grep -e '^- \[ \] ' -e '^- \[x\] ' -e '^- \[~\] ' <<< "$1"
 }
 rigOut="" rigErr="" rigRc=""
-## ONE MOVE, THEN ITS DRAIN WAITED OUT: a move posts into the session's event-track thread, and that post outlives the call.
+## One move, then its drain waited out: a move posts into the session's event-track thread, and that post outlives the call.
 rigMove(){ ## name, then the operation's arguments
 	local moveName="$1" moveRc=0 moveLeft=90
 	shift
@@ -195,7 +192,7 @@ rigAssert "and the two steps are on the list all the same"  "$( LC_ALL=C grep -c
 rigAssert "every item that was there is still there"        "$( LC_ALL=C grep -c -e '^- \[ \] ' -e '^- \[x\] ' -e '^- \[~\] ' "$rigList" )" 5
 
 echo "-- 8. a mark whose item has left the list is gone, so a reused text survives --"
-## THE MEMBER WRITES AN ITEM WHOSE TEXT A DROPPED STEP HAD. Only the store's own prune can keep that mark from naming
+## The member writes an item whose text a dropped step had. Only the store's own prune can keep that mark from naming
 ## this item, and the next replace would then delete the member's own work.
 rigCall run '{"todos":[{"content":"RIG-BRIEF-STEP","status":"pending","activeForm":"A"},{"content":"RIG-ADDED-ITEM","status":"pending","activeForm":"B"},{"content":"RIG-OWN-ITEM","status":"pending","activeForm":"C"},{"content":"rig-a-one","status":"pending","activeForm":"D"}]}' > /dev/null
 rigAssert "the member holds an item whose text a step had"  "$( LC_ALL=C grep -c -x -F -- '- [ ] rig-a-one' "$rigList" )" 1
@@ -212,12 +209,12 @@ rigCall run "{\"todos\":[${rigEcho%,}]}" > /dev/null
 rigAssert "an echoed read writes no suffix into an item's text" "$( LC_ALL=C grep -c '\[step\]\|\[parent\]' "$rigList" )" 0
 rigAssert "and the items' sources are still what they were"  "$( rigItems "$( rigCall run '{}' )" | LC_ALL=C grep -c -x -F -- '- [ ] RIG-BRIEF-STEP [parent]' )" 1
 
-## THE RIG'S OWN PROCESSES ARE BACK BEFORE THIS CHECK ENDS: a move's event-track post is drained by a process started
+## The rig's own processes are back before this check ends: a move's event-track post is drained by a process started
 ## apart, which outlives the call by a few seconds, so the check waits them out, bounded, and asserts that it did.
 rigSettle(){
 	local settleLeft=90
 	while [ "$settleLeft" -gt 0 ] ; do
-		[ "$( ps -A -ww -o args= 2>/dev/null | LC_ALL=C awk -v rig="$rigTmp" 'index( $0, rig ) && !/awk/ { n++ ; } END { print n + 0 ; }' )" != "0" ] || return 0
+		[ "$( ps -A -ww -o args= 2> /dev/null | LC_ALL=C awk -v rig="$rigTmp" 'index( $0, rig ) && !/awk/ { procCount++ ; } END { print procCount + 0 ; }' )" != "0" ] || return 0
 		sleep 1 ; settleLeft=$(( settleLeft - 1 ))
 	done
 	return 1

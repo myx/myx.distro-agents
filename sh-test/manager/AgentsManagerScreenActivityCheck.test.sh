@@ -1,37 +1,13 @@
 #!/usr/bin/env bash
-## Behavioural check on `Magic-Team (Agents)` and the Activity reorganisation of the console app (F11.5 of the refactorings epic), run rather than read.
-## The screen's own code (sh-lib/manager/LocalManagerScreen.py) runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py)
-## and the stand-in for the dispatcher (check-fixtures/manager-screen.tools.stub.sh), which prints the rows the rig keeps for each operation.
-## Held (F11.5, and the rulings of 2026-10-19 on it):
-##   1. `Magic-Team (Agents)` is a root, after the Dashboard and `Pending Questions`, which stands second after the Dashboard; it holds `Activity`,
-##      `Launchpad`, `Team Members`, and `Team Data` where the team data is there; `Pending Questions` stands at the root alone, not under it; the old
-##      roots Sessions, Team Members and Team Data are gone from the root list
-##   2. `Launchpad` is a section of `Magic-Team` of its own, after `Activity` (20261021-refactorings.sketch.md, `Magic-Team` -> `Reorder`);
-##      `Activity` holds `Active Sessions` (the sessions that are not closed), `Closed Sessions`, `Top Tokens` (the sessions whose tokens are known, the ones
-##      that ate most first), `Active Agents`, `Waiting Agents` and `Closed Agents`; the left pane on `Activity` is the table of the sessions, as the root had
-##      it, and each of the lists shows the table of its own rows
-##   3. diving into a session lists its participants; a participant shows a Summary, and an agent that sits in a Wait says what it waits on and for how long
-##   4. a participant is a folder of `CheckList`, `Transcript` and `Permissions`: the same folder under a session of a list of sessions, of a member, and
-##      in a list of agents
-##   5. `Transcript` is the log and the raw log, switchable from the Summary: the keys of the modes work there and nowhere else of a participant; the
-##      session and the agent have their summary alone
-##   6. `CheckList` shows the member's check list in that session, as Markdown, read by --manager-session-checklist-read
-##   7. `Permissions` of a participant shows the grants that apply to its run in its session (the floor, standing, session, task and once grants of that
-##      session, asked for with `--list-permissions --member --session-id`), and a grant of a session shows the status of its session, finished or active, and not
-##      its condition; so does `Permissions` of a member
-##   8. diving into a session under a member's `Sessions` stays in that tree, and does not jump to `Activity`
-##   9. a member holds `Member Settings` before `Member Help`: its own scope settings, changed by the forms of the settings
-## Red before F11.5: the root Sessions, the root Team Members and the root Team Data, a list of all the sessions with the modes of the left window on a
-## session and on an agent, a session of a member that jumps into the sessions' tree, grants that show the condition of a session, no folder of a participant.
+## Behavioural check on the `Magic-Team (Agents)` root and its Activity section of the console app, run through the screen's own code (sh-lib/manager/LocalManagerScreen.py)
+## on the stand-in terminal and dispatcher of check-fixtures/manager-screen.*: the root order, the lists of sessions and agents, a participant's Summary, CheckList, Transcript and Permissions, a member's own tree, Member Settings.
 ## Offline: no operation of the real tooling is called.
 set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigCorePackage="$MDLT_ORIGIN/myx/myx.distro-.local"
-rigScreen="$rigCorePackage/sh-lib/manager/LocalManagerScreen.py"
-rigFixtures="$rigPackage/sh-test/check-fixtures"
+rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
+rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
 rigDriver="$rigFixtures/manager-screen.driver.py"
 rigTools="$rigFixtures/manager-screen.tools.stub.sh"
 rigRefuse(){
@@ -67,9 +43,7 @@ rigA1=a1a1a1a1-0000-4000-8000-0000000000a1 ; rigA2=a2a2a2a2-0000-4000-8000-00000
 rigB1=b1b1b1b1-0000-4000-8000-0000000000b1 ; rigB2=b2b2b2b2-0000-4000-8000-0000000000b2
 rigD1=d1d1d1d1-0000-4000-8000-0000000000d1 ; rigE1=e1e1e1e1-0000-4000-8000-0000000000e1
 rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
-## Five sessions, the newest first, each with its tokens as the list gives them (the last field): a named one that runs, with three agents (one waits,
-## one works, one has ended), 1500000 tokens; one with no name and two agents, waiting, 40000 tokens with a run not counted in; one lone run with no name,
-## finished, 9000000 tokens; one of another host, named, with no figure; one lone run with no name whose record is still open, 500 tokens.
+## Five sessions, newest first, with their tokens as the list gives them: a named running one (agents waiting, working, ended), an unnamed waiting one (a run not counted in), a finished lone run, one of another host, an unclosed lone run.
 {
 	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0300 - 3 running=2,finished=1 - - alive 1500000 - - - active
 	rigRow run "$rigS1" "$rigA1" magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0300 - rig-host ws-rig waiting
@@ -86,8 +60,7 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigRow run "$rigS5" "$rigE1" keeper-app spawn-started no-process unclosed 2026-09-30_10:34_+0300 - rig-host ws-rig -
 	rigRow counters 1 0 1 1 3 0.42
 } > "$rigF/rows.--manager-session-list"
-## The read of one run of the session that sits in a Wait: the run, and the store of it; it waits on an ask, since its last milestone at 21:00 UTC,
-## an hour and a half before the time of the rig.
+## The read of the run that sits in a Wait on an ask since 21:00 UTC, an hour and a half before the time of the rig: the run, its store and its check list.
 {
 	rigRow run "$rigS1" "$rigA1" magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0300 - rig-host ws-rig waiting
 	rigRow store "$rigA1" store claude 10 20 30 40 - - 2026-10-12T21:00:00Z wait-going-idle ask-7-of-keeper-myx - - -
@@ -101,8 +74,7 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigRow feed 2026-10-12T21:00:00Z "$rigA1" magic-coordinator tool - 'the_feed_line_one'
 } > "$rigF/rows.--manager-session-transcript-read"
 printf '# Check list\n\n- [x] the first thing is done\n- [ ] the second thing is not\n' > "$rigF/rows.--manager-session-checklist-read"
-## One member, whole: its sessions with its own runs, its grants, and what the digest keeps of its scope; two grants of a session, one of a session that
-## runs and one of a session that has finished, and a standing one.
+## One member whole: its sessions and runs, its grants (a session that runs, a session that has finished, a standing one) and the digest of its scope.
 {
 	rigRow member magic-coordinator - - - - - here here active - 
 	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0300 - 1 running=1 - - - '' - - - active
@@ -113,8 +85,7 @@ printf '# Check list\n\n- [x] the first thing is done\n- [ ] the second thing is
 	rigRow grant session read /rig/ws_rig/c - "ref-3_by_magic-coordinator" "until_session_${rigS2}_ends"
 } > "$rigF/rows.--manager-team-member-read"
 rigRow member magic-coordinator - - - - - here here active - > "$rigF/rows.--manager-team-member-list"
-## The grants that apply to that member in the first session, as the list of permissions prints them for it (the session's own, coworking and parent stores):
-## the standing one, one of the session, and one of a session that has finished.
+## The grants that apply to that member in the first session: the standing one, one of the session, one of a session that has finished.
 {
 	rigRow standing read /rig/ws_rig/docs docs:. "standing by owner" none
 	rigRow session read /rig/ws_rig/a - "ref-1 by magic-coordinator" "until session ${rigS1} ends"
@@ -170,7 +141,7 @@ rigAssert "the roots, in order: the Dashboard, Pending Questions second, Magic-T
 	"$( rigVal roots )" "dashboard pending magic-team places consoles workspace machine settings configuration features manuals"
 rigAssert "Magic-Team (Agents) holds Activity, Launchpad, Team Members and Routines, and Team Data only where the team data is there" \
 	"$( rigVal team )" ".. activity launch team routines schedule"
-rigAssert "each shows by its name, and a spacer stands under Launchpad, setting it apart from the members (sketch 14.5)" "[$( rigVal row1 )][$( rigVal row2 )][$( rigVal gap | sed 's/ *$//' )][$( rigVal row3 )]" "[ Activity                        ►][ Launchpad                       ►][][ Team Members                    ►]"
+rigAssert "each shows by its name, and a spacer stands under Launchpad, setting it apart from the members" "[$( rigVal row1 )][$( rigVal row2 )][$( rigVal gap | sed 's/ *$//' )][$( rigVal row3 )]" "[ Activity                        ►][ Launchpad                       ►][][ Team Members                    ►]"
 rigAssert "Pending Questions at the root reads the questions, and Magic-Team holds no copy of it" \
 	"$( rigCalled "--read-pending-reply --team-member magic-coordinator --any-owner" ) $( printf '%s\n' "$( rigVal team )" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -- 'pending' )" "1 0"
 
@@ -266,7 +237,7 @@ show a1
 RIGSCRIPT
 rigAssert "Enter on a session lists its agents, and stays in the tree of Activity" "$( rigVal in.path ) | $( rigVal ids )" "magic-team/activity/active-sessions/$rigS1 | .. $rigA1 $rigA2 -2"
 rigAssert "the Summary of the one that waits says what it waits on and for how long" "$( rigPaneHolds a1 'waits on   ask-7-of-keeper-myx for 5h' )" "1"
-rigAssert "and it holds its own CheckList, as the session Summary holds the lists of its members (sketch 14.5, owner 2026-10-30)" "$( rigPaneHolds a1 'CheckList' ) $( rigPaneHolds a1 'the first thing is done' ) $( rigPaneHolds a1 'the second thing is not' )" "1 1 1"
+rigAssert "and it holds its own CheckList, as the session Summary holds the lists of its members" "$( rigPaneHolds a1 'CheckList' ) $( rigPaneHolds a1 'the first thing is done' ) $( rigPaneHolds a1 'the second thing is not' )" "1 1 1"
 rigAssert "the read of that agent asks for that one run" "$( rigCalled "--manager-session-read --session-id $rigA1 --run" )" "1"
 rigAssert "the agent and the session have their Summary alone: the keys of the modes are not in the status line" "$( rigPaneHolds a1 ' l Log' ) $( rigPaneHolds a1 ' k Kill' )" "0 1"
 
@@ -296,14 +267,12 @@ RIGSCRIPT
 rigAssert "it holds CheckList, Transcript and Permissions" "$( rigVal items )" ".. checklist.md transcript permissions"
 rigAssert "which show by those names, the last a folder" "[$( rigVal i1 )][$( rigVal i2 )][$( rigVal i3 )]" "[ CheckList][ Transcript][ Permissions                     ►]"
 rigAssert "the same folder is under an agent of a list of agents, and under a session of a member" "$( rigVal items2 ) | $( rigVal items3 )" ".. checklist.md transcript permissions | .. checklist.md transcript permissions"
-## The level of that folder is the member folder `MEMBER_FOLDERS` declares (Roots.py), not a second spelling of it: the participant
-## opened under a member's session stands at the same depth and under that folder's own id, whatever the id is called.
+## The level of that folder is the member folder `MEMBER_FOLDERS` declares (Roots.py): the participant under a member's session stands at the same depth, under that folder's own id.
 rigAssert "the folder under a member's session stands under the member folder MEMBER_FOLDERS declares" \
 	"$( rigVal memberFolder.path )" "magic-team/team/magic-coordinator/sessions/$rigS1/$rigA1"
 rigAssert "CheckList asks for the check list of that member in that session" "$( rigCalled "--manager-session-checklist-read --session-id $rigS1 magic-coordinator" )" "1"
 rigAssert "and shows it as Markdown: the text of its heading and its items, without the marks that write them" "$( rigPaneHolds chk 'Check list' ) $( rigPaneHolds chk '[x] the first thing is done' ) $( rigPaneHolds chk '# Check list' )" "1 1 0"
-## One member of that session kept no check list: the pane says so in the member's own name, and not the
-## `no data` every other empty view gives.
+## One member of that session kept no check list: the pane says so in the member's own name, not `no data`.
 rigCase kept none
 : > "$MANAGER_SCREEN_RIG/rows.--manager-session-checklist-read --session-id $rigS1 magic-tester"
 rigScript <<RIGSCRIPT
@@ -412,7 +381,7 @@ rigAssert "Member Settings lists the lines of the scope of that member, and none
 rigAssert "as a table of the settings, a credential only as configured" "$( rigPaneHolds st 'Email User       coordinator@rig.example  default  EMAIL_USER' ) $( rigPaneHolds st 'Slack bot token  configured' )" "1 1"
 rigAssert "Enter on a line opens the form of that setting, on its value" "$( rigVal dlg.dialog ) | $( rigVal dlg.dialogTitle )" "setting-text:words|coordinator@rig.example | Email User"
 
-echo "-- 9b. Member Settings: every setting is changed with Enter (F11.7), the ones the digest does not change by the scope that holds them --"
+echo "-- 9b. Member Settings: every setting is changed with Enter, the ones the digest does not change by the scope that holds them --"
 rigCase memberedit
 {
 	rigRow subject scopes 4

@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on `Installed Subsystems` of the console's configuration (F11.7 of the refactorings epic), run rather than read:
+## Behavioural check on `Installed Subsystems` of the console's configuration, run rather than read:
 ## --manager-subsystem-list and --manager-subsystem-run, which the agents' dispatcher offers from `.local`'s include, and the local
 ## tools' own --uninstall-distro-<name>, against a rig workspace built here. The install is never run for real: the local tools the
 ## operation calls are a stand-in that writes its call down; the uninstall is run for real, but in the rig's own tree.
-## Held (F11.7: "`Installed Subsystems` displays the subsystem list with installed status, and indented commands to install or
-## uninstall ... It does not allow uninstalling the current subsystem's console, or `.local`. Owned by `.local`"; the coordinator's
-## ruling: "the epic is the order for .local here ... Add --uninstall-distro-<x> in .local with its help pair and tests", refusing
-## .local and the console's own subsystem):
+## Held (the list shows each subsystem with its installed status and offers the commands to install or uninstall; `.local` and the
+## current subsystem's console are never uninstalled):
 ##   1. the list: the six subsystems in order, each installed where its installed copy stands in the workspace's .local/myx, with its
 ##      role (the base, the shared, the console that is asking) and whether install and uninstall are offered
 ##   2. a run: install of a missing toolset and uninstall of an installed one call the local tools with exactly that option, the
@@ -20,14 +18,15 @@
 ## Offline; only the rig's own tree is written.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigPackage="${rigHere%/sh-lib}"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigLocal="$MDLT_ORIGIN/myx/myx.distro-.local"
 rigLocalTool="$rigLocal/sh-scripts/DistroLocalTools.fn.sh"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigTool" ] && [ -f "$rigLocalTool" ] || rigRefuse "the tool is not at the origin this workspace resolves"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerSubsystemCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
@@ -43,7 +42,7 @@ done
 printf 'MDLT_CONSOLE_ORIGIN=.local\n' > "$rigWs/.local/MDLT.settings.env"
 for rigOne in Local Deploy Remote Agents ; do printf '#!/bin/sh\n' > "$rigWs/Distro${rigOne}Console.sh" ; done
 printf 'rig note\n' > "$rigWs/NOTES.txt"
-## THE STAND-IN FOR THE LOCAL TOOLS: it writes its call down and prints one line; its exit status is the rig's to say
+## The stand-in for the local tools: it writes its call down and prints one line; its exit status is the rig's to say
 printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/local.calls"\necho "rig-local-tools says: $*"\nexit "${RIG_LOCAL_RC:-0}"\n' "$rigTmp" > "$rigTmp/local-tools-stub.sh"
 : > "$rigTmp/local.calls"
 rigFails=0 rigPasses=0
@@ -78,7 +77,7 @@ rigRun --manager-subsystem-list
 rigAssert "a subsystem whose copy is not there reads missing, and system has no command whether it is there or not" "$( LC_ALL=C awk -F'\t' '$2 == "system" { print $3, $5, $6 ; }' "$rigTmp/out" )" "missing no no"
 mkdir -p "$rigWs/.local/myx/myx.distro-system/sh-scripts"
 rigRun --manager-subsystem-list extra
-rigAssert "a word after it is refused" "$rigRc $(( $( wc -c < "$rigTmp/out" ) ))" "1 0"
+rigAssert "a word after it is refused" "$rigRc $(( $( LC_ALL=C wc -c < "$rigTmp/out" ) ))" "1 0"
 
 echo "-- 2. a run --"
 : > "$rigTmp/local.calls"
@@ -102,7 +101,7 @@ rigAssert "update all is Update Local Tools: --upgrade-installed-tools, and noth
 rigBad=""
 for rigOne in "install deploy" "update source" "update .local" "update system" "update no-such-thing" "update" "update deploy extra" "install all" "uninstall all" "uninstall source" "uninstall agents" "install agents" "install .local" "uninstall .local" "install system" "uninstall system" "install no-such-thing" "remove deploy" "install" "install source extra" ; do
 	rigRun --manager-subsystem-run $rigOne
-	[ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [$rigOne]"
+	[ "$rigRc" = 1 ] && [ "$(( $( LC_ALL=C wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [$rigOne]"
 done
 rigAssert "install of an installed toolset, update of a missing one, uninstall of a missing one, the console's own uninstalled, .local and system either way, a name and a command that are none and a wrong count of words are each refused, with nothing on stdout" "${rigBad:- all refused}" " all refused"
 rigAssert "and nothing of them was run" "$( rigCalls )" ""
@@ -126,7 +125,7 @@ rigAssert "an option that is none is named in the one line of its refusal, as ev
 echo "-- 4. from a member's session, and the help pair --"
 rigPre=(MDAT_SPAWN_AGENT=magic-coordinator)
 rigBad=""
-rigRun --manager-subsystem-list ; [ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [list]"
+rigRun --manager-subsystem-list ; [ "$rigRc" = 1 ] && [ "$(( $( LC_ALL=C wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [list]"
 rigRun --manager-subsystem-run install source ; [ "$rigRc" = 1 ] && [ ! -s "$rigTmp/local.calls" ] || rigBad="$rigBad [run]"
 rigPre=()
 rigAssert "a member's session is refused both, magic-coordinator's too" "${rigBad:- all refused}" " all refused"

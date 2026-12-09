@@ -21,7 +21,8 @@
 ## Offline: a fake curl, HOME and MMDAPP are this rig's own mktemp tree.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 
@@ -32,7 +33,7 @@ for rigFile in "$rigHarness" "$rigHere/harness/AgentsHarnessRootsIndex.include" 
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessSetupIndexCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigTmp="$( cd "$rigTmp" && pwd -P )"
@@ -74,11 +75,11 @@ rigUnit(){
 rigComputed(){ ## member
 	local computedRoot computedOut=""
 	while IFS= read -r computedRoot ; do
-		case "$computedRoot" in /*) computedOut="$computedOut$computedRoot=$( cd "$computedRoot" 2>/dev/null && pwd -P || printf '%s' "$computedRoot" )|" ;; esac
+		case "$computedRoot" in /*) computedOut="$computedOut$computedRoot=$( cd "$computedRoot" 2> /dev/null && pwd -P || printf '%s' "$computedRoot" )|" ;; esac
 	done <<< "$( AgentsToolsClientAccessRoots "$rigWs" "$1" )"
 	computedOut="$computedOut W:"
 	while IFS= read -r computedRoot ; do
-		case "$computedRoot" in /*) computedOut="$computedOut$computedRoot=$( cd "$computedRoot" 2>/dev/null && pwd -P || printf '%s' "$computedRoot" )|" ;; esac
+		case "$computedRoot" in /*) computedOut="$computedOut$computedRoot=$( cd "$computedRoot" 2> /dev/null && pwd -P || printf '%s' "$computedRoot" )|" ;; esac
 	done <<< "$( { AgentsToolsClientAccessReferenceRoots write "$rigWs" "$1" && AgentsToolsClientAccessGrantRoots ; } )"
 	printf '%s' "$computedOut"
 }
@@ -93,7 +94,7 @@ rigIndexed(){ ## member
 	local indexedIdx=0 indexedOut="" indexedReal
 	while [ "$indexedIdx" -lt "${#harnessAccessRoots[@]}" ] ; do
 		indexedReal="${harnessAccessRootsReal[$indexedIdx]}"
-		[ -n "$indexedReal" ] || indexedReal="$( cd "${harnessAccessRoots[$indexedIdx]}" 2>/dev/null && pwd -P || printf '%s' "${harnessAccessRoots[$indexedIdx]}" )"
+		[ -n "$indexedReal" ] || indexedReal="$( cd "${harnessAccessRoots[$indexedIdx]}" 2> /dev/null && pwd -P || printf '%s' "${harnessAccessRoots[$indexedIdx]}" )"
 		indexedOut="$indexedOut${harnessAccessRoots[$indexedIdx]}=$indexedReal|"
 		indexedIdx=$(( indexedIdx + 1 ))
 	done
@@ -101,7 +102,7 @@ rigIndexed(){ ## member
 	indexedIdx=0
 	while [ "$indexedIdx" -lt "${#harnessWriteAccessRoots[@]}" ] ; do
 		indexedReal="${harnessWriteAccessRootsReal[$indexedIdx]}"
-		[ -n "$indexedReal" ] || indexedReal="$( cd "${harnessWriteAccessRoots[$indexedIdx]}" 2>/dev/null && pwd -P || printf '%s' "${harnessWriteAccessRoots[$indexedIdx]}" )"
+		[ -n "$indexedReal" ] || indexedReal="$( cd "${harnessWriteAccessRoots[$indexedIdx]}" 2> /dev/null && pwd -P || printf '%s' "${harnessWriteAccessRoots[$indexedIdx]}" )"
 		indexedOut="$indexedOut${harnessWriteAccessRoots[$indexedIdx]}=$indexedReal|"
 		indexedIdx=$(( indexedIdx + 1 ))
 	done
@@ -204,7 +205,7 @@ rigHarnessRun(){ ## label
 	printf 'data: {"choices":[{"index":0,"delta":{"content":"RIG-FINAL-MARKER"},"finish_reason":"stop"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":20}}\ndata: [DONE]\n' > "$rigWs/res.1"
 	HOME="$rigHome" MDAT_SKILLSET_ROOT="$rigSkills" RIG_SCENARIO="$rigWs" MMDAPP="$rigWs" MDAT_HARNESS_CONTEXT_TOKENS=0 \
 		"$rigHarness" RIG-TASK-MARKER > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" || :
-	cp "$rigWs/req.1" "$rigTmp/$1.req" 2>/dev/null || : > "$rigTmp/$1.req"
+	cp "$rigWs/req.1" "$rigTmp/$1.req" 2> /dev/null || : > "$rigTmp/$1.req"
 }
 rm -f "$rigWs/.local/agents/harness.roots.index" "$rigWs/.local/agents/harness.hooks.index"
 rigHarnessRun computed
@@ -239,7 +240,7 @@ rm -rf "$rigWs/.local/agents/children"
 CLAUDE_CODE_SESSION_ID=rig-parent rigHarnessRun children-scanned
 ## The install's own op writes every harness index and leaves the children lists alone.
 ( set +u ; HOME="$rigHome" MDAT_SKILLSET_ROOT="$rigSkills" MMDAPP="$rigWs" "${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh" --make-harness-indices ) > "$rigTmp/make.out" 2> "$rigTmp/make.err"
-rigAssert "the install op wrote every harness index"             "$( ls "$rigWs/.local/agents" | LC_ALL=C grep -c 'harness.roots.index\|harness.hooks.index\|mcp.servers.index' )" 3
+rigAssert "the install op wrote every harness index"             "$( find "$rigWs/.local/agents" -maxdepth 1 \( -name harness.roots.index -o -name harness.hooks.index -o -name mcp.servers.index \) | LC_ALL=C grep -c . )" 3
 rigAssert "and left the children lists alone"                    "$( [ -e "$rigWs/.local/agents/children" ] && printf yes || printf no )" no
 ## The main loop's repair lists every record and marks the lists complete: a stale list
 ## goes, an id that could name another file is skipped.
@@ -248,8 +249,8 @@ printf 'gone/sp9.md\n' > "$rigWs/.local/agents/children/stale-parent"
 printf -- '---\nparent-spawn-id: ../escape\n---\n' > "$rigSpawned/bad/sp4.spawn.md"
 ( set +u ; . "$rigHere/session/AgentsTools.ChildrenIndex.include" && AgentsToolsChildrenIndexRepair "$rigWs" ) 2> "$rigTmp/repair.err"
 rigAssert "the repair marked the children lists complete"        "$( [ -f "$rigWs/.local/agents/children/.indexed" ] && printf yes || printf no )" yes
-rigAssert "and listed rig-parent's two children"                "$( LC_ALL=C sort "$rigWs/.local/agents/children/rig-parent" 2>/dev/null | tr '\n' ' ' )" "a-linked/sp2.spawn.md b-child/sp1.spawn.md "
-rigAssert "and every list there is, none other"                 "$( ls "$rigWs/.local/agents/children" | tr '\n' ' ' )" "rig-parent someone-else "
+rigAssert "and listed rig-parent's two children"                "$( LC_ALL=C sort "$rigWs/.local/agents/children/rig-parent" 2> /dev/null | tr '\n' ' ' )" "a-linked/sp2.spawn.md b-child/sp1.spawn.md "
+rigAssert "and every list there is, none other"                 "$( find "$rigWs/.local/agents/children" -mindepth 1 -maxdepth 1 -name '[!.]*' | LC_ALL=C sed 's|.*/||' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "rig-parent someone-else "
 rm -rf "$rigSpawned/bad"
 ## A listed child twice over, as two appends leave it, reads as one.
 printf 'b-child/sp1.md\n' >> "$rigWs/.local/agents/children/rig-parent"

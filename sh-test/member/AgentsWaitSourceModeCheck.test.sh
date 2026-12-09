@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-## Behavioural check on the short and the full form of a source the caller adds (F3.3's Settled paragraph): short or full is chosen when
-## the source is added, written after it, `slack:<conversation>#short` or `#full`. SHORT returns each message cut to a short form, with
+## Behavioural check on the short and the full form of a source the caller adds: short or full is chosen when
+## the source is added, written after it, `slack:<conversation>#short` or `#full`. Short returns each message cut to a short form, with
 ## the line that reads it in full with the operation the agent has, and keeps only that short form: a large message is copied nowhere.
-## FULL keeps each message whole in a file of its own in the session's folder and returns a preview with a reference; a long return
-## follows F2.4 as every result does. Either way the source's index cache file keeps a line for each message once. Held, run and not read:
-##   1. A source with neither form is returned whole, as it always was, and nothing is kept.
+## Full keeps each message whole in a file of its own in the session's folder and returns a preview with a reference; a long return
+## follows the result-size rule as every result does. Either way the source's index cache file keeps a line for each message once. Held, run and not read:
+##   1. A source with neither form is returned whole, and nothing is kept.
 ##   2. #short: the short message whole, the long one cut with the read line naming the source and the message; no message file; the
 ##      index cache file holds the short forms; the sources line names the source without the form.
-##   3. #full: every message whole in the return, and no file for it; only a single message over F2.4's threshold (8 KB) is kept as a file of
+##   3. #full: every message whole in the return, and no file for it; only a single message over the result-size threshold (8 KB) is kept as a file of
 ##      its own, previewed and referenced in the return and in the index line; the file holds it whole, the return does not.
 ##   4. The form goes with the source: it is stored with a stateful wait, and --wait-continue serves the next message in it; --wait-add
 ##      stores one, --wait-drop takes it away.
@@ -16,7 +16,8 @@
 ## Offline: a Slack-shaped fake curl is first on PATH, every workspace is a folder of the rig's own, and no model CLI is started.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigFixtures="$rigTest/check-fixtures"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -52,14 +53,14 @@ rigScene(){ ## scenario name
 	rigDir="$rigTmp/$1"
 	rigSession="rig-sess-$1"
 	rm -rf "$rigDir"
-mkdir -p "$rigDir/ws/.local/.agents" "$rigDir/ws/.local/temp" "$rigDir/ws/.local/agents/sessions/$rigSession"
+	mkdir -p "$rigDir/ws/.local/.agents" "$rigDir/ws/.local/temp" "$rigDir/ws/.local/agents/sessions/$rigSession"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigDir/ws/.local/.agents/magic-team.agent.env"
 	printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigDir/ws/.local/.agents/$rigMember.agent.env"
 	: > "$rigDir/api.log"
 	rigKey="$rigSession"
 	rigHistory
 }
-rigLong="$( LC_ALL=C awk 'BEGIN { printf "RIG-X-LONG-START " ; for ( n = 1 ; n <= 1500 ; n++ ) printf "word%04d ", n ; printf "RIG-X-LONG-END" ; }' )"
+rigLong="$( LC_ALL=C awk 'BEGIN { printf "RIG-X-LONG-START " ; for ( wordNo = 1 ; wordNo <= 1500 ; wordNo++ ) printf "word%04d ", wordNo ; printf "RIG-X-LONG-END" ; }' )"
 rigHistory(){ ## the conversation: a short message and a long one, then optionally a third
 	printf '{"ok":true,"messages":[{"ts":"%s.000001","user":"URIGOTHER","text":"RIG-X-SMALL a short one"},{"ts":"%s.000001","user":"URIGOTHER","text":"%s"}%s],"has_more":false}\n' \
 		"$(( rigNow - 90 ))" "$(( rigNow - 80 ))" "$rigLong" "${1:-}" > "$rigDir/history.CRIGXXX01.json"
@@ -73,14 +74,14 @@ rigWait(){ ## output basename, then the operation's arguments after the member
 		MDAT_WAIT_POLL_SECONDS=1 MDAT_WAIT_SETTLE_SECONDS=1 MDAT_WAIT_REMIND=off \
 		"$rigTool" --wait-for-input --team-member "$rigMember" "$@" > "$rigOut" 2> "$rigDir/$waitName.err" &
 	waitPid=$!
-	( waitLeft=60 ; while [ "$waitLeft" -gt 0 ] ; do kill -0 "$waitPid" 2>/dev/null || exit 0 ; sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
-	  printf 'rig: the wait did not return within 60s, and was killed\n' >> "$rigDir/$waitName.err" ; kill -TERM "$waitPid" 2>/dev/null ; sleep 2 ; kill -KILL "$waitPid" 2>/dev/null ) &
+	( waitLeft=60 ; while [ "$waitLeft" -gt 0 ] ; do kill -0 "$waitPid" 2> /dev/null || exit 0 ; sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
+	  printf 'rig: the wait did not return within 60s, and was killed\n' >> "$rigDir/$waitName.err" ; kill -TERM "$waitPid" 2> /dev/null ; sleep 2 ; kill -KILL "$waitPid" 2> /dev/null ) &
 	waitWatch=$!
-	wait "$waitPid" 2>/dev/null
+	wait "$waitPid" 2> /dev/null
 	## The watch's own sleep is ended with it, so no process of the watch outlives the check.
 	pkill -TERM -P "$waitWatch" 2> /dev/null || :
-	kill -TERM "$waitWatch" 2>/dev/null
-	wait "$waitWatch" 2>/dev/null || :
+	kill -TERM "$waitWatch" 2> /dev/null
+	wait "$waitWatch" 2> /dev/null || :
 }
 rigSessionDir(){ printf '%s' "$rigDir/ws/.local/agents/sessions/$rigSession" ; }
 rigHolds(){ ## text
@@ -94,7 +95,7 @@ rigSource(){ ## form -- the source as written
 rigIndexFile(){ printf '%s/sources/slack_CRIGXXX01.md' "$( rigSessionDir )" ; }
 rigKept(){ printf '%s/messages/slack_CRIGXXX01' "$( rigSessionDir )" ; }
 rigFiles(){ ## folder -- how many files it holds, 0 for none
-	[ -d "$1" ] && ls -1 "$1" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' || printf 0
+	[ -d "$1" ] && find "$1" -mindepth 1 -maxdepth 1 | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' || printf 0
 }
 
 echo "-- 1. neither form: whole, as it was --"
@@ -117,7 +118,7 @@ rigAssert "the index cache file keeps the short forms, a line each" "$( LC_ALL=C
 
 echo "-- 3. full --"
 rigScene full
-rigMid="$( LC_ALL=C awk 'BEGIN { printf "RIG-X-MID-START " ; for ( n = 1 ; n <= 500 ; n++ ) printf "mid%04d ", n ; printf "RIG-X-MID-END" ; }' )"
+rigMid="$( LC_ALL=C awk 'BEGIN { printf "RIG-X-MID-START " ; for ( wordNo = 1 ; wordNo <= 500 ; wordNo++ ) printf "mid%04d ", wordNo ; printf "RIG-X-MID-END" ; }' )"
 rigHistory ",{\"ts\":\"$(( rigNow - 70 )).000001\",\"user\":\"URIGOTHER\",\"text\":\"$rigMid\"}"
 rigWait full-1 --wait-source "$( rigSource full )" --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 4
 rigAssert "RECEIVED, the short message whole"                      "$( rigFirst ):$( rigHolds 'RIG-X-SMALL a short one' )" "WAIT-RESULT: RECEIVED:yes"
@@ -126,7 +127,7 @@ rigAssert "the long message, over the threshold, is a preview: its start, not it
 rigAssert "only that one is a file of its own"                     "$( rigFiles "$( rigKept )" )" 1
 rigAssert "the file is the long message, whole"                    "$( LC_ALL=C grep -c 'RIG-X-LONG-END' "$( rigKept )/$(( rigNow - 80 )).000001.md" )" 1
 rigAssert "the return names that file, its size and its lines, once" "$( LC_ALL=C grep -c -E "^  \[kept: $( rigKept )/[0-9.]+\.md, [0-9]+ bytes, [0-9]+ lines" "$rigOut" )" 1
-rigAssert "the return is the F2.4 preview and the rest whole: well under the long result"  "$( LC_ALL=C wc -c < "$rigOut" | LC_ALL=C tr -d ' ' | LC_ALL=C awk '{ print ( $1 < 12000 ) ? "short" : "long:" $1 ; }' )" short
+rigAssert "the return is the preview and the rest whole: well under the long result"  "$( LC_ALL=C wc -c < "$rigOut" | LC_ALL=C tr -d ' ' | LC_ALL=C awk '{ print ( $1 < 12000 ) ? "short" : "long:" $1 ; }' )" short
 rigAssert "the index cache file holds each message once, the kept one with its file" "$( LC_ALL=C wc -l < "$( rigIndexFile )" | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -c -F -- " -> $( rigKept )/" "$( rigIndexFile )" )" "3:1"
 rigWait full-2 --wait-source "$( rigSource full )" --wait-since-utime "$(( rigNow - 120 ))" --wait-timeout 4
 rigAssert "served again, the index stays at one line a message, one file"  "$( LC_ALL=C wc -l < "$( rigIndexFile )" | LC_ALL=C tr -d ' ' ):$( rigFiles "$( rigKept )" )" "3:1"

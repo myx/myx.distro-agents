@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on the epic file's own edit (W1 of the refactorings epic): AgentDispatcherTools.fn.sh --epic-update --set-status
+## Behavioural check on the epic file's own edit: AgentDispatcherTools.fn.sh --epic-update --set-status
 ## and --add-settled, run rather than read, in a rig: an epic file in the rig's workspace and the real tooling. Held:
-##   1. WHO: magic-coordinator; another member's session is refused, a write from no member's session is refused, and the epic is untouched.
+##   1. Who: magic-coordinator; another member's session is refused, a write from no member's session is refused, and the epic is untouched.
 ##   2. --set-status writes the `Status:` line that stands under the `## <feature-id>` heading, prints `EPIC: <file>: <id> status set to <status>`, and touches no other feature.
 ##   3. --set-status <feature-id> done takes the feature's own lines out and adds one line to `## Done`, its id and what
 ##      holds now -- the body's last line, the `**Settled ...**` stamp taken off -- and a file with no section gets it.
@@ -12,7 +12,7 @@
 ##      an item stands.
 ##   7. --set-status <feature-id> done of a feature in the labelled form writes the line under its `Goal:` label into `## Done`,
 ##      never its last line, which is its rank; a feature with no `Goal:` label keeps the body's last line.
-##   6. REFUSED: a feature that stands more than once, or not at all; a status of more than one word; a bad mode; a missing epic file; no settled text; a date or an owner, wherever it stands; an option it does not know; an item that does not stand, stands twice, names no number, or is closed by a word other than done, with no text.
+##   6. Refused: a feature that stands more than once, or not at all; a status of more than one word; a bad mode; a missing epic file; no settled text; a date or an owner, wherever it stands; an option it does not know; an item that does not stand, stands twice, names no number, or is closed by a word other than done, with no text.
 ## Offline, rig tree only.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -58,7 +58,7 @@ echo "-- 1. who --"
 rigAs=keeper-x ; rigRun "$rigTmp/w1" --epic-update "$rigEpic" --set-status feature-one running ; rigRcW1="$rigRc"
 rigAs="" ;       rigRun "$rigTmp/w2" --epic-update "$rigEpic" --set-status feature-one running ; rigRcW2="$rigRc"
 rigAs=magic-coordinator ; rigRun "$rigTmp/w3" --epic-update "$rigEpic" --set-status feature-one running ; rigRcW3="$rigRc"
-rigAssert "another member refused, no member refused for a write, the coordinator writes; the epic untouched before the write" "$( rigHas 'runs only as magic-coordinator, and this call comes from keeper-x' "$rigTmp/w1.err" ) $( rigHas 'comes from no member' "$rigTmp/w2.err" ) $( cat "$rigTmp/w1.out" "$rigTmp/w2.out" | wc -l | tr -d ' ' ) $rigRcW1 $rigRcW2 $rigRcW3 $( rigHasX 'Status: running' "$rigEpic" )" "1 1 0 1 1 0 1"
+rigAssert "another member refused, no member refused for a write, the coordinator writes; the epic untouched before the write" "$( rigHas 'runs only as magic-coordinator, and this call comes from keeper-x' "$rigTmp/w1.err" ) $( rigHas 'comes from no member' "$rigTmp/w2.err" ) $( cat "$rigTmp/w1.out" "$rigTmp/w2.out" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ) $rigRcW1 $rigRcW2 $rigRcW3 $( rigHasX 'Status: running' "$rigEpic" )" "1 1 0 1 1 0 1"
 
 echo "-- 2. --set-status --"
 rigAssert "the write prints the status set line" "$( cat "$rigTmp/w3.out" | LC_ALL=C tr -d '\n' )" "EPIC: epic-rig.md: feature-one status set to running"
@@ -79,7 +79,7 @@ rigAssert "its own lines are gone, the other feature stands, and one ## Done lin
 printf '# Rig epic\n\n## feature-one First\n\nStatus: x\n\n## Done\n\n- something already\n' > "$rigEpic.done"
 rigRun "$rigTmp/d2" --epic-update "$rigEpic.done" --set-status feature-one done
 rigAssert "a file that has the section gets the line under it, appended last" \
-	"$( rigHasX '- feature-one: First' "$rigEpic.done" ) $( cat "$rigEpic.done" | LC_ALL=C tr '\n' '|' )" "1 # Rig epic||## Done||- something already|- feature-one: First|"
+	"$( rigHasX '- feature-one: First' "$rigEpic.done" ) $( LC_ALL=C tr '\n' '|' < "$rigEpic.done" )" "1 # Rig epic||## Done||- something already|- feature-one: First|"
 
 echo "-- 5. what is refused --"
 rigRun "$rigTmp/r1" --epic-update "$rigEpic" --set-status feature-missing running
@@ -104,7 +104,7 @@ printf '# Rig epic\n\n## S24 - Flow\n\nStatus: open\n\n19. First open one. Owner
 rigRun "$rigTmp/i1" --epic-update "$rigItems" --set-status S24.19 done "The tooling half is built."
 rigAssert "the write prints the closed item id and the caller's text" "$( cat "$rigTmp/i1.out" | LC_ALL=C tr -d '\n' )" "EPIC: items-rig.md: S24.19 closed: The tooling half is built."
 rigAssert "the item and its nested lines are gone, its neighbour stands, and ## Done holds the caller's text -- not the file's last line" \
-	"$( cat "$rigItems" | LC_ALL=C tr '\n' '|' )" "# Rig epic||## S24 - Flow||Status: open||20. Second open one. Owner: magic-developer.||## Done||- S1.1: an old close.|- S24.19: The tooling half is built.|"
+	"$( LC_ALL=C tr '\n' '|' < "$rigItems" )" "# Rig epic||## S24 - Flow||Status: open||20. Second open one. Owner: magic-developer.||## Done||- S1.1: an old close.|- S24.19: The tooling half is built.|"
 rigRun "$rigTmp/i2" --epic-update "$rigItems" --set-status S24.20 done "The second one holds now."
 rigAssert "a second item closes on its own id" "$( rigHasX '- S24.20: The second one holds now.' "$rigItems" ) $( rigHas 'Second open one' "$rigItems" )" "1 0"
 rigRun "$rigTmp/i3" --epic-update "$rigItems" --set-status S24 done ; rigRcI3="$rigRc"
@@ -113,7 +113,7 @@ rigItems2="$rigWs/items2-rig.md"
 printf '# Rig epic\n\n## S24 - Flow\n\n19. One open item. Owner: magic-developer.\n\n## S30 - Nothing left\n\nMoved to other.epic.md, section S4.\n\n## Done\n' > "$rigItems2"
 rigRun "$rigTmp/i4" --epic-update "$rigItems2" --set-status S24 done
 rigRun "$rigTmp/i5" --epic-update "$rigItems2" --set-status S30 done
-rigAssert "a feature holding an item is refused by :149, and one holding none closes" "$( rigHas 'feature S24 holds 1 open item(s)' "$rigTmp/i4.err" ) $( rigHasX '## S24 - Flow' "$rigItems2" ) $( rigHasX '- S30: Moved to other.epic.md, section S4.' "$rigItems2" ) $( rigHasX '## S30 - Nothing left' "$rigItems2" )" "1 1 1 0"
+rigAssert "a feature holding an item is refused, and one holding none closes" "$( rigHas 'feature S24 holds 1 open item(s)' "$rigTmp/i4.err" ) $( rigHasX '## S24 - Flow' "$rigItems2" ) $( rigHasX '- S30: Moved to other.epic.md, section S4.' "$rigItems2" ) $( rigHasX '## S30 - Nothing left' "$rigItems2" )" "1 1 1 0"
 rigRun "$rigTmp/i6" --epic-update "$rigItems2" --set-status S24.9 done "x"
 rigRun "$rigTmp/i7" --epic-update "$rigItems2" --set-status S24.19 running
 rigRun "$rigTmp/i8" --epic-update "$rigItems2" --set-status S24.19 done

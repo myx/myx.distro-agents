@@ -2,27 +2,25 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.ManagerSessionTalk.include -- the two operations of the console that speak to a session (F11.6 of the refactorings
-## epic): --manager-session-message leaves a message for a session or for some of its participants, and --manager-session-join
+## AgentsTools.ManagerSessionTalk.include -- the two operations of the console that speak to a session: --manager-session-message leaves a message for a session or for some of its participants, and --manager-session-join
 ## brings magic-coordinator into a session that has finished, waits or is stuck, with a task to assess it. Sourced from the
 ## `--manager-session-message|--manager-session-join)` arm of AgentsTools.Manager.include; who may call was asked where the
 ## family is dispatched. The rest of the family stays in AgentsTools.ManagerConsoleIdentity.include.
 ##
-## A MESSAGE FROM THE CONSOLE IS A PERSON'S: it is from `user-<account>` (AgentsToolsManagerConsoleMember), the account at the
-## console, under the authority rule of F6.10, never from magic-coordinator or any other member. It goes through the one
+## A message from the console is a person's: it is from `user-<account>` (AgentsToolsManagerConsoleMember), the account at the
+## console, never from magic-coordinator or any other member. It goes through the one
 ## path every message of a session takes, the session chat file: where the session has a Slack thread it is left in the
 ## inbox of the session for the communications writer (--intern-session-comms --inject), which sends it into the thread as the
 ## account, recording it first and stamping it when Slack has it; where the session has no thread it is recorded in the chat file
-## itself with the conversation `local`, posts nothing, and is the floor of the session's members all the same (F9.2,
-## AgentsSessionChatRead.awk). A session with neither a folder nor a thread has nowhere to keep it, and is refused.
+## itself with the conversation `local`, posts nothing, and is the floor of the session's members all the same (AgentsSessionChatRead.awk). A session with neither a folder nor a thread has nowhere to keep it, and is refused.
 ##
-## THE JOIN is a start of magic-coordinator through the spawn proxy (--intern-op-agent-spawn-proxy), unchanged, with --session-id:
+## The join is a start of magic-coordinator through the spawn proxy (--intern-op-agent-spawn-proxy) with --session-id:
 ## the member joins the session it is named for and does not start one. Offered for every session of this host, whatever
 ## the list reads of it: finished (every participant has finished), waiting (a question of it is open), unclosed (a run
 ## still open, and no process that carries it: stuck), running (a stuck run keeps its process) and failed (every run of it
 ## died on its start); refused for one of another host.
 ## Its task is a block of the tooling-note template (`Tasks`, sh-lib/templates/tooling-note.post.format.md), never a text here.
-## A THREAD IS WHERE THE JOINING IS ANNOUNCED, NEVER WHAT MAKES IT POSSIBLE: a session that never posted in Slack, whose
+## A thread is where the joining is announced, never what makes it possible: a session that never posted in Slack, whose
 ## conversation is not Slack, or whose external side is its printback or tooling channel has no thread and is still a
 ## session, and is exactly the session a person at the console has most need to bring the coordinator into. It is joined
 ## either way: the spawn proxy opens the thread a joined session has none of, under the session's own lock and by its own
@@ -138,7 +136,7 @@ case "$1" in
 		messageDir="$( AgentsToolsSessionChatDir "$scopeSession" )" || :
 		if [ -n "$messageThread" ] && [ -d "$messageDir" ] ; then
 			## Left for the writer, which sends it into the thread as the account, through the one send operation.
-				messageKept="$( printf '%s\n' "$messageBody" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionComms.include" --intern-session-comms --inject --session-id "$scopeSession" --from "$messageFrom" ${messageArgs[@]+"${messageArgs[@]}"} )" || { set +e ; return 1 ; }
+			messageKept="$( printf '%s\n' "$messageBody" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionComms.include" --intern-session-comms --inject --session-id "$scopeSession" --from "$messageFrom" ${messageArgs[@]+"${messageArgs[@]}"} )" || { set +e ; return 1 ; }
 			printf 'message\t%s\t%s\t%s\tthread\t%s\n' "$scopeSession" "$messageFrom" "$messageAll" "${messageKept:--}"
 			return 0
 		fi
@@ -190,7 +188,7 @@ case "$1" in
 		done <<< "$scopeListed"
 		[ "$joinName" != "-" ] || joinName=""
 		case "$joinState" in
-			## ANY SESSION on this host: one that reads running may be a stuck one, since a stuck run keeps its process. A coordinator run that still holds its seat in it
+			## Any session on this host: one that reads running may be a stuck one, since a stuck run keeps its process. A coordinator run that still holds its seat in it
 			## is the proxy's to refuse, in its own words.
 			finished|waiting|unclosed|running|starting|failed) ;;
 			*)

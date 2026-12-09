@@ -21,8 +21,8 @@ rigRefuse(){
 }
 [ -x "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
 command -v git > /dev/null || rigRefuse "git is not installed"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsTeamDataRemoteCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## A take of a routine's lock may start the control threads of the sessions of the workspace, which outlive this check: the rig ends them.
@@ -51,7 +51,7 @@ rigRemote(){ ## name
 	rm -rf "$rigTmp/seed" ; mkdir -p "$rigTmp/seed"
 	printf 'seed\n' > "$rigTmp/seed/README.md"
 	## The seed item is written by the seed store's own write (rig-owner-writes.include.sh) while it is no repository yet, so
-	## the seed commit below carries it exactly as before.
+	## the seed commit below carries it.
 	printf 'remote item\n' > "$rigTmp/seed-body"
 	rigStoreItem "$rigTmp" "$rigTmp/seed" "$rigTmp/seed" magic-coordinator "board processed note-20260101T0000Z-remote.md" "$rigTmp/seed-body" \
 		> /dev/null || rigRefuse "could not write the seed item through the board's own write"

@@ -2,20 +2,20 @@
 ## Behavioural check on the merge notice of --upsert-inbox-inquiry: a filing whose subject matches an open inquiry
 ## from the same sender is merged into it, and the merge notice is said only where the write is stored.
 ## Held, against a temp store only:
-##   1. CONTROL: a filing on a new subject is stored, and the call says it wrote it -- so the rig can write.
+##   1. Control: a filing on a new subject is stored, and the call says it wrote it -- so the rig can write.
 ##   2. A filing on the open inquiry's own subject is merged into it, and a merge the store refuses (neither its inbox folder nor
 ##      the item can be written) is not stored: the refusal is the store's, never the contract's on the merged item's own frontmatter.
 ##   3. The refused merge says no success notice: the output holds no "instead of a second item".
 ##   4. The refused merge names the filing as not stored.
 ##   5. The target item is unchanged: it holds the first filing's text and no "## Added" heading.
 ##   6. No second item of the merged filing's name is left in the inbox.
-##   7. THE MERGE STORES (the human-owner: match, then append): the same filing, the folder writable again, is appended to the open
+##   7. The merge stores (match, then append): the same filing, the folder writable again, is appended to the open
 ##      inquiry under "## Added", the inquiry whole with its own frontmatter, and the success notice is said.
-##   9. AN ADDRESSEE THE SCHEDULE STARTS NO DUTY FOR IS SAID TO THE SENDER, the item filed where it was filed: a member on vacation is disabled in
+##   9. An addressee the schedule starts no duty for is said to the sender, the item filed where it was filed: a member on vacation is disabled in
 ##      this workspace (and the line names the tooling-requests address where the settings name one, and the warning-* way where not), a member that
 ##      is not standing runs no standing duty, a standing member with no flag is said nothing of, and magic-coordinator is told the member is not started.
 ##      A member whose directory the lookup does not find is told the lookup failed, and nothing of a duty or a start.
-##   8. A QUEUE REQUEST JOINS ONLY ONE OF ITS OWN TARGET: two update requests of one wording and two targets are two items, since the
+##   8. A queue request joins only one of its own target: two update requests of one wording and two targets are two items, since the
 ##      librarian's queue takes one target an item, and a second request of the first's target still joins it.
 ## Every call goes through one `env -i` whose child refuses to run outside this rig's mktemp tree; no Slack, no mail.
 set -u
@@ -26,7 +26,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -x "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsInquiryMergeNoticeCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## The inbox folder is made unwritable for one call below: its mode is given back before the tree goes, whatever ends the run.
@@ -77,7 +77,7 @@ rigFile(){ ## title, body -- a whole inquiry document, as a caller files it
 	printf -- '---\ntype: inquiry\nfrom: rig-member\n---\n\n# Inquiry: %s\n\n%s\n' "$1" "$2"
 }
 
-## 1. CONTROL: the rig's write path stores a filing and says so.
+## 1. Control: the rig's write path stores a filing and says so.
 echo "-- 1. control: a filing on a new subject is stored --"
 rigFile "rig unrelated subject" "The rig can write." > "$rigTmp/other.md"
 rigOp --upsert-inbox-inquiry magic-coordinator inquiry-20261116T1000Z-rig-unrelated.md --from-file "$rigTmp/other.md"
@@ -121,7 +121,7 @@ rigOp --upsert-inbox-inquiry magic-coordinator inquiry-20261116T1002Z-rig-merge-
 rigAssert "the merge is stored and the call succeeds" "$rigRc" 0
 rigAssert "the success notice is said" "$( rigSaid x 'instead of a second item' )" 1
 rigAssert "the target holds both filings, the second under an Added heading" "$( rigHolds "$rigTarget" 'The first filing.' ):$( rigHolds "$rigTarget" 'The second filing.' ):$( rigHolds "$rigTarget" '## Added ' )" "yes:yes:yes"
-rigAssert "the target keeps its own frontmatter, one block, its type and author" "$( LC_ALL=C awk '$0 == "---" { n++ ; } END { print n + 0 ; }' "$rigTarget" ):$( rigHolds "$rigTarget" 'type: inquiry' ):$( rigHolds "$rigTarget" 'from: rig-member' )" "2:yes:yes"
+rigAssert "the target keeps its own frontmatter, one block, its type and author" "$( LC_ALL=C awk '$0 == "---" { fenceCount++ ; } END { print fenceCount + 0 ; }' "$rigTarget" ):$( rigHolds "$rigTarget" 'type: inquiry' ):$( rigHolds "$rigTarget" 'from: rig-member' )" "2:yes:yes"
 rigAssert "and still no second item of the merged filing's name" "$( rigIn inquiry-20261116T1002Z-rig-merge-subject.md )" no
 
 ## 8. Queue requests: one wording, two targets.

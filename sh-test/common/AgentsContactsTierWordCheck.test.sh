@@ -1,20 +1,18 @@
 #!/usr/bin/env bash
 ## Behavioural check on a contact's tier as S6.36 and S6.17 settle it: the record holds the tier word itself, one of
-## `ingest`, `basic`, `partner` and `recorded`, each including the tiers below it, and the tier is the human-owner's to
-## set -- a member's call asks him once, in his own conversation, naming the contact and the proposed tier, and his
+## `tier-moot`, `tier-contact`, `tier-client`, `tier-admin` and `tier-owner`, each including the tiers below it, and the tier is the
+## human-owner's to set -- a member's call asks him once, in his own conversation, naming the contact and the proposed tier, and his
 ## verdict writes it. Run rather than read, in a rig: a workspace with its team data root, a HOME, the real tooling, and
 ## a Slack-shaped fake curl first on PATH. Held:
-##   1. THE FOUR WORDS. Each of `ingest`, `basic`, `partner` and `recorded` is written to `tier:` by the call the
-##      human-owner makes at the console, and a fifth word is refused, naming the four.
-##   2. THE MEMBER'S CALL ASKS. It writes no tier: it posts one ask into his own conversation, naming the contact and
-##      the proposed tier, prints `ASKED <contact> <tier> <ask>`, and ends 1. The second identical call asks nothing
+##   1. The five words. Each of them is written to `tier:` by the call the human-owner makes at the console, and any other word
+##      is refused, naming the five.
+##   2. The member's call asks. It writes no tier: it posts one ask into his own conversation, naming the contact and the
+##      proposed tier, prints `ASKED <contact> <tier> <ask>`, and ends 1. The second identical call asks nothing
 ##      more: it names the ask already standing.
-##   3. HIS VERDICT WRITES IT. The request settled as his, with the tier word he chose, writes `tier:` when the action
+##   3. His verdict writes it. The request settled as his, with the tier word he chose, writes `tier:` when the action
 ##      it keeps is run; a request not answered by him writes nothing.
-##   4. WHAT HIS ANSWER MEANS TO A LATER READER. `--contacted-by` prints the tier's own rules for each of the four
-##      words, and each prints every tier below it.
-## Red before this build: the record took `partner` and `recorded` only, a member's call was refused with no ask made,
-## and `ingest` and `basic` were refused as no tier.
+##   4. What his answer means to a later reader. `--contacted-by` prints the tier's own rules for each word, and each
+##      prints every tier below it.
 ## Offline: the fake curl answers every request, so nothing here reaches Slack or any endpoint.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -83,7 +81,7 @@ rigContact "$rigTmp/bob" --id bob-one --name "Bob One"
 rigAs=""
 rigAssert "the rig's contact is recorded" "$rigRc $( rigHas 'CONTACT: bob-one created' "$rigTmp/bob.out" )" "0 1"
 
-echo "-- 1. the four tier words, and no fifth --"
+echo "-- 1. the five tier words, and no sixth --"
 rigWords="tier-moot tier-contact tier-client tier-admin tier-owner"
 rigWordOut=""
 for rigWord in $rigWords ; do
@@ -94,7 +92,7 @@ rigAssert "each of the five tier words is written to the record's tier: by the h
 rigContact "$rigTmp/w4" --id bob-one --tier partner --reached-by keeper-x
 rigAssert "a retired old word (partner): refused, naming the five, and the record keeps its own" "$rigRc $( rigHas 'tier-moot, tier-contact, tier-client, tier-admin and tier-owner' "$rigTmp/w4.err" ) $( rigTier bob-one )" "1 1 tier-owner"
 rigContact "$rigTmp/w5" --id bob-one --tier gold --reached-by keeper-x
-rigAssert "a word that is none of the four: refused, naming the four, and the record keeps its own" "$rigRc $( rigHas 'tier-moot, tier-contact, tier-client, tier-admin and tier-owner' "$rigTmp/w5.err" ) $( rigTier bob-one )" "1 1 tier-owner"
+rigAssert "a word that is none of the five: refused, naming the five, and the record keeps its own" "$rigRc $( rigHas 'tier-moot, tier-contact, tier-client, tier-admin and tier-owner' "$rigTmp/w5.err" ) $( rigTier bob-one )" "1 1 tier-owner"
 
 echo "-- 2. a member's call asks him, and writes nothing --"
 rigAs=client-nrt
@@ -119,14 +117,13 @@ printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"Set the tie
 rigRun "$rigTmp/v1" "$rigTools" --intern-op-pending-reply-collect --ended
 rigAssert "his word in the ask's own thread is read, carried out, and is the tier the record takes" "$rigRc $( rigTier bob-one )" "0 tier-contact"
 
-## ONE ANSWER SETS A TIER ONCE (S6.36). His answer's own action is run again: the answer he already gave must set no second tier, and the second
+## One answer sets a tier once (S6.36). His answer's own action is run again: the answer he already gave must set no second tier, and the second
 ## run must refuse. The run above is what stamps it acted on, so the stamp is read here too.
 echo "-- 3b. his answer is used once: its action run again writes nothing --"
-rigAssert "the answer his first run used is stamped as acted on" "$( LC_ALL=C grep -c '^acted-at: ' "$rigWs/.local/questions/$rigAsk.md" "$rigWs/.local/agents/pending/closed/$rigAsk.md" 2> /dev/null | LC_ALL=C awk -F: '{ t = t + $2 ; } END { print t + 0 ; }' )" 1
+rigAssert "the answer his first run used is stamped as acted on" "$( LC_ALL=C grep -c '^acted-at: ' "$rigWs/.local/questions/$rigAsk.md" "$rigWs/.local/agents/pending/closed/$rigAsk.md" 2> /dev/null | LC_ALL=C awk -F: '{ stampCount = stampCount + $2 ; } END { print stampCount + 0 ; }' )" 1
 ## The same answer run again: the record must not be set from it a second time.
 rigAuth="$rigAsk"
 rigRun "$rigTmp/a2" "$rigTools" --intern-op-contact-tier-apply bob-one --by keeper-x
-cat "$rigTmp/a2.err" >&2
 rigAssert "the same answer run again writes nothing, and refuses" "$rigRc $( rigTier bob-one )" "1 tier-contact"
 rigAuth=""
 

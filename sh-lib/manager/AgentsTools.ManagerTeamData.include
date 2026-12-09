@@ -10,7 +10,7 @@
 ## Sourced from the `--manager-team-data-*)` arm of AgentsTools.Manager.include; who may call
 ## was asked where the family is dispatched.
 ##
-## IT ONLY READS. A store is a folder of the team data root (MDAT_DATA_ROOT, as the context
+## It only reads. A store is a folder of the team data root (MDAT_DATA_ROOT, as the context
 ## resolved it), a folder of a store is one level under it, and an item is a file of either,
 ## by its name: nothing deeper is listed, nothing outside a store is ever read, and every
 ## name given is a bare one. The text of an item is read by the one reader of the team
@@ -56,7 +56,7 @@ AgentsToolsManagerTeamDataItems(){ ## store, folder (`-`: the store itself), the
 	[ "${#itemFiles[@]}" -gt 0 ] || return 0
 	## one count of the bytes of them all, and in the same pass the front matter of each; a
 	## name's own whitespace reads `_`, and so does a value's, an absent one `-`
-	itemRows="$( { wc -c -- ${itemFiles[@]+"${itemFiles[@]}"} 2> /dev/null || : ; } | LC_ALL=C awk -v OFS='\t' -v store="$1" -v folder="$2" -v at="${3%/}/" '
+	itemRows="$( { LC_ALL=C wc -c -- ${itemFiles[@]+"${itemFiles[@]}"} 2> /dev/null || : ; } | LC_ALL=C awk -v OFS='\t' -v store="$1" -v folder="$2" -v at="${3%/}/" '
 		function field( value ) { gsub( /[ \t]+/, "_", value ) ; return value == "" ? "-" : value ; }
 		function front( path,    line, count, key ) {
 			split( "", fronts ) ; count = 0
@@ -179,13 +179,13 @@ case "$1" in
 			readFolders="$( printf '%s' "$readFolders" | LC_ALL=C sort )"
 		fi
 		AgentsToolsManagerTeamDataItems "$readStore" - "$readPath"
-		printf 'store\t%s\tpresent\t%s\t%s\n' "$readStore" "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$readFolders" || : )" "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$itemRows" || : )"
+		printf 'store\t%s\tpresent\t%s\t%s\n' "$readStore" "$( LC_ALL=C awk '$0 != "" { rowCount++ } END { print rowCount + 0 }' <<< "$readFolders" || : )" "$( LC_ALL=C awk '$0 != "" { rowCount++ } END { print rowCount + 0 }' <<< "$itemRows" || : )"
 		while IFS= read -r readName ; do
 			[ -n "$readName" ] || continue
 			readCount=0
 			if [ "$readStore" = "inboxes" ] ; then
 				## an inbox counts the items its list shows; in a subshell, which keeps the rows of the store's own
-				readCount="$( AgentsToolsManagerTeamDataInbox "$readName" "$readProcessed" ; awk '$0 != "" { n++ } END { print n + 0 }' <<< "$itemRows" || : )"
+				readCount="$( AgentsToolsManagerTeamDataInbox "$readName" "$readProcessed" ; LC_ALL=C awk '$0 != "" { rowCount++ } END { print rowCount + 0 }' <<< "$itemRows" || : )"
 			else
 				for readDir in "$readPath/$readName"/* ; do
 					[ -f "$readDir" ] && readCount=$(( readCount + 1 ))
@@ -197,7 +197,7 @@ case "$1" in
 		return 0
 	;;
 
-	## THE CONTACTS OF THE TEAM DATA, for the console's Contacts: with no id, a row per organisation and per person, read from the store's
+	## The contacts of the team data, for the console's Contacts: with no id, a row per organisation and per person, read from the store's
 	## records in one awk pass; with an id, that record's text whole. A person's row: its id, its name, its organisation, its e-mails, its
 	## tier for the whole team (its own `tier:`, else tier-contact as a member of an organisation, else none) and its project and product
 	## tiers (`scope-tiers`), so the table shows who is who and who stands where without opening a record.
@@ -214,11 +214,11 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD $1: no contact or organisation $contactsWant in this team data" >&2
 			set +e ; return 1
 		fi
-		printf 'store\tcontacts\tpresent\t%s\t%s\n' "$( ls "$contactsRoot/organisations/"*.md 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' )" "$( ls "$contactsRoot/persons/"*.md 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' )"
-		LC_ALL=C awk -v orgDir="$contactsRoot/organisations/" 'function emit() { if ( !n ) return
+		printf 'store\tcontacts\tpresent\t%s\t%s\n' "$( find "$contactsRoot/organisations" -maxdepth 1 -name '*.md' 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' )" "$( find "$contactsRoot/persons" -maxdepth 1 -name '*.md' 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' )"
+		LC_ALL=C awk -v orgDir="$contactsRoot/organisations/" 'function emit() { if ( !started ) return
 				if ( kind == "organisation" ) printf "organisation\t%s\t%s\t%s\n", id, nm, dom
 				else printf "contact\t%s\t%s\t%s\t%s\t%s\t%s\n", id, ( nm != "" ? nm : id ), ( org != "" ? org : "-" ), ( mail != "" ? mail : "-" ), ( owner == "yes" ? "human-owner" : ( tier != "" ? tier : ( org != "" && org != "none" ? "tier-contact" : "-" ) ) ), ( scopes != "" ? scopes : "-" ) ; }
-			FNR == 1 { emit() ; n = 1 ; hdr = 0 ; id = "" ; nm = "" ; org = "" ; mail = "" ; tier = "" ; scopes = "" ; dom = "" ; owner = "" ; kind = ( index( FILENAME, orgDir ) == 1 ? "organisation" : "contact" ) ; }
+			FNR == 1 { emit() ; started = 1 ; hdr = 0 ; id = "" ; nm = "" ; org = "" ; mail = "" ; tier = "" ; scopes = "" ; dom = "" ; owner = "" ; kind = ( index( FILENAME, orgDir ) == 1 ? "organisation" : "contact" ) ; }
 			/^---$/ { hdr++ ; next ; }
 			hdr != 1 { next ; }
 			/^contact-id: / { id = substr( $0, 13 ) ; } /^organisation-id: / { id = substr( $0, 18 ) ; }

@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
+
 ##
 ## AgentsTools.SlackSenderMark.include -- who each person in a Slack response is, from the contact store. Definitions only.
 ## Applied by the one Slack call every read goes through (AgentsTools.CommsSlack.include, --intern-op-slack-call), and kept for a
 ## line-format input (`<ts> | <user> | ...`, the [sender: ...] mark of AgentsWaitSenderMark.awk).
 
-## EVERY MESSAGE A PERSON WROTE CARRIES WHO THAT PERSON IS, FROM THE CONTACT STORE, in every Slack response as in the Wait
-## (AgentsWaitSenderMark.awk, AgentsTools.MemberWaitResult.include). A read handed over bare account ids, and a run named the author by
+type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
+
+## Every message a person wrote carries who that person is, from the contact store, in every Slack response as in the Wait
+## (AgentsWaitSenderMark.awk, AgentsTools.MemberWaitResult.include). Without it a read hands over bare account ids, and a run names the author by
 ## a guess. Each account the read shows is asked of the store once: a raw JSON read gains "user_record" beside each "user", a line read
 ## the `[sender: ...]` mark. An account the store does not hold is recorded on contact from its Slack profile, and its label says so and
 ## names the next step; one whose profile cannot be read reads `do not address by name, escalate`. The human-owner and
@@ -32,7 +34,7 @@ AgentsToolsMemberSlackSenderMark(){
 	local markStore="${MDAT_DATA_ROOT:-${MMDAPP%/}/.local/agents/team-data-root}/contacts/persons" markKnown="" markNew=""
 	markLoad(){
 		[ -d "$markStore" ] || return 0
-		LC_ALL=C awk 'FNR == 1 { if ( n ) emit() ; n = 1 ; id = "" ; nm = "" ; org = "" ; lang = "" ; tier = "" ; ids = "" ; hdr = 0 ; }
+		LC_ALL=C awk 'FNR == 1 { if ( started ) emit() ; started = 1 ; id = "" ; nm = "" ; org = "" ; lang = "" ; tier = "" ; ids = "" ; hdr = 0 ; }
 			/^---$/ { hdr++ ; next ; }
 			hdr == 1 && /^contact-id: / { id = substr( $0, 13 ) ; }
 			hdr == 1 && /^display-name: / { nm = substr( $0, 15 ) ; }
@@ -40,13 +42,13 @@ AgentsToolsMemberSlackSenderMark(){
 			hdr == 1 && /^language: / { lang = substr( $0, 11 ) ; }
 			hdr == 1 && /^tier: / { tier = substr( $0, 7 ) ; }
 			hdr == 1 && /^slack-id: / { ids = ids " " substr( $0, 11 ) ; }
-			function emit(   k, m, parts, v ) { m = split( ids, parts, /[ ,]+/ ) ; for ( k = 1 ; k <= m ; k++ ) { v = parts[k] ; sub( /^[^:]*:/, "", v ) ; if ( v ~ /^U[A-Z0-9]+$/ ) printf "%s\t%s, %s, contact %s%s%s\n", v, ( nm != "" ? nm : id ), ( org != "" ? org : "no organisation" ), id, ( tier != "" ? ", " tier : "" ), ( lang != "" && lang != "-" ? ", writes in " lang : "" ) ; } ; }
-			END { if ( n ) emit() ; }' "$markStore"/*.md 2> /dev/null || :
+			function emit(   partAt, partCount, parts, slackId ) { partCount = split( ids, parts, /[ ,]+/ ) ; for ( partAt = 1 ; partAt <= partCount ; partAt++ ) { slackId = parts[partAt] ; sub( /^[^:]*:/, "", slackId ) ; if ( slackId ~ /^U[A-Z0-9]+$/ ) printf "%s\t%s, %s, contact %s%s%s\n", slackId, ( nm != "" ? nm : id ), ( org != "" ? org : "no organisation" ), id, ( tier != "" ? ", " tier : "" ), ( lang != "" && lang != "-" ? ", writes in " lang : "" ) ; } ; }
+			END { if ( started ) emit() ; }' "$markStore"/*.md 2> /dev/null || :
 	}
 	markKnown="$( markLoad )"
 	## The accounts the read shows, taken once for the two passes below.
 	markIds="$( printf '%s\n' "$markIn" | { LC_ALL=C grep -o -E '^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|' | LC_ALL=C awk '{ print $3 ; }' ; printf '%s\n' "$markIn" | LC_ALL=C grep -o -E '"user":"U[A-Z0-9]+"' | LC_ALL=C sed 's/^"user":"//; s/"$//' ; } | LC_ALL=C sort -u )"
-	## A PERSON WITH NO RECORD IS RECORDED HERE, ON CONTACT, by --contacted-by (its Slack profile), once; the store is read again after.
+	## A person with no record is recorded here, on contact, by --contacted-by (its Slack profile), once; the store is read again after.
 	for markId in $markIds ; do
 		[ "$markId" != "$markOwner" ] || continue
 		case "$markOwn" in *" $markId "*) continue ;; esac
@@ -69,13 +71,13 @@ AgentsToolsMemberSlackSenderMark(){
 	done
 	if [[ "$markIn" == *'"user":"U'* ]] ; then
 		## A raw JSON read: the record goes beside the account, as a JSON string the reader cannot miss.
-		printf '%s\n' "$markIn" | LC_ALL=C awk -v map="$markMap" 'BEGIN { FS = "\t" ; while ( ( getline line < map ) > 0 ) { split( line, f, "\t" ) ; gsub( /["\\]/, "", f[2] ) ; rec[f[1]] = f[2] ; } ; FS = " " ; }
-			{ out = "" ; s = $0
-			  while ( match( s, /"user":"U[A-Z0-9]+"/ ) ) {
-				id = substr( s, RSTART + 8, RLENGTH - 9 ) ; out = out substr( s, 1, RSTART + RLENGTH - 1 )
+		printf '%s\n' "$markIn" | LC_ALL=C awk -v map="$markMap" 'BEGIN { FS = "\t" ; while ( ( getline line < map ) > 0 ) { split( line, fields, "\t" ) ; gsub( /["\\]/, "", fields[2] ) ; rec[fields[1]] = fields[2] ; } ; FS = " " ; }
+			{ out = "" ; rest = $0
+			  while ( match( rest, /"user":"U[A-Z0-9]+"/ ) ) {
+				id = substr( rest, RSTART + 8, RLENGTH - 9 ) ; out = out substr( rest, 1, RSTART + RLENGTH - 1 )
 				if ( id in rec ) out = out ",\"user_record\":\"" rec[id] "\""
-				s = substr( s, RSTART + RLENGTH ) ; }
-			  print out s ; }' 2> /dev/null || printf '%s\n' "$markIn"
+				rest = substr( rest, RSTART + RLENGTH ) ; }
+			  print out rest ; }' 2> /dev/null || printf '%s\n' "$markIn"
 	else
 		LC_ALL=C grep -v 'not added to the contacts' "$markMap" > "$markMap.known" 2> /dev/null || :
 		printf '%s\n' "$markIn" | LC_ALL=C awk -v map="$markMap.known" -v owner="$markOwner" -f "$markAwk" 2> /dev/null || printf '%s\n' "$markIn"
@@ -84,7 +86,6 @@ AgentsToolsMemberSlackSenderMark(){
 	rm -f "$markMap"
 	return 0
 }
-
 
 ## Whether a session carries a learning signal: the learn record the reaction mark writes beside it
 ## (AgentsSessionLearnAdd), read for the retro (AgentsToolsScheduleLearning). Slack owns the mark, so
@@ -130,13 +131,13 @@ AgentsSessionToldAdd(){ ## session, entry
 	return 0
 }
 
-## A REACTION ON THE TEAM'S OWN POST IS A LEARNING SIGNAL (the human-owner's rule): a positive or a negative reaction by a person of the
+## A reaction on the team's own post is a learning signal: a positive or a negative reaction by a person of the
 ## standing the learning flag asks -- with learning on, tier-client and above; with it off, tier-owner and the human-owner -- marks the
 ## session that posted the message (its learn record, AgentsSessionLearnAdd: one line a reaction, never twice), so the retro analyses that session
 ## (AgentsToolsScheduleLearning). A negative one by a proper participant also tells the posting run on its floor at once, for a correction,
 ## whatever the learning flag: that rule is the correction signal's own, below. Read from any Slack response that carries reactions; the session comes from the send log by the ts.
 AgentsToolsSlackReactionSignals(){ ## the Slack response
-	local sigOwn="" sigOwner="" sigLearning=no sigRow sigConv sigTs sigEmoji sigUser sigKind sigTier sigSession sigLine sigLog sigStore
+	local sigOwn="" sigOwner="" sigLearning=no sigRow sigConv sigTs sigEmoji sigUser sigTo sigKind sigTier sigSession sigLine sigLog sigStore
 	case "${1:-}" in *'"reactions":['*) ;; *) return 0 ;; esac
 	[ -n "${MMDAPP:-}" ] && command -v python3 > /dev/null 2>&1 || return 0
 	sigOwn="$( AgentsSlackIdentityTeamIds | LC_ALL=C tr '
@@ -150,7 +151,7 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 	while IFS=$'\t' read -r sigConv sigTs sigEmoji sigUser sigTo ; do
 		[ -n "$sigTs" ] && [ -n "$sigUser" ] || continue
 		case "$sigEmoji" in
-			## Done or accepted (the human-owner): a check mark or ok_hand closes or confirms; the other positives say the message was good.
+			## Done or accepted: a check mark or ok_hand closes or confirms; the other positives say the message was good.
 			white_check_mark|heavy_check_mark|ballot_box_with_check|ok_hand) sigKind=accepted ;;
 			+1|thumbsup|heart|heart_on_fire|tada|clap|raised_hands|100|star|pray|fire) sigKind=positive ;;
 			-1|thumbsdown|x|warning|exclamation|question|confused|thinking_face|rage|angry|no_entry|disappointed|scream|face_with_symbols_on_mouth) sigKind=negative ;;
@@ -159,7 +160,7 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 			## Any other is no class of ours: the posting run sees it and decides what it means.
 			*) sigKind=other ;;
 		esac
-		sigSession="$( LC_ALL=C awk -F '\t' -v want="ts=$sigTs" 'index( $7 " ", want " " ) { s = $NF ; } END { print s ; }' "$sigLog" 2> /dev/null )"
+		sigSession="$( LC_ALL=C awk -F '\t' -v want="ts=$sigTs" 'index( $7 " ", want " " ) { foundSession = $NF ; } END { print foundSession ; }' "$sigLog" 2> /dev/null )"
 		case "$sigSession" in ''|-|*/*) continue ;; esac
 		AgentsSessionKnown "$sigSession" || continue
 		## Who reacted: the human-owner, a team member (by the mention cache), or a contact by the highest of its tiers.
@@ -170,14 +171,14 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 		elif [ -n "$sigMember" ] ; then
 			sigTier="member $sigMember"
 		else
-			sigTier="$( LC_ALL=C awk -v want="$sigUser" 'FNR == 1 { hdr = 0 ; hit = 0 ; t = "" ; o = "" ; sc = "" ; }
-				/^---$/ { hdr++ ; if ( hdr == 2 && hit ) { if ( t == "" && o != "" ) t = "tier-contact" ; print t " " sc ; exit ; } ; next ; }
+			sigTier="$( LC_ALL=C awk -v want="$sigUser" 'FNR == 1 { hdr = 0 ; hit = 0 ; tierText = "" ; orgText = "" ; scopeText = "" ; }
+				/^---$/ { hdr++ ; if ( hdr == 2 && hit ) { if ( tierText == "" && orgText != "" ) tierText = "tier-contact" ; print tierText " " scopeText ; exit ; } ; next ; }
 				hdr == 1 && /^slack-id: / && index( $0, ":" want ) { hit = 1 ; }
-				hdr == 1 && /^tier: / { t = substr( $0, 7 ) ; } hdr == 1 && /^organisation: / { o = substr( $0, 15 ) ; }
-				hdr == 1 && /^scope-tiers: / { sc = substr( $0, 14 ) ; }' "$sigStore"/*.md 2> /dev/null )"
+				hdr == 1 && /^tier: / { tierText = substr( $0, 7 ) ; } hdr == 1 && /^organisation: / { orgText = substr( $0, 15 ) ; }
+				hdr == 1 && /^scope-tiers: / { scopeText = substr( $0, 14 ) ; }' "$sigStore"/*.md 2> /dev/null )"
 			case "$sigTier" in *tier-owner*) sigTier=tier-owner ;; *tier-admin*) sigTier=tier-admin ;; *tier-client*) sigTier=tier-client ;; *) sigTier="" ;; esac
 		fi
-		## THE LEARNING SIGNAL, by the learning flag (long-term): with it on, tier-client and above; off, tier-owner and the human-owner.
+		## The learning signal, by the learning flag (long-term): with it on, tier-client and above; off, tier-owner and the human-owner.
 		## Never a team member's own reaction: the retro learns from the people the team works for.
 		[ "$sigKind" != other ] && case "$sigLearning:$sigTier" in
 			yes:tier-client|yes:tier-admin|yes:tier-owner|yes:human-owner|no:tier-owner|no:human-owner)
@@ -185,7 +186,7 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 				AgentsSessionLearnAdd "$sigSession" "$sigLine"
 			;;
 		esac
-		## THE RUNTIME SIGNAL, inline, whatever the learning flag (the human-owner): a reaction by a proper participant -- negative (a correction),
+		## The runtime signal, inline, whatever the learning flag: a reaction by a proper participant -- negative (a correction),
 		## accepted (an OK, as a short reply: the message landed), or of no known class (the run reads it and decides); neutral ones never reach
 		## anyone. A proper participant:
 		## a contact of tier-client or above (team, project or product), the human-owner, magic-coordinator, a team member taking part in the
@@ -199,9 +200,9 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 		case " $sigTo " in *" $sigUser "*) sigCounts=yes ;; esac
 		[ -n "$sigCounts" ] || continue
 		AgentsSessionToldHas "$sigSession" "$sigTs $sigEmoji $sigUser" && continue
-		sigPoster="$( LC_ALL=C awk -F '\t' -v want="ts=$sigTs" 'index( $7 " ", want " " ) { m = $2 ; } END { print m ; }' "$sigLog" 2> /dev/null )"
+		sigPoster="$( LC_ALL=C awk -F '\t' -v want="ts=$sigTs" 'index( $7 " ", want " " ) { foundMember = $2 ; } END { print foundMember ; }' "$sigLog" 2> /dev/null )"
 		type AgentsToolsSessionChatAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
-		## A REACTION ON THE QUESTION OF AN OPEN ASK IS ITS ANSWER, never a reaction of no class: the record still pending whose question-ts
+		## A reaction on the question of an open ask is its answer, never a reaction of no class: the record still pending whose question-ts
 		## is this post's names the ask, and a number emoji names the option. The run is told to take the verdict now, with the one call that
 		## reads the click; until it does, the ask stands open and nothing it gates moves.
 		local sigAsk="" sigOption=""

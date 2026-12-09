@@ -2,14 +2,14 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## THE COMMS SOURCE INGEST (S1.12 §3, §4): the half of the sweep that reads one source and writes its events, and the ids
+## The comms source ingest: the half of the sweep that reads one source and writes its events, and the ids
 ## those events are given.
 ##
 ##   The events      $MMDAPP/.local/cache/comms/<service>/<service>-<id>/YYYYMM/events.txt, one event a line, sixteen
 ##                   TAB columns, appended and never rewritten. The columns, the kinds, the escapes and the 2,000-byte
 ##                   threshold are stated once in myx.distro-agents/MAGIC.md.
 ##   The pointer     .ingest.txt in that folder, its one line the last event id written, and the ingest its only writer.
-##                   It never moves by itself, and a failed read leaves it where it was (§4).
+##                   It never moves by itself, and a failed read leaves it where it was.
 ##   The id thread   $MMDAPP/.local/cache/comms/.event-id/, on the shared on-demand thread. It holds last time and last
 ##                   sequence in memory, replies through its request fifo, dies on idle, and updates no file. Its origin is
 ##                   read once for the thread's whole life.
@@ -20,13 +20,13 @@
 agentsCommsEventIdle="${MDAT_COMMS_EVENT_ID_IDLE_SECONDS:-60}"
 case "$agentsCommsEventIdle" in ''|*[!0123456789]*|0) agentsCommsEventIdle=60 ;; esac
 
-## THE THREAD'S FOLDER: one a workspace, beside the cache it serves. The one definition of that store path, and a
+## The thread's folder: one a workspace, beside the cache it serves. The one definition of that store path, and a
 ## check reads it by name, so a call site never writes the path out.
 AgentsCommsEventIdDir(){
 	printf '%s\n' "${MMDAPP:?}/.local/cache/comms/.event-id"
 }
 
-## ONE BATCH OF IDS FROM THE THREAD, one a line. The one shared ask path (S12.11 ruling 1) asks the thread, starts it where none
+## One batch of ids from the thread, one a line. The one shared ask path asks the thread, starts it where none
 ## lives, and asks once more: a local retry loop is not this caller's. rc 1 where nothing answered, and then nothing is printed: a
 ## pass with no ids writes no events and leaves the pointer where it was.
 AgentsCommsEventIdNext(){ ## how many
@@ -37,7 +37,7 @@ AgentsCommsEventIdNext(){ ## how many
 	AgentsToolsOnDemandThreadRequest "$nextDir" 10 --intern-comms-event-id --run -- "$nextCount"
 }
 
-## THE THREAD'S OPERATION: `--run` serves it on the shared on-demand thread. The last time and the last sequence are this
+## The thread's operation: `--run` serves it on the shared on-demand thread. The last time and the last sequence are this
 ## process's memory across every request, which is why the id comes from a thread and never from a file.
 AgentsToolsInternCommsEventId(){ ## --run
 	local eventIdMode="${1:-}"
@@ -56,10 +56,10 @@ AgentsToolsInternCommsEventId(){ ## --run
 	local eventIdDir
 	eventIdDir="$( AgentsCommsEventIdDir )" || return 1
 	mkdir -p "$eventIdDir" 2> /dev/null || return 1
-	## THE ORIGIN IS READ ONCE, HERE: three hex characters of the workspace's own name, so two stores never mint the same
+	## The origin is read once, here: three hex characters of the workspace's own name, so two stores never mint the same
 	## id. One value for the thread's whole life, never one recomputed per id.
 	commsIdOriginHex="$( LC_ALL=C awk -v base="${MMDAPP##*/}" 'BEGIN {
-		for (i = 1 ; i <= length(base) ; i++) sum = (sum * 31 + index("abcdefghijklmnopqrstuvwxyz0123456789", substr(base, i, 1))) % 4096
+		for (charAt = 1 ; charAt <= length(base) ; charAt++) sum = (sum * 31 + index("abcdefghijklmnopqrstuvwxyz0123456789", substr(base, charAt, 1))) % 4096
 		printf "%03X", sum
 	}' )"
 	exec < /dev/null >> "$eventIdDir/thread.log" 2>&1
@@ -68,14 +68,14 @@ AgentsToolsInternCommsEventId(){ ## --run
 	return $?
 }
 
-## ONE REQUEST'S IDS, on descriptor 3. The clock is read once, and the last time and sequence advance in the thread's own
+## One request's ids, on descriptor 3. The clock is read once, and the last time and sequence advance in the thread's own
 ## memory: a clock that moved forward resets the sequence, and one that stood still increments it, so two passes inside one
 ## second still sort as time. Six decimal places hold a million ids in a second; past that the next id takes the next
 ## millisecond, as EventIdentifier does.
 AgentsCommsEventIdHandler(){ ## how many ids
 	local idLeft="${1:-1}" idNow idTurn
 	case "$idLeft" in ''|0*|*[!0123456789]*) idLeft=1 ;; esac
-	## A NEW THREAD NEVER REUSES ITS PREDECESSOR'S MILLISECOND. This process holds the clock and the sequence from its first
+	## A new thread never reuses its predecessor's millisecond. This process holds the clock and the sequence from its first
 	## answer, so the one thing it cannot see is what the thread before it minted. Waiting for the second to turn makes its
 	## first millisecond later than anything that thread could have written, and the sequence then carries the order inside
 	## each second. It costs at most one second, once, where a thread starts.
@@ -116,7 +116,7 @@ AgentsCommsEventIdStamp(){ ## milliseconds since the epoch
 	}'
 }
 
-## ONE PASS OF THE INGEST FOR ONE SLACK SOURCE, and nothing else: the history read from the pointer's floor, one read of
+## One pass of the ingest for one slack source, and nothing else: the history read from the pointer's floor, one read of
 ## each thread its history names with something newer than that floor, the events those reads hold that the store does
 ## not, and the pointer moved to the last id written. rc 0 the pass ran, whether or not it found anything. rc 1 the source
 ## could not be read, and then the pointer is where it was.
@@ -136,15 +136,15 @@ AgentsCommsIngestSlack(){ ## member, the channel id, [--as-bot] [--folder <path>
 	type AgentsToolsCommsCacheSlackDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
 	local ingestDir=""
 	AgentsToolsCommsCacheSlackDirInto ingestDir "$ingestMember" "$ingestAsBot" "$ingestChannel" || { echo "⛔ ERROR: the ingest could not resolve the cache folder of $ingestChannel" >&2 ; return 1 ; }
-	## A CALLER THAT KNOWS THE FOLDER HANDS IT: a bot read resolves a folder of its own, and a source listed from one folder must write back
+	## A caller that knows the folder hands it: a bot read resolves a folder of its own, and a source listed from one folder must write back
 	## to that folder, or its events, its pointer and its pass's due test sit in two places.
 	[ -z "$ingestFolder" ] || ingestDir="$ingestFolder"
-	local ingestRows ingestHistory=() ingestBody ingestTarget ingestTargets=""
+	local ingestRows ingestHistory=() ingestBody ingestTarget ingestTargets="" ingestStateAt ingestStateFrom
 	local pagedPages=()
 	if [ -z "$ingestFloor" ] && [ -f "$ingestDir/.ingest.txt" ] ; then
 		IFS= read -r ingestFloor 2> /dev/null < "$ingestDir/.ingest.txt" || ingestFloor=""
 	fi
-	## A FOLDER THAT NEVER COMPLETED A READ HAS NO POINTER, and its whole history is what the page cap stops. The pointer is written
+	## A folder that never completed a read has no pointer, and its whole history is what the page cap stops. The pointer is written
 	## only after a read succeeds, so the two states feed each other: no pointer, so a whole read, so the cap, so no pointer again. The
 	## newest message the folder holds is the cut-off then, and the pointer takes over from the first read that completes.
 	if [ -z "$ingestFloor" ] && [ -f "$ingestDir/.state.txt" ] ; then
@@ -157,7 +157,7 @@ AgentsCommsIngestSlack(){ ## member, the channel id, [--as-bot] [--folder <path>
 	type AgentsToolsSlackReadPagedConversation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 	AgentsToolsSlackReadPagedConversation "$ingestMember" conversations.history "$ingestChannel" \
 		"$( [ "$ingestAsBot" = "false" ] && printf user || printf bot )" "" "$ingestFloor" "comms-ingest" "" "" || {
-		## A USER IDENTITY THAT CANNOT REACH THE CONVERSATION NEVER CAN, and a `D` target is a direct conversation: read once as the
+		## A user identity that cannot reach the conversation never can, and a `D` target is a direct conversation: read once as the
 		## bot. The recipe keeps its `false`, so this folder stays the one folder the pass already lists and the transfer reads: a recipe
 		## turned `true` resolves the ingest to another folder, and the events, the pointer and the pass's due test split in two.
 		case "$ingestChannel" in D*) ;; *) rm -f "$ingestRows" ; return 1 ;; esac
@@ -179,11 +179,11 @@ AgentsCommsIngestSlack(){ ## member, the channel id, [--as-bot] [--folder <path>
 		done
 	done
 	AgentsCommsIngestAppend "$ingestDir" "$ingestRows" || { rm -f "$ingestRows" ; return 1 ; }
-	## A MESSAGE THIS PASS STORED IN A DIRECT CONVERSATION WAKES THE MEMBER'S WAITS: a person's message writes none of our
+	## A message this pass stored in a direct conversation wakes the member's waits: a person's message writes none of our
 	## markers, and the wait reads this marker every tick, so its own DM read comes now rather than at its slow gap. Another channel is no wake.
 	case "$ingestChannel" in
 		D*)
-			case "$( LC_ALL=C awk -F'\t' '$1 == "msg" { n++ ; } END { print n + 0 ; }' "$ingestRows" 2> /dev/null )" in
+			case "$( LC_ALL=C awk -F'\t' '$1 == "msg" { msgCount++ ; } END { print msgCount + 0 ; }' "$ingestRows" 2> /dev/null )" in
 				''|0) ;;
 				*)
 					type AgentsToolsWakeTouch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WakeMarker.include"
@@ -196,7 +196,7 @@ AgentsCommsIngestSlack(){ ## member, the channel id, [--as-bot] [--folder <path>
 	return 0
 }
 
-## The event rows one raw read holds that the store does not, as the fifteen columns that follow the id. THE STORE IS BOTH FILES:
+## The event rows one raw read holds that the store does not, as the fifteen columns that follow the id. The store is both files:
 ## the events, and the month's `messages.txt`, which holds a message the tooling itself posted and the messages the
 ## cache held before the stream. A message either file holds is held, so neither is made again by a read.
 AgentsCommsIngestRows(){ ## the cache folder, and the read's body on stdin
@@ -216,13 +216,13 @@ AgentsCommsIngestThreadTargets(){ ## the channel, the floor, and the history bod
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackHistoryThreadTargets.awk"
 }
 
-## THE EVENTS WRITTEN, AND THE POINTER AFTER THEM: the rows made distinct and sorted before any id is pasted on, so the
+## The events written, and the pointer after them: the rows made distinct and sorted before any id is pasted on, so the
 ## ids' order is the events' order; one id a row from the thread; then a line appended to its own month's file, the body
 ## beside it where the text is over the threshold; then the pointer moved to the last id written.
 AgentsCommsIngestAppend(){ ## the cache folder, the rows
 	local appendDir="$1" appendRows="$2" appendIds=() appendIndex=0 appendLine appendMonth appendLast appendCount
 	local appendDistinct appendMinted appendPointerTmp
-	## ONE EVENT A LINE, ONE LINE AN EVENT: a thread read repeats its parent, so one message arrives from two reads of one
+	## One event a line, one line an event: a thread read repeats its parent, so one message arrives from two reads of one
 	## pass. The rows are made distinct on the identity the kind's own columns give it, and the first copy wins, because the
 	## history read is the authority on a message and the thread read repeats it without the thread's own count.
 	appendDistinct="$( LC_ALL=C awk -F'\t' 'NF {
@@ -235,7 +235,7 @@ AgentsCommsIngestAppend(){ ## the cache folder, the rows
 		}' "$appendRows" 2> /dev/null )" || return 1
 	[ -n "$appendDistinct" ] || return 0
 	appendCount="$( printf '%s\n' "$appendDistinct" | LC_ALL=C awk 'END { print NR ; }' )"
-	## ONE BATCH OF IDS FROM THE THREAD, AND NO FALLBACK: a process minting its own ids restarts the sequence at nought every
+	## One batch of ids from the thread, and no fallback: a process minting its own ids restarts the sequence at nought every
 	## pass, so two passes in one second would sort as one. A pass the thread cannot answer writes nothing at all.
 	appendMinted="$( AgentsCommsEventIdNext "$appendCount" )" || { echo "⛔ ERROR: the id thread answered nothing, so no event was written and the pointer is where it was" >&2 ; return 1 ; }
 	while IFS= read -r appendLine ; do [ -z "$appendLine" ] || appendIds[${#appendIds[@]}]="$appendLine" ; done <<< "$appendMinted"
@@ -250,24 +250,24 @@ AgentsCommsIngestAppend(){ ## the cache folder, the rows
 		mkdir -p "$appendDir/$appendMonth" 2> /dev/null || return 1
 		printf '%s\n' "$appendLine" | LC_ALL=C awk -v id="$appendLast" -v dir="$appendDir/$appendMonth" -v lineBytes="${agentsCommsCacheLineCap:-2000}" -v headBytes=400 -F'\t' '
 			{
-				## THE LINE AND ITS BODY (§6): a text over the threshold keeps a short head, and the whole of it
+				## The line and its body: a text over the threshold keeps a short head, and the whole of it
 				## goes beside the line, in a file the last column names after the message own id.
 				if ( length($6) > lineBytes ) {
 					$15 = $3 ".body.txt"
 					printf "%s\n", $6 > (dir "/" $15) ; close(dir "/" $15)
 					$6 = substr($6, 1, headBytes)
 				}
-				out = $1 ; for (i = 2 ; i <= NF ; i++) out = out "\t" $i
+				out = $1 ; for (colAt = 2 ; colAt <= NF ; colAt++) out = out "\t" $colAt
 				printf "%s\t%s\n", id, out
 			}' >> "$appendDir/$appendMonth/events.txt" || return 1
 	done <<< "$appendDistinct"
-	## THE POINTER IS REWRITTEN WHOLE, through a temp beside it made by mktemp.
+	## The pointer is rewritten whole, through a temp beside it made by mktemp.
 	appendPointerTmp="$( mktemp "$appendDir/.ingest.txt.XXXXXX" 2> /dev/null )" || return 1
 	printf '%s\n' "$appendLast" > "$appendPointerTmp" 2> /dev/null && mv -f "$appendPointerTmp" "$appendDir/.ingest.txt" 2> /dev/null || { rm -f "$appendPointerTmp" ; return 1 ; }
 	return 0
 }
 
-## THE SLACK FLOOR AN EVENT ID NAMES: the id's date-time part as the `seconds.micros` a Slack read takes. The floor steps
+## The slack floor an event id names: the id's date-time part as the `seconds.micros` a Slack read takes. The floor steps
 ## back by one read's own bound, because the pointer is written after that read finished: a message created while the pass
 ## ran is otherwise behind a floor taken at its end and never read again. The window is re-read, and an event the store
 ## already holds is not written twice. An id already in Slack's own form is printed as it is.

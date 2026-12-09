@@ -4,10 +4,10 @@
 ## Behavioural check on the kept list of the active items (sh-lib/board/AgentsTools.BoardActiveItems.include): the two
 ## board sections of the work-duty scan, the documents due a round (AgentsToolsBoardRecheckDueSection) and the review items
 ## of a routine (AgentsReviewItemsForRoutine), read the list and no item while the board stands.
-##   1. TWO SCANS WITH NO WRITE BETWEEN THEM: the first reads every active item, the second reads none, and both answer alike.
-##   2. A WRITE THROUGH THE BOARD'S OWNER BETWEEN TWO SCANS is in the second's answer: the due line and the review line.
-##   3. A WRITE IN THE SECOND THE LIST WAS KEPT IN is never served from that list.
-##   4. THE TWO RENAME SWEEPS, which rewrite every item that cites the renamed one, write it aside and rename it: the next
+##   1. Two scans with no write between them: the first reads every active item, the second reads none, and both answer alike.
+##   2. A write through the board's owner between two scans is in the second's answer: the due line and the review line.
+##   3. A write in the second the list was kept in is never served from that list.
+##   4. The two rename sweeps, which rewrite every item that cites the renamed one, write it aside and rename it: the next
 ##      scan reads the rewritten citation, though the renamed item stands in no active state.
 ## The instrument: awk, sed, grep, cat, head and tail first on the scan's PATH, each logging every board item it is given.
 ## Offline: a temp workspace, a data root, a HOME and a skillset of this check's own, no git.
@@ -107,7 +107,7 @@ rigItem pending task-20261201T0102Z-rig-plain.md
 rigItem review task-20261201T0103Z-rig-routine.md "review-by: magic-coordinator.advance.routine"
 rigItem review task-20261201T0104Z-rig-human.md "review-by: human-owner"
 rigItem backlog task-20261201T0105Z-rig-backlog.md
-rigActiveItems="$( ls "$rigData/board"/*/*.md | LC_ALL=C awk '$0 !~ /\/backlog\// { activeCount++ ; } END { print activeCount + 0 ; }' )"
+rigActiveItems="$( find "$rigData/board" -mindepth 2 -maxdepth 2 -name '*.md' | LC_ALL=C awk '$0 !~ /\/backlog\// { activeCount++ ; } END { print activeCount + 0 ; }' )"
 rigDueLine="- running/task-20261201T0100Z-rig-due.md recheck-date $rigStampBehind last-round-at -"
 rigAheadLine="- running/task-20261201T0101Z-rig-ahead.md recheck-date $rigStampBehind last-round-at -"
 rigRoutineLine="- task-20261201T0103Z-rig-routine [review-by: magic-coordinator.advance.routine]"

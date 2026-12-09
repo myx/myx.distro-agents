@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the seed of the executor's CheckList (S22 item 4 of the refactorings epic): a spawn opens its executor's list with its
+## Behavioural check on the seed of the executor's CheckList: a spawn opens its executor's list with its
 ## formal tasks, its routine's duties and its caller's items, as pending items, before the member's first turn. Held, against the real
 ## spawn proxy with a console stand-in that only records the dispatch it is started with:
 ##   1. the steps of the brief's `## Formal task` section become pending items, in order, under the executor's own name
@@ -15,8 +15,6 @@
 ##  10. a dispatch naming an epic file and one feature gives that feature's open work, its numbered items, in order; the
 ##      feature's nested lines that are no item are none, and other features' items are none; a dispatch naming an epic and
 ##      no feature, or a feature that stands not once, seeds only what its other sources give
-## Red on the first seed, which read the brief alone: 7 fails (1 to 6, 8 and 9 hold, and 8 is what must stay).
-## Red on the epic source, before it was built: 10 fails (1 to 9 hold, and 9 is what must stay).
 ## Offline: a fake console that records what it receives, a fake curl that answers Slack; every run an `env -i` child.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -29,10 +27,10 @@ rigRefuse(){
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 . "$rigTest/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package"
 . "$rigTest/check-fixtures/rig-temp.include.sh" || rigRefuse "the rig's temp fixture is missing from the package"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessSpawnSeedCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
 rigSkills="$rigTmp/skills"
 rigData="$rigTmp/data"
@@ -125,7 +123,7 @@ rigSpawnTracked(){ ## the name of a board item in the rig's running state
 		' rig-spawn "$1" < /dev/null 2>&1
 }
 rigLists(){ ## the checklist files the spawn made, the member of each, space-joined
-	find "$rigWs/.local/agents" -name '*.checklist.md' 2> /dev/null | LC_ALL=C sed 's|.*/||' | LC_ALL=C sort | tr '\n' ' '
+	find "$rigWs/.local/agents" -name '*.checklist.md' 2> /dev/null | LC_ALL=C sed 's|.*/||' | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
 }
 rigList(){ ## the executor's list as written
 	local rigFile
@@ -135,14 +133,14 @@ rigList(){ ## the executor's list as written
 
 echo "-- 1. the steps of the Formal task section, in order, under the executor's name --"
 rigOut="$( rigSpawn $'RIG-TASK-TEXT\n\n## Formal task\n\n- RIG-STEP-ONE\n- RIG-STEP-TWO\n- RIG-STEP-THREE\n' )"
-grep -q 'RIG-TASK-TEXT' "$rigTmp/brief" || rigRefuse "the fake console never received the context: $( printf '%s\n' "$rigOut" | grep ERROR | sed -n 1p )"
-rigAssert "the launch succeeded"                                   "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' )" 1
+LC_ALL=C grep -q 'RIG-TASK-TEXT' "$rigTmp/brief" || rigRefuse "the fake console never received the context: $( printf '%s\n' "$rigOut" | LC_ALL=C grep ERROR | sed -n 1p )"
+rigAssert "the launch succeeded"                                   "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^LAUNCHED=true$' )" 1
 rigAssert "three pending items, in order, nothing else"            "$( rigList )" $'- [ ] RIG-STEP-ONE\n- [ ] RIG-STEP-TWO\n- [ ] RIG-STEP-THREE'
 rigAssert "the brief itself is as it was: the section stays in it" "$( LC_ALL=C grep -c -x -F -- '- RIG-STEP-TWO' "$rigTmp/brief" )" 1
 
 echo "-- 2. no Formal task section: no list --"
 rigOut="$( rigSpawn $'RIG-TASK-TEXT\n\n## Notes\n\n- RIG-NOT-A-STEP\n' )"
-rigAssert "the launch succeeded"                                   "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' )" 1
+rigAssert "the launch succeeded"                                   "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^LAUNCHED=true$' )" 1
 rigAssert "no list was made"                                       "$( rigLists )" ""
 
 echo "-- 3. the section is the steps, and nothing else --"
@@ -175,12 +173,12 @@ rigAdded="$( rigSeed $'RIG-DONE-ITEM\nRIG-OPEN-ITEM\nRIG-PENDING-ITEM\nRIG-NEW-I
 rigAssert "it adds the one new item, once"                              "$rigAdded" 1
 rigAssert "the lines it holds stay as they were, a closed one closed, and a list with no last newline gets one before the new line" "$( cat "$rigFolder/rig-member.checklist.md" )" $'- [x] RIG-DONE-ITEM\n- [ ] RIG-OPEN-ITEM (in progress: Doing the open item)\n- [ ] RIG-PENDING-ITEM\n- [ ] RIG-NEW-ITEM'
 rigAdded="$( rigSeed $'RIG-DONE-ITEM\nRIG-NEW-ITEM' )"
-rigAssert "the same items again add nothing"                            "$rigAdded:$(( $( wc -l < "$rigFolder/rig-member.checklist.md" ) ))" 0:4
-rigAssert "and leave no temporary file beside the list"                 "$( ls "$rigFolder" | LC_ALL=C grep -c 'checklist.md\.' )" 0
+rigAssert "the same items again add nothing"                            "$rigAdded:$(( $( LC_ALL=C wc -l < "$rigFolder/rig-member.checklist.md" ) ))" 0:4
+rigAssert "and leave no temporary file beside the list"                 "$( find "$rigFolder" -mindepth 1 -maxdepth 1 -name '*checklist.md.*' | LC_ALL=C grep -c . || : )" 0
 
 echo "-- 7. a routine's duties, then the arguments' items --"
 rigOut="$( rigSpawn $'RIG-TASK-TEXT\n\n## Formal task\n\n- RIG-STEP-ONE\n- rig-work\n' --routine rigsteps --session-new --checklist-item RIG-ARG-ONE --checklist-item rig-check )"
-rigAssert "the launch succeeded"                                   "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' )" 1
+rigAssert "the launch succeeded"                                   "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^LAUNCHED=true$' )" 1
 rigAssert "the brief's steps, the routine's in reading order, then the arguments'; a text two sources state stands once"  "$( rigList )" $'- [ ] RIG-STEP-ONE\n- [ ] rig-work\n- [ ] rig-open\n- [ ] rig-check\n- [ ] rig-close\n- [ ] RIG-ARG-ONE'
 rigSpawn 'RIG-TASK-TEXT' --routine rigsteps --session-new > /dev/null
 rigAssert "a routine and no Formal task: the routine's duties alone, never an empty list"  "$( rigList )" $'- [ ] rig-open\n- [ ] rig-work\n- [ ] rig-check\n- [ ] rig-close'
@@ -189,29 +187,29 @@ rigAssert "an argument alone seeds a list too"                      "$( rigList 
 
 echo "-- 8. a work-duty's routine seeds nothing --"
 rigOut="$( rigSpawn 'RIG-TASK-TEXT' --routine work-duty --session-new )"
-rigAssert "the work-duty started"                                  "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' )" 1
+rigAssert "the work-duty started"                                  "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^LAUNCHED=true$' )" 1
 rigAssert "and no list was made from its routine"                  "$( rigLists )" ""
 
 echo "-- 9. a tracking document the spawn is made from --"
 rigOut="$( rigSpawnTracked task-rig-seed.md )"
-rigAssert "the launch succeeded"                                   "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' )" 1
+rigAssert "the launch succeeded"                                   "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^LAUNCHED=true$' )" 1
 rigAssert "its formal tasks are the items, and its other sections no item"  "$( rigList )" $'- [ ] RIG-TRACKED-ONE\n- [ ] RIG-TRACKED-TWO'
 
 echo "-- 10. the open work of the epic feature the brief names --"
 rigOut="$( rigSpawn "$( printf 'RIG-TASK-TEXT\n\nEpic: %s\n\nRead the section of feature S22 with its Settled lines.\n' "$rigEpicRoot/20260101-rig.epic.md" )" )"
-rigAssert "the launch succeeded"                                   "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' )" 1
+rigAssert "the launch succeeded"                                   "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^LAUNCHED=true$' )" 1
 rigAssert "that feature's numbered items, in order, and no nested line, other feature or decision"  "$( rigList )" '- [ ] RIG-FEATURE-ITEM-ONE'
 rigOut="$( rigSpawn "$( printf 'RIG-TASK-TEXT\n\nEpic: %s\n\nRead the section of feature S24.\n' "$rigEpicRoot/20260101-rig.epic.md" )" )"
 rigAssert "another feature named gives its own item alone"          "$( rigList )" '- [ ] RIG-FEATURE-OTHER'
 rigOut="$( rigSpawn "$( printf 'RIG-TASK-TEXT\n\nEpic: %s\n\nRead S22 and S24 in full.\n' "$rigEpicRoot/20260101-rig.epic.md" )" )"
-rigAssert "the launch succeeded"                                   "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' )" 1
+rigAssert "the launch succeeded"                                   "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^LAUNCHED=true$' )" 1
 rigAssert "an epic and no feature seeds nothing, and the session starts as it did"  "$( rigLists )" ""
 rigOut="$( rigSpawn "$( printf 'RIG-TASK-TEXT\n\nEpic: %s\n\nRead the section of feature S99.\n' "$rigEpicRoot/20260101-rig.epic.md" )" )"
 rigAssert "a feature that stands not once seeds nothing"            "$( rigLists )" ""
 rigOut="$( rigSpawn "$( printf 'RIG-TASK-TEXT\n\nEpic: %s\n\nRead the section of feature S22, and of feature S24.\n' "$rigEpicRoot/20260101-rig.epic.md" )" )"
 rigAssert "two features named seed nothing"                         "$( rigLists )" ""
 rigOut="$( rigSpawn "$( printf 'RIG-TASK-TEXT\n\nEpic: %s/nope.epic.md\n\nRead the section of feature S22.\n' "$rigTmp" )" )"
-rigAssert "the launch succeeded"                                   "$( printf '%s\n' "$rigOut" | grep -c '^LAUNCHED=true$' )" 1
+rigAssert "the launch succeeded"                                   "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '^LAUNCHED=true$' )" 1
 rigAssert "an epic file that is no file seeds nothing"              "$( rigLists )" ""
 rigOut="$( rigSpawn "$( printf 'RIG-TASK-TEXT\n\n## Formal task\n\n- RIG-STEP-ONE\n\nEpic: %s\n\nRead the section of feature S22.\n' "$rigEpicRoot/20260101-rig.epic.md" )" )"
 rigAssert "the brief's own steps come first, the feature's items after them"  "$( rigList )" $'- [ ] RIG-STEP-ONE\n- [ ] RIG-FEATURE-ITEM-ONE'

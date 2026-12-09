@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-## Behavioural check on S6.25: a close ends only what it owns.
+## Behavioural check on the close of a run: a close ends only what it owns.
 ## An executor's close dismisses the runs it spawned, matched on `parent-spawn-id`; a participant's close
 ## ends that run alone. A dismissal is tooling-internal: the run's own mark is kept, the session's chat file
 ## records it, and nothing is posted to the run. A run that waits is reached from that chat file within its
 ## tick, and a run that asks again is told at once from its mark. The executor says what it ended in one line
 ## to @here, under its own name, and in no other post.
-## Red before S6.25: `AgentsReviewChildrenDismiss` matched `parent-session-id`, so every peer of a chair read
-## as a child, and each close posted a DISMISSED message into its peers' threads.
+## Red recipe: a dismissal that matches `parent-session-id` reads every peer of a chair as a child, and each close posts a
+## DISMISSED message into its peers' threads.
 ## Offline: a Slack-shaped fake curl logs each post and opens no socket; each run is a stand-in process
 ## carrying its own spawn id; the workspace, the board and the session stores are this rig's own temp tree.
 set -u
@@ -26,8 +26,8 @@ for rigFile in "$rigSandbox" "$rigHarnessWait" "$rigMatch" "$rigMatcher" "$rigFi
 	[ -f "$rigFile" ] || rigRefuse "a file this check measures is not at the origin: $rigFile"
 done
 [ -x "$rigTool" ] || rigRefuse "the team tooling is not at the origin: $rigTool"
-mkdir -p "$MMDAPP/.local/temp"
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsCloseOwnsRunsCheck.XXXXXX" )" || exit 1
+. "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsCloseOwnsRunsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigPids=""
 trap 'for rigOne in $rigPids ; do kill -KILL "$rigOne" 2> /dev/null ; done ; rm -rf -- "$rigTmp"' EXIT

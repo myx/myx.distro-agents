@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the mechanical dependency recompute (F7.12, sh-lib/board/AgentsTools.BoardDependencies.include), which the main loop runs by script
-## and which replaced the agent's once-a-day recompute. Held, against a rig board with its own git repository:
+## Behavioural check on the mechanical dependency recompute (sh-lib/board/AgentsTools.BoardDependencies.include), which the main loop runs by script.
+## Held, against a rig board with its own git repository:
 ##   1. a gate recorded at one end gets its other end: `blocks` on one item gives the other `blocked-by`, and the reverse; a name already there is not
 ##      added twice; the list is kept, the new name after it
 ##   2. an item of processed, archived or retained is history and is never written, whichever end of the edge it is
@@ -21,7 +21,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -x "$rigFn" ] && [ -f "$rigInclude" ] || rigRefuse "dispatcher or include not found"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsBoardDependenciesCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -50,7 +50,7 @@ rigField(){ ## bare name, field -- its value, wherever the item lies
 	local fieldState
 	for fieldState in "$rigData"/board/*/ ; do
 		[ -f "${fieldState}$1.md" ] || continue
-		LC_ALL=C sed -n "s/^$2: //p" "${fieldState}$1.md" | head -1
+		LC_ALL=C sed -n "s/^$2: //p" "${fieldState}$1.md" | LC_ALL=C head -1
 		return 0
 	done
 }
@@ -69,8 +69,8 @@ rigRun(){ ## result file, function and arguments...
 	printf '%s' "$?" > "$runOut.rc"
 }
 rigReport="$rigTmp/ws/.local/agents/board-dependencies.last"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+rigOwnerWs="$rigTmp/ws" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigTmp/skills"
 rigOwnerBoardReady
 
 echo "-- 5. before any recompute the section says so --"
@@ -94,7 +94,7 @@ rigAssert "a blocked-by at one end gives the other end its blocks" "$( rigField 
 rigAssert "an edge recorded at both ends is left as it is: no line of it, nothing added twice" "$( rigField task-rig-e blocked-by ):$( rigField task-rig-f blocks ):$( LC_ALL=C grep -c -e 'task-rig-e' -e 'task-rig-f' "$rigTmp/r1" || : )" "task-rig-f:task-rig-e:0"
 rigAssert "the new name is added after the list that stood there" "$( rigField task-rig-g blocked-by ):$( rigField task-rig-h blocks )" "task-rig-h:task-rig-g, task-rig-i"
 rigAssert "each fix is said in one line" "$( LC_ALL=C grep -c '^dependencies: ' "$rigTmp/r1" )" 2
-rigAssert "the item is written in its own state, and the store is committed" "$( rigGit status --porcelain | wc -l | tr -d ' ' ):$( [ -f "$rigData/board/pending/task-rig-b.md" ] && printf pending )" "0:pending"
+rigAssert "the item is written in its own state, and the store is committed" "$( rigGit status --porcelain | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( [ -f "$rigData/board/pending/task-rig-b.md" ] && printf pending )" "0:pending"
 
 echo "-- 2. history is never written --"
 rigItem processed task-rig-p $'blocked-by: task-rig-q\n'
@@ -127,7 +127,7 @@ rigAssert "the section is the report" "$( LC_ALL=C grep -c -F '## board dependen
 echo "-- 4. nothing while the board has not changed --"
 rigSumBefore="$( cksum < "$rigReport" )"
 rigRun "$rigTmp/r4" AgentsToolsBoardDependencies
-rigAssert "a call with no change prints nothing and leaves the report as it was" "$( wc -c < "$rigTmp/r4" | tr -d ' ' ):$( [ "$( cksum < "$rigReport" )" = "$rigSumBefore" ] && printf same )" "0:same"
+rigAssert "a call with no change prints nothing and leaves the report as it was" "$( LC_ALL=C wc -c < "$rigTmp/r4" | LC_ALL=C tr -d ' ' ):$( [ "$( cksum < "$rigReport" )" = "$rigSumBefore" ] && printf same )" "0:same"
 sleep 1
 printf -- '---\ntype: task\nowner: rig\nblocks: task-rig-solo\n---\n\nrig item\n' | rigOwnerBoardPut running task-rig-new.md
 rigGit add -- board/running/task-rig-new.md && rigGit commit -q -m "rig: new"
@@ -137,7 +137,7 @@ rigAssert "and the report names what it wrote this time" "$( LC_ALL=C grep -c -x
 sleep 1
 rigGit mv board/running/task-rig-new.md board/review/task-rig-new.md && rigGit commit -q -m "rig: moved"
 rigRun "$rigTmp/r6" AgentsToolsBoardDependencies
-rigAssert "an item that moved makes it recompute too, and nothing is left to write" "$( wc -c < "$rigTmp/r6" | tr -d ' ' ):$( LC_ALL=C grep -c 'task-rig-new' "$rigReport" | LC_ALL=C awk '{ print ( $1 > 0 ) ? "named" : "none" ; }' )" "0:named"
+rigAssert "an item that moved makes it recompute too, and nothing is left to write" "$( LC_ALL=C wc -c < "$rigTmp/r6" | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -c 'task-rig-new' "$rigReport" | LC_ALL=C awk '{ print ( $1 > 0 ) ? "named" : "none" ; }' )" "0:named"
 
 echo "-- 6. a wave item whose feature reads done in its epic goes to review, whatever wrote the Done --"
 printf '# rig epic\n\n## S1 - one\n\n1. item one\n2. item two\n\n## S3 - three\n\n## Done\n\n- S1.2: the second item holds now.\n- S3: the third feature holds now.\n' \

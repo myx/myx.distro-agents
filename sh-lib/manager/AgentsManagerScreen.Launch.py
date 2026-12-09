@@ -1,6 +1,6 @@
 ## AgentsManagerScreen.Launch.py -- `Launchpad`: the starts the team can be given by hand, one form for each kind, and the routines it can start.
 ##
-## A SECTION OF MAGIC-TEAM OF ITS OWN, and the third of them, as the sketch orders the team's list:
+## A section of Magic-Team of its own, and the third of them, as the sketch orders the team's list:
 ## Pending Questions, Activity, **Launchpad**, Team Members, Team Data, Routines
 ## (20261026-refactorings.sketch.md, 14.5). Its level is `magic-team/launch`.
 ## The starts that are not a routine's are the Dispatcher's `--manager-spawn-member --kind coworking|standalone|work-duty|free`
@@ -182,11 +182,9 @@ registerPlugin({
     "focus": {"launch": "launchpadFocus"},
     "derived": {},
     "reads": {
-        ## The routines the members carry, from the frontmatter alone: the fast list. The full list
-        ## asks the validator, the evaluator and the autorun of every routine and takes tens of
-        ## seconds on a real member set (24-48 s for 55 routines, measured), which the owner pays
-        ## every time this view is opened. The verdicts it adds are not needed to list what can be
-        ## started here; they are asked for the row an operator selects, in the Routines view.
+        ## The routines the members carry, from the frontmatter alone: the fast list. The full list asks the validator, the evaluator and the
+        ## autorun of every routine and takes tens of seconds on a real member set; the verdicts it adds are asked for the row an operator
+        ## selects, in the Routines view.
         "list:launch": {"operation": ["--manager-routine-list", "--facts-only"], "rows": "routines"},
         ## the members each entry of a routine can take, read when its start is asked for (askRoutineSlots)
         "full:routine-slots": {"operation": ["--manager-routine-slots"], "rows": "routine-slots", "kind": "plan", "demand": True},
@@ -218,7 +216,7 @@ def parseRoutineSlots(text):
     for printed in text.split("\n"):
         fields = printed.split("\t")
         if fields[0] == "slot" and len(fields) >= 4:
-            slots.append({"side": fields[1], "entry": fields[2], "how": fields[3] if fields[3] != "none" else "none", "members": [member for member in fields[4:] if member]})
+            slots.append({"side": fields[1], "entry": fields[2], "how": fields[3], "members": [member for member in fields[4:] if member]})
     return slots
 
 

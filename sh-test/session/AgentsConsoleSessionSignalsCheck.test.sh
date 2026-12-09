@@ -7,21 +7,21 @@
 ## Drives the real operations on workspaces of the rig whose console is a stand-in that says what it is sent,
 ## with the rig's own process list for the one reading a process is kept by (its pid, its state, when it began).
 ## Held here:
-##   1. A SESSION AS BEFORE. A start prints its two pids as numbers, a second start reuses the channel, the list
+##   1. A session as before. A start prints its two pids as numbers, a second start reuses the channel, the list
 ##      says both alive, a command sent reaches the console, and a stop ends both and removes the channel. A
 ##      console that ignores `exit` and the polite end is ended by the hard one a second later.
-##   2. THE PID FILES. console.pid and holder.pid each hold one line, `<pid> <start>`, as the tooling keeps a
+##   2. The pid files. console.pid and holder.pid each hold one line, `<pid> <start>`, as the tooling keeps a
 ##      process.
-##   3. THE NUMBER TAKEN BY ANOTHER PROCESS IS NOT SIGNALLED, by a stop or by a start over a stale channel: where
+##   3. The number taken by another process is not signalled, by a stop or by a start over a stale channel: where
 ##      the process list says that the pid began at another time than the file says, nothing is signalled, and the
 ##      process that has the number lives on (in the rig it is the channel's own process, so that an operation
 ##      that did signal it ends nothing of anyone's). The channel is removed, or made anew, all the same.
-##   4. A PID FILE WITH NO START, as channels were kept before: nothing is signalled by the number alone, and the
+##   4. A pid file with no start, as channels were kept before: nothing is signalled by the number alone, and the
 ##      caller is told which process was left, by its pid.
 ##   5. A start over a stale channel still ends what is left of it where that is still the process the file names.
 ## Red: with the operations as they were (`kill`, `kill -9` of the pid a file holds, on a probe of the number or
 ## on none), 2 fails, and 3 and 4 fail: the processes that have the numbers are ended.
-## Offline: one mktemp tree, consoles and holders of the rig alone, all ended at its end; nothing is requested.
+## Offline: one temp tree, consoles and holders of the rig alone, all ended at its end; nothing is requested.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -37,7 +37,7 @@ for rigFile in "$rigFn" "$rigInclude" "$rigHelper" ; do
 done
 . "$rigHelper" || rigRefuse "the rig's process helper could not be read: $rigHelper"
 rigRealPs="$( command -v ps )" || rigRefuse "no ps on PATH to hand the other calls to"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsConsoleSessionSignalsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## Every console and holder the rig started, and what each had started, is ended at the end, only while it is
@@ -50,7 +50,7 @@ rigEnd(){
 trap rigEnd EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/skills"
 
-## THE STAND-IN FOR A CONSOLE: it says each line it is sent, and `exit` ends it. With rig.deaf in its workspace it
+## The stand-in for a console: it says each line it is sent, and `exit` ends it. With rig.deaf in its workspace it
 ## ignores the polite end and `exit`, and stays when its commands end.
 cat > "$rigTmp/console" <<'RIGCONSOLE'
 #!/usr/bin/env bash
@@ -62,7 +62,7 @@ while IFS= read -r rigLine ; do
 done
 [ -z "$rigDeaf" ] || sleep 300
 RIGCONSOLE
-## THE RIG'S OWN PROCESS LIST, for the one reading a process is kept by: from the moment the scenario's folder
+## The rig's own process list, for the one reading a process is kept by: from the moment the scenario's folder
 ## holds ps.lie, every such reading says that the same pid began at another time, as it reads once the number has
 ## been given to another process. Every other call is the host's ps.
 cat > "$rigTmp/bin/ps" <<'RIGPS'
@@ -87,7 +87,9 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 ))
 	fi
 }
-rigCode(){ LC_ALL=C grep -v '^[[:space:]]*#' "$1" ; } ## file -- its lines that are no comment
+rigCode(){ ## file -- its lines that are no comment
+	LC_ALL=C grep -v '^[[:space:]]*#' "$1"
+}
 rigScene(){ ## scenario, deaf or empty -- its workspace, with the stand-in for its console
 	mkdir -p "$rigTmp/$1/ws/.local/temp" || rigRefuse "could not create the rig"
 	cp "$rigTmp/console" "$rigTmp/$1/ws/DistroSourceConsole.sh" && chmod +x "$rigTmp/$1/ws/DistroSourceConsole.sh"
@@ -129,7 +131,7 @@ rigConsoleDies(){ ## scenario
 	while kill -0 "$diesPid" 2> /dev/null && [ "$diesTurns" -gt 0 ] ; do sleep 0.2 ; diesTurns=$(( diesTurns - 1 )) ; done
 }
 
-## THE SCENARIOS, each on a workspace and a channel of its own, side by side.
+## The scenarios, each on a workspace and a channel of its own, side by side.
 rigPlain(){
 	rigScene plain ; rigStart plain s1
 	cp "$( rigValue plain s1 CHANNEL_DIR )/console.pid" "$rigTmp/plain/console.pid.kept" ; cp "$( rigValue plain s1 CHANNEL_DIR )/holder.pid" "$rigTmp/plain/holder.pid.kept"
@@ -173,7 +175,7 @@ rigAssert "a console that ignores exit and the polite end is ended by the hard o
 
 echo "-- 2. the pid files hold the pid and when the process began --"
 rigAssert "console.pid and holder.pid each hold one line, the pid the start printed and when it began, as the tooling keeps a process" \
-	"$( LC_ALL=C grep -c -E "$rigKeptForm" "$rigTmp/plain/console.pid.kept" 2> /dev/null || : ) $( LC_ALL=C grep -c "^$( rigValue plain s1 CONSOLE_PID ) " "$rigTmp/plain/console.pid.kept" 2> /dev/null || : ) $( LC_ALL=C grep -c -E "$rigKeptForm" "$rigTmp/plain/holder.pid.kept" 2> /dev/null || : ) $( LC_ALL=C grep -c "^$( rigValue plain s1 HOLDER_PID ) " "$rigTmp/plain/holder.pid.kept" 2> /dev/null || : ) $( cat "$rigTmp/plain/console.pid.kept" "$rigTmp/plain/holder.pid.kept" 2> /dev/null | wc -l | LC_ALL=C tr -d ' ' )" "1 1 1 1 2"
+	"$( LC_ALL=C grep -c -E "$rigKeptForm" "$rigTmp/plain/console.pid.kept" 2> /dev/null || : ) $( LC_ALL=C grep -c "^$( rigValue plain s1 CONSOLE_PID ) " "$rigTmp/plain/console.pid.kept" 2> /dev/null || : ) $( LC_ALL=C grep -c -E "$rigKeptForm" "$rigTmp/plain/holder.pid.kept" 2> /dev/null || : ) $( LC_ALL=C grep -c "^$( rigValue plain s1 HOLDER_PID ) " "$rigTmp/plain/holder.pid.kept" 2> /dev/null || : ) $( cat "$rigTmp/plain/console.pid.kept" "$rigTmp/plain/holder.pid.kept" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "1 1 1 1 2"
 
 echo "-- 3. a stop: the number another process has taken is not signalled; a pid file with no start is not signalled by the number alone --"
 rigAssert "the process list says that both pids began at another time than their files say: neither is signalled and both live on, nothing is warned of, and the channel is removed all the same" \

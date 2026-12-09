@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on the folder `Installed Subsystems` of the root `Configuration` of the manager screen (F11.7 of the refactorings epic), run rather
-## than read. The screen's own code runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py), and where it would call
-## the dispatcher it calls a stand-in script (check-fixtures/manager-screen.tools.stub.sh), which notes each start and prints the fixture: the rows
-## `--manager-subsystem-list` prints.
-## Held (F11.7: "`Installed Subsystems` displays the subsystem list with installed status, and indented commands to install or uninstall, as `Outside
-## Systems` does. It does not allow uninstalling the current subsystem's console, or `.local`. Owned by `.local`"; the coordinator's ruling, "refusing
-## .local and the console's own subsystem"):
+## Behavioural check on the folder `Installed Subsystems` of the root `Configuration` of the manager screen, run rather than read.
+## The screen's own code runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py), and where it
+## would call the dispatcher it calls a stand-in script (check-fixtures/manager-screen.tools.stub.sh), which notes each start and
+## prints the fixture: the rows `--manager-subsystem-list` prints.
+## The folder displays the subsystem list with installed status, and indented commands to install or uninstall, as `Outside
+## Systems` does. It refuses to uninstall the console's own subsystem and `.local`, and it is owned by `.local`. Held:
 ##   1. the folder stands in `Configuration`, behind `Server Keys`, and is a part of `.local`: the python of it is a part in .local's sh-lib/manager that the
 ##      screen loads (LOCAL_PARTS), and a screen whose `.local` has no such part has no such folder and fails nowhere
 ##   2. entered, it lists the subsystems in the order of the operation, each with its state at the end of its row, and under it, set in by two, a row for
@@ -71,7 +70,7 @@ rigCase(){ ## name
 rigScript(){ ## the commands of the driver on standard input, after the ones that name the stand-in, the time and the size
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot active-sessions\n' "$rigTools" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
-rigVal(){ printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p ; }
+rigVal(){ printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p ; }
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//'
 }
@@ -93,7 +92,7 @@ rigAssert "the python of the folder is a part of .local, which the screen names 
 
 rigCase nopart
 rigRealScreen="$rigScreen"
-## THE TREE IS BUILT WHOLE, both packages' parts and their part lists, with the one part under test left out of `.local` and out of its
+## The tree is built whole, both packages' parts and their part lists, with the one part under test left out of `.local` and out of its
 ## list: a screen pointed at a tree that is not there proves nothing, since it fails before any part loads.
 mkdir -p "$rigTmp/tree/myx/myx.distro-agents/sh-lib/manager" "$rigTmp/tree/myx/myx.distro-agents/sh-lib/config" \
 	"$rigTmp/tree/myx/myx.distro-.local/sh-lib/manager" "$rigTmp/tree/myx/myx.distro-.local/sh-lib/config"
@@ -136,8 +135,8 @@ cells r10 14 85 119
 RIGSCRIPT
 rigAssert "the operation was asked for the list, once, and nothing else of the operations of this folder" "$( rigCalled --manager-subsystem-list ) $( LC_ALL=C grep -c -F -e 'subsystem-run' "$MANAGER_SCREEN_RIG/calls" || : )" "1 0"
 rigAssert "in the order of the operation, Update All first, a command under each subsystem that is offered one (Update for an installed one, the console's own among them), none under .local and system" "$( rigVal ids )" ".. all:update .local system deploy deploy:update deploy:uninstall source source:install remote remote:update remote:uninstall agents agents:update"
-rigAssert "each subsystem shows its state at the end of its row, after the mark Enter opens the installer on" "[$( rigVal r2 | sed 's/  */ /g' )][$( rigVal r4 | sed 's/  */ /g' )][$( rigVal r6 | sed 's/  */ /g' )][$( rigVal r10 | sed 's/  */ /g' )]" "[ .local installed][ deploy... installed][ source... not installed][ agents... installed]"
-rigAssert "a command stands set in by two under its subsystem" "[$( rigVal r5 | sed 's/ *$//' )][$( rigVal r7 | sed 's/ *$//' )] [$( rigVal r1 | sed 's/^ *//; s/ *$//' )][$( rigVal r3 | sed 's/ *$//' )]" "[   Uninstall...][   Install...] [Update All...][   Update...]"
+rigAssert "each subsystem shows its state at the end of its row, after the mark Enter opens the installer on" "[$( rigVal r2 | LC_ALL=C sed 's/  */ /g' )][$( rigVal r4 | LC_ALL=C sed 's/  */ /g' )][$( rigVal r6 | LC_ALL=C sed 's/  */ /g' )][$( rigVal r10 | LC_ALL=C sed 's/  */ /g' )]" "[ .local installed][ deploy... installed][ source... not installed][ agents... installed]"
+rigAssert "a command stands set in by two under its subsystem" "[$( rigVal r5 | LC_ALL=C sed 's/ *$//' )][$( rigVal r7 | LC_ALL=C sed 's/ *$//' )] [$( rigVal r1 | LC_ALL=C sed 's/^ *//; s/ *$//' )][$( rigVal r3 | LC_ALL=C sed 's/ *$//' )]" "[   Uninstall...][   Install...] [Update All...][   Update...]"
 
 echo "-- 3. the left pane --"
 rigCase pane
@@ -267,7 +266,7 @@ get on
 RIGSCRIPT
 rigAssert "Enter on .local, which has no command, opens no dialog and runs nothing" "[$( rigVal on.dialog )] $( rigVal on.selected ) $( LC_ALL=C grep -c -F -e 'subsystem-run' "$MANAGER_SCREEN_RIG/calls" || : )" "[] .local 0"
 
-echo "-- 6. a subsystem selected shows its repository and its README (C1) --"
+echo "-- 6. a subsystem selected shows its repository and its README --"
 rigCase read
 rigScript <<'RIGSCRIPT'
 root subsystems

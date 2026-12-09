@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 ## Behavioural check on the list of the manager screen and on what a key does (sh-lib/manager/LocalManagerScreen.py), run
 ## rather than read, through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py): each
-## case feeds keys and reads the screen and the state back as text. Held: the root holds `Sessions (Activity)`,
-## `Pending Questions`, `Team Members`, `Consoles`, `Settings` and `Configuration` in that order, the first one selected; Enter
+## case feeds keys and reads the screen and the state back as text. Held: the root holds its sections in the order the first case names,
+## a spacer between their groups, the last one selected; Enter
 ## dives into a row, the first row below the root goes up, and so does Backspace from any row, back onto the row that was
 ## dived into; in the list Right pages down as PageDown does, and Left pages up, on the first row it stays in the level and never climbs, and at the root does nothing more,
-## and neither dives; inside `Sessions (Activity)` the first item is `Launchpad`, a level of its own; Up and Down stop at the
+## and neither dives; inside `Magic-Team (Agents)` the first item is `Activity` and `Launchpad` stands after it, a level of its own; Up and Down stop at the
 ## first and at the last row and never wrap; PageDown and PageUp move the selection by the height of the pane, and
 ## the rows in view with it; Tab moves the focus, and the same keys then scroll the left pane while the selection of
 ## the list stays; `a` switches all and active only while the list has the focus; rows that come again in another
@@ -14,15 +14,10 @@
 ## action goes to the handler of that action, with the row that is selected, or says that it is not built; and the
 ## status line names the keys that act on the selected row, once their handlers are built, the left pane none of its own.
 ## Offline: nothing of the tooling is called.
-## Reconciled for F11.0: a spacer stands between the groups of the roots, and the left pane has no `keys:` line any more
-## (the status line names those keys), so its content takes its last line too.
-## Reconciled for F11.10: Workspace (System) stands at the end of the places, so the root holds nine sections and Manuals (Help) is the ninth.
-## Reconciled for F11.5: the root holds eight sections, and Magic-Team (Agents) is the one that holds Activity, Pending Questions, Team Members and Team Data; the level a case enters is Magic-Team (Agents), and the first item of Activity is Launchpad.
-## Reconciled for the Magic-Team reorder (20261021 sketch): Pending Questions stood first under Magic-Team (Agents), ahead of Activity.
-## Reconciled for the removal of Pending Questions from Magic-Team (owner-approved: it is a root alone now): its sections are
-## `.. activity launch team teamdata routines`, so Activity stands first and Launchpad after it.
-## Reconciled for F11.5, the lists of Activity: the key `a` (all or only the active) is not offered there, as it has nothing to take: not in the status line, and not in the menu View.
-## Reconciled for F11.6: the status line of a session names the send-message key too, `M Message`, between `k Kill` and `u Read`.
+## A spacer stands between the groups of the roots, and the left pane has no `keys:` line (the status line names those keys), so its content takes its last line too.
+## `Magic-Team (Agents)` holds `.. activity launch team teamdata routines`, so Activity stands first and Launchpad after it; Pending Questions is a root alone.
+## The key `a` (all or only the active) is not offered in the lists of Activity, as it has nothing to take: not in the status line, and not in the menu View.
+## The status line of a session names the send-message key too, `M Message`, between `k Kill` and `u Read`.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
@@ -108,8 +103,7 @@ rigAssert "Backspace at the root stays at the root, and says why"    "[$( rigVal
 echo "-- Launchpad is a level of its own --"
 rigScript <<'RIGSCRIPT'
 size 120 40
-## Reconciled for the removal of Pending Questions from Magic-Team: Launch is Magic-Team's second
-## section now (`.. activity launch team teamdata routines`), so it is two steps from the row that goes up
+## Launch is Magic-Team's second section (`.. activity launch team teamdata routines`), so it is two steps from the row that goes up
 at magic-team
 keys DOWN DOWN
 get on

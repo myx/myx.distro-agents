@@ -16,8 +16,8 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-mkdir -p "$MMDAPP/.local/agents/scratch/sh-test" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/AgentsSpawnedStoreStampCheck.XXXXXXXX" )" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsSpawnedStoreStampCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigPass=0 ; rigFail=0
 rigAssert(){ ## what, got, want
@@ -25,7 +25,7 @@ rigAssert(){ ## what, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 )) ; fi
 }
 
-## THE READER: `<file>|<function>|<line>` for each write onto a run record outside the two store functions. A record is a word
+## The reader: `<file>|<function>|<line>` for each write onto a run record outside the two store functions. A record is a word
 ## ending in `.spawn.md`, a variable assigned one or a store function's record path, or a parameter its function's comment names
 ## a spawn, run or parent record or a tracking file. A write is the target of `>` or `>>`, the destination of `mv` or `cp`, or a
 ## word `rm` takes, where a folder of spawned/ counts too. Quotes and `$( )` left open at the end of a line carry to the next.
@@ -111,7 +111,7 @@ FNR == 1 { fn = "" ; scope = FILENAME SUBSEP "" ; split( "", recordParam ) ; inS
 
 echo "-- 1. every write onto a run record stands in the two store functions --"
 ( cd "$rigPackage" && find sh-lib sh-scripts -type f \( -name '*.include' -o -name '*.sh' \) ! -name '*.keep' | LC_ALL=C sort ) > "$rigTmp/files"
-rigAssert "control: the tooling's files are read, many of them" "$( [ "$( wc -l < "$rigTmp/files" | LC_ALL=C tr -d ' ' )" -ge 150 ] && echo many )" many
+rigAssert "control: the tooling's files are read, many of them" "$( [ "$( LC_ALL=C wc -l < "$rigTmp/files" | LC_ALL=C tr -d ' ' )" -ge 150 ] && echo many )" many
 rigFound="$( cd "$rigPackage" && rigWriters $( cat "$rigTmp/files" ) | LC_ALL=C tr '\n' ' ' )"
 rigAssert "no write onto a run record, and no removal of a folder of spawned/, past AgentsSpawnRecordWrite and AgentsSpawnRecordRemove" "${rigFound:-none}" none
 mkdir -p "$rigTmp/probe"

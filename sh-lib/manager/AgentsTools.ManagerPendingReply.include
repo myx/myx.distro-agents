@@ -17,15 +17,13 @@
 ##
 
 type AgentsToolsEscalationReroute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
-## The one place that says who the human-owner is: by his name, his Slack account, or the account
-## at the console mapped to him. The verdicts that are his own are read against it here.
 
-## WHOSE WORD an answer given at the console is: the member it stands as. The one place that
-## says it. The person at the console, `user-<account>` (F6.10, Settled: "a console answers as
-## user-<acct> under the authority rule, never as magic-coordinator"), for every question,
+## Whose word an answer given at the console is: the member it stands as. The one place that
+## says it. The person at the console, `user-<account>` (a console answers as
+## user-<acct> under the authority rule, never as magic-coordinator), for every question,
 ## whoever asked it and whoever it is addressed to: the answer is recorded, applied and
-## confirmed under that name (`answered-by`, the grant's `by`, the line in the thread). WHO MAY
-## ANSWER an answer that acts on another run is the authority rule's alone
+## confirmed under that name (`answered-by`, the grant's `by`, the line in the thread). Who may
+## answer an answer that acts on another run is the authority rule's alone
 ## (AgentsToolsAuthorityGate, asked of every such answer below); the name is not what decides it.
 ## The verdicts that are the human-owner's own -- a review, a held change, a proposal -- are his
 ## word, given at the console where the person there is the account mapped to him, and refused
@@ -45,7 +43,7 @@ AgentsToolsManagerPendingNobody(){ ## operation
 	echo "⛔ ERROR: $MDSC_CMD $1: the system gives no account for the person at the console, and an answer is not recorded under a made-up name -- nothing was done" >&2
 }
 
-## WHAT AN ALLOW MAY REACH from the console, as it always was: bounded by what magic-coordinator
+## What an allow may reach from the console: bounded by what magic-coordinator
 ## holds. An operator of the console stands at least equal to the coordinator and is nobody's
 ## asker, so what the coordinator does not hold goes up the chain, as its own answer does, and
 ## what is the human-owner's own stays the human-owner's. The grant is no wider for the person
@@ -62,7 +60,7 @@ AgentsToolsManagerPendingOutcome(){ ## record file, standing member, answer word
 	outcomeHolder="magic-coordinator"
 	[ "$2" != "human-owner" ] || { printf 'settles\n' ; return 0 ; }
 	case "$( AgentsToolsEscalationField "$1" kind ):$3" in
-		## The human-owner's own verdict: his where the person at the console IS him (the account
+		## The human-owner's own verdict: his where the person at the console is him (the account
 		## mapped to him), so it is taken; any other standing is refused it, and it stays open for
 		## him. One test, the one that says who the owner is, as the apply reads it too.
 		review:*|change:*|proposal:*)
@@ -80,8 +78,8 @@ AgentsToolsManagerPendingOutcome(){ ## record file, standing member, answer word
 	outcomeSession="$( AgentsToolsEscalationField "$1" session-id )"
 	while IFS= read -r outcomeAsked ; do
 		[ -n "$outcomeAsked" ] || continue
-				case "$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-holds "$outcomeHolder" "${outcomeAsked%%$'\t'*}" "${outcomeAsked#*$'\t'}" \
-			${outcomeSession:+--session-id "$outcomeSession"} | sed -n '1p' )" in
+		case "$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-holds "$outcomeHolder" "${outcomeAsked%%$'\t'*}" "${outcomeAsked#*$'\t'}" \
+			${outcomeSession:+--session-id "$outcomeSession"} | LC_ALL=C sed -n '1p' )" in
 			'HOLDS '*) ;;
 			*) printf 'up-the-chain\n' ; return 0 ;;
 		esac

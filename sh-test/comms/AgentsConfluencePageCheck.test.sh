@@ -81,7 +81,7 @@ rigRun(){
 	rigOut="$( cat "$rigTmp/out" )"
 }
 
-## 1. THE GREEN DIRECTION FIRST. A corrected page satisfies all eleven rules the check enforces.
+## 1. The green direction first. A corrected page satisfies all eleven rules the check enforces.
 rigPage 5000000001 'RMM2 — the plan' 12 <<'EOF'
 <p><strong>Source:</strong> the RMM2 plan, held in the project's own repository.</p>
 <p>Source: rmm2/docs/plan.md</p>
@@ -119,7 +119,7 @@ rigRun --member magic-developer 5000000001 5000000002
 rigAssert "a corrected page prints no row" "$rigOut" ""
 rigAssert "and the green run exits 0" "$rigRc" "0"
 
-## 2. THE TWO OLDER BODIES, shaped as they stand: no source, no review state, no header block,
+## 2. The two older bodies, shaped as they stand: no source, no review state, no header block,
 ## an approval block on a record, Slack identifiers and member names, and a stale pin.
 rigPage 4861362189 'RMM2 — research archive v0.11 (evidence)' 3 <<'EOF'
 <p><strong>Archived research draft.</strong> This is v0.11 of the RMM2 requirements page, kept word for word because the requirements page was restructured on 2026-11-03.</p>
@@ -160,7 +160,7 @@ case "$rigOut" in
 	*) rigAssert "the archive's stale pin is named with both versions" "$rigOut" "a row naming RMM 2 v2 of v6" ;;
 esac
 
-## 3. A PLANTED SECRET-SHAPED STRING, on an otherwise green page: only R11 may catch it.
+## 3. A planted secret-shaped string, on an otherwise green page: only R11 may catch it.
 rigPage 5000000003 'RMM2 — how we prove it' 5 <<'EOF'
 <p>Source: rmm2/docs/prove-it.md</p>
 <p>AI-generated — reviewed by Anna Petrova</p>
@@ -179,7 +179,7 @@ EOF
 rigRun --member magic-developer 5000000003
 rigAssert "a planted secret-shaped string fails R11, and nothing else" "$( rigRules 5000000003 "$rigOut" )" "R11 "
 
-## 4. ONE REFUSING ARM PER REMAINING RULE.
+## 4. One refusing arm per remaining rule.
 ## R4: no TL;DR before the first heading.
 rigPage 5000000004 'RMM2 — findings register' 10 <<'EOF'
 <p>Source: rmm2/docs/findings.md</p>
@@ -256,7 +256,7 @@ case "$rigOut" in
 	*) rigAssert "and the row says the 404 is both a missing page and an invisible one" "$rigOut" "a row naming the 404 and both its meanings" ;;
 esac
 
-## 5. THE DEFAULT PAGE SET: no id, and a setting holding none, is rc 6 naming the setting.
+## 5. The default page set: no id, and a setting holding none, is rc 6 naming the setting.
 AgentsToolsConfigOption(){ return 1 ; }
 rigRun --member magic-developer
 rigAssert "no page id and no setting is a designed refusal, rc 6" "$rigRc" "6"
@@ -265,7 +265,7 @@ case "$rigErr" in
 	*) rigAssert "and it names the setting a workspace sets" "$rigErr" "a line naming CONFLUENCE_PAGE_CHECK_PAGES" ;;
 esac
 
-## CONTROL: the engine itself is the instrument, and a run over an empty stream prints nothing.
+## Control: the engine itself is the instrument, and a run over an empty stream prints nothing.
 rigAssert "control: the engine over an empty stream prints no row" "$( printf '' | python3 "$rigEngine" )" ""
 
 if [ "$rigFail" = 0 ] ; then printf 'CONFLUENCE_PAGE_CHECK: OK (%s assertions, offline)\n' "$rigPass" ; exit 0 ; fi

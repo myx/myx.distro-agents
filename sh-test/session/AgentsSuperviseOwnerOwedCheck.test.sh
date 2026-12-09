@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on S13 `owner-owed`: each message of the human-owner in a workspace's conversations that no message
+## Behavioural check on `owner-owed`: each message of the human-owner in a workspace's conversations that no message
 ## of another account follows in its own thread, read from the comms cache alone. Held:
 ##   0. the control: the rig's cache is the store the check wrote, and a conversation outside the team channel and the
 ##      direct ones yields no line
@@ -16,7 +16,7 @@
 ##      a thread of its own in the same conversation, yields no line: the cache keeps every post of a direct conversation as
 ##      its own thread, so the thread alone never holds the answer. Three controls: our post before his message leaves him owed,
 ##      our post more than an hour after it leaves him owed, and in the team channel a later post in another thread answers nothing
-## Red before the kind: no `owner-owed` line at all. Offline: the store is the check's own, and nothing is requested.
+## Red recipe: a scan without the kind yields no `owner-owed` line at all. Offline: the store is the check's own, and nothing is requested.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -25,8 +25,8 @@ rigFn="$rigPkg/sh-scripts/AgentDispatcherTools.fn.sh"
 rigInclude="$rigPkg/sh-lib/supervise/AgentsTools.SuperviseOwnerOwed.include"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigFn" ] || rigRefuse "the dispatcher is not at the origin: $rigFn"
-mkdir -p "$MMDAPP/.local/temp"
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsSuperviseOwnerOwedCheck.XXXXXX" )" || exit 1
+. "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsSuperviseOwnerOwedCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
@@ -47,17 +47,17 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigNow="$( date +%s )"
 
-## ONE CONVERSATION of the cache: its folder, its pulling line, and its month folder for the messages.
+## One conversation of the cache: its folder, its pulling line, and its month folder for the messages.
 rigConv(){ ## the folder name, the target, the member
 	mkdir -p "$rigStore/$1/202611"
 	printf '1793600000 %s 0\n\nslack-conversation %s %s false\n' "$2" "$2" "$3" > "$rigStore/$1/.state.txt"
 }
-## ONE THREAD of the cache: its pulling line names the conversation and the thread it is, as the store's own does.
+## One thread of the cache: its pulling line names the conversation and the thread it is, as the store's own does.
 rigThread(){ ## the folder name, the conversation, the thread ts, the member
 	mkdir -p "$rigStore/$1/202611"
 	printf '1793600000 %s.%s 0\n\nslack-thread %s:%s %s false\n' "$3" 000001 "$2" "$3" "$4" > "$rigStore/$1/.state.txt"
 }
-## ONE MESSAGE: `<ts> | <author> | <text>`, the store's own line.
+## One message: `<ts> | <author> | <text>`, the store's own line.
 rigMsg(){ ## the folder, its month, the ts, the author, the text
 	printf '%s | %s | %s\n' "$3" "$4" "$5" >> "$rigStore/$1/$2/messages.txt"
 }

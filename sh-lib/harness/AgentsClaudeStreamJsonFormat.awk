@@ -6,8 +6,8 @@
 # exiting 0 or 1 per that line's `.is_error`. Run under `LC_ALL=C awk -f` for
 # byte safety, fed by claude's own stdout -- see AgentsConsoleShellScript.template.sh.
 #
-# NOT STANDALONE. It calls progressLineSafe(), which lives in
-# AgentsProgressLineSafe.awk, so every caller must load that file FIRST:
+# Not standalone. It calls progressLineSafe(), which lives in
+# AgentsProgressLineSafe.awk, so every caller must load that file first:
 #   awk -f AgentsProgressLineSafe.awk -f AgentsClaudeStreamJsonFormat.awk
 # Loading this one alone is a fatal exit 2 the first time a progress line is
 # rendered -- at call time, undetectable by any syntax check -- see MAGIC.md.
@@ -15,7 +15,7 @@
 # Bespoke regex extraction for this stream's own known line shapes -- not a
 # general JSON parser. A record's own top-level `type` is not reliably its
 # first key (the real terminal line carries it near the end), so classification
-# checks for each envelope's own literal type VALUE instead of a key position --
+# checks for each envelope's own literal type value instead of a key position --
 # "system"/"assistant"/"user"/"result" never occur as a nested content block's
 # own type (those are "text"/"thinking"/"tool_use"/"tool_result", a disjoint
 # set), so an unanchored substring check is safe. The terminal line, the one
@@ -149,7 +149,7 @@ function compactCommand(cmdText,   restText) {
 
 # A path's identity is at its end, so cutting from the right removes exactly the
 # part a reader needs: three sibling files under one long directory all render as
-# the same truncated prefix. Elides from the LEFT for a value holding a separator,
+# the same truncated prefix. Elides from the left for a value holding a separator,
 # keeping the tail; anything else keeps the existing right-hand cut, where the
 # start is what identifies it. Sanitised first with no cut, so the control-byte
 # guard still runs over the whole value before any of it is dropped.

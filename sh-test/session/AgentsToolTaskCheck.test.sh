@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on a tool call that never blocks beyond the caller's control (epic S20, sh-lib/session/AgentsTools.ToolTask.include).
+## Behavioural check on a tool call that never blocks beyond the caller's control (sh-lib/session/AgentsTools.ToolTask.include).
 ## Every call runs as a task underneath. Held:
 ##   1. a call that ends in time returns its own stdout and exit code, replays its stderr, and leaves nothing in the session's processes folder
 ##      and starts no date, awk or mkdir of its own once its session's folder stands, since every tool call takes this path
@@ -12,7 +12,7 @@
 ##      a call that is itself a read of what reaches the member (MDAT_TOOL_TASK_NO_MESSAGE=yes, a Wait's probe) runs to its end with it pending
 ##   7. a returned task is ended after the ceiling (MDAT_TOOL_TASK_CEILING)
 ##   8. a call from inside a task, or from no session, runs plain
-##   9. the early return names the task's output so far in F2.4's form: its file, its size in bytes and lines, a preview, and how to read the rest
+##   9. the early return names the task's output so far in the reply layer's form: its file, its size in bytes and lines, a preview, and how to read the rest
 ##   10. a call whose waiting shell is ended from outside ends with it: its body, what the body started, and its run folder
 ## Offline: a rig workspace and a rig session, every call through `env -i`.
 set -u
@@ -57,7 +57,7 @@ rigCall(){ ## env words (NAME=value)..., then label, background, timeout, action
 }
 rigHead(){ printf '%s\n' "$1" | sed -n 1p ; }
 rigText(){ printf '%s\n' "$1" | sed '1d' ; }
-rigLeft(){ ( cd "$rigProc" 2> /dev/null && ls -A 2> /dev/null | LC_ALL=C grep -c . || : ) ; }
+rigLeft(){ ( cd "$rigProc" 2> /dev/null && find . -mindepth 1 -maxdepth 1 | LC_ALL=C grep -c . || : ) ; }
 
 echo "-- 1. a call that ends in time --"
 rigOut="$( rigCall "rig fast" "" "" "" 'echo hello; echo noise >&2; exit 3' )"
@@ -83,7 +83,7 @@ rigAssert "the handle's files exist: out, err, cmd, pid, began" "$( for rigSuffi
 rigPid="$( head -1 "$rigProc/process-1.pid" )"
 rigAssert "the task is running and has no status yet" "$( kill -0 "$rigPid" 2> /dev/null && printf running ):$( [ -f "$rigProc/process-1.status" ] && printf status )" "running:"
 for rigWait in $(seq 1 60) ; do [ -f "$rigProc/process-1.status" ] && break ; sleep 0.25 ; done
-rigAssert "it goes on, ends, and records its status and output through the handle" "$( cat "$rigProc/process-1.status" 2> /dev/null ):$( tr '\n' ' ' < "$rigProc/process-1.out" )" "0:first second "
+rigAssert "it goes on, ends, and records its status and output through the handle" "$( cat "$rigProc/process-1.status" 2> /dev/null ):$( LC_ALL=C tr '\n' ' ' < "$rigProc/process-1.out" )" "0:first second "
 
 echo "-- 2a. a background call that ends at once answers in the same result --"
 ## The body takes a fifth of a second, as a check of a message does: long enough that a call returned at once is a task, short of the grace.
@@ -139,19 +139,19 @@ rigAssert "inside a task the function runs as a capture" "$( rigHead "$rigOut" )
 rigOut="$( env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include" ; rigBody(){ echo plain; } ; AgentsToolsTaskCall x true "" "" rigBody ; printf "%s|%s\n" "$agentsTaskDetached" "$agentsTaskOut"' )"
 rigAssert "with no session the function runs as a capture" "$rigOut" "no|plain"
 
-echo "-- 9. the output so far, in a file, in F2.4's form --"
+echo "-- 9. the output so far, in a file, in the reply layer's form --"
 rigOut="$( rigCall MDAT_TOOL_TASK_SECONDS=1 "rig slow" "" "" "" 'echo alpha; echo beta; echo gamma; sleep 25' )"
 rigHandle="$( rigHead "$rigOut" | cut -d'|' -f3 )"
 rigAssert "the early return names the file its output so far is in" "$( rigText "$rigOut" | LC_ALL=C grep -c -F -- "$rigProc/$rigHandle.out" )" "1"
 rigAssert "and its size, in bytes and in lines" "$( rigText "$rigOut" | LC_ALL=C grep -c -E "KEPT: the whole result, 17 bytes in 3 lines, is in " )" "1"
 rigAssert "and shows what the task had written, as the preview" "$( rigText "$rigOut" | LC_ALL=C grep -c -E '^alpha$|^gamma$' )" "2"
-rigAssert "and the file itself holds that output, whole" "$( tr '\n' ' ' < "$rigProc/$rigHandle.out" )" "alpha beta gamma "
+rigAssert "and the file itself holds that output, whole" "$( LC_ALL=C tr '\n' ' ' < "$rigProc/$rigHandle.out" )" "alpha beta gamma "
 
 echo "-- 10. a call whose shell is ended from outside --"
 ## The body names its waiting shell by $$, which a subshell keeps; that shell, sent TERM mid-sleep, takes the body, the sleep and its folder.
 rigEndedMark="$rigTmp/ended.mark" rigEndedShell="$rigTmp/ended.shell"
 ## The run folders the earlier sections left published stand beside it, so only a new one counts.
-rigEndedRuns="$( ls -A "$rigProc" 2> /dev/null | LC_ALL=C awk '/^[.]run[.]/ { runCount++ ; } END { print runCount + 0 ; }' )"
+rigEndedRuns="$( find "$rigProc" -mindepth 1 -maxdepth 1 -name '.run.*' 2> /dev/null | LC_ALL=C grep -c . )"
 ( rigCall RIG_MARK="$rigEndedMark" RIG_SHELL="$rigEndedShell" "rig ended" "" "" "" 'echo $$ > "$RIG_SHELL" ; sleep 4.31 ; : > "$RIG_MARK"' > /dev/null 2>&1 ) &
 rigEndedCall=$!
 rigWaited=0
@@ -164,7 +164,7 @@ rigProcNote "$rigEndedPid"
 rigProcSignal TERM "$rigEndedPid" || :
 sleep 2
 rigAssert "its sleep is ended with it, before the sleep would end" "$( ps -ax -o command | LC_ALL=C awk '/sleep 4[.]31/ { sleepCount++ ; } END { print sleepCount + 0 ; }' )" "0"
-rigAssert "and its run folder is gone" "$( ls -A "$rigProc" 2> /dev/null | LC_ALL=C awk '/^[.]run[.]/ { runCount++ ; } END { print runCount + 0 ; }' )" "$rigEndedRuns"
+rigAssert "and its run folder is gone" "$( find "$rigProc" -mindepth 1 -maxdepth 1 -name '.run.*' 2> /dev/null | LC_ALL=C grep -c . )" "$rigEndedRuns"
 sleep 3
 rigAssert "the body never wrote after its sleep" "$( [ -e "$rigEndedMark" ] && printf written || printf none )" none
 wait "$rigEndedCall" 2> /dev/null || :

@@ -13,10 +13,10 @@
 ## terminal, an interrupt and a quit typed there reach the child and never end the screen, and a stop typed there
 ## leaves neither the child nor the screen stopped: the child reads on, ends in order, and the screen is back.
 ## Offline: no operation of the real tooling is called.
-## Reconciled for F11.5: the roots are Dashboard, Pending Questions, Magic-Team (Agents), Locations, Consoles, Settings, Configuration and Manuals, keys 1 to 8 (9 is
-## Launchpad of Activity, as before the one level besides the roots), the Go menu numbers those and the levels mounted on them have no other number; a thing that has a log is the transcript of a participant of a session, reached with `at`.
-## Reconciled for F11.0: `Launch / Spawn` is named `Launchpad`, `Consoles (Tools)` `Consoles`.
-## Reconciled for F11.0, the table lines: the table of the consoles wraps `Rig Child` in its column where the command wraps in fewer lines for it, so the child's row is waited for by `Child`.
+## The roots are Dashboard, Pending Questions, Magic-Team (Agents), Locations, Consoles, Settings, Configuration and Manuals, keys 1 to 8 (9 is
+## Launchpad of Activity, the one level besides the roots), the Go menu numbers those and the levels mounted on them have no other number; a thing that has a log is the transcript of a participant of a session, reached with `at`.
+## `Launch / Spawn` is named `Launchpad`, `Consoles (Tools)` `Consoles`.
+## The table of the consoles wraps `Rig Child` in its column where the command wraps in fewer lines for it, so the child's row is waited for by `Child`.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
@@ -30,7 +30,7 @@ rigRefuse(){
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenLeftoversCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT

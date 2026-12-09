@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on a resumed Wait's floor for the sources that are not Slack ones (S5.4): a tag, a direct
+## Behavioural check on a resumed Wait's floor for the sources that are not Slack ones: a tag, a direct
 ## message and a mention that land while the run is busy between two Wait calls are returned by the next call.
 ##   1. A tag posted between two Waits of one session is returned by the second. The first call reads the team
 ##      channel from its own start, so the tag does not exist for it, and the second must not start there too.
@@ -78,16 +78,16 @@ printf 'rig\n' > "$rigWs/.local/agents/members/$rigMember"
 printf '%s=URIGSELF1=rig-self=Rig Self=rig-self\n' "$rigMember" > "$rigWs/.local/.agents/slack-mention-ids.cache"
 printf '[{"id":"D0RIGOWNER1","is_im":true,"user":"URIGOWNER"}]\n' > "$rigScenario/dms.json"
 rigSession="rig-resume-floor"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+rigOwnerWs="$rigWs" rigOwnerData="$rigTmp/data" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigTmp/skills"
 mkdir -p "$rigWs/.local/agents/sessions/$rigSession/wait"
-## THE SESSION HAS ITS OWN THREAD, as the duty on MDV had: the team channel is then no default source of the wait, so
+## The session has its own thread, as a duty has: the team channel is then no default source of the wait, so
 ## nothing but the tags can read it. That is the shape in which the tag was lost.
 rigThreadTs="$( date +%s ).000001"
 printf 'CRIGTHRD01:%s\n' "$rigThreadTs" > "$rigWs/.local/agents/sessions/$rigSession/session.thread"
 rigThreadRef="CRIGTHRD01:$rigThreadTs"
 printf '{"ok":true,"messages":[],"has_more":false}\n' > "$rigScenario/history.CRIGTHRD01.json"
-## THE RUN IS A WORK DUTY (the floor that carries tagged: and dms:). The record is read at its exact path.
+## The run is a work duty (the floor that carries tagged: and dms:). The record is read at its exact path.
 printf -- '---\nrun-process: 1 x\nroutine: %s.work-duty.routine.md\n---\n' "$rigMember" > "$rigWs/.local/agents/spawned/rig/$rigSession.spawn.md"
 ## Its floor is what its routine declares in `wait-sources:` alone, so the member holds a duty routine with the real one's line.
 rigFloorLine="$( LC_ALL=C sed -n '/^wait-sources: /{p;q;}' "$rigOrigin/myx/myx.distro-agents/skillset/magic-team/magic-team/magic-team.work-duty.routine.md" )"
@@ -135,7 +135,7 @@ rigCall(){ ## name, mode, bound -- one Wait of the session
 		> "$rigTmp/$1.out" 2> "$rigTmp/$1.err" < /dev/null || callRc=$?
 	printf '%s' "$callRc" > "$rigTmp/$1.rc"
 }
-rigFirst(){ head -1 "$rigTmp/$1.out" ; }
+rigFirst(){ LC_ALL=C head -1 "$rigTmp/$1.out" ; }
 rigHas(){ LC_ALL=C grep -c -F -- "$2" "$rigTmp/$1.out" || : ; }
 rigFloors(){ LC_ALL=C grep -c "^floor $2 " "$rigWs/.local/agents/sessions/$rigSession/wait/state" 2> /dev/null || : ; }
 
@@ -160,7 +160,7 @@ rigTagTs="$( date +%s ).000301"
 rigTeam "$(( rigNow - 300 )).000101" U0RIGOTHER "RIG-OLD-ONE" \
 	"$(( rigNow - 200 )).000101" U0RIGOTHER "RIG-OLD-TWO" \
 	"$rigTagTs" URIGOWNER "<@URIGSELF1> RIG-TAG-BETWEEN"
-## THE RUN IS BUSY FOR A WHILE BETWEEN THE TWO CALLS, as the duty on MDV was for hours: the tags are read on a 15 s
+## The run is busy for a while between the two calls, as a duty is for hours: the tags are read on a 15 s
 ## TTL, so a second call straight after the first reads neither source at all and would prove nothing.
 sleep 16
 rigCall second default 40
@@ -199,8 +199,8 @@ rigAssert "a Wait with nothing new posted between it and the one before returns 
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	printf '  --- the last call that failed, for the reader:\n'
-	head -c 2000 "$rigTmp/second.out" 2> /dev/null
-	head -c 800 "$rigTmp/second.err" 2> /dev/null
+	LC_ALL=C head -c 2000 "$rigTmp/second.out" 2> /dev/null
+	LC_ALL=C head -c 800 "$rigTmp/second.err" 2> /dev/null
 	echo "⛔ WAIT RESUME FLOOR CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi
 printf 'WAIT_RESUME_FLOOR: OK (%d assertions, offline)\n' "$rigPassCount"

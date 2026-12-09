@@ -22,7 +22,7 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 ## third a printed label, each with its own grep. A fixture under check-fixtures keeps its shape on purpose, so it is no hit.
 rigScan(){ ## root
 	LC_ALL=C grep -rInE '^[[:space:]]*#[^!].*(owner|red|green|still|then stood|20[0-9][0-9]-[0-9][0-9]-[0-9][0-9])' \
-		--include='*.sh' --include='*.include' --include='*.awk' --include='*.py' "$1" 2>/dev/null \
+		--include='*.sh' --include='*.include' --include='*.awk' --include='*.py' "$1" 2> /dev/null \
 		| LC_ALL=C grep -v '/check-fixtures/' \
 		| LC_ALL=C awk -F: '{
 			scanLine = $0 ; sub( /^[^:]*:[0-9]*:/, "", scanLine ) ; scanLow = tolower( scanLine )
@@ -35,10 +35,10 @@ rigScan(){ ## root
 			}
 		}'
 	LC_ALL=C grep -rInE '(human-)?owner[^)]{0,80}20[0-9]{2}-[0-9]{2}-[0-9]{2}([^0-9T]|$)' \
-		--include='MAGIC.md' --include='*.basic.md' --include='*.armed.md' --include='*.routine.md' --include='*.format.md' "$1" 2>/dev/null \
+		--include='MAGIC.md' --include='*.basic.md' --include='*.armed.md' --include='*.routine.md' --include='*.format.md' "$1" 2> /dev/null \
 		| LC_ALL=C grep -v '/check-fixtures/'
 	LC_ALL=C grep -rInE '^[[:space:]]*echo .*(human-)?owner[^)]{0,80}20[0-9]{2}-[0-9]{2}-[0-9]{2}([^0-9T]|$)' \
-		--include='*.sh' --include='*.include' "$1" 2>/dev/null \
+		--include='*.sh' --include='*.include' "$1" 2> /dev/null \
 		| LC_ALL=C grep -v '/check-fixtures/'
 	: true
 }
@@ -108,7 +108,7 @@ echo "-- 3. the family beside this check carries no new shape: every file that s
 rigScan "$rigFamily" | LC_ALL=C awk -v rootPrefix="$rigFamily/" '{ scanPath = $0 ; sub( /:[0-9]*:.*/, "", scanPath ) ; sub( /^\.\//, "", scanPath ) ; sub( rootPrefix, "", scanPath ) ; if ( scanPath != "" ) print scanPath ; }' \
 	| LC_ALL=C sort -u > "$rigTmp/rigLiveScan"
 
-## THE LIST. One line a file, its path under the family, and the reason it still carries the shape. A file carrying the shape with no row
+## The list. One line a file, its path under the family, and the reason it still carries the shape. A file carrying the shape with no row
 ## fails the check. The rework pass drops a row as it cleans that file.
 printf '%s\n' \
 	'myx.distro-agents/MAGIC.md|@ruling' \
@@ -124,7 +124,6 @@ printf '%s\n' \
 	'myx.distro-agents/sh-test/manager/AgentsManagerSessionRecentCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/member/AgentsIdleWaitForkCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/member/AgentsWaitConsoleMessageCheck.test.sh|@rework' \
-	'myx.distro-agents/sh-test/runner/AgentsRunExecute.sh|@rework' \
 	'myx.distro-agents/sh-test/session/AgentsDismissOtherSessionCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/session/AgentsDutyScanStartableCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/session/AgentsMemberRootCheck.test.sh|@rework' \
@@ -132,11 +131,8 @@ printf '%s\n' \
 	'myx.distro-agents/sh-test/session/AgentsScheduleManualSupervisionCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/session/AgentsScheduleStartReportCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/session/AgentsScheduleTermStartCheck.test.sh|@rework' \
-	'myx.distro-agents/sh-test/session/AgentsSchedulerFlagsCheck.test.sh|@rework' \
-	'myx.distro-agents/sh-test/session/AgentsSpawnDataRootCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/session/AgentsSpawnedRecordRowsBoundCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/session/AgentsStopSessionsCheck.test.sh|@rework' \
-	'myx.distro-agents/sh-test/session/AgentsSupervisePidFileCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/session/AgentsTranscriptLastToolCheck.test.sh|@rework' \
 	'myx.distro-agents/sh-test/spawn/AgentsSpawnJoinSessionIdCheck.test.sh|@rework' \
 	'todo-sketchpad/magic-team-scratchpad/backlog/20261123-recovery.inputs/sessions/recovered-files/myx.distro-agents/sh-lib/session/AgentsTools.ScheduleThread.include|@archive' \
@@ -147,7 +143,7 @@ printf '%s\n' \
 	'todo-sketchpad/magic-team-scratchpad/backlog/20261123-recovery.inputs/tests-comms/recovered-files/myx.distro-agents/sh-test/comms/AgentsCommsEmailCacheCheck.test.sh|@archive' \
 	| LC_ALL=C sort -u > "$rigTmp/rigListRows"
 
-## THE REASONS a file stands on the list, each by its name.
+## The reasons a file stands on the list, each by its name.
 printf '%s\n' \
 	'@rework|a check header or a comment narrating its own red and green runs against a date; the rework pass rewrites it, as a piece of work of its own' \
 	'@ruling|a comment or a document line naming an owner, a ruling or a measurement with its date; the rework pass rewrites it' \

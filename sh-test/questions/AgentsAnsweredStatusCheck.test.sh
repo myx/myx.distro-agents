@@ -11,7 +11,6 @@
 ##   3. --reconcile-answered-status finds an open item whose status names an ask answered before the status was written, and
 ##      writes nothing; with --apply it appends the answer, once: a second --apply finds nothing.
 ##   4. it refuses the rows that must stay: an ask still open, an ask withdrawn, and the items the close already brought up to date.
-## Red before the fix: the close leaves every status as it was, and the operation is not there.
 ## Offline: a fake curl first on PATH answers as Slack. The board is written by its owner (rig-owner-writes), the asks by the ask
 ## store's own operations, open and close. Never the live team data.
 set -u
@@ -36,7 +35,7 @@ mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents"
 . "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigTmp/skills"
 rigOwnerBoardReady || rigRefuse "the board of the rig could not be made ready"
-## THE RIG'S SLACK: a post and a reaction are answered, and nothing leaves the machine.
+## The rig's Slack: a post and a reaction are answered, and nothing leaves the machine.
 cat > "$rigTmp/bin/curl" <<'RIGCURL'
 #!/bin/sh
 rigMethod=""
@@ -78,7 +77,7 @@ rigRun(){ ## result file, command...
 ## A question opened by the ask store's own open, filed on <item> where one is given -- its pending id.
 rigAsk(){ ## result name, item (may be empty)
 	printf '# rig question\n\nDoes the rig go on?\n' | rigRun "$rigTmp/$1" bash "$rigFn" --intern-op-pending-reply-open keeper-myx --to CRIG00001 --session-id "rig-session-$1" --kind question ${2:+--task-ref "$2"}
-	LC_ALL=C sed -n 's/^\([0-9a-f-]\{36\}\)$/\1/p' "$rigTmp/$1" | head -1
+	LC_ALL=C sed -n 's/^\([0-9a-f-]\{36\}\)$/\1/p' "$rigTmp/$1" | LC_ALL=C head -1
 }
 ## One frontmatter field of a rig file, a pending record found in its closed/ folder too.
 rigField(){ ## file, field
@@ -103,7 +102,7 @@ printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-started\n---
 rigAnswered="$( rigAsk ask1 "$rigOwn" )"
 rigOpen="$( rigAsk ask2 "" )"
 rigGone="$( rigAsk ask3 "" )"
-[ -n "$rigAnswered" ] && [ -n "$rigOpen" ] && [ -n "$rigGone" ] || rigRefuse "an ask was not opened: $( cat "$rigTmp/ask1" "$rigTmp/ask2" "$rigTmp/ask3" | tr '\n' ' ' | cut -c1-600 )"
+[ -n "$rigAnswered" ] && [ -n "$rigOpen" ] && [ -n "$rigGone" ] || rigRefuse "an ask was not opened: $( cat "$rigTmp/ask1" "$rigTmp/ask2" "$rigTmp/ask3" | LC_ALL=C tr '\n' ' ' | LC_ALL=C cut -c1-600 )"
 rigAssert "control: the answered ask is filed on its dispatch" "$( rigField "$rigWs/.local/agents/pending/$rigAnswered.md" item )" "$rigOwn"
 rigShort="task-20261118T0901Z-rig-waits-short"
 rigCond="task-20261118T0902Z-rig-waits-condition"
@@ -124,7 +123,7 @@ echo "-- 1. a close with a verdict reaches the status of every open item that na
 rigRun "$rigTmp/close1" bash "$rigFn" --intern-op-pending-reply-close "$rigAnswered" --if-open --status reply-received --verdict "turn it" --answered-by URIGOWNER
 rigAssert "control: the close succeeds" "$( cat "$rigTmp/close1.rc" )" 0
 rigAt="$( rigField "$rigWs/.local/agents/pending/$rigAnswered.md" resolved-at )"
-[ -n "$rigAt" ] || rigRefuse "the closed record carries no resolved-at: $( tr '\n' ' ' < "$rigTmp/close1" | cut -c1-400 )"
+[ -n "$rigAt" ] || rigRefuse "the closed record carries no resolved-at: $( LC_ALL=C tr '\n' ' ' < "$rigTmp/close1" | LC_ALL=C cut -c1-400 )"
 rigLine="$rigAnswered answered turn it by URIGOWNER at $rigAt"
 rigAssert "the item whose status names the ask by its short id gets the line" \
 	"$( rigField "$rigBoard/running/$rigShort.md" status )" "$rigShortStatus | $rigLine"

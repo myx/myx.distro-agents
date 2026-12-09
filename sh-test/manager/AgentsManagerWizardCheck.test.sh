@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
-## Behavioural check on what the console's configuration wizards ask of the tooling (F11.7 of the refactorings epic), run rather than
+## Behavioural check on what the console's configuration wizards ask of the tooling, run rather than
 ## read: --manager-wizard-read and --manager-wizard-apply for the CLI service's wizard and for the git settings', against a rig workspace
 ## and a rig account built here, so nothing of the real workspace's settings or of this machine's git settings is read or written,
 ## which the last section asserts.
-## Held (the coordinator's ruling on F11.7: "the CLI-service wizard: pick or create a preset (cli service, model or macro, effort, its
-## credentials shown as F11.8 defines), and set the team's three tiers to presets with an optional :effort; SPAWN_CLI_SERVICE only where
-## no tier is set. WAIT_ROUND_SECONDS is a plain setting, edited in Scope Settings. Git settings ... each destructive step behind its
-## warning and the typed confirm"):
+## Held:
 ##   1. the read of the CLI wizard gives the choices (the ten services, the six efforts, the presets there are), the credentials each
 ##      service reads, what each preset holds with a credential in its one form, and what the team holds of its tiers and its service;
 ##      never a credential whole
@@ -24,14 +21,15 @@
 ## Offline; only the rig's own tree is written.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigPackage="${rigHere%/sh-lib}"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves"
 command -v git > /dev/null 2>&1 || rigRefuse "this machine has no git"
 rigKeygen="$( PATH=/usr/bin:/bin command -v ssh-keygen )" || rigRefuse "this machine has no ssh-keygen"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerWizardCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
@@ -42,7 +40,7 @@ mkdir -p "$rigAgents" "$rigWs/.local/agents" "$rigHome/.ssh" "$rigSkills"
 rigTeam="$rigAgents/magic-team.agent.env"
 ## A value nobody may see again.
 rigSecret="Hd3mTyRIGSECRET31Vq7zKe"
-rigMask(){ ## value -- the form of F11.8: its first quarter, not under 4 and not over 20 characters, then a * for each character after them
+rigMask(){ ## value -- the one form of a credential: its first quarter, not under 4 and not over 20 characters, then a * for each character after them
 	local maskHead=$(( ${#1} / 4 )) maskRest
 	[ "$maskHead" -ge 4 ] || maskHead=4
 	[ "$maskHead" -le 20 ] || maskHead=20
@@ -151,7 +149,7 @@ ln -s "$rigKey" "$rigHome/.ssh/linked"
 rigBad=""
 for rigOne in "user.email"$'\t'"not-an-address" "user.email"$'\t'"a@b@c" "ssh-key"$'\t'".ssh/id_ed25519" "ssh-key"$'\t'"$rigHome/.ssh/none" "ssh-key"$'\t'"$rigHome/.ssh/linked" "ssh-key"$'\t'"$rigHome/.ssh/id;ed25519" "ssh-key"$'\t'"$rigHome/.ssh/a b" "user.name"$'\t'"two"$'\r'"lines" "core.editor"$'\t'"evil" ; do
 	rigRunIn "$rigOne"$'\n' --manager-wizard-apply git-settings
-	[ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] && [ "$( cksum < "$rigHome/.gitconfig" )" = "$rigGitBefore" ] || rigBad="$rigBad [$( printf '%s' "$rigOne" | LC_ALL=C tr '\t\r' '  ' )]"
+	[ "$rigRc" = 1 ] && [ "$(( $( LC_ALL=C wc -c < "$rigTmp/out" ) ))" = 0 ] && [ "$( cksum < "$rigHome/.gitconfig" )" = "$rigGitBefore" ] || rigBad="$rigBad [$( printf '%s' "$rigOne" | LC_ALL=C tr '\t\r' '  ' )]"
 done
 rigRunIn "user.name"$'\t'"a"$'\n'"user.name"$'\t'"b"$'\n' --manager-wizard-apply git-settings
 [ "$rigRc" = 1 ] && [ "$( cksum < "$rigHome/.gitconfig" )" = "$rigGitBefore" ] || rigBad="$rigBad [a field twice]"
@@ -164,7 +162,7 @@ rigRunIn "" --manager-wizard-apply no-such-wizard
 rigAssert "and for the apply" "$rigRc $( rigNone "$rigTmp/err" no-such-wizard )" "1 0"
 rigPre=(MDAT_SPAWN_AGENT=magic-coordinator)
 rigBad=""
-rigRun --manager-wizard-read cli-service ; [ "$rigRc" = 1 ] && [ "$(( $( wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [read]"
+rigRun --manager-wizard-read cli-service ; [ "$rigRc" = 1 ] && [ "$(( $( LC_ALL=C wc -c < "$rigTmp/out" ) ))" = 0 ] || rigBad="$rigBad [read]"
 rigRunIn "PRESET_EFFORT"$'\t'"low" --manager-wizard-apply cli-service --preset fresh ; [ "$rigRc" = 1 ] || rigBad="$rigBad [apply]"
 rigAssert "a member's session is refused both, magic-coordinator's too" "${rigBad:- all refused}" " all refused"
 rigPre=()

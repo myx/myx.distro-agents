@@ -20,7 +20,6 @@
 ##      no request, the same checks, and a folder that lacks what the install needs is refused, naming it
 ##   8. a system no standalone build covers (FreeBSD, and any other) is refused with the reason, rc non-zero, and
 ##      nothing is written
-## Red before: the operation did not exist.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPkg="$MDLT_ORIGIN/myx/myx.distro-.local"
@@ -88,15 +87,15 @@ rigTree(){ ## folder -- what stands below it, sorted, one line
 rigEmbedded="embedded-python"
 
 echo "-- 1. the operation stands apart, its include in a folder of its own, its help as a pair --"
-rigAssert "the include stands in sh-lib/python/, and nothing of its name at the root of sh-lib" "$( [ -f "$rigInclude" ] && printf include ) $( ls "$rigPkg/sh-lib" | LC_ALL=C grep -c 'EmbeddedPython' | LC_ALL=C sed -e 's/^[1-9][0-9]*$/at-root/' )" "include 0"
+rigAssert "the include stands in sh-lib/python/, and nothing of its name at the root of sh-lib" "$( [ -f "$rigInclude" ] && printf include ) $( find "$rigPkg/sh-lib" -mindepth 1 -maxdepth 1 -name '*EmbeddedPython*' | LC_ALL=C grep -c . | LC_ALL=C sed -e 's/^[1-9][0-9]*$/at-root/' )" "include 0"
 rigAssert "the dispatcher has one arm for it, which includes that file" "$( LC_ALL=C grep -c -x -e '[[:space:]]*--install-embedded-python)' "$rigTool" ) $( LC_ALL=C grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/python/LocalTools.EmbeddedPython.include"' "$rigTool" )" "1 1"
-rigAssert "the --install-distro-* arm holds nothing of it" "$( LC_ALL=C awk '/^[[:space:]]*--install-distro-\*\)/ { on = 1 ; } /^[[:space:]]*--upgrade-installed-tools\)/ { on = 0 ; } on && /embedded/ { n++ ; } END { print n + 0 ; }' "$rigTool" )" "0"
+rigAssert "the --install-distro-* arm holds nothing of it" "$( LC_ALL=C awk '/^[[:space:]]*--install-distro-\*\)/ { on = 1 ; } /^[[:space:]]*--upgrade-installed-tools\)/ { on = 0 ; } on && /embedded/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTool" )" "0"
 rigAssert "its help is a pair beside the others: the manual and the include" "$( [ -f "$rigPkg/sh-lib/help/Help.DistroLocalTools-install-embedded-python.help.md" ] && printf manual ) $( [ -f "$rigPkg/sh-lib/help/Help.DistroLocalTools-install-embedded-python.include" ] && printf include )" "manual include"
 rigAssert "the manual has the package's shape: two syntax lines, then Summary, Arguments, Options, Notes and Examples" "$( LC_ALL=C grep -c -e '^📘 syntax: DistroLocalTools.fn.sh --install-embedded-python' -e '^##  Summary:' -e '^##  Arguments:' -e '^##  Options:' -e '^##  Notes:' -e '^##  Examples:' "$rigPkg/sh-lib/help/Help.DistroLocalTools-install-embedded-python.help.md" 2> /dev/null )" "7"
 rigAssert "the package's manual and its command list name the operation, and the list links its manual" "$( LC_ALL=C grep -c -F -e '--install-embedded-python' "$rigPkg/sh-lib/help/Help.DistroLocalTools.help.md" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/manual/' ) $( LC_ALL=C grep -c -F -e '--install-embedded-python' "$rigPkg/docs/commands.md" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/list/' ) $( LC_ALL=C grep -c -F -e 'Help.DistroLocalTools-install-embedded-python.help.md' "$rigPkg/docs/commands.md" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/link/' )" "manual list link"
 rigNew help Linux x86_64
 rigRun --install-embedded-python --help
-rigAssert "--help prints the manual: rc 0, both options, and the systems refused" "$rigRc $( LC_ALL=C grep -c -F -e '--uv-version' -e '--from-folder' -e 'FreeBSD' "$rigDir/err" "$rigDir/out" | LC_ALL=C awk -F: '{ n += $2 ; } END { print ( n >= 3 ) ? "all" : "missing" ; }' ) $( rigCurls ) $( rigTree "$rigDir/ws/.local" )" "0 all 0 "
+rigAssert "--help prints the manual: rc 0, both options, and the systems refused" "$rigRc $( LC_ALL=C grep -c -F -e '--uv-version' -e '--from-folder' -e 'FreeBSD' "$rigDir/err" "$rigDir/out" | LC_ALL=C awk -F: '{ hitCount += $2 ; } END { print ( hitCount >= 3 ) ? "all" : "missing" ; }' ) $( rigCurls ) $( rigTree "$rigDir/ws/.local" )" "0 all 0 "
 rigNew mixed Linux x86_64
 rigRun --install-distro-source --install-embedded-python
 rigAssert "it does not combine with --install-distro-*: refused, invalid option, nothing written" "$( [ "$rigRc" -ne 0 ] && printf refused ) $( LC_ALL=C grep -c -F 'invalid option' "$rigDir/err" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/said/' ) $( rigCurls ) $( rigTree "$rigDir/ws/.local" )" "refused said 0 "
@@ -152,7 +151,7 @@ rigAssert "each of the seven folders uv uses (Python, cache, tools and their bin
 rigPython="$( cat "$rigDir/out" )"
 rigAssert "the operation prints the Python it made, on standard output, and that Python runs" "$( case "$rigPython" in ("$rigBase/"*) env -i PATH=/usr/bin:/bin "$rigPython" --version 2>&1 ;; (*) printf '%s' "$rigPython" ;; esac )" "Python $rigMinor.0"
 rigAssert "it says where it put things: the uv, the Python and the folder" "$( LC_ALL=C grep -c -F -e "$rigBase/uv/uv" -e "$rigPython" -e "$rigBase" "$rigDir/err" | LC_ALL=C sed -e 's/^[3-9]$/all/;s/^[1-9][0-9]\+$/all/' )" "all"
-rigAssert "and it keeps the files it fetched, for a host with no internet: the uv archive, its .sha256, the Python archive" "$( ls "$rigBase/downloads" | LC_ALL=C tr '\n' ' ' ) $( ls "$rigBase/downloads/python" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "python uv-x86_64-unknown-linux-gnu.tar.gz uv-x86_64-unknown-linux-gnu.tar.gz.sha256  1"
+rigAssert "and it keeps the files it fetched, for a host with no internet: the uv archive, its .sha256, the Python archive" "$( ls "$rigBase/downloads" | LC_ALL=C tr '\n' ' ' ) $( find "$rigBase/downloads/python" -mindepth 1 -maxdepth 1 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "python uv-x86_64-unknown-linux-gnu.tar.gz uv-x86_64-unknown-linux-gnu.tar.gz.sha256  1"
 
 echo "-- 5. nothing outside the workspace's .local is touched --"
 rigAssert "the HOME of the rig is empty, the workspace holds .local alone, and .local holds the one folder" "[$( rigTree "$rigDir/home" )] [$( ls -A "$rigDir/ws" | LC_ALL=C tr '\n' ' ' )] [$( ls -A "$rigDir/ws/.local" | LC_ALL=C tr '\n' ' ' )] [$( rigTree "$rigTmp/cwd" )]" "[] [.local ] [$rigEmbedded ] []"

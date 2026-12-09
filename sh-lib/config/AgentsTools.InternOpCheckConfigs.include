@@ -8,7 +8,7 @@
 ## primitive (name only, never the value); --required gates exit 1, a value
 ## of another declared id kind included; --optional is informational only.
 ## No --help entry: internal plumbing.
-## NOT A SLACK OP: --resolve-slack-workspace-into <KEY> goes through a helper in
+## Not a Slack op: --resolve-slack-workspace-into <KEY> goes through a helper in
 ## sh-lib/slack/AgentsTools.CommsSlack.include, sourced from inside that branch alone.
 ##
 
@@ -24,7 +24,7 @@ case "$1" in
 			fi
 			if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
 		done
-		## The owner-setup BARE-CALL path prints its own render-missing command
+		## The owner-setup bare-call path prints its own render-missing command
 		## right below this check's own output, so a raw low-level --upsert here
 		## would only repeat it -- but --check renders neither block, so a --check
 		## caller keeps this line as its one real source of per-key guidance.
@@ -49,13 +49,13 @@ case "$1" in
 			fi
 			if [ "$epArg" = "--expect-path-exists" ] ; then epWanted="1" ; fi
 		done
-			local expectSecrets=() esWanted="" esArg
-			for esArg in "$@" ; do
-				if [ -n "$esWanted" ] ; then
-					expectSecrets+=( "$esArg" ) ; esWanted="" ; continue
-				fi
-				if [ "$esArg" = "--expect-secret" ] ; then esWanted="1" ; fi
-			done
+		local expectSecrets=() esWanted="" esArg
+		for esArg in "$@" ; do
+			if [ -n "$esWanted" ] ; then
+				expectSecrets+=( "$esArg" ) ; esWanted="" ; continue
+			fi
+			if [ "$esArg" = "--expect-secret" ] ; then esWanted="1" ; fi
+		done
 
 		local callingMember="$1"
 		shift || :
@@ -161,7 +161,7 @@ case "$1" in
 				fi
 				if [ -n "$expectedKind" ] ; then
 					local idPrefix wantPrefix wantLabel gotLabel
-					idPrefix="$( printf '%s' "$checkVal" | cut -c1 )"
+					idPrefix="$( printf '%s' "$checkVal" | LC_ALL=C cut -c1 )"
 					case "$expectedKind" in
 						user)    wantPrefix="U" ; wantLabel="a user id (U...)" ;;
 						channel) wantPrefix="C" ; wantLabel="a public channel id (C...)" ;;
@@ -243,7 +243,7 @@ case "$1" in
 		done
 
 		if [ -n "$resolveWorkspaceKey" ] ; then
-			## Sourced HERE, not at file top: a check that resolves no workspace never
+			## Sourced here, not at file top: a check that resolves no workspace never
 			## pulls Slack credential resolvers into its shell. Sourcing dispatches
 			## nothing for a name that file does not own -- see its DUAL USE header.
 			type AgentsToolsSlackResolveWorkspaceForScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
@@ -265,7 +265,7 @@ case "$1" in
 						echo "$resolveWorkspaceKey: OK (resolved $wsUrl, not persisted here: this scope's settings of that system are read from $agentsConfigOptionElsewhere, the workspace $callingMember is set up in)"
 					else
 						type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-						AgentsToolsConfigOption "$callingMember" --upsert "$resolveWorkspaceKey" "$wsUrl" >/dev/null
+						AgentsToolsConfigOption "$callingMember" --upsert "$resolveWorkspaceKey" "$wsUrl" > /dev/null
 						echo "$resolveWorkspaceKey: OK (resolved $wsUrl)"
 					fi
 				;;

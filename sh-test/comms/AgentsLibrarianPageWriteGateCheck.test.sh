@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
-## Behavioural check on the gate under the page writes and the Trello comment. The owner ruled that the librarian
-## writes the pages and their comments, and the caller check carries that ruling; this drives the tool files
+## Behavioural check on the gate under the page writes and the Trello comment. The librarian
+## writes the pages and their comments, and the caller check carries that; this drives the tool files
 ## themselves, so the gate a real call passes after that check is read too. Held:
 ##   1. magic-librarian reaches the operation on all six: page create, page update, page move, the page comment,
 ##      the comment resolve and the Trello comment, each with its own call on the fake site
 ##   2. another member calling a page write is still refused, and the site is asked nothing
-##   3. CONTROLS: magic-librarian is still refused the stub operations outside the ruling, the coordinator still
+##   3. Controls: magic-librarian is still refused the stub operations outside the librarian's writes, the coordinator still
 ##      reaches a page write, and the site answers, so a quiet run is not a run against nothing
-## Red recipe: before the comms gate carried the ruling, arm 1's four page calls ended at
-## `runs only as magic-coordinator, and magic-librarian is not it`, reached no site, and every site assertion failed,
-## while arms 2 and 3 passed before and after. Offline: a fake curl stands for both sites, and answers only the
+## Offline: a fake curl stands for both sites, and answers only the
 ## Confluence site this rig names and the Trello address the include writes itself.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -45,7 +43,7 @@ for rigName in magic-coordinator magic-librarian keeper-myx ; do
 	printf -- '---\nmaintainers: rig\n---\nrig\n' > "$rigSkills/$rigName/$rigName.armed.md"
 done
 
-## THE FAKE SITES: one stand-in for Confluence and Trello, on the arguments the request layer builds, answering as
+## The fake sites: one stand-in for Confluence and Trello, on the arguments the request layer builds, answering as
 ## `curl -w '\n%{http_code}'` does. It logs method, host and path, and answers only the Confluence site this rig
 ## names and the Trello address the include writes itself; no socket is opened, so any other host is a fault.
 cat > "$rigBin/curl" <<'RIGCURL'
@@ -88,10 +86,10 @@ esac
 printf '\n%s\n%s' "$rigBody" "$rigStatus"
 RIGCURL
 chmod +x "$rigBin/curl" || rigRefuse "the fake site could not be written"
-## A REFUSED CALL RECORDS A REFUSAL AND POSTS IT IN A JOB OF ITS OWN (AgentsToolsPermissionRefusalPost), and
+## A refused call records a refusal and posts it in a job of its own (AgentsToolsPermissionRefusalPost), and
 ## that job outlives the call: a test ending while it lives is failed by the runner for a leak. Recording a refusal
 ## is not what this test reads, so each stand-in answers the refusal id itself, before the tool defines that helper.
-## What the test reads, the refusal line and the site never being called, is unchanged.
+## What the test reads is the refusal line and the site never being called.
 cat > "$rigBin/rig-atlassian" <<'RIGSTANDIN'
 #!/usr/bin/env bash
 AgentsToolsCallerRefusalId(){ printf ' REFUSAL-ID: %s' 'rig-no-recorder' ; }
@@ -130,7 +128,7 @@ rigCalls(){ ## -- what the fake site was asked, one call a line
 rigErrHas(){ ## text -- how many lines of the last call's stderr carry it
 	LC_ALL=C grep -c -F -- "$1" "$rigTmp/err" 2> /dev/null || :
 }
-## A REFUSED CALL'S POST IS OWED AND NEVER WAITED ON (AgentsToolsPermissionRefusalPost): the post runs in a job of
+## A refused call's post is owed and never waited on (AgentsToolsPermissionRefusalPost): the post runs in a job of
 ## its own, so a gate capturing the output is never held by the transport. The rig's stand-in answers the refusal id
 ## itself, and nothing of the tool's is left running. That the rig's own last job ends is asserted, not assumed.
 rigRigPids(){ ## -- the pids running the rig's own tool stand-in, never a reader of their command line
@@ -145,7 +143,7 @@ rigSettleRigJobs(){ ## -- up to 20 s: waits for this rig's own last job, the ref
 	done
 }
 
-echo '-- 1. magic-librarian reaches the operation on all five --'
+echo '-- 1. magic-librarian reaches the operation on all six --'
 rigCall magic-librarian "$rigBin/rig-atlassian" --confluence-page-update --team-member magic-librarian "$rigPageId" \
 	--version 7 --title "Rig page" --status current --body-storage '<p>the new body</p>'
 rigAssert "a page update by magic-librarian runs" "$rigRc" 0

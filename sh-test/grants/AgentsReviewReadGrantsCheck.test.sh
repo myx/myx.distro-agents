@@ -1,18 +1,13 @@
 #!/usr/bin/env bash
-## Behavioural check on S6.41: a reviewer reads what it reviews with no ask. Twice on the night of
-## 4 November a spawned run sat over 25 minutes on a RequestPermission for a file read while the
-## human-owner slept, so two seats join the floor and this check proves both:
-##   A. every member reads an epic in a workspace's source tree, with no grant and no ask (S17.4's
-##      "a member reads one with no ask");
+## Behavioural check on a reviewer reading what it reviews with no ask. Two seats join the floor and this check proves both:
+##   A. every member reads an epic in a workspace's source tree, with no grant and no ask;
 ##   B. a run reads the session record of a run it reviews: its own child's, and the peer's that its
 ##      dispatch item cites in `references:` -- the session chat, the log and results inside the
-##      store, and the output/ folder the peer wrote (S13.6's material).
+##      store, and the output/ folder the peer wrote.
 ## Proved through the real served gate, the grant read, the holds check and the native client's
 ## hook, so one answer comes from all four.
 ##   1. the epic is read, and nothing beside it is;
 ##   2. a child's and a cited peer's session record are read, and a stranger's is not.
-## Red recipe: on live, every read in sections 1 and 2 says "path not in the allowed access-root
-## set", and the grant read and the hook name nothing.
 ## Offline: the workspace, the team data, HOME and every registry are this rig's own tree; a fake
 ## curl is first on PATH and opens no socket.
 set -u
@@ -29,8 +24,8 @@ rigRefuse(){
 for rigFile in "$rigFn" "$rigHarness" "$rigHook" "$rigFixture" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsReviewReadGrantsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -103,7 +98,7 @@ rigCame(){ ## word, text
 		*'not in the allowed access-root set'*|*'not in the allowed write-root set'*) printf 'refused' ;;
 		*'is a read-only place'*) printf 'readonly' ;;
 		*"$2"*) printf '%s' "$1" ;;
-		*) printf 'other:%s' "$( head -1 "$rigTmp/call.out" )" ;;
+		*) printf 'other:%s' "$( LC_ALL=C head -1 "$rigTmp/call.out" )" ;;
 	esac
 }
 rigCall(){ ## member, session, tool, arguments JSON
@@ -121,13 +116,13 @@ rigGrantRead(){ ## member, session, tool, path -- what grants that call, as its 
 	rigEnv=( MDAT_SPAWN_AGENT="$1" MDAT_SPAWN_SESSION_ID="$2" )
 	rigRun "$rigTmp/read.out" bash "$rigFn" --intern-op-permission-grant-read "$1" --session-id "$2" --tool "$3" --target "$4"
 	rigEnv=()
-	LC_ALL=C sed -n 's/^GRANT: //p' "$rigTmp/read.out" | head -1
+	LC_ALL=C sed -n 's/^GRANT: //p' "$rigTmp/read.out" | LC_ALL=C head -1
 }
 rigHolds(){ ## member, session, tool, path -- the HOLDS or NOT-HOLDS line
 	rigEnv=( MDAT_SPAWN_AGENT="$1" MDAT_SPAWN_SESSION_ID="$2" )
 	rigRun "$rigTmp/holds.out" bash "$rigFn" --intern-op-permission-holds "$1" "$3" "$4" --session-id "$2"
 	rigEnv=()
-	LC_ALL=C grep -E '^(HOLDS|NOT-HOLDS)' "$rigTmp/holds.out" | head -1
+	LC_ALL=C grep -E '^(HOLDS|NOT-HOLDS)' "$rigTmp/holds.out" | LC_ALL=C head -1
 }
 ## The native client's PreToolUse hook asked about one call. It decides by the session index alone:
 ## `allow <what admitted it>`, `none` when no row does, else `deny`.

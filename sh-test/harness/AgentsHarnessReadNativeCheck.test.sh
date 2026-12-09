@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-## Behavioural check on Read AS THE MCP SERVER SERVES IT: every call goes through the real
+## Behavioural check on Read as the MCP server serves it: every call goes through the real
 ## server's tools/call, and every answer is read off the wire it writes. It covers cat -n
 ## numbering, whole-file and range reads, the byte cap over the numbered bytes, the separate
 ## request/result part, raw Skill output, PNG image parts, PDF pages and notebook cells.
-## Each gap assertion sits beside a control that passes on the tree before the fix, so a
+## Each gap assertion sits beside a control, so a
 ## FAIL there is the gap and not a broken rig. Offline: MMDAPP and HOME are this rig's own.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-reply.include.sh" || { echo "⛔ ERROR: the rig's reply fixture is missing from the package: sh-test/check-fixtures/rig-reply.include.sh -- refusing to report a result" >&2 ; exit 1 ; }
 rigField="$rigHere/harness/AgentsHarnessJsonField.awk"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -21,7 +22,7 @@ for rigFile in "$rigHere/harness/AgentsUniversalHarness.sh" "$rigField" "$rigToo
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessReadNativeCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
@@ -35,7 +36,7 @@ rigCap="${MDAT_READ_CAP_BYTES:-$agentsReadCapMcp}"
 LC_ALL=C awk -v cap="$rigCap" 'BEGIN { width = int( cap / 1500 ) - 6 ; for ( lineNo = 1 ; lineNo <= 1500 ; lineNo++ ) printf "%s\n", substr( sprintf( "%*s", width, "" ), 1, width ) ; }' | LC_ALL=C tr ' ' 'a' > "$rigTmp/source/fix/numbered-over.txt"
 ## Over the cap raw, numbered or not: a line of cap/1500 + 10 bytes.
 LC_ALL=C awk -v cap="$rigCap" 'BEGIN { width = int( cap / 1500 ) + 10 ; for ( lineNo = 1 ; lineNo <= 1500 ; lineNo++ ) printf "%s\n", substr( sprintf( "%*s", width, "" ), 1, width ) ; }' | LC_ALL=C tr ' ' 'a' > "$rigTmp/source/fix/raw-over.txt"
-[ "$(( $( wc -c < "$rigTmp/source/fix/numbered-over.txt" ) ))" -lt "$rigCap" ] && [ "$(( $( wc -c < "$rigTmp/source/fix/numbered-over.txt" ) + 7 * 1500 ))" -gt "$rigCap" ] && [ "$(( $( wc -c < "$rigTmp/source/fix/raw-over.txt" ) ))" -gt "$rigCap" ] || rigRefuse "the fixtures are not sized around the cap $rigCap"
+[ "$(( $( LC_ALL=C wc -c < "$rigTmp/source/fix/numbered-over.txt" ) ))" -lt "$rigCap" ] && [ "$(( $( LC_ALL=C wc -c < "$rigTmp/source/fix/numbered-over.txt" ) + 7 * 1500 ))" -gt "$rigCap" ] && [ "$(( $( LC_ALL=C wc -c < "$rigTmp/source/fix/raw-over.txt" ) ))" -gt "$rigCap" ] || rigRefuse "the fixtures are not sized around the cap $rigCap"
 ## Over the 2000-line default and far under the byte cap.
 LC_ALL=C awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 3000 ; lineNo++ ) print "x" ; }' > "$rigTmp/source/fix/lines-over.txt"
 : > "$rigTmp/source/fix/empty.txt"
@@ -114,7 +115,7 @@ rigWire(){ ## request id -- its raw response line
 }
 
 rigPart(){ ## request id, json path under result.content -- the decoded value, empty when absent
-	rigWire "$1" | LC_ALL=C awk -v path="result.content.$2" -v optional=1 -f "$rigField" 2>/dev/null || :
+	rigWire "$1" | LC_ALL=C awk -v path="result.content.$2" -v optional=1 -f "$rigField" 2> /dev/null || :
 }
 
 ## The tool's own result: the text part before the last, which is the date part, since the head part goes first.
@@ -219,14 +220,14 @@ rigAssert "a read with no range stops at 2000 lines" \
 	"$( printf '%s\n' "$( rigResult 18 )" | LC_ALL=C awk '/^ *[0-9]+\t/ { numbered++ ; } END { print numbered + 0 ; }' )" "2000"
 rigAssert "a read cut at 2000 lines names where to continue" "$( rigHas "$( rigResult 18 )" 'offset 2001' )" yes
 rigReadAt=0
-while [ -n "$( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.name" -v optional=1 -f "$rigField" 2>/dev/null )" ] ; do
-	[ "$( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.name" -v optional=1 -f "$rigField" 2>/dev/null )" != Read ] || break
+while [ -n "$( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.name" -v optional=1 -f "$rigField" 2> /dev/null )" ] ; do
+	[ "$( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.name" -v optional=1 -f "$rigField" 2> /dev/null )" != Read ] || break
 	rigReadAt=$(( rigReadAt + 1 ))
 done
 rigAssert "the listed Read declares file_path and requires no argument" \
-	"$( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.inputSchema.properties.file_path.type" -v optional=1 -f "$rigField" 2>/dev/null ) $( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.inputSchema.required.__count" -v optional=1 -f "$rigField" 2>/dev/null )" "string 0"
+	"$( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.inputSchema.properties.file_path.type" -v optional=1 -f "$rigField" 2> /dev/null ) $( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.inputSchema.required.__count" -v optional=1 -f "$rigField" 2> /dev/null )" "string 0"
 rigAssert "the listed Read declares max_bytes, an integer, with its bounds named in its description" \
-	"$( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.inputSchema.properties.max_bytes.type" -v optional=1 -f "$rigField" 2>/dev/null ) $( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.inputSchema.properties.max_bytes.description" -v optional=1 -f "$rigField" 2>/dev/null | LC_ALL=C grep -c -E 'From 1024 up to the [0-9]+-byte cap\. Default: that cap\.' )" "integer 1"
+	"$( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.inputSchema.properties.max_bytes.type" -v optional=1 -f "$rigField" 2> /dev/null ) $( rigWire 19 | LC_ALL=C awk -v path="result.tools.$rigReadAt.inputSchema.properties.max_bytes.description" -v optional=1 -f "$rigField" 2> /dev/null | LC_ALL=C grep -c -E 'From 1024 up to the [0-9]+-byte cap\. Default: that cap\.' )" "integer 1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ READ NATIVE CHECK FAILED: $rigFails assertion(s)" >&2

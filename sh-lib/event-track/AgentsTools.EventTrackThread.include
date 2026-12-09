@@ -6,7 +6,7 @@
 ## event-track thread, the one way a post opens it, and the switch of a participant's feed.
 ## Function-only.
 ##
-## A CALLER NAMES A SESSION BY ITS ID, with the workspace that keeps its store where that is
+## A caller names a session by its id, with the workspace that keeps its store where that is
 ## not MMDAPP, and never by a store folder: the session store answers where a session's folder
 ## is (AgentsSessionFolderInto, AgentsSessionRunRecordInto). The record is the file
 ## event-track.thread in that folder, one line `<channel>:<ts>`, keyed by the session a run
@@ -14,11 +14,11 @@
 ## The first record stands, and every post after it is a reply there.
 ##
 ## A session's own folder holds the thread. A run's folder holds none, and the run's record
-## names its session. A run from before that rule carries its thread in its record alone
-## (`agent-log-thread`), read from there where nothing else names one. Nothing writes
-## `event-track` any more: a store still holding one is read as it is.
+## names its session. A run whose folder holds no thread carries its thread in its record alone
+## (`agent-log-thread`), read from there where nothing else names one. An `event-track` file
+## is read where a store holds one, and never written.
 ##
-## THE FEED SWITCH is each participant's own: the file feed.open in its own session's folder,
+## The feed switch is each participant's own: the file feed.open in its own session's folder,
 ## an empty marker, which only what starts its poster switches on.
 ##
 
@@ -49,11 +49,11 @@ if ! type AgentsToolsEventTrackThreadOfInto > /dev/null 2>&1 ; then
 	}
 
 	## The thread one session folder holds by itself, or nothing: never written here, so a store
-	## from before the rule is read exactly as it was left.
+	## is read exactly as it was left.
 	AgentsToolsEventTrackThreadHeld(){ ## session folder
 		local heldThread=""
 		[ -n "${1:-}" ] || return 0
-		## From before the rule: event-track was the thread of the start post, which stands over
+		## An `event-track` file is the thread of the start post, which stands over
 		## one a refusal opened beside it.
 		[ ! -s "$1/event-track" ] || IFS= read -r heldThread < "$1/event-track" || :
 		[ -n "$heldThread" ] || [ ! -s "$1/event-track.thread" ] || IFS= read -r heldThread < "$1/event-track.thread" || :
@@ -90,7 +90,7 @@ if ! type AgentsToolsEventTrackThreadOfInto > /dev/null 2>&1 ; then
 		printf -v "$1" '%s' ""
 		AgentsToolsEventTrackThreadHolderInto ofDir "${2:-}" "${3:-}" || return 0
 		ofThread="$( AgentsToolsEventTrackThreadHeld "$ofDir" )"
-		## Nothing recorded: a run from before the rule that had no feed has its thread in its own record alone.
+		## Nothing recorded: a run that had no feed has its thread in its own record alone.
 		[ -n "$ofThread" ] || AgentsToolsEventTrackThreadRunHeaderInto ofThread "${2:-}" "${3:-}" agent-log-thread
 		printf -v "$1" '%s' "$ofThread"
 	}
@@ -188,10 +188,10 @@ if ! type AgentsToolsEventTrackThreadOfInto > /dev/null 2>&1 ; then
 
 fi
 
-## A TRACKING THREAD IS NEVER A SESSION THREAD. A thread of the event-track conversation is the
+## A tracking thread is never a session thread. A thread of the event-track conversation is the
 ## tooling's own, for its tracking posts: no member's message, handback or question goes there,
 ## so whatever settles a session thread asks here first. Defined outside the block above, so a
-## process that read this file before the rule still gets it.
+## process that already loaded that block still gets it.
 if ! type AgentsToolsEventTrackThreadIs > /dev/null 2>&1 ; then
 
 	## The event-track conversation's id, or nothing where none is configured.
@@ -203,9 +203,8 @@ if ! type AgentsToolsEventTrackThreadIs > /dev/null 2>&1 ; then
 	## rc 0 when `<channel>:<ts>` lies in the event-track conversation; rc 1 when it does not, or
 	## when no such conversation is configured. A caller that asks for many threads reads the
 	## conversation once and passes it, so no configuration is read per thread.
-	## OPEN: the S2 ruling gives this position a session id instead, and six live callers pass the
-	## conversation. Which it takes is the human-owner's to settle, so
-	## it keeps the conversation until that verdict.
+	## It takes the conversation, which six callers pass. Whether it takes a session id instead is
+	## the human-owner's to settle.
 	AgentsToolsEventTrackThreadIs(){ ## <channel>:<ts>, the event-track conversation where the caller has read it (optional)
 		local isChannel="${2:-}"
 		case "${1:-}" in ?*:?*) ;; *) return 1 ;; esac

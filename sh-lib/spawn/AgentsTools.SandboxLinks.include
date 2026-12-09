@@ -28,9 +28,6 @@
 ##     stays in its own folder, so it is not followed: one that reaches a root through a folder link is found by that folder link.
 ##
 
-## The store owner's answer to what lies in a sessions or a spawn store, loaded once here: the tree test below asks it and never
-## builds a store path itself. AgentsTools.SessionStore.include is definitions only, so nothing runs at its load.
-
 AgentsToolsSandboxTree(){ ## path
 	local treeDir="$1"
 	case "$treeDir" in /*) ;; *) treeDir="$PWD/$treeDir" ;; esac
@@ -41,6 +38,7 @@ AgentsToolsSandboxTree(){ ## path
 		*/.local/temp/rebuild-actions-*) return 1 ;;
 		*/.local/agents/scratch/*|*/.local/temp/*) return 0 ;;
 	esac
+	## The store owner's answer to what lies in a sessions or a spawn store: the tree test asks it and never builds a store path itself.
 	type AgentsSessionStoreTreeIs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionStoreTreeIs "$treeDir/"
 }
@@ -78,8 +76,7 @@ AgentsToolsLinkReaches(){ ## target, slot, symbolic|hard
 	esac
 	[ -d "${reachTarget%/*}" ] && reachTarget="$( cd -P "${reachTarget%/*}" && pwd -P )/${reachTarget##*/}"
 	reachEnd="$( AgentsToolsLinkEnd "$reachTarget" )"
-	## The roots are read once a process: a scan asks this per link, and every ask walked five
-	## candidates and a sort. They cannot move under one operation, which is one process.
+	## The roots are read once a process: a scan asks this per link, and they cannot move under one operation, which is one process.
 	[ -n "${agentsSandboxLinkRoots+set}" ] || agentsSandboxLinkRoots="$( AgentsToolsSourceRoots )"
 	while IFS= read -r reachRoot ; do
 		[ -n "$reachRoot" ] || continue
@@ -140,9 +137,9 @@ AgentsToolsLnGuardMake(){ ## folder -- writes the guard `ln` there, for a run to
 }
 
 ## The guard `grep`: a shell `grep -r` over a `.local` tree blocks for ever on a session's request fifo. The
-## guard puts `-D skip` before the arguments of a RECURSIVE grep only (-r, -R, --recursive, -d recurse), which BSD and GNU
+## guard puts `-D skip` before the arguments of a recursive grep only (-r, -R, --recursive, -d recurse), which BSD and GNU
 ## grep both take and which skips a fifo, a socket and a device; an explicit operand is read as given, because a process
-## substitution `<( ... )` is a fifo, and skipping it made every such grep of every tool answer no match. Then it runs the first
+## substitution `<( ... )` is a fifo, and skipping it would answer no match for every such grep. Then it runs the first
 ## `grep` on PATH outside the guard folder. Another `grep` wrapper on PATH may call the guard again, so the guard exports the
 ## folder it chose, MDAT_GREP_GUARD_AFTER, and a guard entered again walks only the folders after it: without that the two
 ## call each other for ever. One `sh`, no include read: a grep stands in many a member's pipeline. A guard already there is

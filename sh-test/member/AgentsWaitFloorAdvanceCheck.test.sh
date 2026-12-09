@@ -1,34 +1,31 @@
 #!/usr/bin/env bash
-## Behavioural check on DOUBLE DELIVERY (team-wide bug, reported 2026-10-28): the same Slack message in a session's own
-## thread reaching a member twice -- once through the floor (AgentsToolsSessionChatFloor, a tool return's own local-cache
-## read, F3.3) and once more through a LATER, separate Wait's own live slack:<channel>:<ts>:conversation probe
-## (AgentsWaitProbeSlack). The floor's delivery moves only the session chat file's own per-member pointer
-## (AgentsToolsSessionChatPointer); a stored wait keeps a FLOOR OF ITS OWN for that same source in the session's
-## wait/state (AgentsWaitStateStore), on a different unit (a block number in the chat file's index, not a Slack ts) and
-## never advanced by the floor's delivery -- so the next Wait, probing from its own older stored floor, re-shows what
-## the floor already gave.
-## A stored wait's own `floor <source> <value>` line is read verbatim into probeSince (AgentsTools.MemberWait.include,
-## the --wait-continue/--wait-default floor-init block, `waitFloorOf[floorIndex]="$floorStored"`) and handed to
-## AgentsWaitProbeSlack as its third argument, which is exactly what this check calls directly: the real function Wait
-## itself calls, skipping only the outer --wait-for-input CLI dispatch (its own front-table routing is mid-migration to
-## DistroAgentsSession.fn.sh in this tree as of 2026-10-28 and misparses a bare <team-member> positional -- a separate,
-## already-owned defect, not this one; AgentsWaitProbeSlack itself is unaffected by it).
+## Behavioural check on double delivery: the same Slack message in a session's own thread must not reach a member twice -- once
+## through the floor (AgentsToolsSessionChatFloor, a tool return's own local-cache read) and once more through a later, separate
+## Wait's own live slack:<channel>:<ts>:conversation probe (AgentsWaitProbeSlack). The floor's delivery moves the session chat
+## file's own per-member pointer (AgentsToolsSessionChatPointer); a stored wait keeps a floor of its own for that same source in
+## the session's wait/state (AgentsWaitStateStore), on a different unit (a block number in the chat file's index, not a Slack ts),
+## so the floor's delivery advances that stored floor too, and the next Wait does not re-show what the floor already gave.
+## A stored wait's own `floor <source> <value>` line is read verbatim into probeSince (AgentsTools.MemberWait.include, the
+## --wait-continue/--wait-default floor-init block, `waitFloorOf[floorIndex]="$floorStored"`) and handed to AgentsWaitProbeSlack
+## as its third argument, which is exactly what this check calls directly: the real function Wait itself calls, skipping only
+## the outer --wait-for-input CLI dispatch.
 ## Held, run and not read:
-##   1. THE BUG, REPRODUCED on the unfixed code: with the stored floor at its pre-arrival value (as a real wait last
-##      left it), the floor (a tool return) shows a newly-imported message once; Wait's own live probe, reading that
-##      same still-stale stored floor, shows it again.
-##   2. THE FIX: the floor advances that stored source's own floor to the ts it just delivered, so the live probe,
+##   1. The case: with the stored floor at its pre-arrival value (as a real wait last left it), the floor (a tool
+##      return) shows a newly-imported message once; Wait's own live probe, reading the stored floor the floor
+##      advanced, does not show it again.
+##   2. The advance: the floor advances that stored source's own floor to the ts it just delivered, so the live probe,
 ##      reading the now-advanced value, does not re-show it.
-##   3. NORMAL CASE A: a message Wait's own live probe sees FIRST (before the floor ever ran) is still shown once, by
+##   3. Normal case A: a message Wait's own live probe sees FIRST (before the floor ever ran) is still shown once, by
 ##      Wait itself -- the floor of the tool return right after is empty.
-##   4. NORMAL CASE B: a floor that delivers nothing never touches wait/state at all.
-##   5. THE FIX, DIRECTLY: the stored floor line itself is advanced to the delivered ts, and an unrelated source's own
+##   4. Normal case B: a floor that delivers nothing never touches wait/state at all.
+##   5. The advance, directly: the stored floor line itself is advanced to the delivered ts, and an unrelated source's own
 ##      floor line in the same file is untouched.
 ## Offline: a Slack-shaped fake curl is first on PATH, every workspace is a folder of the rig's own, and no model CLI
 ## or background process is started -- every call is a direct, synchronous call of the real function.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigFixtures="$rigTest/check-fixtures"
 rigMember="rig-member"
@@ -95,7 +92,7 @@ rigThreadData(){ ## channel, thread ts, then its messages (root first)
 ## Every rig env, unset: a leaked MDAT_SESSION_THREAD (this very check's own real coworking session) would make the
 ## floor read ITS thread instead of the rig's fake one, and the rest leak the same way the house's own rigs guard for.
 rigEnvClean="env -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_CONVERSATION_THREADS -u MDAT_SPAWN_AGENT"
-## The floor of a tool return, called directly as F3.3's own code calls it (AgentsTranscriptReplyFloor), outside any Wait.
+## The floor of a tool return, called directly as the tooling's own code calls it (AgentsTranscriptReplyFloor), outside any Wait.
 rigFloor(){
 	$rigEnvClean MMDAPP="$rigDir/ws" MDAT_SPAWN_LAUNCH_MARKER="$rigDir/launch.marker" bash -c \
 		". '$rigHere/session/AgentsTools.SessionChat.include' ; AgentsToolsSessionChatFloor '$rigSession' '$rigMember' '' deliver"
@@ -163,7 +160,7 @@ rigImportThread
 rigFloorOut="$( rigFloor )"
 rigAssert "the floor (a tool return) shows the new message the first time" "$( rigTextHas "$rigFloorOut" RIG-NEW-ONE )" yes
 rigProbeOut="$( rigProbeNew "$( rigFloorState "slack:${rigThread}:conversation" )" )"
-rigAssert "THE FIX: Wait's own live probe, right after, must NOT show the same message again" "$( rigTextHas "$rigProbeOut" RIG-NEW-ONE )" no
+rigAssert "Wait's own live probe, right after, must not show the same message again" "$( rigTextHas "$rigProbeOut" RIG-NEW-ONE )" no
 
 echo "-- 2. normal case A: a message Wait's own live probe sees first is still shown once --"
 rigScene first

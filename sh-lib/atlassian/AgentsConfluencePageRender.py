@@ -2,38 +2,37 @@
 #
 # AgentsConfluencePageRender.py -- one Confluence page body, rendered from its one source.
 #
-# WHY PYTHON. The inline conversions are capture-group matches over markdown, and the hand-edit
+# Why Python: the inline conversions are capture-group matches over markdown, and the hand-edit
 # report is a line diff. The fleet's awk has no match(s, re, arr) and no capture groups, which is
 # the same reason AgentsConfluencePageCheck.py is Python.
 #
-# DETERMINISTIC BY CONSTRUCTION. No timestamp, no version number and no counter is emitted, so two
+# Deterministic by construction: no timestamp, no version number and no counter is emitted, so two
 # renders of one source are byte-identical and a whole-body write is safe when its sources did not
 # change. The page's own "last reviewed" field carries whatever date the source states; nothing here
 # reads the clock.
 #
-# ONE OUTPUT LINE PER BLOCK, so a change to one source line changes exactly one output line. That is
+# One output line per block, so a change to one source line changes exactly one output line. That is
 # what makes a hand edit to a live page report as the block the render did not produce.
 #
-# THE COMPARISON IS BY BLOCK AND IN THE ENTITY FORM. A save stores several blocks on one line and
+# The comparison is by block and in the entity form: a save stores several blocks on one line and
 # writes `&mdash;` where the source holds the character, so a line no more matches a line than a raw
 # entity matches a character. Both sides are read as blocks of unescaped text.
 #
-# THE PARAGRAPH AROUND AN ITEM AND A CELL IS PART OF THE BODY. A live body holds a list item's text and
+# The paragraph around an item and a cell is part of the body: a live body holds a list item's text and
 # a table cell's inside a <p>, header cells included, so the render emits that wrapper too.
 #
-# WHAT CONFLUENCE ADDS AT SAVE, and what the comparison therefore normalises: a `local-id`
+# What Confluence adds at save, and what the comparison therefore normalises: a `local-id`
 # attribute on every block, a `ri:version-at-save` pin on every internal link, and an empty paragraph
-# written as `<p />` where a render writes `<p></p>`. Measured on the stored bodies of 4919689217 and
-# 4861362189. A raw byte comparison of a live body against a render reports every block as changed
+# written as `<p />` where a render writes `<p></p>`. A raw byte comparison of a live body against a render reports every block as changed
 # and measures nothing.
 #
-# R5's LAST CHANGE-LOG LINE IS THE WRITE PATH'S OWN. It names the version the write produces, which no
+# The last change-log line is the write path's own: it names the version the write produces, which no
 # source can hold, so the comparison sets that line aside as it sets aside the stamp, and reports which
-# version the change log names. That report reads the page's last line as comma-separated fields, as R5
-# does: a line reading `2026-12-01, v13, added the closing paragraph` names v13. The render composes no
+# version the change log names. That report reads the page's last line as comma-separated fields, as the
+# change-log rule does: a line reading `2026-12-01, v13, added the closing paragraph` names v13. The render composes no
 # such line.
 #
-# THE PAGE'S ONE SOURCE LINE IS ITS SOURCE'S OWN. The render composes no `Source:` line, and no
+# The page's one source line is its source's own: the render composes no `Source:` line, and no
 # other header block either: a page's field lines are its body's, so a source that left them out
 # would drop them from the page. The review line is the render's whole contribution.
 #
@@ -238,7 +237,7 @@ def reportHandEdit(renderText, liveText):
     the count of blocks that differ either way: a write loses the first and adds the second."""
     renderForm = html.unescape(emptyParagraphShape.sub("<p></p>", addedAtSave.sub("", renderText))).rstrip()
     liveForm = html.unescape(emptyParagraphShape.sub("<p></p>", addedAtSave.sub("", liveText))).rstrip()
-    ## The line R5 reads, parsed as R5 parses it: the last item of the change log as it stands, its
+    ## The line the change-log rule reads, parsed as that rule parses it: the last item of the change log as it stands, its
     ## markup taken off and its fields split on commas, which is the write path's own composed line
     ## when that line is there. A page that carries the composed `<p>v<n></p>` is read from it. One
     ## that carries the list instead is read from its last `<li>`: the list is one block, and its

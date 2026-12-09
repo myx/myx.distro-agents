@@ -10,14 +10,15 @@
 ## be run, each leaves the test with no pass on the new state, while the same content with a newer date keeps it and
 ## the earlier content brings the earlier pass back; a failure is never kept; the same content in another folder shares
 ## the pass; a pass on a tree that moved while the test ran is kept for no state, and the receipt says so; a pass older
-## than seven days is no pass, and every run removes those; and where the record cannot be written tests run as ever.
+## than seven days is no pass, and every run removes those; and where the record cannot be written tests run.
 ## A run a session starts keeps its run folder in that session's own output folder, and a run with no session
-## keeps the workspace's .local/temp, as it always did.
+## keeps the workspace's .local/temp.
 ## Nothing here is told by how long a run takes: a test that must still be running when the tree is changed runs until
 ## the rig lets it end.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigRunner="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-test/AgentsRunTests.sh"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigRunner="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/AgentsRunTests.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -25,7 +26,7 @@ rigRefuse(){
 [ -f "${MYXROOT:-/usr/local/share/myx.common}/bin/lib/parallel.Common" ] || rigRefuse "myx.common lib/parallel, which the runner runs its tests with, is not at ${MYXROOT:-/usr/local/share/myx.common}"
 ## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRunTestsPassedCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigStarted=""
@@ -123,14 +124,14 @@ echo "-- 1. a test that passes goes on record under the content it passed on --"
 rigFresh
 rigDo a --passed
 rigAssert "with nothing on record, --passed names every test of the copy and no pass, and runs nothing" "$rigRc [$( LC_ALL=C tr '\n' ' ' < "$rigTmp/a.out" | LC_ALL=C sed 's/ $//' )] $( LC_ALL=C grep -c . "$rigTmp/log" || : )" "0 [RigOne - RigTwo -] 0"
-rigAssert "asked what has passed, it stands in no line, takes no slot, makes no run folder and writes no record" "$( ls "$rigHome/.agents/magic-team" 2> /dev/null | LC_ALL=C grep -c . || : ) $( [ -e "$rigWs/.local/temp/mdat-tests" ] && printf folder || printf none ) $( [ -e "$rigWs/.local/temp/suite-run.lock" ] && printf lock || printf none )" "0 none none"
+rigAssert "asked what has passed, it stands in no line, takes no slot, makes no run folder and writes no record" "$( LC_ALL=C find "$rigHome/.agents/magic-team" -mindepth 1 -maxdepth 1 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' ) $( [ -e "$rigWs/.local/temp/mdat-tests" ] && printf folder || printf none ) $( [ -e "$rigWs/.local/temp/suite-run.lock" ] && printf lock || printf none )" "0 none none"
 rigDo a RigOne
 rigAssert "the test is run and passes, as ever" "$rigRc $( LC_ALL=C grep -c '^PASS  RigOne ' "$rigTmp/a.out" || : ) $( rigBegins RigOne )" "0 1 1"
 rigAssert "its pass is on record, and the test that was not run has none" "$( rigPassed a RigOne ) $( rigPassed a RigTwo ) $( rigRecords RigOne ) $( rigRecords )" "passed - 1 1"
 rigDo a --passed RigOne
 rigAssert "--passed says when: the time the record holds" "$( LC_ALL=C sed -n 's/^RigOne //p' "$rigTmp/a.out" )" "$( LC_ALL=C sed -n 's/^passed=//p' "$rigRecord/RigOne"/* 2> /dev/null )"
 rigAssert "the record is the machine's, in the team's own directory under HOME, and in no copy of the package" "$( [ -d "$rigRecord/RigOne" ] && printf there || printf missing ) $( find "$rigWs" -name 'suite-results' 2> /dev/null | LC_ALL=C grep -c . || : )" "there 0"
-rigAssert "the receipt of the run names the key the pass was kept under" "$( LC_ALL=C sed -n 's/^kept=//p' "$rigWs/.local/temp/mdat-tests/latest/RigOne.receipt" 2> /dev/null )" "$( ls "$rigRecord/RigOne" 2> /dev/null )"
+rigAssert "the receipt of the run names the key the pass was kept under" "$( LC_ALL=C sed -n 's/^kept=//p' "$rigWs/.local/temp/mdat-tests/latest/RigOne.receipt" 2> /dev/null )" "$( LC_ALL=C find "$rigRecord/RigOne" -mindepth 1 -maxdepth 1 2> /dev/null | LC_ALL=C sed 's#.*/##' )"
 rigDo a RigOne
 rigAssert "a run reads none of it: told to run a test that has passed on this very state, it runs it" "$rigRc $( LC_ALL=C grep -c '^PASS  RigOne ' "$rigTmp/a.out" || : ) $( rigBegins RigOne )" "0 1 2"
 
@@ -190,7 +191,7 @@ rigAssert "accepted sibling: run again on a tree that stays as it is, it is kept
 echo "-- 6. a pass is believed for seven days, and every run removes the older ones --"
 rigFresh
 rigDo a RigOne
-rigOld="$( ls "$rigRecord/RigOne" | LC_ALL=C sed -n 1p )"
+rigOld="$( LC_ALL=C find "$rigRecord/RigOne" -mindepth 1 -maxdepth 1 | LC_ALL=C sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C sed -n 1p )"
 mkdir -p "$rigRecord/RigGone" ; printf 'passed=2026-01-01T00:00:00Z\n' > "$rigRecord/RigGone/old" ; printf 'passed=2026-01-01T00:00:00Z\n' > "$rigRecord/RigGone/young"
 python3 -I -B -c 'import os, sys, time; then = time.time() - 8 * 86400; [os.utime(p, (then, then)) for p in sys.argv[1:]]' "$rigRecord/RigOne/$rigOld" "$rigRecord/RigGone/old" || rigRefuse "the records could not be aged"
 rigAssert "a pass recorded eight days ago is no pass" "$( rigPassed a RigOne )" "-"

@@ -1,21 +1,20 @@
 #!/usr/bin/env bash
-## Behavioural check on the epic blueprint as a vault document type (S17.4, S6.43): `vault-item.epic-blueprint`, its contract, its one write
+## Behavioural check on the epic blueprint as a vault document type: `vault-item.epic-blueprint`, its contract, its one write
 ## `--upsert-vault-epic-blueprint`, and the three epic operations taking a vault item beside a path. A vault epic blueprint is
 ## `epic-blueprint-<date>-<matter>.md` in the team-data vault, so any member reads it with no ask, and every change commits. Held:
-##   1. THE KIND IS BUILT: `vault-item.epic-blueprint` is named among the kinds, and the typed write stamps its contract and its
+##   1. The kind is built: `vault-item.epic-blueprint` is named among the kinds, and the typed write stamps its contract and its
 ##      type word on a new item.
-##   2. BOTH CHECKS PASS on the item: `--intern-doc-validate epic` (the shape, its frontmatter skipped) and
+##   2. Both checks pass on the item: `--intern-doc-validate epic` (the shape, its frontmatter skipped) and
 ##      `--intern-doc-validate vault-item.epic-blueprint` (the store, the keys and the filename), with no row.
-##   3. ANY MEMBER READS IT: `--get-vault-item` and `--epic-read` both serve a member that is no coordinator, and
+##   3. Any member reads it: `--get-vault-item` and `--epic-read` both serve a member that is no coordinator, and
 ##      `--epic-read --feature` returns one feature's section of the vault item.
-##   4. THE WRITE IS THE ONE PATH: `--epic-update` on a vault item changes the item and leaves no second write path,
+##   4. The write is the one path: `--epic-update` on a vault item changes the item and leaves no second write path,
 ##      and a generic `--upsert-vault-item` of an epic name is refused.
-##   5. EVERY CHANGE COMMITS: `--get-path-history` shows one more commit for each write.
-##   6. REFUSED: a write as another member, a document that breaks the epic shape, a document that breaks the vault
+##   5. Every change commits: `--get-path-history` shows one more commit for each write.
+##   6. Refused: a write as another member, a document that breaks the epic shape, a document that breaks the vault
 ##      keys, a name of another contract's type word, a missing vault item, and `--epic-list` of a folder that is no
 ##      `todo-sketchpad`.
-## The red case of the unbuilt tree: the kind does not exist, so the item cannot be written at all, and a member's
-## `--epic-read` is refused. Offline: a rig workspace, a rig store that is a git repository, and the real tooling.
+## Offline: a rig workspace, a rig store that is a git repository, and the real tooling.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -93,7 +92,7 @@ Owner: magic-developer. State: open.
 rigCommitsAtWrite="$( rigCommits )"
 printf '%s' "$rigBody" > "$rigTmp/body.md"
 
- echo "-- 1. the kind is built, and its typed write stamps it --"
+echo "-- 1. the kind is built, and its typed write stamps it --"
 rigOp "$rigTmp/w1" magic-coordinator "$rigItems" --upsert-vault-epic-blueprint "$rigEpicName" --from-file "$rigTmp/body.md"
 rigAssert "the epic blueprint vault write succeeds"             "$( cat "$rigTmp/w1.rc" ):$( [ -f "$rigEpicPath" ] && printf made || printf none )" "0:made"
 rigAssert "it names its contract and its type word"             "$( LC_ALL=C grep -c -x -F 'document-contract: vault-item.epic-blueprint' "$rigEpicPath" ):$( LC_ALL=C grep -c -x -F 'type: epic-blueprint' "$rigEpicPath" )" "1:1"

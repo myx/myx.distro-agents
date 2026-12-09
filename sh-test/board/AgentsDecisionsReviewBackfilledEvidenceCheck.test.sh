@@ -2,32 +2,23 @@
 ## Behavioural check on the review classifier of a board item's `## Decisions`
 ## (sh-lib/board/AgentsTools.InternOpDecisions.include, the `--review` arm): the action each unconfirmed
 ## line is proposed, and whether a `[backfilled ...]` mark counts as evidence for `confirm`.
-## Board sub-item: task-20261124T2055Z-decisions-classifier-counts-backfilled-mark.
-## The ruling the rows follow is `narrow` (magic-coordinator, 2026-11-25 17:03 +0200): a `[backfilled ...]`
-## mark settles a line only when it names a message id, or an ask id whose record was found. Every other
-## mark keeps the action it has today, and a mark naming only its recorder settles nothing, because its
-## own words say no confirmation was found.
+## A `[backfilled ...]` mark settles a line only when it names a message id, or an ask id whose record was found. A mark naming
+## only its recorder settles nothing, because its own words say no confirmation was found.
 ## Held, one row per shape the classifier must tell apart:
 ##   0. control: the list is drawn, holds every unconfirmed shape, and leaves out an already-confirmed line
-##   1. a mark naming a message id, bare digits: `confirm` (red before the fix)
-##   2. a mark naming a message id as a Slack coordinate: `confirm` (red before the fix)
-##   3. a mark naming an ask id whose record was found: `confirm` (red before the fix)
+##   1. a mark naming a message id, bare digits: `confirm`
+##   2. a mark naming a message id as a Slack coordinate: `confirm`
+##   3. a mark naming an ask id whose record was found: `confirm`
 ##   4. control: a mark naming an ask id whose record was not found: `prune`
-##   5. a mark naming the person a decision was settled with: `prune`, under the ruling that a mark
-##      settles nothing on a person
+##   5. a mark naming the person a decision was settled with: `prune`, because a mark settles nothing on a person
 ##   6. a mark whose words name a settling person and carry `(settled)` inside its own brackets: `prune`.
-##      It reads `confirm` today by accident, because the tail is taken from the first ` (` in the line
-##      and that bracket sits inside the mark. Under the ruling the accident closes, so this row is red
-##      before the fix and green after (measured at keeper-myx's fixture, 16:59 +0200).
+##      The tail is taken from the first ` (` in the line and that bracket sits inside the mark, so it is no tail answer.
 ##   7. control: a mark naming only the member that recorded the line: `prune`
 ##   8. control: a bare mark, naming nothing: `prune`
 ##   9. control: a mark naming `unknown`: `prune`
-##  10. control: a line with no mark at all: `prune`, as today
-##  11. control: a line with no mark whose tail carries its answer: `confirm`, as today
-## Rows 1 to 3 and row 6 are the change: they read `prune` today and must read `confirm`, `confirm`,
-## `confirm` and `prune` after it. Rows 4 to 5 and 7 to 11 are the controls, and the fix must move none
-## of them. A build that flips a control has widened the ruling, and one that leaves row 1 at `prune`
-## has not built it.
+##  10. control: a line with no mark at all: `prune`
+##  11. control: a line with no mark whose tail carries its answer: `confirm`
+## Rows 1 to 3 are proposed `confirm` and row 6 `prune`; rows 4 to 5 and 7 to 11 are the controls.
 ## Offline: a rig workspace and data root in a rigTempDir folder, and a Slack-shaped fake curl first on PATH.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -70,8 +61,8 @@ RIG_CURL_LOG="$rigTmp/scenario/curl.log"
 export PATH RIG_SCENARIO RIG_CURL_LOG
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH"
 
-## THE ITEM. One unconfirmed line per shape, and one already-confirmed line that must not be listed.
-## The mark's own grammar is the one the 2026-11-18 backfill wrote: `[backfilled <date> with the
+## The item. One unconfirmed line per shape, and one already-confirmed line that must not be listed.
+## The mark's own grammar is `[backfilled <date> with the
 ## human-owner allowance: <evidence>]`. Each line's own words say which shape it is.
 rigAllowance="[backfilled 2026-11-18 with the human-owner allowance:"
 rigRev="task-20261009T0900Z-rig-backfilled-evidence"
@@ -101,7 +92,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## THE CALL. The review is asked as the member that owns the item. Its list lands in the pending
+## The call. The review is asked as the member that owns the item. Its list lands in the pending
 ## record's `understood` slot, which is where the party's own words are read back from.
 ## The rig's own scenario, curl log and PATH ride into the call by name: `env -i` clears the exported
 ## ones, and the fake curl with them, so a call that posted would fail as unposted and mask every row.
@@ -111,8 +102,8 @@ rigRc=0
 	MDAT_HARNESS_WAIT_TIMEOUT=1 RIG_SCENARIO="$RIG_SCENARIO" RIG_CURL_LOG="$RIG_CURL_LOG" \
 	bash "$rigTool" --record-decision --team-member "$rigMember" "$rigRev" --review --with human-owner ) \
 	> "$rigTmp/rev.out" 2> "$rigTmp/rev.err" || rigRc=$?
-rigId="$( LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$rigTmp/rev.out" | head -1 )"
-[ -n "$rigId" ] || rigRefuse "the review asked nothing, so this check has no list to read: rc $rigRc, $( head -2 "$rigTmp/rev.err" | tr '\n' ' ' )"
+rigId="$( LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$rigTmp/rev.out" | LC_ALL=C head -1 )"
+[ -n "$rigId" ] || rigRefuse "the review asked nothing, so this check has no list to read: rc $rigRc, $( LC_ALL=C head -2 "$rigTmp/rev.err" | LC_ALL=C tr '\n' ' ' )"
 rigFields=""
 for rigOne in "$rigPending/$rigId.fields" "$rigPending/closed/$rigId.fields" ; do
 	[ -f "$rigOne" ] || continue
@@ -152,10 +143,10 @@ echo "-- 4. control: a mark naming an ask id whose record was not found --"
 rigAssert "it is proposed as prune"                             "$( rigActionOf 'The rig drops the old port' )" prune
 
 echo "-- 5. control: a mark naming the person a decision was settled with --"
-rigAssert "it is proposed as prune, under the narrow ruling"     "$( rigActionOf 'The rig paints it green' )" prune
+rigAssert "it is proposed as prune: a mark settles nothing on a person"     "$( rigActionOf 'The rig paints it green' )" prune
 
 echo "-- 6. a mark whose own words name a settling person and carry (settled) --"
-rigAssert "it is proposed as prune: the accident closes"         "$( rigActionOf 'The rig holds the gate open' )" prune
+rigAssert "it is proposed as prune: the bracket inside the mark is no tail"         "$( rigActionOf 'The rig holds the gate open' )" prune
 
 echo "-- 7. control: a mark naming only the member that recorded the line --"
 rigAssert "it is proposed as prune, not confirm"                 "$( rigActionOf 'The rig moves the booth' )" prune
@@ -167,10 +158,10 @@ echo "-- 9. control: a mark naming unknown --"
 rigAssert "it is proposed as prune"                             "$( rigActionOf 'The rig knows nobody' )" prune
 
 echo "-- 10. control: a line with no mark at all --"
-rigAssert "it is proposed as prune, as today"                   "$( rigActionOf 'The rig reads no mark at all' )" prune
+rigAssert "it is proposed as prune"                   "$( rigActionOf 'The rig reads no mark at all' )" prune
 
 echo "-- 11. control: a line with no mark whose tail carries its answer --"
-rigAssert "it is proposed as confirm, as today"                 "$( rigActionOf 'The rig answers in its tail' )" confirm
+rigAssert "it is proposed as confirm"                 "$( rigActionOf 'The rig answers in its tail' )" confirm
 
 echo
 printf 'DECISIONS_REVIEW_BACKFILLED_EVIDENCE: %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"

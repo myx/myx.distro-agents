@@ -1,28 +1,12 @@
 #!/usr/bin/env bash
-## Behavioural check on --manager-place-list and --manager-place-read <place>, the places of this machine as the
-## console's own family --manager-* shows them, run rather than read, against a rig machine built here: a HOME
-## with its own pointers to the places and its own member homes, a workspace with its own registry of places, its
-## consoles, its team data and its registry of sessions, a second workspace with a registry of its own, and a
-## third the pointers name whose registry is not there.
-## Held: the list is the merged list of the places' own reader (LocalToolsPlacesMergedText, what
-## --owner-workspace-list prints), a `place` row each, in its order: the workspaces first, then the
-## directories, alphabetical within each; a name two workspaces give two paths is written <name>@<workspace> for the other.
-## Each row has the key, a label of the words of the key, capitalised, the kind, the ceiling, the path with its
-## blanks written _, and three things measured at the call: whether the path is there and can be entered from
-## here (present, unreadable, absent, unknown where no path is known), whether it is the workspace the call runs
-## in, and for a workspace how many sessions of this workspace's registry of sessions, as it lies, name it. The
-## read of one place prints its row as the list has it, what the registry holds of it beyond the row (who declared
-## it, the workspace that declares it, the file that holds its row), and, for a place that is there, what stands
-## there that the tooling knows: the consoles at its root, the members whose home it is, the team data root of
-## this workspace. A name that is no place, and a wrong count of words, are refused with nothing printed. BOTH
-## ONLY READ: every file of the rig is as it was, the registry of sessions is not rebuilt, and nothing is started
-## that could reach another host. THE CALLER RULE of the family holds for both. And the help pair, with the row
-## forms the output is checked against. Offline; only the rig's own tree is read.
+## Behavioural check on --manager-place-list and --manager-place-read <place>, run against a rig machine built here: a HOME with its own pointers to the places and member homes, a workspace with its registry of places, consoles, team data and registry of sessions, a second workspace with a registry of its own, and a third the pointers name whose registry is not there.
+## Held: the list is the merged list of the places' own reader (LocalToolsPlacesMergedText), a `place` row each with key, label, kind, ceiling, path, state (present, unreadable, absent, unknown), whether it is the workspace of the call and, for a workspace, the sessions of the registry that name it; the read of one place adds what the registry holds of it and what stands there that the tooling knows; a name that is no place and a wrong count of words are refused with nothing printed; both only read and reach no other host; the caller rule of the family holds; and the help pair carries the row forms.
+## Offline; only the rig's own tree is read.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigPackage="${rigHere%/sh-lib}"
-rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigList="--manager-place-list"
 rigRead="--manager-place-read"
 
@@ -30,20 +14,16 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerPlaceCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws-here" ; rigFar="$rigTmp/ws-far" ; rigLost="$rigTmp/ws-lost" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills"
-rigShared="$rigHome/.agents/magic-team"
+rigShared="$rigTmp/home/.agents/magic-team"
 mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigWs/.local/agents/team-data-root" "$rigFar/.local/agents" "$rigShared" "$rigSkills" \
 	"$rigTmp/docs" "$rigTmp/far-docs" "$rigTmp/closed" "$rigTmp/my notes"
-rigTab="$( printf '\t' )"
 
-## THE PLACES. This workspace's own registry: its own row, a directory a project declares, one that is not there,
-## one that cannot be entered, one whose path holds a blank. The second workspace's: its own row, and a directory
-## of a name this workspace has too, at another path. The pointers of the machine name them all, and a third
-## workspace whose own registry is not there, with a place of its own.
+## The places: this workspace's registry (its own row, a directory a project declares, one not there, one that cannot be entered, one whose path holds a blank), the second workspace's (its own row, and a directory of a name this workspace has too), the pointers naming all of them, and a third workspace with no registry of its own.
 {
 	printf 'ws-here\tworkspace\tread-write\t%s\tworkspace\n' "$rigWs"
 	printf 'docs\tdirectory\tread-only\t%s\trig/project-docs\n' "$rigTmp/docs"
@@ -61,16 +41,11 @@ rigTab="$( printf '\t' )"
 	printf 'ws-lost\t%s\nlost\t%s\n' "$rigLost" "$rigLost"
 } > "$rigShared/directories.registry"
 chmod 000 "$rigTmp/closed"
-## Whoever runs this check as a user no mode stops enters the closed folder all the same: it then reads present.
-rigClosed="unreadable" ; [ ! -r "$rigTmp/closed" ] || rigClosed="present"
+## A user no mode stops enters the closed folder all the same, so its state reads present there.
 ## What stands at the root of this workspace: two consoles, and a file that is none. The machine's member homes.
 : > "$rigWs/DistroAgentsConsole.sh" ; : > "$rigWs/DistroSourceConsole.sh" ; : > "$rigWs/NotAConsole.sh"
 printf 'keeper-rig\t%s\nkeeper-far\t%s\nkeeper-two\t%s\n' "$rigWs" "$rigFar" "$rigFar" > "$rigShared/member-homes.registry"
-## THE MEMBERS, as the machine's registry of members has them: who belongs to which workspace, how each is set up
-## there and where its folder lies. Two belong to this workspace: one whose home the machine keeps here, one whose
-## home it keeps in the second workspace. Two belong to the second: one with its home there, one the machine keeps
-## no home of at all, linked from source. And in this workspace's own member set stands a folder of a member the
-## registry does not know.
+## The members of the machine's registry of members: two belong to this workspace (one whose home is kept here, one whose home is kept in the second workspace), two to the second (one with its home there, one linked from source with no home), and this workspace's member set holds a folder the registry does not know.
 {
 	printf 'keeper-rig\t%s\tsource-symlink\trig/skills/keeper-rig\t%s\n' "$rigWs" "$rigTmp/skill-source/keeper-rig"
 	printf 'keeper-two\t%s\tlocal-copy\t-\t%s\n' "$rigWs" "$rigWs/.local/agents/members/keeper-two"
@@ -78,8 +53,7 @@ printf 'keeper-rig\t%s\nkeeper-far\t%s\nkeeper-two\t%s\n' "$rigWs" "$rigFar" "$r
 	printf 'keeper-lone\t%s\tsource-symlink\trig/skills/keeper-lone\t%s\n' "$rigFar" "$rigTmp/skill-source/keeper-lone"
 } > "$rigShared/members.registry"
 mkdir -p "$rigWs/.local/agents/members/keeper-two" "$rigWs/.local/agents/members/odd-one"
-## The registry of the sessions of this workspace, as an earlier call left it: two sessions name this workspace,
-## one of them by two runs, one names the second workspace, and one names none.
+## The registry of sessions as an earlier call left it: two sessions name this workspace (one by two runs), one names the second workspace, one names none.
 {
 	printf 's-one s-one - righost keeper-rig spawn-succeeded 0 sp-1 - - ws-here 2026-10-01_10:00_+0000 2026-10-01_10:30_+0000 - - -\n'
 	printf 's-one s-one - righost magic-rig spawn-succeeded 0 sp-2 - - ws-here 2026-10-01_10:05_+0000 2026-10-01_10:20_+0000 - - -\n'
@@ -95,7 +69,6 @@ for rigOne in curl ssh scp ; do
 	printf '#!/bin/sh\nprintf "%%s %%s\\n" "%s" "$*" >> "%s/remote.calls"\nexit 7\n' "$rigOne" "$rigTmp" > "$rigTmp/bin/$rigOne"
 	chmod +x "$rigTmp/bin/$rigOne"
 done
-rigPath="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
 rigFails=0 rigPasses=0
 rigAssert(){ ## what is asserted, got, want
@@ -108,7 +81,7 @@ rigAssert(){ ## what is asserted, got, want
 rigPre=()
 rigRun(){ ## tool arguments... -- one dispatcher call from the rig workspace; rc in rigRc, stdout in out, stderr in err
 	rigRc=0
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigPath" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" ${rigPre[@]+"${rigPre[@]}"} \
+	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" ${rigPre[@]+"${rigPre[@]}"} \
 		bash "$rigTool" "$@" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || rigRc=$?
 }
 rigTroubles(){ ## -- how many lines of the last stderr are an error or a warning, but for the one every rig of this package gets
@@ -132,18 +105,18 @@ echo "-- 1. the list: one row a place, in the order of the merged list --"
 rigRun "$rigList"
 cp "$rigTmp/out" "$rigTmp/list"
 rigAssert "the call ends 0, with no error and no warning" "$rigRc $( rigTroubles )" "0 0"
-rigAssert "every row is a place row of nine fields, none empty and none with a blank" "$( LC_ALL=C awk -F'\t' '{ rows++ ; if ( $1 != "place" || NF != 9 ) bad++ ; for ( at = 1 ; at <= NF ; at++ ) if ( $at == "" || $at ~ / / ) bad++ ; } END { print rows + 0 ":" bad + 0 ; }' "$rigTmp/out" )" "11:0"
+rigAssert "every row is a place row of nine fields, none empty and none with a blank" "$( LC_ALL=C awk -F'\t' '{ rowCount++ ; if ( $1 != "place" || NF != 9 ) badCount++ ; for ( fieldAt = 1 ; fieldAt <= NF ; fieldAt++ ) if ( $fieldAt == "" || $fieldAt ~ / / ) badCount++ ; } END { print rowCount + 0 ":" badCount + 0 ; }' "$rigTmp/out" )" "11:0"
 rigAssert "the keys come in the order of the merged list: the workspaces first, then the directories, each alphabetical; a name with another path there is written with its workspace" "$( LC_ALL=C awk -F'\t' '{ printf "%s ", $2 ; }' "$rigTmp/out" )" "ws-far ws-here ws-lost .skillset-.local .skillset-shared closed docs docs@ws-far gone lost my.notes_2 "
 rigAssert "they are the keys --owner-workspace-list prints, in its order: the one reader of the places" "$( LC_ALL=C awk -F'\t' '{ printf "%s ", $2 ; }' "$rigTmp/out" )" "$( rigRun --owner-workspace-list ; LC_ALL=C awk -F'\t' '{ printf "%s ", $1 ; }' "$rigTmp/out" )"
 cp "$rigTmp/list" "$rigTmp/out"
 rigAssert "the workspace the call runs in: its label, its kind and ceiling, its path, there, the one that is here, and the two sessions of the registry that name it, one of them by two runs" "$( rigPlace ws-here )" "place ws-here Ws_Here workspace read-write $rigWs present yes 2"
 rigAssert "a directory a project declares: read-only, there, not here, and no count of sessions, which name workspaces alone" "$( rigPlace docs )" "place docs Docs directory read-only $rigTmp/docs present no -"
-rigAssert "a place whose path is not there reads absent, and one that cannot be entered from here reads unreadable" "$( rigPlace gone ) / $( rigPlace closed )" "place gone Gone directory read-write $rigTmp/gone absent no - / place closed Closed directory read-only $rigTmp/closed $rigClosed no -"
+rigAssert "a place whose path is not there reads absent, and one that cannot be entered from here reads unreadable" "$( rigPlace gone ) / $( rigPlace closed )" "place gone Gone directory read-write $rigTmp/gone absent no - / place closed Closed directory read-only $rigTmp/closed $( [ -r "$rigTmp/closed" ] && echo present || echo unreadable ) no -"
 rigAssert "a label is the words of the key, capitalised, as many as the name allows, and a blank in a path reads _" "$( rigPlace my.notes_2 )" "place my.notes_2 My_Notes_2 directory read-write $rigTmp/my_notes present no -"
 rigAssert "another workspace of this machine: there, not here, with the one session that names it; its place of a name taken here is written with its workspace" "$( rigPlace ws-far ) / $( rigPlace docs@ws-far )" "place ws-far Ws_Far workspace read-write $rigFar present no 1 / place docs@ws-far Docs_Ws_Far directory read-write $rigTmp/far-docs present no -"
 rigAssert "a workspace whose own registry cannot be read is known by the pointers alone: itself as a workspace at its root, absent, with no session; its place with nothing known, unknown" "$( rigPlace ws-lost ) / $( rigPlace lost )" "place ws-lost Ws_Lost workspace read-write $rigLost absent no 0 / place lost Lost - - - unknown no -"
 rigAssert "the two built-in places: the machine's skillset in HOME, not there in this rig, and the member set of this workspace" "$( rigPlace .skillset-shared ) / $( rigPlace .skillset-.local )" "place .skillset-shared Skillset_Shared directory read-write $rigHome/.claude/skills absent no - / place .skillset-.local Skillset_Local directory read-write $rigSkills present no -"
-rigAssert "exactly one place is the one the call runs in" "$( LC_ALL=C awk -F'\t' '$8 == "yes" { here++ ; } $8 != "yes" && $8 != "no" { bad++ ; } END { print here + 0 ":" bad + 0 ; }' "$rigTmp/out" )" "1:0"
+rigAssert "exactly one place is the one the call runs in" "$( LC_ALL=C awk -F'\t' '$8 == "yes" { hereCount++ ; } $8 != "yes" && $8 != "no" { badCount++ ; } END { print hereCount + 0 ":" badCount + 0 ; }' "$rigTmp/out" )" "1:0"
 mv "$rigWs/.local/agents/spawned-sessions.registry" "$rigTmp/sessions.kept"
 rigRun "$rigList"
 rigAssert "where the registry of sessions is not there no count is given, and it is not built: every workspace reads -" "$rigRc $( LC_ALL=C awk -F'\t' '$4 == "workspace" { printf "%s=%s ", $2, $9 ; }' "$rigTmp/out" ) $( [ -e "$rigWs/.local/agents/spawned-sessions.registry" ] && echo built || echo not-built )" "0 ws-far=- ws-here=- ws-lost=-  not-built"
@@ -152,7 +125,7 @@ rigAssert "control: the registry of sessions names the session second and the wo
 
 echo "-- 2. the read of one place --"
 rigRun "$rigRead" ws-here
-rigAssert "the workspace the call runs in, byte for byte: its row as the list has it, what the registry holds of it, what stands there, its consoles, the member whose home it is, the team data root, and then EVERY MEMBER THAT BELONGS TO IT by the registry of members: its kind, its home here where the machine keeps it here, how it is set up and its folder; one whose home is kept in another workspace says elsewhere; a folder of its member set that no row of the registry knows is shown, marked so" "$rigRc $( rigTroubles ) $( cat "$rigTmp/out" )" "0 0 $( {
+rigAssert "the workspace the call runs in, byte for byte: its row as the list has it, what the registry holds of it, what stands there, its consoles, the member whose home it is, the team data root, and then EVERY MEMBER THAT BELONGS TO IT by the registry of members: its kind, its home here where the machine keeps it here, how it is set up and its folder; one whose home is kept in another workspace says elsewhere; a folder of its member set that no row of the registry knows is shown, marked so" "$rigRc $( rigTroubles ) $(< "$rigTmp/out")" "0 0 $( {
 	LC_ALL=C awk -F'\t' '$2 == "ws-here"' "$rigTmp/list"
 	printf 'info\tdeclared-by\tworkspace\n'
 	printf 'info\tworkspace\t%s\n' "$rigWs"
@@ -166,14 +139,14 @@ rigAssert "the workspace the call runs in, byte for byte: its row as the list ha
 	printf 'member\todd-one\todd\t-\tnot-in-registry\t%s\n' "$rigWs/.local/agents/members/odd-one"
 } )"
 rigRun "$rigRead" docs
-rigAssert "a directory: its row, the project that declares it, the workspace and the file that hold its row, and nothing the tooling knows of stands there" "$rigRc $( cat "$rigTmp/out" )" "0 $( {
+rigAssert "a directory: its row, the project that declares it, the workspace and the file that hold its row, and nothing the tooling knows of stands there" "$rigRc $(< "$rigTmp/out")" "0 $( {
 	LC_ALL=C awk -F'\t' '$2 == "docs"' "$rigTmp/list"
 	printf 'info\tdeclared-by\trig/project-docs\n'
 	printf 'info\tworkspace\t%s\n' "$rigWs"
 	printf 'info\tregistry\t%s\n' "$rigWs/.local/agents/directories.registry"
 } )"
 rigRun "$rigRead" docs@ws-far
-rigAssert "a place of another workspace by its key: declared by the owner there, and its row stands in that workspace's file" "$rigRc $( cat "$rigTmp/out" )" "0 $( {
+rigAssert "a place of another workspace by its key: declared by the owner there, and its row stands in that workspace's file" "$rigRc $(< "$rigTmp/out")" "0 $( {
 	LC_ALL=C awk -F'\t' '$2 == "docs@ws-far"' "$rigTmp/list"
 	printf 'info\tdeclared-by\towner\n'
 	printf 'info\tworkspace\t%s\n' "$rigFar"
@@ -192,7 +165,7 @@ rigAssert "of a place that is not there only what the registry holds is shown: n
 rigRun "$rigRead" lost
 rigAssert "of a place known by the pointers alone: its row, and the workspace that would declare it" "$rigRc $( LC_ALL=C awk -F'\t' '$1 != "place" { gsub( /\t/, " " ) ; printf "%s/", $0 ; }' "$rigTmp/out" )" "0 info declared-by -/info workspace $rigLost/info registry $rigLost/.local/agents/directories.registry/"
 rigRun "$rigRead" my.notes_2
-rigAssert "every row of a read has the fields of its kind, none empty and none with a blank" "$( for rigOne in ws-here my.notes_2 lost ; do rigRun "$rigRead" "$rigOne" ; LC_ALL=C awk -F'\t' '{ want = ( $1 == "place" ) ? 9 : ( $1 == "info" ) ? 3 : ( $1 == "stands" ) ? 4 : ( $1 == "member" ) ? 6 : -1 ; if ( NF != want ) bad++ ; for ( at = 1 ; at <= NF ; at++ ) if ( $at == "" || $at ~ / / ) bad++ ; } END { printf "%s:%s ", ( NR > 3 ? "rows" : "few" ), bad + 0 ; }' "$rigTmp/out" ; done )" "rows:0 rows:0 rows:0 "
+rigAssert "every row of a read has the fields of its kind, none empty and none with a blank" "$( for rigOne in ws-here my.notes_2 lost ; do rigRun "$rigRead" "$rigOne" ; LC_ALL=C awk -F'\t' '{ wantCount = ( $1 == "place" ) ? 9 : ( $1 == "info" ) ? 3 : ( $1 == "stands" ) ? 4 : ( $1 == "member" ) ? 6 : -1 ; if ( NF != wantCount ) badCount++ ; for ( fieldAt = 1 ; fieldAt <= NF ; fieldAt++ ) if ( $fieldAt == "" || $fieldAt ~ / / ) badCount++ ; } END { printf "%s:%s ", ( NR > 3 ? "rows" : "few" ), badCount + 0 ; }' "$rigTmp/out" ; done )" "rows:0 rows:0 rows:0 "
 
 echo "-- 3. what is refused --"
 rigRun "$rigRead" nonesuch
@@ -200,7 +173,7 @@ rigAssert "a name that is no place: rc 1, nothing on stdout, one line that says 
 rigRun "$rigRead" docs@nonesuch
 rigAssert "and a name with a workspace that has no such place" "$( rigRefused "⛔ ERROR: DistroAgentsTools $rigRead: no place is named 'docs@nonesuch' -- nothing is shown. The places are those $rigList prints" )" "1 0 1 1"
 rigRun "$rigRead" "../etc/passwd"
-rigAssert "a word that is no name of a place is refused without being repeated" "$( rigRefused "⛔ ERROR: DistroAgentsTools $rigRead: syntax is $rigRead <place>, and the word given is no name of a place -- nothing is shown" ) $( LC_ALL=C grep -c -F -e 'passwd' "$rigTmp/err" || : )" "1 0 1 1 0"
+rigAssert "a word that is no name of a place is refused without being repeated" "$( rigRefused "⛔ ERROR: DistroAgentsTools $rigRead: syntax is $rigRead <place>, and the word given is no name of a place -- nothing is shown" ) $( LC_ALL=C grep -c -F -e 'passwd' "$rigTmp/err" || : ) $( LC_ALL=C grep -c -F -e 'syntax is' "$rigTmp/err" || : )" "1 0 1 1 0 1"
 rigRun "$rigRead"
 rigAssert "no word, and a second word, are refused with the syntax" "$( rigRefused "⛔ ERROR: DistroAgentsTools $rigRead: syntax is $rigRead <place>, got 0 argument(s) -- nothing is shown" ) / $( rigRun "$rigRead" docs gone ; rigRefused "⛔ ERROR: DistroAgentsTools $rigRead: syntax is $rigRead <place>, got 2 argument(s) -- nothing is shown" )" "1 0 1 1 / 1 0 1 1"
 rigRun "$rigList" docs
@@ -222,15 +195,14 @@ for rigOne in "$rigList" "$rigRead docs" ; do
 	[ "$rigRc" = 1 ] && [ ! -s "$rigTmp/out" ] && [ "$( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" = 1 ] || rigCallerBad="$rigCallerBad [${rigOne%% *}]"
 done
 rigAssert "from inside a member's session both are refused, rc 1, nothing on stdout, in the one line of the family" "${rigCallerBad:-each refused}" "each refused"
-rigAssert "the family's include has one arm for the places, which sources their include" "$( LC_ALL=C grep -c -x -e '	--manager-place-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerPlace.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1"
+rigAssert "the family's include has one arm for the places, which sources their include" "$( LC_ALL=C grep -c -x -e $'\t--manager-place-\\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerPlace.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1"
 rigRun --manager-place-no-such
 rigAssert "an operation its subject does not have is refused by name, rc 1" "$rigRc $( rigWhole "$rigTmp/err" "DistroAgentsTools: ⛔ ERROR: invalid option: --manager-place-no-such" )" "1 1"
 
 echo "-- 6. the help pair --"
-rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"
 rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
 rigEntry(){ ## heading -- that operation's entry in the help.md, from under its heading to the next operation's
-	LC_ALL=C awk -v head="$( printf '\t\t%s' "$1" )" '$0 == head { on = 1 ; next ; } on && /^\t\t--/ { exit ; } on { print ; }' "$rigHelpMd"
+	LC_ALL=C awk -v entryHead="$( printf '\t\t%s' "$1" )" '$0 == entryHead { inEntry = 1 ; next ; } inEntry && /^\t\t--/ { exit ; } inEntry { print ; }' "$rigHelpMd"
 }
 rigForm(){ ## heading, row kind -- the form line of that row in that entry, its back quotes and its indent taken off
 	rigEntry "$1" | LC_ALL=C sed -n -e 's/^[[:space:]]*`\('"$2"' <.*>\)`$/\1/p'
@@ -238,12 +210,12 @@ rigForm(){ ## heading, row kind -- the form line of that row in that entry, its 
 rigPairBad=""
 for rigOne in "$rigList" "$rigRead <place>" ; do
 	rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOne"
-	[ "$( LC_ALL=C grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s' "$rigOne" )" "$rigHelpMd" || : )" = "1 1 1" ] || rigPairBad="$rigPairBad [$rigOne]"
+	[ "$( LC_ALL=C grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHere/help/Help.DistroAgentsTools.include" || : ) $( LC_ALL=C grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s' "$rigOne" )" "$rigHelpMd" || : )" = "1 1 1" ] || rigPairBad="$rigPairBad [$rigOne]"
 done
 rigAssert "each of the two has its syntax echo, its syntax line and its entry, once each" "${rigPairBad:-each once}" "each once"
 rigAssert "the entry of the list gives the form of its row, and the entry of the read those of its two own rows" "$( rigForm "$rigList" place ) | $( rigForm "$rigRead <place>" info ) | $( rigForm "$rigRead <place>" stands )" "place <place> <label> <kind> <ceiling> <path> <state> <here> <sessions> | info <name> <value> | stands <what> <name> <path>"
 rigAssert "the entry of the read gives the form of a member's row" "$( rigForm "$rigRead <place>" member )" "member <member> <kind> <home> <setup> <folder>"
-rigAssert "and every row the two print has exactly the fields its form names" "$( LC_ALL=C awk -F'\t' -v wantFields="$( rigForm "$rigList" place | LC_ALL=C awk '{ print NF ; }' )" '{ rows++ ; if ( NF != wantFields ) bad++ ; } END { printf "%s:%s ", ( rows > 0 ? "rows" : "none" ), bad + 0 ; }' "$rigTmp/list" ; rigRun "$rigRead" ws-here ; for rigOne in info stands ; do LC_ALL=C awk -F'\t' -v wantKind="$rigOne" -v wantFields="$( rigForm "$rigRead <place>" "$rigOne" | LC_ALL=C awk '{ print NF ; }' )" '$1 == wantKind { rows++ ; if ( NF != wantFields ) bad++ ; } END { printf "%s:%s ", ( rows > 0 ? "rows" : "none" ), bad + 0 ; }' "$rigTmp/out" ; done )" "rows:0 rows:0 rows:0 "
+rigAssert "and every row the two print has exactly the fields its form names" "$( LC_ALL=C awk -F'\t' -v wantFields="$( rigForm "$rigList" place | LC_ALL=C awk '{ print NF ; }' )" '{ rowCount++ ; if ( NF != wantFields ) badCount++ ; } END { printf "%s:%s ", ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp/list" ; rigRun "$rigRead" ws-here ; for rigOne in info stands ; do LC_ALL=C awk -F'\t' -v wantKind="$rigOne" -v wantFields="$( rigForm "$rigRead <place>" "$rigOne" | LC_ALL=C awk '{ print NF ; }' )" '$1 == wantKind { rowCount++ ; if ( NF != wantFields ) badCount++ ; } END { printf "%s:%s ", ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp/out" ; done )" "rows:0 rows:0 rows:0 "
 rigAssert "the entry of the list names the four states, says that the registry holds no host, and that the call only reads" "$( for rigWord in present unreadable absent unknown ; do rigEntry "$rigList" | LC_ALL=C grep -c -F -- "\`$rigWord\`" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done ) $( rigEntry "$rigList" | LC_ALL=C tr -s ' \t\n' ' ' | LC_ALL=C grep -c -F -e 'holds no host' || : ) $( rigEntry "$rigList" | LC_ALL=C tr -s ' \t\n' ' ' | LC_ALL=C grep -c -F -e 'It only reads' || : )" "yyyy 1 1"
 rigRun --help-syntax
 rigAssert "--help-syntax prints both lines, once each" "$rigRc $( LC_ALL=C grep -c -x -F -- "📘 syntax: DistroAgentsTools.fn.sh $rigList" "$rigTmp/err" || : ) $( LC_ALL=C grep -c -x -F -- "📘 syntax: DistroAgentsTools.fn.sh $rigRead <place>" "$rigTmp/err" || : )" "0 1 1"

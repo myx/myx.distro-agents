@@ -5,13 +5,13 @@
 ## AgentsTools.DispatcherStats.include -- the functions of the Dispatcher's runs and stats store, for DistroAgentsDispatcher.fn.sh. Sourced for its
 ## functions only; $MDSC_CMD is the caller's.
 ##
-## THE STORE is a block of its own in .local/agents: `stats/`, three index files of TAB-separated rows under a header line `myx.distro stats.<name> 1`:
+## The store is a block of its own in .local/agents: `stats/`, three index files of tab-separated rows under a header line `myx.distro stats.<name> 1`:
 ##   runs.index      one row for each run (AgentsDispatcherStatsRuns.awk's columns): the run, its session, member, routine, status, times, workspaces, the preset
 ##                   and the credential it ran under (the credential's name, never its value), and its tokens (in, cache-read, cache-write, out).
 ##   routines.index  one row for each routine, the routine being the entity and its runs attached: how many succeeded, failed, run now, when it last ran and,
-##                   beside it, when it last SUCCEEDED, its tokens and the members that ran it (AgentsDispatcherStatsRoll.awk, want routines).
+##                   beside it, when it last succeeded, its tokens and the members that ran it (AgentsDispatcherStatsRoll.awk, want routines).
 ##   tokens.index    the tokens by day, member, routine, preset and credential: the one aggregation the token views read (want tokens).
-## IT IS AN INDEX, NEVER A SOURCE. Every fact in it is read from the run records (.local/agents/spawned/<session>/<run>.spawn.md) and the token files the harness
+## It is an index, never a source. Every fact in it is read from the run records (.local/agents/spawned/<session>/<run>.spawn.md) and the token files the harness
 ## keeps (sessions/<session>/tokens, and an older run's own sessions/<run>/tokens); a fact never first appears here, so the store can be deleted and rebuilt and cannot drift. A reader brings it up to date
 ## first: the records and token files newer than runs.index are read again, and the rows of those runs replaced (--refresh); a run record that was removed is
 ## dropped only by a rebuild (--rebuild-stats). The check that is free: rebuild in a scratch place and compare (--stats-check): a difference is a missed read
@@ -22,14 +22,14 @@ agentsStatsHere="${agentsStatsHere:-$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/sc
 agentsStatsFormat="myx.distro stats"
 
 ## The runs of the workspace, as paths of run records, one a line; and the token file of a run when it has one.
-## THE RECORDS COME FROM THE REGISTRY, NEVER FROM A WALK: `spawned-sessions.registry` lists every run with its status and its
+## The records come from the registry, never from a walk: `spawned-sessions.registry` lists every run with its status and its
 ## sandbox, so a reader resolves a path a row, and no pass scans 1,150 folders.
 AgentsToolsStatsRecords(){
 	AgentsToolsStatsRecordPaths
 }
 
 AgentsToolsStatsRecordPaths(){ ## every run record, one a path a line
-	## A GLOB IS THE CHEAP READ OF ONE LEVEL OF SANDBOXES, and the shell's own listing, so no `find` process walks the
+	## A glob is the cheap read of one level of sandboxes, and the shell's own listing, so no `find` process walks the
 	## store. A record a sandbox holds at another name is listed too, which is what the store needs.
 	type AgentsSpawnedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSpawnedRecords
@@ -37,7 +37,7 @@ AgentsToolsStatsRecordPaths(){ ## every run record, one a path a line
 
 ## Derives the store into a folder: full, or the rows of what changed since the folder's runs.index (refresh). Prints nothing.
 AgentsToolsStatsDerive(){ ## folder, full|refresh
-	local deriveDir="$1" deriveMode="$2" deriveRef deriveList deriveRows deriveOld deriveIds deriveChanged deriveRun deriveTokens deriveNewRuns
+	local deriveDir="$1" deriveMode="$2" deriveRef deriveList deriveRows deriveOld deriveIds deriveChanged deriveRun deriveTokens deriveNewRuns deriveTokenRows
 	mkdir -p "$deriveDir" "$MMDAPP/.local/temp" 2> /dev/null || return 1
 	deriveRef="$( mktemp "$MMDAPP/.local/temp/mdat-stats-ref.XXXXXX" )" || return 1
 	deriveList="$( mktemp "$MMDAPP/.local/temp/mdat-stats-list.XXXXXX" )" || { rm -f "$deriveRef" ; return 1 ; }
@@ -49,7 +49,7 @@ AgentsToolsStatsDerive(){ ## folder, full|refresh
 	AgentsSessionTokensRowsInto deriveTokenRows "$MMDAPP"
 	if [ "$deriveMode" = refresh ] && [ -f "$deriveOld" ] ; then
 		## what changed since the index: the records, and the records of the runs whose token sum was written after it.
-		## A RECORD IS TESTED, NOT WALKED FOR: the registry's rows are the candidates, and the test is whether the file
+		## A record is tested, not walked for: the registry's rows are the candidates, and the test is whether the file
 		## is newer than the index. One `find` over 1,150 folders bought nothing the registry does not list.
 		type AgentsSessionTokensNewRunsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.include"
 		AgentsSessionTokensNewRunsInto deriveNewRuns "$deriveOld" "$MMDAPP"
@@ -100,11 +100,11 @@ AgentsToolsStatsDerive(){ ## folder, full|refresh
 ## The store of the workspace, brought up to date (built when it is not there).
 AgentsToolsStatsEnsure(){
 	AgentsToolsStatsDerive "$MMDAPP/.local/agents/stats" refresh || { echo "$MDSC_CMD: ⛔ ERROR: the stats store could not be brought up to date" >&2 ; return 1 ; }
-	## AN INDEX SHORTER THAN ITS SOURCE IS DERIVED WHOLE: a refresh keeps every old row it does not read again, so an index once cut short
+	## An index shorter than its source is derived whole: a refresh keeps every old row it does not read again, so an index once cut short
 	## would stay short for good, and a reader would take a lost row for no run. Fewer rows than run records means rows were lost.
 	local ensureRows ensureRecords
 	ensureRows="$(( $( wc -l < "$MMDAPP/.local/agents/stats/runs.index" 2> /dev/null || echo 1 ) - 1 ))"
-	ensureRecords="$( AgentsToolsStatsRecords | awk 'END { print NR + 0 }' )"
+	ensureRecords="$( AgentsToolsStatsRecords | LC_ALL=C awk 'END { print NR + 0 }' )"
 	if [ "$ensureRows" -lt "$ensureRecords" ] ; then
 		echo "# $MDSC_CMD: the stats index held $ensureRows run(s) of $ensureRecords run record(s), so it is derived whole" >&2
 		AgentsToolsStatsDerive "$MMDAPP/.local/agents/stats" full || { echo "$MDSC_CMD: ⛔ ERROR: the stats store could not be derived whole" >&2 ; return 1 ; }
@@ -157,7 +157,7 @@ AgentsToolsStatsRuns(){ ## the operation, its arguments...
 		( member == "" || $3 == member ) && ( routine == "" || $4 == routine ) && ( status == "" || $5 == status ) && ( since == "" || $8 >= since ) && ( until == "" || ( $8 != "-" && $8 <= until ) ) { print "run\t" $0 ; }'
 }
 
-## --run-history [--member <m>] [--routine <r>] [--since <YYYY-MM-DD>] [--limit <n>]: the history view of the runs, the same rows as --run-stats, NEWEST first,
+## --run-history [--member <m>] [--routine <r>] [--since <YYYY-MM-DD>] [--limit <n>]: the history view of the runs, the same rows as --run-stats, newest first,
 ## the last <n> of them where --limit is given.
 AgentsToolsStatsHistory(){ ## the operation, its arguments...
 	local historyOp="$1" historyMember="" historyRoutine="" historySince="" historyLimit=""
@@ -191,7 +191,7 @@ AgentsToolsStatsDatesCheck(){ ## the operation, dates...
 	done
 }
 
-## --routine-stats [<routine>]: the routines rows (a routine, its runs, succeeded, failed, running, when it last ran, how that run ended, when it last SUCCEEDED,
+## --routine-stats [<routine>]: the routines rows (a routine, its runs, succeeded, failed, running, when it last ran, how that run ended, when it last succeeded,
 ## its tokens and its members), by routine; one routine's, or every one. rc 1 for a routine with no run.
 AgentsToolsStatsRoutines(){ ## the operation, [routine]
 	local routinesOp="$1" routinesWant="${2:-}" routinesRows
@@ -259,7 +259,7 @@ AgentsToolsStatsTokensRows(){ ## the operation, its arguments...
 			*) echo "$MDSC_CMD: ⛔ ERROR: $tokensOp: unknown option: $1 -- syntax is --by day|weekday|hour|member|routine|preset|credential|session [--since <date>] [--until <date>] [--member <m>] [--routine <r>] [--preset <p>] [--credential <c>] [--average] [--share] [--cache]" >&2 ; return 1 ;;
 		esac
 	done
-	## `--by weekday` groups the days by the day of the week: a DISTRIBUTION over seven bins, all
+	## `--by weekday` groups the days by the day of the week: a distribution over seven bins, all
 	## seven always printed -- a Sunday with no runs is a fact of the distribution, not an absence.
 	local tokensWeekday=""
 	case "$tokensBy" in day) tokensColumn=1 ;; member) tokensColumn=2 ;; routine) tokensColumn=3 ;; preset) tokensColumn=4 ;; credential) tokensColumn=5 ;;
@@ -268,8 +268,8 @@ AgentsToolsStatsTokensRows(){ ## the operation, its arguments...
 	esac
 	AgentsToolsStatsDatesCheck "$tokensOp" "$tokensSince" "$tokensUntil" || return 1
 	AgentsToolsStatsEnsure || return 1
-	## A TIME GROUPING IS ROLLED FROM THE RUNS STORE: it carries the moment each run started, which
-	## is what a weekday or an hour is read from; the tokens index is the DAY aggregation of the
+	## A time grouping is rolled from the runs store: it carries the moment each run started, which
+	## is what a weekday or an hour is read from; the tokens index is the day aggregation of the
 	## same rows and holds no hour at all. Every bin is printed, the empty ones too.
 	if [ -n "$tokensWeekday" ] ; then
 		tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C awk -F'\t' -v by="$tokensWeekday" -v since="$tokensSince" -v until="$tokensUntil" -v member="$tokensMember" -v routine="$tokensRoutine" -v preset="$tokensPreset" -v credential="$tokensCredential" '
@@ -300,7 +300,7 @@ AgentsToolsStatsTokensRows(){ ## the operation, its arguments...
 		return 0
 	fi
 	tail -n +2 "$MMDAPP/.local/agents/stats/tokens.index" | LC_ALL=C awk -F'\t' -v col="$tokensColumn" -v weekday="$tokensWeekday" -v since="$tokensSince" -v until="$tokensUntil" -v member="$tokensMember" -v routine="$tokensRoutine" -v preset="$tokensPreset" -v credential="$tokensCredential" '
-		## THE DAY OF THE WEEK by arithmetic, not by strftime: BSD awk has neither strftime nor
+		## The day of the week by arithmetic, not by strftime: BSD awk has neither strftime nor
 		## mktime, and this file must read the same on every machine (Zeller, for the Gregorian
 		## calendar: 0 = Saturday, 1 = Sunday, and so on).
 		function weekdayOf( day,   year, month, date, century, short, held ) {

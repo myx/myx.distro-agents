@@ -111,7 +111,7 @@ case "$1" in
 								set +e ; return 1
 							fi
 							if [ "$headerName" = "approved-by" ] ; then
-								if ! printf '%s' "$headerValue" | grep -Eq '^[A-Za-z][A-Za-z0-9_-]* \([^,()]+, [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z\)$' ; then
+								if ! printf '%s' "$headerValue" | LC_ALL=C grep -Eq '^[A-Za-z][A-Za-z0-9_-]* \([^,()]+, [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z\)$' ; then
 									echo "$MDSC_CMD: inbox-to-processed: ⛔ ERROR: --header:$headerOp:approved-by: value must match '<team-member> (<session-id>, <date-time>)' (ISO UTC date-time, suffix Z): $headerValue" >&2
 									set +e ; return 1
 								fi
@@ -180,12 +180,12 @@ case "$1" in
 		fi
 
 		local inboxBase="" inboxDirResolved=""
-		inboxBase="$( cd "$MDAT_DATA_ROOT/inboxes" 2>/dev/null && pwd -P )" || :
+		inboxBase="$( cd "$MDAT_DATA_ROOT/inboxes" 2> /dev/null && pwd -P )" || :
 		if [ -z "$inboxBase" ] ; then
 			echo "$MDSC_CMD: inbox-to-processed: ⛔ ERROR: no such inbox root: $MDAT_DATA_ROOT/inboxes" >&2
 			set +e ; return 1
 		fi
-		inboxDirResolved="$( cd "$MDAT_DATA_ROOT/inboxes/$inboxMember" 2>/dev/null && pwd -P )" || :
+		inboxDirResolved="$( cd "$MDAT_DATA_ROOT/inboxes/$inboxMember" 2> /dev/null && pwd -P )" || :
 		if [ -z "$inboxDirResolved" ] ; then
 			echo "$MDSC_CMD: inbox-to-processed: ⛔ ERROR: no such inbox: $MDAT_DATA_ROOT/inboxes/$inboxMember" >&2
 			set +e ; return 1
@@ -321,7 +321,7 @@ case "$1" in
 		## never leaves a half-written item. The temp name is a dotfile not ending
 		## in .md, so no `*.md` inbox scan can ever see it. Split, the marked item
 		## is written in processed/ first and only then taken out of incoming/, so
-		## it is never in neither. THIS CALL'S OWN, by mktemp and never by $$: two
+		## it is never in neither. The name is this call's own, by mktemp and never by $$: two
 		## calls from subshells of one shell have one $$ and met on one name.
 		AgentsToolsInboxReady "$inboxMember" || { set +e ; return 1 ; }
 		local tempPath=""
@@ -340,7 +340,7 @@ case "$1" in
 
 		## One path: the item itself, edited in place. The commit and the push are the team-data thread's (AgentsToolsTeamDataCommitPaths): this op writes files.
 		local repoRoot=""
-		repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
+		repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || :
 		if [ -n "$repoRoot" ] ; then
 			if [ "$bytesSame" = "true" ] ; then
 				echo "# $MDSC_CMD: inbox-to-processed: ${targetPath#"$MDAT_DATA_ROOT"/} unchanged, nothing to commit" >&2
@@ -354,7 +354,7 @@ case "$1" in
 			AgentsToolsTeamDataCommitPaths "processed: $ctxForMsg" ${commitPaths[@]+"${commitPaths[@]}"}
 		fi
 
-		## THE REPLY: an inquiry that asked for its outcome (`reply-requested: yes`) and is not a librarian update request
+		## The reply: an inquiry that asked for its outcome (`reply-requested: yes`) and is not a librarian update request
 		## sends one note to its requester, once, here.
 		if [ "$replyWanted" = yes ] && [ -z "$replyKind" ] && [ -n "$replyFrom" ] && [ "$itemName" != "${itemName#inquiry-}" ] ; then
 			AgentsToolsInboxToProcessedReply "$inboxMember" "$itemName" "$replyFrom" || :

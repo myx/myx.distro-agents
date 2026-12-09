@@ -1,62 +1,22 @@
 #!/usr/bin/env bash
-## AgentsSessionPrintbackCheck — behavioural check on the root-native printback channel of the root-harness epic
-## (F2.2): a session's own channel kind, named by its communication-channel-id, whose message prints to the
-## tool's output and is recorded in the session's one chat file, and which opens no Slack call and no thread.
-## Held, one case per statement:
-##
-##   S1. The kind EXISTS and is NAMED BY ITS communication-channel-id. `printback` is a service of the
-##       communication-channel-id abstraction beside slack, email and telegram; `printback:<session>` splits
-##       into that service and the session it names; the canonical channel-id of a session is
-##       `printback:<session>`; and a channel declared on the kind resolves to that same value. The served call
-##       that carries the minted root session is the one that sends on it.
-##
-##   S2. A MESSAGE ON IT PRINTS TO THE TOOL'S OUTPUT and is recorded in the session's one chat file. A real
-##       `--intern-mcp-server --run` process mints the root session; a second one adopts it with the id and
-##       token mint printed (so it CARRIES the root session) and serves
-##       `DistroAgentsSlack --slack-send-message --team-member magic-tester printback:<session> --address-to magic-coordinator`
-##       with the body: the served result carries the message printed, the channel-id and the block number, and
-##       beside it the session's new floor names the kind (`# via printback`); the session folder the mint made
-##       holds `session.chat` with that one block, header, body and the index line whose conversation is the
-##       channel-id. In a second workspace, the message is put there by a direct send and the session's own Wait
-##       (`chat:<session>`) returns it RECEIVED, `# arrived on: printback`, from that file, once.
-##
-##   S3. It opens NO SLACK CALL AND NO THREAD. The fake curl is never reached (there is no `calls` file at all),
-##       no `session.thread` is opened, no outbox or inbox is left, no Slack send log is written, exactly one
-##       `session.chat` exists in the workspace, and the message body is in that file and nowhere else in it.
-##
-## THE RIG ORIGIN. The server and the direct calls run the package COPY in this rig (never the tree under test):
-## `origin/myx/myx.distro-agents`, with the REAL `myx.distro-system` and `myx.distro-.local` linked READ-ONLY
-## beside it -- never a mute stand-in. The workspace is the rig's own folder.
-##
-## Offline: a Slack-shaped fake curl is first on PATH (this rig's whole of the offline guarantee), an `id` stub
-## names the person at the console, every workspace is a folder of the rig's own, and no model CLI is started.
-##
-## Red recipe: run this check against a COPY of the RECEIVED tree -- the tree before F2.2 -- with only this check
-## added to its `sh-test`. Nothing else is changed. The `printback` service does not exist, so S1's kind
-## assertions fail (the driver list, the known service, the split, the canonical id, the declared resolution);
-## `printback:<session>` is then an address the send operation refuses as no Slack conversation, so the served
-## send is an error, no session chat file is made and the direct send is refused too -- S2 fails at the print,
-## the record and the read. S3's no-Slack/no-thread assertions pass trivially there, as they must: the red is
-## the KIND ABSENT (or the print path posting instead of printing), never a check that did not run.
+## Behavioural check on the root-native printback channel: a session's own channel kind, named by its communication-channel-id, whose message prints to the tool's output and is recorded in the session's one chat file, and which opens no Slack call and no thread.
+## S1: the kind exists and is named by its communication-channel-id: `printback` is a service of the abstraction beside slack, email and telegram, `printback:<session>` splits into that service and the session it names, the canonical channel-id of a session is `printback:<session>`, and a channel declared on the kind resolves to that value.
+## S2: a message on it prints to the tool's output and is recorded in the session's one chat file: a real `--intern-mcp-server --run` process mints the root session, and a second one adopts it and serves a printback send, whose result carries the message printed, the channel-id and the block number; in a second workspace the session's own Wait (`chat:<session>`) returns the message RECEIVED, `# arrived on: printback`, once.
+## S3: it opens no Slack call and no thread: no `calls` file of the fake curl, no `session.thread`, no outbox or inbox, no Slack send log, exactly one `session.chat`, and the message body in that file and nowhere else.
+## The server and the direct calls run a copy of the package in this rig, with copies of the real myx.distro-system and myx.distro-.local beside it. Offline: a Slack-shaped fake curl is first on PATH, an `id` stub names the person at the console, every workspace is a folder of the rig's own, and no model CLI is started.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
-rigSource="${MDLT_ORIGIN:=$MMDAPP/.local}"
-rigPackage="$rigSource/myx/myx.distro-agents"
-rigHere="$rigPackage/sh-lib"
-rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigField="$rigHere/harness/AgentsHarnessJsonField.awk"
-rigChatInclude="$rigHere/session/AgentsTools.SessionChat.include"
-rigChannelsInclude="$rigHere/comms/AgentsTools.CommsChannel.include"
-rigPrintbackInclude="$rigHere/comms/AgentsTools.CommsPrintback.include"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
+rigField="$rigPackage/sh-lib/harness/AgentsHarnessJsonField.awk"
 rigFixtures="$rigPackage/sh-test/check-fixtures"
 
-## Refusing to report is this block's whole job: a run that exercised nothing must never print a pass, and an
-## empty extraction is a fault here rather than a clean result.
+## Refusing to report is this block's whole job: a run that exercised nothing must never print a pass, and an empty extraction is a fault here.
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigTool" "$rigField" "$rigChatInclude" "$rigChannelsInclude" ; do
+for rigFile in "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" "$rigField" "$rigPackage/sh-lib/session/AgentsTools.SessionChat.include" "$rigPackage/sh-lib/comms/AgentsTools.CommsChannel.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 
@@ -65,7 +25,7 @@ rigTmp="$( rigTempDir AgentsSessionPrintbackCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 
-## THE RIG ORIGIN: a COPY of the tree under test, and read-only links to the real siblings.
+## The rig origin: a copy of the tree under test, and copies of the real siblings.
 rigOrigin="$rigTmp/origin"
 rigBin="$rigTmp/bin"
 rigHome="$rigTmp/home"
@@ -74,21 +34,17 @@ mkdir -p "$rigOrigin/myx" "$rigBin" "$rigHome" "$rigSkills/magic-coordinator" "$
 	|| rigRefuse "cannot make the rig's own tree"
 rigCopyTree "$rigPackage" "$rigOrigin/myx/myx.distro-agents" || rigRefuse "cannot copy the tree under test into the rig origin"
 for rigSibling in myx.distro-system myx.distro-.local ; do
-	[ -d "$rigSource/myx/$rigSibling" ] || rigRefuse "this check runs the real $rigSibling read-only beside the package, and none is at $rigSource/myx/$rigSibling"
-	rigCopyTree "$rigSource/myx/$rigSibling" "$rigOrigin/myx/$rigSibling" || rigRefuse "cannot copy the real $rigSibling beside the rig's package"
+	[ -d "$MDLT_ORIGIN/myx/$rigSibling" ] || rigRefuse "this check runs the real $rigSibling beside the package, and none is at $MDLT_ORIGIN/myx/$rigSibling"
+	rigCopyTree "$MDLT_ORIGIN/myx/$rigSibling" "$rigOrigin/myx/$rigSibling" || rigRefuse "cannot copy the real $rigSibling beside the rig's package"
 done
-rigRigPackage="$rigOrigin/myx/myx.distro-agents"
-rigRigTool="$rigRigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigRigChannelsInclude="$rigRigPackage/sh-lib/comms/AgentsTools.CommsChannel.include"
-rigRigPrintbackInclude="$rigRigPackage/sh-lib/comms/AgentsTools.CommsPrintback.include"
+rigRigTool="$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+rigRigChannelsInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsChannel.include"
+rigRigPrintbackInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.include"
 cp "$rigFixtures/session-chat.curl.stub.sh" "$rigBin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigBin/curl"
-## The person at the console, fixed: the same account on every host this check runs on, so a message's `from`
-## is asserted whole instead of the machine's own login name.
+## The person at the console, fixed: the same account on every host this check runs on, so a message's `from` is asserted whole instead of the machine's own login name.
 rigConsoleAccount="Rig.Acct_7"
-rigConsole="user-rig-acct-7"
-rigIdReal="$( command -v id 2> /dev/null )" || :
-case "$rigIdReal" in
+case "$( command -v id 2> /dev/null )" in
 	/*) rigRealTool id "$rigBin/id.real" || rigRefuse "cannot place the real id beside the rig's own" ;;
 	*)  rigRefuse "no id on PATH to stand behind the rig's console account" ;;
 esac
@@ -126,7 +82,7 @@ rigIsError(){ ## answer line file -- yes when the call was refused
 	esac
 }
 rigFieldOf(){ ## text, key -- the value of the `<key>: ` line, first one
-	printf '%s\n' "$1" | LC_ALL=C sed -n "s/^$2: //p" | head -n 1
+	printf '%s\n' "$1" | LC_ALL=C sed -n "s/^$2: //p" | sed -n 1p
 }
 rigReply(){ ## wire file, request id -- path of the line carrying that answer, empty when none
 	local rigReplyFile="$1.id$2"
@@ -151,8 +107,7 @@ rigSend(){ ## json line, id -- write it to the server, wait until that request i
 	done
 }
 rigStarted(){ ## wire file, label -- refuse when the server never answered initialize
-	local rigStartedAnswer=""
-	rigStartedAnswer="$( rigReply "$1" 1 )"
+	local rigStartedAnswer="$( rigReply "$1" 1 )"
 	[ -s "$rigStartedAnswer" ] || {
 		echo "-- $2: the server answered no initialize, so its stderr follows --" >&2
 		sed 's/^/    /' "$1.err" >&2
@@ -178,22 +133,22 @@ rigChatFile(){ ## workspace, session id -- the one chat file of that session
 }
 rigHeaders(){ ## chat file -- how many header lines it holds, `no-file` when there is none
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }
-	LC_ALL=C awk '/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { count++ ; } END { print count + 0 ; }' "$1"
+	LC_ALL=C awk '/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { headerCount++ ; } END { print headerCount + 0 ; }' "$1"
 }
 rigHeader(){ ## chat file, N -- the Nth header line without its time
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }
-	LC_ALL=C awk -v want="$2" '/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { count++ ; if ( count == want ) { sub(/^[^ ]* /, "") ; print ; exit ; } ; }' "$1"
+	LC_ALL=C awk -v wantNo="$2" '/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { headerCount++ ; if ( headerCount == wantNo ) { sub(/^[^ ]* /, "") ; print ; exit ; } ; }' "$1"
 }
 rigBody(){ ## chat file, N -- the body of the Nth block, blank lines trimmed at its end
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }
-	LC_ALL=C awk -v want="$2" '
-		/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { count++ ; inBlock = ( count == want ) ; if ( inBlock ) { next ; } ; }
-		inBlock { lines[++n] = $0 ; }
-		END { while ( n > 0 && lines[n] == "" ) { n-- ; } for ( i = 1 ; i <= n ; i++ ) { print lines[i] ; } ; }' "$1"
+	LC_ALL=C awk -v wantNo="$2" '
+		/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { headerCount++ ; inBlock = ( headerCount == wantNo ) ; if ( inBlock ) { next ; } ; }
+		inBlock { bodyLines[++lineCount] = $0 ; }
+		END { while ( lineCount > 0 && bodyLines[lineCount] == "" ) { lineCount-- ; } for ( lineIdx = 1 ; lineIdx <= lineCount ; lineIdx++ ) { print bodyLines[lineIdx] ; } ; }' "$1"
 }
 rigIndex(){ ## chat file, N -- its index line, fields 1..6 tab-separated, space-joined
 	[ -f "$1.index" ] || { printf 'no-index' ; return 0 ; }
-	LC_ALL=C awk -F'\t' -v want="$2" '$1 == want { print $1, $2, $3, $4, $5, $6 ; found = 1 ; exit ; } END { if ( ! found ) { print "no-such-block" ; } ; }' "$1.index"
+	LC_ALL=C awk -F'\t' -v wantNo="$2" '$1 == wantNo { print $1, $2, $3, $4, $5, $6 ; lineFound = 1 ; exit ; } END { if ( ! lineFound ) { print "no-such-block" ; } ; }' "$1.index"
 }
 rigIndexCount(){ ## chat file -- how many index lines it has
 	[ -f "$1.index" ] || { printf 'no-index' ; return 0 ; }
@@ -233,26 +188,6 @@ rigDirectIn(){ ## workspace, scenario, session id (empty: none), then the tool's
 		bash "$rigRigTool" "$@" )
 }
 
-## ---- the kind, as the rig's own tree declares it: S1's names ----
-rigKindDrivers(){ ## the driver registry, one line, spaced
-	( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; AgentsToolsCommsChannelServices | LC_ALL=C tr '\n' ' ' )
-}
-rigKindKnown(){ ## service -- yes when the abstraction names it a service
-	( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; AgentsToolsCommsChannelServiceKnown "$1" && printf yes || printf no )
-}
-rigKindParse(){ ## channel-id -- `<service>|<address>|`, empty where it is no channel-id
-	( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; AgentsToolsCommsChannelParse "$1" | LC_ALL=C tr '\n' '|' )
-}
-rigKindChannelId(){ ## session -- the canonical channel-id of its printback channel
-	( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; [ ! -f "$rigRigPrintbackInclude" ] || . "$rigRigPrintbackInclude" ; AgentsToolsCommsPrintbackChannelId "$1" 2> /dev/null )
-}
-rigKindSession(){ ## channel-id -- the session it names
-	( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; [ ! -f "$rigRigPrintbackInclude" ] || . "$rigRigPrintbackInclude" ; AgentsToolsCommsPrintbackSession "$1" 2> /dev/null )
-}
-rigKindDeclared(){ ## session -- a declared channel on the kind resolves to its channel-id
-	( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; printf 'rig-printback\tprintback\t%s\n' "$1" | AgentsToolsCommsChannelOrderDeclares rig-printback )
-}
-
 ## ---- S1 and S2: the kind, and a message on it from a server that carries the minted root session ----
 echo "-- S1/S2: a root session minted through RootSession, adopted, and sent on its printback channel --"
 rigS1="$rigTmp/s1"
@@ -282,12 +217,12 @@ rigAssert "the mint returned the session's id and token" "$( [ -n "$rigS1Id" ] &
 rigS1Chat="$( rigChatFile "$rigS1Ws" "$rigS1Id" )"
 
 ## S1: the kind exists, and the channel-id names it.
-rigAssert "the driver registry carries the root-native printback kind" "$( rigKindDrivers )" "slack email telegram printback "
-rigAssert "printback is a known service of the channel-id abstraction" "$( rigKindKnown printback )" yes
-rigAssert "printback:<session> splits into the kind and the session it names" "$( rigKindParse "printback:$rigS1Id" )" "SERVICE=printback|ADDRESS=$rigS1Id|"
-rigAssert "the canonical channel-id of a session's printback channel names the kind" "$( rigKindChannelId "$rigS1Id" )" "printback:$rigS1Id"
-rigAssert "and it names that session" "$( rigKindSession "printback:$rigS1Id" )" "$rigS1Id"
-rigAssert "a channel declared on the kind resolves to the same channel-id" "$( rigKindDeclared "$rigS1Id" )" "printback:$rigS1Id"
+rigAssert "the driver registry carries the root-native printback kind" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; AgentsToolsCommsChannelServices | LC_ALL=C tr '\n' ' ' )" "slack email telegram printback "
+rigAssert "printback is a known service of the channel-id abstraction" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; AgentsToolsCommsChannelServiceKnown printback && printf yes || printf no )" yes
+rigAssert "printback:<session> splits into the kind and the session it names" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; AgentsToolsCommsChannelParse "printback:$rigS1Id" | LC_ALL=C tr '\n' '|' )" "SERVICE=printback|ADDRESS=$rigS1Id|"
+rigAssert "the canonical channel-id of a session's printback channel names the kind" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; [ ! -f "$rigRigPrintbackInclude" ] || . "$rigRigPrintbackInclude" ; AgentsToolsCommsPrintbackChannelId "$rigS1Id" 2> /dev/null )" "printback:$rigS1Id"
+rigAssert "and it names that session" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; [ ! -f "$rigRigPrintbackInclude" ] || . "$rigRigPrintbackInclude" ; AgentsToolsCommsPrintbackSession "printback:$rigS1Id" 2> /dev/null )" "$rigS1Id"
+rigAssert "a channel declared on the kind resolves to the same channel-id" "$( MDLT_ORIGIN="$rigOrigin" MMDAPP="$rigS1Ws" ; . "$rigRigChannelsInclude" ; printf 'rig-printback\tprintback\t%s\n' "$rigS1Id" | AgentsToolsCommsChannelOrderDeclares rig-printback )" "printback:$rigS1Id"
 
 ## The send: a second server adopts the minted session, so it CARRIES the root session, and serves the printback
 ## message as magic-tester, addressed to the session's own member. This member's first contact with the file is
@@ -295,7 +230,7 @@ rigAssert "a channel declared on the kind resolves to the same channel-id" "$( r
 rigDirectIn "$rigS1Ws" "$rigS1Sc" "$rigS1Id" --wait-for-input magic-coordinator --wait-source "chat:$rigS1Id" --wait-timeout 0 \
 	> "$rigS1/before.out" 2> "$rigS1/before.err"
 printf '%s' "$?" > "$rigS1/before.rc"
-rigAssert "the session's Wait reads its empty chat file and returns TIMEOUT" "$( head -n 1 "$rigS1/before.out" ):$( cat "$rigS1/before.rc" )" "WAIT-RESULT: TIMEOUT:0"
+rigAssert "the session's Wait reads its empty chat file and returns TIMEOUT" "$( head -n 1 "$rigS1/before.out" ):$(< "$rigS1/before.rc")" "WAIT-RESULT: TIMEOUT:0"
 
 : > "$rigS1Wire2"
 rigServerWire="$rigS1Wire2"
@@ -306,11 +241,10 @@ rigServerWire="$rigS1Wire2"
 } | rigServer "$rigS1Wire2" "$rigS1Ws" "$rigS1Sc"
 rigStarted "$rigS1Wire2" "the printback server"
 
-rigAdoptAnswer="$( rigReply "$rigS1Wire2" 2 )"
 rigSendAnswer="$( rigReply "$rigS1Wire2" 3 )"
 rigSendText="$( rigText "$rigSendAnswer" )"
 rigSendFloor="$( rigValue "$rigSendAnswer" result.content.1.text )"
-rigAssert "the adopting server carries the minted session" "$( rigIsError "$rigAdoptAnswer" )" no
+rigAssert "the adopting server carries the minted session" "$( rigIsError "$( rigReply "$rigS1Wire2" 2 )" )" no
 rigAssert "the served printback send is not an error" "$( rigIsError "$rigSendAnswer" )" no
 rigAssert "the send prints the message to the tool's output" "$( rigTextCount "$rigSendText" -x -F -- "$rigS1Body" )" 1
 rigAssert "the output names the channel-id the kind is named by" "$( rigTextCount "$rigSendText" -F -- "printback:$rigS1Id" )" 1
@@ -356,18 +290,17 @@ rigWaitOut(){ ## output basename -- one chat:-only Wait, in the session, at its 
 	printf '%s' "$?" > "$rigS2/$1.rc"
 }
 rigWaitOut before
-rigAssert "the session's Wait reads its empty chat file and returns TIMEOUT" "$( head -n 1 "$rigS2/before.out" ):$( cat "$rigS2/before.rc" )" "WAIT-RESULT: TIMEOUT:0"
+rigAssert "the session's Wait reads its empty chat file and returns TIMEOUT" "$( head -n 1 "$rigS2/before.out" ):$(< "$rigS2/before.rc")" "WAIT-RESULT: TIMEOUT:0"
 
 ## The direct send: no server, so no session floor is drained beside it; the record and the Wait are what this case holds.
 rigDirectIn "$rigS2Ws" "$rigS2Sc" "" --slack-send-message --team-member magic-tester "printback:$rigS2Session" --address-to magic-coordinator "$rigS2Body" \
 	> "$rigS2/send.out" 2> "$rigS2/send.err"
-rigS2SendRc=$?
-rigAssert "the direct printback send succeeds" "$rigS2SendRc" 0
+rigAssert "the direct printback send succeeds" "$?" 0
 rigAssert "its output prints the message" "$( rigCount "$rigS2/send.out" "^$rigS2Body\$" )" 1
 rigAssert "it wrote the block into the session's one chat file" "$( rigHeaders "$rigS2Chat" )" 1
 rigAssert "and named the channel as its conversation" "$( rigIndex "$rigS2Chat" 1 )" "1 - printback:$rigS2Session printback 1 -"
 rigWaitOut after
-rigAssert "the session's Wait returns the printback message RECEIVED" "$( head -n 1 "$rigS2/after.out" ):$( cat "$rigS2/after.rc" )" "WAIT-RESULT: RECEIVED:0"
+rigAssert "the session's Wait returns the printback message RECEIVED" "$( head -n 1 "$rigS2/after.out" ):$(< "$rigS2/after.rc")" "WAIT-RESULT: RECEIVED:0"
 rigAssert "it says the message arrived on the printback kind" "$( rigCount "$rigS2/after.out" '^# arrived on: printback$' )" 1
 rigAssert "it carries the message read from the chat file" "$( rigCount "$rigS2/after.out" "$rigS2Body" )" 1
 rigWaitOut after-again
@@ -377,6 +310,6 @@ rigAssert "this send reached no Slack either" "$( rigSlackReached "$rigS2Sc" )" 
 rigAssert "and opened no session thread" "$( rigThreadFile "$rigS2Ws" "$rigS2Session" )" none
 
 if [ "$rigFailCount" -ne 0 ] ; then
-	echo "⛔ SESSION PRINTBACK (F2.2) CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
+	echo "⛔ SESSION PRINTBACK CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
 fi
 printf 'SESSION_PRINTBACK: OK (%d assertions, offline)\n' "$rigPassCount"

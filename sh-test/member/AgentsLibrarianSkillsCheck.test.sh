@@ -3,8 +3,8 @@
 ## holds (AgentsToolsGrantsMemberSkills, AgentsTools.Grants.include). magic-librarian may edit
 ## every .md file of a team member's skill of the machine's skills folder in HOME, where that
 ## skill is machine-local (a real folder there) or a link there into the source tree of the
-## workspace it runs from, and it is never asked for these file by file. That access is BY
-## APPROVAL: each Edit or Write there is held, shown to the human-owner and applied when he
+## workspace it runs from, and it is never asked for these file by file. That access is by
+## approval: each Edit or Write there is held, shown to the human-owner and applied when he
 ## approves (AgentsTools.InternOpChange.include; AgentsChangeApprovalCheck.test.sh proves the
 ## holding itself), and a read is admitted as any read. Which files it covers is what this
 ## check proves: a covered call is held, never refused, and never applied here. Decided on the real
@@ -44,7 +44,7 @@ rigRefuse(){
 for rigFile in "$rigFn" "$rigHarness" "$rigHook" "$rigFixture" "$rigLib/grants/AgentsTools.Grants.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsLibrarianSkillsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -69,8 +69,8 @@ rigData="$rigTmp/data"
 rigSkills="$rigHome/.claude/skills"
 rigHere="$rigMain/source/rig/rig-proj/skillset"
 rigThere="$rigOther/source/rig/rig-proj/skillset"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+rigOwnerWs="$rigTmp/ws" rigOwnerData="$rigData" rigOwnerHome="$rigHome" rigOwnerSkills="$rigSkills"
 mkdir -p "$rigSkills" "$rigHere" "$rigThere" "$rigMain/.local/agents/members" "$rigMain/.local/.agents" "$rigMain/source/rig/rig-proj/not-a-skillset/keeper-here"
 ## The team bot and the human-owner's account: who shows a held change, and to whom.
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigMain/.local/.agents/magic-team.agent.env"

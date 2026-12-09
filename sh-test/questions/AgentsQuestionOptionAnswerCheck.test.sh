@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on answering a PLAIN QUESTION THAT CARRIES OPTIONS through the answer
+## Behavioural check on answering a plain question that carries options through the answer
 ## operation (--answer-escalation): an `AskQuestion` with `select=one` or `select=many` posts
 ## options a person clicks or names, so an option's first word is a verdict of that question as
 ## it is of a decision (AgentsTools.Escalation.include, the `<kind>:<verdict>` arms).
@@ -10,19 +10,17 @@
 ##   B. The same question answered `sail`, a word no option names: refused as no verdict of it,
 ##      the record open, nothing posted. The options list is read, not any word.
 ##   C. `select: many`, answered `hold`: applied with `hold`.
-##   D. A question with NO options file (`select: yes-no`): a bare word is refused exactly as
-##      before, so the widening is held to the option list and a missing file is no fault.
+##   D. A question with no options file (`select: yes-no`): a bare word is refused, so the
+##      option list is the only widening and a missing file is no fault.
 ##
-## RED RECIPE, on the code before the fix: A and C are red. The only option-list arm was
-## `decision:*`, so a `question` record's `.options` was never read, and every option word was
-## refused at `is not a verdict of this question`. B and D pass on both trees: they are the
-## control on what the widening must not accept.
+## B and D are the control on what the widening must not accept.
 ##
 ## Offline: a Slack-shaped fake curl is first on PATH, a ps that lists the rig's own runs only is
 ## beside it, and every record, thread and workspace is this check's own under its temp tree.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 
@@ -34,14 +32,14 @@ for rigNeed in magic-tester magic-developer magic-coordinator ; do
 	[ -r "${MDAT_SKILLSET_ROOT:-}/$rigNeed/$rigNeed.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigNeed"
 done
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsQuestionOptionAnswerCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
-## THE RIG'S OWN PROCESS LIST: a spawn is found running by its spawn id in the host's process list,
+## The rig's own process list: a spawn is found running by its spawn id in the host's process list,
 ## so the ps first on PATH answers the whole-host listing from the rig's own list and hands every
 ## other call to the real ps.
 RIG_PS_REAL="$( command -v ps )" || rigRefuse "no ps on PATH to hand the other calls to"
@@ -88,7 +86,7 @@ rigData="$rigWs/DATA"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents/spawned/rig-cow" "$rigWs/.local/agents/sessions/rig-cow" "$rigWs/.local/agents/pending"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'magic-developer:ws:workspace:Edit(/%s/**)\n' "$rigWs" > "$rigWs/.local/agents/permissions.registry"
-rigHost="$( hostname -s 2>/dev/null || echo unknown )"
+rigHost="$( hostname -s 2> /dev/null || echo unknown )"
 rigSpawnRecord(){ ## spawn id, owner, parent session id
 	printf -- '---\nsession-id: rig-cow\nspawn-id: %s\n%shost: %s\nowner: %s\nstatus: spawn-started\n---\n\n# Spawn session\n' \
 		"$1" "${3:+parent-spawn-id: $3$'\n'}" "$rigHost" "$2" > "$rigWs/.local/agents/spawned/rig-cow/$1.spawn.md"
@@ -111,16 +109,16 @@ rigOp(){
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" RIG_SCENARIO="$rigTmp" bash "$rigTools" "$@" ) > "$rigTmp/op.out" 2> "$rigTmp/op.err"
 }
 rigField(){ ## file, field
-	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$1" 2>/dev/null
+	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$1" 2> /dev/null
 }
-## A record closed by its answer moves to pending/closed/ (retention, T9), so both readers look in
+## A record closed by its answer moves to pending/closed/ (retention), so both readers look in
 ## either store: a check that read the live folder alone would report a closed record as missing.
 rigRecordFile(){ ## pending id
 	if [ -f "$rigWs/.local/agents/pending/$1.md" ] ; then printf '%s' "$rigWs/.local/agents/pending/$1.md"
 	else printf '%s' "$rigWs/.local/agents/pending/closed/$1.md" ; fi
 }
-rigStatus(){ LC_ALL=C sed -n 's/^status: //p' "$( rigRecordFile "$1" )" 2>/dev/null | head -1 ; }
-rigVerdict(){ LC_ALL=C sed -n 's/^verdict: //p' "$( rigRecordFile "$1" )" 2>/dev/null | head -1 ; }
+rigStatus(){ LC_ALL=C sed -n 's/^status: //p' "$( rigRecordFile "$1" )" 2> /dev/null | LC_ALL=C head -1 ; }
+rigVerdict(){ LC_ALL=C sed -n 's/^verdict: //p' "$( rigRecordFile "$1" )" 2> /dev/null | LC_ALL=C head -1 ; }
 ## Each question has a thread of its own, named by its number: 1700000000.0001<n>.
 rigAskNo=0
 rigThread=""
@@ -131,16 +129,16 @@ rigAsk(){ ## addressee, select (may be empty), options (may be empty) -> rigPend
 	rigPend="$( printf '# Ask\n\nWhich way for the rig?\n' | ( cd "$rigWs" && env -u MDAT_SPAWN_AGENT MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" RIG_SCENARIO="$rigTmp" bash "$rigTools" \
 		--intern-op-pending-reply-open magic-tester --to CRIG00001 --session-id rig-tester --kind question --address-to "$1" \
 		${2:+--select "$2"} ${3:+--options "$3"} \
-		--channel CRIG00001 --question-ts "$rigThread" --thread-ts "$rigThread" --addressees URIGOWNER --asking-accounts ' URIGSELF1 ' 2>/dev/null ) )"
+		--channel CRIG00001 --question-ts "$rigThread" --thread-ts "$rigThread" --addressees URIGOWNER --asking-accounts ' URIGSELF1 ' 2> /dev/null ) )"
 	[ -n "$rigPend" ] || rigRefuse "no pending reply record could be opened"
 }
 ## The posts made since a mark, as their numbers: the fake curl numbers each post it takes.
 rigPostMark=0
-rigMark(){ rigPostMark="$( cat "$rigTmp/posts" 2>/dev/null || printf 0 )" ; }
+rigMark(){ rigPostMark="$( cat "$rigTmp/posts" 2> /dev/null || printf 0 )" ; }
 ## How many of the posts made since the mark hold every text given.
 rigNew(){ ## fixed text...
 	local newNo newText newAll newCount=0 newLast
-	newLast="$( cat "$rigTmp/posts" 2>/dev/null || printf 0 )"
+	newLast="$( cat "$rigTmp/posts" 2> /dev/null || printf 0 )"
 	newNo="$rigPostMark"
 	while [ "$newNo" -lt "$newLast" ] ; do
 		newNo=$(( newNo + 1 ))
@@ -170,7 +168,7 @@ rigAssert "A. one closing reply, in the question's thread, carrying the word" \
 	"$( rigNew "$( rigInThread "$rigThreadA" )" ):$( rigNew "$( rigInThread "$rigThreadA" )" '`ship` by magic-developer' )" "1:1"
 rigAssert "A. and nothing else was posted for that answer" "$( rigNew '"channel"' )" 1
 
-echo "-- B. a word that is no option of that question is still refused --"
+echo "-- B. a word that is no option of that question is refused --"
 rigAsk magic-developer one $'ship: go on\nhold: wait\n'
 rigAskB="$rigPend"
 rigAnswer magic-developer rig-dev sail
@@ -187,7 +185,7 @@ rigAssert "C. the record closes carrying that word"        "$( rigStatus "$rigAs
 rigAssert "C. one closing reply, in the question's thread, carrying the word" \
 	"$( rigNew "$( rigInThread "$rigThreadC" )" ):$( rigNew "$( rigInThread "$rigThreadC" )" '`hold` by magic-developer' )" "1:1"
 
-echo "-- D. a question with no options file: a bare word is still refused, and no fault is raised --"
+echo "-- D. a question with no options file: a bare word is refused, and no fault is raised --"
 rigAsk magic-developer yes-no ""
 rigAskD="$rigPend"
 rigAssert "D. the record has an answer form and no options file" \

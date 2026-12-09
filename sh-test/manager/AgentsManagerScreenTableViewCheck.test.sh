@@ -2,11 +2,7 @@
 ## Behavioural check on the full-pane table view of the console app (F11.3 of the refactorings epic), run rather than read. The screen's own code
 ## (sh-lib/manager/LocalManagerScreen.py) runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py); no reader is started.
 ## A stand-in app feature gives each of its rows a table by its focus handler, as a real one does.
-## Held (F11.3: "The full-pane table view, in python, has a high ceiling ... a header that stays while the rows scroll, where the viewport holds more than
-
-## five rows; horizontal scrolling of a table wider than the pane, where the view allows it, as most will; the view names a usable column to pin, such as
-## its key, and it is pinned only where the width allows; sorting by any column, by a key, and back to the source order; a live filter, typed, narrowing
-## the rows; the existing wrap and unwrap, with no resizing of columns"; the filter as the owner agreed it):
+## Held:
 ##   1. the header stays over the rows while they scroll, where the window holds more than five lines of rows, and goes up with them where it does not
 ##   2. sideways: the table cut to its words is wider than the window and scrolls; the column the view pins stays at the left while the rest scrolls, where
 ##      the width leaves the scrolling part twenty cells at least; where it does not, nothing is pinned and the whole line scrolls; a view that names no
@@ -20,7 +16,6 @@
 ##      leaves the cursor first; the bottom border counts `N of M rows`; `#` numbers the rows shown; sort acts on the rows narrowed; another selection starts
 ##      unfiltered and in its source order
 ##   5. wrap and cut change nothing of the rows, their order or the filter, and no key changes the width of a column
-## Red before F11.3: no pinned column, the header stays whatever the window holds, no sort, no filter line.
 ## Offline: no operation of the real tooling is called.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -114,7 +109,7 @@ def focus(state, row):
 
 screen.rigFocus = focus
 ## The app that keeps this plugin: the agents console app, which is the one this check starts. A plugin names its own
-## apps now and one that names none is refused (AgentsManagerScreen.Plugins.registerPlugin), so a stand-in names it too.
+## apps and one that names none is refused (AgentsManagerScreen.Plugins.registerPlugin), so a stand-in names it too.
 RIG = {
     "name": "rigtable", "apps": ("agents",), "root": {"id": "rigtable", "label": "Rig Table", "go": "Rig ~T~able", "group": "team"},
     "rows": {"rigtable": tuple((name, "Table " + name, "rigrow", False) for name in ("long", "wide", "plain", "pinless", "other", "words", "none"))},

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-## 536: the per-send Slack log is best-effort. When its line cannot be appended the send
+## The per-send Slack log is best-effort. When its line cannot be appended the send
 ## says so once on stderr and its own result is unchanged -- a posted message still
 ## returns 0, a refused one still returns non-zero. The append is made to fail by
 ## putting a directory where the log file goes. Temp workspace only, the credential
-## exposure rig's fake curl first on PATH, under one `env -i` guard. Also holds T10:
+## exposure rig's fake curl first on PATH, under one `env -i` guard. Also holds:
 ## the log is comms-slack-send.YYYY-MM.log (UTC month), its last column is the session
 ## id ('-' when none), and a pre-monthly comms-slack-send.log is split by month once
 ## and renamed .migrated, never deleted. And the socket-mode receiver's rows: they land
@@ -20,7 +20,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -x "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSlackSendLogAppendCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -58,14 +58,14 @@ rigWarned(){ ## result file
 rigDir="$rigWs/.local/agents"
 rigOld="$rigDir/comms-slack-send.log"
 rigLog="$rigDir/comms-slack-send.$( date -u +%Y-%m ).log"
-rigLines(){ LC_ALL=C awk 'END { print NR ; }' "$1" 2>/dev/null ; }
+rigLines(){ LC_ALL=C awk 'END { print NR ; }' "$1" 2> /dev/null ; }
 
 echo "-- control: the log is writable, and the pre-monthly log is migrated on the first write --"
 mkdir -p "$rigDir"
 printf '20250801T000000Z\tm\tt\tc\tbot\tok\t\n20250815T000000Z\tm\tt\tc\tbot\tfailed\tx\n20250930T235959Z\tm\tt\tc\tbot\tok\t\n' > "$rigOld"
 rigOldSum="$( cksum < "$rigOld" )"
 rigSend ok "$rigTmp/c" rig-session-1
-LC_ALL=C grep -q 'chat.postMessage' "$rigTmp/scenario/argv.log" 2>/dev/null || rigRefuse "no send reached the fake curl: $( tail -3 "$rigTmp/c" )"
+LC_ALL=C grep -q 'chat.postMessage' "$rigTmp/scenario/argv.log" 2> /dev/null || rigRefuse "no send reached the fake curl: $( LC_ALL=C tail -3 "$rigTmp/c" )"
 rigAssert "a send succeeds, rc 0"                      "$( cat "$rigTmp/c.rc" )" 0
 rigAssert "with no append warning"                     "$( rigWarned "$rigTmp/c" )" 0
 rigAssert "and its line is in this UTC month's log, comms-slack-send.YYYY-MM.log" "$( rigLines "$rigLog" )" 1
@@ -155,7 +155,7 @@ env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin" SOCKET_MODE_APP_TOKEN="$rigAppTo
 	> "$rigTmp/socket.out" 2>&1
 rigSocketRc=$?
 rigAssert "the receiver stops on SIGTERM, rc 0, nothing on stderr" "$rigSocketRc:$( cat "$rigTmp/socket.out" )" "0:"
-rigAssert "control: the mention's body reached the filing tool" "$( LC_ALL=C grep -c -F "$rigMarker" "$rigTmp/scenario/filed.log" 2>/dev/null )" 1
+rigAssert "control: the mention's body reached the filing tool" "$( LC_ALL=C grep -c -F "$rigMarker" "$rigTmp/scenario/filed.log" 2> /dev/null )" 1
 rigSocketRows(){ LC_ALL=C awk -F'\t' '$3 == "socket"' "$rigLog" ; }
 rigAssert "its rows are in this UTC month's comms-slack-send.YYYY-MM.log, one per event" "$( rigSocketRows | rigLines /dev/stdin )" 9
 rigAssert "every row has the eight columns" "$( rigSocketRows | LC_ALL=C awk -F'\t' 'NF != 8 { bad++ ; } END { print bad + 0 ; }' )" 0
@@ -177,9 +177,9 @@ env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT
 		cd "$MMDAPP" && exec bash "$RIG_FN" --intern-op-comms-slack-socket-status magic-team
 	' > "$rigTmp/status.out" 2> "$rigTmp/status.err"
 rigAssert "socket-status names the monthly Slack log" "$( LC_ALL=C grep -c -F "log=$rigLog" "$rigTmp/status.out" )" 1
-rigAssert "and reads the receiver's last row from it" "$( tail -n 1 "$rigTmp/status.out" )" "$( rigSocketRows | tail -n 1 )"
+rigAssert "and reads the receiver's last row from it" "$( LC_ALL=C tail -n 1 "$rigTmp/status.out" )" "$( rigSocketRows | LC_ALL=C tail -n 1 )"
 rigAssert "no slack-socket.<scope>.log is named or made any more" \
-	"$( { ls "$rigWs/.local/temp" ; cat "$rigHere/slack/AgentsTools.MemberCommsSlackSocket.include" "$rigTmp/status.out" ; } | LC_ALL=C grep -c 'slack-socket\.[^.]*\.log' )" 0
+	"$( { find "$rigWs/.local/temp" -mindepth 1 -maxdepth 1 ; cat "$rigHere/slack/AgentsTools.MemberCommsSlackSocket.include" "$rigTmp/status.out" ; } | LC_ALL=C grep -c 'slack-socket\.[^.]*\.log' )" 0
 
 echo "-- the log cannot be appended --"
 rm -f "$rigLog"

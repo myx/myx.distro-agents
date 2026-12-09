@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
-## Behavioural check on S5.6: a session-control loop ends when its session has no live agent,
+## Behavioural check on a session-control loop: it ends when its session has no live agent,
 ## and it ends the runs nobody else will end. Held, each case its own session in this rig's
 ## workspace, with SESSION_CONTROL_TICK_SECONDS=1 and SESSION_CONTROL_CLOSING_SECONDS=2:
 ##   1. A record `spawn-started` carrying `killed-by` and `killed-at`, its run's process gone:
-##      the loop closes the record and ends. (Cause: AgentsTools.InternSessionControl.include:695
-##      never treats a killed record as a death, so nothing settles it and the loop stays.)
+##      the loop closes the record and ends.
 ##   2. A record `spawn-started`, its run's process gone, its supervising shell alive past the
-##      closing time: the loop closes the record and ends. (Cause: :698 reads a live
-##      supervising shell as "being closed", with no bound.)
+##      closing time: the loop closes the record and ends.
 ##   3. A run alive whose dispatch item waits in review past REVIEW_WAIT_LIMIT, with nobody to
 ##      read its handback: the tooling ends the run after that limit and the closing time, and
 ##      then the loop. REVIEW_WAIT_LIMIT already bounds a handed-back run, inside its own Wait;
@@ -15,8 +13,6 @@
 ##   4. A run alive whose dispatch item is already accepted (in board/processed): the tooling ends
 ##      the run, and then the loop.
 ##   5. Control: a run alive with no handback past any limit, its item open. The loop stays.
-## The setting name in case 3 is REVIEW_WAIT_LIMIT, which bounds a handed-back run already.
-## Red before S5.6: cases 1 to 4 all fail, and cases 0 and 5 pass.
 ## Offline: every tree is the rig's own; the fake curl answers every send with a refusal and
 ## opens no socket; every process this check starts is ended by it.
 set -u
@@ -41,7 +37,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigPids=""
 ## A loop this check keeps alive, and the subshell that waits on it, are ended here, from the note file: the
 ## rigLoop runs inside a command substitution, so nothing it notes reaches this shell's own trap. The notes are
-## taken for this shell's own, and then ONE signal covers the loop pids and the stand-ins together: $rigPids holds
+## taken for this shell's own, and then one signal covers the loop pids and the stand-ins together: $rigPids holds
 ## the stand-ins alone, so the loop pids are read from the note file and named in that same call.
 rigStopAll(){ rigLoops="$( PATH="$rigProcPath" LC_ALL=C awk 'NF == 2 && $1 ~ /^[0-9]+$/ { print $1 ; }' "$rigTmp/loops.note" 2> /dev/null )" ; rigProcNoteFrom "$rigTmp/loops.note" 2> /dev/null ; rigProcSignalWithChildren KILL $rigLoops $rigPids ; rm -rf -- "$rigTmp" ; }
 trap 'rigControlThreadsEnd "$rigTmp" ; rigStopAll' EXIT
@@ -100,7 +96,7 @@ rigRecord(){ ## session id, spawn id, status, extra header lines
 	} > "$rigWs/.local/agents/spawned/$2/$2.spawn.md"
 }
 rigRecordStatus(){ ## spawn id -- the status word of its record
-	LC_ALL=C sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/$1/$1.spawn.md" 2> /dev/null | head -1 ;
+	LC_ALL=C sed -n 's/^status: //p' "$rigWs/.local/agents/spawned/$1/$1.spawn.md" 2> /dev/null | LC_ALL=C head -1
 }
 rigOpenWord(){ ## record status -- `open` or `closed`
 	case "$1" in spawn-started) printf 'open' ;; *) printf 'closed' ;; esac
@@ -133,7 +129,7 @@ echo "-- 0. control, and the instrument's known positive: a session whose record
 rigRecord rig-closed rig-closed-run spawn-succeeded
 rigAssert "0. the loop ends on a session with every record closed" "$( rigLoop rig-closed 30 )" ended
 
-echo "-- 1. a killed record with no live process is closed, and the loop ends (S5.6) --"
+echo "-- 1. a killed record with no live process is closed, and the loop ends --"
 rigRecord rig-killed rig-killed-run spawn-started "killed-by: magic-coordinator
 killed-at: 2026-11-01 00:10 +0000"
 rigAssert "1. the loop ends once the record is closed" "$( rigLoop rig-killed 30 )" ended

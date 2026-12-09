@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternOpEscalationPermissionAdd.include -- the operation `--intern-op-escalation-permission-add`, sourced by AgentsTools.MemberEscalation.include with the operation's arguments.
-## A FURTHER REFUSED CALL OF A SESSION, while a permission question of that session to the
+## A further refused call of a session, while a permission question of that session to the
 ## human-owner is still open and unanswered, makes no new prompt: it is added to the open
 ## one. That prompt is then a Permission set of the session's own -- kind permission-set,
 ## its `.set` beside it: scope session, the asking member its one participant, an entry for
@@ -11,7 +11,7 @@
 ## set's (AgentsTools.InternOpPermission.include), and nothing here is a second kind. The
 ## post is filled again from that record and edited in place, the answer emoji follow it,
 ## and one answer covers every call: allow-set, for this session, or deny.
-## NEVER WIDENED AFTER AN ANSWER. A prompt takes a further call only while nothing from who
+## Never widened after an answer. A prompt takes a further call only while nothing from who
 ## may answer stands in its thread. Its thread is read first, and an answer found there is
 ## applied to the prompt as it was asked. Then the post is edited, the claim on its answer
 ## is taken (AgentsToolsEscalationClaim) and the thread is read once more: only with still
@@ -26,7 +26,7 @@
 ## prompt stands, as a send reports a post (SENT_MESSAGE_CHANNEL, _TS, _THREAD_TS and
 ## _ADDRESSEES); or `THERE: <pending-id>` where that prompt asks for this very call already;
 ## or `NOT-ADDED: <why>`. rc 0 for all three: a call not added is asked as a prompt of its
-## own by its caller, as before.
+## own by its caller.
 		shift
 		MDSC_CMD="$MDSC_CMD --intern-op-escalation-permission-add"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
@@ -278,6 +278,6 @@
 		fi
 		AgentsToolsLocalLockGive "$addGate"
 		printf 'ADDED: %s\n' "$addId"
-		printf 'ENTRIES: %s\n' "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$addNewHave" )"
+		printf 'ENTRIES: %s\n' "$( LC_ALL=C awk '$0 != "" { hitCount++ } END { print hitCount + 0 }' <<< "$addNewHave" )"
 		printf 'SENT_MESSAGE_CHANNEL=%s\nSENT_MESSAGE_TS=%s\nSENT_MESSAGE_THREAD_TS=%s\nSENT_MESSAGE_ADDRESSEES=%s\n' "$addChannel" "$addOpenTs" "${addOpenThread:-$addOpenTs}" "$addAddressees"
 		return 0

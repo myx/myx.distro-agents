@@ -1,24 +1,25 @@
 #!/usr/bin/env bash
-## Behavioural check on the duty dispatch (team-design S207, tooling handoff item 17):
+## Behavioural check on the duty dispatch:
 ## DistroAgentsDispatcher.fn.sh --send-duty-dispatch and --duty-dispatch-count, and the Wait result's two steps that read the store,
 ## sh-lib/wait/AgentsWaitDutyDispatchAnswered.include and sh-lib/wait/AgentsWaitDutyDispatchPrint.include.
 ## Holds:
-##   1. A DISPATCH WITH A PART MISSING is refused, the part named, with nothing written and nothing posted.
-##   2. A WHOLE DISPATCH writes one inbox inquiry of the member, posts one message tagging the member in the
+##   1. a dispatch with a part missing is refused, the part named, with nothing written and nothing posted.
+##   2. a whole dispatch writes one inbox inquiry of the member, posts one message tagging the member in the
 ##      thread named, and prints the Wait source of that thread, so the dispatcher's wait is woken by the reply.
-##   3. A REPLY OF THE MEMBER IN THAT THREAD, as a Wait hands it over, marks the dispatch answered. A post of
+##   3. a reply of the member in that thread, as a Wait hands it over, marks the dispatch answered. A post of
 ##      another member in the same thread does not.
-##   4. AN UNANSWERED DISPATCH past MDAT_DUTY_DISPATCH_STALE_SECONDS is shown to its dispatcher once, and never
+##   4. an unanswered dispatch past MDAT_DUTY_DISPATCH_STALE_SECONDS is shown to its dispatcher once, and never
 ##      again. An answered one is never shown.
-##   5. THE COUNT gives, per day and member, the dispatches sent and how many were answered.
-##   6. THE CAP: a dispatch over MDAT_DUTY_DISPATCH_HOURLY_CAP in one hour is refused, with nothing posted.
-##   7. A WAIT WHOSE ARRIVALS ANSWER NOTHING leaves the store as it was: the same inode, the same time.
-##   8. A DISPATCH RECORDED WHILE THE ANSWERED STEP REWRITES THE STORE waits for that rewrite, and is kept.
-##   9. A STALE BOUND OUTSIDE 0-9 is refused in a UTF-8 locale too, where a range would admit U+2185 and no dispatch is ever shown.
+##   5. the count gives, per day and member, the dispatches sent and how many were answered.
+##   6. the cap: a dispatch over MDAT_DUTY_DISPATCH_HOURLY_CAP in one hour is refused, with nothing posted.
+##   7. a Wait whose arrivals answer nothing leaves the store as it was: the same inode, the same time.
+##   8. a dispatch recorded while the answered step rewrites the store waits for that rewrite, and is kept.
+##   9. a stale bound outside 0-9 is refused in a UTF-8 locale too, where a range would admit U+2185 and no dispatch is ever shown.
 ## Offline: a Slack-shaped fake curl first on PATH.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigPackage="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigFront="$rigPackage/sh-scripts/DistroAgentsDispatcher.fn.sh"
 rigTest="$rigPackage/sh-test"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
@@ -85,7 +86,7 @@ rigAssert "the call succeeds" "$rigRc" "0"
 rigAssert "one inquiry of the member is written" "$( rigInbox )" "1"
 rigAssert "one message is posted, in the thread named" "$( rigPosts ):$( LC_ALL=C awk '$1 == "chat.postMessage" { print $2 ":" $3 }' "$rigScenario/calls" )" "1:CRIG00001:$rigRoot"
 rigAssert "the post carries the three parts" \
-	"$( for p in 'Goal: build the count' 'Act on: sh-lib/member' 'Reply: the diff, in this thread' ; do LC_ALL=C grep -c -F -e "$p" "$rigScenario/post.1" ; done | tr '\n' ' ' )" "1 1 1 "
+	"$( for p in 'Goal: build the count' 'Act on: sh-lib/member' 'Reply: the diff, in this thread' ; do LC_ALL=C grep -c -F -e "$p" "$rigScenario/post.1" ; done | LC_ALL=C tr '\n' ' ' )" "1 1 1 "
 rigAssert "the call prints the Wait source of the thread" \
 	"$( LC_ALL=C grep -c -x -e "DUTY-DISPATCH-WAIT: slack:CRIG00001:$rigRoot:conversation" "$rigTmp/out" )" "1"
 rigAssert "the store holds one open dispatch to the member in that thread" \
@@ -107,7 +108,7 @@ rigShown="$( rigStoreCall Print magic-coordinator < /dev/null "$rigLater" )"
 rigAssert "the first print shows the one unanswered dispatch" \
 	"$( printf '%s\n' "$rigShown" | LC_ALL=C grep -c -e '^UNANSWERED DUTY DISPATCHES: 1,' ):$( printf '%s\n' "$rigShown" | LC_ALL=C grep -c -e '^- [0-9]*m magic-developer slack:CRIG00001:' )" "1:1"
 rigAssert "the next print shows nothing" "$( rigStoreCall Print magic-coordinator < /dev/null "$rigLater" )" ""
-rigAssert "the store keeps it as shown" "$( LC_ALL=C awk -F'\t' '$5 ~ /^shown / { n++ } END { print n + 0 }' "$rigStore" )" "1"
+rigAssert "the store keeps it as shown" "$( LC_ALL=C awk -F'\t' '$5 ~ /^shown / { shownCount++ } END { print shownCount + 0 }' "$rigStore" )" "1"
 rigSend magic-developer "magic-team:$rigRoot" --goal "G3" --act-on "A3" --reply "R3" > /dev/null
 rigAssert "a dispatch inside the bound is not shown" "$( rigStoreCall Print magic-coordinator < /dev/null "$( date +%s )" )" ""
 

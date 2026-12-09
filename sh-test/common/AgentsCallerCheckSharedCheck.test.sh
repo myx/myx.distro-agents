@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-## Behavioural check on the caller-check layer lifted into a shared include (F1.2 of the refactorings epic): the three
-## checks AgentsToolsMagicCallerCheck, AgentsToolsClientCallerCheck and AgentsToolsManagerCallerCheck move verbatim
-## from `sh-lib/harness/AgentsContext.UseAgentsTools.include` (an entry-point include: it turns on `set -e`, runs `local`, and
-## may clone the team data) into a side-effect-free `sh-lib/member/AgentsTools.CallerCheck.include`, which UseAgentsTools
-## sources. A stand-in .fn.sh of this rig sources that include alone, and asks each check what the dispatcher asks
+## Behavioural check on the caller-check layer in a shared include: the three checks AgentsToolsMagicCallerCheck,
+## AgentsToolsClientCallerCheck and AgentsToolsManagerCallerCheck live in a side-effect-free `sh-lib/member/AgentsTools.CallerCheck.include`,
+## which `sh-lib/harness/AgentsContext.UseAgentsTools.include` (an entry-point include: it turns on `set -e`, runs `local`, and
+## may clone the team data) sources. A stand-in .fn.sh of this rig sources that include alone, and asks each check what the dispatcher asks
 ## for a --magic-*, a --client-* and a --manager-* operation.
 ## Held:
 ##   0. guard: sourcing the include has no side effect: no `set -e`, no variable set but the functions it defines,
@@ -12,13 +11,11 @@
 ##   2. --magic-*: the console and magic-coordinator's session pass; another member's session is refused
 ##   3. --client-*: the console and the named client's own session pass; another member's session is refused
 ##   4. --manager-*: the console passes; a member's session is refused; magic-coordinator's session runs the run
-##      management its supervision routine names, and the five S6.12's rule sends a member to, and is refused
-##      every other --manager-* operation (the ruling of board task-20261114T1052Z-manager-gate-coordinator-scope:
-##      a closed list of run-management names, extended 2026-11-16 by task-20261106T0226Z)
+##      management its supervision routine names, and the five a member is sent to, and is refused
+##      every other --manager-* operation (a closed list of run-management names)
 ##   5. each refusal is word for word the refusal the dispatcher gives for that call
 ##   6. AgentsToolsActingMemberCheck's and AgentsToolsManagerCallerCheck's own refusals name who owns the operation
-##      and how to ask, or where to run it instead (S18.1).
-## Red before F1.2: no such include, so no .fn.sh but the dispatcher can ask (every case fails).
+##      and how to ask, or where to run it instead.
 ## Offline: a rig workspace and member set of this check's own; no operation of the tooling acts.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -80,7 +77,7 @@ rigRefusalOf(){ ## result name -- its first error line, the tooling's own lines 
 	refusalLine="$( LC_ALL=C grep -F '⛔' "$rigTmp/$1.err" | LC_ALL=C grep -v -e 'SetInputSpec' -e 'SystemContext' | head -1 )"
 	printf '%s' "${refusalLine:-none}"
 }
-## EVERY REFUSAL CARRIES ITS REFUSAL-ID (AgentsToolsCallerRefusalId): the line ends `. REFUSAL-ID: refusal-<uuid>`, a new id each
+## Every refusal carries its REFUSAL-ID (AgentsToolsCallerRefusalId): the line ends `. REFUSAL-ID: refusal-<uuid>`, a new id each
 ## call. The line with that one id put as <id>, and only a well-formed id: `none`, or any other tail, is left as it is and so never
 ## matches a line that wants <id>.
 rigIdMasked(){ ## refusal text -- the same text, its REFUSAL-ID put as <id>
@@ -91,18 +88,18 @@ echo "-- 0. guard: sourcing the include has no side effect --"
 ( cd "$rigTmp/ws" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigTmp/probe-data" MDLT_ORIGIN="$MDLT_ORIGIN" \
 	RIG_TMP="$rigTmp" bash "$rigTmp/probe.sh" "$rigInclude" ) > "$rigTmp/probe.out" 2>&1 < /dev/null
 rigProbe(){ LC_ALL=C sed -n "s/^$1: //p" "$rigTmp/probe.out" | head -1 ; }
-rigAssert "it sources cleanly, saying nothing"                ["$( [ -f "$rigInclude" ] && echo there || echo missing ):$( cat "$rigTmp/probe.said" 2> /dev/null | LC_ALL=C tr '\n' ' ' )]" "[there:]"
+rigAssert "it sources cleanly, saying nothing"                ["$( [ -f "$rigInclude" ] && echo there || echo missing ):$( LC_ALL=C tr '\n' ' ' 2> /dev/null < "$rigTmp/probe.said" )]" "[there:]"
 rigAssert "no set -e"                                         "$( rigProbe options )" "as they were"
 rigAssert "no variable set"                                   "[$( rigProbe variables | LC_ALL=C sed -e 's/ $//' )]" "[]"
 rigAssert "the three checks are among the functions it defines" "$( for rigFn in AgentsToolsMagicCallerCheck AgentsToolsClientCallerCheck AgentsToolsManagerCallerCheck ; do rigProbe functions | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x "$rigFn" ; done | LC_ALL=C tr '\n' ' ' )" "1 1 1 "
-rigAssert "no team-data access: the data root as it was, and no git started" "$( ls -A "$rigTmp/probe-data" | LC_ALL=C tr '\n' ' ' ):$( [ -s "$rigTmp/git.calls" ] && echo git || echo none )" "rig-item.md :none"
+rigAssert "no team-data access: the data root as it was, and no git started" "$( LC_ALL=C find "$rigTmp/probe-data" -mindepth 1 -maxdepth 1 | LC_ALL=C sed 's#.*/##' | LC_ALL=C tr '\n' ' ' ):$( [ -s "$rigTmp/git.calls" ] && echo git || echo none )" "rig-item.md :none"
 
 echo "-- 1. the include is there, and a stand-in .fn.sh calls the three checks through it --"
 rigAssert "the shared include exists"                         "$( [ -f "$rigInclude" ] && printf exists || printf missing )" exists
 rigAs probe console "$rigTmp/RigStandIn.fn.sh" type AgentsToolsMagicCallerCheck AgentsToolsClientCallerCheck AgentsToolsManagerCallerCheck
 rigAssert "the three checks are defined there, and nothing else is needed" "$( rigRc probe ):$( LC_ALL=C grep -c 'is a function' "$rigTmp/probe.out" )" "0:3"
 
-echo "-- 1b. AgentsToolsActingMemberCheck: its refusal names who owns it and how to ask (S18.1) --"
+echo "-- 1b. AgentsToolsActingMemberCheck: its refusal names who owns it and how to ask --"
 rigAs a1 keeper-myx "$rigTmp/RigStandIn.fn.sh" AgentsToolsActingMemberCheck magic-coordinator advance-to-running
 rigActingWay(){ ## refusal text -> whether it names the member and the coordinator's own way to ask: yes|no
 	case "$1" in *"ask magic-coordinator to run it, or the session's magic-coordinator to spawn one that acts as magic-coordinator"*) printf yes ;; *) printf no ;; esac
@@ -126,7 +123,7 @@ rigAs g1 console "$rigTmp/RigStandIn.fn.sh" AgentsToolsManagerCallerCheck manage
 rigAs g2 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsManagerCallerCheck manager-session-list
 rigAs g3 keeper-myx "$rigTmp/RigStandIn.fn.sh" AgentsToolsManagerCallerCheck manager-session-list
 rigAs g4 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsManagerCallerCheck manager-config-set
-### THE FIVE, AS THE RULING EXTENDED IT (task-20261106T0226Z): each is run management.
+## The five a member is sent to: each is run management.
 rigAs g5 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsManagerCallerCheck manager-session-pause
 rigAs g6 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsManagerCallerCheck manager-session-resume
 rigAs g7 magic-coordinator "$rigTmp/RigStandIn.fn.sh" AgentsToolsManagerCallerCheck manager-session-restart
@@ -148,7 +145,7 @@ rigAssert "control: another member's session is refused restart, so the four row
 rigManagerWay(){ ## refusal text -> whether it says where the operation is run instead: yes|no
 	case "$1" in *"run it at the console directly, outside any member's session"*) printf yes ;; *) printf no ;; esac
 }
-rigAssert "the --manager-* refusal says where it is run instead (S18.1)" "$( rigManagerWay "$( rigRefusalOf g3 )" )" yes
+rigAssert "the --manager-* refusal says where it is run instead" "$( rigManagerWay "$( rigRefusalOf g3 )" )" yes
 rigManagerLine(){ ## refusal text -> whether it is that one line whole, word for word, its REFUSAL-ID a real one: yes|no
 	[ "$( rigIdMasked "$1" )" = "DistroAgentsTools: manager-session-list: ⛔ ERROR: this session acts as keeper-myx, and a --manager-* operation is the console's own, never run from inside a member's session -- nothing was done: run it at the console directly, outside any member's session. REFUSAL-ID: <id>" ] && printf yes || printf no
 }

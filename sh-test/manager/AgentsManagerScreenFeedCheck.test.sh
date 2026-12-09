@@ -12,7 +12,7 @@
 ## log of one agent names its member in the head too; and the raw mode shows the raw lines as they are, none of
 ## them a head.
 ## Offline: no operation of the real tooling is called. The time zone is set here, so the times read the same anywhere.
-## Reconciled for F11.5: what is read of a session's agents is the Transcript of each participant, not a feed of the session: the founder's and the tester's entries each stand in their own transcript.
+## What is read of a session's agents is the Transcript of each participant, not a feed of the session: the founder's and the tester's entries each stand in their own transcript.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
@@ -26,7 +26,7 @@ rigRefuse(){
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenFeedCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -86,7 +86,7 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\ntable view:magic-team/activity/active-sessions:record none\ntable view:magic-team/activity/active-sessions/*:record none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot active-sessions\n' "$rigTools" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
 }
 rigLook(){ ## tag, line of the screen counted from 0, from, to -- the letters of the looks of those cells, each letter once
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | LC_ALL=C sed -n "$(( $2 + 1 ))p" | LC_ALL=C cut -c"$(( $3 + 1 ))-$4" | LC_ALL=C fold -w 1 | LC_ALL=C sort -u | LC_ALL=C tr -d '\n'
@@ -125,7 +125,7 @@ cells l17 17 1 83
 roles r
 RIGSCRIPT
 rigAssert "the Transcript of the agent is selected, and its log is shown" "$( rigVal s.selected ) $( rigVal s.viewMode ) $( rigVal s.viewLines ) $( rigVal s.spills )" "transcript log 13 0"
-rigAssert "the day line stays as it was"                             "[$( rigVal l3 )]" "[2026-10-13]"
+rigAssert "the day line is the date"                              "[$( rigVal l3 )]" "[2026-10-13]"
 rigAssert "a short entry: its head, the time and the member ended by a colon" "[$( rigVal l4 )]" "[02:00:05 magic-coordinator:]"
 rigAssert "and its body on the next line, set in by the width of the time and one blank, its mark first" "[$( rigVal l5 )]" "[         🧠 round 98 · in 37K · cache 163K · out 56]"
 rigAssert "every entry has a head of its own, the member in it" "[$( rigVal l6 )][$( rigVal l7 )][$( rigVal l8 )]" "[02:00:40 magic-coordinator:][         💻 run the named tests — execute job 7 · 31 s][02:01:10 magic-coordinator:]"
@@ -157,7 +157,7 @@ cells n13 13 1 55
 cells n14 14 1 55
 RIGSCRIPT
 rigAssert "at 80 columns the window is 54 cells wide inside its frame" "$( rigVal n.viewWidth ) $( rigVal n.viewTop ) $( rigVal n.spills )" "55 0 0"
-rigAssert "the head and the body of a short entry stand as they did" "[$( rigVal n3 )][$( rigVal n4 )][$( rigVal n5 )]" "[2026-10-13][02:00:05 magic-coordinator:][         🧠 round 98 · in 37K · cache 163K · out 56]"
+rigAssert "the head and the body of a short entry stand as they are" "[$( rigVal n3 )][$( rigVal n4 )][$( rigVal n5 )]" "[2026-10-13][02:00:05 magic-coordinator:][         🧠 round 98 · in 37K · cache 163K · out 56]"
 rigAssert "the long body takes more lines there, every one set in the same" "[$( rigVal n8 )] $( for rigTag in n9 n10 n11 n12 n13 ; do rigVal "$rigTag" | LC_ALL=C sed -e 's/^\( *\).*$/\1/' | LC_ALL=C tr ' ' '_' ; done | LC_ALL=C tr '\n' ' ' )[$( rigVal n14 )]" "[02:01:10 magic-coordinator:] _________ _________ _________ _________ _________ [02:01:20 magic-coordinator:]"
 rigAssert "and holds every word"                                     "[$( rigBody n9 n10 n11 n12 n13 )]" "[$rigLong]"
 

@@ -17,8 +17,8 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -x "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
+. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigTest/check-fixtures/rig-contacts.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSlackOutsideReplyFloorCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -29,14 +29,14 @@ cat > "$rigTmp/bin/curl" <<'STUB'
 ## The fake curl of this check: logs the method and answers the four the send makes. The thread is whatever the row wrote to replies.json.
 ## The header travels on stdin and each form value in a file named in argv (channel@<file>), so the conversation asked about is read
 ## from that file, from argv and from stdin alike.
-for a in "$@" ; do case "$a" in https://slack.com/api/*) m="${a#https://slack.com/api/}" ;; esac ; done
-in="" ; [ -t 0 ] || in="$( cat )"
-for a in "$@" ; do case "$a" in channel@*) in="$in $( cat "${a#channel@}" 2> /dev/null )" ;; esac ; done
-printf '%s\n' "$m" >> "$RIG_SCENARIO/calls.log"
-case "$m" in
+for curlArg in "$@" ; do case "$curlArg" in https://slack.com/api/*) apiMethod="${curlArg#https://slack.com/api/}" ;; esac ; done
+inText="" ; [ -t 0 ] || inText="$( cat )"
+for curlArg in "$@" ; do case "$curlArg" in channel@*) inText="$inText $( cat "${curlArg#channel@}" 2> /dev/null )" ;; esac ; done
+printf '%s\n' "$apiMethod" >> "$RIG_SCENARIO/calls.log"
+case "$apiMethod" in
 	auth.test) printf '{"ok":true,"url":"https://rig.invalid/","user_id":"URIGBOT01"}\n' ;;
 	conversations.info)
-		case "$* $in" in
+		case "$* $inText" in
 			*DRIGOWNER1*) printf '{"ok":true,"channel":{"id":"DRIGOWNER1","is_im":true,"is_mpim":false,"user":"URIGOWNER"}}\n' ;;
 			*CRIGCHAN01*) printf '{"ok":true,"channel":{"id":"CRIGCHAN01","is_im":false,"is_mpim":false}}\n' ;;
 			*) printf '{"ok":true,"channel":{"id":"DRIGJULIA1","is_im":true,"is_mpim":false,"user":"URIGJULIA1"}}\n' ;;
@@ -44,7 +44,7 @@ case "$m" in
 	;;
 	conversations.replies|conversations.history) cat "$RIG_SCENARIO/replies.json" ;;
 	conversations.open) printf '{"ok":true,"channel":{"id":"DRIGOWNER1"}}\n' ;;
-	chat.postMessage) { for a in "$@" ; do case "$a" in *@/*) cat "${a#*@}" 2> /dev/null ; echo ;; esac ; done ; printf '%s\n' "$in" ; } >> "$RIG_SCENARIO/posts.log" ; printf '{"ok":true,"channel":"DRIGJULIA1","ts":"1.000001","message":{"ts":"1.000001","user":"URIGBOT01"}}\n' ;;
+	chat.postMessage) { for curlArg in "$@" ; do case "$curlArg" in *@/*) cat "${curlArg#*@}" 2> /dev/null ; echo ;; esac ; done ; printf '%s\n' "$inText" ; } >> "$RIG_SCENARIO/posts.log" ; printf '{"ok":true,"channel":"DRIGJULIA1","ts":"1.000001","message":{"ts":"1.000001","user":"URIGBOT01"}}\n' ;;
 	*) printf '{"ok":true}\n' ;;
 esac
 STUB

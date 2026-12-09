@@ -2,11 +2,7 @@
 ## Behavioural check on the scopes of the console's `Scope Settings` (F11.7 of the refactorings epic), run rather than read: the
 ## operations --manager-scope-list, -read, -reveal, -set, -unset, -clear and -delete, against a rig workspace built here, so what
 ## the user who runs this check and the real workspace have saved is never read and never written, which the last section asserts.
-## Held (F11.7: "displays all `--config` items of every installed subsystem as sources, allows edit and delete ... A subsection is a
-## group of settings and becomes a folder, named like `Agents: client-example`, `Remote: mdci01.example.invalid`, `Common: user-myx` ... A
-## whole subsection can be cleared, reset or deleted where the subsystem allows it"; the coordinator's rulings: the scopes as they
-## exist, no Deploy folder since nothing is there, the preset-<name> blocks are scopes of the agents each its own folder, Clear for
-## any scope and Delete where many exist, no Reset with nothing to reset to):
+## Held:
 ##   1. the scopes: the workspace's own and the running user's own settings, each remote profile, each scope of the agents (members,
 ##      the team, routines, presets) with its label as a folder is named, how many keys it holds and whether it may be cleared and
 ##      deleted; the settings of another user, a file that is no scope and the placeholder of the deploy tools are none
@@ -23,7 +19,8 @@
 ## Offline; only the rig's own tree is written.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigPackage="${rigHere%/sh-lib}"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 
@@ -31,7 +28,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScopeCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
@@ -116,7 +113,7 @@ rigRun --manager-scope-read agents:magic-team
 rigAssert "its own row, then a row for each key, in the order of the file, with its type: a setting, a credential in its one form, a key with nothing after the = as missing; a comment, a line with no = and a blank are no key" "$rigRc $( LC_ALL=C awk -F'\t' '$1 == "scope" { printf "%s %s %s %s %s %s %s / ", $2, $3, $4, $5, $6, $7, NF ; } $1 == "key" { printf "%s %s %s %s / ", $2, $3, $4, $5 ; }' "$rigTmp/out" )" \
 	"0 agents:magic-team Agents:_magic-team 4 yes yes $rigTeam 7 / WAIT_ROUND_SECONDS set claude setting / SLACK_BOT_TOKEN secret-set $rigShown credential / lower_case set 1 setting / EMPTY_KEY missing - setting / SPAWN_TIER_LOW missing - setting / SPAWN_TIER_NORMAL missing - setting / SPAWN_TIER_HIGH missing - setting / HARNESS_STREAM_ATTEMPTS missing - setting / HARNESS_RETRY_DELAY missing - setting / HARNESS_PARALLEL_TOOL_CALLS missing - setting / HUMAN_OWNER_CONSOLE_ACCOUNT missing - setting / HUMAN_OWNER_MEMBERS missing - setting / HUMAN_OWNER_QUORUM missing - setting / "
 rigAssert "the description is the catalogue of the owner setup's text for a key it describes, and a dash for any other; it holds no value" "$( LC_ALL=C awk -F'\t' '$1 == "key" { printf "%s:%s ", $2, ( $6 == "-" ) ? "none" : "text" ; }' "$rigTmp/out" ) $( LC_ALL=C awk -F'\t' '$1 == "key" && $2 == "WAIT_ROUND_SECONDS" { print $6 ; }' "$rigTmp/out" | LC_ALL=C grep -c -F 'how_long_a_wait' )" "WAIT_ROUND_SECONDS:text SLACK_BOT_TOKEN:text lower_case:none EMPTY_KEY:none SPAWN_TIER_LOW:text SPAWN_TIER_NORMAL:text SPAWN_TIER_HIGH:text HARNESS_STREAM_ATTEMPTS:text HARNESS_RETRY_DELAY:text HARNESS_PARALLEL_TOOL_CALLS:text HUMAN_OWNER_CONSOLE_ACCOUNT:text HUMAN_OWNER_MEMBERS:text HUMAN_OWNER_QUORUM:text  1"
-rigAssert "the credential is never on the screen whole: not in what was printed, not in what was said" "$( LC_ALL=C grep -c -F -- "$rigSecret" "$rigTmp/out" "$rigTmp/err" | LC_ALL=C awk -F: '{ n += $NF ; } END { print n + 0 ; }' )" "0"
+rigAssert "the credential is never on the screen whole: not in what was printed, not in what was said" "$( LC_ALL=C grep -c -F -- "$rigSecret" "$rigTmp/out" "$rigTmp/err" | LC_ALL=C awk -F: '{ hitCount += $NF ; } END { print hitCount + 0 ; }' )" "0"
 rigRun --manager-scope-read remote:mdci01.rig.example
 rigAssert "a remote profile: its keys with their values, a value of two words as one field" "$rigRc $( rigFlat "$rigTmp/out" )" "0 scope remote:mdci01.rig.example Remote:_mdci01.rig.example 2 yes yes $rigRemote/key REMOTE_HOST set mdci01.rig.example setting - - -/key REMOTE_NOTE set two_words setting - - -/"
 rigRun --manager-scope-read "common:user-$rigUser"
@@ -134,7 +131,7 @@ rigRunIn "codex" --manager-scope-set agents:magic-team WAIT_ROUND_SECONDS
 rigAssert "the value comes on the standard input; one row says what the key holds now" "$rigRc $( rigFlat "$rigTmp/out" )" "0 saved agents:magic-team WAIT_ROUND_SECONDS codex/"
 rigAssert "the file holds the one new value; every other line, the comment and the credential among them, stands as it was; the mode stays" "$( LC_ALL=C grep -c -x -F -- 'WAIT_ROUND_SECONDS=codex' "$rigTeam" ) $( LC_ALL=C grep -c -F -- 'WAIT_ROUND_SECONDS=' "$rigTeam" ) $( LC_ALL=C grep -c -x -F -- "SLACK_BOT_TOKEN=$rigSecret" "$rigTeam" ) $( LC_ALL=C grep -c -x -F -- '# a note of the owner' "$rigTeam" ) $( rigMode "$rigTeam" )" "1 1 1 1 $rigModeBefore"
 rigRunIn "$rigSecret-2" --manager-scope-set agents:magic-team SLACK_BOT_TOKEN
-rigAssert "a credential saved shows in its one form, the new value never whole" "$rigRc $( rigFlat "$rigTmp/out" ) $( LC_ALL=C grep -c -F -- "$rigSecret" "$rigTmp/out" "$rigTmp/err" | LC_ALL=C awk -F: '{ n += $NF ; } END { print n + 0 ; }' )" "0 saved agents:magic-team SLACK_BOT_TOKEN $rigShownTwo/ 0"
+rigAssert "a credential saved shows in its one form, the new value never whole" "$rigRc $( rigFlat "$rigTmp/out" ) $( LC_ALL=C grep -c -F -- "$rigSecret" "$rigTmp/out" "$rigTmp/err" | LC_ALL=C awk -F: '{ hitCount += $NF ; } END { print hitCount + 0 ; }' )" "0 saved agents:magic-team SLACK_BOT_TOKEN $rigShownTwo/ 0"
 rigRunIn "" --manager-scope-set agents:magic-team WAIT_ROUND_SECONDS
 rigAssert "an empty value is refused, and says a key is taken out with --manager-scope-unset" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- '--manager-scope-unset' "$rigTmp/err" || : ) $( LC_ALL=C grep -c -x -F -- 'WAIT_ROUND_SECONDS=codex' "$rigTeam" )" "1 0 1 1"
 rigRunIn $'one\ntwo' --manager-scope-set agents:magic-team WAIT_ROUND_SECONDS

@@ -4,12 +4,8 @@
 ## AgentsHarnessAskResolve.include: an answer a wait saw on an asked question, taken into its pending record: its wait item, its record's fields, and what the asker is told.
 ## Sourced by AgentsHarnessAsk.include, definitions only.
 
-## What a round of the session's stored wait brought to an asking call, told apart. The part
-## of the call's own ask is left in $harnessScratch/ask-own.out, as a wait that returned it
-## alone would have printed it; empty when that ask did not arrive. Everything else that
-## arrived is printed: each source as the wait showed it, then each arrived ask taken into its
-## record as a Wait takes it (AgentsHarnessWaitAskResolve). Nothing is printed when the own
-## ask is all that arrived.
+## What a round of the session's stored wait brought to an asking call, told apart: the part of the call's own ask is left in $harnessScratch/ask-own.out, as a wait that returned it alone would have printed it, empty when that ask did not arrive.
+## Everything else that arrived is printed: each source as the wait showed it, then each arrived ask taken into its record as a Wait takes it (AgentsHarnessWaitAskResolve).
 AgentsHarnessAskSessionArrivals(){ ## own pending reply id, wait output
 	printf '%s\n' "$2" | LC_ALL=C awk -v ownHead="# arrived on: ask:$1" -v ownFile="$harnessScratch/ask-own.out" -v otherFile="$harnessScratch/ask-others.out" '
 		BEGIN { printf "" > ownFile ; printf "" > otherFile ; }
@@ -18,17 +14,14 @@ AgentsHarnessAskSessionArrivals(){ ## own pending reply id, wait output
 		{ print > otherFile ; }
 	'
 	LC_ALL=C grep -q '^# arrived on: ' "$harnessScratch/ask-others.out" 2> /dev/null || return 0
-	LC_ALL=C awk '/^# arrived on: / { shown = 1 ; } shown { print ; }' "$harnessScratch/ask-others.out"
+	LC_ALL=C awk '/^# arrived on: / { arrivedSeen = 1 ; } arrivedSeen { print ; }' "$harnessScratch/ask-others.out"
 	harnessAskName="" AgentsHarnessWaitAskResolve "$harnessScratch/ask-others.out"
 }
 
 ## What a pending reply's record says, one field: the frontmatter ahead of its body.
 AgentsHarnessAskRecordField(){ ## pending reply id, field name
 	type AgentsHarnessBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
-	## A closed record is RETAINED, not deleted: it moves with its sidecars into
-	## pending/closed/ (AgentsTools.InternOpPendingReply.include). Both are read here, or a
-	## field of an answered question -- its status, its follow floor -- would read as absent,
-	## and a later Wait would drop the question from the session's wait set.
+	## A closed record is retained: it moves with its sidecars into pending/closed/ (AgentsTools.InternOpPendingReply.include), so both are read here, or a field of an answered question would read as absent and a later Wait would drop it from the session's wait set.
 	local fieldLine fieldFile="$MMDAPP/.local/agents/pending/$1.md"
 	AgentsHarnessBareName "$1" && { [ -f "$fieldFile" ] || fieldFile="$MMDAPP/.local/agents/pending/closed/$1.md" ; } || return 0
 	[ -f "$fieldFile" ] || return 0
@@ -40,11 +33,8 @@ AgentsHarnessAskRecordField(){ ## pending reply id, field name
 	done < "$fieldFile"
 }
 
-## An asked question's wait item, ask:<pending-id> (AgentsTools.MemberWait.include), joins this
-## session's stored wait when the question is posted and leaves it once answered, so the
-## session's next Wait mode=continue covers an answer nobody waited for in the asking call.
-## Through the team's own wait operation, never by writing its state from here. rc 1 when it
-## could not be added; a drop of an item the stored wait does not hold starts nothing.
+## An asked question's wait item, ask:<pending-id> (AgentsTools.MemberWait.include), joins this session's stored wait when the question is posted and leaves it once answered, so the session's next Wait mode=continue covers an answer nobody waited for in the asking call.
+## Through the team's own wait operation, never by writing its state from here. rc 1 when it could not be added; a drop of an item the stored wait does not hold starts nothing.
 AgentsHarnessAskWaitItem(){ ## add|drop, pending reply id, and `chat` for the session's own chat source beside that ask
 	type AgentsHarnessBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 	local itemTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" itemSession itemLine
@@ -77,22 +67,14 @@ AgentsHarnessAskWaitNext(){ ## pending reply id
 	fi
 }
 
-## How an answer that a wait saw on an asked question is taken into its pending record --
-## the one place, for an asking call's own wait and for a Wait whose ask:<pending-id> item
-## arrived. Prints the ASK-RESULT block; the caller's own text (shown) goes after it.
-## The item leaves the session's wait once its record is no longer pending.
-AgentsHarnessAskResolve(){ ## pending reply id, kind, question tag, wait output, answered elsewhere (non-empty) or empty, wait note, caller ask|wait, shown
-	type AgentsHarnessEscalationRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPending.include"
-	local askPendingId="$1" toolKind="${2:-question}" askTag="$3" askWaitOut="$4" askAnsweredElsewhere="$5" askWaitNote="$6" askCaller="$7" askShown="$8"
+## How an answer that a wait saw on an asked question is taken into its pending record: the one place, for an asking call's own wait and for a Wait whose ask:<pending-id> item arrived.
+## Prints the ASK-RESULT block, then the caller's own text (shown); the item leaves the session's wait once its record is no longer pending.
+AgentsHarnessAskResolve(){ ## pending reply id, kind, question tag (unused), wait output, answered elsewhere (non-empty) or empty, wait note, caller ask|wait, shown
+	local askPendingId="$1" toolKind="${2:-question}" askWaitOut="$4" askAnsweredElsewhere="$5" askWaitNote="$6" askCaller="$7" askShown="$8"
 	local askFirst askOutcome
-	## A permission question that took a further call is a Permission set by now
-	## (--intern-op-escalation-permission-add): what is said of it follows its record.
+	## A permission question that took a further call is a Permission set by now (--intern-op-escalation-permission-add): what is said of it follows its record.
 	[ "$toolKind" != "permission" ] || [ "$( AgentsHarnessAskRecordField "$askPendingId" kind )" != "permission-set" ] || toolKind="permission-set"
-	## The outcome is read off the wait's own first line, each as itself: RECEIVED, TIMEOUT,
-	## DISMISSED (a dismissal of this member came where the answer was waited for) or CLOSED.
-	## Each directs a different next step, so none is folded into another. A wait that could
-	## not run, and a first line this tool does not know, are an ERROR that says which, the
-	## unknown line quoted: guessing an outcome for it is the failure this prevents.
+	## The outcome is read off the wait's own first line, each as itself, so each directs its own next step; a wait that could not run, and a first line this tool does not know, are an ERROR that says which, the unknown line quoted.
 	askFirst="${askWaitOut%%$'\n'*}"
 	case "$askFirst" in
 		'WAIT-RESULT: RECEIVED'*)  askOutcome="RECEIVED" ;;
@@ -102,11 +84,7 @@ AgentsHarnessAskResolve(){ ## pending reply id, kind, question tag, wait output,
 		*)                         askOutcome="ERROR" ;;
 	esac
 	[ -z "$askAnsweredElsewhere" ] || askOutcome="RECEIVED"
-	## Only a received answer closes the record; every other outcome deliberately leaves it
-	## open. A timeout is a question still standing, and a pending record never expires by
-	## age, so it stays pending for the next wait. An ERROR means nothing whatever is known
-	## about whether anybody answered, and recording it as unanswered would assert exactly
-	## what was not learned.
+	## Only a received answer closes the record: a timeout is a question still standing (a pending record never expires by age), and an ERROR means nothing is known about whether anybody answered, which recording it as unanswered would assert.
 	if [ "$askOutcome" = "ERROR" ] ; then
 		case "$askFirst" in
 			'WAIT-RESULT: ERROR'*|'ERROR'*)
@@ -120,11 +98,10 @@ AgentsHarnessAskResolve(){ ## pending reply id, kind, question tag, wait output,
 		[ -z "$askPendingId" ] || AgentsHarnessAskWaitNext "$askPendingId"
 		return 0
 	fi
-	## A typed kind's verdict is read and applied by the escalation operation, the one place that does it.
-	## A plain question with an answer form (select) takes its verdict the same way.
+	type AgentsHarnessEscalationRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPending.include"
+	## A typed kind's verdict, and a plain question's with an answer form (select), is read and applied by the escalation operation, the one place that does it.
 	local askVerdict="" askReadLines="" askReason="" askForm="" askRecord=""
-	## An ask that offers answers of its own takes only one of them, whatever its `select` field
-	## says (AgentsTools.PendingReplyOptionAsk.include). A closed record is read where it lies.
+	## An ask that offers answers of its own takes only one of them, whatever its `select` field says (AgentsTools.PendingReplyOptionAsk.include); a closed record is read where it lies.
 	if [ "$toolKind" = "question" ] ; then
 		type AgentsToolsPendingReplyAnswerForm > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyOptionAsk.include"
 		askRecord="$MMDAPP/.local/agents/pending/$askPendingId.md"
@@ -133,8 +110,7 @@ AgentsHarnessAskResolve(){ ## pending reply id, kind, question tag, wait output,
 	fi
 	if { [ "$toolKind" != "question" ] || [ -n "$askForm" ] ; } && [ "$askOutcome" = "RECEIVED" ] ; then
 		askReadLines="$( AgentsHarnessEscalationRead "$askPendingId" )"
-		## The one place that reads a verdict could not read the thread: nothing is known about how
-		## it was answered. An ERROR that says so, never RETURNED, and the record is left open.
+		## The one place that reads a verdict could not read the thread: nothing is known about how it was answered, so an ERROR that says so, never RETURNED, and the record is left open.
 		case "$askReadLines" in
 			*"ESCALATION: $askPendingId unreadable"*)
 				printf 'ERROR: %s: something arrived on pending reply %s, and then its thread could not be read for the verdict, so NOTHING is known about how it was answered, and its record is left as it was, open. %s\n' \
@@ -146,34 +122,24 @@ AgentsHarnessAskResolve(){ ## pending reply id, kind, question tag, wait output,
 		esac
 		askVerdict="$( LC_ALL=C sed -n '/^VERDICT: /{ s/^VERDICT: //p; q; }' <<< "$askReadLines" )"
 		askReason="$( LC_ALL=C sed -n '/^VERDICT-REASON: /{ s/^VERDICT-REASON: //p; q; }' <<< "$askReadLines" )"
-		## RETURNED: the reply names none of the answers, so the question comes back to its asker.
-		## A read that still says UNCLASSIFIED, the word before it, means the same.
+		## RETURNED: the reply names none of the answers (or a read that still says UNCLASSIFIED), so the question comes back to its asker.
 		[ -n "$askVerdict" ] && [ "$askVerdict" != "UNCLASSIFIED" ] || askVerdict="RETURNED"
 	fi
 	case "$askOutcome:$toolKind:$askVerdict" in
 		RECEIVED:*:*)
-			## An answer of ANY kind -- a plain question, a decision, a readback, a permission,
-			## a proposal, a review, a change -- closes its record here and keeps the rest of
-			## the reply and every later reply as its clarifications (the reply form is the same
-			## for all of them). A reply that names none of the answers (RETURNED) is not an
-			## answer: it closes nothing and the question stays open.
+			## An answer of any kind closes its record here and keeps the rest of the reply and every later reply as its clarifications; a reply that names none of the answers (RETURNED) is no answer: it closes nothing and the question stays open.
 			if [ "$askVerdict" != "RETURNED" ] ; then
-			## The reply taken as the answer, so the close can mark it :eyes:, and its text and
-			## author, so the record and the item's Decisions keep what the answer said. Its
-			## first line is the answer; the rest of it, and every later reply, are kept as
-			## clarifications on it (AgentsPendingReplyClarifications.awk).
+			## The reply taken as the answer, so the close can mark it :eyes:, and its text and author, so the record and the item's Decisions keep what the answer said; the rest of it, and every later reply, are kept as clarifications on it (AgentsPendingReplyClarifications.awk).
 			local askAnswerHead="" askAnswerText="" askAnswerBody="" askAnswerTs="" askAnswerRest="" askClarify=""
 			askAnswerBody="$( AgentsHarnessAskAnswerBody "$askWaitOut" "$askPendingId" )"
-			## THE REPLY THE ANSWER WAS READ FROM, never the first one the list holds: the reader
-			## that classified it names that reply (ANSWER-TS), and the thread may hold replies
-			## ahead of it. A click, or a read that named no reply, falls back to the first reply.
+			## The reply the answer was read from, never the first one the list holds: the reader that classified it names it (ANSWER-TS), and a click, or a read that named no reply, falls back to the first reply.
 			askAnswerTs="$( LC_ALL=C sed -n '/^ANSWER-TS: /{ s/^ANSWER-TS: //p; q; }' <<< "$askReadLines" )"
-			askAnswerRest="$( printf '%s\n' "$askAnswerBody" | LC_ALL=C awk -v want="$askAnswerTs" '
-				want != "" && ! started && index( $0, want " | " ) == 1 { started = 1 ; }
-				started { print ; }' )"
+			askAnswerRest="$( printf '%s\n' "$askAnswerBody" | LC_ALL=C awk -v wantTs="$askAnswerTs" '
+				wantTs != "" && ! answerStarted && index( $0, wantTs " | " ) == 1 { answerStarted = 1 ; }
+				answerStarted { print ; }' )"
 			[ -n "$askAnswerRest" ] || askAnswerRest="$askAnswerBody"
-			askAnswerHead="$( printf '%s\n' "$askAnswerRest" | LC_ALL=C grep -m1 -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' )" || :
-			[ -n "$askAnswerTs" ] || askAnswerTs="$( printf '%s\n' "$askAnswerRest" | LC_ALL=C sed -n -E '/^[0-9]+\.[0-9]+ \| /{ s/^([0-9]+\.[0-9]+) \| .*/\1/p; q; }' )"
+			askAnswerHead="$( printf '%s\n' "$askAnswerRest" | LC_ALL=C grep -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' | sed -n 1p )"
+			[ -n "$askAnswerTs" ] || askAnswerTs="$( printf '%s\n' "$askAnswerRest" | LC_ALL=C sed -n -E '/^[0-9]+\.[0-9]+ \| /s/^([0-9]+\.[0-9]+) \| .*/\1/p' | sed -n 1p )"
 			case "$askAnswerHead" in
 				'reaction on the question: '*) askAnswerText="$askAnswerHead" ;;
 				?*) askAnswerText="$( printf '%s\n' "$askAnswerRest" | AgentsHarnessAskOwnWords | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyAnswerText.awk" 2>/dev/null )" || : ;;
@@ -186,13 +152,11 @@ AgentsHarnessAskResolve(){ ## pending reply id, kind, question tag, wait output,
 			[ -z "$askAnswerTs" ] || askClarify="$( printf '%s\n' "$askAnswerBody" | AgentsHarnessAskOwnWords | LC_ALL=C awk -v answerTs="$askAnswerTs" \
 				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyClarifications.awk" 2>/dev/null )" || askClarify=""
 			## The thread stays watched from the newest message read here, so a later one is new.
-			AgentsHarnessAskKeepClarifications "$askPendingId" "$askClarify" "$( printf '%s\n' "$askAnswerBody" | LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { ts = $1 ; } END { print ts ; }' )" close > /dev/null
+			AgentsHarnessAskKeepClarifications "$askPendingId" "$askClarify" "$( printf '%s\n' "$askAnswerBody" | LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { lastTs = $1 ; } END { print lastTs ; }' )" close > /dev/null
 			fi
 		;;
 	esac
-	## A plain question answered through an operation, the console's among them, stands in no
-	## thread: its record carries the words and who gave them (answered-session says it came
-	## that way), and they are given to its asker as a verdict and its giver are.
+	## A plain question answered through an operation, the console's among them, stands in no thread: its record carries the words and who gave them (answered-session says it came that way), and they are given to its asker as a verdict and its giver are.
 	if [ "$askOutcome:$toolKind:$askVerdict" = "RECEIVED:question:" ] && [ -z "$askForm" ] && [ -n "$askPendingId" ] \
 		&& [ "$( AgentsHarnessAskRecordField "$askPendingId" status )" = "reply-received" ] && [ -n "$( AgentsHarnessAskRecordField "$askPendingId" answered-session )" ] ; then
 		askVerdict="$( AgentsHarnessAskRecordField "$askPendingId" verdict )"
@@ -227,9 +191,7 @@ AgentsHarnessAskResolve(){ ## pending reply id, kind, question tag, wait output,
 		fi
 	fi
 	[ -z "$askShown" ] || printf '%s\n' "$askShown"
-	## Still pending, the item stays for the next Wait. Answered, it stays too while its thread
-	## is watched (a follow floor): a later message there is a clarification or correction kept
-	## with the answer, until the session ends. Closed any other way, it leaves the Wait set.
+	## Still pending, the item stays for the next Wait; answered, it stays while its thread is watched (a follow floor), so a later message there is kept with the answer; closed any other way, it leaves the Wait set.
 	if [ -n "$askPendingId" ] && [ "$( AgentsHarnessAskRecordField "$askPendingId" status )" != "reply-pending" ] ; then
 		if [ "$( AgentsHarnessAskRecordField "$askPendingId" status )" = "reply-received" ] && [ -n "$( AgentsHarnessAskRecordField "$askPendingId" follow-floor )" ] ; then
 			AgentsHarnessAskWaitItem add "$askPendingId" || :
@@ -238,8 +200,7 @@ AgentsHarnessAskResolve(){ ## pending reply id, kind, question tag, wait output,
 			AgentsHarnessAskWaitItem drop "$askPendingId" || :
 		fi
 	fi
-	## An outcome with no answer names its own next step: a dismissal ends the run, a timeout
-	## or a closed wait leaves the answer to the next Wait.
+	## An outcome with no answer names its own next step: a dismissal ends the run, a timeout or a closed wait leaves the answer to the next Wait.
 	case "$askOutcome" in
 		DISMISSED)
 			printf 'NEXT: you are dismissed -- give your handback if you have not, then end your run\n'
@@ -255,8 +216,7 @@ AgentsHarnessAskResolve(){ ## pending reply id, kind, question tag, wait output,
 	printf '%s pending_id=%s\n' "$harnessAskName" "$askPendingId"
 }
 
-## What the asker of a returned question is told: the hint of its tool's own template
-## (`# Returned`), saying what the reply may mean, with the exact call of each way on.
+## What the asker of a returned question is told: the hint of its tool's own template (`# Returned`), saying what the reply may mean, with the exact call of each way on.
 AgentsHarnessAskReturnedHint(){ ## pending reply id, kind, answer form (empty for none), the tool name as called (empty: the tool of that kind)
 	type AgentsToolsAskKindRow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	type AgentsHarnessAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.include"
@@ -278,15 +238,14 @@ AgentsHarnessAskReturnedHint(){ ## pending reply id, kind, answer form (empty fo
 	[ -z "$hintText" ] || printf '%s\n' "$hintText"
 }
 
-## A Wait whose ask:<pending-id> items arrived: each is taken into its record by
-## AgentsHarnessAskResolve, from its own section of what the wait returned, after that output.
+## A Wait whose ask:<pending-id> items arrived: each is taken into its record by AgentsHarnessAskResolve, from its own section of what the wait returned, after that output.
 AgentsHarnessWaitAskResolve(){ ## wait output file
 	type AgentsHarnessAskAnswerBody > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPending.include"
 	local resolveItem resolveId resolveSection resolveStatus resolveRecord
 	for resolveItem in $( LC_ALL=C sed -n 's/^# arrived on: \(ask:[0-9A-Za-z._-]*\)$/\1/p' "$1" ) ; do
 		resolveId="${resolveItem#ask:}"
-		resolveSection="$( LC_ALL=C awk -v item="$resolveItem" '
-			$0 == "# arrived on: " item { inItem = 1 ; next ; }
+		resolveSection="$( LC_ALL=C awk -v wantItem="$resolveItem" '
+			$0 == "# arrived on: " wantItem { inItem = 1 ; next ; }
 			inItem && $0 == "# --- what that source holds now follows ---" { next ; }
 			inItem && $0 == "# --- end ---" { exit ; }
 			inItem { print ; }
@@ -297,7 +256,7 @@ AgentsHarnessWaitAskResolve(){ ## wait output file
 		type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 		AgentsToolsPendingRecordPathInto resolveRecord "$resolveId" || resolveRecord="$MMDAPP/.local/agents/pending/$resolveId.md"
 		printf 'ASKED: %s, %s: %s\n' "$( AgentsHarnessAskRecordField "$resolveId" kind )" "$( AgentsHarnessAskRecordField "$resolveId" asked-at )" \
-			"$( LC_ALL=C awk '$0 == "---" { dashes++ ; next ; } dashes >= 2 && aboutGroup { if ( $0 ~ /^[ \t]*$/ ) { aboutGroup = 0 ; } next ; } dashes >= 2 && $0 == "**📌 About**" { aboutGroup = 1 ; next ; } dashes >= 2 && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print substr( $0, 1, 200 ) ; exit ; }' "$resolveRecord" 2> /dev/null )"
+			"$( LC_ALL=C awk '$0 == "---" { dashCount++ ; next ; } dashCount >= 2 && aboutGroup { if ( $0 ~ /^[ \t]*$/ ) { aboutGroup = 0 ; } next ; } dashCount >= 2 && $0 == "**📌 About**" { aboutGroup = 1 ; next ; } dashCount >= 2 && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print substr( $0, 1, 200 ) ; exit ; }' "$resolveRecord" 2> /dev/null )"
 		## Withdrawn by its asker: nothing more to take, and it leaves the Wait set.
 		if [ "$resolveStatus" = "withdrawn" ] ; then
 			printf 'NOTE: pending reply %s is withdrawn, so nothing that arrives there is taken as an answer, and it leaves your Wait set.\n' "$resolveId"
@@ -311,14 +270,10 @@ AgentsHarnessWaitAskResolve(){ ## wait output file
 			AgentsHarnessAskWaitItem drop "$resolveId" || :
 			continue
 		fi
-		## Answered, and its thread still watched from its follow floor: what arrives is what the
-		## person wrote there since, kept with the answer as clarifications or corrections, and
-		## shown, since it may correct the answer -- or object to the asker's readback.
-		## With nothing new kept, it is read as before: the answer the record carries.
+		## Answered, and its thread still watched from its follow floor: what arrives is what the person wrote there since, kept with the answer as clarifications or corrections and shown, since it may correct the answer or object to the asker's readback; with nothing new kept, it is read as before.
 		local resolveClarify="" resolveReadback=""
 		if [ "$resolveStatus" = "reply-received" ] && [ -n "$( AgentsHarnessAskRecordField "$resolveId" follow-floor )" ] ; then
-			## Read without the probe's own last line, where it says the record is closed: that is
-			## no word of the person's (AgentsHarnessAskAnswerBody).
+			## Read without the probe's own last line, where it says the record is closed: that is no word of the person's (AgentsHarnessAskAnswerBody).
 			resolveClarify="$( AgentsHarnessAskAnswerBody "# --- what that source holds now follows ---"$'\n'"$resolveSection"$'\n'"# --- end ---" "$resolveId" | AgentsHarnessAskOwnWords | LC_ALL=C awk -v answerTs="$( AgentsHarnessAskRecordField "$resolveId" follow-floor )" \
 				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsPendingReplyClarifications.awk" 2>/dev/null )" || resolveClarify=""
 			[ -z "$resolveClarify" ] || [ "$( AgentsHarnessAskKeepClarifications "$resolveId" "$resolveClarify" )" != "0" ] || resolveClarify=""
@@ -333,8 +288,7 @@ AgentsHarnessWaitAskResolve(){ ## wait output file
 			continue
 		fi
 		[ "$resolveStatus" = "reply-pending" ] || printf 'NOTE: pending reply %s was already closed (%s) before this Wait saw it, so its record is left as it was.\n' "$resolveId" "${resolveStatus:-no record}"
-		## Its section goes on between the wait's own markers, as the wait printed it: what the person
-		## wrote is told from the wait's own lines by where it stands (AgentsHarnessAskAnswerBody).
+		## Its section goes on between the wait's own markers, as the wait printed it: what the person wrote is told from the wait's own lines by where it stands (AgentsHarnessAskAnswerBody).
 		AgentsHarnessAskResolve "$resolveId" "$( AgentsHarnessAskRecordField "$resolveId" kind )" "$( AgentsHarnessAskRecordField "$resolveId" question-tag )" \
 			"WAIT-RESULT: RECEIVED"$'\n'"# --- what that source holds now follows ---"$'\n'"$resolveSection"$'\n'"# --- end ---" "" "" wait ""
 	done

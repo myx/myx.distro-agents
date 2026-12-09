@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-## Behavioural check on the outbound contact gate over the contacts store (F7.10 of the refactorings epic): AgentsToolsContactAssertKnown
+## Behavioural check on the outbound contact gate over the contacts store: AgentsToolsContactAssertKnown
 ## (sh-lib/contacts/AgentsTools.InternContact.include), the check every real send (Slack, e-mail) makes right before its network call, run rather
 ## than read, in a rig: a workspace with its team data root and the real tooling; the contacts are recorded by the tool that keeps them
 ## (DistroAgentsContacts.fn.sh --collect-contact). Held:
-##   1. KNOWN is a coordinate of a contact the acting member holds: a Slack id or a Slack conversation within the sending member's team, an e-mail
+##   1. Known is a coordinate of a contact the acting member holds: a Slack id or a Slack conversation within the sending member's team, an e-mail
 ##      address without regard to case. Nothing is refused, and no refusal is recorded.
-##   2. NOT KNOWN is refused with rc 1, a refusal id and a recorded refusal: a recipient of no contact; of a contact held by another member only;
+##   2. Not known is refused with rc 1, a refusal id and a recorded refusal: a recipient of no contact; of a contact held by another member only;
 ##      a Slack id of another team (the id is unique within one Slack workspace only); a name, a contact's id or a handle (the gate is about a
 ##      recipient on record, and these are not addresses); a store that is not there. The error says which checks were made.
-##   3. WHAT NEEDS NO RECORD stays so: a partner-* or human-owner member named by the sender, the human-owner's own configured address in any
+##   3. What needs no record stays so: a partner-* or human-owner member named by the sender, the human-owner's own configured address in any
 ##      case.
-##   4. THE OLD NOTE IS NOT READ. A contacts note in the member's inbox, in the retired format, makes nothing known.
-##   5. THE REFUSAL IS RECORDED UNDER THE SESSION THE PERMISSION ASK READS: the harness's own id, else MDAT_SPAWN_SESSION_ID, else CLAUDE_CODE_SESSION_ID,
+##   4. The old note is not read. A contacts note in the member's inbox, in the retired format, makes nothing known.
+##   5. The refusal is recorded under the session the permission ask reads: the harness's own id, else MDAT_SPAWN_SESSION_ID, else CLAUDE_CODE_SESSION_ID,
 ##      else MDAT_SESSION_ID, and in no `no-session` store (where a call naming no session is kept) where one of them is set.
 ## Offline, rig tree only: a fake curl answers every request, so nothing here reaches Slack or any endpoint.
 set -u
@@ -24,7 +24,7 @@ rigRefuse(){
 [ -f "$rigContacts" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigContacts"
 [ -f "$rigPackage/sh-test/check-fixtures/harness-ask-check.curl.stub.sh" ] || rigRefuse "the fake curl fixture is missing from the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsContactsGateCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -58,7 +58,7 @@ rigGate(){ ## result prefix, the gate's words after the member... -- the gate as
 	rigRc=$?
 }
 rigRefusals(){ ## [session] -- the refusal records of the rig session, or of the session named
-	ls "$rigWs/.local/agents/sessions/${1:-rig-session}" 2> /dev/null | LC_ALL=C grep -c '^refusal-' || :
+	find "$rigWs/.local/agents/sessions/${1:-rig-session}" -maxdepth 1 -name 'refusal-*' 2> /dev/null | LC_ALL=C grep -c . || :
 }
 rigHas(){ ## fixed text, file -- how many lines of the file hold it
 	LC_ALL=C grep -c -F -- "$1" "$2" || :
@@ -110,7 +110,7 @@ rigGate "$rigTmp/p3" --tool email-send --target owner@RIG.example --message hell
 rigAssert "a partner-* member and the human-owner named by the sender, the human-owner's address in any case: known, nothing recorded" "$rigP $( rigRefusals )" "000 7"
 
 echo "-- 4. the old note is not read --"
-:  ## the store folders are made by the write that fills them
+## the store folders are made by the write that fills them
 rigOwnerInboxWrite client-nrt "note-20260904T190756Z-contacts.md" -- '%s\n' '| slack-id | contact | handle | email | organisation | permission level |' '| --- | --- | --- | --- | --- | --- |' '| UOLDNOTE1 | rig-old | @rig-old | old@example.com | rig | unset |'
 rigGate "$rigTmp/o1" --tool slack-send-message --target UOLDNOTE1 --team client-nrt --message hello
 rigGate "$rigTmp/o2" --tool email-send --target old@example.com --message hello

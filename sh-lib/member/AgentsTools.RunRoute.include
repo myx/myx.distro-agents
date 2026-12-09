@@ -4,7 +4,7 @@
 ##
 ## AgentsTools.RunRoute.include -- the route of a message to a run: whether a route is valid, its kind, its member, whether it is available, its duty. Sourced, never run; each function loads what it calls.
 ##
-## WHERE A RUN REPORTS TO: the one address its handback goes to, its questions and
+## Where a run reports to: the one address its handback goes to, its questions and
 ## escalations that name no target are asked at, its end and its death are told at, and
 ## that decides what follows its work. Kept on its spawn record under the one name below,
 ## where the spawn wrote one: `<session>[:<member>]` (a session alone means its executor), a
@@ -88,7 +88,6 @@ AgentsToolsRunRouteAvailable(){ ## session, member, the asking run's spawn recor
 		## An agent-less parent runs no member: it stands for its caller, and takes no matter itself.
 		[ "$( AgentsToolsFrontmatterKey "$availCandidate" agent-less )" != true ] || continue
 		[ "$( AgentsToolsFrontmatterKey "$availCandidate" status )" = spawn-started ] || continue
-		type AgentsToolsSpawnRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 		AgentsToolsSpawnRuns "$availId" "$availCandidate" > /dev/null 2>&1 || continue
 		return 0
 	done
@@ -101,6 +100,16 @@ AgentsToolsRunRouteAvailable(){ ## session, member, the asking run's spawn recor
 	return 0
 }
 
+## The ladder before the human-owner: a matter with no parent left to take it goes to the coordinator's current duty session, where a
+## run of magic-coordinator is there, as `<session>:magic-coordinator`; rc 1 where none is. Every route that would end at the
+## human-owner asks this first, so he is reached only when the coordinator rung is exhausted.
+AgentsToolsRunRouteDuty(){ ## the spawn record the route is read for
+	local dutyId=""
+	IFS= read -r dutyId 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" || :
+	case "$dutyId" in ''|*/*|.|..) return 1 ;; esac
+	AgentsToolsRunRouteAvailable "$dutyId" magic-coordinator "${1:-}" 2> /dev/null || return 1
+	printf '%s:magic-coordinator\n' "$dutyId"
+}
 ## The address the run of a spawn record reports to, printed, in this order:
 ## 1. its `reports-to:`, where the spawn wrote one (`none` too) -- unless `default` is asked; a
 ##    `<session>:<member>` there whose member no longer runs in that session falls through to 2-4;
@@ -115,18 +124,8 @@ AgentsToolsRunRouteAvailable(){ ## session, member, the asking run's spawn recor
 ## 4. else the coordinator's current duty session (AgentsToolsRunRouteDuty), where a coordinator run is there;
 ## 5. else the human-owner.
 ## The member is named, never a run: whichever run of it is there takes the matter.
-## AN AGENT-LESS PARENT takes no matter itself: a run whose address in 1 or 2 is such a parent's
+## An agent-less parent takes no matter itself: a run whose address in 1 or 2 is such a parent's
 ## session reports where that parent does, its own route read the same way, one hop and no more.
-## THE LADDER BEFORE THE HUMAN-OWNER: a matter with no parent left to take it goes to the coordinator's current duty session, where a
-## run of magic-coordinator is there, as `<session>:magic-coordinator`; rc 1 where none is. Every route that would end at the
-## human-owner asks this first, so he is reached only when the coordinator rung is exhausted.
-AgentsToolsRunRouteDuty(){ ## the spawn record the route is read for
-	local dutyId=""
-	IFS= read -r dutyId 2> /dev/null < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" || :
-	case "$dutyId" in ''|*/*|.|..) return 1 ;; esac
-	AgentsToolsRunRouteAvailable "$dutyId" magic-coordinator "${1:-}" 2> /dev/null || return 1
-	printf '%s:magic-coordinator\n' "$dutyId"
-}
 AgentsToolsRunRoute(){ ## spawn record path, `default` for the address it has where it names none itself (may be empty)
 	local routeRecord="${1:-}" routeValue="" routeSession="" routeInitiator="" routeExecutor="" routeOne routeHop routeParent=""
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
@@ -145,7 +144,7 @@ AgentsToolsRunRoute(){ ## spawn record path, `default` for the address it has wh
 			&& [ "$( AgentsToolsFrontmatterKey "$routeParent" agent-less )" = true ] ; then
 			## The parent stands for its caller: the address its own record names, the one its `owner:` is.
 			routeOne="$( AgentsToolsFrontmatterKey "$routeParent" "$agentsRunRouteField" )"
-			## A parent naming itself is no hop: that is the one run which takes no matter at all (S5 item 1, the cycle guard).
+			## A parent naming itself is no hop: that is the one run which takes no matter at all (the cycle guard).
 			if AgentsToolsRunRouteValid "$routeOne" && [ "${routeOne%%:*}" != "$routeHop" ] ; then printf '%s\n' "$routeOne" ; return 0 ; fi
 			routeOne="$( agentsRunRouteHopped=1 AgentsToolsRunRoute "$routeParent" )"
 			if ! AgentsSessionRunRecordInto routeParent "${routeOne%%:*}" \

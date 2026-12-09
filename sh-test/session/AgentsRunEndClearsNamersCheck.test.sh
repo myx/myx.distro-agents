@@ -22,8 +22,8 @@ rigRefuse(){
 }
 [ -f "$rigClose" ] || rigRefuse "the package is not at the origin this workspace resolves: $rigClose"
 [ -f "$rigFixture" ] || rigRefuse "the store driver is missing from the package: $rigFixture"
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsRunEndClearsNamersCheck.XXXXXX" )" || exit 1
+. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsRunEndClearsNamersCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
@@ -150,7 +150,7 @@ rigAssert "the late control names the run in its status" "$( rigFieldNames "$rig
 {
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: rig-member\nstatus: spawn-started\ntracking: task-rig\n---\n' "$rigRun" "$rigRun"
 } | rigOwnerSpawnPut "$rigRun" || rigRefuse "the run's record could not be written"
-rigRecord="$( ls -d "$rigWs"/.local/agents/spawned/*/"$rigRun".spawn.md 2> /dev/null | head -1 )"
+rigRecord="$( find "$rigWs/.local/agents/spawned" -name "$rigRun.spawn.md" 2> /dev/null | head -1 )"
 [ -n "$rigRecord" ] || rigRefuse "the spawn record was not written where the store keeps it"
 
 env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
@@ -223,7 +223,7 @@ env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/
 		AgentsToolsSpawnProxyCloseSandbox "$2" succeeded 0 > /dev/null' rig "$rigClose" "$rigRecord" 2>&1 || rigRefuse "the close over a settled record ended with a failure"
 rigAssert "a settled record still clears an item written after its end" "$( rigFieldNames "$rigData/board/pending/task-rig-late.md" status "$rigRun" "$rigOtherRun" )" none
 
-## THE STARTABLE ITEM: an approved pending item whose only gate was the run's name. The start pass reads
+## The startable item: an approved pending item whose only gate was the run's name. The start pass reads
 ## board-pending alone, and its one test of a hold is the item's own `condition` beside its `recheck-date`.
 ## So the startability is that test's answer, read before and after the end.
 {
@@ -254,12 +254,12 @@ env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/
 		AgentsToolsSpawnProxyCloseSandbox "$2" succeeded 0 > /dev/null' rig "$rigClose" "$rigRecord" 2>&1 || rigRefuse "the startable item's close ended with a failure"
 rigAssert "the startable item is due once the run has ended" "$( rigDue "$rigData/board/pending/task-rig-startable.md" )" due
 
-## THE RUN THAT FAILED TO START, through the one entry its two live sites call: the record must read an end,
+## The run that failed to start, through the one entry its two live sites call: the record must read an end,
 ## its ten namers must stop waiting, and their own condition must be gone so each is startable.
 {
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: rig-member\nstatus: spawn-started\ntracking: task-rig\n---\n' "$rigFailedRun" "$rigFailedRun"
 } | rigOwnerSpawnPut "$rigFailedRun" || rigRefuse "the failed run's record could not be written"
-rigFailedRecord="$( ls -d "$rigWs"/.local/agents/spawned/*/"$rigFailedRun".spawn.md 2> /dev/null | head -1 )"
+rigFailedRecord="$( find "$rigWs/.local/agents/spawned" -name "$rigFailedRun.spawn.md" 2> /dev/null | head -1 )"
 [ -n "$rigFailedRecord" ] || rigRefuse "the failed run's record was not written where the store keeps it"
 for rigIdx in 1 2 3 4 5 6 7 8 9 10 ; do
 	rigAssert "before: failed-start item $rigIdx names the run in condition" \

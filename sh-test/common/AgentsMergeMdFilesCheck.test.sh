@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the markdown nesting engine (F2.1 of the refactorings epic):
+## Behavioural check on the markdown nesting engine:
 ## `--intern-merge-md-files [--do-index] [--section-prefix <N>] [--section-limit <N>]
 ##   [--mixin [--section-{exclude|include} "<glob>" ...] <file-name> "<result-section-name>"]...`
 ## Every file enters by --mixin, which names the section it becomes; there is no plain file argument. The default
@@ -14,18 +14,18 @@
 ##      heading; with --section-limit 2, so is one at level 3
 ##   4b. a `#` line inside a code fence is no heading: neither reworked nor counted
 ##   4c. a four-backtick fence is one fence, closed only by four backticks: the example lines inside it are no headings, and the real
-##       headings after it are still reworked. Red before the fix: the engine closes a fence on the first three-backtick line inside it.
+##       headings after it are still reworked.
 ##   5. --do-index: a section titled Contents first, at the prefix level, listing the captions nested, to the capped depth
 ##   6. --section-exclude drops the sections whose caption matches; --section-include keeps only those
 ##   7. a plain file argument is refused, naming --mixin, and nothing is printed
 ##   8. a consumer: a default skill load (`skill`, no file) serves one merged bundle instead of the SKILL.md: the member's
 ##      basic and armed files, then the team's, each its own section, in that order, and no SKILL.md content
 ##   8b. a skill whose SKILL.md declares `status: reference-only` is served as is, its SKILL.md only
-## Red before F2.1: no such operation (every case fails).
 ## Offline: files of this rig's own temp tree; the Skill read is a served call in a rig workspace.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTool="${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 
@@ -111,14 +111,14 @@ rigMerge m5 --do-index --mixin "$rigTmp/md/alpha.md" "Section A" --mixin "$rigTm
 rigAssert "the first heading is Contents, at the prefix level" "$( rigHeads m5 | LC_ALL=C cut -d'|' -f1 )" "# Contents"
 rigAssert "it lists the captions in order, nested by depth, none past the limit" \
 	"$( LC_ALL=C awk '
-		/^#+ / { n++ ; if ( n == 2 ) exit ; next ; }
-		n == 1 && /^[ \t]*[-*+] / {
+		/^#+ / { headingCount++ ; if ( headingCount == 2 ) exit ; next ; }
+		headingCount == 1 && /^[ \t]*[-*+] / {
 			indent = match( $0, /[^ \t]/ ) - 1 ; text = $0 ; sub( /^[ \t]*[-*+] +/, "", text ) ; gsub( /[][]/, "", text ) ; sub( /\(.*$/, "", text )
 			count++ ; ind[ count ] = indent ; cap[ count ] = text ; widths[ indent ] = 1
 		}
 		END {
-			for ( w in widths ) { rank = 0 ; for ( v in widths ) if ( v + 0 < w + 0 ) rank++ ; depth[ w ] = rank ; }
-			for ( i = 1 ; i <= count ; i++ ) printf "%d:%s|", depth[ ind[ i ] ], cap[ i ]
+			for ( widthKey in widths ) { rank = 0 ; for ( otherWidth in widths ) if ( otherWidth + 0 < widthKey + 0 ) rank++ ; depth[ widthKey ] = rank ; }
+			for ( itemPos = 1 ; itemPos <= count ; itemPos++ ) printf "%d:%s|", depth[ ind[ itemPos ] ], cap[ itemPos ]
 		}' "$rigTmp/m5.out" )" \
 	"0:Section A|1:Alpha one|2:Alpha two|0:Section B|1:Beta top|2:Beta under|"
 

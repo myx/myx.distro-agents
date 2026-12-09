@@ -6,7 +6,7 @@
 ## AgentsHarnessMcpClient.sh, which launches servers, and by the installer
 ## (--install-vscode-integrations, --make-harness-indices), which writes the index.
 ##
-## ONE SOURCE, OUR OWN: the servers our installer registers for a workspace, composed
+## One source, our own: the servers our installer registers for a workspace, composed
 ## here by AgentsHarnessMcpServersPrimary exactly as --install-vscode-integrations
 ## composes them -- myx.distro and myx.common from $MDLT_ORIGIN, the tooling, each with
 ## MMDAPP and MDLT_ORIGIN in its env.
@@ -14,7 +14,7 @@
 ## installer writes from the same registration for external tools, and nothing here
 ## reads them back: a server added to one of them by hand is that tool's, not ours.
 ##
-## THE INDEX, `.local/agents/mcp.servers.index`, is that composition already resolved,
+## The index, `.local/agents/mcp.servers.index`, is that composition already resolved,
 ## written by the installer on install and on every upgrade, so the harness reads it
 ## with `read` and builtins alone. It is used while it is of this format version, names
 ## this workspace, and was written by this file's own content (one cksum); otherwise, or
@@ -107,7 +107,7 @@ AgentsHarnessMcpSpecAdd(){ ## name, command, env pair count, key, value, ..., ar
 AgentsHarnessMcpCommonServerScript(){ ## workspace
 	local mcpResPath="" mcpResCand
 	if command -v myx.common > /dev/null 2>&1 ; then
-		mcpResPath="$( myx.common which lib/agentMcpServer 2>/dev/null )" || :
+		mcpResPath="$( myx.common which lib/agentMcpServer 2> /dev/null )" || :
 	fi
 	[ -n "$mcpResPath" ] || mcpResPath="${MYXROOT:+$MYXROOT/bin/lib/agentMcpServer.Common}"
 	if [ ! -x "$mcpResPath" ] ; then
@@ -122,13 +122,13 @@ AgentsHarnessMcpCommonServerScript(){ ## workspace
 	printf '%s\n' "$mcpResPath"
 }
 
-## THE PRIMARY COMPOSITION: the servers --install-vscode-integrations registers for this
+## The primary composition: the servers --install-vscode-integrations registers for this
 ## workspace, with the same command, args and env it writes, each only where its server
 ## script is executable. The tooling is $MDLT_ORIGIN and the data is $MMDAPP: both servers
 ## run from $MDLT_ORIGIN and carry both variables, so a started server never falls back
 ## to $MMDAPP/.local while the workspace runs from source.
 ##
-## THE GIT GUARD IS DECLARED WITH THE SERVER (the owner's ruling of 26 November). myx.common's own `lib/execShStdin` runs a
+## The git guard is declared with the server. myx.common's own `lib/execShStdin` runs a
 ## shell this package never sees, and a native client launches that server from mcp.servers.json with only the pairs
 ## declared here, so no export from a harness reaches it. The guard folder therefore goes into the server's own declared
 ## PATH, in this one composition that both the index and the installer write, rather than into a later environment.
@@ -154,7 +154,7 @@ AgentsHarnessMcpSum(){ ## workspace
 	local sumCrc="" sumSize="" sumRest="" sumWs="$1"
 	[ -z "$sumWs" ] || [ ! -d "$sumWs" ] || sumWs="$( cd "$sumWs" && pwd )" || return 1
 	harnessMcpSum=""
-	read -r sumCrc sumSize sumRest <<< "$( LC_ALL=C cksum "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpConfig.include" 2>/dev/null )"
+	read -r sumCrc sumSize sumRest <<< "$( LC_ALL=C cksum "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpConfig.include" 2> /dev/null )"
 	[ -n "$sumSize" ] || return 1
 	harnessMcpSum="workspace=$sumWs"$'\n'"code=$sumCrc $sumSize"
 }

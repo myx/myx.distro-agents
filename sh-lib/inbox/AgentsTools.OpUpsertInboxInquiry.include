@@ -6,11 +6,9 @@
 ## member only, and an item already there is updated only by the member that wrote it.
 		shift
 		local inquiryFrom="" inquiryArg inquiryNext="" inquiryFile inquiryAuthor
-		## --from-reflection <reflection-file>: the lesson this inquiry files came from a reflection of the filing member's own inbox, and
-		## filing it is that reflection's exit -- the reflection is marked processed in the same call, after the inquiry is written.
+		## --from-reflection <reflection-file>: the inquiry is filed from a reflection of the filing member's own inbox, which is marked processed in the same call, after the inquiry is written.
 		local inquiryReflection="" inquiryReflectionNext="" inquiryArgs=()
-		## --from-comment <service>:<page-or-file>:<comment-id>: the page comment this inquiry files from, and the record of it
-		## in the filing member's waterkmark note, which stops a repeat pass filing the same comment twice.
+		## --from-comment <service>:<page-or-file>:<comment-id>: the page comment this inquiry files from, recorded in the filing member's watermark note so a repeat pass does not file it twice.
 		local inquiryComment="" inquiryCommentNext=""
 		for inquiryArg in "$@" ; do
 			[ -z "$inquiryNext" ] || { inquiryFrom="$inquiryArg" ; inquiryNext="" ; inquiryArgs+=( "$inquiryArg" ) ; continue ; }
@@ -41,10 +39,8 @@
 		[ -z "$inquiryFrom" ] || AgentsToolsActingMemberCheck "$inquiryFrom" upsert-inbox-inquiry || { set +e ; return 1 ; }
 		type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 		[ -n "$inquiryFrom" ] || inquiryFrom="$( AgentsToolsActingMember )"
-		## AN INQUIRY GOES TO ONE EXACT PLACE (the human-owner's routing): magic-coordinator by default, which files it, resolves it or starts a
-		## session. A target alias names the kind of inquiry, never a list; several targets are one inquiry to the coordinator, never a fan-out.
-		## A member target stays where it is only for the clear cases: the coordinator writing, the coordinator or the librarian addressed, a
-		## domain owner addressed (keeper-*, partner-*, client-*), or a reply to a member that wrote to the sender within the last day.
+		## An inquiry goes to one exact place: magic-coordinator by default, which files it, resolves it or starts a session. A target alias names the kind of inquiry, never a list, and several targets are one inquiry to the coordinator.
+		## A member target stays only in the clear cases: the coordinator writing, the coordinator or the librarian addressed, a domain owner addressed (keeper-*, partner-*, client-*), or a reply to a member that wrote to the sender within the last day.
 		local inquiryTarget="${1:-}" inquiryRouted=""
 		case "$inquiryTarget" in
 			*,*) inquiryRouted="magic-coordinator" ;;
@@ -58,8 +54,7 @@
 			@*) echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: $inquiryTarget is no target alias: @coordinator (default, also @all @team @grooming), @retro @docs @conventions (librarian), @design, @ops, @tests, @code, @ui -- nothing was written" >&2 ; set +e ; return 1 ;;
 			''|magic-coordinator|magic-librarian|keeper-*|partner-*|client-*) ;;
 			*)
-				## A NAME NO MEMBER RECORD HOLDS IS REFUSED BEFORE ANY ROUTING, as the send refuses an addressee that names nobody: a typo
-				## never passes silently to the coordinator.
+				## A name no member record holds is refused before any routing, as the send refuses an addressee that names nobody: a typo never passes silently to the coordinator.
 				type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 				if ! AgentsToolsTeamMemberDirectory "$inquiryTarget" > /dev/null 2>&1 ; then
 					echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: $inquiryTarget is no team member here and no target alias, so it names nobody -- nothing was written" >&2
@@ -82,6 +77,7 @@
 		fi
 		## The reflection is checked before anything is written: a bare name of a reflection still in the filing member's own incoming/.
 		if [ -n "$inquiryReflection" ] ; then
+			type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 			AgentsToolsAssertBareName "$inquiryReflection" "<reflection-file>" upsert-inbox-inquiry || { set +e ; return 1 ; }
 			case "$inquiryReflection" in
 				reflection-*.md) ;;
@@ -95,17 +91,15 @@
 				set +e ; return 1
 			fi
 		fi
-		## A COMMENT IS READ BEFORE ANYTHING IS WRITTEN: the item's title carries its id, a reply is never filed, and the filed
-		## comment is recorded in the filing member's watermark note, so a repeat pass files nothing.
+		## A comment is read before anything is written: the item's title carries its id, a reply is never filed, and the filed comment is recorded in the filing member's watermark note, so a repeat pass files nothing.
 		local inquiryCommentFile="" inquiryCommentComposed="" inquiryCommentNote=""
 		if [ -n "$inquiryComment" ] ; then
-			local inquiryCommentService inquiryCommentPage inquiryCommentId inquiryCommentColons=""
+			local inquiryCommentService inquiryCommentPage inquiryCommentId
 			local inquiryCommentSource="" inquiryCommentNextSource="" inquiryCommentArg="" inquiryCommentTitle=""
 			local inquiryCommentKey="" inquiryCommentRows="" inquiryCommentReadRc=0 inquiryCommentRow=""
-			local inquiryCommentParent="" inquiryCommentAuthor="" inquiryCommentBody="" inquiryCommentCreated=""
+			local inquiryCommentParent=""
 			local inquiryCommentArgs=() inquiryCommentWanted="" inquiryCommentSawFile=""
-			inquiryCommentColons="${inquiryComment//[^:]/}"
-			if [ "$inquiryCommentColons" != "::" ] ; then
+			if [ "${inquiryComment//[^:]/}" != "::" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: --from-comment takes <service>:<page-or-file>:<comment-id>, and $inquiryComment is not that -- nothing was done" >&2
 				set +e ; return 1
 			fi
@@ -119,7 +113,7 @@
 					set +e ; return 1
 				;;
 			esac
-			## THE CALLER'S OWN ITEM GIVES THE TITLE, and the title carries the comment id: two comments of one wording stay two items.
+			## The caller's own item gives the title, and the title carries the comment id: two comments of one wording stay two items.
 			for inquiryCommentArg in "$@" ; do
 				if [ -n "$inquiryCommentNextSource" ] ; then inquiryCommentSource="$inquiryCommentArg" ; break ; fi
 				case "$inquiryCommentArg" in --from-file) inquiryCommentNextSource=1 ;; esac
@@ -167,22 +161,19 @@
 				echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: the comments of page $inquiryCommentPage could not be read as $inquiryFrom: $inquiryCommentRows -- nothing was done" >&2
 				set +e ; return 1
 			fi
-			inquiryCommentRow="$( printf '%s\n' "$inquiryCommentRows" | LC_ALL=C awk -F '\t' -v id="$inquiryCommentId" '$1 == id { print ; exit ; }' )"
+			inquiryCommentRow="$( printf '%s\n' "$inquiryCommentRows" | LC_ALL=C awk -F '\t' -v wantId="$inquiryCommentId" '$1 == wantId && ! rowFound { print ; rowFound = 1 ; }' )"
 			if [ -z "$inquiryCommentRow" ] ; then
 				[ -z "$inquiryCommentFile" ] || rm -f "$inquiryCommentFile"
 				echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: $inquiryCommentId is not a comment on page $inquiryCommentPage -- nothing was done" >&2
 				set +e ; return 1
 			fi
-			inquiryCommentParent="$( printf '%s\n' "$inquiryCommentRow" | LC_ALL=C awk -F '\t' '{ print ( NF >= 8 ? $NF : "" ) }' )"
+			inquiryCommentParent="$( printf '%s\n' "$inquiryCommentRow" | LC_ALL=C awk -F '\t' '{ print ( NF >= 8 ? $NF : "" ) ; }' )"
 			if [ -n "$inquiryCommentParent" ] ; then
 				[ -z "$inquiryCommentFile" ] || rm -f "$inquiryCommentFile"
 				echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: $inquiryCommentId answers another comment, $inquiryCommentParent, and a reply is never filed as an inquiry of its own -- file the comment it answers -- nothing was done" >&2
 				set +e ; return 1
 			fi
-			inquiryCommentAuthor="$( printf '%s\n' "$inquiryCommentRow" | LC_ALL=C awk -F '\t' '{ print $2 }' )"
-			inquiryCommentCreated="$( printf '%s\n' "$inquiryCommentRow" | LC_ALL=C awk -F '\t' '{ print $3 }' )"
-			inquiryCommentBody="$( printf '%s\n' "$inquiryCommentRow" | LC_ALL=C awk -F '\t' '{ print $4 }' )"
-			## THE COMMENT'S OWN BODY IS THE INQUIRY'S TEXT, under the caller's title, with its author named.
+			## The comment's own body is the inquiry's text, under the caller's title, with its author named.
 			mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
 			inquiryCommentComposed="$( mktemp "$MMDAPP/.local/temp/mdat-inquiry-comment.XXXXXX" 2> /dev/null )" || :
 			if [ -z "$inquiryCommentComposed" ] ; then
@@ -190,7 +181,7 @@
 				echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: --from-comment composes the inquiry before it is written, and a temp file for it could not be made -- nothing was done" >&2
 				set +e ; return 1
 			fi
-			printf '# %s\n\n%s\n\nComment %s of page %s, by %s, created %s.\n' "$inquiryCommentTitle" "$inquiryCommentBody" "$inquiryCommentId" "$inquiryCommentPage" "$inquiryCommentAuthor" "$inquiryCommentCreated" > "$inquiryCommentComposed" || {
+			printf '# %s\n\n%s\n\nComment %s of page %s, by %s, created %s.\n' "$inquiryCommentTitle" "$( printf '%s\n' "$inquiryCommentRow" | LC_ALL=C awk -F '\t' '{ print $4 ; }' )" "$inquiryCommentId" "$inquiryCommentPage" "$( printf '%s\n' "$inquiryCommentRow" | LC_ALL=C awk -F '\t' '{ print $2 ; }' )" "$( printf '%s\n' "$inquiryCommentRow" | LC_ALL=C awk -F '\t' '{ print $3 ; }' )" > "$inquiryCommentComposed" || {
 				rm -f "$inquiryCommentComposed"
 				[ -z "$inquiryCommentFile" ] || rm -f "$inquiryCommentFile"
 				echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: the inquiry of comment $inquiryCommentId could not be composed -- nothing was done" >&2
@@ -205,10 +196,8 @@
 			[ -n "$inquiryCommentSawFile" ] || inquiryCommentArgs+=( "--from-file" "$inquiryCommentComposed" )
 			set -- ${inquiryCommentArgs[@]+"${inquiryCommentArgs[@]}"}
 		fi
-		## ONE SUBJECT, ONE OPEN INQUIRY (the human-owner: match, then append): where the target's open inbox holds an inquiry from the same
-		## sender whose title shares 0.7 or more of its words with this one's, the new text is appended to it under a dated heading instead
-		## of a second item. Only an inquiry given whole by --from-file is matched. A queue request (`update-target:`) never merges, and
-		## nothing merges into one: the librarian's queue takes each request as one edit of one target, so a request appended to another is never applied.
+		## One subject, one open inquiry: where the target's open inbox holds an inquiry from the same sender whose title shares 0.7 or more of its words with this one's, the new text is appended to it under a dated heading instead of a second item.
+		## Only an inquiry given whole by --from-file is matched. A queue request (`update-target:`) never merges, and nothing merges into one: the librarian's queue takes each request as one edit of one target.
 		local inquirySource="" inquiryAt=0 inquiryWord inquiryNewTitle="" inquirySame="" inquiryMerged="" inquiryFiledName=""
 		for inquiryWord in "$@" ; do
 			[ "$inquiryAt" = 1 ] && { inquirySource="$inquiryWord" ; break ; }
@@ -216,25 +205,24 @@
 		done
 		if [ -n "$inquirySource" ] && [ -f "$inquirySource" ] && [ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "$inquiryFrom" ] && [ -d "$MDAT_DATA_ROOT/inboxes/${1:-}/incoming" ] ; then
 			inquiryNewTitle="$( LC_ALL=C awk '/^# / { print substr( $0, 3 ) ; exit ; }' "$inquirySource" )"
-			[ -z "$inquiryNewTitle" ] || inquirySame="$( LC_ALL=C awk -v want="$inquiryNewTitle" -v from="$inquiryFrom" -v self="${2:-}" -v target="$( LC_ALL=C awk 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { exit ; } index( $0, "update-target: " ) == 1 { print substr( $0, 16 ) ; exit ; }' "$inquirySource" )" '
-				function words( t, set,   n, i, w ) { t = tolower( t ) ; gsub( /[^a-z0-9]+/, " ", t ) ; n = split( t, w, " " ) ; for ( i = 1 ; i <= n ; i++ ) if ( length( w[i] ) > 2 ) set[w[i]] = 1 ; }
-				function jac(   k, i, u ) { i = 0 ; u = 0 ; for ( k in A ) { u++ ; if ( k in B ) i++ ; } ; for ( k in B ) if ( !( k in A ) ) u++ ; return u ? i / u : 0 ; }
-				BEGIN { words( want, A ) ; }
-				FNR == 1 { hdr = 0 ; fr = "" ; ty = "" ; ut = "" ; name = FILENAME ; sub( /.*\//, "", name ) ; }
-				/^---$/ { hdr++ ; next ; }
-				hdr == 1 && /^from: / { fr = substr( $0, 7 ) ; } hdr == 1 && /^type: / { ty = substr( $0, 7 ) ; } hdr == 1 && /^update-target: / { ut = substr( $0, 16 ) ; }
-				hdr >= 2 && /^# / { if ( fr == from && ty == "inquiry" && ut == "" && target == "" && name != self ) { delete B ; words( substr( $0, 3 ), B ) ; if ( jac() >= 0.7 ) { print name ; exit ; } ; } nextfile ; }
+			[ -z "$inquiryNewTitle" ] || inquirySame="$( inquiryWantTitle="$inquiryNewTitle" LC_ALL=C awk -v fromMember="$inquiryFrom" -v selfName="${2:-}" -v updateTarget="$( LC_ALL=C awk 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { exit ; } index( $0, "update-target: " ) == 1 { print substr( $0, 16 ) ; exit ; }' "$inquirySource" )" '
+				function wordSet( textIn, setOut,   wordCount, wordIdx, wordList ) { textIn = tolower( textIn ) ; gsub( /[^a-z0-9]+/, " ", textIn ) ; wordCount = split( textIn, wordList, " " ) ; for ( wordIdx = 1 ; wordIdx <= wordCount ; wordIdx++ ) if ( length( wordList[wordIdx] ) > 2 ) setOut[wordList[wordIdx]] = 1 ; }
+				function jaccard(   keyName, sharedCount, unionCount ) { sharedCount = 0 ; unionCount = 0 ; for ( keyName in wantWords ) { unionCount++ ; if ( keyName in oldWords ) sharedCount++ ; } ; for ( keyName in oldWords ) if ( !( keyName in wantWords ) ) unionCount++ ; return unionCount ? sharedCount / unionCount : 0 ; }
+				BEGIN { wordSet( ENVIRON["inquiryWantTitle"], wantWords ) ; }
+				FNR == 1 { headerCount = 0 ; fromSeen = "" ; typeSeen = "" ; targetSeen = "" ; fileName = FILENAME ; sub( /.*\//, "", fileName ) ; }
+				/^---$/ { headerCount++ ; next ; }
+				headerCount == 1 && /^from: / { fromSeen = substr( $0, 7 ) ; } headerCount == 1 && /^type: / { typeSeen = substr( $0, 7 ) ; } headerCount == 1 && /^update-target: / { targetSeen = substr( $0, 16 ) ; }
+				headerCount >= 2 && /^# / { if ( fromSeen == fromMember && typeSeen == "inquiry" && targetSeen == "" && updateTarget == "" && fileName != selfName ) { delete oldWords ; wordSet( substr( $0, 3 ), oldWords ) ; if ( jaccard() >= 0.7 ) { print fileName ; exit ; } ; } nextfile ; }
 			' "$MDAT_DATA_ROOT/inboxes/${1:-}/incoming/"inquiry-*.md 2> /dev/null )" || inquirySame=""
 			if [ -n "$inquirySame" ] ; then
 				mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
 				inquiryMerged="$( mktemp "$MMDAPP/.local/temp/mdat-inquiry-append.XXXXXX" 2> /dev/null )" || :
 				if [ -n "$inquiryMerged" ] ; then
 					inquiryFiledName="${2:-}"
-					## THE OPEN INQUIRY STAYS WHOLE, its frontmatter with it: the write replaces the item, and one without its frontmatter would drop its
-					## creation facts (the contract refuses that). The new filing adds its body only: no frontmatter of its own, and not its title line.
+					## The open inquiry stays whole, its frontmatter with it, because the write replaces the item: the new filing adds its body only, with no frontmatter and not its title line.
 					{ LC_ALL=C cat "$MDAT_DATA_ROOT/inboxes/${1:-}/incoming/$inquirySame"
 					  printf '\n## Added %s\n\n' "$( date '+%Y-%m-%d %H:%M %z' )"
-					  LC_ALL=C awk 'NR == 1 && $0 == "---" { front = 1 ; next ; } front { if ( $0 == "---" ) front = 0 ; next ; } done || !/^# / { print ; next ; } { done = 1 ; }' "$inquirySource" ; } > "$inquiryMerged"
+					  LC_ALL=C awk 'NR == 1 && $0 == "---" { inFront = 1 ; next ; } inFront { if ( $0 == "---" ) inFront = 0 ; next ; } titleDone || !/^# / { print ; next ; } { titleDone = 1 ; }' "$inquirySource" ; } > "$inquiryMerged"
 					local inquiryRebuilt=() inquiryNextIsSource=""
 					for inquiryWord in "$@" ; do
 						if [ -n "$inquiryNextIsSource" ] ; then inquiryRebuilt+=( "$inquiryMerged" ) ; inquiryNextIsSource="" ; continue ; fi
@@ -253,7 +241,7 @@
 				type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 				[ -z "${MDAT_DATA_ROOT:-}" ] || inquiryFile="$( AgentsToolsInboxItemFind "$1" "$2" yes )" || :
 				if [ -n "$inquiryFile" ] && [ -f "$inquiryFile" ] && [ -n "$inquiryFrom" ] ; then
-					inquiryAuthor="$( LC_ALL=C awk '$0 == "---" { if ( ++fm == 2 ) exit ; next ; } fm == 1 && index( $0, "from: " ) == 1 { print substr( $0, 7 ) ; exit ; }' "$inquiryFile" 2> /dev/null )" || :
+					inquiryAuthor="$( LC_ALL=C awk '$0 == "---" { if ( ++dashCount == 2 ) exit ; next ; } dashCount == 1 && index( $0, "from: " ) == 1 { print substr( $0, 7 ) ; exit ; }' "$inquiryFile" 2> /dev/null )" || :
 					if [ "$inquiryAuthor" != "$inquiryFrom" ] ; then
 						echo "⛔ ERROR: $MDSC_CMD --upsert-inbox-inquiry: $2 is already in $1's inbox, written by ${inquiryAuthor:-nobody named}, so $inquiryFrom cannot overwrite it -- nothing was done" >&2
 						set +e ; return 1
@@ -271,7 +259,7 @@
 		}
 		[ -z "$inquiryMerged" ] || rm -f "$inquiryMerged"
 		[ -z "$inquiryMerged" ] || echo "# $MDSC_CMD --upsert-inbox-inquiry: appended to $inquirySame in $1's inbox, the open inquiry from $inquiryFrom on the same subject, instead of a second item $inquiryFiledName." >&2
-		## AN ADDRESSEE THE SCHEDULE STARTS NO DUTY FOR IS SAID TO THE SENDER, the filing standing where it was routed: a member on vacation is disabled in this workspace, and one that is not standing is tasked when needed.
+		## An addressee the schedule starts no duty for is said to the sender, the filing standing where it was routed: a member on vacation is disabled in this workspace, and one that is not standing is tasked when needed.
 		type AgentsToolsScheduleMemberFlag > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
 		type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 		local inquiryAway="" inquiryDir="" inquiryTooling=""
@@ -292,7 +280,7 @@
 			standing:magic-coordinator) echo "# $MDSC_CMD --upsert-inbox-inquiry: $1 runs no standing duty here, so it is not started by the schedule and ${2:-the inquiry} stands unread. Start it for this inquiry with the team Agent tool (spawn-one-dispatch)." >&2 ;;
 			standing:*) echo "# $MDSC_CMD --upsert-inbox-inquiry: $1 runs no standing duty here (a partner or client is tasked or invited when needed), so ${2:-the inquiry} stands unread until that member is started. Work that needs an answer now goes to magic-coordinator, naming ${2:-the inquiry}: it starts that member for it." >&2 ;;
 		esac
-		## THE FILED COMMENT IS RECORDED WHERE THE NEXT PASS READS IT, once the inquiry has landed.
+		## The filed comment is recorded where the next pass reads it, once the inquiry has landed.
 		if [ -n "$inquiryComment" ] ; then
 			mkdir -p "${inquiryCommentNote%/*}" 2> /dev/null
 			if [ ! -f "$inquiryCommentNote" ] ; then

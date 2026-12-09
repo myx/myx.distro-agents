@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-## Behavioural check on WHICH messages a member owes a reply to (sh-lib/member/AgentsTools.OwedReplies.include).
+## Behavioural check on which messages a member owes a reply to (sh-lib/member/AgentsTools.OwedReplies.include).
 ## The list is read by every duty before every round, so a row that names no work of the member's is paid for on every
 ## cycle. Held:
-##   1. A MESSAGE THAT ADDRESSES THE MEMBER is owed: by mention id, by the team's own `*_member_*` header, in one of the
+##   1. a message that addresses the member is owed: by mention id, by the team's own `*_member_*` header, in one of the
 ##      member's direct conversations, and as an answer to the member's own post.
-##   2. A `channel_join` NOTICE that asks nothing is not owed, and the control reads it in the same rendering.
-##   3. THE MEMBER'S OWN POST is not owed, by its account and by its name, and the control reads it in the same rendering.
-##   4. A STORE LINE OF OUR OWN POST (`[local: ...]`, its ts the epoch it was stored at, `.000000`) is not owed.
-##   5. AN ASK RECORD row addressed to the member is owed.
-##   6. AN ADDRESS THIS PASS INVENTED IS PROVED AGAINST THE MESSAGE ITSELF, with an invented ts beside a real one through the same
+##   2. a `channel_join` notice that asks nothing is not owed, and the control reads it in the same rendering.
+##   3. the member's own post is not owed, by its account and by its name, and the control reads it in the same rendering.
+##   4. a store line of our own post (`[local: ...]`, its ts the epoch it was stored at, `.000000`) is not owed.
+##   5. an ask record row addressed to the member is owed.
+##   6. an address this pass invented is proved against the message itself, with an invented ts beside a real one through the same
 ##      call: the invented one is dropped and recorded as dismissed, the real one stays.
-##   7. A `channel_join` NOTICE THAT ASKS NOTHING, A MEMBER'S OWN SENT POST, a readback row left behind by a revise, an ask record
+##   7. a `channel_join` notice that asks nothing, a member's own sent post, a readback row left behind by a revise, an ask record
 ##      whose ts answers `thread_not_found` on every read, and a local-mirror row's whole-second ts with no message behind it are
 ##      each absent from the list; each is present in the raw rendering or the store the control reads.
-##   8. A MEMBER WITH NO THREAD ADDRESSED TO IT reads an empty owed-reply list, and a thread that does address the member still
+##   8. a member with no thread addressed to it reads an empty owed-reply list, and a thread that does address the member still
 ##      appears beside it, so the empty list is no proof by itself.
 ## Offline: a temp workspace, a Slack-shaped fake curl first on PATH, no network.
 set -u
@@ -28,7 +28,7 @@ rigTmp="$( rigTempDir AgentsOwedRepliesAddressCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
-## A SLACK-SHAPED FAKE CURL FIRST ON PATH, so the existence proof answers from the scenario and never opens a socket.
+## A Slack-shaped fake curl first on PATH, so the existence proof answers from the scenario and never opens a socket.
 rigScenario="$rigTmp/scenario"
 mkdir -p "$rigTmp/bin" "$rigTmp/.local/.agents" "$rigTmp/.local/agents/cache" "$rigScenario" || exit 1
 printf '%s\n' 'SLACK_CHANNEL_MAGIC_TEAM=C0RIGTEAM1' 'SLACK_BOT_TOKEN=rig-bot-token-TEAM' > "$rigTmp/.local/.agents/magic-team.agent.env"
@@ -38,11 +38,11 @@ chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check would issue real requests"
 export RIG_SCENARIO="$rigScenario" MDSC_CMD=AgentsOwedRepliesAddressCheck
-## ONE REAL MESSAGE IN THE SCENARIO, of each kind the two reads serve: a conversation message, and a thread reply.
+## One real message in the scenario, of each kind the two reads serve: a conversation message, and a thread reply.
 printf '{"ok":true,"messages":[{"ts":"1794216140.000001","user":"UPERSON01","text":"where does the variable go?"}]}\n' > "$rigScenario/history.1794216140.000001.json"
 printf '{"ok":true,"messages":[{"ts":"1794216210.000001","user":"UPERSON02","text":"a reply to the handback I posted"}]}\n' > "$rigScenario/replies.1794216210.000001.json"
 printf '{"ok":true,"messages":[{"ts":"1794216180.000001","user":"U0RIGBOT01","text":"May the participants have these, for this task only?"}]}\n' > "$rigScenario/history.1794216180.000001.json"
-## THE ONE CALL THAT ANSWERS ABOUT A MESSAGE ITSELF: the permalink read. A ts with no such file answers message_not_found.
+## The one call that answers about a message itself: the permalink read. A ts with no such file answers message_not_found.
 printf '{"ok":true,"permalink":"https://rig.invalid/archives/C0RIGTEAM1/p1794216180000001","channel":"C0RIGTEAM1"}\n' > "$rigScenario/here.1794216180.000001.json"
 printf '{"ok":true,"permalink":"https://rig.invalid/archives/C0RIGTEAM1/p1794216210000001","channel":"C0RIGTEAM1"}\n' > "$rigScenario/here.1794216210.000001.json"
 rigFailCount=0
@@ -61,7 +61,7 @@ rigMember="keeper-rig"
 printf 'generation 1\n%s=USELFRIG1=self=-=-=-\nhuman-owner=UOWNERRIG=owner=-=-=-\n' "$rigMember" > "$rigTmp/.local/agents/cache/slack-identities.cache"
 . "$rigPackage/sh-lib/member/AgentsTools.OwedReplies.include" || exit 1
 rigStore="$rigTmp/.local/agents/schedule/owed/$rigMember"
-rigRows(){ wc -l < "$rigStore" 2> /dev/null | tr -d ' ' || printf 0 ; }
+rigRows(){ LC_ALL=C wc -l < "$rigStore" 2> /dev/null | LC_ALL=C tr -d ' ' || printf 0 ; }
 
 ## ONE RENDERING, as a Wait hands it over with its reply addresses on. Every line stands in a conversation, under its
 ## `# in` marker, as the renderings really spell it.
@@ -129,8 +129,7 @@ rigAssert "control: the dismissed row is not asked about at all" \
 	"$( LC_ALL=C grep -c '1794217001.000000' "$rigScenario/calls" )" "0"
 
 echo "-- 6b. a stored row is judged by the one rule, and a row that names nobody costs no call --"
-## The record's first condition, measured on the store itself: rows already noted in every member's store were proved only, and
-## stayed listed forever. Here the same pass judges them.
+## Rows already noted in a member's store are judged by the same pass as a new one, not only proved.
 printf '%s\n' \
 	"$( printf '1794216000\tslack:C0RIGTEAM1:1794216210.000001\tUPERSON02\ta reply that names nobody' )" \
 	"$( printf '1794216000\tslack:C0RIGTEAM1:1794216220.000001\tUPERSON02\ta reply under my own post\town' )" \
@@ -143,7 +142,7 @@ rigAssert "and neither costs a Slack call, because a ts that names a message is 
 	"$( LC_ALL=C grep -c -e '1794216210.000001' -e '1794216220.000001' "$rigScenario/calls" )" "0"
 
 echo "-- 6c. a thread read that answers thread_not_found drops nothing, and the permalink decides --"
-## The record measured a whole-second ts answering thread_not_found, and a dismissal was taken from that answer. Here the same ts
+## A whole-second ts answers thread_not_found on the reply read while Slack holds it, and no dismissal may be taken from that answer. Here the same ts
 ## answers thread_not_found on the reply read and is held by Slack, so the row stays: no absence is read off a failed read.
 printf '{"ok":true,"messages":[{"ts":"1794216250.000000","user":"UPERSON03","text":"@%s a whole-second ts Slack really holds"}]}\n' "$rigMember" > "$rigScenario/history.1794216250.000000.json"
 printf '{"ok":true,"permalink":"https://rig.invalid/archives/C0RIGTEAM1/p1794216250000000","channel":"C0RIGTEAM1"}\n' > "$rigScenario/here.1794216250.000000.json"
@@ -181,7 +180,7 @@ rigAssert "control: the two stored rows are in the store before the pass" "$( ri
 printf '' | AgentsToolsOwedRepliesNote "$rigMember" 1794217600
 rigAssert "the readback row left by a revise is dropped" "$( LC_ALL=C grep -c '1794217400.000001' "$rigStore" )" "0"
 rigAssert "the local-mirror row's whole-second ts is dropped" "$( LC_ALL=C grep -c '1794217500.000000' "$rigStore" )" "0"
-## THE LIST A DUTY READS IS THE STORE THE PASS LEFT, so the store is what this reads: a row owed is in it, and no dropped shape is.
+## The list a duty reads is the store the pass left, so the store is what this reads: a row owed is in it, and no dropped shape is.
 rigAssert "control: the row that addresses the member is in the store" "$( LC_ALL=C grep -c '1794216140.000001' "$rigStore" )" "1"
 rigAssert "the store is empty of the five shapes" \
 	"$( LC_ALL=C grep -c -e '1794216110' -e '1794216120' -e '1794216130' -e '1794217400' -e '1794217500' "$rigStore" )" "0"
@@ -192,7 +191,7 @@ rigQuiet="# in C0RIGTEAM1
 1794216510.000001 | keeper-quiet | [reply-to: slack:C0RIGTEAM1:1794216510.000001] my own morning line
 1794216520.000001 | U0RIGBOT01 | [reply-to: slack:C0RIGTEAM1:1794216520.000001] nothing here asks the member anything"
 printf '%s\n' "$rigQuiet" | AgentsToolsOwedRepliesNote keeper-quiet 1794216600
-rigAssert "nothing is owed, so none is listed" "$( AgentsToolsOwedRepliesPrint keeper-quiet 1794219000 '*' | wc -l | tr -d ' ' )" "0"
+rigAssert "nothing is owed, so none is listed" "$( AgentsToolsOwedRepliesPrint keeper-quiet 1794219000 '*' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "0"
 
 printf '\n%d passed, %d failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" = 0 ]

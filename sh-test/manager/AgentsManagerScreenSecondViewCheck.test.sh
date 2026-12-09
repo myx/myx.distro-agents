@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-## Behavioural check on the pane of an item looked at a SECOND time (sh-lib/manager/AgentsManagerScreen.Pane.py, followSelection, and
+## Behavioural check on the pane of an item looked at a second time (sh-lib/manager/AgentsManagerScreen.Pane.py, followSelection, and
 ## AgentsManagerScreen.Reads.py, startDueReads). The screen's own code runs through the stand-in terminal of the driver.
 ## Held: a pane made new for an item the screen has already shown holds all of the item's facts, as the first look did, and not the
 ## row's own few. A pane made new holds nothing of its item, so each read it stands on is due again: its answer, already given and
 ## still fresh, is taken into the pane, and the read is not asked of the tooling a second time.
-##   1. THE FIRST LOOK: the founder's model, tokens and its agents' table are in the pane (the control of this check).
-##   2. THE SECOND LOOK, after the selection went to another row and came back: the pane shows the same lines.
-##   3. NO SECOND ASK: the tooling was asked for the founder's facts once.
+##   1. The first look: the founder's model, tokens and its agents' table are in the pane (the control of this check).
+##   2. The second look, after the selection went to another row and came back: the pane shows the same lines.
+##   3. No second ask: the tooling was asked for the founder's facts once.
+set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
 rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
@@ -19,7 +20,7 @@ rigRefuse(){
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenSecondViewCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -50,7 +51,7 @@ rigDispatchS1(){ rigRow dispatch "$rigS1" record magic-coordinator magic-coordin
 ## The total of the tokens of the first session, as its read gives it: the four figures summed over the three runs
 ## that have a store, two of which run, what was eaten so far, and one run left out, the one with no id of its own.
 rigTokensS1(){ rigRow tokens "$rigS1" 1718 56165137 853380 127488 3 2 so-far 1 ; }
-## The state of a live run is the word the registry derives from its activity (S27.4): `waiting` for the founder in its Wait, `tool` for the tester in a tool call.
+## The state of a live run is the word the registry derives from its activity: `waiting` for the founder in its Wait, `tool` for the tester in a tool call.
 rigRunS1(){ rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0000 - rig-host ws-rig waiting ; }
 rigRunR2(){ rigRow run "$rigS1" "$rigR2" magic-tester spawn-started running tool 2026-10-12_17:05_+0000 - rig-host ws-rig working ; }
 rigRunR3(){ rigRow run "$rigS1" "$rigR3" keeper-myx spawn-succeeded no-process finished 2026-10-12_17:06_+0000 2026-10-12_18:00_+0000 rig-host ws-rig - ; }
@@ -118,10 +119,10 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot active-sessions\n' "$rigTools" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
 }
-rigKeysNamed(){ ## cells name -- the row's own keys as the status line names them, in the words the pane's `keys:` line
-	## had before F11.0 removed it; `PANE-KEYS-LINE` where the pane still has a line of its own
+rigKeysNamed(){ ## cells name -- the row's own keys as the status line names them, as `keys: <key> <word>`
+	## `PANE-KEYS-LINE` where the pane has a line of its own
 	local namedSaid namedWords="" namedPair namedKey namedWord
 	if rigVal "$1" | LC_ALL=C grep -q '^keys:' ; then printf 'PANE-KEYS-LINE' ; return 0 ; fi
 	namedSaid="$( rigVal "${1}Status" ) "

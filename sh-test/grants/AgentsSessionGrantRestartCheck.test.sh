@@ -30,8 +30,8 @@ rigRefuse(){
 ## A spawn of this rig that is not waited for starts the control thread of its session, a detached process that
 ## outlives this check: the rig ends it, before its tree is removed (the guard is in AgentsSessionControlStartCheck).
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionGrantRestartCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## The hold file keeps a restarted run alive; without it every fake console ends at once.
@@ -90,7 +90,7 @@ rigTool(){ ## result file, tool name, arguments JSON -- one served harness tool 
 	rigRun "$1" bash -c 'exec bash "$0" --intern-tool "$1" < "$2"' "$rigHarness" "$2" "$rigTmp/tool.args"
 }
 rigItem(){ ## state, item stem, spawn-id
-	rigOwnerBoardWrite $1 "$2.md" -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-started\nspawn-id: %s\n---\n\n# rig dispatch\n' "$3"
+	rigOwnerBoardWrite "$1" "$2.md" -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-started\nspawn-id: %s\n---\n\n# rig dispatch\n' "$3"
 }
 rigRecord(){ ## spawn-id, status, coworking session id, owner, item link line (may be empty), folder
 	mkdir -p "$rigSpawned/$6"
@@ -115,6 +115,7 @@ rigWaitFor(){ ## seconds, test command...
 ## A served Write as one member's run: prints `written` when the file then holds the content,
 ## `refused <refusal id>` when the gate recorded a refusal, else `failed`.
 rigWrite(){ ## member, session, path, content
+	local rigWriteId
 	rigEnv=( MDAT_SPAWN_AGENT="$1" MDAT_SPAWN_SESSION_ID="$2" )
 	rigTool "$rigTmp/write.out" Write "{\"file_path\":\"$3\",\"content\":\"$4\"}"
 	rigEnv=()

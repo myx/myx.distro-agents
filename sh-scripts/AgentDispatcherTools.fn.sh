@@ -2,7 +2,7 @@
 
 ##
 ## AgentDispatcherTools.fn.sh -- the coordinator's role surface: one tool for magic-coordinator over the tasks, the spawns, the worktime flags, the standing
-## directives, and the contacts with their access level and coordinates. A role surface, not a merge: it OWNS NO STATE and every operation delegates to the subject
+## directives, and the contacts with their access level and coordinates. A role surface, not a merge: it owns no state and every operation delegates to the subject
 ## that owns the answer (DistroAgentsDispatcher.fn.sh, DistroAgentsContacts.fn.sh, the board, the coordinator's inbox). It declares no store; the one standing
 ## order of the human-owner it writes goes into the state-note, through that note's lock. Functions: sh-lib/magic/AgentsTools.CoordinatorSurface.include.
 ##   --tasks, --spawns, --flags, --contacts, --contact       the views
@@ -16,7 +16,7 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd ${0%/*}/../../../.. ; pwd )"
+	export MMDAPP="$( cd "${0%/*}/../../../.." ; pwd )"
 	## Derived from the place of this file, not given: --spawn-run then needs a workspace by --select-workspace (AgentsTools.CoordinatorSpawn.include).
 	export MDAT_MMDAPP_IMPLIED=1
 	echo "$0: Working in: $MMDAPP" >&2
@@ -102,13 +102,13 @@ AgentDispatcherToolsMoved(){
 			return $?
 		;;
 
-		## The board's waiting documents in priority order: the tier, then age (epic S16, stage 4). Read-only.
+		## The board's waiting documents in priority order: the tier, then age. Read-only.
 		--board-queue)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.OpBoardQueue.include"
 			return $?
 		;;
 
-		## The presets, as any member reads them: no credential and no endpoint (team-design item 16).
+		## The presets, as any member reads them: no credential and no endpoint.
 		--list-presets)
 			type AgentsToolsPresetListRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include" || return 1
 			printf 'name\tcli-service\tmodel\tmodel-tier\troutes\torder\tcontext\n'
@@ -131,12 +131,12 @@ AgentDispatcherToolsMoved(){
 AgentDispatcherTools(){
 	local MDSC_CMD='AgentDispatcherTools' frontDone="" frontRc=0
 	## The family's context, here and in this file's arm, for a console that calls this function.
-	if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
+	if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext > /dev/null 2>&1 ; then
 		. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
 		DistroAgentsContext --run-from-detect
 		DistroAgentsContext --distro-path-auto
 	fi
-	## F1.4: a name that came here from DistroAgentsTools.fn.sh runs its operation in the function below.
+	## A name that came here from DistroAgentsTools.fn.sh runs its operation in the function below.
 	type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
 	## A spawn names its place before the common options take --select-workspace out and run the call again in it.
 	if [ "${1:-}" = "--spawn-run" ] && [ -z "${agentsCommonFronted:-}" ] ; then
@@ -215,7 +215,6 @@ AgentDispatcherTools(){
 			return $?
 		;;
 
-
 		## [--workspace <path>] [--member <name>]: the Decisions of the active epics of a rig, the section its work-duty scans print. Read only.
 		--supervise-epics)
 			shift
@@ -224,6 +223,7 @@ AgentDispatcherTools(){
 			AgentsToolsSuperviseEpics "$@"
 			return $?
 		;;
+
 		## [--workspace <path>]...: the runs that ended with no handback, resumed once the fixed sleep has passed, one line each.
 		--supervise-resume)
 			shift
@@ -306,7 +306,7 @@ AgentDispatcherTools(){
 			return $?
 		;;
 
-		## The epic's own edit (W1): --set-status and --add-settled, so no routine edits an epic by hand. The two reads are in the
+		## The epic's own edit: --set-status and --add-settled, so no routine edits an epic by hand. The two reads are in the
 		## table above, and reach this same include.
 		--epic-update)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/magic/AgentsTools.MagicEpic.include"
@@ -332,12 +332,11 @@ case "$selfPath" in
 
 		set -e
 
-		if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext >/dev/null 2>&1 ; then
+		if [ -z "$MDLT_ORIGIN" ] || ! type DistroAgentsContext > /dev/null 2>&1 ; then
 			. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
 		fi
 		DistroAgentsContext --run-from-detect
 		DistroAgentsContext --distro-path-auto
-
 
 		AgentDispatcherTools "$@"
 	;;

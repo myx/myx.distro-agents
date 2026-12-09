@@ -32,7 +32,7 @@ AgentsToolsRunWords(){ ## optional spawn id -- stdin: process list text
 				}
 			}
 		}
-	' 2>/dev/null || :
+	' 2> /dev/null || :
 }
 
 ## The pids of the processes of a process list that run as one spawn, by the same reading; each line starts with its pid.
@@ -44,9 +44,9 @@ AgentsToolsRunPids(){ ## spawn id -- stdin: process list text
 ## When a process of this host started, as one word; nothing when there is no such process.
 AgentsToolsRunProcessStart(){ ## pid
 	local startOut=""
-	startOut="$( LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
+	startOut="$( LC_ALL=C ps -o lstart= -p "$1" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
 	## A sandbox that blocks ps: the pid stands for the start, so the run reads alive while kill -0 sees it and gone when it does not.
-	if [ -z "$startOut" ] && kill -0 "$1" 2>/dev/null ; then
+	if [ -z "$startOut" ] && kill -0 "$1" 2> /dev/null ; then
 		startOut="pid:$1"
 	fi
 	printf '%s\n' "$startOut"
@@ -58,7 +58,7 @@ AgentsToolsRunRecorded(){ ## spawn record file
 	recordedRun="$( LC_ALL=C awk '
 		$0 == "---" { if ( ++fenceCount > 1 ) { exit ; } next ; }
 		fenceCount == 1 && index( $0, "run-process: " ) == 1 { print substr( $0, 14 ) ; exit ; }
-	' "$1" 2>/dev/null )" || recordedRun=""
+	' "$1" 2> /dev/null )" || recordedRun=""
 	recordedPid="${recordedRun%% *}" ; recordedStart="${recordedRun#* }"
 	case "$recordedPid" in ''|*[!0123456789]*) return 1 ;; esac
 	[ "$recordedStart" != "$recordedRun" ] && [ -n "$recordedStart" ] || return 1
@@ -69,7 +69,7 @@ AgentsToolsRunRecorded(){ ## spawn record file
 ## Whether the shell that supervises a spawn run still lives: prints alive, gone or unknown, rc 0 for each; unknown is never read as gone.
 AgentsToolsRunRecordedSupervisor(){ ## spawn record file
 	local supervisorHost supervisorNamed supervisorPid supervisorStart
-	supervisorHost="$( hostname -s 2>/dev/null )" || :
+	supervisorHost="$( hostname -s 2> /dev/null )" || :
 	[ -n "$supervisorHost" ] || supervisorHost="unknown"
 	supervisorNamed="$( MDAT_REGISTRY_THIS_HOST="$supervisorHost" LC_ALL=C awk '
 		$0 == "---" { if ( ++fenceCount > 1 ) { exit ; } next ; }
@@ -77,7 +77,7 @@ AgentsToolsRunRecordedSupervisor(){ ## spawn record file
 		index( $0, "host: " ) == 1 && ! hostSeen++ { hostNamed = substr( $0, 7 ) ; next ; }
 		index( $0, "supervisor-process: " ) == 1 && ! shellSeen++ { shellNamed = substr( $0, 21 ) ; }
 		END { if ( fenceCount > 1 && hostSeen && hostNamed == ENVIRON["MDAT_REGISTRY_THIS_HOST"] ) { print shellNamed ; } ; }
-	' "${1:-}" 2>/dev/null )" || supervisorNamed=""
+	' "${1:-}" 2> /dev/null )" || supervisorNamed=""
 	supervisorPid="${supervisorNamed%% *}" ; supervisorStart="${supervisorNamed#* }"
 	case "$supervisorPid" in ''|*[!0123456789]*) printf 'unknown\n' ; return 0 ;; esac
 	case "$supervisorStart" in ''|"$supervisorNamed"|*' '*) printf 'unknown\n' ; return 0 ;; esac
@@ -95,7 +95,7 @@ AgentsToolsRunningSpawns(){ ## spawned-sessions registry file, process list text
 	local runningHost runningLines runningLine runningAsked="" runningAlive="" runningNamedIds="" runningRecords="" runningId runningRecord runningNamed runningPid runningStart
 	printf '\n'
 	[ -f "$1" ] || return 0
-	runningHost="$( hostname -s 2>/dev/null )" || :
+	runningHost="$( hostname -s 2> /dev/null )" || :
 	[ -n "$runningHost" ] || runningHost="unknown"
 	runningLines="$( printf '%s' "$2" | AgentsToolsRunWords | LC_ALL=C awk -v thisHost="$runningHost" '
 		FILENAME == ARGV[1] { runsAs[$0] = 1 ; next ; }
@@ -104,7 +104,7 @@ AgentsToolsRunningSpawns(){ ## spawned-sessions registry file, process list text
 		## The session id among the words runs the row too, whatever its status says of its record.
 		$8 != "-" && $2 != "-" && ( $2 in runsAs ) && $4 == thisHost { print "= " $8 ; next ; }
 		$8 != "-" && $4 == thisHost && $6 != "spawn-succeeded" && $6 != "spawn-failed" && $6 != "spawn-ended-without-close" { print "? " $8 ; }
-	' - "$1" 2>/dev/null )" || runningLines=""
+	' - "$1" 2> /dev/null )" || runningLines=""
 	## The rows to ask a record about, both kinds, and then the records themselves, read in one pass each.
 	runningAsked="$( printf '%s\n' "$runningLines" | LC_ALL=C awk '$1 == "?" || $1 == "=" { print $2 ; }' )" || :
 	if [ -n "$runningAsked" ] ; then
@@ -156,7 +156,7 @@ $runningId
 $runningAlive
 "
 	fi
-	## Out in the order the rows came, as the walk this replaces printed them.
+	## Out in the order the rows came.
 	while IFS= read -r runningLine ; do
 		case "$runningLine" in
 			'= '*) case "$runningNamedIds" in *"
@@ -183,10 +183,10 @@ AgentsToolsSpawnRuns(){ ## spawn id, its record file (may be empty)
 	for runsRecord in "${2:-}" "$runsFound" ; do
 		[ -n "$runsRecord" ] && [ -f "$runsRecord" ] || continue
 		! AgentsToolsRunRecorded "$runsRecord" > /dev/null || return 0
-		! LC_ALL=C awk '$0 == "---" { if ( ++fenceCount > 1 ) { exit 1 ; } next ; } fenceCount == 1 && index( $0, "run-process: " ) == 1 { exit 0 ; } END { } ' "$runsRecord" 2>/dev/null || runsNamed="named"
+		! LC_ALL=C awk '$0 == "---" { if ( ++fenceCount > 1 ) { exit 1 ; } next ; } fenceCount == 1 && index( $0, "run-process: " ) == 1 { exit 0 ; } END { } ' "$runsRecord" 2> /dev/null || runsNamed="named"
 	done
 	[ -z "$runsNamed" ] || return 1
-	runsWords="$( ps -A -ww -o pid= -o args= 2>/dev/null | AgentsToolsRunWords )" || :
+	runsWords="$( ps -A -ww -o pid= -o args= 2> /dev/null | AgentsToolsRunWords )" || :
 	case $'\n'"$runsWords"$'\n' in *$'\n'"$1"$'\n'*) return 0 ;; esac
 	return 1
 }
@@ -248,7 +248,7 @@ AgentsToolsRunProcesses(){ ## spawn id, its record file (found by the id where n
 			esac
 		done < "$procRecord" 2> /dev/null
 	fi
-	procList="$( ps -A -ww -o pid= -o args= 2>/dev/null )" || :
+	procList="$( ps -A -ww -o pid= -o args= 2> /dev/null )" || :
 	procOwn="$( printf '%s\n' "$procList" | AgentsToolsRunPids "$procWord" )" || :
 	if [ -z "$procOwn" ] ; then
 		[ -n "$procRecord" ] || procRecord="$( AgentsToolsSpawnRecord "$1" )"
@@ -261,7 +261,7 @@ AgentsToolsRunProcesses(){ ## spawn id, its record file (found by the id where n
 		procOthers="$procOthers $( printf '%s\n' "$procList" | AgentsToolsRunPids "$procId" | LC_ALL=C tr '\n' ' ' )"
 	done <<< "$( printf '%s\n' "$procList" | AgentsToolsRunWords | LC_ALL=C sort -u )"
 	[ "$procAsking" != "-" ] || procAsking=""
-	ps -A -o pid= -o ppid= 2>/dev/null | MDAT_REGISTRY_RUN_OWN="$procOwn" MDAT_REGISTRY_RUN_OTHERS="$procOthers" LC_ALL=C awk -v askingPid="$procAsking" '
+	ps -A -o pid= -o ppid= 2> /dev/null | MDAT_REGISTRY_RUN_OWN="$procOwn" MDAT_REGISTRY_RUN_OTHERS="$procOthers" LC_ALL=C awk -v askingPid="$procAsking" '
 		BEGIN {
 			ownTotal = split( ENVIRON["MDAT_REGISTRY_RUN_OWN"], ownList, /[ \n]+/ ) ;
 			for ( ownAt = 1 ; ownAt <= ownTotal ; ownAt++ ) { if ( ownList[ownAt] != "" ) { ownRun[ownList[ownAt]] = 1 ; } ; }
@@ -301,7 +301,7 @@ AgentsToolsRunProcessArgs(){
 	agentsProcessArgs=""
 	argsNow="$( date +%s )"
 	if [ "$argsFresh" != "fresh" ] && [ -n "${MMDAPP:-}" ] && [ -f "$argsFile" ] ; then
-		## The moment is the first line, read alone: a whole-file read -d is a byte-at-a-time walk, and cat is four times faster.
+		## The moment is the first line, read alone: a whole-file read -d is a byte-at-a-time walk, which cat is not.
 		{ IFS= read -r argsAt < "$argsFile" ; } 2> /dev/null || argsAt=""
 		case "$argsAt" in
 			''|*[!0123456789]*) ;;
@@ -325,7 +325,7 @@ AgentsToolsRunGroupBegan(){ ## the leader as it was kept, `<pid> <start>`
 	case "$groupPid" in ''|*[!0123456789]*) return 1 ;; esac
 	case "$groupStart" in ''|"$groupLeader"|*' '*) return 1 ;; esac
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" || return 1
-	groupMembers="$( ps -A -o pid= -o pgid= 2>/dev/null | LC_ALL=C awk -v groupId="$groupPid" '$2 == groupId { print $1 ; }' | AgentsToolsRunProcessesBegan )" || :
+	groupMembers="$( ps -A -o pid= -o pgid= 2> /dev/null | LC_ALL=C awk -v groupId="$groupPid" '$2 == groupId { print $1 ; }' | AgentsToolsRunProcessesBegan )" || :
 	case $'\n'"$groupMembers"$'\n' in
 		*$'\n'"$groupLeader"$'\n'*) printf '%s\n' "$groupMembers" ; return 0 ;;
 	esac
@@ -340,7 +340,7 @@ AgentsToolsRunGroupLeft(){ ## the group id, the members kept as `<pid> <start>` 
 	leftStill="$( { printf '%s\n' "$2" | AgentsToolsRunProcessesBegan ; printf '=\n%s\n' "$2" ; } \
 		| LC_ALL=C awk '$0 == "=" { leftKept = 1 ; next ; } ! leftKept { leftNow[$0] = 1 ; next ; } ( $0 in leftNow ) && ! leftSaid[$0]++ { print $1 ; }' )" || leftStill=""
 	[ -n "$leftStill" ] || return 0
-	ps -A -o pid= -o ppid= -o pgid= 2>/dev/null | MDAT_REGISTRY_GROUP_STILL="$leftStill" LC_ALL=C awk -v groupId="$1" '
+	ps -A -o pid= -o ppid= -o pgid= 2> /dev/null | MDAT_REGISTRY_GROUP_STILL="$leftStill" LC_ALL=C awk -v groupId="$1" '
 		BEGIN {
 			stillTotal = split( ENVIRON["MDAT_REGISTRY_GROUP_STILL"], stillList, /[ \n]+/ ) ;
 			for ( stillAt = 1 ; stillAt <= stillTotal ; stillAt++ ) { if ( stillList[stillAt] != "" ) { leftOf[stillList[stillAt]] = 1 ; print stillList[stillAt] ; } ; }

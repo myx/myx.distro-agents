@@ -10,7 +10,7 @@
 ##  2. the written body passes R5 at the version the write produced, through the page check itself
 ##  3. the comparison sets that line aside: the written body matches its own render, and the report
 ##     says the change log names the current version
-##  4. CONTROLS: the comparison still reports a hand edit, still says no where the change-log line
+##  4. controls: the comparison still reports a hand edit, still says no where the change-log line
 ##     names another version, and the caller's own text reaches the page byte for byte. A body whose
 ##     last section is no change log takes no version line, and a body already carrying one gains it
 ##     once, naming the version the write produces. A body ending in whitespace gains that one line
@@ -69,11 +69,11 @@ rigBlocks(){ ## body
 }
 ## One block of that list, counted from the end: 1 is the last.
 rigBlockFromEnd(){ ## how far from the end, body
-	printf '%s\n' "$2" | rigBlocks "$2" | LC_ALL=C awk -v back="$1" '{ blockList[NR] = $0 } END { print blockList[NR - back + 1] }'
+	rigBlocks "$2" | LC_ALL=C awk -v back="$1" '{ blockList[NR] = $0 } END { print blockList[NR - back + 1] }'
 }
 ## The page id a read was asked for: the read takes its flags, so the id is the word after --page-id.
 rigArgOf(){ ## flag, args...
-	rigArgFlag="$1" ; shift
+	local rigArgFlag="$1" ; shift
 	while [ $# -gt 0 ] ; do
 		[ "$1" != "$rigArgFlag" ] || { printf '%s' "${2:-}" ; return 0 ; }
 		shift
@@ -135,7 +135,7 @@ AgentsToolsAtlassianConfluencePageRead(){
 rigBody="$rigTmp/write.body" rigCalls="$rigTmp/write.calls" rigSentBody=""
 ## The storage text the operation sent: its JSON body read by json, so no escaping is guessed at.
 rigDecode(){
-	rigSentBody="$( python3 -c 'import json,sys ; sys.stdout.write(json.load(open(sys.argv[1]))["body"]["value"])' "$rigBody" )" || :
+	rigSentBody="$( python3 -I -c 'import json,sys ; sys.stdout.write(json.load(open(sys.argv[1]))["body"]["value"])' "$rigBody" )" || :
 }
 rigUpdateRun(){ ## version args, the body on stdin
 	rigRc=0 rigErr=""
@@ -164,7 +164,7 @@ rigUpdateFileCall(){ ## body file
 	. "$rigUpdate"
 }
 
-## 1. THE WRITE PATH COMPOSES THE LINE, and it is the last block of the body that is sent.
+## 1. The write path composes the line, and it is the last block of the body that is sent.
 rigLiveVersion=12
 rigUpdateRun --if-version 12
 rigAssert "arm 1: the write answers 0" "$rigRc" "0"
@@ -185,7 +185,7 @@ rigUpdateRun --version 12
 rigAssert "arm 1: the plain --version arm composes the same line" \
 	"$( rigBlockFromEnd 1 "$rigSentBody" )" "<p>v13</p>"
 
-## 2. THE WRITTEN BODY PASSES R5. The page check reads that body as the page at v13, so the rule is
+## 2. The written body passes R5. The page check reads that body as the page at v13, so the rule is
 ## decided on the very text the write sends, not on a shape built for the check.
 cp "$rigTmp/written.text" "$rigTmp/pages/5000000009.body"
 printf '# page 5000000009: title=RMM2 — the plan version=13 spaceId=4690313249 format=storage\n' > "$rigTmp/pages/5000000009.head"
@@ -219,7 +219,7 @@ rigAssert "arm 2: CONTROL -- without the composed line the same body fails R5" \
 rigAssert "arm 2: and the row names the version the change log stops short of" \
 	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c "names v12, and the page stands at version 13" || : )" "1"
 
-## 3. THE COMPARISON SETS THE LINE ASIDE, and reports the version the change log names.
+## 3. The comparison sets the line aside, and reports the version the change log names.
 rigCompareVersion=13 rigLive=""
 AgentsToolsAtlassianConfluencePageRead(){
 	printf '# page 5000000009: title=RMM2 — the plan version=%s spaceId=4690313249 format=storage\n' "$rigCompareVersion" >&2
@@ -236,7 +236,7 @@ rigAssert "arm 3: no block is reported as one a write would add" \
 rigAssert "arm 3: the report says the change log names the current version" \
 	"$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'change log: last line names v13, page at v13, current version named: yes' || : )" "1"
 
-## 4. THE CONTROLS. A hand-written paragraph is still a hand edit; a composed line naming another
+## 4. The controls. A hand-written paragraph is still a hand edit; a composed line naming another
 ## version is set aside and still reported as naming that version; and the line is composed on any
 ## body, with the caller's own text left byte for byte as it was sent.
 rigLive="$( cat "$rigTmp/written.text" )
@@ -251,7 +251,7 @@ rigAssert "arm 4: a composed line naming v12 on a page at v13 is reported as nam
 	"$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'last line names v12, page at v13, current version named: no' || : )" "1"
 rigAssert "arm 4: and that page is otherwise clean, so the version alone is the finding" "$rigRc" "0"
 AgentsToolsAtlassianCall(){ rigTransportRecord "$@" ; }
-## A BODY WHOSE LAST SECTION IS NO CHANGE LOG is sent as it was given: an index page carries no
+## A body whose last section is no change log is sent as it was given: an index page carries no
 ## change log for a version line to end, so a line composed there is a paragraph nobody wrote.
 printf '<p>Source: rmm2/docs/plan.md</p>\n<p>The page ends on prose.</p>\n<ul><li><p>a child page</p></li></ul>\n' > "$rigTmp/update.stdin"
 rigUpdateRun --version 12
@@ -259,7 +259,7 @@ rigAssert "arm 4: a body with no change log is sent as it was written, byte for 
 	"$rigSentBody" "$( cat "$rigTmp/update.stdin" )"
 rigAssert "arm 4: and no version line stands in it" \
 	"$( rigBlocks "$rigSentBody" | LC_ALL=C awk '/^<p>v[0-9]+(\.[0-9]+)*<\/p>$/ { lineCount++ } END { print lineCount + 0 }' )" "0"
-## A BODY ALREADY CARRYING THE COMPOSED LINE gains one line naming the version this write produces,
+## A body already carrying the composed line gains one line naming the version this write produces,
 ## never a second: the comparison sets aside the last line alone, so a second one is a hand edit that
 ## refuses that body's next write.
 cp "$rigTmp/written.text" "$rigTmp/update.stdin"
@@ -280,7 +280,7 @@ rigAssert "arm 4: the caller's own change-log line stands before the composed on
 	"$( rigBlockFromEnd 2 "$rigSentBody" )" "<p>2026-11-23, v12, one</p>"
 rigAssert "arm 4: and that body's last block is the composed line" \
 	"$( rigBlockFromEnd 1 "$rigSentBody" )" "<p>v13</p>"
-## A BODY THAT ENDS IN A NEWLINE, OR IN A SPACE, keeps every block of itself and gains one composed
+## A body that ends in a newline, or in a space, keeps every block of itself and gains one composed
 ## line. The strip and the shape read one text: a body the shape calls `replace` must reach the next
 ## write with a single version line, since a second one is a hand edit that refuses it.
 rigComposeTrimRun(){ ## the ending to append, version
@@ -309,7 +309,7 @@ rigAssert "arm 4: and its last block closes on the version line, with nothing be
 ## not shortened to make the strip fit.
 rigAssert "arm 4: and the caller's first block is still its own" \
 	"$( rigBlocks "$rigSentBody" | LC_ALL=C sed -n '1p' )" "<p>Source: rmm2/docs/plan.md</p>"
-## THE SAME BODY GIVEN AS AN ARGUMENT KEEPS ITS NEWLINE, which stdin alone cannot carry: the read
+## The same body given as an argument keeps its newline, which stdin alone cannot carry: the read
 ## strips it. This is the shape the trim must survive on its own, without the read helping it.
 rigUpdateArgRun(){ ## body, version
 	rigRc=0 rigErr=""
@@ -329,7 +329,7 @@ rigAssert "arm 4: and no block of it opens with whitespace" \
 	"$( rigBlocks "$rigSentBody" | LC_ALL=C grep -c '^ ' || : )" "0"
 rigAssert "arm 4: and it closes on the version line this write produces" \
 	"$( printf '%s' "$rigSentBody" | LC_ALL=C sed -n 's/.*\(<\/p><p>v14<\/p>\)$/\1/p' )" "</p><p>v14</p>"
-## AN EMPTY BODY, AND ONE HOLDING ONLY SPACES, is sent as an empty body. A full-resource replace
+## An empty body, and one holding only spaces, is sent as an empty body. A full-resource replace
 ## that took a page's body away leaves it empty, never carrying a word the operation wrote for itself.
 ## The composed answer is two records, the body and the shape, so a body that trims to nothing keeps
 ## its own separator: read the other way round, the four letters of the shape become the body.
@@ -356,7 +356,7 @@ for rigEmptyFile in "$rigTmp/empty.body" "$rigTmp/blank.body" ; do
 	rigAssert "arm 4: and $( basename "$rigEmptyFile" ) answers 0, so nothing was refused" "$rigRc" "0"
 done
 
-## 5. THE VERSION THE CHANGE LOG NAMES WHEN IT IS ONE FIELD OF A COMMA LINE. R5 reads the last line
+## 5. The version the change log names when it is one field of a comma line. R5 reads the last line
 ## as comma-separated fields and accepts a version in any of them, so the render reports from that
 ## same parse and not from a bare `<p>vN</p>`. The page check runs on the same body as the control:
 ## the report is tested against R5's own verdict, never against a shape built for the report.
@@ -383,7 +383,7 @@ rigRenderRun --source "$rigSource2" --page-id 5000000009
 rigAssert "arm 5: a page whose change log names the version in a comma field is clean" "$rigRc" "0"
 rigAssert "arm 5: and the report names the version that line holds" \
 	"$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'change log: last line names v13, page at v13, current version named: yes' || : )" "1"
-## 6. A CLEAN PAGE PRINTS NO DIFFER LINE: both bodies are compared after the same strip, so a
+## 6. A clean page prints no differ line: both bodies are compared after the same strip, so a
 ## difference of whitespace alone reports nothing at all.
 rigAssert "arm 6: a page matching its render prints no differ line" \
 	"$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'the live page and the render differ' || : )" "0"

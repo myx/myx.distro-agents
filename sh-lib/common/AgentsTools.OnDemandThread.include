@@ -2,53 +2,35 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.OnDemandThread.include -- the shared on-demand thread: a thread a call starts where none lives, which serves
-## requests through one fifo, answers each through the caller's own fifo, and ends on idle. Sourced, never run. Functions only, four
-## of them: AgentsToolsOnDemandThreadStart, AgentsToolsOnDemandThreadAsk, AgentsToolsOnDemandThreadRequest and
-## AgentsToolsOnDemandThreadServe. An owner supplies a handler and a tick; nothing here knows what either does.
+## AgentsTools.OnDemandThread.include -- the shared on-demand thread: a thread a call starts where none lives, which serves requests through one fifo, answers each through the caller's own fifo, and ends on idle. Sourced, never run; an owner supplies a handler and a tick.
 ## Its folder holds request.fifo, thread.lock, thread.log and thread.idle, and a reply fifo lives there until its caller has read the answer.
-## DESCRIPTORS 7 AND 8 ARE THIS INCLUDE'S for the duration of a call: Ask opens 7 on the request fifo and 8 on the caller's reply
-## fifo, and Start opens 8 on the request fifo across its fork and closes it after. A caller that holds either of them for a purpose
-## of its own loses that purpose to the close, so it opens its own on another number still.
-## Measured on bash 3.2.57: `read -t 0.3` is refused, so the loop reads a whole second at a time; a TERM trap fires inside a read of
-## one second and did not fire inside a read of a minute; a line written to a fifo is lost once the last descriptor on it closes, so
-## the serving side holds the request fifo open from before any caller opens it.
+## Descriptors 7 and 8 are this include's for the duration of a call (Ask opens 7 on the request fifo and 8 on the caller's reply fifo, Start opens 8 on the request fifo across its fork): a caller that needs one of its own uses another number.
+## Measured on bash 3.2.57: `read -t 0.3` is refused, so the loop reads a second at a time; a TERM trap fires inside a read of one second but not of a minute; a line written to a fifo is lost once its last descriptor closes, so the serving side holds the fifo open before any caller opens it.
 ##
 
-type AgentsToolsThreadLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.include"
-
-## STARTS THE THREAD, detached, and does not wait for it. Prints one line: alive <pid> (one lives, nothing was started),
-## started <pid>, or failed - <why>. Only a lock whose holder is proved to live reads as alive: a lock that cannot be told either
-## way is a failed start that says so, never a claim that a thread runs there. The process is the tooling script with the operation given as its arguments, in its own process
-## group, a hangup ignored, its input /dev/null, its output and errors appended to the folder's thread.log, and the descriptors it
-## was handed closed.
-## THE REQUEST FIFO IS HELD OPEN BEFORE THE FORK AND BY THE CHILD AFTER IT (descriptor 8), so a request written the moment this
-## returns lands in the fifo and waits for the thread instead of going with the last descriptor. The thread closes 8 once it has its
-## own descriptor on the fifo. A reply fifo a caller left behind goes with the start.
-## THE START IS CLAIMED BEFORE ANYTHING IS STARTED: where no living thread holds the lock, the starter takes thread.lock in its own
-## name by the lock's one atomic take, so of two starts at once one claims and starts, and the other reads the claim and says alive.
-## The claim passes to the thread's process once it is forked, and that process waits for it before its operation runs.
+## Starts the thread, detached, and does not wait for it. Prints one line: alive <pid>, started <pid>, or failed - <why>; only a lock whose holder is proved to live reads as alive. The process is the tooling script with the operation given as its arguments, in its own process group, a hangup ignored, its input /dev/null, its output appended to the folder's thread.log, and the descriptors it was handed closed.
+## The request fifo is held open before the fork and by the child after it (descriptor 8), so a request written the moment this returns waits for the thread; the thread closes 8 once it has its own. A reply fifo a caller left behind goes with the start.
+## The start is claimed before anything is started: where no living thread holds the lock, the starter takes thread.lock in its own name by the lock's one atomic take, so of two starts at once one starts and the other says alive; the claim passes to the thread's process once it is forked.
 AgentsToolsOnDemandThreadStart(){ ## folder, the operation and its words...
-	local startFolder="${1:-}" startLock="" startLog startMonitor startPid="" startDrop startTold startIdle=""
+	local startFolder="${1:-}" startLock="" startMonitor startPid="" startDrop startTold startIdle=""
 	local startMe="" startHolder="" startTook=0 startChild="" startTry=0
 	shift
 	if [ -z "$startFolder" ] || [ "$#" -lt 1 ] ; then
 		printf 'failed - %s\n' "the folder and the operation are both needed"
 		return 1
 	fi
-	startLog="$startFolder/thread.log"
+	type AgentsToolsThreadLockHolderLives > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.include"
 	{ IFS= read -r startLock < "$startFolder/thread.lock" || [ -n "$startLock" ] ; } 2> /dev/null || startLock=""
 	AgentsToolsThreadLockHolderLives "$startLock" ; startTold=$?
 	startHolder="$startLock"
 	if [ "$startTold" = 1 ] ; then
-		{ mkdir -p "$startFolder" && printf '' >> "$startLog" ; } 2> /dev/null || { printf 'failed - %s\n' "$startLog could not be written" ; return 1 ; }
+		{ mkdir -p "$startFolder" && printf '' >> "$startFolder/thread.log" ; } 2> /dev/null || { printf 'failed - %s\n' "$startFolder/thread.log could not be written" ; return 1 ; }
 		## THE CLAIM: the starter's own `<pid> <start>`, read the way a thread reads its own, and the take only one caller can make.
 		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 		startMe="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
 		startMe="$( printf '%s\n' "$startMe" | AgentsToolsRunProcessesBegan )" || :
 		[ -n "$startMe" ] || { printf 'failed - %s\n' "the start could not read when its own process began, so its claim would name nobody" ; return 1 ; }
-		## A claim read from another start may pass to its thread, and that start end, between the take and the look at its holder:
-		## the take is made again, and reads the thread that now holds the lock, or claims a lock left by nobody.
+		## A claim read from another start may pass to its thread, or that start end, between the take and the look at its holder: the take is made again.
 		while [ "$startTold" = 1 ] && [ "$startTry" -lt 5 ] ; do
 			startTry=$(( startTry + 1 ))
 			startHolder="$( AgentsToolsThreadLockTake "$startFolder/thread.lock" "$startMe" )" ; startTook=$?
@@ -62,8 +44,7 @@ AgentsToolsOnDemandThreadStart(){ ## folder, the operation and its words...
 	if [ -n "$startHolder" ] ; then
 		case "$startTold" in
 			0)
-				## THE BOUND IS THE FOLDER'S (S12.11 ruling 4): the thread that took it wrote it there, so a start applies
-				## none of its own and the caller learns the bound in force.
+				## The bound is the folder's: the thread that took it wrote it there, so a start applies none of its own and the caller learns the bound in force.
 				{ IFS= read -r startIdle < "$startFolder/thread.idle" || [ -n "$startIdle" ] ; } 2> /dev/null || startIdle=""
 				case "$startIdle" in ''|*[!0123456789]*) startIdle="unknown" ;; esac
 				printf "alive %s bound %ss in force, this start discarded its own\n" "${startHolder%% *}" "$startIdle"
@@ -97,17 +78,14 @@ AgentsToolsOnDemandThreadStart(){ ## folder, the operation and its words...
 	(
 		trap '' HUP
 		set +e
-		## THE OPERATION RUNS ONCE THE CLAIM IS PASSED: while the lock still names the starter, this process waits, up to 5 s, so its
-		## own take finds the lock naming it, or given back.
+		## The operation runs once the claim is passed: while the lock still names the starter this process waits, bounded, so its own take finds the lock naming it, or given back.
 		for (( startDrop = 0 ; startDrop < 50 ; startDrop++ )) ; do
 			startHolder=""
 			{ IFS= read -r startHolder < "$startFolder/thread.lock" || [ -n "$startHolder" ] ; } 2> /dev/null || startHolder=""
 			[ "$startHolder" = "$startMe" ] || break
 			sleep 0.1
 		done
-		## The starter's MDAT_SKILLSET_ROOT stays: a rig hands its own member folder that way, and the schedule thread drops an inherited
-		## root that is another workspace's members itself. The variable of an invited member's own root, once the
-		## spawn proxy sets one, is what this start is to drop with the session variables.
+		## The starter's MDAT_SKILLSET_ROOT stays (a rig hands its own member folder that way); the session variables are dropped.
 		for startDrop in ${!MDAT_SPAWN_@} MDAT_SESSION_ID MDAT_SESSION_THREAD MDAT_CONVERSATION_THREADS harnessSessionId harnessAgent CLAUDE_CODE_SESSION_ID ; do
 			unset "$startDrop"
 		done
@@ -115,7 +93,7 @@ AgentsToolsOnDemandThreadStart(){ ## folder, the operation and its words...
 			[ "$startDrop" = 8 ] || eval "exec $startDrop>&-"
 		done
 		exec "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@"
-	) < /dev/null >> "$startLog" 2>&1 &
+	) < /dev/null >> "$startFolder/thread.log" 2>&1 &
 	startPid="$!"
 	exec 8>&-
 	case "$startMonitor" in 0:*m*) ;; *) set +m ;; esac
@@ -124,8 +102,7 @@ AgentsToolsOnDemandThreadStart(){ ## folder, the operation and its words...
 		printf 'failed - %s\n' "the process of the thread could not be started" ; return 1
 	;; esac
 	disown "$startPid" 2> /dev/null || :
-	## THE CLAIM PASSES TO THE THREAD'S PROCESS: its `<pid> <start>` is written over the starter's. A process that cannot be named gets
-	## the claim given back instead, and its operation takes the lock itself, or ends at once where another took it first.
+	## The claim passes to the thread's process: its `<pid> <start>` is written over the starter's; a process that cannot be named gets the claim given back, and its operation takes the lock itself.
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	startChild="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || :
 	startHolder=""
@@ -133,27 +110,18 @@ AgentsToolsOnDemandThreadStart(){ ## folder, the operation and its words...
 	if [ "$startHolder" = "$startMe" ] ; then
 		[ -n "$startChild" ] && printf '%s' "$startChild" > "$startFolder/thread.lock" 2> /dev/null || AgentsToolsThreadLockGive "$startFolder/thread.lock" "$startMe"
 	fi
-	printf '%s a thread is started here: pid %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$startPid" >> "$startLog" 2> /dev/null || :
+	printf '%s a thread is started here: pid %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$startPid" >> "$startFolder/thread.log" 2> /dev/null || :
 	printf 'started %s\n' "$startPid"
-	## A LOCK THAT OUTLIVED ITS PROCESS IS REPORTED: the holder the lock named was gone when this start read it, so the
-	## thread before this one ended with its lock left behind, by a kill or by an end that wrote no end line. Said in the log,
-	## the thread's own record, and as a second line here after the `started <pid>` the callers read, so the ask that started
-	## the new thread reports it and the first line keeps its shape.
+	## A lock that outlived its process is reported, in the log and as a second line after `started <pid>`, so the ask that started the new thread says so and the first line keeps its shape.
 	if [ -n "$startLock" ] && [ "$startTold" = 1 ] ; then
-		printf '%s the lock of %s outlived its process: taken over by this start\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$startLock" >> "$startLog" 2> /dev/null || :
+		printf '%s the lock of %s outlived its process: taken over by this start\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$startLock" >> "$startFolder/thread.log" 2> /dev/null || :
 		printf 'the lock of %s outlived its process: taken over\n' "${startLock%% *}"
 	fi
 	return 0
 }
 
-## One request, and the answer held for <bound> seconds. Prints the answer, rc 0, where one came. A handler that ran and
-## answered with nothing is a served-and-empty answer: the thread still ends its answer with the terminator `.`, so the
-## call is rc 0 with nothing printed and the three outcomes separate. rc 1, printing nothing to stdout, where no thread
-## answered in the bound, and its stderr says which. A bound of `-` asks for the work and waits for no answer: the request
-## then names no reply fifo, and the thread's handler prints to /dev/null. Its own fifo is opened read-write, so neither the
-## open nor the read can wait on a thread that is gone.
-## A FIELD HOLDING A TAB OR A NEWLINE IS REFUSED (S12.11 ruling 3): the request is one tab-separated line, so such a field
-## cannot be carried and would arrive split. The refusal is named, and nothing is sent.
+## One request, and the answer held for <bound> seconds. Prints the answer, rc 0, where one came; a handler that answered nothing is a served-and-empty answer, rc 0 with nothing printed. rc 1 with nothing on stdout where no thread answered in the bound, and stderr says which. A bound of `-` waits for no answer: the request names no reply fifo and the handler prints to /dev/null.
+## A field holding a tab or a newline is refused and nothing is sent: the request is one tab-separated line, and such a field would arrive split.
 AgentsToolsOnDemandThreadAsk(){ ## folder, bound seconds or -, the request's fields...
 	local askFolder="${1:-}" askBound="${2:-}" askReply="" askLine="" askAnswer="" askSent="" askField="" askOut="" askServed="" askWake=""
 	shift 2
@@ -172,20 +140,17 @@ AgentsToolsOnDemandThreadAsk(){ ## folder, bound seconds or -, the request's fie
 		*)
 			askReply="$( mktemp "$askFolder/reply.XXXXXX" 2> /dev/null )" || return 1
 			rm -f "$askReply" 2> /dev/null
-			mkfifo "$askReply" 2> /dev/null || { askReply="" ; return 1 ; }
+			mkfifo "$askReply" 2> /dev/null || return 1
 			exec 8<> "$askReply" || { rm -f "$askReply" 2> /dev/null ; return 1 ; }
 		;;
 	esac
-	askLine=""
 	while [ "$#" -gt 0 ] ; do
 		askLine="$askLine$1"$'\t'
 		shift
 	done
-	## ONE WAKE OF A REQUEST WAITS AT A TIME: a fire-and-forget request identical to one already in the fifo is not written again,
-	## for the thread serves what it finds when it reads that one. So a thread slower than its writers never fills its fifo, and no
-	## writer waits on a full one. The mark is the request made a name; one that cannot be made is written as before.
+	## One wake of a request waits at a time: a fire-and-forget request identical to one already in the fifo is not written again, so a slow thread never fills its fifo; the mark is the request made a name.
 	if [ "$askReply" = "-" ] ; then
-		askWake="$askFolder/wake.${askLine//[!A-Za-z0-9]/_}"
+		askWake="$askFolder/wake.${askLine//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/_}"
 		if ! mkdir "$askWake" 2> /dev/null ; then
 			[ ! -d "$askWake" ] || return 0
 			askWake=""
@@ -201,9 +166,7 @@ AgentsToolsOnDemandThreadAsk(){ ## folder, bound seconds or -, the request's fie
 		return 0
 	fi
 	if [ -n "$askSent" ] ; then
-		## THE ANSWER ENDS WITH THE TERMINATOR `.` (S12.11 ruling 2). Lines are collected until it, so an answer of
-		## several lines arrives whole. The terminator alone is a served-and-empty answer: rc 0, nothing printed. No
-		## line and no terminator is the one remaining case: nobody answered, and the caller is told so.
+		## The answer ends with the terminator `.`: lines are collected until it, so an answer of several lines arrives whole; the terminator alone is served-and-empty, and no line and no terminator is nobody answering.
 		while IFS= read -r -t "$askBound" -u 8 askAnswer ; do
 			if [ "$askAnswer" = "." ] ; then askServed="yes" ; break ; fi
 			askOut="$askOut$askAnswer"$'\n'
@@ -221,11 +184,7 @@ AgentsToolsOnDemandThreadAsk(){ ## folder, bound seconds or -, the request's fie
 	return 1
 }
 
-## ONE ASK PATH FOR A SERVICE THREAD (S12.11 ruling 1): ask the thread, and where it answers nothing, start one and ask once
-## more. The restart belongs here, in one place, never in a caller's own loop. The operation to start is given after the bound
-## and before `--`, and the request's fields after it, so a field and an operation word never stand in each other's place.
-## Prints the answer, rc 0. rc 1 where the thread could not be started and answered nothing, and the reason goes to stderr. The
-## start's own line is dropped, so a caller reads an answer or nothing. One retry, which is what the epic's own sentence bounds.
+## The one ask path for a service thread: ask it, and where it answers nothing, start one and ask once more. The operation to start is given after the bound and before `--`, the request's fields after it. Prints the answer, rc 0; rc 1 with the reason on stderr where the thread could not be started and answered nothing; the start's own line is dropped.
 AgentsToolsOnDemandThreadRequest(){ ## folder, bound seconds or -, the operation... --, the request's fields...
 	local askStartFolder="${1:-}" askStartBound="${2:-}" askStartOut="" askStartSaid=""
 	local askStartRun=() askStartFields=()
@@ -251,27 +210,10 @@ AgentsToolsOnDemandThreadRequest(){ ## folder, bound seconds or -, the operation
 	AgentsToolsOnDemandThreadAsk "$askStartFolder" "$askStartBound" ${askStartFields[@]+"${askStartFields[@]}"}
 }
 
-## THE END OF THE SERVE LOOP, as a handler or tick asks it: the loop's own `serveEnd` is read and set here alone, so a caller in another
-## file names no variable of this one. Ending: rc 0 when the loop this call runs inside was told to end (by TERM, or by an end asked
-## below), rc 1 when it was not, or when no serve loop is around this call. End: asks the loop to end once the pass in hand is over, with
-## the reason its leave line gives.
-AgentsToolsOnDemandThreadEnding(){
-	[ -n "${serveEnd:-}" ]
-}
-
-## THE THREAD'S WHOLE LIFE, run as its own process: it takes the folder's lock, holds the request fifo open read-write so a caller's
-## open never waits, reads one request a second, and calls <handler> with the request's fields. A second with no request calls <tick>,
-## or nothing where the tick is `-`. A tick that answers 2 counts as a request, for a thread whose work stands, except in a check's rig. It ends on TERM, after <idle>
-## seconds with no request, and when its folder or its lock is gone.
-## <once> `yes` calls the tick alone and ends, for a caller that wants the work now rather than a request served.
-## DESCRIPTOR 3 IS ALWAYS OPEN, at /dev/null except while one request's answer is served, so a handler prints its answer to descriptor
-## 3 and never tests whether anyone is there. What the thread prints elsewhere is what its starter keeps: its log for a started thread,
-## the caller's own output for a direct call. It runs with `set +e +u`, with the terminal's signals ignored, so no handler guards
-## either, and it takes that mode back after every call to its handler or tick. A handler or tick that runs `set -e` leaves it on, so a
-## pass would otherwise end on the next call the loop does not test. The calls whose answer matters are checked by `||`, and a
-## non-zero answer is logged with its code. A tick's 2 is a request.
+## The thread's whole life, run as its own process: it takes the folder's lock, holds the request fifo open read-write so a caller's open never waits, reads one request a second and calls <handler> with the request's fields; a second with none calls <tick> unless it is `-`. A tick that answers 2 counts as a request, except in a check's rig. It ends on TERM, after <idle> seconds with no request, and when its folder or its lock is gone. <once> `yes` calls the tick alone and ends.
+## Descriptor 3 is always open, at /dev/null except while one request's answer is served, so a handler prints its answer to it and never tests whether anyone is there; what the thread prints elsewhere is what its starter keeps.
+## It runs with `set +e +u` and the terminal's signals ignored, and takes that mode back after every call to its handler or tick, which would otherwise end the pass on the next untested call. A non-zero answer is logged with its code.
 AgentsToolsOnDemandThreadServe(){ ## folder, idle seconds, handler, tick or -, once (yes|no)
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local serveFolder="${1:-}" serveIdle="${2:-60}" serveHandler="${3:-}" serveTick="${4:--}" serveOnce="${5:-no}"
 	local serveEnd="" servePid="" serveMe="" serveHolder="" serveTook="" serveLine="" serveSplit="" serveLeave=""
 	local serveTestAt="$SECONDS" serveLast=0 serveFields=() serveReply="" serveRc=0 serveCode=""
@@ -285,17 +227,17 @@ AgentsToolsOnDemandThreadServe(){ ## folder, idle seconds, handler, tick or -, o
 	trap 'serveEnd=TERM' TERM
 	agentsTempSignalsOwned=yes
 	exec 3> /dev/null || { printf '⛔ ERROR: the thread could not hold descriptor 3 open\n' >&2 ; return 1 ; }
-	## DESCRIPTOR 8, when a start handed it over, is this attempt's own hold on the request fifo: it stays open for the life of the
-	## process and this function never reads or closes it, so the fifo is never without a descriptor and a request written before the
-	## read below is opened waits rather than going with the last close.
+	## Descriptor 8, when a start handed it over, is this attempt's own hold on the request fifo: it stays open and is never read or closed here, so a request written before the read below waits.
 	mkdir -p "$serveFolder" 2> /dev/null || { printf '⛔ ERROR: the thread could not make its folder: %s\n' "$serveFolder" >&2 ; return 1 ; }
 	servePid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
 	case "$servePid" in ''|*[!0123456789]*) printf '⛔ ERROR: the thread could not read which process it is\n' >&2 ; return 1 ;; esac
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	serveMe="$( printf '%s\n' "$servePid" | AgentsToolsRunProcessesBegan )" || :
 	if [ -z "$serveMe" ] ; then
 		printf '⛔ ERROR: the thread could not read when its own process began, so its lock would name nobody\n' >&2
 		return 1
 	fi
+	type AgentsToolsThreadLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.include"
 	serveHolder="$( AgentsToolsThreadLockTake "$serveFolder/thread.lock" "$serveMe" )" ; serveTook=$?
 	case "$serveTook" in
 		0) serveHolder="" ;;
@@ -323,14 +265,12 @@ AgentsToolsOnDemandThreadServe(){ ## folder, idle seconds, handler, tick or -, o
 	}
 	## A WAKE MARK LEFT BY A THREAD THAT ENDED is cleared as the folder is taken, so no writer stays silent behind it.
 	rmdir "$serveFolder"/wake.* 2> /dev/null || :
-	## A HANDLER OR A TICK THAT CALLS `exit` ENDS THIS PROCESS WITH NO END LINE AND ITS LOCK STILL NAMING IT: the exit trap says so and gives the lock back. The
-	## trap reads three globals, not this function's locals, which a shell on the fleet's bash 3.2 does not keep in scope at an exit. The normal ends below clear the trap first.
+	## A handler or tick that calls `exit` ends this process with no end line and its lock still naming it: the exit trap says so and gives the lock back; it reads three globals, since the fleet's bash 3.2 keeps no function locals at an exit. The normal ends below clear the trap first.
 	agentsOnDemandExitPid="$servePid" agentsOnDemandExitLock="$serveFolder/thread.lock" agentsOnDemandExitMe="$serveMe"
 	trap 'printf "%s the thread, pid %s, ends: a handler or a tick ended the process\n" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$agentsOnDemandExitPid" >&2 ; [ -z "$agentsOnDemandExitMe" ] || AgentsToolsThreadLockGive "$agentsOnDemandExitLock" "$agentsOnDemandExitMe"' EXIT
 	printf '%s the thread runs as pid %s: it serves %s, and ends after %ss with no request, or on TERM\n' \
 		"$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$servePid" "$serveFolder" "$serveIdle" >&2
-	## THE BOUND IS THE FOLDER'S (S12.11 ruling 4): the thread that took it writes it here, so a start over a living
-	## thread reads the bound in force, and a caller is told which one governs.
+	## The bound is the folder's: the thread that took it writes it here, so a start over a living thread reads the bound in force.
 	printf '%s\n' "$serveIdle" > "$serveFolder/thread.idle" 2> /dev/null || :
 	if [ "$serveOnce" = yes ] ; then
 		## THE CODE IS CAPTURED BEFORE ANY SUBSTITUTION RUNS: a `$?` written after `$( date ... )` reads date's status, which is 0.
@@ -354,12 +294,11 @@ AgentsToolsOnDemandThreadServe(){ ## folder, idle seconds, handler, tick or -, o
 					IFS=$'\t' read -r -a serveFields <<< "$serveSplit" || :
 					if [ "$serveReply" = "-" ] ; then
 						## The wake is taken before the handler runs, so a request made while it runs writes a wake of its own.
-						rmdir "$serveFolder/wake.${serveSplit//[!A-Za-z0-9]/_}_" 2> /dev/null || :
+						rmdir "$serveFolder/wake.${serveSplit//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/_}_" 2> /dev/null || :
 						"$serveHandler" "${serveFields[@]+"${serveFields[@]}"}" || { serveRc=$? ; printf '%s %s answered %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$serveHandler" "$serveRc" >&2 ; }
 					elif [ -e "$serveReply" ] && { exec 3<> "$serveReply" ; } 2> /dev/null ; then
 						"$serveHandler" "${serveFields[@]+"${serveFields[@]}"}" || { serveRc=$? ; printf '%s %s answered %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$serveHandler" "$serveRc" >&2 ; }
-						## THE TERMINATOR IS THE THREAD'S (S12.11 ruling 2), never the handler's to remember: a handler that
-						## ran and said nothing still ends its answer, so its caller reads served-and-empty, not no answer.
+						## The terminator is the thread's, never the handler's to remember: a handler that said nothing still ends its answer, so its caller reads served-and-empty, not no answer.
 						printf '.\n' >&3 2> /dev/null || :
 						exec 3> /dev/null
 					else
@@ -378,13 +317,11 @@ AgentsToolsOnDemandThreadServe(){ ## folder, idle seconds, handler, tick or -, o
 				*) printf '%s %s answered %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$serveTick" "$serveRc" >&2 ;;
 			esac
 		fi
-		## THE LOOP'S MODE IS TAKEN BACK AFTER ITS OWNER CALL: a tick or a handler that ran `set -e` leaves it on,
-		## and the answer's terminator and the calls below would otherwise end the thread with no end line.
+		## The loop's mode is taken back after its owner call: a tick or a handler that ran `set -e` would otherwise end the thread with no end line.
 		set +e +u
 		[ -z "$serveEnd" ] || { serveLeave="it was ended by $serveEnd" ; break ; }
 		[ "$(( SECONDS - serveLast ))" -lt "$serveIdle" ] || { serveLeave="no request came for ${serveIdle}s" ; break ; }
-		## THE LOCK IS READ EVERY LOOP, one shell read of a one-line file: a loop is one tick, and a tick under load is minutes, so a
-		## thread whose folder went with its rig (a check's rig, a stopped workspace) ends at its next tick, not at the 30 s test below.
+		## The lock is read every loop, one shell read: a thread whose folder went with its rig ends at its next tick, not at the test below.
 		serveHolder=""
 		{ IFS= read -r serveHolder < "$serveFolder/thread.lock" || [ -n "$serveHolder" ] ; } 2> /dev/null || serveHolder=""
 		[ "$serveHolder" = "$serveMe" ] || { serveLeave="its folder or its lock is gone" ; serveMe="" ; break ; }
@@ -394,9 +331,7 @@ AgentsToolsOnDemandThreadServe(){ ## folder, idle seconds, handler, tick or -, o
 			if AgentsToolsThreadLogBound "$serveFolder/thread.log" > /dev/null 2>&1 ; then
 				exec < /dev/null >> "$serveFolder/thread.log" 2>&1
 			fi
-			## A THREAD RUNS THE CODE IT LOADED AT ITS START, for hours: every include of its package, its dispatcher script and the files the
-			## starter named in agentsOnDemandCodeFiles are the ones whose change must reach it. One newer than its lock (written when it took it)
-			## ends the thread, and the next ask starts one on the current code.
+			## A thread runs the code it loaded at its start: a change in an include of its package, its dispatcher script or agentsOnDemandCodeFiles ends it, and the next ask starts one on the current code.
 			! AgentsToolsThreadCodeChanged serveCode "$serveFolder/thread.lock" ${agentsOnDemandCodeFiles:-} || { serveLeave="its code changed: $serveCode" ; break ; }
 		fi
 	done
@@ -404,8 +339,7 @@ AgentsToolsOnDemandThreadServe(){ ## folder, idle seconds, handler, tick or -, o
 	printf '%s the thread, pid %s, ends: %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$servePid" "$serveLeave" >&2
 	exec 9>&-
 	[ -z "$serveMe" ] || AgentsToolsThreadLockGive "$serveFolder/thread.lock" "$serveMe"
-	## WHY IT ENDED, for the operation that served it: one that ended on a change of its code is started again by that operation (the schedule thread is,
-	## with no session live to ask for it, which left a rig with no schedule at the hour of worktime).
+	## Why it ended, for the operation that served it: one that ended on a change of its code is started again by that operation.
 	agentsOnDemandLeft="$serveLeave"
 	return 0
 }

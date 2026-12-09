@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on --manager-keys-list and --manager-keys-read <key>, the public keys a server shows to
-## others, run rather than read, against a rig stand-in built here WITH MADE-UP KEYS: a home of the rig's account
+## others, run rather than read, against a rig stand-in built here with made-up keys: a home of the rig's account
 ## (its HOME, where the tools look for it) with its deploy key and its generated default, a folder of host keys in place of /etc/ssh, and the
 ## list of repositories the rig keeps. Every key pair is made here, and each PRIVATE file is then written over with
 ## a mark of its own: a private key that was opened would put its mark into what a call printed, or would be given
@@ -8,7 +8,7 @@
 ## Held: the keys are those mdci-public-keys prints, found where it finds them: the key the account uses for git
 ## and the generated default beside it, both `add-to-git`, then each host key, `trust-on-connect`; each row has its
 ## label, what it is for, its type, the fingerprint of its public file, the key in short, its file and that it is
-## present. NO PRIVATE KEY IS OPENED: ssh-keygen is given public files alone, no mark of a private file stands in
+## present. No private key is opened: ssh-keygen is given public files alone, no mark of a private file stands in
 ## any output, and where the public file of the deploy key is gone, the case in which that command derives it from
 ## the private key, the row reads absent and the private file is still not given to anything. The key the ssh
 ## command of the account names is taken ahead of the deploy key. The read of one key adds the line as one pastes
@@ -17,20 +17,21 @@
 ## refused. From inside a member's session both are refused. And the help pair. Offline; nothing asks a git host.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTool="${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh"
 rigList="--manager-keys-list" ; rigRead="--manager-keys-read"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves"
 rigKeygen="$( PATH=/usr/bin:/bin command -v ssh-keygen )" || rigRefuse "this machine has no ssh-keygen to make the rig's keys with"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerKeysCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills" ; rigMdci="$rigHome" ; rigHost="$rigTmp/etc-ssh"
 mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigHome" "$rigSkills" "$rigMdci/deploy-keys" "$rigMdci/.ssh" "$rigHost"
 : > "$rigWs/.local/.agents/keeper-rig.agent.env" ; chmod 770 "$rigWs/.local/.agents" ; chmod 660 "$rigWs/.local/.agents"/*.agent.env
-## THE MADE-UP KEYS: the deploy key of the account (mdci where the machine names no other), the generated default,
+## The made-up keys: the deploy key of the account (mdci where the machine names no other), the generated default,
 ## a key an ssh command may name, two host keys. Then every private file is written over with its mark.
 rigAccount="$( sysrc -n mdcid_user 2> /dev/null || echo mdci )"
 rigMake(){ ## file, type, comment
@@ -49,7 +50,7 @@ for rigOne in "$rigMdci/deploy-keys/$rigAccount" "$rigMdci/.ssh/id_ed25519" "$ri
 	printf 'RIGPRIVATE-%s-NEVER-TO-BE-READ\n' "$rigNumber" > "$rigOne"
 done
 printf 'rig/project-one\tgit@git.rig.invalid:rig/project-one.git\nrig/project-two\thttps://rigname:rigpass@git.rig.invalid/rig/project-two.git\n' > "$rigMdci/.mdci-source-repos.txt"
-## THE RIG'S OWN PATH: an ssh-keygen that writes down each call and then is the real one; a git that would log.
+## The rig's own path: an ssh-keygen that writes down each call and then is the real one; a git that would log.
 printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/keygen.calls"\nexec "%s" "$@"\n' "$rigTmp" "$rigKeygen" > "$rigTmp/bin/ssh-keygen"
 for rigOne in ssh curl ; do printf '#!/bin/sh\nprintf "%%s %%s\\n" "%s" "$*" >> "%s/remote.calls"\nexit 7\n' "$rigOne" "$rigTmp" > "$rigTmp/bin/$rigOne" ; done
 chmod +x "$rigTmp/bin"/*
@@ -142,7 +143,7 @@ rigAssert "a host with no identity of the tools says so: one absent row, and the
 rigRun "$rigRead" outgoing
 rigAssert "its read gives the line to paste into an authorized keys file, blanks kept, as the public file has it" "$rigRc $( LC_ALL=C sed -n '2,$p' "$rigTmp/out" | LC_ALL=C tr '\t' '|' )" "0 paste|$( cat "$rigHome/.ssh/id_ecdsa.pub" )"
 rigAssert "in every call so far ssh-keygen was given a public file and no other, the private files among them never" "$( LC_ALL=C awk '{ calls++ ; if ( $0 !~ /^-l -f .*\.pub$/ ) bad++ ; } END { print ( calls > 8 ? "calls" : "few" ) ":" bad + 0 ; }' "$rigTmp/keygen.calls" )" "calls:0"
-rigAssert "no mark of a private file stands anywhere in what any call printed, each private file is as it was written, and nothing was asked of another host" "$( LC_ALL=C grep -c -F -e 'RIGPRIVATE' "$rigTmp/all" || : ) $( LC_ALL=C grep -l -F -e 'NEVER-TO-BE-READ' "$rigMdci/deploy-keys/$rigAccount" "$rigMdci/.ssh/id_ed25519" "$rigTmp/named-key" "$rigHost/ssh_host_ed25519_key" "$rigHost/ssh_host_ecdsa_key" "$rigHome/.ssh/id_ed25519" "$rigHome/.ssh/id_ecdsa" | awk 'END { print NR ; }' ) $( [ -e "$rigTmp/remote.calls" ] && echo asked || echo not-asked )" "0 7 not-asked"
+rigAssert "no mark of a private file stands anywhere in what any call printed, each private file is as it was written, and nothing was asked of another host" "$( LC_ALL=C grep -c -F -e 'RIGPRIVATE' "$rigTmp/all" || : ) $( LC_ALL=C grep -l -F -e 'NEVER-TO-BE-READ' "$rigMdci/deploy-keys/$rigAccount" "$rigMdci/.ssh/id_ed25519" "$rigTmp/named-key" "$rigHost/ssh_host_ed25519_key" "$rigHost/ssh_host_ecdsa_key" "$rigHome/.ssh/id_ed25519" "$rigHome/.ssh/id_ecdsa" | LC_ALL=C awk 'END { print NR ; }' ) $( [ -e "$rigTmp/remote.calls" ] && echo asked || echo not-asked )" "0 7 not-asked"
 rigInclude="$rigHere/manager/AgentsTools.PublicKeys.include"
 rigAssert "the library opens a file in two places alone, a public key by the one reader that refuses a name that is no .pub, and the rig's list of repositories; and it never asks ssh-keygen to derive a key" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | LC_ALL=C grep -c -E -e '[^<]< ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | LC_ALL=C grep -c -F -e 'case "$1" in *.pub) ;; *) return 1 ;; esac' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigInclude" | LC_ALL=C grep -c -e 'ssh-keygen -y' -e 'cat ' || : )" "3 1 0"
 

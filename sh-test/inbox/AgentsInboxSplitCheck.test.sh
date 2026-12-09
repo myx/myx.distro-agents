@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-## Behavioural check on the split inbox (F4.3 of the refactorings epic): an inbox has two folders, `incoming/` and
+## Behavioural check on the split inbox: an inbox has two folders, `incoming/` and
 ## `processed/`, and an item's processed stamp (`processed-at`) decides its folder. --mark-inbox-processed moves an
 ## item from incoming/ to processed/; scans and Wait list only incoming/; readers never see the folders: an operation
 ## names an item and finds it in either; the processed stamp stays the retention clock, and the garbage collector
-## behaves exactly as before.
+## collects by it.
 ## Held, against a scratch team data store:
 ##   1. a note upserted with no processed stamp lands in incoming/; one upserted with it, in processed/
 ##   2. --mark-inbox-processed moves the item to processed/, stamped, and nothing of it stays in incoming/
@@ -21,9 +21,6 @@
 ##      first; with --exclude-incoming it trashes only a processed item and leaves an incoming one; a name in neither
 ##      folder answers not found, with a non-zero exit
 ##  11. a routine's standing state and lock note lives in incoming/ of a split inbox: taken and read there
-## Red before F4.3: the inbox is flat, and every operation reads its root only (1-6 fail but the GC guard).
-## NOTE for the builder: AgentsInboxToProcessedCheck holds the flat form today ("never a processed/ folder") and is
-## to be reconciled in the same feature.
 ## Offline: scratch stores under one mktemp tree, every call through one `env -i` whose child refuses to run outside
 ## it; no remote.
 set -u
@@ -35,22 +32,21 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsInboxSplitCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigData="$rigTmp/data"
 rigSkills="$rigTmp/skills"
 rigInbox="$rigData/inboxes/rig-member"
-## A store already moved to the split form: while the flat mode stands (until every store is moved once), an inbox
-## with no incoming/ folder is read and written flat, as before, so the rig makes the folder the move makes.
+## A store in the split form: the rig makes the incoming/ folder the move makes.
 mkdir -p "$rigTmp/ws/.local" "$rigTmp/home" "$rigSkills/rig-member" "$rigSkills/magic-coordinator" "$rigInbox/incoming" || rigRefuse "could not create the scratch team data store"
 printf 'rig\n' > "$rigSkills/rig-member/rig-member.basic.md"
 printf 'rig\n' > "$rigSkills/magic-coordinator/magic-coordinator.basic.md"
 
 rigPassCount=0
 rigFailCount=0
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then
@@ -63,7 +59,7 @@ rigHolds(){ ## file, fixed text
 	LC_ALL=C grep -q -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
 }
 rigField(){ ## file, field
-	LC_ALL=C awk -v f="$2" '$0 == "---" { d++ ; if (d >= 2) exit ; next ; } d == 1 && index($0, f ": ") == 1 { print substr($0, length(f) + 3) ; exit ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -v fieldName="$2" '$0 == "---" { fenceCount++ ; if (fenceCount >= 2) exit ; next ; } fenceCount == 1 && index($0, fieldName ": ") == 1 { print substr($0, length(fieldName) + 3) ; exit ; }' "$1" 2> /dev/null
 }
 ## Where an item is: incoming, processed, root (the flat form), or none.
 rigWhere(){ ## item filename
@@ -164,7 +160,7 @@ LC_ALL=C awk -v dir="$rigMany" -v stem="$rigLongName" -v count="$rigManyCount" -
 printf -- '---\ntype: note\nprocessed-at: %s\n---\n\nyoung\n' "$( rigDaysAgo 1 )" > "$rigMany/note-20261017T0000Z-young-many.md"
 rigOp "$rigTmp/g2" --intern-team-data-final-gc-deletion magic-coordinator
 rigAssert "every old item of a folder past the argument limit goes, stamped and unstamped, and the young one stays" \
-	"$( cat "$rigTmp/g2.rc" ):$( ls "$rigMany" | LC_ALL=C grep -c . ):$( rigHolds "$rigTmp/g2" 'Argument list too long' )" "0:1:no"
+	"$( cat "$rigTmp/g2.rc" ):$( LC_ALL=C find "$rigMany" -mindepth 1 -maxdepth 1 | LC_ALL=C awk 'END { print NR ; }' ):$( rigHolds "$rigTmp/g2" 'Argument list too long' )" "0:1:no"
 
 echo "-- 8. a list takes --include-processed; by default it holds nothing processed --"
 rigOp "$rigTmp/l1" --manager-team-data-read inboxes rig-member

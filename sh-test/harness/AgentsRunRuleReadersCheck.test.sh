@@ -28,8 +28,8 @@ rigRefuse(){
 [ -f "$rigSandboxLib" ] || rigRefuse "sandbox include not found: $rigSandboxLib"
 ## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRunRuleReadersCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigLivePids=""
@@ -38,7 +38,7 @@ rigData="$rigTmp/data"
 rigWs="$rigTmp/ws"
 rigSpawned="$rigWs/.local/agents/spawned"
 mkdir -p "$rigWs/.local/.agents" "$rigSpawned" "$rigTmp/bin" "$rigTmp/nops"
-## THE RIG'S OWN PROCESS LIST, as AgentsReviewFlowCheck keeps it: the ps first on PATH answers
+## The rig's own process list, as AgentsReviewFlowCheck keeps it: the ps first on PATH answers
 ## the whole-host listing from the rig's own list, beside it, one `<pid> <command line>` line
 ## a process, each a stand-in under its own pid and listed only while it lives; every other
 ## call, when a process began and which process started which, is handed to the real ps.

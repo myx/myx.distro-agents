@@ -14,8 +14,7 @@
 ## (every check, the worst first, in its colour); Server Keys (a public line whole); Tooling Commands (a table, a command
 ## a row, its name and its path). Offline:
 ## no operation of the real tooling is called.
-## Reconciled for F11.0: `Launch / Spawn` is named `Launchpad`, `Consoles (Tools)` `Consoles`.
-## Reconciled for F11.5: the folders of Activity and Team Data are put at with `at`, and the number keys of the roots are 2 Pending Questions, 4 Locations (Places) and 5 Consoles.
+## The folders of Activity and Team Data are put at with `at`, and the number keys of the roots are 2 Pending Questions, 4 Locations (Places) and 5 Consoles.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
@@ -29,7 +28,7 @@ rigRefuse(){
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigFixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenLeftPanesCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -144,7 +143,7 @@ turn
 wait list 10
 show sessions
 roles sessionsr
-## R3: Launchpad is a section of Magic-Team of its own now, not a row of Activity
+## Launchpad is a section of Magic-Team of its own, not a row of Activity
 at @magic-team launch
 turn
 wait list 10

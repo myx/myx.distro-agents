@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the interface style a start of the manager screen is given, run rather than read:
-## --manager [--style <name>], which is what the console's --manager runs. NO SCREEN IS STARTED: a `python3`
+## --manager [--style <name>], which is what the console's --manager runs. no screen is started: a `python3`
 ## of the rig stands first on the rig's PATH, and writes down the arguments it was started with and the variable of
 ## the environment as it saw it. Against a rig workspace built here with its own user settings: every call runs
 ## with MMDAPP at the rig, so what the user who runs this check saved in the real workspace is never read.
@@ -13,15 +13,16 @@
 ## and one in the workspace's own settings file are not taken. The start only reads: no file of the rig is
 ## written. What the screen ends with is what the start ends with. A word the start does not take, and --style
 ## with no name, are refused before anything is started. Offline; only the rig's own tree is read.
-## And the spacers of its lists (F11.0): MDLT_MANAGER_SPACERS, a console setting of .local and the user's own, reaches
+## And the spacers of its lists: MDLT_MANAGER_SPACERS, a console setting of .local and the user's own, reaches
 ## the screen in its environment: the one the environment names, else the one the user saved, else none at all. And
-## MDLT_MANAGER_MOUSE (F11.0), `disable` of which leaves the mouse to the terminal, the same way.
+## MDLT_MANAGER_MOUSE, `disable` of which leaves the mouse to the terminal, the same way.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigPackage="${rigHere%/sh-lib}"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigCoreHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-.local/sh-lib"
+rigCoreHere="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib"
 rigScreen="$rigCoreHere/manager/LocalManagerScreen.py"
 rigOp="--manager"
 rigKey="MDLT_MANAGER_STYLE"
@@ -31,14 +32,14 @@ rigRefuse(){
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 [ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin this workspace resolves: $rigScreen"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerStartStyleCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills"
 mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigWs/.local/home/rig-other-user" "$rigHome" "$rigSkills"
 
-## THE USERS: the one who runs this check, by the name the operating system gives, and another user of the rig
+## The users: the one who runs this check, by the name the operating system gives, and another user of the rig
 ## workspace who saved a style. The workspace's own settings file holds the key too.
 rigUser="$( id -un )" || rigRefuse "the name of the user who runs this check cannot be read"
 [ -n "$rigUser" ] && [ "$rigUser" != "rig-other-user" ] || rigRefuse "the user who runs this check has no name of its own"
@@ -48,7 +49,7 @@ printf 'MDLT_CONSOLE_ORIGIN=.local\n%s=bw\n' "$rigKey" > "$rigWs/.local/MDLT.set
 [ "$rigWs" != "${MMDAPP%/}" ] || rigRefuse "the rig workspace is the real one"
 rigReal="${MMDAPP%/}/.local/home/$rigUser/MDLT.settings.env"
 
-## THE RIG'S OWN PATH: its bin, then the system's own folders. Its python3 is no Python: it writes down how it
+## The rig's own path: its bin, then the system's own folders. Its python3 is no Python: it writes down how it
 ## was started and ends with the status in RIG_SCREEN_RC, 0 where none is given.
 printf '#!/bin/sh\n{ printf "start" ; for rigArg in "$@" ; do printf "\\t%%s" "$rigArg" ; done ; printf "\\n" ; printf "environment\\t%%s\\n" "${%s-none}" ; printf "spacers\\t%%s\\n" "${MDLT_MANAGER_SPACERS-none}" ; printf "mouse\\t%%s\\n" "${MDLT_MANAGER_MOUSE-none}" ; } >> "%s/starts"\nexit "${RIG_SCREEN_RC:-0}"\n' "$rigKey" "$rigTmp" > "$rigTmp/bin/python3"
 chmod +x "$rigTmp/bin/python3"
@@ -101,7 +102,7 @@ rigSave
 rigTreeBefore="$( rigTree )"
 rigStart
 rigAssert "the screen is started once, for the rig workspace, with the tool as its way to the tooling, and no style is handed on" "$rigRc $( rigHanded ) $( rigSeen )" "0 nothing none"
-rigAssert "another user's saved style and the one in the workspace's own settings file are not taken, and the start wrote nothing" "$( LC_ALL=C grep -c -x -e "$rigKey=bw" "$rigWs/.local/home/rig-other-user/MDLT.settings.env" "$rigWs/.local/MDLT.settings.env" | LC_ALL=C awk -F: '{ n += $2 ; } END { print n + 0 ; }' ) $( rigTree )" "2 $rigTreeBefore"
+rigAssert "another user's saved style and the one in the workspace's own settings file are not taken, and the start wrote nothing" "$( LC_ALL=C grep -c -x -e "$rigKey=bw" "$rigWs/.local/home/rig-other-user/MDLT.settings.env" "$rigWs/.local/MDLT.settings.env" | LC_ALL=C awk -F: '{ matchCount += $2 ; } END { print matchCount + 0 ; }' ) $( rigTree )" "2 $rigTreeBefore"
 
 echo "-- 2. the user's saved style is the look of the next start --"
 for rigOne in tv-blue:tv-blue nu-system:nu-system bw-light:bw-light magic:nu-gray bw:bw-system tv:tv-system tv-light:tv-gray ; do
@@ -125,7 +126,7 @@ rigPre=( "$rigKey=zz" ) ; rigStart ; rigPre=()
 rigAssert "a name in the environment that is no style counts as not given: the saved style is handed on, ahead of it" "$rigRc $( rigHanded ) $( rigSeen )" "0 --style nu-gray zz"
 rigSave
 rigPre=( "$rigKey=bw" ) ; rigStart ; rigPre=()
-rigAssert "with nothing saved the environment's style is left to the screen as before" "$rigRc $( rigHanded ) $( rigSeen )" "0 nothing bw"
+rigAssert "with nothing saved the environment's style is left to the screen" "$rigRc $( rigHanded ) $( rigSeen )" "0 nothing bw"
 
 echo "-- 4. an explicit --style ahead of both --"
 rigSave magic

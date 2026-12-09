@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on a Read of an image reaching the model (the board item harness-loop-image-to-model):
+## Behavioural check on a Read of an image reaching the model:
 ## the model loop stages the image the Read returned into the run's scratch, and the wire sends it as an
 ## image part when the preset says its model takes images (HARNESS_MODEL_TAKES_IMAGES=on), never otherwise.
 ## Both wires are driven offline against a fake `curl` replaying canned streams, as AgentsHarnessMcpCheck.test.sh
@@ -7,7 +7,8 @@
 ## the image, written here as a base64 literal, so the rig depends on no image file outside the package.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 [ -f "$rigHarness" ] || { echo "⛔ ERROR: harness not found at the origin this workspace resolves: $rigHarness" >&2 ; exit 1 ; }
@@ -16,7 +17,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessImageCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
@@ -52,7 +53,7 @@ rigStart(){ ## scenario directory name
 	rigScenarioDir="$rigTmp/$1"
 	mkdir -p "$rigScenarioDir"
 	printf '0' > "$rigScenarioDir/round"
-	## The image the Read targets lives INSIDE the scenario, under the harness's own access root, so the Read is
+	## The image the Read targets lives inside the scenario, under the harness's own access root, so the Read is
 	## admitted and actually stages it: a path outside the root would be refused and stage nothing.
 	printf '%s' "$rigImageB64" | base64 -d > "$rigScenarioDir/rig-image.png" 2> /dev/null \
 		|| rigRefuse "base64 is not on PATH, so the rig's own image cannot be written"
@@ -105,7 +106,7 @@ rigRun(){ ## wire, takes-images value, then harness arguments
 		"$rigHarness" --access-root "$rigScenarioDir" "$@" RIG-TASK-MARKER \
 		> "$rigScenarioDir/out" 2> "$rigScenarioDir/err" || rigRunStatus=$?
 	rigRoundCount="$( cat "$rigScenarioDir/round" )"
-	[ "$rigRoundCount" != 0 ] || rigRefuse "the harness issued no request at all, so this scenario exercised nothing -- its stderr: $( head -5 "$rigScenarioDir/err" )"
+	[ "$rigRoundCount" != 0 ] || rigRefuse "the harness issued no request at all, so this scenario exercised nothing -- its stderr: $( LC_ALL=C head -5 "$rigScenarioDir/err" )"
 }
 
 rigPassCount=0
@@ -152,7 +153,7 @@ rigAssert "the image is in a user message after the tool result" "$( rigHolds "$
 rigAssert "the answer is the second round's text"             "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigVerdict "OpenAI wire, preset takes images -- the image_url part rides a user message after the tool result"
 
-## The OpenAI-shaped wire, preset does not take images: today's text answer, no image part anywhere.
+## The OpenAI-shaped wire, preset does not take images: the text answer, no image part anywhere.
 rigStart openai-images-off
 rigImageStream "$rigScenarioDir/res.1"
 rigTextStream "$rigScenarioDir/res.2" RIG-FINAL-MARKER
@@ -160,7 +161,7 @@ rigRun OpenAiChat off
 rigAssert "the run ends normally"                             "$rigRunStatus" 0
 rigAssert "two rounds were requested"                         "$rigRoundCount" 2
 rigAssert "no image_url part reaches the request"             "$( rigHolds "$rigScenarioDir/req.2" '"type":"image_url"' )" no
-rigAssert "today's text answer of the Read is what the model got" "$( rigHolds "$rigScenarioDir/req.2" 'cannot be shown on this path' )" yes
+rigAssert "the text answer of the Read is what the model got" "$( rigHolds "$rigScenarioDir/req.2" 'cannot be shown on this path' )" yes
 rigAssert "the answer is the second round's text"             "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigVerdict "OpenAI wire, preset without images -- the text answer stays, no image part"
 
@@ -184,7 +185,7 @@ rigRun AnthropicMessages off
 rigAssert "the run ends normally"                             "$rigRunStatus" 0
 rigAssert "two rounds were requested"                         "$rigRoundCount" 2
 rigAssert "no image block reaches the request"                "$( rigHolds "$rigScenarioDir/req.2" '"type":"image","source"' )" no
-rigAssert "today's text answer of the Read is what the model got" "$( rigHolds "$rigScenarioDir/req.2" 'cannot be shown on this path' )" yes
+rigAssert "the text answer of the Read is what the model got" "$( rigHolds "$rigScenarioDir/req.2" 'cannot be shown on this path' )" yes
 rigAssert "the answer is the second round's text"             "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigVerdict "Anthropic wire, preset without images -- the text answer stays, no image block"
 

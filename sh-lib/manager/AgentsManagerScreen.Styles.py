@@ -1,7 +1,7 @@
 ##
 ## AgentsManagerScreen.Styles.py -- the styles of the screen and how a style draws: the shadows, the marks of a box.
 ## A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file executes it, in its own namespace and in the
-## order of its PARTS, and it is never run by itself. The part is plain text of the screen, moved whole.
+## order of its parts, and it is never run by itself. The part is plain text of the screen.
 ##
 
 ## ---- the declaration of the screen: its styles, its windows, its menus, its commands ----
@@ -26,7 +26,7 @@
 ## Turbo Vision, two cells wide and a line deep, over what lies under it, which keeps its
 ## characters and is drawn again in the look of a shadow (drawDimShadow); "icons", the
 ## icons of Turbo Vision in the top border of the active window and of a dialog, the box
-## that closes at its left and, on a window, the one that zooms at its right.; "buttons" "bars", the buttons of a
+## that closes at its left and, on a window, the one that zooms at its right; "buttons" "bars", the buttons of a
 ## dialog bars of one width with that shadow, the one with the keys in its look with the
 ## marks of the focus inside its ends, the default in a look of its own (BOX_BUTTON_DEF).
 ## Each of these that follow is drawn on a terminal that is UTF-8 alone (styleDraws), where
@@ -53,9 +53,9 @@
 ## names them for the style, in the order of COLOURS, each with what it changes in its entry
 ## (its "looks"). The setting of the style (STYLE_VARIABLE) names both, `<style>-<colours>`,
 ## the colours by the style's own name of them or by that of COLOURS in the same place; a
-## style named alone, as one was saved before styles had colours, is in the colours its
-## entry names under "bare", and one named as it was before by its name of STYLE_FORMER.
-## The compact style (`mc`) is retired, and its drawing with it: a name that
+## style named alone is in the colours its entry names under "bare", and one named by
+## a name of STYLE_FORMER is the style that name stands for.
+## The compact style (`mc`) has no drawing: a name that
 ## is no style leaves STYLE_FIRST (setStyle, main), so a saved `mc` starts the screen in
 ## Turbo Vision. Magic has three sets of colours in STYLE_LOOKS, "nu-blue", "nu-gray" and
 ## "nu-system" (its choice of the terminal's eight): its "schemes" name the one each takes.
@@ -75,7 +75,7 @@ STYLES = (
 ## in Basic B/W, but bold, reverse and dim); "dark" and "light", exact shades on a terminal
 ## of 256 colours (STYLE_LOOKS), the basic colours of the same plan on one of eight.
 COLOURS = (("system", "System"), ("dark", "Dark/Blue"), ("light", "Light/Gray"))
-## A style by the name it had before.
+## Former names of styles, each with the style it stands for.
 STYLE_FORMER = {"magic": "nu"}
 ## The style a screen starts in where nothing names another, with its colours, and the
 ## variable of the environment that names one for a start.
@@ -128,7 +128,7 @@ def styleLabel():
 def iconsFit(width, title):
     if not STYLE.get("icons"):
         return False
-    close, zoom = styleMark("icons")
+    close = styleMark("icons")[0]
     return textWidth(title) + 2 + 2 * (textWidth(close) + 2) <= width
 
 

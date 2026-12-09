@@ -1,27 +1,24 @@
 #!/usr/bin/env bash
 ## Behavioural check: a typed verdict is the reply's first line, in one of two shapes, for every
-## kind the verdict reader serves (AgentsEscalationVerdict.awk). The owner's rule: "complete
-## first line, or separated by punctuation at least". ALONE: the answering word and nothing
+## kind the verdict reader serves (AgentsEscalationVerdict.awk). Alone: the answering word and nothing
 ## else, case, spaces and the marks that close it aside, or an option's whole line as the post
-## shows it. WITH HIS WORDS: the word, then a punctuation mark before anything else -- at once,
+## shows it. With his words: the word, then a punctuation mark before anything else -- at once,
 ## or a dash after it -- then whatever he wrote, which reaches the asker. Anything else comes
 ## back as RETURNED with his text: words after the word with no mark between, a word that is
-## not at the start, two answers on the line. This narrowed "the first word wins", by which
-## `allow-once please` granted and `yes but not now` confirmed.
-## A number as the answer and a question that takes several keep their own rules, held here
-## as they were. His comments on later lines and in later replies reach the asker as before,
-## and a reply he posts right after the read that first sees his verdict reaches the asker too:
-## with the verdict, where the read that takes the answer sees it, or by the next Wait -- it
-## used to reach the record alone where that read saw it and the wait before it had not.
+## not at the start, two answers on the line.
+## A number as the answer and a question that takes several keep their own rules. His comments on later lines
+## and in later replies reach the asker, and a reply he posts right after the read that first sees his verdict
+## reaches the asker too: with the verdict, where the read that takes the answer sees it, or by the next Wait.
 ## Three parts. The reader alone, a row per reply. The tools: an answer with his words, and a
 ## reply that is none, through a served call. Then a thread that grows between its reads.
-## Red recipe: read a verdict by the reply's first word again in judgeMessage, and every row
-## under "no verdict: words after" and "two answers" gives the verdict it used to.
+## Red recipe: read a verdict by the reply's first word in judgeMessage, and every row
+## under "no verdict: words after" and "two answers" gives a verdict.
 ## Offline: a Slack-shaped fake curl is first on PATH, model CLIs on PATH only log, and every
-## scenario runs in its own workspace under this check's temp tree, in $MMDAPP/.local/temp.
+## scenario runs in its own workspace under this check's temp tree.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 
@@ -31,10 +28,10 @@ rigRefuse(){
 [ -f "$rigHarness" ] || rigRefuse "harness not found at the origin this workspace resolves: $rigHarness"
 [ -r "${MDAT_SKILLSET_ROOT:-}/magic-tester/magic-tester.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold magic-tester, so the tool would have no identity to send under"
 
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsEscalationVerdictFirstLineCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsEscalationVerdictFirstLineCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 
 rigPassCount=0
 rigFailCount=0
@@ -207,18 +204,18 @@ rigToolCall(){ ## guard seconds, tool, argument object
 		bash "$rigHarness" --intern-tool "$2" --access-read-root "$rigToolWs" --access-write-root "$rigToolWs/IN" ) > "$rigToolDir/out" 2> "$rigToolDir/err" &
 	callPid=$!
 	set +m
-	while kill -0 "$callPid" 2>/dev/null && [ "$callLeft" -gt 0 ] ; do sleep 1 ; callLeft=$(( callLeft - 1 )) ; done
-	if kill -0 "$callPid" 2>/dev/null ; then
+	while kill -0 "$callPid" 2> /dev/null && [ "$callLeft" -gt 0 ] ; do sleep 1 ; callLeft=$(( callLeft - 1 )) ; done
+	if kill -0 "$callPid" 2> /dev/null ; then
 		rigToolKilled="yes"
-		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2>/dev/null
+		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2> /dev/null
 	fi
-	wait "$callPid" 2>/dev/null || :
+	wait "$callPid" 2> /dev/null || :
 }
 rigToolField(){ ## field of the scenario's one record
 	local recordFile
 	## A closed record is retained, not deleted: it moves with its sidecars into
 	## pending/closed/ (AgentsTools.InternOpPendingReply.include), so both are read here.
-	for recordFile in "$rigToolWs/.local/agents/pending"/*.md "$rigToolWs/.local/agents/pending/closed"/*.md "$rigToolWs/.local/agents/pending/closed"/*.md ; do
+	for recordFile in "$rigToolWs/.local/agents/pending"/*.md "$rigToolWs/.local/agents/pending/closed"/*.md ; do
 		[ -f "$recordFile" ] || continue
 		LC_ALL=C awk -v key="$1" '$0 == "---" { if ( ++dashes == 2 ) { exit ; } next ; } dashes == 1 && index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$recordFile"
 		return 0
@@ -266,7 +263,7 @@ rigAssert "the verdict is given, and his next reply with it or by the next Wait,
 	"${rigGrowsFirst%:*}:$rigToolKilled:$rigGrowsReached:$( [ -f "$rigToolDir/replies.next.json" ] && printf unread || printf read )" \
 	"no:VERDICT: beta|none|0:no:1:read"
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
+rigUnknown="$( LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log 2> /dev/null )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
 rigAssert "and no model was called"                    "$( [ -e "$rigTmp/model-calls" ] && printf called || printf none )" none
 

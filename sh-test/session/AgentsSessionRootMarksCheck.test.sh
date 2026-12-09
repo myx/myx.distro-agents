@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-## Behavioural check on S6.37: a session's root message shows the session's end, run rather than read, through the real
+## Behavioural check on the marks of a session's root: a session's root message shows the session's end, run rather than read, through the real
 ## close of a run and the real reaction operation, against a rig workspace of its own and a Slack of its own.
 ## Held:
-##   1. NO END WHILE A RUN IS LEFT. One run of a session closed and another still open places nothing.
-##   2. THE END, ALL WELL. The close of the last run puts `checkered_flag` and `white_check_mark` on the root message of
+##   1. no end while a run is left. One run of a session closed and another still open places nothing.
+##   2. the end, all well. The close of the last run puts `checkered_flag` and `white_check_mark` on the root message of
 ##      the session's own thread -- never on a tracking post -- under the bot identity, and keeps them in `root.end`.
-##   3. THE END, ONE FAILED. The same close with a run that failed puts `octagonal_sign` in place of the tick.
-##   4. A SECOND CLOSE ADDS NOTHING. The settled record closed again reacts nowhere, and its set is not placed twice.
-##   5. A RATE LIMIT LOSES NOTHING. A reaction answered 429 with a Retry-After is waited out and placed by the same call.
+##   3. the end, one failed. The same close with a run that failed puts `octagonal_sign` in place of the tick.
+##   4. a second close adds nothing. The settled record closed again reacts nowhere, and its set is not placed twice.
+##   5. a rate limit loses nothing. A reaction answered 429 with a Retry-After is waited out and placed by the same call.
 ##      A reaction Slack refuses leaves the set whole in `root.want`, and the pass over dead records places it after.
-##   6. A START CLEARS THE END. A run of the session starting takes both marks off the root message and removes the file.
-##   7. NO THREAD, NO MARKS. A session whose thread is a tracking thread, and one with no thread at all, are given none.
-## Red before the change: no mark is ever placed, and every function this check calls but one does not exist.
+##   6. a start clears the end. A run of the session starting takes both marks off the root message and removes the file.
+##   7. no thread, no marks. A session whose thread is a tracking thread, and one with no thread at all, are given none.
+## Red recipe: a tree that places no mark fails every row.
 ## Offline: a curl first on PATH answers as Slack and opens no socket; every file is this rig's own temp tree.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -22,10 +22,10 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigSandboxInclude" ] || rigRefuse "the include this check measures is not at the origin: $rigSandboxInclude"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
 ## And every thread a scene of this rig starts, by its log or its lock, ended before the rig goes.
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionRootMarksCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data" ; rigSlack="$rigTmp/slack"
@@ -38,7 +38,7 @@ rigHost="$( hostname -s 2> /dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
 rigStarted=""
 trap 'rigProcSignalWithChildren KILL $rigStarted ; rigControlThreadsEnd "$rigTmp" ; chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 
-## THE RIG'S SLACK: no socket, each call logged, each reaction kept as `<method> <ts> <name>`, and a step of
+## The rig's Slack: no socket, each call logged, each reaction kept as `<method> <ts> <name>`, and a step of
 ## slack/react-steps answering it -- `ok`, `rate:<n>` (HTTP 429 with a Retry-After of n), or `error:<name>`.
 cat > "$rigTmp/bin/curl" <<'RIGCURL'
 #!/bin/sh
@@ -211,8 +211,8 @@ rigSection
 rigInRig AgentsToolsSpawnProxyRootPauseMarks "$rigSess" > /dev/null
 rigAssert "and asks for that once too" "$( rigReacted )" ""
 
-echo "-- 8b. the control thread is what asks for the pause mark (S6.37) --"
-## The fault this holds: the function existed and nothing shipping called it, so no session could ever show its pause. The
+echo "-- 8b. the control thread is what asks for the pause mark --"
+## The pause mark is asked for by the control thread and by nothing else. The
 ## assertion is a real thread of a session's control, over the rig's own store and Slack, with no call of the mark's own.
 rigSession "rig-eight-$$" "CHAIR008:1700000000.000800"
 rigRun "rig-eight-a-$$" spawn-started
@@ -240,8 +240,8 @@ rigAssert "a resumed session takes the pause off, by its own thread"  "$( rigRea
 rigProcSignal TERM "$rigPauseThread" 2> /dev/null || :
 
 echo "-- 9. the marks are the magic-team account's, never a member's --"
-## WHO REACTS: the team account, under the bot identity. Every reaction this file makes is counted against that, so a call
-## added later that names a member instead fails here.
+## Who reacts: the team account, under the bot identity. Every reaction this file makes is counted against that, so a call
+## that names a member instead fails here.
 rigCalls="$( LC_ALL=C grep -c 'intern-op-comms-slack-react' "$rigSandboxInclude" || : )"
 rigTeam="$( LC_ALL=C grep 'intern-op-comms-slack-react' "$rigSandboxInclude" | LC_ALL=C grep -c '^[[:space:]]*DistroAgentsTools --intern-op-comms-slack-react magic-team ' || : )"
 rigBot="$( LC_ALL=C grep 'intern-op-comms-slack-react' "$rigSandboxInclude" | LC_ALL=C grep -c -- '--identity-bot' || : )"

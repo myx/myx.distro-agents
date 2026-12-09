@@ -2,23 +2,11 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.RoutineRequirements.include -- what a routine requires of its start, and the ONE
-## evaluator that decides it. Sourced, never run. Functions only. A requirement is one fact the
-## tooling decides alone, with no agent judgement: a routine declares it in a flat frontmatter key
-## (`requires-session-kind:`, `tracking-item:`, `start-context:`; a key left out means any, the
-## kind excepted, which is mandatory), and the evaluator answers it at the site that asks: `save`
-## (the validator), `spawn` (the spawn proxy) and `start`. Three checkers with three vocabularies
-## would drift apart; this is the one.
+## AgentsTools.RoutineRequirements.include -- what a routine requires of its start, and the one evaluator that decides it. Sourced, never run. Functions only.
+## A requirement is one fact the tooling decides alone, declared in a flat frontmatter key (`requires-session-kind:`, `tracking-item:`, `start-context:`; a key left out means any, the kind excepted, which is mandatory)
+## and answered at the site that asks: `save` (the validator), `spawn` (the spawn proxy) and `start`. Each returns one verb, tried in this order: validate (the context supplies it), automate (the tooling supplies it and records
+## what it did), help (the tooling asks the one party who can supply it), reject (the refusal names what was missing and the route). Nothing falls through to ok.
 ##
-## Each requirement returns one of four dispositions, tried in this order, the four verbs:
-##   validate  the context supplies it, and the routine proceeds
-##   automate  the tooling supplies it, with no judgement, and records what it did
-##   help      the tooling asks the one party who can supply it
-##   reject    nothing above applies, and the refusal names what was missing and the route
-## Nothing falls through to ok. The disposition belongs to the requirement and the site together.
-##
-
-type AgentsToolsSpawnRoutineKindRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 
 ## One frontmatter key of a routine file, its own value (empty where unset), its edges trimmed.
 AgentsToolsRoutineKeyOwn(){ ## routine file path, key
@@ -30,21 +18,19 @@ AgentsToolsRoutineKeyOwn(){ ## routine file path, key
 	printf '%s\n' "${keyLine%"${keyLine##*[![:space:]]}"}"
 }
 
-## One frontmatter key of a routine as its run reads it: the routine's own value, else the value the routine of its
-## kind sets (its default settings are inherited).
+## One frontmatter key of a routine as its run reads it: the routine's own value, else the value the routine of its kind sets.
 AgentsToolsRoutineKey(){ ## routine file path, key
 	local keyValue keyKindPath
 	keyValue="$( AgentsToolsRoutineKeyOwn "$1" "$2" )"
 	if [ -z "$keyValue" ] ; then
+		type AgentsToolsSpawnRoutineKindPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 		AgentsToolsSpawnRoutineKindPathInto keyKindPath "$1"
 		[ -z "$keyKindPath" ] || keyValue="$( AgentsToolsRoutineKeyOwn "$keyKindPath" "$2" )"
 	fi
 	printf '%s\n' "$keyValue"
 }
 
-## THE SECURITY TIER A ROUTINE NAMES: its own `security-tier:`, else its kind routine's, as `requires-session-kind:` is
-## inherited. One of `private`, `system`, `shared` or `public`; rc 1 with nothing printed where neither names one, and
-## where the word is none of the four. The last default belongs to the start that asks, so a silence is never a tier.
+## The security tier a routine names: its own `security-tier:`, else its kind routine's; one of `private`, `system`, `shared` or `public`; rc 1 with nothing printed where neither names one or the word is none of the four (the last default belongs to the start that asks).
 AgentsToolsRoutineSecurityTier(){ ## routine file path
 	local tierWord=""
 	tierWord="$( AgentsToolsRoutineKey "${1:-}" security-tier )"
@@ -54,13 +40,12 @@ AgentsToolsRoutineSecurityTier(){ ## routine file path
 	esac
 }
 
-## Every value of a repeatable frontmatter key of a routine file (`input-scan-def:`, one line for each scan), its own, in
-## order, one a line, its edges trimmed; nothing where the key is not there.
+## Every value of a repeatable frontmatter key of a routine file (`input-scan-def:`, one line for each scan), its own, in order, one a line, its edges trimmed; nothing where the key is not there.
 AgentsToolsRoutineKeyLinesOwn(){ ## routine file path, key
-	LC_ALL=C awk -v want="$2: " '
+	LC_ALL=C awk -v wantText="$2: " '
 		NR == 1 { if ( $0 != "---" ) exit ; next ; }
 		$0 == "---" { exit ; }
-		index( $0, want ) == 1 { value = substr( $0, length( want ) + 1 ) ; sub( /^[ \t]+/, "", value ) ; sub( /[ \t]+$/, "", value ) ; if ( value != "" ) print value ; }
+		index( $0, wantText ) == 1 { lineValue = substr( $0, length( wantText ) + 1 ) ; sub( /^[ \t]+/, "", lineValue ) ; sub( /[ \t]+$/, "", lineValue ) ; if ( lineValue != "" ) print lineValue ; }
 	' "$1" 2> /dev/null
 }
 
@@ -69,22 +54,22 @@ AgentsToolsRoutineKeyLines(){ ## routine file path, key
 	local linesValue linesKindPath
 	linesValue="$( AgentsToolsRoutineKeyLinesOwn "$1" "$2" )"
 	if [ -z "$linesValue" ] ; then
+		type AgentsToolsSpawnRoutineKindPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 		AgentsToolsSpawnRoutineKindPathInto linesKindPath "$1"
 		[ -z "$linesKindPath" ] || linesValue="$( AgentsToolsRoutineKeyLinesOwn "$linesKindPath" "$2" )"
 	fi
 	[ -z "$linesValue" ] || printf '%s\n' "$linesValue"
 }
 
-## The routine file a session runs: its spawn record's `routine:` (or its coworking session's) found in the team members' folders. Its path
-## into the variable named; rc 1, the variable empty, where the session runs no routine or the file is nowhere.
+## The routine file a session runs: its spawn record's `routine:` (or its coworking session's) found in the team members' folders; its path into the variable named, rc 1 with it empty where there is none.
 AgentsToolsSessionRoutineFileInto(){ ## variable name, session id
-	local fileRoutine fileOwner fileDir
+	local fileRoutine fileDir
 	printf -v "$1" '%s' ""
 	type AgentsToolsPermissionSessionRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include" || return 1
 	fileRoutine="$( AgentsToolsPermissionSessionRoutine "$2" )"
 	[ -n "$fileRoutine" ] || return 1
 	type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || return 1
-	while IFS=$'\t' read -r fileOwner fileDir ; do
+	while IFS=$'\t' read -r _ fileDir ; do
 		[ -n "$fileDir" ] && [ -f "$fileDir/$fileRoutine" ] || continue
 		printf -v "$1" '%s' "$fileDir/$fileRoutine"
 		return 0
@@ -92,14 +77,11 @@ AgentsToolsSessionRoutineFileInto(){ ## variable name, session id
 	return 1
 }
 
-## THE DELIVERABLES IN FORCE FOR A SESSION: the `deliverables:` lines of the routine its stack has on top,
-## else of the routine its record names, as its run reads them. The tooling copies them, so a handback and a review carry
-## the routine's own declaration and never the member's account of it. Nothing where the session records no frame and
-## names no routine, and nothing where that routine declares none.
+## The deliverables in force for a session: the `deliverables:` lines of the routine its stack has on top, else of the routine its record names, so a handback and a review carry the routine's own declaration; nothing where there is none.
 AgentsToolsRoutineDeliverablesInForce(){ ## session id
 	local dlSession="$1" dlFrame="" dlPath=""
 	type AgentsToolsSessionRoutineStackLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"
-	dlFrame="$( AgentsToolsSessionRoutineStackLines "$dlSession" | LC_ALL=C awk '$0 ~ /:current$/ { name = $0 ; sub( /^routine-stack: /, "", name ) ; sub( /:current$/, "", name ) ; } END { if ( name != "" ) print name ; }' )"
+	dlFrame="$( AgentsToolsSessionRoutineStackLines "$dlSession" | LC_ALL=C awk '$0 ~ /:current$/ { frameName = $0 ; sub( /^routine-stack: /, "", frameName ) ; sub( /:current$/, "", frameName ) ; } END { if ( frameName != "" ) print frameName ; }' )"
 	if [ -n "$dlFrame" ] ; then
 		type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 		dlPath="$( AgentsToolsSpawnRoutineResolve "$dlFrame" 2> /dev/null )" || :
@@ -109,8 +91,7 @@ AgentsToolsRoutineDeliverablesInForce(){ ## session id
 	AgentsToolsRoutineKeyLines "$dlPath" deliverables
 }
 
-## The words of a routine's `wait-sources:` lines, one a line, the macro {{team-member}} filled with the member, as the idle wait and the wait of a scan
-## at a start take them. The floor of a wait reads the key itself (AgentsTools.MemberWaitSources.include).
+## The words of a routine's `wait-sources:` lines, one a line, the macro {{team-member}} filled with the member (the floor of a wait reads the key itself, in AgentsTools.MemberWaitSources.include).
 AgentsToolsRoutineWaitWords(){ ## routine file path, team member
 	local wordsLine wordsOne
 	while IFS= read -r wordsLine ; do
@@ -120,25 +101,19 @@ AgentsToolsRoutineWaitWords(){ ## routine file path, team member
 	done <<< "$( AgentsToolsRoutineKeyLines "$1" wait-sources )"
 }
 
-## The tooling list `operations:` is read against, one operation word a line: the operations of the help, and every
-## word the dispatcher routes (a pattern's trailing `*` taken off), so a tooling-internal operation exists too.
+## The tooling list `operations:` is read against, one operation word a line: the operations of the help, and every word the dispatcher routes (a pattern's trailing `*` taken off).
 AgentsToolsRoutineOperationWords(){
 	LC_ALL=C sed -n 's/^📘 syntax: [^ ]* \(--[a-z0-9-]*\).*/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md"
 	LC_ALL=C awk '
 		/^\t\t--[a-z0-9]/ && /\)[ \t]*$/ {
-			arm = $0 ; sub( /^[ \t]+/, "", arm ) ; sub( /\)[ \t]*$/, "", arm ) ;
-			n = split( arm, alts, "|" ) ;
-			for ( i = 1 ; i <= n ; i++ ) { word = alts[i] ; sub( /\*$/, "", word ) ; if ( word ~ /^--/ ) { print word ; } ; }
+			armText = $0 ; sub( /^[ \t]+/, "", armText ) ; sub( /\)[ \t]*$/, "", armText ) ;
+			altCount = split( armText, altWords, "|" ) ;
+			for ( altNo = 1 ; altNo <= altCount ; altNo++ ) { altWord = altWords[altNo] ; sub( /\*$/, "", altWord ) ; if ( altWord ~ /^--/ ) { print altWord ; } ; }
 		}
 	' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 }
 
-## OVERRIDING A REFUSAL: a refusal of one requirement at a start is overridden by a PERMISSION, never by a flag the acting
-## member passes to itself. It is the grant of the tool `override` for the target `<requirement>:<routine file>`, asked through
-## the chain that grants everything else (RequestPermission), one requirement at a time, and held by the member that makes the
-## start from what it was given: a member gives it only from what it holds, by an explicit pass, never wider or longer than
-## its own, so the check is of the member making the call and the session it works in. `operations` is not overridable at all:
-## the override cannot reach the system whose refusal that row predicts. Prints how it is held and rc 0, or rc 1.
+## Overriding a refusal: a refusal of one requirement at a start is overridden only by a permission, never by a flag the member passes to itself: the grant of the tool `override` for the target `<requirement>:<routine file>`, asked through RequestPermission one requirement at a time and held by the member making the start from what it was given; `operations` is not overridable. Prints how it is held and rc 0, or rc 1.
 AgentsToolsRoutineOverride(){ ## the member making the start (may be empty), its session, the requirement, the routine file name
 	[ "$3" != "operations" ] && [ -n "$1" ] || return 1
 	type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
@@ -151,25 +126,22 @@ AgentsToolsRoutineOverrideAsk(){ ## the requirement, the routine file name
 	printf '%s' "; the refusal can be overridden by a permission only: ask for tool override, target $1:$2 (RequestPermission), one requirement at a time"
 }
 
-## THE HELP VERB's ask of the one party who can supply what a start lacks: an inquiry in magic-coordinator's inbox, by the
-## existing hand-off (--upsert-inbox-inquiry), naming the routine and the requirement. Never fails its caller.
+## The help verb's ask of the one party who can supply what a start lacks: an inquiry in magic-coordinator's inbox by the existing hand-off (--upsert-inbox-inquiry), naming the routine and the requirement. Never fails its caller.
 AgentsToolsRoutineStartAsk(){ ## the member the run is, the routine file, the requirement, what is missing (words), the session id, the run id
-	local askFile askName askRc=0 warnFile warnKey warnCount
+	local askFile askRc=0 warnFile warnKey warnCount
 	mkdir -p "$MMDAPP/.local/temp" || return 0
-	## COUNTED: one line a count, in the cache the agents' other counters live in, so a start that keeps
-	## warning about the same requirement is seen. `<requirement>:<routine> <count>`, rewritten whole, one writer.
+	## Counted: one line `<requirement>:<routine> <count>` in the agents' counter cache, rewritten whole by one writer, so a start that keeps warning about the same requirement is seen.
 	warnFile="$MMDAPP/.local/cache/agents/routine-start-warnings.txt"
 	warnKey="$3:${2%.routine.md}"
 	mkdir -p "${warnFile%/*}" 2> /dev/null || :
-	warnCount="$( LC_ALL=C awk -v k="$warnKey" '$1 == k { print $2 + 0 ; exit ; }' "$warnFile" 2> /dev/null )" || :
+	warnCount="$( LC_ALL=C awk -v wantKey="$warnKey" '$1 == wantKey { print $2 + 0 ; exit ; }' "$warnFile" 2> /dev/null )" || :
 	warnCount=$(( ${warnCount:-0} + 1 ))
-	if { LC_ALL=C awk -v k="$warnKey" '$1 != k' "$warnFile" 2> /dev/null ; printf '%s %s\n' "$warnKey" "$warnCount" ; } > "$warnFile.new" 2> /dev/null \
+	if { LC_ALL=C awk -v wantKey="$warnKey" '$1 != wantKey' "$warnFile" 2> /dev/null ; printf '%s %s\n' "$warnKey" "$warnCount" ; } > "$warnFile.new" 2> /dev/null \
 		&& mv "$warnFile.new" "$warnFile" 2> /dev/null ; then : ; else rm -f "$warnFile.new" ; warnCount=1 ; fi
 	echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the start of $2 lacks $3 ($4) and goes on -- warning $warnCount for $warnKey" >&2
 	askFile="$( mktemp "$MMDAPP/.local/temp/mdat-start-ask.XXXXXX" )" || return 0
-	askName="inquiry-$( date -u +%Y%m%dT%H%MZ )-start-$3-${2%.routine.md}.md"
 	printf '# Inquiry: %s needs a %s for its start\n\nThe start of `%s` as %s (session %s, run %s) lacks something only you can supply, and went on with a warning (%s so far):\n\n%s\n\nPlease supply it for that session.\n' "$2" "$3" "$2" "$1" "$5" "$6" "$warnCount" "$4" > "$askFile"
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.include" --upsert-inbox-inquiry magic-coordinator "$askName" --from-file "$askFile" > /dev/null || askRc=$?
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.include" --upsert-inbox-inquiry magic-coordinator "inquiry-$( date -u +%Y%m%dT%H%MZ )-start-$3-${2%.routine.md}.md" --from-file "$askFile" > /dev/null || askRc=$?
 	rm -f "$askFile"
 	[ "$askRc" -eq 0 ] || echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the inquiry to magic-coordinator for $2 could not be filed" >&2 || :
 	return 0
@@ -184,12 +156,7 @@ AgentsToolsRoutineClosureLines(){ ## mode (inline, spawned or any)
 	esac
 }
 
-## One requirement of a routine at one site. Prints `<verb><TAB><why>`; rc 1 for reject, else 0.
-## `requires-session-kind`, `tracking-item` and `start-context` are the requirements. The fact
-## a site knows is its fourth word: at `spawn`, `item=attached|none` for tracking-item, and
-## `context=spawned|inline|joined` for start-context (a joined start counts as spawned).
-## A caller that has already read the requirement's key from the file passes its value as the
-## fifth word, and the key is not read again; an absent fifth word reads it here as always.
+## One requirement of a routine at one site. Prints `<verb><TAB><why>`; rc 1 for reject, else 0. The fact a site knows is its fourth word: at `spawn`, `item=attached|none` for tracking-item and `context=spawned|inline|joined` for start-context (joined counts as spawned); a caller that already read the requirement's key passes its value as the fifth word and the key is not read again.
 AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routine file path, [fact], [pre-read value]
 	local reqName="$1" reqSite="$2" reqFile="$3" reqFact="${4:-}" reqValue reqLine reqMissing=""
 	if [ $# -ge 5 ] ; then
@@ -200,6 +167,7 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 	case "$reqName" in
 
 		requires-session-kind)
+			type AgentsToolsSpawnRoutineKindRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 			if AgentsToolsSpawnRoutineKindRoutine "$reqValue" > /dev/null ; then
 				printf 'validate\t%s\n' "the kind is $reqValue"
 				return 0
@@ -216,9 +184,7 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 				;;
 				required)
 					if [ "$reqSite" = "spawn" ] && case " $reqFact " in *" item=none "*) true ;; *) false ;; esac ; then
-						## A run the spawner starts as a session gets its item from the spawner. A run that starts inside a session
-						## that is already running (joined, inline) is no session of the spawner's to give an item to: only the
-						## session's coordinator can be asked for it.
+						## A run the spawner starts as a session gets its item from it; a run inside a running session (joined, inline) is no session of the spawner's to give one to, so only the session's coordinator can be asked.
 						case " $reqFact " in
 							*" context=joined "*|*" context=inline "*)
 								printf 'help\t%s\n' "tracking-item: required, and this start inside a running session attaches none: the session's coordinator is asked to create the item for ${reqFile##*/}"
@@ -245,13 +211,13 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 		;;
 
 		operations)
-			## One line a finding, `<verb><TAB><why>`; rc 1 where one is a reject. REPORTED, NEVER ENFORCED: this row predicts
-			## another system's refusal, so no site stops a start on it, and it is not overridable.
+			## One line a finding, `<verb><TAB><why>`; rc 1 where one is a reject. Reported, never enforced: this row predicts another system's refusal, so no site stops a start on it, and it is not overridable.
 			[ -n "$reqValue" ] || { printf 'validate\t%s\n' "operations is left out, which means any" ; return 0 ; }
-			local opsPrefix opsOps opsExecutors opsExecutor opsHolds opsWho opsTooling opsRc=0 opsAnnotated opsFound=""
+			local opsPrefix opsOps opsExecutors opsExecutor opsHolds opsWho opsTooling opsKnown opsRc=0 opsAnnotated opsFound=""
 			opsOps="$( printf '%s\n' "$reqValue" | LC_ALL=C tr ',' ' ' )"
 			opsExecutors="$( AgentsToolsRoutineKey "$reqFile" executors | LC_ALL=C tr ',' ' ' )"
-			opsTooling="$( ( LC_ALL=C awk -v SECTION="Routine-specific tooling" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineHeadings.awk" "$reqFile" ) )"
+			opsTooling="$( LC_ALL=C awk -v SECTION="Routine-specific tooling" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineHeadings.awk" "$reqFile" )"
+			opsKnown="$( AgentsToolsRoutineOperationWords )"
 			for opsPrefix in $opsOps ; do
 				case "$opsPrefix" in
 					--?*) ;;
@@ -265,13 +231,12 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 					;;
 				esac
 				## Each prefix exists: an operation of the tooling answers to it.
-				if [ -z "$( AgentsToolsRoutineOperationWords | LC_ALL=C awk -v want="${opsPrefix%\*}" 'index( $0, want ) == 1 { print ; exit ; }' )" ] ; then
+				if [ -z "$( printf '%s\n' "$opsKnown" | LC_ALL=C awk -v wantPrefix="${opsPrefix%\*}" 'index( $0, wantPrefix ) == 1 { print ; exit ; }' )" ] ; then
 					printf 'reject\t%s\n' "operations: no operation of the tooling answers to the prefix $opsPrefix"
 					opsRc=1 ; continue
 				fi
-				## The declared executors can hold it. An unannotated mismatch is the only fault: an annotation in the
-				## routine's own tooling list that narrows who runs a call of that prefix is the routine saying so itself.
-				opsAnnotated="$( printf '%s\n' "$opsTooling" | LC_ALL=C awk -v want="${opsPrefix%\*}" 'index( $0, "- `" want ) == 1 && $0 ~ / only$/ { print "yes" ; exit ; }' )"
+				## The declared executors can hold it; an unannotated mismatch is the only fault, as an annotation in the routine's own tooling list that narrows who runs a call of that prefix is the routine saying so itself.
+				opsAnnotated="$( printf '%s\n' "$opsTooling" | LC_ALL=C awk -v wantPrefix="${opsPrefix%\*}" 'index( $0, "- `" wantPrefix ) == 1 && $0 ~ / only$/ { print "yes" ; exit ; }' )"
 				[ -z "$opsAnnotated" ] || continue
 				for opsExecutor in $opsExecutors ; do
 					opsHolds="yes"
@@ -295,17 +260,14 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 		;;
 
 		review-by)
-			## `inherit` (the default, written explicitly): the review follows the run's `reports-to`. `none` disables the
-			## review: the dispatch item of the run closes straight to processed. Any other value names the reviewer.
+			## `inherit` (the default, written explicitly): the review follows the run's `reports-to`; `none` closes the dispatch item straight to processed; any other value names the reviewer.
 			case "$reqValue" in
 				''|inherit)
 					printf 'validate\t%s\n' "review-by: ${reqValue:-inherit}, the review follows where the run reports to"
 					return 0
 				;;
 			esac
-			## A ROUTINE THAT DECLARES A DELIVERABLE MAY NOT ALSO DECLARE `review-by: none`: `none`
-			## closes the item with no verdict, so a declared deliverable would have no judge and the step would close
-			## on a claim. Read of the key as the run reads it, its kind routine's lines included.
+			## A routine that declares a deliverable may not also declare `review-by: none`: none closes the item with no verdict, so a declared deliverable would have no judge; the key is read as the run reads it, its kind routine's lines included.
 			if [ "$reqValue" = "none" ] && [ -n "$( AgentsToolsRoutineKeyLines "$reqFile" deliverables )" ] ; then
 				printf 'reject\t%s\n' "review-by: none, and this routine declares deliverables: none closes the item with no verdict, so a declared deliverable would have no judge -- name the reviewer, or remove the deliverables"
 				return 1
@@ -320,8 +282,7 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 		;;
 
 		security-tier)
-			## A routine that names no tier is a routine any start may put on any tier: its silence is no tier, and
-			## the start resolves the last default. A key it does name is one of the four, or the start stops.
+			## A routine that names no tier is one any start may put on any tier: its silence is no tier and the start resolves the last default; a key it does name is one of the four, or the start stops.
 			case "$reqValue" in
 				'')
 					printf 'validate\t%s\n' "security-tier: the routine names none, and its start resolves the default"
@@ -337,12 +298,7 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 		;;
 
 		deliverables)
-			## ONE ITEM A LINE, AND NO ITEM HOLDS THE LIST'S SEPARATOR: the item a review judges keeps
-			## them joined by `;` on one header line (AgentsReviewToReview), and reads them back by that same
-			## character (AgentsTools.ReviewPromptPost.include), so an item holding one would reach the judge as two.
-			## The routine's own lines are read here, builtins only: a start is a call path, and the shared
-			## reader would fork. A kind routine's lines need no second read, because that file is a routine
-			## itself and this same requirement is asked of it where it is saved.
+			## One item a line, and no item holds the separator `;` (a review joins and splits the items by it): the routine's own lines are read here with builtins only, as a start is a call path, and a kind routine's lines need no second read, as that file is a routine itself and this requirement is asked of it where it is saved.
 			local dlBad="" dlLine dlScope=0
 			while IFS= read -r dlLine ; do
 				case "$dlLine" in
@@ -377,7 +333,7 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 						return 0
 					fi
 					local closureText closureLine
-					closureText="$( ( LC_ALL=C awk -v SECTION="Closure steps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineHeadings.awk" "$reqFile" ) )"
+					closureText="$( LC_ALL=C awk -v SECTION="Closure steps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineHeadings.awk" "$reqFile" )"
 					while IFS= read -r closureLine ; do
 						[ -n "$closureLine" ] || continue
 						case "$closureText" in *"$closureLine"*) ;; *) reqMissing="$reqMissing${reqMissing:+ }$closureLine" ;; esac

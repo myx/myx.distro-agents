@@ -1,22 +1,21 @@
 #!/usr/bin/env bash
-## Behavioural check on S12.4, the race between the board resync and the writers it shares the store with:
-## a duty start met a writer's uncommitted change and failed with LOCK_UNCHECKABLE, and a retry a minute
-## later passed. Since the on-demand team-data thread landed, a writer writes its files and leaves an entry:
-## the thread's commit of that entry can be a moment away, and git refuses to move a working tree that holds
-## an uncommitted change to a file origin changed too.
+## Behavioural check on the race between the board resync and the writers it shares the store with: a writer
+## writes its files and leaves an entry; the thread's commit of that entry can be a moment away, and git refuses
+## to move a working tree that holds an uncommitted change to a file origin changed too. A duty start must not
+## fail with LOCK_UNCHECKABLE for it.
 ## Held:
-##   1. THE RACE: origin changed an item, a writer here changed the same item and left its entry, and the
+##   1. The race: origin changed an item, a writer here changed the same item and left its entry, and the
 ##      resync must still succeed. The writers are settled first, so the tree the resync moves holds their
 ##      writes as commits.
-##   2. CONTROL, BOTH DIRECTIONS: an in-step store resyncs leaving its history alone, and a store behind its
+##   2. Control, both directions: an in-step store resyncs leaving its history alone, and a store behind its
 ##      origin with nothing waiting is brought level. The instrument sees both.
-##   3. A RIG'S OWN FILE IS NEVER COMMITTED INTO THE STORE: a data folder with no repository of its own,
+##   3. A rig's own file is never committed into the store: a data folder with no repository of its own,
 ##      sitting inside a store that is a repository, is not the store. The control is the real item beside
 ##      it, which does reach a commit.
-##   4. A PATH GIT WOULD QUOTE IS SETTLED WHOLE: a store holding one changed tracked path whose name has a
+##   4. A path git would quote is settled whole: a store holding one changed tracked path whose name has a
 ##      space in it resyncs, and that path reaches a commit under its own name. The plain `git status
-##      --porcelain` wraps such a path in quotes, and the settle then handed the pieces of it to a commit
-##      that refused each as not under the store, so the resync never came level.
+##      --porcelain` wraps such a path in quotes, so the settle must hand a commit the whole path, not the
+##      pieces of it.
 ## Offline: a bare remote and a store of this rig's own folder; no ssh, no network.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -80,7 +79,7 @@ rigSeed(){
 	git init -q "$rigTmp/seed" && git -C "$rigTmp/seed" symbolic-ref HEAD refs/heads/main
 	printf 'seed\n' > "$rigTmp/seed/README.md"
 	## The seed item is written by the seed store's own write (rig-owner-writes.include.sh) while that store is no repository
-	## yet, so the seed commit below carries it exactly as before.
+	## yet, so the seed commit below carries it.
 	printf 'item one\n' > "$rigTmp/seed-body"
 	rigStoreItem "$rigTmp" "$rigTmp/seed" "$rigWs" magic-tester "board running ${rigShared##*/}" "$rigTmp/seed-body" \
 		 > /dev/null || rigRefuse "could not write the seed item through the board's own write"

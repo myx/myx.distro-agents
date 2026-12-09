@@ -3,14 +3,14 @@
 
 ##
 ## AgentsDocTypeCheck.awk -- the rule sets of the team-data type kinds (`board-item.task`, `inbox-item.note`,
-## `audit-item.transcript`, ...) of the one validator: ONE reader of a type contract, and a document read against it.
+## `audit-item.transcript`, ...) of the one validator: one reader of a type contract, and a document read against it.
 ## The contract is the rule set. This file reads the contract's own Keys table (which key is required, which value
 ## form each key has), its unmarked Rules (the marked [store] and [judged] ones need more than a file, or a reader), and
 ## reads the document with them. No rule is written in this file for a kind.
 ##
 ## Run by AgentsToolsDocValidateType (AgentsTools.InternDocValidate.include):
 ##   DOC_NAME=<the document's file name, empty for stdin> LC_ALL=C awk -f AgentsDocTypeCheck.awk <contract> <document>
-## Prints tab-separated records, `ROW <line> <rule> <text>`, in the order of the contract. A rule here has a BASE name
+## Prints tab-separated records, `ROW <line> <rule> <text>`, in the order of the contract. A rule here has a base name
 ## (contract-key, contract-form, ...); whether its row refuses or reports is the include's table, per rule and site.
 ##
 ## The rules:
@@ -59,7 +59,7 @@ function listMisfit(valueIn, shapeIn,   parts, partN, idx, one) {
 }
 
 ## Why a value is not in its value form: "" where it is. The value itself is left in faultDetail.
-function formFault(formWord, formArg, valueIn,   misfit, enumParts, enumN, idx, hit, entries, entryN, entryIdx) {
+function formFault(formWord, formArg, valueIn,   misfit, enumParts, enumN, idx, hit, entries, entryN, entryIdx, rowText, rowParts, rowField, rowOk, routineWant, routineN, routineNames, routineIdx) {
 	faultDetail = valueIn ;
 	if (formWord == "literal") return (valueIn == formArg ? "" : "is not the literal " formArg) ;
 	if (formWord == "date-time") return (valueIn ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9] [+-][0-9][0-9][0-9][0-9]$/ ? "" : "is not a date-time (YYYY-MM-DD HH:MM +ZZZZ)") ;

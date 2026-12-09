@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 ## Behavioural check on where a run answers the person whose message it started for. It runs the real functions.
 ## They are the report route, ReportFindings, AgentsHarnessAsk and the no-target send (AgentsHarnessToolSendMessageRun). Held:
-##   1. A HANDBACK goes into the request thread where the run's own thread is that thread. Its person must be the human-owner or hold tier-client or above.
+##   1. A handback goes into the request thread where the run's own thread is that thread. Its person must be the human-owner or hold tier-client or above.
 ##      A direct conversation's thread counts only as the request itself. Any other person keeps the coordinator duty thread.
-##   2. REPORTFINDINGS, the real report function, posts exactly once, to the route the same rule gives.
-##   3. A QUESTION with no target is asked in the request thread, addressed to that person, under the same rule. Any other keeps the owner route.
-##   4. A SEND WITH NO TARGET goes where the member was last asked, if that is younger than three owed periods, else into the request thread.
+##   2. ReportFindings, the real report function, posts exactly once, to the route the same rule gives.
+##   3. A question with no target is asked in the request thread, addressed to that person, under the same rule. Any other keeps the owner route.
+##   4. A send with no target goes where the member was last asked, if that is younger than three owed periods, else into the request thread.
 ##      The send rig holds copies of three includes only. The Messages include defines the seat and dismiss refusals itself.
 ##      Two helpers it calls from other includes are stubbed in the rig: the seat take and the own post record. No other function may be missing.
 ## Every case asserts its own outcome. Each posting case asserts that exactly one post was made, so a path that posts nothing never passes.
@@ -164,7 +164,7 @@ rigAssert "the owner's direct thread that is the request: the report goes there 
 rigRoute rig-direct "DRIGDIR01:1700000000.000999"
 rigAssert "a direct thread that is not the request is still refused: the report keeps the coordinator duty thread" "$( rigTo )" "CRIGDUTY01:1700000000.000300|magic-coordinator"
 rigRoute rig-direct ""
-rigAssert "a run with no request thread keeps the old route for a direct thread" "$( rigTo )" "CRIGDUTY01:1700000000.000300|magic-coordinator"
+rigAssert "a run with no request thread: a direct thread keeps the coordinator duty thread" "$( rigTo )" "CRIGDUTY01:1700000000.000300|magic-coordinator"
 rigRoute rig-chan "$rigOwnerThread $rigDirectThread"
 rigAssert "two conversation threads are no request: the report keeps the coordinator duty thread, and no root is read" "$( rigTo ):$( rigGateReads )" "CRIGDUTY01:1700000000.000300|magic-coordinator:0"
 rigAuthor UCLIENT0001
@@ -212,7 +212,7 @@ rigAsk(){ ## session, request threads
 }
 rigAuthor URIGOWNER
 rigAsk rig-chan ""
-rigAssert "control: no request thread: exactly one question, to the owner, as it always went" "$( rigSentLines ):$( rigSentFirst )" "1:human-owner|human-owner"
+rigAssert "control: no request thread: exactly one question, to the owner" "$( rigSentLines ):$( rigSentFirst )" "1:human-owner|human-owner"
 rigAsk rig-chan "$rigOwnerThread"
 rigAssert "the owner's request thread: exactly one question, in that thread, addressed to him" "$( rigSentLines ):$( rigSentFirst )" "1:$rigOwnerThread|human-owner"
 rigAsk rig-direct "$rigDirectThread"

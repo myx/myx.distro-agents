@@ -1,24 +1,21 @@
 #!/usr/bin/env bash
-## Behavioural check on --email-send's new HTML part: a bare
-## URL or address in the agent-written body becomes a real <a> link in the
-## text/html part, with the same detection rules as
-## AgentsSlackBlocksBuild.awk's own bare-URL/bare-address branch (lines
-## ~395-440), ported into AgentsEmailHtmlBuild.awk. Drives the real send
-## path (through DistroAgentsTools.fn.sh, not the awk file directly) with
-## AGENTS_EMAIL_SEND_BUILD_ONLY=true, which prints the finished MIME
-## message to stdout instead of ever reaching curl -- same offline shape as
-## AgentsSlackBareUrlLinkCheck.test.sh, with a fake curl on PATH besides, as
-## a hard backstop in case that gate is ever bypassed.
+## Behavioural check on the HTML part of --email-send: a bare URL or address in the agent-written body becomes a real <a> link
+## in the text/html part, with the same detection rules as the bare-URL/bare-address branch of AgentsSlackBlocksBuild.awk, ported
+## into AgentsEmailHtmlBuild.awk. Drives the real send path (through DistroAgentsTools.fn.sh, not the awk file directly) with
+## AGENTS_EMAIL_SEND_BUILD_ONLY=true, which prints the finished MIME message to stdout instead of ever reaching curl -- the same
+## offline shape as AgentsSlackBareUrlLinkCheck.test.sh, with a fake curl on PATH besides, as a hard backstop in case that gate is
+## ever bypassed.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigTool="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsEmailHtmlPartCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
@@ -48,10 +45,10 @@ printf 'EMAIL_USER=rig@example.com\nEMAIL_APP_PASSWORD=rig-app-password\nEMAIL_S
 
 ## The send's outbound contact gate (AgentsToolsContactAssertKnown) refuses a
 ## recipient that is not a coordinate of a contact the sender holds, before the
-## build-only exit. The rig's recipient is such a contact (the contacts store,
-## F7.10), under the store this rig derives: no MDAT_DATA_ROOT is carried, so it
+## build-only exit. The rig's recipient is such a contact (the contacts store),
+## under the store this rig derives: no MDAT_DATA_ROOT is carried, so it
 ## is $MMDAPP/.local/agents/team-data-root.
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
 rigContactSeed "$rigWs/.local/agents/team-data-root" keeper-myx rig-test - test@example.com
 
 rigPassCount=0
@@ -87,13 +84,13 @@ rigSend(){ ## recipient subject [format] [origin] -- the origin names the toolin
 	if [ -z "$fmt" ] ; then
 		out="$( cd "$rigWs" && env -u MDAT_DATA_ROOT MDAT_TEAM_MEMBER=keeper-myx RIG_CURL_LOG="$rigTmp/curl-calls" AGENTS_EMAIL_SEND_BUILD_ONLY=true \
 			MMDAPP="$rigWs" MDLT_ORIGIN="$origin" \
-			bash "$origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --email-send --team-member keeper-myx "$recipient" -- "$subject" -- --from-stdin 2>"$rigTmp/stderr" )" \
-			|| { printf 'send-failed: %s' "$( grep ERROR "$rigTmp/stderr" | sed -n 1p )" ; return 0 ; }
+			bash "$origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --email-send --team-member keeper-myx "$recipient" -- "$subject" -- --from-stdin 2> "$rigTmp/stderr" )" \
+			|| { printf 'send-failed: %s' "$( LC_ALL=C grep ERROR "$rigTmp/stderr" | LC_ALL=C sed -n 1p )" ; return 0 ; }
 	else
 		out="$( cd "$rigWs" && env -u MDAT_DATA_ROOT MDAT_TEAM_MEMBER=keeper-myx RIG_CURL_LOG="$rigTmp/curl-calls" AGENTS_EMAIL_SEND_BUILD_ONLY=true \
 			MMDAPP="$rigWs" MDLT_ORIGIN="$origin" \
-			bash "$origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --email-send --team-member keeper-myx "$recipient" -- "$subject" -- --from-stdin --format "$fmt" 2>"$rigTmp/stderr" )" \
-			|| { printf 'send-failed: %s' "$( grep ERROR "$rigTmp/stderr" | sed -n 1p )" ; return 0 ; }
+			bash "$origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --email-send --team-member keeper-myx "$recipient" -- "$subject" -- --from-stdin --format "$fmt" 2> "$rigTmp/stderr" )" \
+			|| { printf 'send-failed: %s' "$( LC_ALL=C grep ERROR "$rigTmp/stderr" | LC_ALL=C sed -n 1p )" ; return 0 ; }
 	fi
 	printf '%s' "$out"
 }
@@ -130,7 +127,7 @@ rigAssert "a trailing full stop is stripped from the linked url" \
 	"$( rigHas "$rigMsg" '<a href="https://example.com/path">https://example.com/path</a>. Thanks.' )" yes
 
 rigMsg="$( printf '%s\n' 'Open https://user@host/path now.' | rigSend 'test@example.com' 'Precedence case' )"
-rigAssert "https://user@host/path becomes ONE url link" \
+rigAssert "https://user@host/path becomes one url link" \
 	"$( rigHas "$rigMsg" '<a href="https://user@host/path">https://user@host/path</a>' )" yes
 rigAssert "never also a mailto link out of the same span" \
 	"$( rigHas "$rigMsg" 'mailto:' )" no

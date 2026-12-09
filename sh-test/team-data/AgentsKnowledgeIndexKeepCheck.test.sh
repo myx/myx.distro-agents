@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the knowledge index being built and kept fresh (the board item task-20261117T2330Z):
+## Behavioural check on the knowledge index being built and kept fresh:
 ## the schedule's refresh (`AgentsToolsScheduleThreadKnowledgeKeep`, AgentsTools.ScheduleThread.include), the stamp the
 ## store writers leave (`AgentsToolsKnowledgeWantedMark`, AgentsTools.KnowledgeStore.include), the build's own stamp of a
 ## finished run, and the query saying which source answered it. Held, over a rig distro workspace and a rig team-data store,
@@ -11,9 +11,7 @@
 ##      (the build runs beside the pass, one at a time, under `<index root>.building`; each row reads it once that mark is gone)
 ##   5. a `built` older than the bound builds again, which is what catches a hand edit to a MAGIC.md
 ##   6. the bound at 0 never builds, whatever the stamps say
-##   7. the query says which source answered, on stderr, and its answer text is unchanged by that line
-## Red: on a tree without the refresh step every pass builds nothing, so assertion 2 fails at the pass that should have
-## built; without the stamp in the write funnels assertion 1 fails; without the build's own stamp assertion 3 fails.
+##   7. the query says which source answered, on stderr, and its answer text carries no such line
 ## Offline: a rig of this check alone, removed at its end; nothing is requested.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -136,14 +134,14 @@ touch -t 202001010000 "$( rigStamp built )"
 rigPass neverbound 0
 rigAssert "nothing was built: built keeps the moment from 2020"    "$( [ -z "$( find "$( rigStamp built )" -newermt 2020-01-02 2> /dev/null )" ] && printf stale || printf fresh )" stale
 
-echo "-- 7. the query says which source answered, on stderr, and its answer is unchanged --"
+echo "-- 7. the query says which source answered, on stderr, and its answer carries no such line --"
 rigQuery fromindex on --add-vault-items --query-keyword rigKEPTWORD
 mv "$rigIndexRoot" "$rigIndexRoot.aside"
 rigQuery fromtext on --add-vault-items --query-keyword rigKEPTWORD
 mv "$rigIndexRoot.aside" "$rigIndexRoot"
 rigAssert "the index names itself on stderr"                     "$( LC_ALL=C grep -c -F 'answered from the index' "$rigTmp/fromindex.err" || : ):$( LC_ALL=C grep -c -F 'answered from the' "$rigTmp/fromindex.out" || : )" "1:0"
 rigAssert "the text alone names itself and why, on stderr"        "$( LC_ALL=C grep -c -F 'answered from the text alone' "$rigTmp/fromtext.err" || : ):$( LC_ALL=C grep -c -F 'no index stands' "$rigTmp/fromtext.err" || : ):$( rigHolds fromtext rigKEPTWORD )" "1:1:yes"
-rigAssert "the answer text is the document itself, unchanged by that line" "$( LC_ALL=C grep -c -F 'The rigKEPTWORD stands in this document.' "$rigTmp/fromtext.out" || : ):$( LC_ALL=C grep -c -F 'answered from' "$rigTmp/fromtext.out" || : )" "1:0"
+rigAssert "the answer text is the document itself, free of that line" "$( LC_ALL=C grep -c -F 'The rigKEPTWORD stands in this document.' "$rigTmp/fromtext.out" || : ):$( LC_ALL=C grep -c -F 'answered from' "$rigTmp/fromtext.out" || : )" "1:0"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ KNOWLEDGE INDEX KEEP CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2

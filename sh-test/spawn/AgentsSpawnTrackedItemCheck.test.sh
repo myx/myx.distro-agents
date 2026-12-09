@@ -28,10 +28,10 @@ rigRefuse(){
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 . "$rigTest/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package"
 . "$rigTest/check-fixtures/rig-temp.include.sh" || rigRefuse "the rig's temp fixture is missing from the package"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$rigTest/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSpawnTrackedItemCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rigSpawnLeftEnd ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rigSpawnLeftEnd ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
 rigData="$rigTmp/data"
 rigSkills="$rigTmp/skills"
@@ -120,7 +120,8 @@ rigSettle(){
 ## What a spawn of this check left behind, ended: rigSpawnRunning names this check's own proxies
 ## and no other process, so a close that outlives the rig never leaves the machine holding its work.
 rigSpawnLeftEnd(){
-	local leftPids="$( rigSpawnRunning )"
+	local leftPids
+	leftPids="$( rigSpawnRunning )"
 	[ -z "$leftPids" ] || rigProcSignalWithChildren KILL $leftPids
 	return 0
 }

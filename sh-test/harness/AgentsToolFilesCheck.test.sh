@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the tool files that own the operations of the team (F1.4 of the refactorings epic): every operation that was a `--member-*` or `--magic-*`
+## Behavioural check on the tool files that own the operations of the team: every operation that was a `--member-*` or `--magic-*`
 ## one of DistroAgentsTools.fn.sh has its name in the file of its subsystem, and nothing else of that old family is left. The table is
 ## `sh-lib/harness/AgentsContext.FrontTable.include`, one line each: the tool file, the name, and who may call it.
 ## Held:
@@ -83,7 +83,7 @@ rigHelpWrong=""
 for rigKey in $( LC_ALL=C cut -f1 "$rigTmp/table" | LC_ALL=C sort -u ) ; do
 	case "$rigKey" in AgentDispatcherTools|DistroAgentsSession|DistroAgentsKnowledge|DistroAgentsDispatcher|DistroAgentsTesting|DistroAgentsContacts|DistroAgentsAtlassian|DistroAgentsGoogle|DistroAgentsGrants|DistroAgentsItems|DistroAgentsMail|DistroAgentsQuestions|DistroAgentsSlack|DistroAgentsTrello) continue ;; esac
 	rigCall "$rigKey" --help
-	[ "$( LC_ALL=C grep -c -E '^  --' "$rigTmp/call.out" )" = "$( LC_ALL=C awk -F'\t' -v k="$rigKey" '$1 == k { n++ } END { print n + 0 }' "$rigTmp/table" )" ] || rigHelpWrong="$rigHelpWrong $rigKey"
+	[ "$( LC_ALL=C grep -c -E '^  --' "$rigTmp/call.out" )" = "$( LC_ALL=C awk -F'\t' -v keyName="$rigKey" '$1 == keyName { nameCount++ } END { print nameCount + 0 }' "$rigTmp/table" )" ] || rigHelpWrong="$rigHelpWrong $rigKey"
 done
 rigAssert "each new tool file lists all its names for --help" "[${rigHelpWrong# }]" "[]"
 

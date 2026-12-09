@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-## Behavioural check on the per-member routine lock (F4.2): a routine names the document it locks with the macro of
+## Behavioural check on the per-member routine lock: a routine names the document it locks with the macro of
 ## the member of the start, `routine-lock-document: inbox:{{team-member}}:<note>.md`, so two members who run the same routine hold
 ## two documents and never contend on one fixed note. Held, with the advance routine's real note name, in a rig of this check's own:
-##   1. THE VALIDATOR takes the macro, and refuses any other macro; the real advance routine declares the per-member form
-##   2. A START BY THE COORDINATOR locks the note of its own inbox (running while it lives, finished after)
-##   3. A START BY ANOTHER MEMBER locks the note of ITS inbox, made at its first start; the coordinator's note is left as it was;
+##   1. The validator takes the macro, and refuses any other macro; the real advance routine declares the per-member form
+##   2. A start by the coordinator locks the note of its own inbox (running while it lives, finished after)
+##   3. A start by another member locks the note of its inbox, made at its first start; the coordinator's note is left as it was;
 ##      the brief and the run's record name the filled document, never the macro
-##   4. THE TWO LOCKS ARE INDEPENDENT: while one member holds its note the other takes its own, and a second take of the held one refuses
-##   6. THE CONTRACT lists work-duty among the scans `input-scan-def:` may name
+##   4. The two locks are independent: while one member holds its note the other takes its own, and a second take of the held one refuses
+##   6. The contract lists work-duty among the scans `input-scan-def:` may name
 ## Offline: a fake curl first on PATH; every tree is this rig's own.
 set -u
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTest="$rigPackage/sh-test"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
@@ -22,10 +22,10 @@ rigRefuse(){
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 ## A spawn of this rig starts its session's control thread, which outlives this check: the rig ends it.
 . "$rigTest/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsRoutinePerMemberLockCheck.XXXXXX" )" || exit 1
+. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsRoutinePerMemberLockCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data"
 rigCoordInbox="$rigData/inboxes/magic-coordinator/incoming"
 ## The lock note of a member other than magic-coordinator lives in its processed/, out of its work (AgentsToolsInboxNotePath).
@@ -146,7 +146,7 @@ printf '%s\n' "stray" | rigStoreItem "$rigData" inbox rig-keeper $rigStray
 printf '%s\n' "own" | rigStoreItem "$rigData" inbox magic-coordinator $rigStray
 rigPlace(){ ## member -- the path the place rule gives for the stray note, relative to the data root
 	env -i PATH="$PATH" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$1" ; AgentsToolsInboxNotePath "$2" "$3"' rig \
-		"$rigPackage/sh-lib/inbox/AgentsTools.InboxPlace.include" "$1" "$rigStray" 2> /dev/null | sed "s|^$rigData/||"
+		"$rigPackage/sh-lib/inbox/AgentsTools.InboxPlace.include" "$1" "$rigStray" 2> /dev/null | LC_ALL=C sed "s|^$rigData/||"
 }
 rigAssert "the keeper's stray note resolves to processed/" "$( rigPlace rig-keeper )" "inboxes/rig-keeper/processed/$rigStray"
 rigAssert "and stands there, not in incoming/" "$( [ -f "$rigData/inboxes/rig-keeper/processed/$rigStray" ] && echo moved ):$( [ -e "$rigData/inboxes/rig-keeper/incoming/$rigStray" ] && echo left || echo gone )" "moved:gone"

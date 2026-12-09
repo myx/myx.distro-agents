@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the executor's own front, sh-scripts/AgentExecutorTools.fn.sh (sketch section 10.7; the design is
 ## magic-developer's inbox item inquiry-20261123T0525Z-executor-front-design.md). Held, stage by stage, over a rig workspace:
-##   1. THE FOUR MOVES: the front serves --set-session-topic, --set-session-chapter, --get-uninvited-participants and
+##   1. The four moves: the front serves --set-session-topic, --set-session-chapter, --get-uninvited-participants and
 ##      --list-session-runs; each old home keeps an arm that says where the name went and reaches the operation; the four rows
 ##      stand in the front table and in its stubs; and ThisSession still serves its own three words through the new front.
 ##   2. --executor-queue: one block per participant, its open and in-progress items and not its closed ones, whether it has a run in
@@ -113,7 +113,7 @@ rigThisSession(){ ## member, session, the argument object
 	rigRc="$callRc"
 }
 rigSaid(){ ## fixed text -- how many lines of stdout and stderr together hold it
-	LC_ALL=C grep -c -F -- "$1" "$rigOut" "$rigErr" 2> /dev/null | LC_ALL=C awk -F: '{ n += $NF ; } END { print n + 0 ; }'
+	LC_ALL=C grep -c -F -- "$1" "$rigOut" "$rigErr" 2> /dev/null | LC_ALL=C awk -F: '{ hitCount += $NF ; } END { print hitCount + 0 ; }'
 }
 rigQueueFile(){ ## member -- the file the CheckList tool keeps that member's list in
 	local queueOut=""
@@ -140,7 +140,7 @@ if [ -f "$rigFront" ] ; then
 		"$rigRc:$( LC_ALL=C grep -c -x -F 'rig chapter' "$rigWs/.local/agents/sessions/$rigSession/chapter" 2> /dev/null || : )" "0:1"
 	rigCall "$rigFront" rig-chair "$rigSession" --list-session-runs
 	rigAssert "the front's --list-session-runs lists the session, and is no invalid option" \
-		"$rigRc:$( rigSaid 'invalid option' ):$( LC_ALL=C awk -F'\t' -v want="$rigSession" '$1 == "session" && $2 == want { n++ ; } END { print n + 0 ; }' "$rigOut" )" "0:0:1"
+		"$rigRc:$( rigSaid 'invalid option' ):$( LC_ALL=C awk -F'\t' -v want="$rigSession" '$1 == "session" && $2 == want { hitCount++ ; } END { print hitCount + 0 ; }' "$rigOut" )" "0:0:1"
 	rigCall "$rigFront" rig-chair "$rigSession" --rig-no-such-operation
 	rigAssert "control: a name the front has not is its invalid option" \
 		"$( rigSaid 'AgentExecutorTools: ⛔ ERROR: invalid option: --rig-no-such-operation' )" 1
@@ -159,7 +159,7 @@ rigAssert "the old home of --list-session-runs says where it went" \
 	"$( rigSaid 'DistroAgentsDispatcher: --list-session-runs moved to AgentExecutorTools.fn.sh --list-session-runs' )" 1
 rigRows="$( . "$rigTable" && printf '%s\n' "$agentsFrontTable" )" || :
 rigAssert "the table gives each of the four moved names to the new front, its audience member" \
-	"$( printf '%s\n' "$rigRows" | LC_ALL=C awk -F'\t' '$1 == "AgentExecutorTools" && $3 == "member" && ($2 == "--set-session-topic" || $2 == "--set-session-chapter" || $2 == "--get-uninvited-participants" || $2 == "--list-session-runs") { n++ ; } END { print n + 0 ; }' )" 4
+	"$( printf '%s\n' "$rigRows" | LC_ALL=C awk -F'\t' '$1 == "AgentExecutorTools" && $3 == "member" && ($2 == "--set-session-topic" || $2 == "--set-session-chapter" || $2 == "--get-uninvited-participants" || $2 == "--list-session-runs") { hitCount++ ; } END { print hitCount + 0 ; }' )" 4
 rigStubs="$( . "$rigTable" && printf '%s\n' "$agentsFrontStubs" )" || :
 rigAssert "and each old home keeps its stub row" \
 	"$( printf '%s\n' "$rigStubs" | LC_ALL=C awk -F'\t' '$3 == "AgentExecutorTools" { print $1 ":" $2 ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" \
@@ -211,9 +211,9 @@ rigQueue rig-part
 rigCall "$rigFront" rig-chair "$rigSession" --executor-checklist-append --member rig-part --item 'the chair asks: check the build' --item 'the chair asks: report the count'
 rigAssert "two items are added, and the call says so" "$rigRc:$( rigSaid '2 item(s) added, as pending' )" "0:1"
 rigAssert "both land at the end of the participant's queue, its own three items kept, and nothing in the chair's own queue" \
-	"$( LC_ALL=C awk '/^- \[ \] the chair asks/ { n++ ; } END { print n + 0 ; }' "$( rigQueueFile rig-part )" ):$( LC_ALL=C awk 'END { print NR + 0 ; }' "$( rigQueueFile rig-chair )" 2> /dev/null || printf 0 )" "2:0"
+	"$( LC_ALL=C awk '/^- \[ \] the chair asks/ { hitCount++ ; } END { print hitCount + 0 ; }' "$( rigQueueFile rig-part )" ):$( LC_ALL=C awk 'END { print NR + 0 ; }' "$( rigQueueFile rig-chair )" 2> /dev/null || printf 0 )" "2:0"
 rigAssert "each of the chair's two items is marked as the chair's own, not the member's" \
-	"$( LC_ALL=C awk -F'\t' '$1 == "parent" && ($2 == "the chair asks: check the build" || $2 == "the chair asks: report the count") { n++ ; } END { print n + 0 ; }' "$( rigQueueFile rig-part | LC_ALL=C sed 's/\.checklist\.md$/.checklist-sources.md/' )" )" 2
+	"$( LC_ALL=C awk -F'\t' '$1 == "parent" && ($2 == "the chair asks: check the build" || $2 == "the chair asks: report the count") { hitCount++ ; } END { print hitCount + 0 ; }' "$( rigQueueFile rig-part | LC_ALL=C sed 's/\.checklist\.md$/.checklist-sources.md/' )" )" 2
 rigCall "$rigFront" rig-chair "$rigSession" --executor-checklist-append --member rig-other --item 'not for you'
 rigAssert "a member neither executor nor participant is refused, and nothing is written" \
 	"$( rigSaid 'neither the executor nor a participant' )" 1

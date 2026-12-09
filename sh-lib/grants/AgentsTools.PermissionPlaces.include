@@ -18,11 +18,11 @@ AgentsToolsPermissionResolvePath(){ ## path
 		*) printf '%s' "$resolvePath" ; return 0 ;;
 	esac
 	if [ -d "$resolvePath" ] ; then
-		resolveReal="$( cd "$resolvePath" 2>/dev/null && pwd -P )" || :
+		resolveReal="$( cd "$resolvePath" 2> /dev/null && pwd -P )" || :
 	else
 		resolveDir="${resolvePath%/*}"
 		[ -n "$resolveDir" ] || resolveDir="/"
-		resolveReal="$( cd "$resolveDir" 2>/dev/null && pwd -P )" || :
+		resolveReal="$( cd "$resolveDir" 2> /dev/null && pwd -P )" || :
 		if [ -n "$resolveReal" ] ; then
 			case "$resolveReal" in
 				*/) resolveReal="$resolveReal${resolvePath##*/}" ;;
@@ -34,7 +34,7 @@ AgentsToolsPermissionResolvePath(){ ## path
 	while [ -L "$resolveReal" ] && [ -e "$resolveReal" ] ; do
 		resolveHops=$(( resolveHops + 1 ))
 		[ "$resolveHops" -le 40 ] || break
-		resolveLink="$( readlink "$resolveReal" 2>/dev/null )" || break
+		resolveLink="$( readlink "$resolveReal" 2> /dev/null )" || break
 		[ -n "$resolveLink" ] || break
 		case "$resolveLink" in
 			/*) ;;
@@ -42,7 +42,7 @@ AgentsToolsPermissionResolvePath(){ ## path
 		esac
 		resolveDir="${resolveLink%/*}"
 		[ -n "$resolveDir" ] || resolveDir="/"
-		resolveDir="$( cd "$resolveDir" 2>/dev/null && pwd -P )" || break
+		resolveDir="$( cd "$resolveDir" 2> /dev/null && pwd -P )" || break
 		case "$resolveDir" in
 			*/) resolveReal="$resolveDir${resolveLink##*/}" ;;
 			*)  resolveReal="$resolveDir/${resolveLink##*/}" ;;
@@ -123,7 +123,7 @@ AgentsToolsPermissionCeilingRefuse(){ ## tool, natural target, session id, entry
 	return 1
 }
 
-## THE FOLDER OF A REFUSED FILE, as one more answer of a single permission may grant it:
+## The folder of a refused file, as one more answer of a single permission may grant it:
 ## `<tool>:<folder>/**`, natural -- the tool of the refused call, for the folder its file
 ## lies in, and nothing wider; for a target that is a folder itself, that folder. Printed
 ## only where that can be right: the tool is one a path permission speaks for
@@ -157,7 +157,7 @@ AgentsToolsPermissionFolderEntry(){ ## tool, natural target, session id
 	printf '%s:%s/**' "$folderTool" "$folderOf"
 }
 
-## THE PROJECT OF A REFUSED FILE, as one more answer of a single permission may grant it
+## The project of a refused file, as one more answer of a single permission may grant it
 ## beside the folder: `<tool>:<project>/**`, natural -- the tool of the refused call, for the
 ## project its file lies in, every file of that project beside it. A project is a project the
 ## distro tooling names under a workspace's source tree: the nearest folder at or above the file
@@ -236,7 +236,7 @@ AgentsToolsPermissionEntryPlace(){ ## entry, session id
 				'**'|'') ;;
 				*'*'*|*'?'*|*'['*) echo "$MDSC_CMD: ⛔ ERROR: an entry glob is a path, ** or <path>/** under its place, no other pattern: $1" >&2 ; return 1 ;;
 			esac
-						placePath="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternDirectory.include" --intern-directory-resolve "$placeName" )" || {
+			placePath="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.InternDirectory.include" --intern-directory-resolve "$placeName" )" || {
 				echo "$MDSC_CMD: ⛔ ERROR: the entry names no place this workspace can resolve, so nothing is asked: $1" >&2
 				return 1
 			}

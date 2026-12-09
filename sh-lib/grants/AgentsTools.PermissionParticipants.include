@@ -44,7 +44,7 @@ AgentsToolsPermissionEscalationAsk(){ ## caller, workspace root, pending id, ask
 			eaLine="$( AgentsToolsPermissionHolds "$eaBy" "$eaTool" "$eaTarget" "$eaSession" 2> /dev/null )" && printf '%s %s\n' "$eaBy" "${eaLine%% *}"
 			AgentsToolsPermissionHolders "$eaTool" "$eaTarget" "$eaSession" "$eaItem" "$eaBy $eaOwner" 2> /dev/null
 		)"
-		eaHolders="$( printf '%s\n' "$eaHolders" | LC_ALL=C awk 'NF { printf "%s%s", ( n++ ? ", " : "" ), $0 ; }' )"
+		eaHolders="$( printf '%s\n' "$eaHolders" | LC_ALL=C awk 'NF { printf "%s%s", ( holderCount++ ? ", " : "" ), $0 ; }' )"
 	fi
 	## The open sets: the asks still pending, from the kept keys of the open store, each with a set beside its record.
 	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
@@ -89,7 +89,7 @@ AgentsToolsPermissionHoldersPrint(){ ## <tool> <target> [--session-id <id>] [--t
 	type AgentsToolsPermissionHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 	local MDSC_CMD='DistroAgentsTools permission-holders'
 	local holdersTool="${1:-}" holdersTarget="${2:-}" holdersSession="" holdersTask="" holdersExclude="" holdersLine
-	shift 2 2>/dev/null || shift $#
+	shift 2 2> /dev/null || shift $#
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--session-id) holdersSession="${2:-}" ; shift 2 ;;
@@ -112,7 +112,7 @@ AgentsToolsPermissionHoldersPrint(){ ## <tool> <target> [--session-id <id>] [--t
 	return 0
 }
 
-## The members taking part in a coworking session NOW, one per line: the owner of every spawn
+## The members taking part in a coworking session now, one per line: the owner of every spawn
 ## of it whose process is alive on this host (the spawned-sessions render, state running).
 ## Who can be reached there: a member with no live run in the session sees nothing that is
 ## posted in it, so nothing is sent up to it and nothing counts as held by it.

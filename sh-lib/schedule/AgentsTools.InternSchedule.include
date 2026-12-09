@@ -80,7 +80,8 @@ case "$1" in
 		## pass reads the workspace by its absolute path and nothing of whatever asked for it.
 		local schDir schIdle="${MDAT_SCHEDULE_IDLE_SECONDS:-600}"
 		case "$schIdle" in ''|*[!0123456789]*|0) schIdle=600 ;; esac
-		schDir="$( AgentsToolsScheduleThreadDir )" || { echo "⛔ ERROR: $MDSC_CMD --intern-schedule: no workspace is selected -- nothing was started" >&2 ; return 1 ; }
+		[ -n "${MMDAPP:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --intern-schedule: no workspace is selected -- nothing was started" >&2 ; return 1 ; }
+		schDir="$MMDAPP/.local/agents/schedule-thread"
 		mkdir -p "$schDir" 2> /dev/null || { echo "⛔ ERROR: $MDSC_CMD --intern-schedule: $schDir could not be made -- nothing was started" >&2 ; return 1 ; }
 		## ONE WORKSPACE RUNS ONE SCHEDULE THREAD, and the claim is taken here, before the log is opened and before the
 		## serve. A second `--run` until then opened the shared log, and its refusal went there rather than onto its own

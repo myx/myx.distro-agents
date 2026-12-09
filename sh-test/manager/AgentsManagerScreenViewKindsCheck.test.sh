@@ -1,22 +1,18 @@
 #!/usr/bin/env bash
-## Behavioural check on the view kinds of the console app (F11.3 of the refactorings epic), run rather than read. The screen's own code
+## Behavioural check on the view kinds of the console app, run rather than read. The screen's own code
 ## (sh-lib/manager/LocalManagerScreen.py) runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py); no reader is
 ## started. A stand-in app feature, a plugin of the rig's own, gives each of its rows a content of one kind by its focus handler, the way every real
-## one does.
-## Held (F11.3: "Content pane, left, these views: table, as now, plus a dashboard-like panel set; markdown, including tables; variable or
-## parameter, as in settings: value, description, and more optional, a single-parameter view; a sequential content list of supported blocks in one
-## panel view. The content pane, menu and key bindings update on the selector pane plugin's focus handler."):
+## one does. The content pane, left, shows a table (a header and its rows) or a dashboard-like panel set; Markdown, including tables; a variable or
+## parameter (name, value, description, and more optional, as in settings); or a sequential list of supported blocks in one panel view. The content
+## pane, menu and key bindings update on the selector pane plugin's focus handler. Held:
 ##   1. the five kinds are registered: table, panels, markdown, parameter, sequence
 ##   2. a plugin's focus handler gives the content pane what a selected row shows, a spec of a kind: the table as a header and its rows, the panels as
 ##      boxes of figures, the Markdown rendered with its table, the parameter as its name, value, description and the rest it has, the sequence as its
 ##      blocks one after another in their order; another row, another content; a row the handler knows nothing of shows nothing of the plugin
 ##   3. the menu and the status line follow the focus: a command of the plugin for a row of one kind stands in the status line, and is a menu item that applies, on that row alone
-##   4. every app feature gives its content through its focus handler: the ten plugins that show one declare it, and the left pane's chooser holds no
+##   4. every app feature gives its content through its focus handler: each plugin that shows one declares it, and the left pane's chooser holds no
 ##      call of a feature's own function; the setting of the settings is a parameter
-## Red before F11.3: no view kinds and no focus handlers, the left pane's content chosen by a chain of tests on the level and the row.
 ## Offline: no operation of the real tooling is called.
-## Reconciled for F11.5: ten plugins show a content through their focus handler: Activity is one more.
-## Reconciled for F11.7: three more: Scope Settings, Git Settings and Installed Subsystems.
 set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
@@ -115,7 +111,7 @@ def focus(state, row):
 screen.rigFocus = focus
 screen.ACTION_HANDLERS["rigzed"] = lambda state, row: "zed on %s" % (row["id"] if row else "nothing")
 ## The app that keeps this plugin: the agents console app, which is the one this check starts. A plugin names its own
-## apps now and one that names none is refused (AgentsManagerScreen.Plugins.registerPlugin), so a stand-in names it too.
+## apps and one that names none is refused (AgentsManagerScreen.Plugins.registerPlugin), so a stand-in names it too.
 RIG = {
     "name": "rigkinds",
     "apps": ("agents",),
@@ -212,13 +208,13 @@ RIGPROBE
 rigOut="$( "$rigPython" -I -B "$rigTmp/probe.py" "$rigScreen" "$rigDriver" "$rigPackage" 2>&1 )"
 rigVal(){ ## name -- the value of the first `<name>=` line, or the error of that step
 	local rigLine
-	rigLine="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p )"
-	[ -n "$rigLine" ] || rigLine="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1\.error=/error: /p" | sed -n 1p )"
+	rigLine="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p )"
+	[ -n "$rigLine" ] || rigLine="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1\.error=/error: /p" | LC_ALL=C sed -n 1p )"
 	printf '%s\n' "${rigLine:--}"
 }
 rigErr(){ ## probe name -- the error a probe step ended with, or `none`
 	local rigLine
-	rigLine="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1\.error=//p" | sed -n 1p )"
+	rigLine="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1\.error=//p" | LC_ALL=C sed -n 1p )"
 	printf '%s\n' "${rigLine:-none}"
 }
 

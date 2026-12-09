@@ -7,7 +7,10 @@
 ## size gate with them inside it.
 ##
 
-## A member's alias stands beside its name only where it is another word.
+## A member's alias stands beside its name only where it is another word: `@<alias>`, and nothing where the alias is the name itself,
+## which the line then says once. The one rule for a sender and for a member a message is addressed to, whoever it is: a client inside
+## our team, a member with no alias of its own, a routine. What reads the line takes both forms (memberSendHeaderLength,
+## AgentsDismissalMatch.awk): a member is known by its name, between `*_` and `_*`, never by its alias.
 AgentsToolsCommsSlackAliasShown(){ ## name as the line shows it, alias
 	[ "$2" = "$1" ] || printf '@%s' "$2"
 }
@@ -103,18 +106,13 @@ AgentsToolsCommsSlackMemberTeamPresentation(){ ## member, its part in the send (
 	fi
 	printf '%s\t%s\n' "$teamMark" "${teamAlias:-$1}"
 }
-## The alias of a member as the author line shows it beside its name: `@<alias>`, and
-## nothing where the alias is the name itself, which the line then says once. The one rule
-## for a sender and for a member a message is addressed to, whoever it is: a client inside
-## our team, a member with no alias of its own, a routine. What reads the line takes both
-## forms (memberSendHeaderLength, AgentsDismissalMatch.awk): a member is known by its name,
-## WHICH ADDRESSEES HAVE NO LIVE RUN (S5.4), printed as SENT_MESSAGE_UNREACHABLE_MEMBERS where there are any. A message
+## Which addressees have no live run, printed as SENT_MESSAGE_UNREACHABLE_MEMBERS where there are any. A message
 ## addressed to a member reaches a run of that member's; one with none reads it at its next start. Saying so where the
 ## message is sent shows the fault then, not hours later at the far end, and changes nothing about the post.
-## WHERE THE COST IS PAID, AND WHY IT IS ONE READ: every message of every member takes this path, so the open runs of all the
+## Where the cost is paid, and why it is one read: every message of every member takes this path, so the open runs of all the
 ## addressees are one read of the spawned-sessions registry (AgentsToolsSpawnedOpenRecordsOf), and only the records of an addressee
 ## still open are asked to be live. Only a workspace with no registry reads every record, once for all the addressees.
-## A scan an addressee was how a post to three members cost three reads of the whole sandbox.
+## A scan per addressee would make a post to three members cost three reads of the whole sandbox.
 AgentsToolsCommsSlackUnreachableReport(){ ## the addressees, the sending member
 	local reportMembers="$1" reportSender="$2" reportMember reportLive=" " reportRecord reportRecords="" reportOut="" reportHost
 	[ -n "$reportMembers" ] || return 0
@@ -126,7 +124,7 @@ AgentsToolsCommsSlackUnreachableReport(){ ## the addressees, the sending member
 		reportHost="$reportHost$reportMember "
 	done
 	[ "$reportHost" != " " ] || return 0
-	## ONE READ FOR EVERY ADDRESSEE: the records that are still open, a row `<owner> TAB <record>` each. A record that has closed
+	## One read for every addressee: the records that are still open, a row `<owner> TAB <record>` each. A record that has closed
 	## is no run of anybody's. Its status is the registry's column, which the writer of the records keeps; with no registry, it is
 	## the record's own word.
 	local reportAll=()
@@ -165,7 +163,6 @@ AgentsToolsCommsSlackUnreachableReport(){ ## the addressees, the sending member
 	[ -z "$reportOut" ] || printf 'NOTE: no live run of %s: the message was posted, and is read at that member’s next start\n' "$( printf '%s' "${reportOut% }" | LC_ALL=C sed 's/ /, /g' )"
 }
 
-## between `*_` and `_*`, never by its alias.
 ## The last sends of this run, kept by the send that makes them: one message is sent once, which is the sender's problem.
 ## The store answers every path into a session's folder (AgentsSessionFolderInto), so no part of it is built here, and the
 ## repeat guard reads them with no process.
@@ -188,6 +185,6 @@ AgentsSessionSentRecentAdd(){ ## session, epoch, place, cksum of the body
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionFolderInto recentFolder "${MMDAPP:-}" "$1" || return 0
-	{ [ ! -f "$recentFolder/sent.recent" ] || tail -n 49 "$recentFolder/sent.recent" ; printf '%s\t%s\t%s\n' "$2" "$3" "$4" ; } > "$recentFolder/sent.recent.tmp" 2> /dev/null && mv -f "$recentFolder/sent.recent.tmp" "$recentFolder/sent.recent" 2> /dev/null || :
+	{ [ ! -f "$recentFolder/sent.recent" ] || LC_ALL=C tail -n 49 "$recentFolder/sent.recent" ; printf '%s\t%s\t%s\n' "$2" "$3" "$4" ; } > "$recentFolder/sent.recent.tmp" 2> /dev/null && mv -f "$recentFolder/sent.recent.tmp" "$recentFolder/sent.recent" 2> /dev/null || :
 	return 0
 }

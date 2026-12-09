@@ -15,11 +15,12 @@
 ##      report's view, and is left as it was by a wait that returned nothing
 ##   9. in a wait that waits for a session (mode default), a report that only lost lines is no arrival: a line gone gives TIMEOUT and the run's
 ##      file holds the shorter report, that line back gives TIMEOUT, a line never shown gives RECEIVED. A call with no mode, a stateless read,
-##      returns the report as it always did
+##      returns the report as it is
 ## Offline: a Slack-shaped fake curl logs and answers any call; every tree is this rig's own; the collect window of the scan is one second.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigTool="${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){
@@ -120,7 +121,7 @@ rigItemWrite RIGFIRST "tokens: in=1 cache-read=2 cache-write=3 out=4"
 rigWait w1 "$rigSandbox"
 rigAssert "RECEIVED, with the item in the report"                                  "$( rigResult w1 ):$( LC_ALL=C grep -c -F 'Rig running item RIGFIRST' "$rigTmp/w1.out" || : )" "RECEIVED:1"
 rigAssert "the file holds the item, and no longer the scan of the start"           "$( rigFileHolds 'Rig running item RIGFIRST' ):$( rigFileHolds 'RIG-OLD-SCAN' )" "1:0"
-rigAssert "every line of the file is a line of the report the wait returned"       "$( LC_ALL=C grep -c -v -x -F -f "$rigTmp/w1.out" "$rigFile" || : ):$( [ "$( wc -l < "$rigFile" | tr -d ' ' )" -gt 20 ] && printf long )" "0:long"
+rigAssert "every line of the file is a line of the report the wait returned"       "$( LC_ALL=C grep -c -v -x -F -f "$rigTmp/w1.out" "$rigFile" || : ):$( [ "$( LC_ALL=C wc -l < "$rigFile" | LC_ALL=C tr -d ' ' )" -gt 20 ] && printf long )" "0:long"
 rigAssert "the view of the report is kept for the session, and is the view of the report returned"  "$( rigKeptIs "$rigFile" )" same
 echo "-- 2. nothing changed: the file is not written --"
 rigSum1="$( cksum < "$rigFile" )"
@@ -131,7 +132,7 @@ rigAssert "TIMEOUT, and the file is as it was"                                  
 rigAssert "a wait that returned nothing leaves the kept view as it was"           "$( [ "$( cksum < "$rigKept" 2> /dev/null )" = "$rigKeptSum1" ] && [ -n "$rigKeptSum1" ] && printf same || printf differs )" same
 ## A failure of this row names what made the two reports differ: their line counts, and the lines one holds and the other does not.
 if [ "$( rigResult w2 )" != TIMEOUT ] ; then
-	printf '        lines: %s before, %s after\n' "$( wc -l < "$rigTmp/file1.md" | tr -d ' ' )" "$( wc -l < "$rigFile" | tr -d ' ' )"
+	printf '        lines: %s before, %s after\n' "$( LC_ALL=C wc -l < "$rigTmp/file1.md" | LC_ALL=C tr -d ' ' )" "$( LC_ALL=C wc -l < "$rigFile" | LC_ALL=C tr -d ' ' )"
 	LC_ALL=C grep -v -x -F -f "$rigTmp/file1.md" "$rigFile" | head -6 | sed 's/^/        new line: /'
 	LC_ALL=C grep -v -x -F -f "$rigFile" "$rigTmp/file1.md" | head -6 | sed 's/^/        gone line: /'
 fi
@@ -146,8 +147,8 @@ rigAssert "RECEIVED, and the file holds the new line and not the old one"       
 rigAssert "the kept view is that of the new report: the new line and not the old one"  "$( rigKeptIs "$rigFile" ):$( rigKeptHolds 'Rig running item RIGSECOND' ):$( rigKeptHolds 'Rig running item RIGFIRST' )" "same:1:0"
 echo "-- 5. the modes, and no temporary file --"
 rigAssert "the file and its folder have no write bit, as the spawner left them"    "$( rigMode "$rigFile" ):$( rigMode "$rigSandbox/input/$rigRun" )" "yes:yes"
-rigAssert "the folder holds the file alone"                                        "$( ls -A "$rigSandbox/input/$rigRun" | tr '\n' ' ' )" "input-scan.md "
-rigAssert "input/ itself holds the run's folder alone, and no scan file"           "$( ls -A "$rigSandbox/input" | tr '\n' ' ' )" "$rigRun "
+rigAssert "the folder holds the file alone"                                        "$( find "$rigSandbox/input/$rigRun" -mindepth 1 -maxdepth 1 | LC_ALL=C sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "input-scan.md "
+rigAssert "input/ itself holds the run's folder alone, and no scan file"           "$( find "$rigSandbox/input" -mindepth 1 -maxdepth 1 | LC_ALL=C sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$rigRun "
 echo "-- 5b. in a wait for a session, a report that only lost lines is no arrival --"
 rigExtraWrite(){ ## name, the word the item's title ends with
 	printf -- '---\ntype: dispatch\nowner: magic-coordinator\nstatus: dispatch-started\ntokens: in=1 cache-read=2 cache-write=3 out=4\n---\n\n# Rig extra item %s\n' "$2" > "$rigD/board/running/dispatch-rig-extra-$1.md"
@@ -172,11 +173,11 @@ echo "-- 6. no input folder, no sandbox --"
 rigItemWrite RIGTHIRD "tokens: in=5 cache-read=60 cache-write=700 out=8000"
 mkdir -p "$rigTmp/sandbox-bare"
 rigWait w5 "$rigTmp/sandbox-bare"
-rigAssert "a sandbox with no input folder: RECEIVED, and no folder or file is made"  "$( rigResult w5 ):$( ls -A "$rigTmp/sandbox-bare" | tr '\n' ' ' )" "RECEIVED:"
+rigAssert "a sandbox with no input folder: RECEIVED, and no folder or file is made"  "$( rigResult w5 ):$( find "$rigTmp/sandbox-bare" -mindepth 1 -maxdepth 1 | LC_ALL=C sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "RECEIVED:"
 rigItemWrite RIGTHIRDB "tokens: in=5 cache-read=60 cache-write=700 out=8000"
 mkdir -p "$rigTmp/sandbox-other/input"
 rigWait w5b "$rigTmp/sandbox-other"
-rigAssert "input/ with no folder of this run: RECEIVED, and nothing is made in it"   "$( rigResult w5b ):$( ls -A "$rigTmp/sandbox-other/input" | tr '\n' ' ' )" "RECEIVED:"
+rigAssert "input/ with no folder of this run: RECEIVED, and nothing is made in it"   "$( rigResult w5b ):$( find "$rigTmp/sandbox-other/input" -mindepth 1 -maxdepth 1 | LC_ALL=C sed 's#.*/##' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "RECEIVED:"
 rigItemWrite RIGFOURTH "tokens: in=5 cache-read=60 cache-write=700 out=8000"
 rigSum2="$( cksum < "$rigFile" )"
 rigWait w6 ""

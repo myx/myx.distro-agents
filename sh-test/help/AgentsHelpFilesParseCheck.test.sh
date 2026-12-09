@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the help files of the family (F7.6 of the refactorings epic: ".help.md files parse correctly for the completion utilities,
-## help renderers and mixers. .help.include files too"), run rather than read, over EVERY help file of all six myx.distro-* packages: .local,
+## Behavioural check on the help files of the family: the `.help.md` files parse correctly for the completion utilities, help renderers and
+## mixers, and the `.help.include` files too. Run rather than read, over every help file of all six myx.distro-* packages: .local,
 ## agents, deploy, remote, source and system. A help file here is a `*.help.md` (the manual a `--help` renders) and a `Help*.include` (the code a
 ## `--help` runs, which prints the `syntax:` lines of the command and renders its manual). They are parsed by the code that reads them:
 ##   - a manual by the renderer of the family, `myx.common lib/catMarkdown`, of the origin under test, in the text form (--strip-all) and in the form
@@ -74,16 +74,16 @@ rigScanManual(){ ## root, file below myx/
 		LC_ALL=C awk '
 			{
 				cut = 0 ;
-				for ( i = length( $0 ); i > 0; i-- ) if ( substr( $0, i, 1 ) == "\t" ) { cut = i ; break ; }
+				for ( charAt = length( $0 ); charAt > 0; charAt-- ) if ( substr( $0, charAt, 1 ) == "\t" ) { cut = charAt ; break ; }
 				if ( cut == 0 ) { print "no TAB between the text and its spans\t" $0 ; next ; }
 				text = substr( $0, 1, cut - 1 ) ; spans = substr( $0, cut + 1 ) ;
 				if ( spans == "" ) next ;
-				n = split( spans, entry, "," ) ;
-				for ( k = 1; k <= n; k++ ) {
-					if ( entry[k] !~ /^[0-9]+[+][0-9]+[+][a-z0-9]+$/ ) { print "span " entry[k] " is not offset+bytes+look\t" text ; break ; }
-					split( entry[k], part, "+" ) ;
-					if ( index( " h1 h2 h3 strong em code quote rule meta item head link ", " " part[3] " " ) == 0 ) { print "span " entry[k] " has a look the renderer does not have\t" text ; break ; }
-					if ( part[1] + part[2] > length( text ) ) { print "span " entry[k] " is beyond its " length( text ) " bytes\t" text ; break ; }
+				spanCount = split( spans, entry, "," ) ;
+				for ( spanAt = 1; spanAt <= spanCount; spanAt++ ) {
+					if ( entry[spanAt] !~ /^[0-9]+[+][0-9]+[+][a-z0-9]+$/ ) { print "span " entry[spanAt] " is not offset+bytes+look\t" text ; break ; }
+					split( entry[spanAt], part, "+" ) ;
+					if ( index( " h1 h2 h3 strong em code quote rule meta item head link ", " " part[3] " " ) == 0 ) { print "span " entry[spanAt] " has a look the renderer does not have\t" text ; break ; }
+					if ( part[1] + part[2] > length( text ) ) { print "span " entry[spanAt] " is beyond its " length( text ) " bytes\t" text ; break ; }
 				}
 			}' "$scanOut" > "$rigTmp/spans.bad"
 		while IFS= read -r scanRow ; do
@@ -183,7 +183,6 @@ printf '%s\n' '📘 syntax: Seed.fn.sh [--help]' '📘 syntax: <project>' '' '##
 : > "$rigRows"
 rigManuals=0 rigIncludes=0
 rigScan "$rigSeed" myx.distro-seed
-LC_ALL=C sort "$rigRows" | LC_ALL=C sed -e 's/: [^:]*$//' > "$rigTmp/rows.keys"
 rigRowsOf(){ ## file name -- the "line: rule" of every row of that file, one line
 	LC_ALL=C sed -n "s|^myx\.distro-seed/sh-lib/help/$1:\([0-9]*\): \([a-z-]*\): .*|\1 \2|p" "$rigRows" | LC_ALL=C sort | LC_ALL=C tr '\n' ',' | LC_ALL=C sed 's/,$//'
 }

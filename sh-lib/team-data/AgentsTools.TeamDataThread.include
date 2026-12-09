@@ -3,14 +3,14 @@
 
 ##
 ## AgentsTools.TeamDataThread.include -- the work of the one thread that commits and pushes the team data, run on the shared
-## on-demand thread (S12.11, AgentsTools.OnDemandThread.include). Sourced, never run. One function, used both as the thread's handler
+## on-demand thread (AgentsTools.OnDemandThread.include). Sourced, never run. One function, used both as the thread's handler
 ## and as its tick. The operation that runs it is --intern-team-data-commit (AgentsTools.InternTeamDataCommit.include).
 ##
 ## A writer runs no git. It leaves one entry file in the thread's folder, team-data-commit/ in the git directory of the store
 ## (AgentsToolsTeamDataThreadDir, AgentsTools.TeamDataCommit.include), and asks the thread to commit what waits. An entry holds, a
 ## line each: nothing, the context of the commit, and the paths. A pass commits the entries, oldest first, each as its own commit
 ## (AgentsToolsTeamDataCommitPathsNow), and pushes once.
-## A pass runs on a request AND once a second with none, so an entry whose request was lost -- a request written in the moment the
+## A pass runs on a request and once a second with none, so an entry whose request was lost -- a request written in the moment the
 ## thread was born, before it held the fifo -- still commits within the second. A pass with nothing to do forks nothing: the folder
 ## and the debt's path are read once for the life of the thread, and an empty folder is found by the shell's own glob.
 ##
@@ -21,7 +21,7 @@ teamPassDir=""
 teamPassOwedFile=""
 teamPassPushOwed=""
 
-## THE STORE'S OWN GIT IS THIS THREAD'S WORK: `sync <store> <origin> <branch>`, `head <lock path> <branch> <blobs|session>` and
+## The store's own git is this thread's work: `sync <store> <origin> <branch>`, `head <lock path> <branch> <blobs|session>` and
 ## `push <branch>`. A lock's resync, its head fetch and its push leave the acquiring process and arrive here, on the queue that already
 ## serialises every commit and push of this one checkout. The answer's first line is `ok` or `failed`, then the reason or the values read.
 AgentsToolsTeamDataThreadRequest(){ ## the request's fields...
@@ -103,7 +103,7 @@ AgentsToolsTeamDataResyncRun(){ ## store root, origin url, branch
 		if [ -e "$resyncGitDir/MERGE_HEAD" ] ; then
 			git -C "$resyncStore" merge --abort > /dev/null 2>&1 || :
 		else
-			## THE PULL THAT SETTLED A MERGE IS THE ANSWER, so its status is the resync's: a second pull that lands clears the
+			## The pull that settled a merge is the answer, so its status is the resync's: a second pull that lands clears the
 			## first one's failure, which the merge has just turned into a commit.
 			resyncRc=0
 			resyncOut="$( "$MYXROOT/bin/git/cloneSync.Common" --no-push "$resyncStore" "$resyncOrigin" "$resyncBranch" 2>&1 )" || resyncRc=$?
@@ -145,7 +145,7 @@ AgentsToolsTeamDataHeadRun(){ ## the lock's path relative to the store, branch, 
 	return 0
 }
 
-## ONE REQUEST OF THE STORE'S GIT, ASKED OF THE ONE THREAD: the thread is started where none lives and asked; with the thread off, as the
+## One request of the store's git, asked of the one thread: the thread is started where none lives and asked; with the thread off, as the
 ## checks have it, the request runs in this process. Prints the answer after its verdict, and answers the verdict as its status.
 AgentsToolsTeamDataRequestAsk(){ ## the request's fields...
 	local askDir="" askAnswer="" askVerdict="" askRest=""
@@ -155,7 +155,7 @@ AgentsToolsTeamDataRequestAsk(){ ## the request's fields...
 	if [ "${MDAT_TEAM_DATA_COMMIT_THREAD:-}" = "off" ] || ! askDir="$( AgentsToolsTeamDataThreadDir )" ; then
 		askAnswer="$( AgentsToolsTeamDataThreadRequest "$@" )"
 	elif AgentsToolsTeamDataStoreLockHeld ; then
-		## THE THREAD TAKES THE STORE LOCK FOR ITSELF, so a caller that holds it asks in its own process: the work is the same and the
+		## The thread takes the store lock for itself, so a caller that holds it asks in its own process: the work is the same and the
 		## exclusion is already this caller's (AgentsTools.TeamDataStoreLock.include).
 		askAnswer="$( AgentsToolsTeamDataThreadRequest "$@" )"
 	else
@@ -173,12 +173,12 @@ AgentsToolsTeamDataRequestAsk(){ ## the request's fields...
 ## A pass over the entries that wait, oldest first, each committed as its own commit, then one push. An entry already gone when the
 ## pass reaches it is nothing to commit, so a pass run twice for one request commits it once. `done` goes to descriptor 3, which the
 ## shared thread points at the caller's fifo for a request and at /dev/null for a tick.
-## THE WHOLE PASS RUNS UNDER THE STORE'S ONE LOCK (AgentsTools.TeamDataStoreLock.include): the thread is the store's normal holder, so no
+## The whole pass runs under the store's one lock (AgentsTools.TeamDataStoreLock.include): the thread is the store's normal holder, so no
 ## writer commits or pushes between its steps, and each step inside is re-entrant and costs no second take.
 AgentsToolsTeamDataThreadPass(){
 	local passLockRc=0 passLockTries=1
 	type AgentsToolsTeamDataStoreLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
-	## THE TICK NEVER WAITS: it runs once a second inside the serving loop, so a tick that waited on a writer would hold up the requests
+	## The tick never waits: it runs once a second inside the serving loop, so a tick that waited on a writer would hold up the requests
 	## behind it. It takes the lock or leaves the work for its next second. A request is a caller waiting for its own answer, and a commit
 	## request among them, so a request waits its turn out.
 	case "${1:-}" in
@@ -198,7 +198,7 @@ AgentsToolsTeamDataThreadPass(){
 }
 
 AgentsToolsTeamDataThreadPassLocked(){
-	## A REQUEST OF THE STORE'S GIT IS SERVED HERE TOO: a lock asks for its resync, its head read and its push, and this pass
+	## A request of the store's git is served here too: a lock asks for its resync, its head read and its push, and this pass
 	## runs them, so no second process moves the checkout the commits below move. A word this thread does not know is refused by name:
 	## it is never taken for a commit pass, which would answer `done` to a request nobody served.
 	case "${1:-}" in
@@ -262,7 +262,7 @@ AgentsToolsTeamDataThreadOwed(){
 	[ -n "$teamPassOwedFile" ] && [ -s "$teamPassOwedFile" ] || return 0
 	[ "$(( SECONDS - teamOwedTriedAt ))" -ge 30 ] || return 0
 	teamOwedTriedAt="$SECONDS"
-	## EVERY PATH THE DEBT HOLDS, not only its first line: a commit that failed with several paths owed the store all of them,
+	## Every path the debt holds, not only its first line: a commit that failed with several paths owed the store all of them,
 	## and reading one line left the rest owed for good while each retry reported a commit made.
 	while IFS= read -r owedPath ; do
 		[ -z "$owedPath" ] || owedPaths+=( "$owedPath" )

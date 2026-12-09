@@ -8,7 +8,7 @@
 ## keeps and where, and when it ends: AgentsTools.CollectThread.include. A sibling of --intern-session-comms: a usage blurb on no mode,
 ## the same set +e/set -e discipline, `--run` stays and `--one` makes one pass and ends.
 ##
-## ONE A WORKSPACE ON A HOST. Its lock is $MMDAPP/.local/agents/collect/thread.lock, a file holding `<pid> <start>` (set -C) for the life of
+## One per workspace on a host. Its lock is $MMDAPP/.local/agents/collect/thread.lock, a file holding `<pid> <start>` (set -C) for the life of
 ## the process: a second start is refused at once, and a holder that is gone is taken over. Nothing but TERM ends it, but for its two
 ## own ends -- nobody has wanted it for MDAT_COLLECT_IDLE_SECONDS (ten minutes), and its folder gone -- and a hangup, an interrupt or a
 ## quit from a terminal, a stop from one, an alarm, are ignored, by it and by what it starts. A broken pipe and the two user signals are
@@ -84,7 +84,7 @@ case "$1" in
 			return "$colThreadRc"
 		fi
 
-		## NOTHING BUT TERM ENDS THE PROCESS, from its first moment: what a terminal sends, to it and to what it starts, is ignored;
+		## Nothing but TERM ends the process, from its first moment: what a terminal sends, to it and to what it starts, is ignored;
 		## a broken pipe and the two user signals are taken, and end nothing. A call of `--one` is a call like any other.
 		local colThreadEnd="" colThreadWoken=""
 		if [ "$colThreadMode" = "--run" ] ; then
@@ -94,7 +94,7 @@ case "$1" in
 			agentsTempSignalsOwned=yes
 		fi
 
-		## IT RUNS AS NO MEMBER: each name that carries a member's session is emptied here, for this operation and what it starts.
+		## It runs as no member: each name that carries a member's session is emptied here, for this operation and what it starts.
 		local colThreadDrop
 		for colThreadDrop in ${!MDAT_SPAWN_@} MDAT_SESSION_ID MDAT_SESSION_THREAD MDAT_CONVERSATION_THREADS harnessSessionId harnessAgent CLAUDE_CODE_SESSION_ID ; do
 			[ -z "${!colThreadDrop+set}" ] || local -x "$colThreadDrop="
@@ -111,7 +111,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD --intern-source-collect: could not read which process this is and when it began, so its lock would name nobody -- nothing was started" >&2
 			return 1
 		fi
-		## IT IS NO RUN OF A SESSION. By the one rule a run is recognised by, a command line of the tooling is none, whatever it carries.
+		## It is no run of a session. By the one rule a run is recognised by, a command line of the tooling is none, whatever it carries.
 		colThreadLine="$( LC_ALL=C ps -ww -o args= -p "$colThreadPid" 2> /dev/null )" || :
 		type AgentsToolsRunWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" || return 1
 		if [ -n "$( printf '%s %s\n' "$colThreadPid" "$colThreadLine" | AgentsToolsRunWords )" ] ; then

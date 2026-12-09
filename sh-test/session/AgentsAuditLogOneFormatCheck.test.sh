@@ -1,30 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on S12.5: every harness writes the same audit log. A DeepSeek run keeps its
-## model context, and with it kept its ROUND and TOOL lines reach the audit file only at a
-## milestone, rendered from context.jsonl; a claude-native run writes each line as it happens.
-## The lines belong where the context gains records, so this check drives `AgentsHarnessContextSync`
-## with a message array — the same call the model loop makes — and reads the audit file after it.
-## Held:
-##   1. A round's ROUND line is in the audit file as soon as the round's record is synced. Today the
-##      file holds START and MODEL only, and the line waits for the next milestone.
-##   2. A tool result's TOOL line is there as soon as the tool record is synced. Today it waits too.
-##   3. Both writers name a tool without the `mcp__<server>__` prefix: `Grep`, never
-##      `mcp__myx_distro__Grep`. Today the native stream writer's line keeps the prefix.
-##   4. A ROUND line carries the round's real output count, never a constant: the number the round's
-##      own usage reported, and a round that produced tokens writes a number above zero.
-##   5. The same round and the same call, written by both writers, carry the same key form: ROUND's
-##      keys in one order, and TOOL's outcome, size and line count in one order.
-##   6. The log is append order and each line lands once. A review recorded while a round is open
-##      stands before the TOOL line of the handback it answers, and a sync with nothing new beside a
-##      second milestone adds no line a second time. This is a guard, not a red case: the pristine
-##      tree passes it too, because the merge that could reorder or repeat a line no longer runs.
-##      What proves the guard is its own instrument test -- a sample file with the two lines in the
-##      wrong order, and one holding a line twice, each read the way the case reads the audit file.
-##   8. A message out reaches the same audit file as its TOOL and ROUND lines, in one form, in both
-##      harnesses: the native run's stream writer writes the TOOL and ROUND lines, its served call the MSG-OUT.
-## Red before S12.5: cases 1 and 2 fail, and case 3 fails for the native writer. Cases 0, 4, 5 and 6
-## are the controls that keep a fix from paying for itself out of them. Case 8 is a guard: the format
-## holds today, and a scratch copy whose writer respells the line turns it red.
+## Behavioural check that every harness writes the same audit log. A DeepSeek run keeps its model context, and with it kept its ROUND and TOOL lines reach the audit file only at a milestone, rendered from context.jsonl; a claude-native run writes each line as it happens. The lines belong where the context gains records, so this check drives `AgentsHarnessContextSync` with a message array, the same call the model loop makes, and reads the audit file after it.
+## Held: a round's ROUND line and a tool result's TOOL line are in the audit file as soon as the record is synced; both writers name a tool without the `mcp__<server>__` prefix; a ROUND line carries the round's real output count, never a constant; the same round and the same call written by both writers carry the same key form; the log is append order and each line lands once, with its own instrument test on samples; and a message out reaches the same audit file in one form in both harnesses.
+## A spawned run writes its own model, and a harness nested in a run writes none. The controls keep a fix from paying for itself out of them.
 ## Offline: the store, the workspace and the session are this rig's own; nothing opens a socket.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -34,7 +11,6 @@ rigPkg="$rigOrigin/myx/myx.distro-agents"
 rigHere="$rigPkg/sh-lib"
 rigInclude="$rigHere/session/AgentsTools.SessionTranscript.include"
 rigContextInclude="$rigHere/harness/AgentsHarnessContext.include"
-rigContextAwk="$rigHere/harness/AgentsHarnessContextTranscript.awk"
 rigFormatAwk="$rigHere/transcript/AgentsSessionTranscriptFormat.awk"
 rigStreamAwk="$rigHere/harness/AgentsClaudeStreamJsonTranscript.awk"
 rigStreamFormatAwk="$rigHere/harness/AgentsClaudeStreamJsonFormat.awk"
@@ -43,7 +19,7 @@ rigProgressAwk="$rigHere/core/AgentsProgressLineSafe.awk"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigInclude" "$rigContextInclude" "$rigContextAwk" "$rigFormatAwk" "$rigStreamAwk" "$rigStreamFormatAwk" "$rigProgressAwk" ; do
+for rigFile in "$rigInclude" "$rigContextInclude" "$rigHere/harness/AgentsHarnessContextTranscript.awk" "$rigFormatAwk" "$rigStreamAwk" "$rigStreamFormatAwk" "$rigProgressAwk" ; do
 	[ -f "$rigFile" ] || rigRefuse "not at the origin this workspace resolves: $rigFile"
 done
 . "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
@@ -69,8 +45,7 @@ rigAssert(){ ## what is asserted, got, want
 export MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigStore" MDLT_ORIGIN="$rigOrigin" HOME="$rigTmp/home"
 export MDAT_WORKSPACE_MODE=team-rig MDAT_HARNESS_CONTEXT=on MDAT_SPAWN_SANDBOX_ROOT="$rigTmp/sandbox"
 unset CLAUDE_CODE_SESSION_ID MDAT_SESSION_ID harnessSessionId
-## The harness's own names the context functions read, set before the includes load: the context
-## model loop calls, not a copy of its body.
+## The harness's own names the context functions read, set before the includes load, so the context is the model loop's own, not a copy of its body.
 harnessWire="OpenAiChat"
 harnessScratch="$rigScratch"
 HARNESS_PROVIDER_NAME="DeepSeek" ; harnessModel="rig-main" ; harnessHost="rig.invalid" ; harnessTier=normal
@@ -80,42 +55,41 @@ set +u
 . "$rigInclude"
 . "$rigHere/session/AgentsTools.SessionTranscriptLife.include" ; . "$rigHere/session/AgentsTools.SessionTranscriptLoop.include"
 . "$rigContextInclude"
-## The event-track helper's own chain reaches the tooling's dispatch file, which reads a positional
-## parameter; loaded here, at the top level and once, so the context init finds it already there.
+## The event-track helper's own chain reaches the tooling's dispatch file, which reads a positional parameter; loaded here, at the top level and once, so the context init finds it already there.
 . "$rigHere/event-track/AgentsTools.EventTrackThread.include"
 set -u
 rigHas(){ ## file, fixed text -- 1 when some line holds it
 	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null | LC_ALL=C awk '{ print ( $1 > 0 ) ? 1 : 0 ; }'
 }
 
-echo "-- 1. a round's ROUND line is in the audit file as soon as the round is synced (S12.5) --"
+echo "-- 1. a round's ROUND line is in the audit file as soon as the round is synced --"
 rigKeptSid="dddd1111-0000-4000-8000-000000000001"
 AgentsTranscriptStart "$rigKeptSid" "$rigStore" "audit/2026-11/session-kept.log" rig-member
-rigT="$rigStore/audit/2026-11/session-kept.log"
+rigKeptLog="$rigStore/audit/2026-11/session-kept.log"
 export MDAT_SPAWN_SESSION_ID="$rigKeptSid"
 AgentsHarnessContextInit
 rigAssert "control: the run keeps its context, so its lines are the rendered ones" "${agentsTranscriptFromLog:-none}" 1
 harnessMessages=( '{"role":"system","content":"RIG-SYSTEM"}' '{"role":"user","content":"RIG-TASK"}' )
 AgentsHarnessContextBegin 0
 AgentsTranscriptHarnessStart
-rigAssert "control: the run's audit file exists and holds its START line" "$( rigHas "$rigT" ' START session=' )" 1
+rigAssert "control: the run's audit file exists and holds its START line" "$( rigHas "$rigKeptLog" ' START session=' )" 1
 printf '1234 300 0 7\n' > "$rigScratch/stream.usage.detail"
 printf 'Reading the rig file.\n' > "$rigScratch/stream.content"
 harnessMessages+=( '{"role":"assistant","content":"Reading the rig file."}' )
 AgentsHarnessContextSync assistant "$( AgentsHarnessContextAssistantMeta )"
-rigAssert "1. the ROUND line is in the audit file after the round's record is synced" "$( rigHas "$rigT" ' ROUND n=1 ' )" 1
+rigAssert "1. the ROUND line is in the audit file after the round's record is synced" "$( rigHas "$rigKeptLog" ' ROUND n=1 ' )" 1
 
 echo "-- 2. a tool result's TOOL line is in the audit file as soon as the tool record is synced --"
 AgentsTranscriptToolStart 'mcp__myx_distro__Grep'
 harnessMessages+=( '{"role":"tool","tool_call_id":"rig-call-1","content":"a\nb"}' )
 AgentsHarnessContextSync tool "$( AgentsHarnessContextToolMeta 'mcp__myx_distro__Grep' 'rig-call-1' $'a\nb' '' )"
-rigAssert "2. the TOOL line is in the audit file after the tool record is synced" "$( rigHas "$rigT" ' TOOL ' )" 1
+rigAssert "2. the TOOL line is in the audit file after the tool record is synced" "$( rigHas "$rigKeptLog" ' TOOL ' )" 1
 
 echo "-- 3. both writers name the tool without the mcp__<server>__ prefix --"
 rigPrefixed(){ LC_ALL=C grep -c ' TOOL mcp__' "$1" 2> /dev/null || : ; }
 rigToolLines(){ LC_ALL=C grep -c ' TOOL ' "$1" 2> /dev/null || : ; }
-rigAssert "3. the kept-context writer wrote its TOOL line (the line this case reads)" "$( rigToolLines "$rigT" )" 1
-rigAssert "3. and it names Grep, not mcp__myx_distro__Grep" "$( rigPrefixed "$rigT" )" 0
+rigAssert "3. the kept-context writer wrote its TOOL line (the line this case reads)" "$( rigToolLines "$rigKeptLog" )" 1
+rigAssert "3. and it names Grep, not mcp__myx_distro__Grep" "$( rigPrefixed "$rigKeptLog" )" 0
 ## The same call, written by the native stream writer, from the stream-json shape a claude run gives.
 rigNativeSid="nnnn2222-0000-4000-8000-000000000002"
 AgentsTranscriptStart "$rigNativeSid" "$rigStore" "audit/2026-11/session-native.log" rig-member
@@ -135,7 +109,7 @@ rigAssert "3. the native writer's TOOL line names Grep, not mcp__myx_distro__Gre
 
 echo "-- 4. a ROUND line carries the round's real output count, never a constant --"
 rigAssert "4. the kept-context writer's ROUND carries the round's own out=7" \
-	"$( LC_ALL=C grep -c ' ROUND n=1 in=1234 cache-read=300 cache-write=0 out=7$' "$rigT" 2> /dev/null || : )" 1
+	"$( LC_ALL=C grep -c ' ROUND n=1 in=1234 cache-read=300 cache-write=0 out=7$' "$rigKeptLog" 2> /dev/null || : )" 1
 rigAssert "4. the native writer's ROUND carries the same out=7" \
 	"$( LC_ALL=C grep -c ' ROUND n=1 in=1234 cache-read=300 cache-write=0 out=7$' "$rigNativeT" 2> /dev/null || : )" 1
 
@@ -144,17 +118,15 @@ rigKeys(){ ## file, kind word -- the key words of that kind's first line, in ord
 	LC_ALL=C grep -m1 " $2 " "$1" 2> /dev/null | LC_ALL=C grep -o -E '(^| )[a-z-]+=' | LC_ALL=C tr -d ' ' | LC_ALL=C tr '\n' ',' || :
 }
 rigAssert "5. the two ROUND lines hold the same keys, in the same order" \
-	"$( rigKeys "$rigT" ROUND )" "$( rigKeys "$rigNativeT" ROUND )"
+	"$( rigKeys "$rigKeptLog" ROUND )" "$( rigKeys "$rigNativeT" ROUND )"
 rigToolShape(){ ## file -- the outcome, size and line count of its first TOOL line
 	LC_ALL=C grep -m1 ' TOOL ' "$1" 2> /dev/null | LC_ALL=C sed -E 's/.*(-> [a-z]+) ([0-9]+B\/[0-9]+L).*/\1 \2/' || :
 }
 rigAssert "5. the two TOOL lines hold the same outcome, size and line count" \
-	"$( rigToolShape "$rigT" )" "$( rigToolShape "$rigNativeT" )"
+	"$( rigToolShape "$rigKeptLog" )" "$( rigToolShape "$rigNativeT" )"
 
-echo "-- 6. append order holds, and no line is written twice (S12.5) --"
-## The review is recorded while the round is open, as the handback's own handling records it, and the
-## call's tool record is synced after it. The audit file must then hold REVIEW before TOOL, each of
-## them once, and a second sync and a second milestone must add nothing.
+echo "-- 6. append order holds, and no line is written twice --"
+## The review is recorded while the round is open, as the handback's own handling records it, and the call's tool record is synced after it: the audit file must then hold REVIEW before TOOL, each once, and a second sync and a second milestone add nothing.
 rigOrderSid="eeee5555-0000-4000-8000-000000000005"
 AgentsTranscriptStart "$rigOrderSid" "$rigStore" "audit/2026-11/session-order.log" rig-member
 rigOrderT="$rigStore/audit/2026-11/session-order.log"
@@ -174,17 +146,16 @@ AgentsHarnessContextSync tool "$( AgentsHarnessContextToolMeta 'SubagentHandback
 AgentsHarnessContextSync tool "$( AgentsHarnessContextToolMeta 'SubagentHandback' 'rig-order-call' 'rig handed back' '' )"
 AgentsTranscriptMilestone "$rigOrderSid" "rig order, nothing new"
 rigOrderOf(){ ## file, kind word -- the line number of that kind's first line, 0 for none
-	LC_ALL=C awk -v kind="$2" 'index( $0, " " kind " " ) > 0 { print NR ; found = 1 ; exit ; } END { if ( ! found ) print 0 ; }' "$1" 2> /dev/null || printf '0'
+	LC_ALL=C awk -v kindWord="$2" 'index( $0, " " kindWord " " ) > 0 { print NR ; lineFound = 1 ; exit ; } END { if ( ! lineFound ) { print 0 ; } ; }' "$1" 2> /dev/null || printf '0'
 }
 rigKindCount(){ ## file, kind word -- how many lines hold it
-	LC_ALL=C awk -v kind="$2" 'index( $0, " " kind " " ) > 0 { n++ ; } END { print n + 0 ; }' "$1" 2> /dev/null || printf '0'
+	LC_ALL=C awk -v kindWord="$2" 'index( $0, " " kindWord " " ) > 0 { lineCount++ ; } END { print lineCount + 0 ; }' "$1" 2> /dev/null || printf '0'
 }
 rigOrderVerdict(){ ## file -- first-tool-after-review | first-review-after-tool | review-missing | tool-missing
-	local vReview vTool
-	vReview="$( rigOrderOf "$1" REVIEW )" ; vTool="$( rigOrderOf "$1" TOOL )"
-	[ "$vReview" != 0 ] || { printf 'review-missing' ; return 0 ; }
-	[ "$vTool" != 0 ] || { printf 'tool-missing' ; return 0 ; }
-	[ "$vReview" -lt "$vTool" ] && printf 'first-tool-after-review' || printf 'first-review-after-tool'
+	local reviewAt="$( rigOrderOf "$1" REVIEW )" toolAt="$( rigOrderOf "$1" TOOL )"
+	[ "$reviewAt" != 0 ] || { printf 'review-missing' ; return 0 ; }
+	[ "$toolAt" != 0 ] || { printf 'tool-missing' ; return 0 ; }
+	[ "$reviewAt" -lt "$toolAt" ] && printf 'first-tool-after-review' || printf 'first-review-after-tool'
 }
 rigOnceVerdict(){ ## file, kind word -- once | twice
 	if [ "$( rigKindCount "$1" "$2" )" = 1 ] ; then printf once ; else printf twice ; fi
@@ -211,7 +182,11 @@ echo "-- 7. a run spawned from inside another writes its own model; a harness ne
 sleep 300 & rigLivePid=$!
 rigSpawnedSid="ffff6666-0000-4000-8000-000000000006"
 AgentsTranscriptStart "$rigSpawnedSid" "$rigStore" "audit/2026-11/session-spawned.log" rig-member
-rigModelOf(){ cat "$MMDAPP/.local/agents/sessions/$1/model" 2> /dev/null || printf 'none' ; }
+rigModelOf(){ ## session
+	local modelName="none"
+	{ IFS= read -r modelName ; } 2> /dev/null < "$MMDAPP/.local/agents/sessions/$1/model" || :
+	printf '%s' "$modelName"
+}
 harnessSessionId="$rigSpawnedSid" ; harnessModel="rig-spawned-model"
 export MDAT_SPAWN_SESSION_ID="$rigSpawnedSid" MDAT_HARNESS_RUN_PID="$rigLivePid" MDAT_HARNESS_RUN_KEY="$rigOrderSid"
 AgentsTranscriptHarnessStart
@@ -224,7 +199,7 @@ rigAssert "7. a harness nested in the run leaves the run's model as it was" "$( 
 kill "$rigLivePid" 2> /dev/null || :
 wait "$rigLivePid" 2> /dev/null || :
 
-echo "-- 8. TOOL, ROUND and MSG-OUT reach one audit file, in one form, in both harnesses (S12.5) --"
+echo "-- 8. TOOL, ROUND and MSG-OUT reach one audit file, in one form, in both harnesses --"
 ## Case 7 leaves its run-local model names set; this case reads the exported session variable alone.
 unset harnessSessionId
 ## The line's own word: the format spells it `MSG-OUT`, and a search for `MSG ` finds none of them.
@@ -235,8 +210,7 @@ printf '2026-11-03T00:00:00Z START session=x\n2026-11-03T00:00:01Z MSG to=C1:1.2
 rigAssert "8. self-test: and finds none where the word is MSG, the word a word-search looks for" "$( rigKindCount "$rigMsgSample" MSG-OUT )" 0
 printf '2026-11-03T00:00:00Z START session=x\n2026-11-03T00:00:01Z MSG-OUTX to=C1:1.2\n' > "$rigMsgSample"
 rigAssert "8. self-test: and finds none where the word carries a tail" "$( rigKindCount "$rigMsgSample" MSG-OUT )" 0
-## A DeepSeek run writes all three kinds from its kept context: the round's ROUND line, the call's
-## TOOL line and the message it carried, each rendered by the context reader as the record is synced.
+## A DeepSeek run writes all three kinds from its kept context, each rendered by the context reader as the record is synced.
 rigServedSid="iiii9999-0000-4000-8000-000000000009"
 AgentsTranscriptStart "$rigServedSid" "$rigStore" "audit/2026-11/session-served.log" rig-member
 rigServedT="$rigStore/audit/2026-11/session-served.log"
@@ -261,8 +235,7 @@ type AgentsSessionLogAppend > /dev/null 2>&1 || . "$rigHere/session/AgentsTools.
 AgentsSessionLogAppend "$rigServedSid" "rig debug line"
 AgentsSessionPartInto rigSessLog "$MMDAPP" "$rigServedSid" "session.log" || rigRefuse "the session store names no log for the rig session"
 rigAssert "8. the run's own session.log gains no audit line of its own, for either harness" "$( rigKindCount "$rigSessLog" TOOL )$( rigKindCount "$rigSessLog" ROUND )$( rigKindCount "$rigSessLog" MSG-OUT )" 000
-## The same three kinds in a claude-native run's log: its stream writer writes the TOOL and ROUND
-## lines and no MSG-OUT, and the served call of that same session writes the MSG-OUT line alone.
+## The same three kinds in a claude-native run's log: its stream writer writes the TOOL and ROUND lines and no MSG-OUT, and the served call of that same session writes the MSG-OUT line alone.
 rigServedNativeSid="jjjjaaaa-0000-4000-8000-00000000000a"
 AgentsTranscriptStart "$rigServedNativeSid" "$rigStore" "audit/2026-11/session-served-native.log" rig-member
 rigServedNativeT="$rigStore/audit/2026-11/session-served-native.log"

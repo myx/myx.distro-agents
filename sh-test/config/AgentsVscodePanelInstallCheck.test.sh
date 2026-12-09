@@ -1,31 +1,12 @@
 #!/usr/bin/env bash
-## Behavioural check on the Magic-Team VS Code panel's delivery, and on the workspace
-## generator it follows:
-## - the generated .code-workspace never lists the workspace root (the tooling folders are
-##   listed: the control), and its start.sh launches once with the workspace's own store,
-##   user data and workspace file, from any directory;
-## - --install-vscode-magic-team-panel writes one authoritative unpacked copy to the
-##   workspace's .local/agents/vscode-magic-team-panel/ with no VS Code anywhere (a fake
-##   `code` first on PATH), and links it into every listed folder as
-##   <folder>/.vscode/extensions/magic-team-panel, each link resolving to that copy;
-## - a re-run changes nothing; a changed team text rewrites the copy, same version, and the
-##   links still resolve; real content in a slot is reported and left alone;
-## - --install-vscode-integrations reaches it (one step below --make-workspace-integrations,
-##   whose console step needs a live origin), regenerates a --workspace X through X's own
-##   console, and links X's root .agents/skills, .claude/skills and .vscode/mcp.json, with the
-##   panel, into every folder X lists, by the one link helper.
-## - the home-folder slot, $HOME/.vscode/extensions/magic-team-panel, gets the same link, since
-##   a .code-workspace file is opened directly, without start.sh: dangling reclaimed,
-##   already-correct kept, real content warned about and left alone, never removed.
-## What this cannot show: VS Code offering the panel. Only a real open shows that.
-## Offline: the whole tree, the temp files included, in a rigTempDir folder (under .local/agents/scratch/sh-test), and a
-## temp origin copy.
+## Behavioural check on the Magic-Team VS Code panel's delivery and on the workspace generator it follows. Held: the generated .code-workspace never lists the workspace root, and its start.sh launches once with the workspace's own store, user data and workspace file.
+## --install-vscode-magic-team-panel writes one authoritative unpacked copy to .local/agents/vscode-magic-team-panel/ with no VS Code anywhere (a fake `code` first on PATH) and links it into every listed folder, each link resolving to that copy; a re-run changes nothing, and real content in a slot is reported and left alone.
+## --install-vscode-integrations regenerates a --workspace X through X's own console and links X's root .agents/skills, .claude/skills and .vscode/mcp.json, with the panel, into every folder X lists. The home-folder slot gets the same link, since a .code-workspace file is opened directly, without start.sh.
+## What this cannot show: VS Code offering the panel. Offline: the whole tree, the temp files included, in a rigTempDir folder, and a temp origin copy.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigOrigin="${MDLT_ORIGIN:=$MMDAPP/.local}"
-rigHere="$rigOrigin/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
-rigGenerator="$rigOrigin/myx/myx.distro-source/sh-lib/SourceTools.Make.BuildCodeWorkspaceData.include"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigGenerator="$MDLT_ORIGIN/myx/myx.distro-source/sh-lib/SourceTools.Make.BuildCodeWorkspaceData.include"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -48,18 +29,18 @@ rigAssert(){ ## what is asserted, got, want
 
 ## A private origin: every package copied, so its team text can change.
 mkdir -p "$rigTmp/origin/myx"
-for rigDir in "$rigOrigin"/myx/* ; do
+for rigDir in "$MDLT_ORIGIN"/myx/* ; do
 	rigCopyTree "$rigDir" "$rigTmp/origin/myx/${rigDir##*/}"
 done
-for rigDir in "$rigOrigin"/* ; do
+for rigDir in "$MDLT_ORIGIN"/* ; do
 	[ "${rigDir##*/}" = "myx" ] || rigCopyTree "$rigDir" "$rigTmp/origin/${rigDir##*/}"
 done
 rigTool="$rigTmp/origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigBasic="$rigTmp/origin/myx/myx.distro-agents/skillset/magic-team/magic-team/magic-team.basic.md"
 
-mkdir -p "$rigTmp/bin" "$rigTmp/scenario" "$rigTmp/home" "$rigTmp/tmp"
-cp "$rigTest/check-fixtures/vscode-panel-check.code.stub.sh" "$rigTmp/bin/code" \
-	|| rigRefuse "the fake code fixture is missing: $rigTest/check-fixtures/vscode-panel-check.code.stub.sh"
+mkdir -p "$rigTmp/bin" "$rigTmp/scenario" "$rigTmp/home"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/vscode-panel-check.code.stub.sh" "$rigTmp/bin/code" \
+	|| rigRefuse "the fake code fixture is missing: $MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/vscode-panel-check.code.stub.sh"
 chmod +x "$rigTmp/bin/code"
 PATH="$rigTmp/bin:$PATH"
 [ "$( command -v code )" = "$rigTmp/bin/code" ] || rigRefuse "the fake code is not first on PATH"
@@ -67,8 +48,7 @@ export RIG_SCENARIO="$rigTmp/scenario"
 : > "$rigTmp/scenario/code.log"
 
 echo "-- the workspace generator --"
-## The generator runs as the sourced body of a function; its namespace list comes from the
-## workspace's source console, stubbed here to list one namespace.
+## The generator runs as the sourced body of a function; its namespace list comes from the workspace's source console, stubbed here to list one namespace.
 rigWs="$rigTmp/ws"
 mkdir -p "$rigWs/source/rigns" "$rigWs/.local"
 printf '#!/usr/bin/env bash\ncat > /dev/null\necho rigns\n' > "$rigWs/DistroSourceConsole.sh"
@@ -82,12 +62,9 @@ rigAssert "control: the namespace and the two tooling folders are listed" \
 	"$( printf '%s\n' "$rigFolders" | LC_ALL=C grep -c -x -F -e "$rigWs/source/rigns" -e "$rigWs/.local/.vscode/browse" -e "$rigWs/.local/.vscode/status" )" 3
 [ -f "$rigWs/start.sh" ] || rigRefuse "the generator wrote no start.sh"
 rigAssert "start.sh parses"                               "$( bash -n "$rigWs/start.sh" && echo parses || echo broken )" parses
-rigLaunchCalls(){
-	LC_ALL=C grep -c -F -- "--extensions-dir $rigWs/.vscode/extensions --user-data-dir $rigWs/.vscode/user-data $rigWs/${rigWs##*/}.code-workspace" "$rigTmp/scenario/code.log"
-}
 : > "$rigTmp/scenario/code.log"
 ( cd "$rigTmp" && bash "$rigWs/start.sh" ) > /dev/null 2>&1 || :
-rigAssert "start.sh, run from elsewhere, launches once with the workspace's own store, data and file" "$( rigLaunchCalls )" 1
+rigAssert "start.sh, run from elsewhere, launches once with the workspace's own store, data and file" "$( LC_ALL=C grep -c -F -- "--extensions-dir $rigWs/.vscode/extensions --user-data-dir $rigWs/.vscode/user-data $rigWs/${rigWs##*/}.code-workspace" "$rigTmp/scenario/code.log" )" 1
 rigAssert "and makes no other code call"                  "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/scenario/code.log" )" 1
 
 rigHome="$rigWs/.local/agents/vscode-magic-team-panel"
@@ -115,7 +92,7 @@ rigHomeLinkResolves(){
 
 echo "-- the panel: one authoritative copy, linked into every listed folder --"
 rigRun
-[ -d "$rigHome" ] || rigRefuse "no authoritative copy was written: $( grep -v SetInputSpec "$rigTmp/err" | grep -m1 ERROR )"
+[ -d "$rigHome" ] || rigRefuse "no authoritative copy was written: $( grep -v SetInputSpec "$rigTmp/err" | grep ERROR | sed -n 1p )"
 rigAssert "it runs, rc 0"                                 "$rigRc" 0
 rigAssert "no code call was made"                         "$( LC_ALL=C awk 'END { print NR ; }' "$rigTmp/scenario/code.log" )" 0
 rigAssert "the copy holds its payload"                    "$( ls -A "$rigHome" | LC_ALL=C sort | tr '\n' ' ' )" \
@@ -123,9 +100,7 @@ rigAssert "the copy holds its payload"                    "$( ls -A "$rigHome" |
 rigAssert "the team text copy matches its source"         "$( cmp -s "$rigHome/magic-team.basic.md" "$rigBasic" && echo same || echo differs )" same
 rigAssert "every listed folder links to it"               "$( rigResolving )" 3
 rigAssert "the workspace root also links to it"           "$( [ -L "$rigWs/.vscode/extensions/magic-team-panel" ] && [ "$( cd "$rigWs/.vscode/extensions/magic-team-panel" && pwd -P )" = "$( cd "$rigHome" && pwd -P )" ] && echo resolves || echo other )" resolves
-## start.sh was never run in this section (rigLaunchCalls above is untouched here, and the
-## "no code call was made" assertion holds) -- the home slot still reaches the panel, which is
-## the whole point: a .code-workspace opened directly, without start.sh, still finds it.
+## start.sh is never run in this section, and the home slot still reaches the panel: a .code-workspace opened directly, without start.sh, still finds it.
 rigAssert "the home-folder slot links to it too"          "$( rigHomeLinkResolves )" resolves
 rigAssert "no build sibling is left"                      "$( ls -A "$rigWs/.local/agents" | tr '\n' ' ' )" "vscode-magic-team-panel "
 
@@ -186,8 +161,7 @@ env -u MDAT_DATA_ROOT HOME="$rigTmp/home" MMDAPP="$rigWs2" MDLT_ORIGIN="$rigTmp/
 rigAssert "the integrations install wrote the authoritative copy" "$( [ -f "$rigWs2/.local/agents/vscode-magic-team-panel/package.json" ] && echo written || echo missing )" written
 
 echo "-- --workspace X, not MMDAPP --"
-## X's own console is the stub: asked to regenerate, it records the command and writes X's
-## workspace file listing one tooling folder. MMDAPP holds a file that must stay untouched.
+## X's own console is the stub: asked to regenerate, it records the command and writes X's workspace file listing one tooling folder; MMDAPP holds a file that must stay untouched.
 rigWsM="$rigTmp/wsM" rigWsX="$rigTmp/wsX"
 mkdir -p "$rigWsM/.local" "$rigWsX/.local/myx/myx.distro-.local/sh-lib" "$rigWsX/.local/.vscode/browse"
 : > "$rigWsX/.local/myx/myx.distro-.local/sh-lib/LocalContext.include"
@@ -205,8 +179,7 @@ case "$rigCommand" in
 esac
 RIG_CONSOLE
 chmod +x "$rigWsX/DistroSourceConsole.sh"
-## MMDAPP carries the same console, so a regeneration sent to MMDAPP by mistake would
-## write MMDAPP's file and show here, rather than failing silently for want of a console.
+## MMDAPP carries the same console, so a regeneration sent to MMDAPP by mistake would show here, rather than failing silently for want of a console.
 cp "$rigWsX/DistroSourceConsole.sh" "$rigWsM/DistroSourceConsole.sh"
 ## X's own authoritative root artefacts, which VS Code reads per folder.
 mkdir -p "$rigWsX/.agents/skills" "$rigWsX/.claude/skills"
@@ -218,7 +191,7 @@ rigRunX(){
 rigRunX
 rigAssert "X's own console was asked to regenerate"       "$( LC_ALL=C grep -c -x -F 'Distro DistroSourceTools --make-code-workspace --quiet' "$rigWsX/console.log" 2>/dev/null )" 1
 rigAssert "X's workspace file is written"                 "$( [ -f "$rigWsX/${rigWsX##*/}.code-workspace" ] && echo written || echo missing )" written
-rigAssert "MMDAPP's workspace file is untouched"          "$( cat "$rigWsM/${rigWsM##*/}.code-workspace" )" rig-mmdapp-file
+rigAssert "MMDAPP's workspace file is untouched"          "$(< "$rigWsM/${rigWsM##*/}.code-workspace")" rig-mmdapp-file
 rigAssert "and MMDAPP's console was never asked"          "$( [ -f "$rigWsM/console.log" ] && echo asked || echo never )" never
 rigAssert "X's listed folder is linked"                   "$( [ -L "$rigWsX/.local/.vscode/browse/.vscode/extensions/magic-team-panel" ] && echo linked || echo missing )" linked
 rigAssert "and MMDAPP got no panel"                       "$( [ -e "$rigWsM/.local/agents/vscode-magic-team-panel" ] && echo present || echo none )" none
@@ -257,7 +230,7 @@ mkdir -p "$rigTmp/outside/skills" ; printf 'rig-outside\n' > "$rigTmp/outside/sk
 rm -rf "$rigXFolder/.claude" ; ln -s "$rigTmp/outside" "$rigXFolder/.claude"
 rigRunX
 rigAssert "it is warned about"                             "$( LC_ALL=C grep -c -F "WARNING: DistroAgentsTools --install-vscode-integrations: $rigXFolder/.claude/skills lies outside the workspace, left untouched" "$rigTmp/x.err" )" 1
-rigAssert "and the outside content is unchanged"           "$( [ -d "$rigTmp/outside/skills" ] && [ ! -L "$rigTmp/outside/skills" ] && cat "$rigTmp/outside/skills/own.txt" )" rig-outside
+rigAssert "and the outside content is unchanged"           "$( [ -d "$rigTmp/outside/skills" ] && [ ! -L "$rigTmp/outside/skills" ] && printf '%s\n' "$(< "$rigTmp/outside/skills/own.txt")" )" rig-outside
 
 echo "-- a real folder holding X's root copy is never removed --"
 rm -rf "$rigWsX/.claude/skills" ; mkdir -p "$rigWsX/.local/store/skills/inner"

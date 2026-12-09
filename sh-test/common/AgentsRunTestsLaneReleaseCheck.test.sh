@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-## Behavioural check on a lane whose holder is alive while its work is finished (sh-test/AgentsRunTests.sh, A LANE IS
-## WHAT A RUN HOLDS). Run, not read, on a fixture machine built here: a HOME holding the machine's one line of runs
+## Behavioural check on a lane whose holder is alive while its work is finished (sh-test/AgentsRunTests.sh, a lane is
+## what a run holds). Run, not read, on a fixture machine built here: a HOME holding the machine's one line of runs
 ## (.agents/magic-team/suite-queue) and its lanes (.agents/magic-team/suite-lanes), a workspace, and under its
 ## .local/temp one copy of the package, holding the runner under test, its keepers and one tiny check. Held:
 ##  1. Lane 1, the hand rule's lock ($MMDAPP/.local/temp/suite-run.lock), whose holder process is alive and whose run
@@ -15,29 +15,27 @@
 ##  5. A run whose list is one `## lane: alone` check then one plain check holds every lane while the alone check runs and
 ##     exactly one while the plain check runs, and a second run queued behind it runs on a freed lane before the first ends.
 ##  6. Control: a run of a plain check alone holds one lane of the three, never more.
-## THE FIXTURE'S HOLDER. A lane is judged alive by its holder's process, as AgentsRunRunnerAlive reads it: a process whose
-## command line names AgentsRunTests.sh. A holder here is a bash process running a file of that name which sleeps, which is
-## the shape the live fault had: an idle runner, its only check long ended, still holding the lane. A dead holder is a pid
-## whose process has ended.
-## THE HOLDER RECORD. Each lane's record is the shape the runner writes: `pid=`, `runner-pid:`, `session=` and `origin=`
+## The fixture's holder: a lane is judged alive by its holder's process, as AgentsRunRunnerAlive reads it: a process whose
+## command line names AgentsRunTests.sh. A holder here is a bash process running a file of that name which sleeps: an idle
+## runner, its only check long ended, still holding the lane. A dead holder is a pid whose process has ended.
+## The holder record: each lane's record is the shape the runner writes: `pid=`, `runner-pid:`, `session=` and `origin=`
 ## for a numbered lane, `runner-pid:`, `session=`, `lanes: yes` and `taken:` for lane 1, and beside them the `rundir=` line
-## this change adds, naming the run folder the holder is working in. A run folder here holds a `tests.list` of two checks
-## and either two receipts, its work finished, or one, its work unfinished.
-## HOW "NAMES THE HOLDER IT FREED" IS READ. A lane's holder is named by its session in this runner -- a lane's record
-## carries `session=`, AgentsRunLaneSession reads it, and a waiter names a holder as `pid=<pid> session=<session>` -- and a
-## record's pid names it too. So the naming is one line of the run's output, other than a line that says it waits its turn
-## or that it was not started, that holds the freed holder's session or pid, and exactly one such line: a run that names
-## the holder twice does not say it in one line. Those two kinds of line are left out because both name the run ahead of
-## this one, which on a tree before the change is the holder that never gave its lane back.
-## RED ON THE TREE BEFORE THE CHANGE, measured: a lane whose holder is alive is never given back, whatever its run folder
-## holds, so 1 never takes lane 1 and 4 never takes lane 2, neither names a freed holder, and both are refused at their own
-## bound. The kept locks of 2 and 4 are the controls that a live holder is read alive at all: were one read dead, that
-## section would run its check instead.
+## naming the run folder the holder is working in. A run folder here holds a `tests.list` of two checks and either two
+## receipts, its work finished, or one, its work unfinished.
+## How "names the holder it freed" is read: a lane's holder is named by its session -- a lane's record carries `session=`,
+## AgentsRunLaneSession reads it, and a waiter names a holder as `pid=<pid> session=<session>` -- and a record's pid names it
+## too. So the naming is one line of the run's output, other than a line that says it waits its turn or that it was not
+## started, that holds the freed holder's session or pid, and exactly one such line. Those two kinds of line are left out
+## because both name the run ahead of this one, which is the holder that never gave its lane back.
+## Red where a lane whose live holder is finished is never given back: 1 never takes lane 1 and 4 never takes lane 2, neither
+## names a freed holder, and both are refused at their own bound. The kept locks of 2 and 4 are the controls that a live
+## holder is read alive at all: were one read dead, that section would run its check instead.
 ## Nothing here is told by how long a run takes: each run behind is given a bound of its own, and a run never given its lane
 ## ends at that bound rather than at any clock of this check's.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigRunner="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-test/AgentsRunTests.sh"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigRunner="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/AgentsRunTests.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -45,7 +43,7 @@ rigRefuse(){
 [ -f "${MYXROOT:-/usr/local/share/myx.common}/bin/lib/parallel.Common" ] || rigRefuse "myx.common lib/parallel, which the runner runs its checks with, is not at ${MYXROOT:-/usr/local/share/myx.common}"
 ## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRunTestsLaneReleaseCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigHolders=""
@@ -85,7 +83,7 @@ rigPackage(){ ## session -- that copy: the runner under test, its keepers, and o
 	local packageTests ; packageTests="$( rigRoot "$1" )/myx/myx.distro-agents/sh-test"
 	mkdir -p "$packageTests/check-fixtures" || rigRefuse "the copy could not be made: $1"
 	cp "$rigRunner" "$packageTests/AgentsRunTests.sh" && cp "$( dirname "$rigRunner" )/check-fixtures"/runner-*.py "$packageTests/check-fixtures"/ || rigRefuse "the runner could not be copied: $1"
-	## THE RUNNER IS A ROUTER: its parts travel with it, or the rig copy finds none and runs nothing.
+	## The runner is a router: its parts travel with it, or the rig copy finds none and runs nothing.
 	mkdir -p "$packageTests/runner" && cp "$( dirname "$rigRunner" )"/runner/*.sh "$packageTests/runner"/ || rigRefuse "the runner parts could not be copied into the rig"
 	cat > "$packageTests/RigTiny.test.sh" <<'RIGTINY'
 #!/usr/bin/env bash
@@ -105,7 +103,7 @@ RIGTINY
 #!/usr/bin/env bash
 ## lane: alone
 printf 'BEGIN %s.alone\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
-printf 'LANES %s.alone %s\n' "$RIG_SUITE" "$(( $( LC_ALL=C grep -c '^runner-pid: ' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null || : ) + $( ls "$HOME/.agents/magic-team/suite-lanes" 2> /dev/null | LC_ALL=C grep -c '^lane\.' || : ) ))" >> "$RIG_SHARED/log"
+printf 'LANES %s.alone %s\n' "$RIG_SUITE" "$(( $( LC_ALL=C grep -c '^runner-pid: ' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null || : ) + $( find "$HOME/.agents/magic-team/suite-lanes" -maxdepth 1 -name 'lane.*' 2> /dev/null | LC_ALL=C grep -c . || : ) ))" >> "$RIG_SHARED/log"
 while [ ! -e "$RIG_SHARED/let.$RIG_SUITE.alone" ] ; do sleep 0.2 ; done
 printf 'END %s.alone\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
 echo "RIG_ALONE: OK"
@@ -113,7 +111,7 @@ RIGALONE
 	cat > "$packageTests/RigLanePlain.test.sh" <<'RIGPLAIN'
 #!/usr/bin/env bash
 printf 'BEGIN %s.plain\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
-printf 'LANES %s.plain %s\n' "$RIG_SUITE" "$(( $( LC_ALL=C grep -c '^runner-pid: ' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null || : ) + $( ls "$HOME/.agents/magic-team/suite-lanes" 2> /dev/null | LC_ALL=C grep -c '^lane\.' || : ) ))" >> "$RIG_SHARED/log"
+printf 'LANES %s.plain %s\n' "$RIG_SUITE" "$(( $( LC_ALL=C grep -c '^runner-pid: ' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null || : ) + $( find "$HOME/.agents/magic-team/suite-lanes" -maxdepth 1 -name 'lane.*' 2> /dev/null | LC_ALL=C grep -c . || : ) ))" >> "$RIG_SHARED/log"
 while [ ! -e "$RIG_SHARED/let.$RIG_SUITE.plain" ] ; do sleep 0.2 ; done
 printf 'END %s.plain\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
 echo "RIG_PLAIN: OK"
@@ -222,7 +220,7 @@ rigLaneField(){ ## lane number, word prefix -- that numbered lane's record's val
 	LC_ALL=C sed -n "s/^$2//p" "$rigLanes/lane.$1/pid" 2> /dev/null | LC_ALL=C sed -n 1p
 }
 rigFolderShape(){ ## folder -- how many lines its tests.list has, then how many receipts it holds
-	printf '%s %s\n' "$( LC_ALL=C grep -c . "$1/tests.list" 2> /dev/null || : )" "$( ls "$1" 2> /dev/null | LC_ALL=C grep -c '\.receipt$' || : )"
+	printf '%s %s\n' "$( LC_ALL=C grep -c . "$1/tests.list" 2> /dev/null || : )" "$( find "$1" -maxdepth 1 -name '*.receipt' 2> /dev/null | LC_ALL=C grep -c . || : )"
 }
 rigUntil(){ ## line -- rc 0 once the shared log holds that whole line, 1 after a bound of five minutes
 	local untilLeft=1500
@@ -292,12 +290,12 @@ rigAssert "while the alone check runs, the run holds every lane of the machine" 
 : > "$rigTmp/let.a.alone"
 rigUntil 'BEGIN a.plain' || rigRefuse "the plain check never began once the alone check had ended"
 rigAssert "while the plain check runs, the run holds exactly one lane" "$( rigLogged 'LANES a.plain 1' )" 1
-rigAssert "and that one lane is lane 1, the run's own, with no numbered lane left" "$( rigLockHolder ) $( ls "$rigLanes" 2> /dev/null | LC_ALL=C grep -c '^lane\.' || : )" "$rigPidA 0"
+rigAssert "and that one lane is lane 1, the run's own, with no numbered lane left" "$( rigLockHolder ) $( find "$rigLanes" -maxdepth 1 -name 'lane.*' 2> /dev/null | LC_ALL=C grep -c . || : )" "$rigPidA 0"
 rigRun b --wait -w 1 -t 60 RigTiny ; rigEnd "$rigLast"
 rigAssert "a second run queued behind it ran on a freed lane, its check passed, while the first run's plain check was still running" "$rigRc $( rigPassesOf b ) $( rigLogged 'END a.plain' )" "0 1 0"
 : > "$rigTmp/let.a.plain"
 rigEnd "$rigPidA"
-rigAssert "the first run passed both its checks, and every lane is given back" "$rigRc $( rigPassesOf a ) $( ls "$rigLanes" 2> /dev/null | LC_ALL=C grep -c '^lane\.' || : ) $( [ -d "$rigLock" ] && printf held || printf free )" "0 2 0 free"
+rigAssert "the first run passed both its checks, and every lane is given back" "$rigRc $( rigPassesOf a ) $( find "$rigLanes" -maxdepth 1 -name 'lane.*' 2> /dev/null | LC_ALL=C grep -c . || : ) $( [ -d "$rigLock" ] && printf held || printf free )" "0 2 0 free"
 
 echo "-- 6. control: a run of a plain check alone holds one lane of three, never more --"
 rigFresh 3

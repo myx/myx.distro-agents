@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-## Behavioural check on WHICH THREAD a spawn's posts go to, run rather than read, against a
-## scenario workspace built here. Holds: A TRACKING THREAD IS NEVER A SESSION THREAD -- a
+## Behavioural check on which thread a spawn's posts go to, run rather than read, against a
+## scenario workspace built here. Holds: a tracking thread is never a session thread -- a
 ## session that starts alone (--session-thread:event-track, the main loop's pass) has its
 ## tracking thread and no session thread; the first member it brings in opens the session
 ## thread in magic-team, which is recorded as the session's, and later ones join it; a
-## session started before that rule, which still hands its tracking thread down as its
-## session thread, has its members put in a session thread in magic-team too. A member's
-## handback (session-parent) goes to that session thread, never to event-track. And A TRACKING
-## BOX GOES TO THE TRACKING THREAD ONLY: the box of a run that ended with no handback is a
+## session whose record hands its tracking thread down as its session thread has its
+## members put in a session thread in magic-team too. A member's
+## handback (session-parent) goes to that session thread, never to event-track. And a tracking
+## box goes to the tracking thread only: the box of a run that ended with no handback is a
 ## reply in the session's tracking thread, and the member that brought the run in is told in
 ## the session thread by the run's end notice (AgentsToolsSpawnProxyEndNotice), a post of the
 ## tooling addressed to it, its text from sh-lib/templates/tooling-note.post.format.md
@@ -17,7 +17,8 @@
 ## conversation a post names. Offline by construction.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 
@@ -34,12 +35,13 @@ done
 ## A spawn of this rig that is not waited for starts the control thread of its session, a detached process that
 ## outlives this check: the rig ends it, before its tree is removed (the guard is in AgentsSessionControlStartCheck).
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
-rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsSpawnTrackingPlaceCheck-XXXXXXXX" )" || exit 1
+. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsSpawnTrackingPlaceCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## The stand-ins it keeps are ended through the one way a check signals what it kept.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 rigLivePids=""
-trap 'rigProcSignalWithChildren TERM $rigLivePids ; chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap 'rigProcSignalWithChildren TERM $rigLivePids ; chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
 mkdir -p "$rigWs/.local/.agents" "$rigTmp/bin" "$rigTmp/data"
 cp "$rigTest/check-fixtures/spawn-tracking-place.curl.stub.sh" "$rigTmp/bin/curl" \

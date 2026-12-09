@@ -1,26 +1,27 @@
 #!/usr/bin/env bash
-## Behavioural check on the session chat file and the write path (F9.1 of the refactorings epic): the session comms
+## Behavioural check on the session chat file and the write path: the session comms
 ## channel, though it is a Slack thread, is recorded in a file of the session folder, `session.chat`, one per session.
 ## A message sent by a run is recorded in it first, in a proper format with from and to, and only then posted to Slack,
-## in the shape it always had. Held, run and not read:
-##   1. THE RECORD. A send in a session leaves one block in sessions/<session>/session.chat: the header
+## in an unchanged shape. Held, run and not read:
+##   1. The record. A send in a session leaves one block in sessions/<session>/session.chat: the header
 ##      `<iso-time> <from> -> <to>:` and the body as the sender wrote it, Markdown kept (lists, code blocks, emphasis).
 ##      From is the member, never the bot account that posted it; to is the addressees, `all` where it named none.
-##   2. FIRST, THEN THE POST. The file already held the block when Slack was called; a post Slack refuses leaves the
-##      block in the file, and the send fails as it did.
-##   3. THE POST IS UNCHANGED. The Slack payload carries the author line and the addressee line it always did, and the
+##   2. First, then the post. The file already held the block when Slack was called; a post Slack refuses leaves the
+##      block in the file, and the send fails.
+##   3. The post's shape. The Slack payload carries the author line and the addressee line, and the
 ##      header of the file is not in it.
-##   4. ONE FILE A SESSION. A second send, to another conversation, adds a block to the same file. The index
+##   4. One file a session. A second send, to another conversation, adds a block to the same file. The index
 ##      (session.chat.index) has a line for each block, with the Slack ts and the conversation:thread the post got
 ##      once it was posted, and `-` where it was never posted.
-##   5. THE FORMS. A body line that reads as a header is kept one space in, so the blocks of the file stay countable;
+##   5. The forms. A body line that reads as a header is kept one space in, so the blocks of the file stay countable;
 ##      a blocks-format send records its text version; an edit (--update-ts) records nothing; a call with no session
-##      records nothing and posts as ever.
+##      records nothing and posts.
 ## Offline: a Slack-shaped fake curl is first on PATH, every workspace is a folder of the rig's own, and no model CLI
 ## is started.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigFixtures="$rigTest/check-fixtures"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -86,19 +87,19 @@ rigIndex(){ ## the index line of block N
 	LC_ALL=C awk -F'\t' -v want="$1" '$1 == want { print $2 " " $3 ; found = 1 ; exit ; } END { if ( ! found ) { print "no-such-block" ; } ; }' "$rigChat.index"
 }
 rigPayload(){ ## the Nth payload posted
-	cat "$rigScene/post.$1" 2>/dev/null || printf 'no-payload'
+	cat "$rigScene/post.$1" 2> /dev/null || printf 'no-payload'
 }
 
-BODY=$'RIG-BODY **strong** line\n\n- one\n- two\n\n```\ncode here\n```\n\n> quoted'
+rigBodyText=$'RIG-BODY **strong** line\n\n- one\n- two\n\n```\ncode here\n```\n\n> quoted'
 
 echo "-- 1. the record --"
 rigSceneMake record rig-chat-1
-rigSend keeper-rig magic-team "$BODY" --address-to keeper-addr
+rigSend keeper-rig magic-team "$rigBodyText" --address-to keeper-addr
 rigAssert "the send succeeds"                                  "$( cat "$rigScene/send.rc" )" 0
 rigAssert "the chat file is in the session's folder, one block" "$( [ -f "$rigChat" ] && printf 'file:' ; rigHeaders )" "file:1"
 rigAssert "the header is <iso-time> <from> -> <to>:"            "$( LC_ALL=C head -1 "$rigChat" | LC_ALL=C sed 's/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z //' )" "keeper-rig -> keeper-addr:"
 rigAssert "the time is UTC, to the second"                     "$( LC_ALL=C head -1 "$rigChat" | LC_ALL=C grep -c -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z ' )" 1
-rigAssert "the body is the Markdown the sender wrote"           "$( LC_ALL=C sed -n '2,$p' "$rigChat" | LC_ALL=C awk 'NF || seen { seen = 1 ; lines[++n] = $0 ; } END { while ( n > 0 && lines[n] == "" ) { n-- ; } for ( i = 1 ; i <= n ; i++ ) { print lines[i] ; } ; }' )" "$BODY"
+rigAssert "the body is the Markdown the sender wrote"           "$( LC_ALL=C sed -n '2,$p' "$rigChat" | LC_ALL=C awk 'NF || seen { seen = 1 ; lines[++lineCount] = $0 ; } END { while ( lineCount > 0 && lines[lineCount] == "" ) { lineCount-- ; } for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) { print lines[lineAt] ; } ; }' )" "$rigBodyText"
 rigAssert "no Slack shape in the file: no arrow, no bold addressee" "$( LC_ALL=C grep -c -e '→' -e '\*_' "$rigChat" )" 0
 rigSceneMake record-all rig-chat-2
 rigSend keeper-rig magic-team "RIG-NO-ADDRESSEE"
@@ -111,19 +112,19 @@ rigAssert "the post went out under the bot token"               "$( LC_ALL=C awk
 echo "-- 2. first, then the post --"
 rigSceneMake first rig-chat-4
 rigSend keeper-rig magic-team "RIG-FIRST"
-rigAssert "Slack was called once"                               "$( cat "$rigScene/posts" 2>/dev/null )" 1
-rigAssert "the file already held header and body when it was called" "$( cat "$rigScene/at-post" 2>/dev/null )" "1 3"
+rigAssert "Slack was called once"                               "$( cat "$rigScene/posts" 2> /dev/null )" 1
+rigAssert "the file already held header and body when it was called" "$( cat "$rigScene/at-post" 2> /dev/null )" "1 3"
 rigSceneMake refused rig-chat-5
 printf 'is_archived\n' > "$rigScene/post-errors"
 rigSend keeper-rig magic-team "RIG-REFUSED"
-rigAssert "a post Slack refuses fails the send as it did"       "$( [ "$( cat "$rigScene/send.rc" )" != 0 ] && printf failed ; LC_ALL=C grep -c 'nothing was posted' "$rigScene/send.err" )" "failed1"
+rigAssert "a post Slack refuses fails the send"       "$( [ "$( cat "$rigScene/send.rc" )" != 0 ] && printf failed ; LC_ALL=C grep -c 'nothing was posted' "$rigScene/send.err" )" "failed1"
 rigAssert "the message stays recorded"                          "$( rigNth 1 )" "keeper-rig -> all:"
-rigAssert "and its index line has no ts, and says Slack refused it (F9.3: the writer never posts it again)" "$( rigIndex 1 )" "- refused"
+rigAssert "and its index line has no ts, and says Slack refused it, so the writer never posts it again" "$( rigIndex 1 )" "- refused"
 
-echo "-- 3. the post is unchanged --"
+echo "-- 3. the post's shape --"
 rigSceneMake payload rig-chat-6
 rigSend keeper-rig magic-team "RIG-PAYLOAD" --address-to keeper-addr
-rigAssert "the Slack text opens with the arrow and the addressee as ever" "$( rigPayload 1 | LC_ALL=C grep -c -F -e '→' -e 'keeper-addr' )" 1
+rigAssert "the Slack text opens with the arrow and the addressee" "$( rigPayload 1 | LC_ALL=C grep -c -F -e '→' -e 'keeper-addr' )" 1
 rigAssert "the body is in the Slack payload"                    "$( rigPayload 1 | LC_ALL=C grep -c 'RIG-PAYLOAD' )" 1
 rigAssert "the header of the file is not"                       "$( rigPayload 1 | LC_ALL=C grep -c -F ' -> keeper-addr:' )" 0
 
@@ -157,7 +158,7 @@ rigAssert "an edit records nothing"                             "$( [ -f "$rigCh
 rigSceneMake nosession ""
 rigBefore="$( find "$rigWs/.local/agents/sessions" -name 'session.chat*' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
 rigSend keeper-rig magic-team "RIG-NO-SESSION"
-rigAssert "a call with no session posts as ever"                "$( cat "$rigScene/send.rc" ):$( cat "$rigScene/posts" 2>/dev/null )" "0:1"
+rigAssert "a call with no session posts"                "$( cat "$rigScene/send.rc" ):$( cat "$rigScene/posts" 2> /dev/null )" "0:1"
 rigAssert "and records nothing, in no session folder"           "$( find "$rigWs/.local/agents/sessions" -name 'session.chat*' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "$rigBefore"
 
 if [ "$rigFailCount" -ne 0 ] ; then

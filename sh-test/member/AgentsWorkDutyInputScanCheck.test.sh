@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 ## Behavioural check on the work-duty input scan (F4.1 of the refactorings epic): `--intern-op-work-duty-input-scan <team-member>
-## [--session-id <id>]`, a scan a routine declares (`input-scan-def: work-duty`) and the spawner runs, since F6.4 no operation an agent
+## [--session-id <id>]`, a scan a routine declares (`input-scan-def: work-duty`) and the spawner runs, no operation an agent
 ## calls. It collects the inbox items not yet processed (F4.3's incoming/ alone) and the Slack that is tagged to the member -- a
 ## mention of it in the team channel or its session thread, and any DM -- immediately, and the team channel over a collect window.
-## COLLECT IS A WAIT, NOT A SLEEP, on the pointer-and-watch primitive the session chat file is read by: a pointer at the last message
+## Collect is a wait, not a sleep, on the pointer-and-watch primitive the session chat file is read by: a pointer at the last message
 ## already seen, kept in the session (session.chat.pointers); a watch from it; and a return with everything accumulated when either the
 ## window elapses or an immediate message appears, whichever comes first, saying which on a `# returned: window|immediate` line.
 ## The window is the setting WAIT_COLLECT_SECONDS beside WAIT_ROUND_SECONDS in the settings catalogue (a minute when it is not set).
@@ -17,6 +17,8 @@
 ##      the window, with what was accumulated before it
 ##   6. any DM ends it at once; a mention in the session thread does
 ##   7. the pointer: a second scan of the session does not repeat what the first returned
+##   8. what the tooling posted itself is no input: a start post and an activity post that name the member, and the hand-back of a run that
+##      reports to nobody, end no collect and are not reported; the hand-back of a run that reports to the member is news
 ##   9. a tagged message of a session chat thread where the member's own instance is present is no work: it is returned for
 ##      knowledge only, its row marked `[fyi: ...]` and a `# fyi: ... -- for your knowledge, not yours to answer` line before it,
 ##      and it starts nothing (the scan is no input for a start, no duty is started and the tags name no news). The same message in
@@ -38,7 +40,7 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## Each scene's scan starts the workspace's communications reader on the team rig, and a reader whose folder is gone says its
 ## leave line through the writer that makes the folder again, so a reader outliving the rm paints its comms folder back.
 . "$rigTest/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's control-thread fixture is missing from the package"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$rigTest/check-fixtures/rig-owner-writes.include.sh" || exit 1
 trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/skills/keeper-rig"
 printf 'rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md" ; printf 'rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.armed.md"
@@ -62,8 +64,8 @@ rigScene(){ ## name, the collect window in seconds
 	rigDir="$rigTmp/$1"
 	rigWs="$rigDir/ws" rigData="$rigDir/data"
 	rm -rf "$rigDir"
-mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigWs/.local/agents/sessions/$rigSession" "$rigData/board"
-	rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
+	mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/temp" "$rigWs/.local/agents/sessions/$rigSession" "$rigData/board"
+	rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigTmp/skills"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=%s\n' "$2" > "$rigWs/.local/.agents/magic-team.agent.env"
 	printf -- '---\ntype: note\nfrom: magic-coordinator\n---\n\nRIG-INCOMING-NOTE\n' | rigOwnerInboxPut keeper-rig note-20261019T0100Z-rig-open.md
 	printf -- '---\ntype: note\nfrom: magic-coordinator\nprocessed-at: 2026-10-19 01:05 +0000\n---\n\nRIG-PROCESSED-NOTE\n' | rigOwnerInboxPut keeper-rig note-20261019T0000Z-rig-done.md
@@ -115,7 +117,7 @@ echo "-- 1. the scan runs for the member, and is one of the tooling's scans --"
 rigScene run 3
 rigScan run
 rigAssert "exit 0, no invalid option"                                "$( cat "$rigDir/run.rc" ):$( LC_ALL=C grep -c -F 'invalid option' "$rigDir/run.err" )" "0:0"
-rigAssert "a scan name the runner and the validator know"            "$( bash -c ". '$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include' ; AgentsToolsInputScanNames | grep -c -x work-duty" )" 1
+rigAssert "a scan name the runner and the validator know"            "$( bash -c ". '$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include' ; AgentsToolsInputScanNames | LC_ALL=C grep -c -x work-duty" )" 1
 rigCall noarg --intern-op-work-duty-input-scan
 rigAssert "with no member it says its syntax"                        "$( cat "$rigDir/noarg.rc" ):$( LC_ALL=C grep -c 'syntax is <team-member>' "$rigDir/noarg.err" )" "1:1"
 
@@ -130,7 +132,7 @@ rigHistory CRIG00001 "$( rigMsg "$(( rigNow - 50 )).000001" URIGOTHER RIG-TEAM-P
 rigScan window
 rigAssert "after the window: not before it, and not long after"      "$( [ "$( rigTook window )" -ge 3 ] && [ "$( rigTook window )" -le 25 ] && echo window || echo "took:$( rigTook window )" )" window
 rigAssert "saying so"                                                "$( rigHolds window '# returned: window' )" 1
-## A MEMBER'S SCAN HOLDS WHAT IS ADDRESSED TO IT, whole, and counts the rest of the team channel (AgentsScanFitCheck holds the section's form): the message that tags nobody is a count.
+## A member's scan holds what is addressed to it, whole, and counts the rest of the team channel (AgentsScanFitCheck holds the section's form): the message that tags nobody is a count.
 rigAssert "the message that tags nobody is not in the report, and is counted as a team-channel row left out" "$( rigHolds window RIG-TEAM-PLAIN ):$( rigHolds window '# team-channel rows left out: 1 -- ' )" "0:1"
 rigAssert "behind the source it is of"                               "$( rigHolds window '# arrived on: slack:magic-team' )" 1
 
@@ -151,7 +153,7 @@ rigScan account
 rigAssert "a mention by its Slack account tags it too"               "$( [ "$( rigTook account )" -lt 20 ] && echo quick || echo "took:$( rigTook account )" ):$( rigHolds account '# returned: immediate' )" "quick:1"
 
 echo "-- 6. any DM, and a mention in the session thread --"
-## THE TEAM BOT'S DM IS THE COORDINATOR'S: a member with no account of its own (keeper-rig, here) lists the bot's DMs, and takes from
+## The team bot's DM is the coordinator's: a member with no account of its own (keeper-rig, here) lists the bot's DMs, and takes from
 ## them only what tags it.
 rigScene dmbot 25
 printf '[{"id":"DRIGDM001","is_im":true,"is_mpim":false,"user":"URIGFRIEND","is_user_deleted":false,"is_member":true}]\n' > "$rigDir/dms.json"

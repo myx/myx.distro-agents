@@ -25,7 +25,7 @@
 ## Where the answer names no thread, conversations.replies is read first: a post found in the thread is kept.
 AgentsToolsSpawnProxySessionRootPost(){ ## member whose bot token posts it, the session's name, who started it (may be empty), the target (magic-team where none), the session's routine frames (may be empty), the request thread <channel>:<ts> (may be empty)
 	local rootMember="$1" rootName="$2" rootBy="${3:-}" rootTarget="${4:-magic-team}" rootStack="${5:-}" rootRequest="${6:-}"
-	local rootLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+	local rootLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" rootLine="" rootShown=""
 	local rootText="" rootChannel="" rootPayload="" rootResponse="" rootErrFile="" rootError="" rootRc=0 rootTs="" rootIn="" rootJoined="false" rootDmUser=""
 	local rootOutcome="failed" rootReason="not posted: session-thread root" rootStamp="" rootCaller="$1" rootRetried="false" rootThread="" rootThreadRoot="" rootWhy=""
 	type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
@@ -34,8 +34,10 @@ AgentsToolsSpawnProxySessionRootPost(){ ## member whose bot token posts it, the 
 		return 0
 	}
 	type AgentsToolsToolingTemplateFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.include"
-	type AgentsToolsRoutineStackShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"
-	rootText="$( STR_SESSION_NAME="$rootName" STR_STARTED_BY="$rootBy" STR_ROUTINES="$( AgentsToolsRoutineStackShown "$rootStack" )" AgentsToolsToolingTemplateFill session-thread.root.format.md session/AgentsSessionThreadRootFill.awk 2> /dev/null )" || :
+	while IFS= read -r rootLine ; do
+		case "$rootLine" in 'routine-stack: '?*) rootShown="${rootShown:+$rootShown → }${rootLine#routine-stack: }" ;; esac
+	done <<< "$rootStack"
+	rootText="$( STR_SESSION_NAME="$rootName" STR_STARTED_BY="$rootBy" STR_ROUTINES="$rootShown" AgentsToolsToolingTemplateFill session-thread.root.format.md session/AgentsSessionThreadRootFill.awk 2> /dev/null )" || :
 	if [ -z "$rootText" ] ; then
 		echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: session thread not opened: its root post could not be filled from sh-lib/templates/session-thread.root.format.md" >&2
 		return 0
@@ -179,9 +181,9 @@ AgentsToolsSpawnProxyEventTrackClose(){ ## thread, member, outcome, exit code, m
 	fi
 	[ "$closeExit" != "5" ] || closeSetup="cli-not-configured"
 	[ "$closeExit" != "6" ] || closeSetup="cli-not-authenticated"
-	## A START THAT NEVER GOT GOING SAYS WHY: a CLI the preset names but this machine has not configured or signed
+	## A start that never got going says why: a CLI the preset names but this machine has not configured or signed
 	## in ends the run at once, and its row would otherwise read a bare exit code. The one keeper writes the marker that a failed
-	## row already prints as its reason (AgentsHarnessMessages.include:233-260), so there is one mechanism and no second copy.
+	## row already prints as its reason (AgentsHarnessMessages.include), so there is one mechanism and no second copy.
 	if [ -n "$closeSetup" ] && [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] \
 		&& [ ! -s "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.refused" ] ; then
 		type AgentsHarnessRefusalKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
@@ -193,7 +195,7 @@ AgentsToolsSpawnProxyEventTrackClose(){ ## thread, member, outcome, exit code, m
 	fi
 	## Its tokens, summed over its sub-sessions as shown now (AgentsTools.SessionTokens.include).
 	type AgentsSessionTokensLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.include"
-	closeTokens="$( AgentsSessionTokensLine "" "${MDAT_SPAWN_SESSION_ID:-}" 2>/dev/null )" || :
+	closeTokens="$( AgentsSessionTokensLine "" "${MDAT_SPAWN_SESSION_ID:-}" 2> /dev/null )" || :
 	closeTokens="${closeTokens#tokens: }"
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include" --intern-op-event-track-post "$closeMember" "$closeThread" --kind end --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
 		--field outcome="$closeOutcome" --field exit-code="$closeExit" \
@@ -201,13 +203,12 @@ AgentsToolsSpawnProxyEventTrackClose(){ ## thread, member, outcome, exit code, m
 		--field cli="$( AgentsToolsSpawnProxyExecutedCli "$closeMarker" )" --field armed="$closeArmed" --field setup="$closeSetup" \
 		--field timed-out-after="$( [ "$closeTimedOut" = "0" ] || printf '%s' "$closeTimeout" )" --field tokens="$closeTokens" \
 		--field ended-at="$closeEndedAt" < /dev/null 2>&1 > /dev/null \
-	  | LC_ALL=C awk 'index( $0, "⛔" ) == 1 && ! warned { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track close not posted " $0 > "/dev/stderr" ; warned = 1 ; }' \
-	  
+		| LC_ALL=C awk 'index( $0, "⛔" ) == 1 && ! warned { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track close not posted " $0 > "/dev/stderr" ; warned = 1 ; }'
 	[ -n "$closeStart" ] || return 0
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-react "$closeMember" "$closeStart" checkered_flag --identity-bot 2>&1 > /dev/null \
-	  | LC_ALL=C awk 'index( $0, "⛔" ) == 1 && ! warned { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track finish flag not added " $0 > "/dev/stderr" ; warned = 1 ; }' \
-	  || :
+		| LC_ALL=C awk 'index( $0, "⛔" ) == 1 && ! warned { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track finish flag not added " $0 > "/dev/stderr" ; warned = 1 ; }' \
+		|| :
 	return 0
 }
 
@@ -231,7 +232,7 @@ AgentsToolsSpawnProxyEventTrackBatch(){ ## thread, member, output file
 	local batchThread="$1" batchMember="$2" batchLog="$3"
 	## One post a minute for a run, where it was one every 20 s: a post is a process of the whole tooling, a render and a Slack message, and a
 	## hundred runs made that many a minute into one channel.
-	## THE SPAWNER ONLY ADDS TO THE LOG. The comms service thread reads what is new in a run's log and posts it, one post a run each minute
+	## The spawner only adds to the log. The comms service thread reads what is new in a run's log and posts it, one post a run each minute
 	## (AgentsToolsCommsActivityPass), so no run keeps a poller of its own. The loop below is kept for a caller that sets MDAT_SPAWN_PROXY_OWN_ACTIVITY.
 	[ -n "${MDAT_SPAWN_PROXY_OWN_ACTIVITY:-}" ] || return 0
 	local batchIntervalSeconds=60 lastLineCount=0 batchRead batchNew newLines
@@ -242,12 +243,7 @@ AgentsToolsSpawnProxyEventTrackBatch(){ ## thread, member, output file
 		## Only the lines after the last one seen go through awk: `tail` skips the rest in one cheap pass, where the log was read through awk
 		## twice a tick, whole. awk counts records, not newlines -- unlike wc -l, it doesn't miss a final line that has no trailing newline yet:
 		## its last line is the count of lines read, after \037.
-		## Every line break here falls right after a binary operator and right
-		## before a real token -- never right after "(" and never right before
-		## ")" on its own line. One-true-awk 20200816 (this fleet's floor, per
-		## reference/shell.md) hard-fails to parse either of those two shapes,
-		## confirmed by running this exact program against a sample log.
-		batchRead="$( tail -n +"$(( lastLineCount + 1 ))" "$batchLog" 2>/dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionToolRows.awk" )"
+		batchRead="$( tail -n +"$(( lastLineCount + 1 ))" "$batchLog" 2> /dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionToolRows.awk" )"
 		batchNew="${batchRead##*$'\037'}"
 		case "$batchNew" in ''|*[!0123456789]*) continue ;; esac
 		[ "$batchNew" -gt 0 ] || continue
@@ -269,13 +265,12 @@ AgentsToolsSpawnProxyEventTrackLaunchedPost(){ ## thread, member, marker file, t
 	local launchedThread="$1" launchedMember="$2" launchedMarker="$3" launchedResolved="$4" launchedCli
 	[ -n "$launchedThread" ] && AgentsToolsSpawnProxySawSentinel "$launchedMarker" || return 0
 	[ ! -e "$launchedMarker.noticed" ] || return 0
-	: > "$launchedMarker.noticed" 2>/dev/null || return 0
+	: > "$launchedMarker.noticed" 2> /dev/null || return 0
 	launchedCli="$( AgentsToolsSpawnProxyExecutedCli "$launchedMarker" )"
 	[ -n "$launchedCli" ] && [ "$launchedCli" != "$launchedResolved" ] || return 0
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.InternOpEventTrackPost.include" --intern-op-event-track-post "$launchedMember" "$launchedThread" --kind notice --session-id "${MDAT_SPAWN_SESSION_ID:-}" \
 		--field what="launched on $launchedCli, not on $launchedResolved as resolved for the start post" < /dev/null 2>&1 > /dev/null \
-	  | LC_ALL=C awk 'index( $0, "⛔" ) == 1 && ! warned { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track launched-cli reply not posted " $0 > "/dev/stderr" ; warned = 1 ; }' \
-	  
+		| LC_ALL=C awk 'index( $0, "⛔" ) == 1 && ! warned { print "⚠️ WARNING: --intern-op-agent-spawn-proxy: event-track launched-cli reply not posted " $0 > "/dev/stderr" ; warned = 1 ; }'
 	return 0
 }
 
@@ -293,7 +288,7 @@ AgentsToolsSpawnProxyEventTrackLaunched(){ ## thread, member, marker file, the C
 	while ! AgentsToolsSpawnProxySawSentinel "$3" ; do
 		[ "${launchedStarter:-1}" != 1 ] && [ "$( ps -o ppid= -p "$launchedSelf" 2> /dev/null | tr -d ' ' )" = "$launchedStarter" ] || return 0
 		sleep 1 < /dev/null > /dev/null 2>&1 &
-		wait $! 2>/dev/null || :
+		wait $! 2> /dev/null || :
 	done
 	trap '' TERM INT HUP
 	AgentsToolsSpawnProxyEventTrackLaunchedPost "$@"

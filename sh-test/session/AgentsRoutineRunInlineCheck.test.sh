@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on inline routine execution (F6.6 of the refactorings epic): ThisSession's `--routine-run-inline <routine>`
+## Behavioural check on inline routine execution: ThisSession's `--routine-run-inline <routine>`
 ## hands the calling run a routine's steps like a call. The run gets the routine's Steps with the Opening steps, Closure steps,
 ## local rules of `magic-team.inline.routine` mixed in, in place of those of its session kind (steps designed for
 ## inline, none of a session's, such as the reflections), without the routine's frontmatter and without its Maintainer Notes; and
@@ -32,10 +32,10 @@ rigInline="$rigPackage/skillset/magic-team/magic-team/magic-team.inline.routine.
 rigStandalone="$rigPackage/skillset/magic-team/magic-team/magic-team.standalone.routine.md"
 rigCoworking="$rigPackage/skillset/magic-team/magic-team/magic-team.coworking.routine.md"
 for rigNeed in "$rigInline" "$rigStandalone" "$rigCoworking" ; do [ -f "$rigNeed" ] || rigRefuse "a routine of the package is missing: $rigNeed" ; done
-mkdir -p "$MMDAPP/.local/temp" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsRoutineRunInlineCheck.XXXXXX" )" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsRoutineRunInlineCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" rigSkills="$rigTmp/skills" rigData="$rigTmp/data" rigSandbox="$rigTmp/sandbox"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents/spawned/keeper-rig" "$rigTmp/home" "$rigSkills/magic-team" "$rigSkills/keeper-rig" "$rigSkills/magic-coordinator" "$rigData/board" "$rigSandbox/input" "$rigSandbox/output"
 for rigMember in keeper-rig magic-coordinator magic-librarian magic-architect ; do
@@ -113,7 +113,7 @@ rigAssert "a line names the saved file and the scan"            "$( rigHas scann
 rigAssert "the file holds the scan's report, for the calling member (macros filled)" "$( [ -f "$rigSandbox/input/input-scan.keeper-rig.scanned.md" ] && echo saved || echo none ):$( LC_ALL=C grep -c -F 'permission asks addressed to' "$rigSandbox/input/input-scan.keeper-rig.scanned.md" 2> /dev/null )" "saved:1"
 rigAssert "the session's own input-scan.md is not touched"      "$( [ -e "$rigSandbox/input/input-scan.md" ] && echo there || echo none )" "none"
 rigCall plain member keeper-rig.plain
-rigAssert "none: no line, no file"                               "$( cat "$rigTmp/plain.rc" ):$( rigHas plain 'input-scan:' ):$( ls "$rigSandbox/input" | LC_ALL=C grep -c 'plain' || : )" "0:0:0"
+rigAssert "none: no line, no file"                               "$( cat "$rigTmp/plain.rc" ):$( rigHas plain 'input-scan:' ):$( find "$rigSandbox/input" -mindepth 1 -maxdepth 1 -name '*plain*' | LC_ALL=C grep -c . || : )" "0:0:0"
 rigCall twice member keeper-rig.twice
 rigAssert "two lines: both headings in the file, in order, both named" "$( LC_ALL=C grep '^## input scan: ' "$rigSandbox/input/input-scan.keeper-rig.twice.md" 2> /dev/null | LC_ALL=C tr '\n' '|' ):$( rigHas twice '(permission-escalation, member-work-session)' )" "## input scan: permission-escalation|## input scan: member-work-session|:1"
 rigCall failing member keeper-rig.failing
@@ -123,7 +123,7 @@ echo "-- 4. no sandbox, no member --"
 rigCall nosandbox nosandbox keeper-rig.scanned
 rigAssert "no sandbox: the result follows the steps"             "$( cat "$rigTmp/nosandbox.rc" ):$( rigHas nosandbox 'follows the steps below under `## input scan result`' ):$( rigHas nosandbox '## input scan result' ):$( rigHas nosandbox 'permission asks addressed to' )" "0:1:2:1"
 rigCall console console keeper-rig.scanned
-rigAssert "from no member's session a routine with a scan is refused, nothing handed" "$( cat "$rigTmp/console.rc" ):$( LC_ALL=C grep -c -F 'comes from no member' "$rigTmp/console.err" ):$( wc -c < "$rigTmp/console.out" | tr -d ' ' )" "1:1:0"
+rigAssert "from no member's session a routine with a scan is refused, nothing handed" "$( cat "$rigTmp/console.rc" ):$( LC_ALL=C grep -c -F 'comes from no member' "$rigTmp/console.err" ):$( LC_ALL=C wc -c < "$rigTmp/console.out" | LC_ALL=C tr -d ' ' )" "1:1:0"
 rigCall consoleplain console keeper-rig.plain
 rigAssert "a routine with no scan needs no member"               "$( cat "$rigTmp/consoleplain.rc" ):$( rigSteps consoleplain '# Steps of keeper-rig.plain.routine' )" "0:rig-own-work"
 

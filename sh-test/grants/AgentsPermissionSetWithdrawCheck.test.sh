@@ -15,7 +15,8 @@
 ## is beside it, and everything runs in a workspace under this check's temp tree.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 
@@ -27,20 +28,19 @@ for rigNeed in magic-tester magic-developer magic-coordinator ; do
 	[ -r "${MDAT_SKILLSET_ROOT:-}/$rigNeed/$rigNeed.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigNeed"
 done
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsPermissionSetWithdrawCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
-## THE RIG'S OWN PROCESS LIST. A spawn is found running by a process list read from the host
+## The rig's own process list. A spawn is found running by a process list read from the host
 ## (ps -A). A rig that read the real one would take whatever command line of this host holds
 ## one of its ids for a run of its own, and another copy of this check for its own. So the ps
 ## first on PATH answers the whole-host listing from the rig's own list, beside it, one
 ## `<pid> <command line>` line a process, and hands every other call to the real ps.
-mkdir -p "$rigTmp/bin"
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
 cat > "$rigTmp/bin/ps" <<'RIGPS'
@@ -77,7 +77,7 @@ rigHas(){ ## file, text
 }
 rigField(){ ## file, field
 	[ -f "$1" ] || set -- "${1%/*}/closed/${1##*/}" "$2"
-	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$1" 2>/dev/null
+	LC_ALL=C awk -F': ' -v wantField="$2" '$1 == wantField { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$1" 2> /dev/null
 }
 rigCalls(){ ## method
 	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG"
@@ -99,7 +99,7 @@ rigSetRecord(){ ## spawn id, owner, host, description, further header lines (may
 rigSetRecord rig-set magic-coordinator rig-host-a 'rework the vars loader' $'session-thread: CRIG00001:1700000000.000500\n'
 ## The developer's spawn runs on this host, live: an entry counts as held only by a participant
 ## with a live run in the session, a line of the rig's process list that runs as its spawn id.
-rigSetRecord rig-set-dev magic-developer "$( hostname -s 2>/dev/null || echo unknown )" 'change the loader code'
+rigSetRecord rig-set-dev magic-developer "$( hostname -s 2> /dev/null || echo unknown )" 'change the loader code'
 printf '900001 rig-run --session-id rig-set-dev\n' >> "$rigTmp/ps.list"
 ## A task set is for the members it names: these three, in the task requests below.
 rigSetThree=( --participant magic-coordinator --participant magic-developer --participant magic-tester )
@@ -151,7 +151,7 @@ rigEditShape(){ ## edit body file, ts of the post
 }
 ## The emoji placed on, or taken off, one post: its names in the order asked for.
 rigReacted(){ ## reactions|reactions.removed, ts
-	LC_ALL=C awk -v want="$2" '$1 == want { out = out ( out == "" ? "" : " " ) $2 ; } END { print out ; }' "$rigTmp/$1" 2>/dev/null
+	LC_ALL=C awk -v want="$2" '$1 == want { out = out ( out == "" ? "" : " " ) $2 ; } END { print out ; }' "$rigTmp/$1" 2> /dev/null
 }
 ## The post of one request: the body file the fake curl kept for the message its record names.
 rigPostOf(){ ## pending id
@@ -182,7 +182,7 @@ rigPostsBefore="$( rigCalls chat.postMessage )"
 rigWithdraw "$rigSetId" "the task was dropped"
 rigAssert "it is withdrawn"                                "$( head -1 "$rigTmp/op.out" ):$( rigField "$rigSetFile" status )" "WITHDRAWN $rigSetId:withdrawn"
 rigAssert "nothing is said about a post that was not edited" "$( LC_ALL=C grep -c -e 'was not edited' -e 'could not be edited' -e 'could not be filled' "$rigTmp/op.err" )" 0
-rigAssert "the post is edited, once, and it is that post"  "$( rigCalls chat.update ):$( cat "$rigTmp/edited" 2>/dev/null | LC_ALL=C tr '\n' ' ' )" "1:$rigSetTs "
+rigAssert "the post is edited, once, and it is that post"  "$( rigCalls chat.update ):$( LC_ALL=C tr '\n' ' ' 2> /dev/null < "$rigTmp/edited" )" "1:$rigSetTs "
 rigAssert "as a whole message, saying nowhere how to answer" "$( rigEditShape "$rigTmp/edit.$rigSetTs" "$rigSetTs" )" "1:1:0"
 rigAssert "to the text it was sent with, less how to answer" "$( rigTextOf "$rigTmp/edit.$rigSetTs" )" "$( rigClosedOf "$rigSetPost" )"
 rigAssert "which still shows what was asked, its purpose, what was held, the task and who asked" \
@@ -214,7 +214,7 @@ rigRefTs="$( rigField "$rigRefFile" question-ts )"
 rigWithdraw "$rigRefId" "not needed"
 rm -f "$rigTmp/edit-refuse"
 rigAssert "it is withdrawn all the same"                   "$( head -1 "$rigTmp/op.out" ):$( rigField "$rigRefFile" status )" "WITHDRAWN $rigRefId:withdrawn"
-rigAssert "the edit was asked for once, and refused"       "$( LC_ALL=C grep -c -x "$rigRefTs" "$rigTmp/edit-refused" 2>/dev/null ):$( [ -e "$rigTmp/edit.$rigRefTs" ] && printf edited || printf none )" "1:none"
+rigAssert "the edit was asked for once, and refused"       "$( LC_ALL=C grep -c -x "$rigRefTs" "$rigTmp/edit-refused" 2> /dev/null ):$( [ -e "$rigTmp/edit.$rigRefTs" ] && printf edited || printf none )" "1:none"
 rigAssert "the post still loses the emoji and gets the mark" "$( rigReacted reactions.removed "$rigRefTs" ):$( rigReacted reactions "$rigRefTs" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x no_entry_sign )" "x unlock:1"
 rigAssert "and the refused edit is logged, not dropped"    "$( LC_ALL=C grep -c -F "the post CRIG00001:$rigRefTs could not be edited to drop its How to answer part" "$rigTmp/op.err" )" 1
 

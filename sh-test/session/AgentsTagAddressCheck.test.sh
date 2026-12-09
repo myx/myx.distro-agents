@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the REQUEST THREAD of a duty start (`AgentsToolsScheduleWorkDuty` in AgentsTools.DispatcherSchedule.include), run rather than read: a duty
+## Behavioural check on the request thread of a duty start (`AgentsToolsScheduleWorkDuty` in AgentsTools.DispatcherSchedule.include), run rather than read: a duty
 ## started for a person's message opens its thread under that message. The request is the thread the header of the newest Slack message in the member's inbox
 ## names, so a message written in a thread of the team channel, a direct message and a mention all carry it. The roster, the flags, the pace and the spawner are
 ## stand-ins, and the spawner records its argument list, so what is measured is the start itself and never the roster. Every row is an assertion. Held:
@@ -80,7 +80,7 @@ rigRun(){ ## -- the spawner's argument list of the one start the pass made, or `
 	if [ -s "$rigTmp/calls" ] ; then head -1 "$rigTmp/calls" ; else printf 'none' ; fi
 }
 rigThread(){ ## the argument list -- the word after --conversation, or `-`
-	printf '%s\n' "$1" | LC_ALL=C awk '{ for ( i = 1 ; i < NF ; i++ ) if ( $i == "--conversation" ) { print $( i + 1 ) ; found = 1 ; exit ; } } END { if ( ! found ) print "-" ; }'
+	printf '%s\n' "$1" | LC_ALL=C awk '{ for ( fieldAt = 1 ; fieldAt < NF ; fieldAt++ ) if ( $fieldAt == "--conversation" ) { print $( fieldAt + 1 ) ; found = 1 ; exit ; } } END { if ( ! found ) print "-" ; }'
 }
 rigBefore(){ ## the argument list -- the two words just before the member
 	printf '%s\n' "$1" | LC_ALL=C awk '{ print $(NF-2), $(NF-1), $NF ; }'

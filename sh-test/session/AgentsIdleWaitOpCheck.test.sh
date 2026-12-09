@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on `DistroAgentsSession.fn.sh --idle-wait [--wait-timeout <seconds>]` of ThisSession (F10.5 gate B of the refactorings
-## epic), and on the new dispatch of `--executor-checkpoint-rewind [<name>] [--from-stdin]`. Like the checkpoint operations, `--idle-wait`
-## WRITES A REQUEST into the run's store for the harness of the run to read at the end of the round (the harness side is
+## Behavioural check on `DistroAgentsSession.fn.sh --idle-wait [--wait-timeout <seconds>]` of ThisSession, and on the dispatch of `--executor-checkpoint-rewind [<name>] [--from-stdin]`. Like the checkpoint operations, `--idle-wait`
+## writes a request into the run's store for the harness of the run to read at the end of the round (the harness side is
 ## AgentsHarnessIdleWaitCheck): the wait and the return of the conversation are the harness's, because only it holds the conversation.
 ## What the call knows here it settles here, in its own answer. Held:
 ##   1. the syntax: one option, `--wait-timeout`, whole seconds; nothing else
@@ -14,17 +13,18 @@
 ##      the macro {{team-member}} being the member of the run, a source named twice once; and last the run's own wake marker
 ##      (`wake:<member>`), which every one of these waits watches, so a message a member sends wakes a duty in about a second
 ##   5. the answer names the checkpoint the run returns to: `opening` where the run holds it, else `armed`, else none
-##   6. the new dispatch of a rewind: `--from-stdin` keeps the text, whole, for the harness to give as the next input; with no text it is refused
+##   6. the dispatch of a rewind: `--from-stdin` keeps the text, whole, for the harness to give as the next input; with no text it is refused
 ## Offline: every path under one temp tree, no model, no network.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigSession="${rigHere%/sh-lib}/sh-scripts/DistroAgentsSession.fn.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigSession" ] || rigRefuse "ThisSession is not at the origin this workspace resolves: $rigSession"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsIdleWaitOpCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -115,7 +115,7 @@ rigMember="rig-a" ; rigSpawnId="" ; rigOp --idle-wait
 rigAssert "from a call that belongs to no spawned session: refused, nothing written"    "$rigRc:$( rigIn "$rigErr" 'belongs to no spawned session' ):$( rigRequests )" "1:yes:"
 unset rigMember rigSpawnId
 
-echo "-- 3. who has it: every participant (S18 Open item 2) --"
+echo "-- 3. who has it: every participant --"
 ## The operation is the way any participant says it has finished its batch. The run returns to its checkpoint only where it is a
 ## single-participant one; every other asks for the word `signal` and keeps its conversation.
 rigBind soloduty ; rigHarnessRun no
@@ -131,7 +131,7 @@ rigBind invited ; rigOp --idle-wait
 rigAssert "so does a standalone routine with an invitee"                                "$rigRc:$( rigRequests )" "0:idle - signal scan:work-duty wake:rig-a"
 rigBind teamwide ; rigOp --idle-wait
 ## `executors: magic-team` names the team's own duty, one run of one member in one session: the gate reads one executor and no
-## invitee, so it returns as it always has.
+## invitee, so it returns.
 rigAssert "a routine whose executors are the whole team returns, as it did"              "$rigRc:$( rigRequests )" "0:idle - scan:work-duty wake:rig-a"
 rigBind "" ; rigOp --idle-wait
 rigAssert "a separate spawn, with no routine, has it"                                   "$rigRc:$( rigRequests )" "0:idle - wake:rig-a"
@@ -164,12 +164,12 @@ rigAssert "armed held: the run returns to armed"                                
 printf 'armed\tinit\t0\t1\t2\t2026-01-01T00:00:00Z\nopening\tcount\t3\t1\t2\t2026-01-01T00:00:01Z\nlater\tcount\t5\t1\t2\t2026-01-01T00:00:02Z\n' > "$rigStore/snapshots" ; rigOp --idle-wait
 rigAssert "opening held: the run returns to opening, not to the newest"                 "$( rigIn "$rigOut" 'returns to its checkpoint opening' ):$( rigIn "$rigOut" 'later' )" "yes:no"
 
-echo "-- 6. the new dispatch of a rewind --"
+echo "-- 6. the dispatch of a rewind --"
 rigBind soloplus
 printf 'armed\tinit\t0\t1\t2\t2026-01-01T00:00:00Z\nopening\tcount\t3\t1\t2\t2026-01-01T00:00:01Z\n' > "$rigStore/snapshots"
 printf 'first line\nsecond line\n\nfourth after a blank\n' > "$rigTmp/dispatch.in" ; rigStdin="$rigTmp/dispatch.in"
 rigOp --executor-checkpoint-rewind opening --from-stdin
-rigAssert "the text is kept whole, beside the request"                                  "$rigRc:$( rigRequests ):$( cat "$rigStore/checkpoint.dispatch" 2> /dev/null | LC_ALL=C tr '\n' '|' )" "0:rewind opening:first line|second line||fourth after a blank|"
+rigAssert "the text is kept whole, beside the request"                                  "$rigRc:$( rigRequests ):$( LC_ALL=C tr '\n' '|' < "$rigStore/checkpoint.dispatch" 2> /dev/null )" "0:rewind opening:first line|second line||fourth after a blank|"
 rigAssert "and the answer says the text is the next input"                              "$( rigIn "$rigOut" 'with the text given as the next input' )" yes
 rm -f "$rigStore/checkpoint.dispatch" "$rigStore/checkpoint.request"
 rigOp --executor-checkpoint-rewind --from-stdin

@@ -33,7 +33,7 @@
 ##                                        before the limit: the groups are coarser than a caller's files.
 ##                                        rc 3 when the index does not stand, so the caller answers with the text alone
 ##
-## NOTE: the full-scan LanceDB call (`search(None).limit(...).to_list()`) is written against the pinned LanceDB
+## Note: the full-scan LanceDB call (`search(None).limit(...).to_list()`) is written against the pinned LanceDB
 ## 0.40.0 API and is the one part of this file that a live install must confirm: the query, spread and retire all
 ## stand behind it, and a store built another way is read the same way.
 ##
@@ -78,7 +78,6 @@ def _glob_regex(glob):
 
 
 def _dump(argv):
-    import re
     stores = []
     at = 0
     while at < len(argv):
@@ -103,7 +102,6 @@ def _dump(argv):
 
 
 def _add(argv):
-    import os
     store = None
     source = None
     manifest = None
@@ -324,7 +322,7 @@ def _query(argv):
     vector = [float(value) for value in model.encode([text])[0]]
     table = db.open_table("sections")
     try:
-        # THE FLOOR IS THE FULL-TEXT LEG. A fused rank answers with a row for everything it is shown, so its score
+        # The floor is the full-text leg. A fused rank answers with a row for everything it is shown, so its score
         # says a row's place in the ranking and never whether the query was found: a term no section holds scores
         # exactly as a rare term does. A row counts only where the full-text leg matched it, so a query nothing holds
         # answers nothing, and each row that answers carries the words the query shares with it.
@@ -333,7 +331,7 @@ def _query(argv):
             textIds.add(textHit.get("section-id"))
         search = table.search(query_type="hybrid").vector(vector).text(text)
         # The predicates filter the rows before the limit, so the limit is spent on the rows the caller may read.
-        # THE GROUP IS COARSER THAN THE CALLER'S FILES for docs and for the inbox: the index holds every project's
+        # The group is coarser than the caller's files for docs and for the inbox: the index holds every project's
         # docs and every member's inbox, where a call reads the projects it selected and its own inbox. So the caller
         # passes those files as --sources, and a row of a file it may not read must not spend its limit.
         clauses = []
@@ -401,7 +399,6 @@ def _buildLocked(indexDir, modelDir, modelStamp, sections):
     # A vanished row is one whose id the pass no longer produces: a changed row is re-embedded, never deleted.
     deleted = len(set(storedRows) - set(row["section-id"] for row in rows))
     # Nothing to embed and nothing gone: the stored table already is this build, so it is not dropped and rewritten.
-
     if not rebuild and not needsEmbed and deleted == 0 and "sections" in db.list_tables().tables:
         sys.stdout.write("built: %d section(s), unchanged\n" % len(rows))
         return 0

@@ -1,24 +1,24 @@
-## The end of a duty, learning and the failing configuration check of AgentsScheduleLoopCheck, split off that check so each half fits the runner's
-## own 900-second limit: together the 24 schedule passes ran past it (905 s, measured 2026-11-25). The head below is that check's own, unchanged.
 #!/usr/bin/env bash
+## The end of a duty, learning and the failing configuration check of AgentsScheduleLoopCheck, split off that check so each half fits the runner's
+## own 900-second limit. The head below is that check's own.
 ## Behavioural check on the schedule's three steps of the main loop (F7.5 of the refactorings epic, second gate; sh-lib/session/
 ## AgentsTools.DispatcherSchedule.include, taken at each iteration of --intern-main-loop after its configuration check). The real loop (--one) and the
-## real spawner run, as in AgentsSessionControlMainLoopCheck; the console, curl, date and every setting are this rig's own. GUARD: every tooling
+## real spawner run, as in AgentsSessionControlMainLoopCheck; the console, curl, date and every setting are this rig's own. Guard: every tooling
 ## call goes through one `env -i` whose child refuses to start unless MMDAPP and MDAT_DATA_ROOT sit under this rig's tree and PATH holds no agent CLI.
 ## Held:
-##   1. AUTORUN. A routine with a runs-at that is due is started through the spawner, once a day, and says so in one line; one that follows a
+##   1. Autorun. A routine with a runs-at that is due is started through the spawner, once a day, and says so in one line; one that follows a
 ##      predecessor waits quietly until the predecessor completed that day and is started in the first iteration after; a routine of any member
 ##      is asked (each identity once). A routine whose executors are any member is not started.
-##   2. WORK DUTY BY THE FLAGS. During worktime a member of the roster that has something to work on (an item in its inbox) gets one work-duty
+##   2. Work duty by the flags. During worktime a member of the roster that has something to work on (an item in its inbox) gets one work-duty
 ##      session, `magic-team.work-duty.routine`, and not a second while it holds one; a member with nothing gets none; human-owner (an identity
 ##      record) and an oncall member get none. magic-coordinator also holds duty during emergency and overtime. A member whose flag does not allow is
 ##      started nothing, whatever it has to work on.
-##   3. THE END OF A DUTY. A run of the duty that is out of its flags, with no input and idle for more than an hour, is told to go with DISMISSED in
+##   3. The end of a duty. A run of the duty that is out of its flags, with no input and idle for more than an hour, is told to go with DISMISSED in
 ##      its session thread, at its next idle point (its Wait) and never while it works, once; one that still has input is not (the whole lifetime
 ##      rule -- the cache, the session, the 20 minutes, the holidays -- is AgentsDutyLifetimeCheck's); a demand that comes later starts nothing
 ##      until the flag allows again.
 ##   4. A member that is not eligible costs no Slack read: the team channel is read only for members whose flag allows (the budget itself is AgentsScheduleBudgetCheck's).
-##   5. LEARNING. With learning on, a session that ended since the last look gets one inquiry into magic-librarian's inbox, once; with it off, none, and
+##   5. Learning. With learning on, a session that ended since the last look gets one inquiry into magic-librarian's inbox, once; with it off, none, and
 ##      none later; none for a session of the first look (a history is no news), and none for a session whose only member is magic-librarian.
 ##      A session that finishes by its verdict alone, with no run started or ended, is learned on the next pass; a sync that changes no review
 ##      item runs no look.
@@ -35,7 +35,7 @@ rigRefuse(){
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package"
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-rigTmp="$( rigTempDir AgentsScheduleLoopCheck )" || exit 1
+rigTmp="$( rigTempDir AgentsScheduleLoopEndCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigStarted=""
 ## A detached session of the rig may still write into the tree for a moment after it is signalled: the removal is tried again, for ten seconds, before it says what it could not remove.
@@ -111,7 +111,7 @@ echo "-- 3. the end of a duty --"
 rigLive keeper-rig-02 idle ; rigSpawn02="$rigLiveSpawn" ; rigLive keeper-rig-03 working ; rigSpawn03="$rigLiveSpawn"
 rigAt "$rigMon18"
 rigOneRun end1
-## OUT OF WORKTIME ONLY THE COORDINATOR RUNS: another member's duty is told to go at once, whatever input it still has, unless a person called
+## Out of worktime only the coordinator runs: another member's duty is told to go at once, whatever input it still has, unless a person called
 ## it. The run at work is told too, and takes DISMISSED at its next Wait, as every dismissal is taken: nothing stops it mid-work.
 rigAssert "worktime is over: each member's duty is told to go at once, the run in its Wait and the run at work, with DISMISSED in each session thread (the lifetime is AgentsDutyLifetimeCheck's)" "$( rigSaid end1 "work-duty: $rigSpawn02 of keeper-rig-02 is told to go" ):$( rigSaid end1 "work-duty: $rigSpawn03 of keeper-rig-03 is told to go" ):$( LC_ALL=C grep -l -F DISMISSED "$rigScn"/post.* 2> /dev/null | wc -l | tr -d ' ' )" "1:1:2"
 rm -f "$rigData/inboxes/keeper-rig-02/incoming/note-20261019T0900Z-rig-work.md"
@@ -144,10 +144,10 @@ rigAssert "worktime again: the demand of keeper-rig-04 is answered" "$(( $( rigS
 
 echo "-- 5. learning --"
 rigInquiries(){ ## session id -- the inquiries of the librarian's inbox that are about that session
-	LC_ALL=C ls "$rigData/inboxes/magic-librarian/incoming" 2> /dev/null | LC_ALL=C grep -c -F -- "-learning-$1.md" || :
+	find "$rigData/inboxes/magic-librarian/incoming" -name "*-learning-$1.md" 2> /dev/null | LC_ALL=C grep -c . || :
 }
 rigAssert "learning was on at the first look, and the session that had ended before it is history: marked, no inquiry (the sessions the loop started itself ended since, and have theirs)" "$( rigInquiries rig-hist-${rigTag}hist ):$( [ -e "$rigWs/.local/agents/schedule/learned/rig-hist-${rigTag}hist" ] && printf marked )" "0:marked"
-## EACH RIG SESSION HAS A NAME OF ITS OWN, as a real session id is: its learning inquiry's title ("analyse session <id>") shares too few words
+## Each rig session has a name of its own, as a real session id is: its learning inquiry's title ("analyse session <id>") shares too few words
 ## with another's to be taken for the same subject, so each is its own inquiry, never appended to an open one (--upsert-inbox-inquiry).
 ## Only a session with something to learn from is analysed: a reflection filed from it, or a learn mark on it. Each ended session below has the mark,
 ## so what decides is the learning flag and the members of the session.
@@ -167,7 +167,7 @@ rigAssert "the next iteration sends no second one for the first, and none for a 
 rigDispatch --override-flag learning
 rigOneRun learnC
 rigAssert "...and none later, when learning is on again" "$( rigInquiries rig-new-${rigTag}new ):$( rigInquiries rig-off-${rigTag}off )" "1:0"
-## A SESSION THAT ENDS WHILE NONE STARTS IS LEARNED WITHIN ONE PASS: its record, open at one look, is closed in place -- no record made, no
+## A session that ends while none starts is learned within one pass: its record, open at one look, is closed in place -- no record made, no
 ## entry of its folder changed -- and the next pass, a minute on, looks again, its started list moved.
 rigFinished rig-end-${rigTag}end keeper-rig-08 spawn-started ; rigLearnMark rig-end-${rigTag}end
 rigOneRun learnD
@@ -175,7 +175,7 @@ rigFinished rig-end-${rigTag}end keeper-rig-08 spawn-succeeded
 rigAt $(( rigMon13 + 86400 + 60 ))
 rigOneRun learnE
 rigAssert "a session closed in place while no other starts is learned by the next pass: one inquiry" "$( rigInquiries rig-end-${rigTag}end )" "1"
-## A SESSION THAT FINISHES BY A VERDICT ALONE IS LEARNED ON THE NEXT PASS: its run ended and handed back, so the session awaits review at one look;
+## A session that finishes by a verdict alone is learned on the next pass: its run ended and handed back, so the session awaits review at one look;
 ## the verdict takes the park mark away and moves the handback item out of the board's review state, and nothing else changes.
 ## The park mark is placed where the session store names it (a live handback wait is its only writer); the handback item goes on the board through
 ## the items layer, and the verdict is the park mark's own clearing at the record's close and the board's own move out of review.
@@ -191,7 +191,7 @@ rigOwnerBoardMove review processed task-20261019T0900Z-rig-park-handback.md || r
 rigAt $(( rigMon13 + 86400 + 180 ))
 rigOneRun learnG
 rigAssert "a session that finishes by its verdict alone is learned on the next pass: one inquiry" "$( rigInquiries rig-park-${rigTag}park )" "1"
-## A SYNC THAT CHANGES NO REVIEW RUNS NO LOOK: a team-data sync moves the review folder's own clock with every item as it was. The look, when it runs,
+## A sync that changes no review runs no look: a team-data sync moves the review folder's own clock with every item as it was. The look, when it runs,
 ## writes what it saw to learned/.started, so a pass that skips it leaves that file as it was.
 rigOwnerBoardWrite review task-20261019T0901Z-rig-standing-review.md -- '---\ntype: task\nowner: keeper-rig-09\n---\n\n# rig review\n' || rigRefuse "could not put a standing review item"
 rigAt $(( rigMon13 + 86400 + 240 ))

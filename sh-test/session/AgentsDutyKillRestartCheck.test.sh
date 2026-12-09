@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-## Behavioural check on S23.6, the liveness of a run as a cached reading, and on the kill-and-restart of a duty (S23.7), run with real processes: a stand-in run and
+## Behavioural check on the liveness of a run as a cached reading, and on the kill-and-restart of a duty, run with real processes: a stand-in run and
 ## a stand-in supervising shell, each a `sleep` the check starts and kills (SIGKILL), recorded in a duty record as the launcher records them (`run-process:`,
 ## `supervisor-process:`). Held:
-##   1. A LIVE RUN reads alive, rc 0, and its reading is kept in .local/agents/liveness/<spawn id> as `alive <epoch>`. The duty scan finds it. Nothing closes it.
-##   2. THE KILL: the run and its shell are killed; inside the TTL the reading is served as measured (alive); past it the reading is gone, rc 0, and kept as gone.
+##   1. A live run reads alive, rc 0, and its reading is kept in .local/agents/liveness/<spawn id> as `alive <epoch>`. The duty scan finds it. Nothing closes it.
+##   2. The kill: the run and its shell are killed; inside the TTL the reading is served as measured (alive); past it the reading is gone, rc 0, and kept as gone.
 ##      The record still says `spawn-started`, and no view takes that for a live run: the scan no longer finds the duty.
-##   3. THE CLOSE: the stale close ends the record, spawn-failed, once and says so; the restart rule then reads an end: held inside its 300 seconds, due after.
-##   4. UNKNOWN is never gone: a record that names no process, and one of another host, read unknown, rc 2, are not cached, and are waited for, never closed.
-##   5. THE LOOP: its work-duty step closes a duty record whose run and shell are both gone, and says so.
-##   5b. THE RESTART is a new run at its armed base (S23.7): its start joins the duty's session and carries no resume, so nothing resumes the dead run's conversation.
-##   6. THE BOARD HOLDERS: a holder whose run is gone holds nothing; a holder that cannot be told either way, and one that lives, still hold.
+##   3. The close: the stale close ends the record, spawn-failed, once and says so; the restart rule then reads an end: held inside its 300 seconds, due after.
+##   4. Unknown is never gone: a record that names no process, and one of another host, read unknown, rc 2, are not cached, and are waited for, never closed.
+##   5. The loop: its work-duty step closes a duty record whose run and shell are both gone, and says so.
+##   5b. The restart is a new run at its armed base: its start joins the duty's session and carries no resume, so nothing resumes the dead run's conversation.
+##   6. The board holders: a holder whose run is gone holds nothing; a holder that cannot be told either way, and one that lives, still hold.
 ## Offline: the workspace, the board and every record are this rig's own tree; the processes are this check's own and are ended with it.
 set -u
 ## The list of started records is kept for MDAT_STARTED_RECORDS_SECONDS in the product, and this check makes records between its asks, so it reads them fresh.
@@ -57,9 +57,9 @@ rigKill(){ ## pid... -- killed, and waited for until the process is no process o
 	done
 }
 rigRecord(){ ## file, spawn id, owner, status, host, run pid (may be empty), shell pid (may be empty), its own session id (may be empty: a duty inside rig-sess)
-	## THE SESSION FOLDER COMES FROM THIS HEADER, NEVER FROM A LOCATOR CALLED INSIDE THE RULE. AgentsToolsScheduleDutyRestartDue
+	## The session folder comes from this header, never from a locator called inside the rule. AgentsToolsScheduleDutyRestartDue
 	## loads AgentsTools.StartedRecords.include alone, so AgentsSessionChecklistFileInto is undefined inside it: a fix that needs
-	## the session's folder builds it from the `session-id` line written here, or loads the locator itself. Measured 2026-11-23.
+	## the session's folder builds it from the `session-id` line written here, or loads the locator itself.
 	{
 		printf -- '---\nspawn-id: %s\nsession-id: %s\nowner: %s\nstatus: %s\nroutine: magic-coordinator.work-duty.routine.md\nhost: %s\n' "$2" "${8:-rig-sess}" "$3" "$4" "$5"
 		[ -z "$6" ] || printf 'run-process: %s %s\n' "$6" "$( rigStartOf "$6" )"
@@ -83,7 +83,7 @@ rigFn(){ ## the function and its arguments... -- run in the loop's include: `<rc
 	printf '%s:%s' "$fnRc" "$fnOut"
 }
 rigStatus(){ ## record -- its status header
-	LC_ALL=C sed -n 's/^status: //p' "$1" | head -1
+	LC_ALL=C sed -n 's/^status: //p' "$1" | LC_ALL=C head -1
 }
 
 rigRun="$( rigProcess )" rigShell="$( rigProcess )"
@@ -122,7 +122,7 @@ rigRecord "$rigSp/rigduty03.spawn.md" rigduty03 magic-coordinator spawn-started 
 rigKill "$rigOther"
 rigAssert "a record that names no process reads unknown, rc 2" "$( rigFn AgentsToolsLivenessOf rigduty02 "$rigSp/rigduty02.spawn.md" )" "2:unknown"
 rigAssert "a record of another host reads unknown, rc 2" "$( rigFn AgentsToolsLivenessOf rigduty03 "$rigSp/rigduty03.spawn.md" )" "2:unknown"
-rigAssert "neither is kept" "$( ls "$rigWs/.local/agents/liveness" | LC_ALL=C grep -c -e rigduty02 -e rigduty03 || : )" "0"
+rigAssert "neither is kept" "$( find "$rigWs/.local/agents/liveness" -mindepth 1 -maxdepth 1 \( -name '*rigduty02*' -o -name '*rigduty03*' \) 2> /dev/null | LC_ALL=C grep -c . || : )" "0"
 rigAssert "the stale close waits for the one and closes neither" "$( rigFn AgentsToolsScheduleDutyStaleClose "$rigSp/rigduty02.spawn.md" | LC_ALL=C grep -c 'waited for, never closed' ):$( rigStatus "$rigSp/rigduty02.spawn.md" ):$( rigFn AgentsToolsScheduleDutyStaleClose "$rigSp/rigduty03.spawn.md" | LC_ALL=C grep -c 'waited for, never closed' ):$( rigStatus "$rigSp/rigduty03.spawn.md" )" "1:spawn-started:1:spawn-started"
 
 echo "-- 5. the loop's work-duty step --"

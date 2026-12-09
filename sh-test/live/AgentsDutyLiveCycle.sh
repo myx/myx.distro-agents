@@ -61,7 +61,7 @@ liveNumber=1
 while [ "$liveNumber" -le "$liveRuns" ] ; do
 	liveSession="" liveEnded="" liveActRound="" liveSecondPut="" liveDismissed="no" liveIdle=0 liveRounds=0
 	liveLoadStart="$( LC_ALL=C uptime | LC_ALL=C sed 's/.*load averages*: //' )"
-	## THE RIG: a workspace, a team store, a skillset copy and a home of its own, under the workspace's scratch folder.
+	## The rig: a workspace, a team store, a skillset copy and a home of its own, under the workspace's scratch folder.
 	rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsDutyLiveCycle.XXXXXX" )" || exit 1
 	rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 	rigWs="$rigTmp/ws" rigData="$rigTmp/data" rigHome="$rigTmp/home" rigSkills="$rigTmp/ws/.local/agents/members" rigOrigin="$liveOrigin" rigAs=magic-coordinator rigOwnerLog="$rigTmp/seed.log"
@@ -71,7 +71,7 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nMDAT_SCHEDULE_WORKTIME=00:00 23:59 daily\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 	for liveMember in "$rigSkills"/magic-* ; do
 		liveMember="${liveMember##*/}"
-		[ "$liveMember" = magic-coordinator ] || printf 'MDAT_SCHEDULE_VACATION_%s=on\n' "$( printf '%s' "$liveMember" | tr 'a-z-' 'A-Z_' )" >> "$rigWs/.local/.agents/magic-team.agent.env"
+		[ "$liveMember" = magic-coordinator ] || printf 'MDAT_SCHEDULE_VACATION_%s=on\n' "$( printf '%s' "$liveMember" | LC_ALL=C tr 'a-z-' 'A-Z_' )" >> "$rigWs/.local/.agents/magic-team.agent.env"
 	done
 	printf 'SPAWN_TIER_NORMAL=%s\nSLACK_USER_TOKEN=rig-user-token-COORD\n' "$livePreset" > "$rigWs/.local/.agents/magic-coordinator.agent.env"
 	## The console is the real template; the marks in its first lines are what the spawner looks for before it launches one.
@@ -85,14 +85,14 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 	liveEnv=( MDAT_WORKSPACE_MODE=team-rig MDAT_SCHEDULE_THREAD=off HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData"
 		MDLT_ORIGIN="$liveOrigin" "MDLT_OPTION=--run-from-path $liveOrigin" MDAT_SKILLSET_ROOT="$rigSkills" RIG_SCENARIO="$rigTmp/scn" MDAT_SPAWN_SETTINGS_WORKSPACE="$liveSettings" )
 
-	## THE SEED, written by the item writer's own calls: a task the rig's board holds as done, an item blocked on it, and an inquiry that done task answers.
+	## The seed, written by the item writer's own calls: a task the rig's board holds as done, an item blocked on it, and an inquiry that done task answers.
 	rigOwnerBoardReady || exit 1
 	printf -- '---\ntype: task\nfrom: magic-coordinator\ndate: 2026-12-01 09:00 +0000\nowner: magic-devops\ndocument-contract: board-item.task\nresolved-at: 2026-12-01 09:42 +0000\n---\n\n# Nightly export of 1 December\n\nThe export ran at 09:00 and finished at 09:42. Resolution: done, the files are in the shared archive.\n' | rigOwnerBoardPut processed task-20261201T0900Z-rig-nightly-export.md || exit 1
 	printf -- '---\ntype: task\nfrom: magic-coordinator\ndate: 2026-12-01 10:00 +0000\nowner: magic-coordinator\ndocument-contract: board-item.task\ncondition: the nightly export, board item task-20261201T0900Z-rig-nightly-export.md, is processed\n---\n\n# Publish the report of the nightly export\n\nPublish the report once the nightly export has finished.\n' | rigOwnerBoardPut blocked "$liveBlocked" || exit 1
 	rigOwnerInboxReady magic-architect || exit 1
 	printf -- '---\ntype: inquiry\nfrom: magic-architect\ndate: 2026-12-01 11:00 +0000\nowner: magic-coordinator\ndocument-contract: inbox-item.inquiry\n---\n\nHas the nightly export of 1 December finished? I plan the publication of its report, and need to know which board item records the export.\n' | rigOwnerInboxPut magic-coordinator "$liveFirst" || exit 1
 
-	## THE START: one pass of the real loop, the preset and its credential read from the workspace that pays.
+	## The start: one pass of the real loop, the preset and its credential read from the workspace that pays.
 	env -i "${liveEnv[@]}" bash -c 'cd "$MMDAPP" && exec bash "$0" --intern-main-loop --one' "$liveTools" > "$rigTmp/pass.out" 2>&1 < /dev/null || { echo "⛔ ERROR: AgentsDutyLiveCycle.sh: the pass failed; its output is in $rigTmp/pass.out" >&2 ; exit 1 ; }
 	liveWaited=0
 	while [ -z "$liveSession" ] && [ "$liveWaited" -lt 120 ] ; do
@@ -101,7 +101,7 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 	done
 	[ -n "$liveSession" ] || { echo "⛔ ERROR: AgentsDutyLiveCycle.sh: the pass started no duty; the pass said: $( tail -n 3 "$rigTmp/pass.out" )" >&2 ; exit 1 ; }
 
-	## THE BOUND: every 15 s the run is looked at, until it ends or the wall clock runs out; at the bound the tooling's own dismissal ends it.
+	## The bound: every 15 s the run is looked at, until it ends or the wall clock runs out; at the bound the tooling's own dismissal ends it.
 	liveStart="$SECONDS"
 	while [ "$(( SECONDS - liveStart ))" -lt "$liveBound" ] ; do
 		sleep 15
@@ -133,7 +133,7 @@ while [ "$liveNumber" -le "$liveRuns" ] ; do
 	fi
 	liveWall=$(( SECONDS - liveStart ))
 
-	## THE READ: the rig's stored state, through the owners of its stores, and the run's own transcript and log.
+	## The read: the rig's stored state, through the owners of its stores, and the run's own transcript and log.
 	liveTranscript="$( liveStore AgentsTranscriptParts "$liveSession" | while IFS= read -r livePart ; do cat "$livePart" ; done )"
 	liveLog="$( liveStore AgentsSessionLogTail "$liveSession" 200000 )"
 	liveLoadEnd="$( LC_ALL=C uptime | LC_ALL=C sed 's/.*load averages*: //' )"

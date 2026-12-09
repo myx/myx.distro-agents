@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-## What an idle communications reader costs, and what it must not pay (S5.6, S12.8). Held:
-##   1. THE INSTRUMENT. A PATH shim records every external command started under it: five date
+## What an idle communications reader costs, and what it must not pay. Held:
+##   1. the instrument. A PATH shim records every external command started under it: five date
 ##      calls are five records, so a counter that cannot see a fork proves nothing.
-##   2. ONE IDLE PASS. Over one live session with nothing to do, a pass forks at most one
+##   2. one idle pass. Over one live session with nothing to do, a pass forks at most one
 ##      process, counted as what a longer run adds to a shorter one.
-##   3. CLOSED SESSIONS COST NOTHING. Six hundred closed session folders beside the live one add
+##   3. closed sessions cost nothing. Six hundred closed session folders beside the live one add
 ##      no fork, the reader's list names the live session alone, and no thread of a closed
 ##      session is read.
-##   4. THE LIST IS KEPT BY THE SESSIONS. A control thread writes its line when it starts and
+##   4. the list is kept by the sessions. A control thread writes its line when it starts and
 ##      takes it away when it ends.
-##   5. THE PUSHER'S LINE. A post queued for the reader while its send succeeded says nothing
+##   5. the pusher's line. A post queued for the reader while its send succeeded says nothing
 ##      about a failure; a post that really failed and is posted after says exactly that, once.
 ## Offline: a Slack-shaped fake curl first on PATH, every workspace a folder of the rig's own, and
-## every process this check starts is ended by it (S12.8).
+## every process this check starts is ended by it.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}/myx/myx.distro-agents"
@@ -51,13 +51,13 @@ rigCount(){ ## file -- its lines, 0 where it is not there
 	LC_ALL=C wc -l < "$1" | LC_ALL=C tr -d ' '
 }
 
-## THE SHIM: every external command the reader can start, wrapped so the count sees it. The rig's
+## The shim: every external command the reader can start, wrapped so the count sees it. The rig's
 ## fake curl answers in place of the real one, so no socket is opened by any of it.
 mkdir -p "$rigTmp/shim" "$rigTmp/bin" "$rigTmp/skills/keeper-rig" || exit 1
 printf 'keeper-rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md"
 cp "$rigFixtures/session-comms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing"
 chmod +x "$rigTmp/bin/curl"
-LC_ALL=C awk '{ n = split( $0, w, /[^A-Za-z0-9_.-]+/ ) ; for ( i = 1 ; i <= n ; i++ ) if ( w[i] != "" ) print w[i] ; }' \
+LC_ALL=C awk '{ wordCount = split( $0, words, /[^A-Za-z0-9_.-]+/ ) ; for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) if ( words[wordAt] != "" ) print words[wordAt] ; }' \
 	"$rigHere"/sh-lib/session/AgentsTools.SessionComms.include "$rigHere"/sh-lib/session/AgentsTools.InternSessionComms.include \
 	"$rigHere"/sh-lib/session/AgentsTools.SessionControlStart.include "$rigHere"/sh-lib/comms/AgentsTools.CommsCache.include 2> /dev/null \
 	| LC_ALL=C sort -u > "$rigTmp/words.txt" || exit 1
@@ -84,7 +84,7 @@ echo "-- 1. the instrument --"
 ( export FORKLOG="$rigTmp/ctl.forks" PATH="$rigPath" ; rigN=0 ; while [ "$rigN" -lt 5 ] ; do date +%s > /dev/null ; rigN=$(( rigN + 1 )) ; done )
 rigAssert "the shim counts the five date calls a rig makes"          "$( rigCount "$rigTmp/ctl.forks" )" 5
 
-## THE SCENE: `<name> <closed sessions beside it>`; one live session, its thread, its record, its settings.
+## The scene: `<name> <closed sessions beside it>`; one live session, its thread, its record, its settings.
 rigScene(){
 	rigDir="$rigTmp/$1"
 	rm -rf "$rigDir"
@@ -110,7 +110,7 @@ rigScene(){
 	printf '%s CRIGSES01:%s\n' "${rigSess##*/}" "$rigRoot" > "$rigWs/.local/agents/comms/sessions"
 	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGOWNER","text":"RIG-ROOT"}],"has_more":false}\n' "$rigRoot" > "$rigDir/replies.CRIGSES01.$rigRoot.json"
 	printf '{"ok":true,"messages":[],"has_more":false}\n' > "$rigDir/replies.CRIGSES02.1760000000.000002.json"
-	## THE SESSION IS NOT DUE: its last look is now, with a gap long past the window this check counts, so no read
+	## The session is not due: its last look is now, with a gap long past the window this check counts, so no read
 	## falls in that window and it holds idle passes alone.
 	mkdir -p "$rigWs/.local/agents/comms/looked"
 	printf '%s 3000\n' "$( date +%s )" > "$rigWs/.local/agents/comms/looked/${rigSess##*/}"

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 ## Behavioural check on the open steps of the active epics, the section the coordinator's work-duty scan prints after the Decisions of the active
 ## epics (AgentsToolsEpicStepsSection in AgentsTools.EpicDecisions.include, the STEP records of AgentsEpicCheck.awk). Held, run and not read, in a rig of this check's own:
-##   1. THE LINE OF A FEATURE: `- S1 | <status> | <title> | owner: <names> | open: <ids>`, in file order, and one `done: <N>` line from the `## Done` lines.
-##   2. THE STATUS: a feature's `Status:` line shows its text; a feature with none shows its `State:` text.
-##   3. THE SAME TEXT TWICE, and unchanged by `--epic-update --add-settled` (a settled line is no step).
-##   4. A CLOSED ITEM changes the section: `--epic-update ... --set-status S1.1 done <text>` takes the id out of `open:` and raises `done:`.
-##   5. PAST THE CAP (MDAT_EPIC_STEPS_CAP_BYTES): the first features stay, a `cap: ` line counts those shown of all and names the read command; a setting that is no number is the default.
-##   6. THE CONTROL: a member that takes part in the epic reads its Decisions and has no open-steps section.
-##   7. THE STATUS IS ONE SHORT CLAUSE: a `State:` of three sentences prints its first; a single clause of 300 bytes prints cut at 157 bytes with ` ...`.
-##   8. AN EPIC WITH NO FEATURE: one in no `## S<n> - <title>` form and no `## Done` line says so, naming how to read it; one with `## Done` lines and no feature says `(no feature stands)`.
+##   1. the line of a feature: `- S1 | <status> | <title> | owner: <names> | open: <ids>`, in file order, and one `done: <N>` line from the `## Done` lines.
+##   2. the status: a feature's `Status:` line shows its text; a feature with none shows its `State:` text.
+##   3. the same text twice, and unchanged by `--epic-update --add-settled` (a settled line is no step).
+##   4. a closed item changes the section: `--epic-update ... --set-status S1.1 done <text>` takes the id out of `open:` and raises `done:`.
+##   5. past the cap (MDAT_EPIC_STEPS_CAP_BYTES): the first features stay, a `cap: ` line counts those shown of all and names the read command; a setting that is no number is the default.
+##   6. the control: a member that takes part in the epic reads its Decisions and has no open-steps section.
+##   7. the status is one short clause: a `State:` of three sentences prints its first; a single clause of 300 bytes prints cut at 157 bytes with ` ...`.
+##   8. an epic with no feature: one in no `## S<n> - <title>` form and no `## Done` line says so, naming how to read it; one with `## Done` lines and no feature says `(no feature stands)`.
 ## Offline: a Slack-shaped fake curl first on PATH.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -61,8 +61,8 @@ rigSteps(){ ## text -- the open-steps section, from its heading to the next sect
 	printf '%s\n' "$1" | LC_ALL=C awk '
 		$0 == "## Open steps of the active epics" { on = 1 ; }
 		on && /^## / && $0 != "## Open steps of the active epics" { on = 0 ; }
-		on { kept[++n] = $0 ; }
-		END { while ( n > 0 && kept[n] == "" ) { n-- ; } for ( i = 1 ; i <= n ; i++ ) { print kept[i] ; } ; }'
+		on { kept[++keptCount] = $0 ; }
+		END { while ( keptCount > 0 && kept[keptCount] == "" ) { keptCount-- ; } for ( keptIdx = 1 ; keptIdx <= keptCount ; keptIdx++ ) { print kept[keptIdx] ; } ; }'
 }
 rigCount(){ ## text, fixed line -- how many lines are exactly it
 	printf '%s\n' "$1" | LC_ALL=C grep -c -x -F -- "$2" || :

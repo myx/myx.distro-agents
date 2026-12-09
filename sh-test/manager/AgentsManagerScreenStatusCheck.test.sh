@@ -13,12 +13,11 @@
 ## line names the same general keys whatever is selected. The reads of one selected session are taken out of the
 ## table here: AgentsManagerScreenPaneCheck holds them.
 ## Offline: no operation of the real tooling is called. The time zone is set here, so the clock reads the same anywhere.
-## Reconciled for F11.0: the left pane has no `keys:` line any more; the status line alone names the keys of the row.
-## Reconciled for F11.5: the sessions stand in `Activity`, under `Magic-Team (Agents)`: the root of the counters is that one, and the keys of a session are those of a row of Active Sessions.
-## Reconciled for F11.5, the lists of Activity: the key `a` (all or only the active) is not offered there, as it has nothing to take: not in the status line, and not in the menu View.
-## Reconciled for F11.6: the status line of a session names the send-message key too, `M Message`, between `k Kill` and `u Read`.
-## Reconciled for the removal of Pending Questions from Magic-Team (owner-approved: it is a root alone now): the table of
-## the folders of Magic-Team (Agents) holds five rows (`Activity`, `Launchpad`, `Team Members`, `Routines`, `Schedule`).
+## The left pane has no `keys:` line: the status line alone names the keys of the row.
+## The sessions stand in `Activity`, under `Magic-Team (Agents)`: the root of the counters is that one, and the keys of a session are those of a row of Active Sessions.
+## The key `a` (all or only the active) is not offered in the lists of Activity, as it has nothing to take: not in the status line, and not in the menu View.
+## The status line of a session names the send-message key too, `M Message`, between `k Kill` and `u Read`.
+## The table of the folders of Magic-Team (Agents) holds five rows (`Activity`, `Launchpad`, `Team Members`, `Routines`, `Schedule`).
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
@@ -32,7 +31,7 @@ rigRefuse(){
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenStatusCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -60,7 +59,7 @@ rigRow(){ ## the fields of one row, joined by TAB
 	rigRow run 11111111-0000-4000-8000-000000000001 a2a2a2a2-0000-4000-8000-0000000000a2 magic-tester spawn-started running running 2026-10-12_17:05_+0000 - rig-host ws-rig working
 	rigRow counters 2 0 1 2 3 0.42
 } > "$rigTmp/first.rows"
-{ sed -n '1,3p' "$rigTmp/first.rows" ; rigRow counters 3 0 2 2 4 1.25 ; } > "$rigTmp/second.rows"
+{ LC_ALL=C sed -n '1,3p' "$rigTmp/first.rows" ; rigRow counters 3 0 2 2 4 1.25 ; } > "$rigTmp/second.rows"
 rigCase(){ ## name, what the stand-in does at every start, then what it does at start 1, 2, ... where that differs; the rows of the first good start and of the later ones
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
@@ -69,7 +68,7 @@ rigCase(){ ## name, what the stand-in does at every start, then what it does at 
 	cp "$rigTmp/first.rows" "$MANAGER_SCREEN_RIG/rows.1"
 	printf '%s\n' "$2" > "$MANAGER_SCREEN_RIG/mode"
 	shift 2
-	local caseStart=0
+	local caseStart=0 caseMode
 	for caseMode in "$@" ; do
 		caseStart=$(( caseStart + 1 ))
 		printf '%s\n' "$caseMode" > "$MANAGER_SCREEN_RIG/mode.$caseStart"
@@ -79,7 +78,7 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\ntable view:magic-team/activity/active-sessions:record none\nworkspace /somewhere/ws-rig\nwall 2026-10-13 02:30 +0000\nsize 120 40\nroot active-sessions\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
 }
 rigCalls(){ ## how many times the stand-in was started. The list of the locations, which every start of the screen reads, is not counted.
 	LC_ALL=C grep -c -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" || :

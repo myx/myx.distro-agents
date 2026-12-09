@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on S13.18: `--supervise-scan` says where every live run stands. One `run` line for each live run: its
+## Behavioural check on `--supervise-scan`: says where every live run stands. One `run` line for each live run: its
 ## latest tool call and age, its latest message, the CheckList item in progress, a pause on the session, its open asks, and a
 ## verdict of active, waiting or stuck. A run in Wait, or paused, reads waiting. Stuck is no tool call for ten minutes and not
 ## in Wait. A parked or dismissed run is neither stuck nor dead. Every time comes from what the run wrote, never a file's date.
@@ -10,17 +10,14 @@
 ##   3. the run's pause, its open-ask count, its latest message and its item in progress
 ##   3b. liveness is the process and the mark: a run whose record reads spawn-succeeded gets its line
 ##   4. a parked run, and a dismissed run, get no `run` line and no `dead` line
-##   5. the existing kinds are unchanged: an open ask to the coordinator still reads `ask`
+##   5. the other kinds still read: an open ask to the coordinator still reads `ask`
 ##   5b. a scan that found nothing reads one `none` line, and no `none` line where it found a live run
-##   6. THE COST DOES NOT GROW WITH THE OWNER'S QUESTIONS either: the same fork count with an ask to the owner standing, which
-##      the scan used to answer by walking every spawn record once for the asking run and once for its parent
-## WHAT THE PAUSED CASE PROVES. The pause signal is the flag `sessions/<id>/paused`, which `--manager-session-pause` writes
-## and `--manager-session-resume` removes (S19, AgentsTools.SessionPause.include). This case makes that file by hand, so it
+##   6. the cost does not grow with the owner's questions either: the same fork count with an ask to the owner standing
+## What the paused case proves. The pause signal is the flag `sessions/<id>/paused`, which `--manager-session-pause` writes
+## and `--manager-session-resume` removes (AgentsTools.SessionPause.include). This case makes that file by hand, so it
 ## proves the scan reads the very flag the harness and the tooling obey, and that a paused run reads `waiting` and never
 ## `stuck`. A real pause reaching it is held by sh-test/session/AgentsSessionPauseReadersCheck.test.sh, which writes the flag
 ## through the operation and reads this scan's own line.
-## Red before S13.18: no `run` line at all, and a parked run reads `dead`. Red before the owner-ask fix: the fork count of
-## section 6 rises by the record count per standing ask.
 ## Offline: a rig workspace, its spawn records and its team data are this rig's own temp tree; a run's process is a stand-in.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -34,8 +31,8 @@ rigRefuse(){
 }
 [ -f "$rigFn" ] || rigRefuse "the dispatcher is not at the origin: $rigFn"
 [ -f "$rigIsoAwk" ] || rigRefuse "the ISO reader is not at the origin: $rigIsoAwk"
-mkdir -p "$MMDAPP/.local/temp"
-rigTmp="$( mktemp -d "$MMDAPP/.local/temp/AgentsSuperviseScanCheck.XXXXXX" )" || exit 1
+. "$rigPkg/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsSuperviseScanCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigPids=""
 trap 'for rigOne in $rigPids ; do kill -KILL "$rigOne" 2> /dev/null ; done ; rm -rf -- "$rigTmp"' EXIT
@@ -123,7 +120,7 @@ rigWord(){ ## run id, field number -- that word of its `run` line
 	rigLine "$1" | LC_ALL=C awk -v want="$2" '{ print $want ; }'
 }
 rigKind(){ ## kind -- how many lines of that kind
-	printf '%s\n' "$rigOut" | LC_ALL=C awk -v want="$1" '$1 == want' | wc -l | tr -d ' '
+	printf '%s\n' "$rigOut" | LC_ALL=C awk -v want="$1" '$1 == want' | LC_ALL=C wc -l | LC_ALL=C tr -d ' '
 }
 echo "-- 0. a scan that found nothing says so, and a scan that found a run says that instead --"
 rigOut="$( rigScan )"
@@ -248,12 +245,12 @@ echo "-- 4b. the scan costs the same however many closed records stand --"
 ## never reasoned about. Two scans, one on this rig and one with a hundred and twenty closed records added.
 rigForkCount(){ ## none
 	rigScanPath="$rigTmp/forkbin:/usr/bin:/bin:/usr/sbin:/sbin"
-	## Whatever the scan builds once and keeps is built by an uncounted pass first: two counts compared 153 with 53 across one such warm-up.
+	## Whatever the scan builds once and keeps is built by an uncounted pass first.
 	rigScan > /dev/null 2>&1
 	: > "$rigTmp/fork.log"
 	rigScan > /dev/null 2>&1
 	rigScanPath=""
-	LC_ALL=C wc -l < "$rigTmp/fork.log" | tr -d ' '
+	LC_ALL=C wc -l < "$rigTmp/fork.log" | LC_ALL=C tr -d ' '
 }
 mkdir -p "$rigTmp/forkbin" || rigRefuse "the fork stub folder could not be made"
 for rigForkTool in ps sed awk grep find cut basename head tail tr wc sort ls : ; do
@@ -277,14 +274,13 @@ rigManyForks="$( rigForkCount )"
 rigAssert "the fork count of a scan, without then with 120 more closed records: ${rigFewForks} then ${rigManyForks}" "$( rigForkClose "$rigFewForks" "$rigManyForks" )" "1"
 rigAssert "and every live run is still on its line" "$( rigKind run )" "9"
 
-echo "-- 5. the kinds of before are unchanged --"
+echo "-- 5. the other kinds still read --"
 rigAssert "an open ask to the coordinator still reads ask" "$( rigKind ask )" "1"
 
 echo "-- 6. a standing ask to the owner costs no walk over the records --"
-## The owner holds open questions in every working rig, and most of them name a session no record carries. The scan answered
-## each one by walking the whole record folder for the asking run and again for its parent, so its cost was the records times
-## the asks. Both loops became one lookup in the record table read once, and this is the count that holds it: the same ask
-## over a rig with twice the closed records costs the same.
+## The owner holds open questions in every working rig, and most of them name a session no record carries. Answering each one
+## by walking the whole record folder for the asking run and again for its parent would cost the records times the asks. The
+## record table is read once, and this is the count that holds it: the same ask over a rig with twice the closed records costs the same.
 rigAskOwner rigowner
 rigOut="$( rigScan )"
 rigAskFewForks="$( rigForkCount )"

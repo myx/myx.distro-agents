@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 ## Behavioural check on the review's own conditions for the owed-reply store (sh-lib/member/AgentsTools.OwedReplies.include,
 ## AgentsOwedRepliesRule.awk, AgentsOwedRepliesNote.awk). Held:
-##   1. THE BOUND ON PROVING: a pass proves at most MDAT_OWED_PROVE_MAX rows, and a verdict once reached is never asked again.
+##   1. the bound on proving: a pass proves at most MDAT_OWED_PROVE_MAX rows, and a verdict once reached is never asked again.
 ##      MDAT_OWED_PROVE_MAX=0 makes no call at all, and every row stays.
-##   2. NO ROW IS DISMISSED ON AN ANSWER THAT PROVES NOTHING: an unmatched `ok:true`, and a `thread_not_found`, leave the row
+##   2. no row is dismissed on an answer that proves nothing: an unmatched `ok:true`, and a `thread_not_found`, leave the row
 ##      where it is. Only `message_not_found` dismisses it, and the control is the same call on a ts Slack holds.
-##   3. A DISMISSAL STICKS: a send into the thread clears the row and records the address once; a later pass that shows the same
+##   3. a dismissal sticks: a send into the thread clears the row and records the address once; a later pass that shows the same
 ##      message again leaves the store empty, and the record still holds one row.
-##   4. A MENTION BY ACCOUNT ID counts only where a cache holds the member's id. With no id the message is not owed, and the
+##   4. a mention by account id counts only where a cache holds the member's id. With no id the message is not owed, and the
 ##      pass says so on stderr. Control: with the id in the cache the same message is owed.
-##   5. THE HUMAN-OWNER'S OWN EVENT NOTICE is not owed, and his message that names the member is. Control: the notice is in the
+##   5. the human-owner's own event notice is not owed, and his message that names the member is. Control: the notice is in the
 ##      rendering and the block still lists the one message that asks him.
-##   6. A LEGACY ROW carries no marker and is judged by the same rule: one that names nobody leaves the store, one that names the
+##   6. a legacy row carries no marker and is judged by the same rule: one that names nobody leaves the store, one that names the
 ##      member stays. Control: both rows are in the store before the pass.
-##   7. ONE MESSAGE IS ONE ROW: the local mirror's row and the message's own row, same user and same text, keep the real one only.
+##   7. one message is one row: the local mirror's row and the message's own row, same user and same text, keep the real one only.
 ## Offline: a temp workspace, a Slack-shaped fake curl first on PATH, no network.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -30,7 +30,6 @@ trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
 rigScenario="$rigTmp/scenario"
 mkdir -p "$rigTmp/bin" "$rigTmp/.local/cache/comms/slack" "$rigTmp/.local/agents/cache" "$rigTmp/.local/agents/schedule/owed" "$rigScenario" || exit 1
-printf 'SLACK_CHANNEL_MAGIC_TEAM=C0RIGTEAM1\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigTmp/.local/.agents-magic-team.agent.env" 2> /dev/null || :
 mkdir -p "$rigTmp/.local/.agents" || exit 1
 printf 'SLACK_CHANNEL_MAGIC_TEAM=C0RIGTEAM1\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigTmp/.local/.agents/magic-team.agent.env"
 cp "$rigPackage/sh-test/check-fixtures/owed-replies.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl could not be copied"

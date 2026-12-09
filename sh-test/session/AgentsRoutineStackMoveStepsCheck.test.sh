@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on what a routine stack's move does to the executor (S6.27 stage 3, build order
-## step 3): a move's result carries the frame's steps and the step the run starts at, and the
+## Behavioural check on what a routine stack's move does to the executor: a move's result carries the frame's steps and the step the run starts at, and the
 ## executor's own CheckList is left exactly as it was.
 ## Held:
 ##   1. a push names the routine's steps, in their order
@@ -8,10 +7,8 @@
 ##   3. a rewind starts at that routine's first step, whether or not the list closed it
 ##   4. a push starts past a step its own list has already closed
 ##   5. the CheckList is not written by a move: the file is byte for byte what it was
-##   6. the list a move reads is the one the CheckList tool writes, wherever the record is filed (D2): a session
+##   6. the list a move reads is the one the CheckList tool writes, wherever the record is filed: a session
 ##      whose record is filed under its spawn id, and whose list stands in sessions/<session-id>/, is still read
-## Red before stage 3: 1 to 4 fail (a move's result names no step); 5 holds from stage 2.
-## Red before the list's place was fixed on live: 6 fails (the move reads the record's folder, and names no step).
 ## Offline: a fake curl answers Slack; every workspace is a folder of the rig's own.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -82,7 +79,7 @@ rigScene(){ ## scenario name
 	printf -- '- [ ] rig-a-one\n- [ ] rig-a-two\n' > "$rigList"
 }
 rigOut="" rigErr="" rigRc=""
-## ONE CALL, THEN ITS DRAIN WAITED OUT. The tooling starts the drain of its event-track outbox apart, and
+## One call, then its drain waited out. The tooling starts the drain of its event-track outbox apart, and
 ## that drain waits the channel's own window before it posts: a few seconds past the call, after the call's
 ## own process has gone. So a call is followed by a bounded wait on the outbox itself: a queued record is
 ## taken once the drain has posted it, and the drain's lock is given back when it ends.
@@ -97,7 +94,7 @@ rigCall(){ ## name, then the operation and its arguments
 		python3 -I -B "$rigFixtures/rig-exec.py" --alarm 120 -- bash "$rigSessionFn" "$@" ) > "$rigOut" 2> "$rigErr" < /dev/null || callRc=$?
 	rigRc="$callRc"
 	while [ "$callLeft" -gt 0 ] ; do
-		[ -n "$( ls -d "$rigWs"/.local/agents/event-track-send/*/[0-9]* "$rigWs"/.local/agents/locks/event-track-send-* 2> /dev/null )" ] || return 0
+		[ -n "$( find "$rigWs/.local/agents/event-track-send" -mindepth 2 -maxdepth 2 -name '[0-9]*' 2> /dev/null ; find "$rigWs/.local/agents/locks" -mindepth 1 -maxdepth 1 -name 'event-track-send-*' 2> /dev/null )" ] || return 0
 		sleep 1 ; callLeft=$(( callLeft - 1 ))
 	done
 	return 0
@@ -151,8 +148,8 @@ rigAssert "and it still holds the items the spawner seeded" "$( LC_ALL=C grep -c
 
 echo "-- 6. the list a move reads is the one the CheckList tool writes, wherever the record is filed --"
 rigScene apart
-## THE SHAPE ON LIVE: the record is filed under the spawn id, and its session id is another name, so the CheckList
-## tool's place is sessions/<session-id>/ and never the record's own folder (147 of 437 records on live). A run that
+## The shape of a record filed apart: the record is filed under the spawn id, and its session id is another name, so the CheckList
+## tool's place is sessions/<session-id>/ and never the record's own folder. A run that
 ## joined a session reads the steps stated for all participants, so this scene's routine states them so.
 rigApart="apart-session"
 mkdir -p "$rigWs/.local/agents/sessions/$rigApart"
@@ -166,14 +163,13 @@ rigCall x-1 --routine-stack --push rig-a.routine.md --reason "the same routine a
 rigAssert "the move is made"                              "$rigRc:$( rigOutHolds 'OK: --routine-stack push' )" "0:1"
 rigAssert "and it starts past the step the member's own list has closed" "$( rigResult 'start at' )" "rig-a-two"
 
-
-## thread, and that post is queued and drained by a process started apart, at most one message every seven
+## A move posts to the session's thread, and that post is queued and drained by a process started apart, at most one message every seven
 ## seconds: it outlives the call by a few seconds. A runner that watches for left processes cannot tell that
 ## from a leak, so the check waits them out, bounded, and asserts that it did.
 rigSettle(){ ## -- rc 0 once no process of this rig is left, rc 1 at the bound
 	local settleLeft=90
 	while [ "$settleLeft" -gt 0 ] ; do
-		[ "$( ps -A -ww -o args= 2>/dev/null | LC_ALL=C awk -v rig="$rigTmp" 'index( $0, rig ) && !/awk/ { n++ ; } END { print n + 0 ; }' )" != "0" ] || return 0
+		[ "$( ps -A -ww -o args= 2> /dev/null | LC_ALL=C awk -v rig="$rigTmp" 'index( $0, rig ) && !/awk/ { procCount++ ; } END { print procCount + 0 ; }' )" != "0" ] || return 0
 		sleep 1 ; settleLeft=$(( settleLeft - 1 ))
 	done
 	return 1

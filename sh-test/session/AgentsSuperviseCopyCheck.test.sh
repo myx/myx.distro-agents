@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-## Behavioural check on S13.6: `--supervise-copy <from-run> <source> <to-run> <destination>` copies a file from one
-## session sandbox to another, always a real copy and never a link. Run against a rig workspace, red first: before the
-## operation, every call is refused as an invalid option.
+## Behavioural check on `--supervise-copy <from-run> <source> <to-run> <destination>`, which copies a file from one
+## session sandbox to another, always a real copy and never a link. Run against a rig workspace.
 ## Held:
 ##   1. the copy lands, its row names both runs and both paths, and its body is the source's
 ##   2. it is a real copy: a regular file, no link, and an inode of its own, not the source's
-##   3. IT REACHES THE READ-ONLY input/ FOLDER of a sandbox, which is the case tonight's run could not do, and that
-##      folder carries no write bit again when the call is over
+##   3. it reaches the read-only input/ folder of a sandbox, and that folder carries no write bit again when the call is
+##      over
 ##   3b. a destination that names a subfolder the sandbox does not hold yet: the folder the copy makes carries no write
 ##      bit either, so a read-only input/ is never widened by a copy into it. The control is the same call into a
 ##      writable output/, where the folder it makes IS writable
@@ -65,13 +64,13 @@ rigSameFile(){ ## two paths -- yes where the shell says they are one file
 rigLinks(){ ## path -- how many names that inode has in its own folder
 	local rigWant
 	rigWant="$( LC_ALL=C ls -i "$1" 2> /dev/null | LC_ALL=C awk '{ print $1 ; }' )" || :
-	LC_ALL=C ls -i "$( dirname "$1" )" 2> /dev/null | LC_ALL=C awk -v want="$rigWant" '$1 == want { n++ ; } END { print n + 0 ; }'
+	LC_ALL=C ls -i "$( dirname "$1" )" 2> /dev/null | LC_ALL=C awk -v want="$rigWant" '$1 == want { names++ ; } END { print names + 0 ; }'
 }
 rigWritable(){ ## folder -- yes where a write bit is on for its owner
 	[ -w "$1" ] && printf yes || printf no
 }
 
-## THE TWO SANDBOXES, as the spawn proxy makes them: input/ carrying no write bit at all, and output/ writable.
+## The two sandboxes, as the spawn proxy makes them: input/ carrying no write bit at all, and output/ writable.
 rigSandbox(){ ## run id, member
 	local boxDir="$rigAgents/spawned/$1"
 	mkdir -p "$boxDir/input" "$boxDir/output" || rigRefuse "the sandbox could not be made: $1"
@@ -115,8 +114,8 @@ rigAssert "and one name only, so it is no hardlink" \
 	"$( rigLinks "$rigAgents/spawned/$rigTo/input/plan.md" )" "1"
 
 echo "-- 3. the read-only input folder is reached, and left as read-only as it was --"
-## The "before" row is taken on a sandbox NOTHING has copied into yet, so it measures the rule the spawn proxy makes
-## rather than the state its own copy left (the reviewer's finding on the earlier form of this check).
+## The "before" row is taken on a sandbox nothing has copied into yet, so it measures the rule the spawn proxy makes
+## rather than the state its own copy left.
 rigSandbox "$rigFresh" magic-tester
 rigAssert "a fresh sandbox's input folder carries no write bit before any copy" \
 	"$( rigWritable "$rigAgents/spawned/$rigFresh/input" )" "no"

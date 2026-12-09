@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on basic `less` paging and on the mouse setting of the manager screen (F11.0 of the refactorings epic), run rather
+## Behavioural check on basic `less` paging and on the mouse setting of the manager screen, run rather
 ## than read. The screen's own code (sh-lib/manager/LocalManagerScreen.py) runs through the stand-in terminal of the driver
 ## (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls the stand-in script
 ## (check-fixtures/manager-screen.tools.stub.sh), which prints the case's fixture.
@@ -15,9 +15,8 @@
 ##   4. the mouse is on unless MDLT_MANAGER_MOUSE says `disable`, the console user's setting of .local beside MDLT_MANAGER_SPACERS: the
 ##      screen then asks the terminal to report none, so the terminal's own selection copies text; it is asked to report none whenever
 ##      the terminal is another's, whatever the setting says
-## Red before F11.0's paging and mouse lines: Space, Home and End are no key of the screen, and the mouse is always reported.
 ## Offline: the only thing the screen calls here is the stand-in for the dispatcher.
-## Reconciled for F11.5: the list of the sessions is Active Sessions of Activity, and Team Members is put at with `at @team`.
+## The list of the sessions is Active Sessions of Activity, and Team Members is put at with `at @team`.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
@@ -31,7 +30,7 @@ rigRefuse(){
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenPagingCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT

@@ -14,17 +14,13 @@
 ## and myx.distro-source under them are all this rig's own; nothing of the package and
 ## nothing of the real HOME is written.
 ##
-## RED RECIPE (live, before this feature): the live integrations run writes no
-## $HOME/.dsh/cordis.patch.yml and prints no line naming DeepSeek Harness. From this
-## sandbox, with a pristine package copy as the origin:
-##   MMDAPP=<scratch workspace> MDLT_ORIGIN=<pristine copy>/.. \
-##     bash <patched copy>/sh-test/config/AgentsHarnessDshInstallCheck.test.sh
-## Expected red, one cause: FAIL "the DeepSeek Harness home patch is created" (got none)
-## and FAIL "the step says it installed the row" (got 0). Every later assertion fails on
-## the same absent file, not on a second fault.
+## Red recipe: a tree whose integrations run writes no $HOME/.dsh/cordis.patch.yml and prints no line naming DeepSeek Harness
+## fails "the DeepSeek Harness home patch is created" (got none) and "the step says it installed the row" (got 0), and every
+## later assertion on the same absent file, not on a second fault.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigOrigin="${MDLT_ORIGIN:-$MMDAPP/.local}"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigOrigin="$MDLT_ORIGIN"
 rigPackage="$rigOrigin/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigLocalContext="$rigOrigin/myx/myx.distro-.local/sh-lib/LocalContext.include"
@@ -39,8 +35,8 @@ rigTmp="$( rigTempDir AgentsHarnessDshInstallCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
-## The command's origin is this check's own: the package under test by link, the two
-## siblings the workspace needs by link, and a minimal myx.distro-source. The source scan
+## The command's origin is this check's own: a copy of the package under test, a copy of the two
+## siblings the workspace needs, and a minimal myx.distro-source. The source scan
 ## is not this check's subject, and a sandbox may carry no source package; the stub makes
 ## the run end 0 with no project instead of depending on the origin's composition.
 [ -d "$rigOrigin/myx/myx.distro-system" ] || rigRefuse "myx.distro-system is not at the origin: $rigOrigin/myx/myx.distro-system"
@@ -204,9 +200,9 @@ echo "-- 3. another row is kept, and a row of ours with old values is replaced i
 	printf '%s\n' '        keep: me'
 } >> "$rigPatch"
 rigOldWs="$rigTmp/moved-workspace"
-LC_ALL=C awk -v old="$rigOldWs" 'BEGIN { q = sprintf("%c", 39) ; }
-	/^        command: / { print "        command: " q old "/DistroAgentsTools.fn.sh" q ; next ; }
-	/^          MMDAPP: / { print "          MMDAPP: " q old q ; next ; }
+LC_ALL=C awk -v old="$rigOldWs" 'BEGIN { quote = sprintf("%c", 39) ; }
+	/^        command: / { print "        command: " quote old "/DistroAgentsTools.fn.sh" quote ; next ; }
+	/^          MMDAPP: / { print "          MMDAPP: " quote old quote ; next ; }
 	{ print ; }
 ' "$rigPatch" > "$rigPatch.corrupt" && mv "$rigPatch.corrupt" "$rigPatch"
 rigAssert "control: the row now holds the old workspace's values"        "$( rigHolds "$rigPatch" "$rigOldWs" )" 2

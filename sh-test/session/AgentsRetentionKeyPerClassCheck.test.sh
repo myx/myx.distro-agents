@@ -13,16 +13,17 @@
 ## Offline: a temp store of this check alone, removed at its end; no store of this machine is read.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigPackage="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
+rigHere="$rigPackage/sh-lib"
 rigWrite="$rigPackage/sh-lib/session/AgentsTools.SessionStore.Write.include"
 rigHouse="$rigPackage/sh-lib/board/AgentsTools.BoardHousekeeping.include"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -d "$rigHere/session" ] || rigRefuse "the session includes are not at the origin this workspace resolves: $rigHere"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRetentionKeyPerClassCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -84,7 +85,7 @@ rigSessionFolder(){ ## id, days
 }
 ## One row of the spawned-sessions agents view: the folder first and the state thirteenth, as the render prints them.
 rigRow(){ ## folder, state
-	printf '%s %s none macmyx14 magic-developer spawn-succeeded 0 %s - - ws-rig live %s\n' "$1" "$1" "$1" "$2"
+	printf '%s %s none rig-host magic-developer spawn-succeeded 0 %s - - ws-rig live %s\n' "$1" "$1" "$1" "$2"
 }
 rigRunThere(){ [ -e "$rigStore/.local/agents/spawned/$1" ] && printf here || printf gone ; }
 rigSessionThere(){ [ -e "$rigStore/.local/agents/sessions/$1" ] && printf here || printf gone ; }

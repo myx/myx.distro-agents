@@ -5,14 +5,14 @@
 ## AgentsTools.ClientAccessRoots.include -- the single source of the client
 ## access-root set.
 ##
-## ONE place names which absolute filesystem roots a client (a dispatched
+## One place names which absolute filesystem roots a client (a dispatched
 ## agent CLI running in a workspace) is granted read/write access to. Every
-## consumer -- the claude settings writers AND the copilot launch fragment --
+## consumer -- the claude settings writers and the copilot launch fragment --
 ## takes whatever this yields, so adding or changing a root is a single edit
-## HERE, never a change rippling across the installer, the launcher and the
+## here, never a change rippling across the installer, the launcher and the
 ## awk merge scripts.
 ##
-## The set is deliberately NOT treated as fixed or complete: reference roots
+## The set is deliberately not treated as fixed or complete: reference roots
 ## and member/source derivations can be added or changed over time. Keep the
 ## pieces below simple and independent so the settings side and the fragment
 ## side can be refactored in parallel without colliding.
@@ -22,7 +22,7 @@
 ## it yields, and a consumer asks for the one its own grant means.
 ##
 ## Output contract: each function prints raw absolute paths, one per line,
-## with NO formatting, quoting or flags -- the raw material each consumer
+## with no formatting, quoting or flags -- the raw material each consumer
 ## formats its own way (a JSON `Read(...)`/`Edit(...)`/`Write(...)` grant on
 ## the settings side, an `--add-dir <root>` token on the copilot side).
 ##
@@ -64,14 +64,14 @@ AgentsToolsClientAccessRootsMembers(){
 		[ -d "${memberEntry%/}" ] || continue
 		memberName="${memberEntry%/}" ; memberName="${memberName##*/}"
 		[ "$memberName" != "trash" ] || continue
-		cd "$memberStart" 2>/dev/null && cd "${memberEntry%/}" 2>/dev/null && cd -P . 2>/dev/null || continue
+		cd "$memberStart" 2> /dev/null && cd "${memberEntry%/}" 2> /dev/null && cd -P . 2> /dev/null || continue
 		memberReal="$PWD"
 		[ -n "$memberReal" ] || continue
 		if [ "$memberPurpose" = "acting" ] && AgentsToolsTeamMemberReferenceOnly "$memberReal" ; then
 			continue
 		fi
 		printf '%s\n' "$memberReal"
-	done | sort -u
+	done | LC_ALL=C sort -u
 }
 
 ## Reference roots by purpose, required and never defaulted -- a purpose
@@ -130,7 +130,7 @@ AgentsToolsClientAccessReadGrantRoots(){
 ## The one reader and widener of both: the rows whose grant is <verb>(/...).
 ##   $1 = Edit | Read, $2 = member name (optional)
 AgentsToolsClientAccessGrantRootsOf(){
-	type AgentsToolsTeamGrantRows >/dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || return 1
+	type AgentsToolsTeamGrantRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || return 1
 	## Field 4 is taken whole by offset, never by splitting, so a grant carrying
 	## its own colons survives -- the same rule the permissions projection uses.
 	AgentsToolsTeamGrantRows "${MMDAPP:-}" permissions.registry | LC_ALL=C awk -F: -v grantVerb="$1" -v wantMember="${2:-}" '
@@ -180,7 +180,7 @@ AgentsToolsClientAccessWidenGrantRoot(){
 ## Reads a root's provenance tag (own/explicit/wildcard) for the copilot
 ## access fragment. own-workspace and explicit-name grant roots are safe to
 ## create at install time; a wildcard-swept root (matched only because a
-## workspace:* selector walked the ENTIRE workspace registry, not because
+## workspace:* selector walked the entire workspace registry, not because
 ## anything named it) is never created -- only live-checked at spawn time,
 ## since the registry can list a workspace that was never a real tooling
 ## install (see MAGIC.md's "Scratch and temp paths" section). Prints nothing
@@ -189,12 +189,11 @@ AgentsToolsClientAccessWidenGrantRoot(){
 ## default differently.
 ##   $1 = the widened root path to look up.
 AgentsToolsClientAccessRootTag(){
-	## The tags registry is read ONCE and cached: a spawn classifies each of its
+	## The tags registry is read once and cached: a spawn classifies each of its
 	## wildcard roots through this function, and re-reading the registry for every
-	## one of them was the seconds-long slow start of a spawn (37 roots, each a
-	## subprocess read of the registry and the workspace list).
+	## one of them is a slow start.
 	if [ -z "${__AgentsToolsClientAccessTagCached:-}" ] ; then
-		type AgentsToolsTeamGrantRows >/dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || return 1
+		type AgentsToolsTeamGrantRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || return 1
 		__AgentsToolsClientAccessTagRows="$( AgentsToolsTeamGrantRows "${MMDAPP:-}" permissions-tags.registry )"
 		__AgentsToolsClientAccessTagCached=1
 	fi
@@ -213,14 +212,14 @@ AgentsToolsClientAccessRootTag(){
 ## declared grants, allow-write and allow-read. `--add-dir` carries no verb, so read and write arrive here
 ## as one union -- the vendor CLIs' own limit, not this model's; a client that
 ## can be told a verb asks the two producers above for the half it means.
-## The board is absent by design; the CALLER rejects an empty set.
+## The board is absent by design; the caller rejects an empty set.
 ## A producer that fails fails the whole set, rc 1 with its own message on stderr:
 ## a short set at rc 0 is indistinguishable from a complete one.
 ## With a grant member named, the declared grants are that member's own rows and every `*` row: the
 ## set is then the roots that one member may read, widened -- its read floor's roots plus its
 ## own Edit and Read rows -- for a client that takes roots; the harness decides a named
 ## member's file tools by its session permission index instead (AgentsTools.Grants.include).
-## Unnamed, every member's, as before.
+## Unnamed, every member's.
 ##   $1 = workspace root, $2 = member name, for its own scratchpads,
 ##   $3 = grant member (optional)
 AgentsToolsClientAccessRoots(){
@@ -263,7 +262,7 @@ AgentsToolsClientAccessMemberRoots(){
 		echo "⛔ ERROR: AgentsToolsClientAccessMemberRoots: a workspace and a member are both required" >&2
 		return 1
 	fi
-	type AgentsToolsGrantsIndexEnsure >/dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include" || return 1
+	type AgentsToolsGrantsIndexEnsure > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include" || return 1
 	if ! AgentsToolsGrantsIndexEnsure "$memberWs" ; then
 		echo "⛔ ERROR: AgentsToolsClientAccessMemberRoots: no grants index could be read or built for $memberWs" >&2
 		return 1
@@ -283,7 +282,7 @@ AgentsToolsClientAccessMemberRoots(){
 		memberRoots="$memberRoots$memberBase"$'\n'
 	done < <( if [ -n "$agentsGrantsIndexFile" ] ; then cat "$agentsGrantsIndexFile" ; else printf '%s\n' "$agentsGrantsIndexText" ; fi )
 	if [ "$memberPurpose" != write ] && [ -n "${MDLT_ORIGIN:-}" ] ; then
-		memberOrigin="$( cd "$MDLT_ORIGIN/myx/myx.distro-agents/skillset" 2>/dev/null && pwd -P )" || :
+		memberOrigin="$( cd "$MDLT_ORIGIN/myx/myx.distro-agents/skillset" 2> /dev/null && pwd -P )" || :
 		[ -z "$memberOrigin" ] || memberRoots="$memberRoots$memberOrigin"$'\n'
 	fi
 	printf '%s' "$memberRoots" | LC_ALL=C sort -u | LC_ALL=C awk 'NF'

@@ -1,28 +1,29 @@
 #!/usr/bin/env bash
-## Behavioural check on the one reader of the session chat file (F3.3's floor, F9.2's pointers): the pointer-and-watch primitive
+## Behavioural check on the one reader of the session chat file: the pointer-and-watch primitive
 ## the tool returns, the Wait and the work-duty scan share. Run on the functions of sh-lib/session/AgentsTools.SessionChat.include
 ## over a session folder of the rig's own, with no Slack. Held:
-##   1. A POINTER. A member's pointer is made at the end of the file at its first read, and what was there is not new to it;
+##   1. A pointer. A member's pointer is made at the end of the file at its first read, and what was there is not new to it;
 ##      what is appended after is, once; delivered, the pointer moves and the next read finds nothing; it never goes back.
-##   2. THE FLOOR. The executor is given every message of the session thread but its own; a participant the ones that name it
+##   2. The floor. The executor is given every message of the session thread but its own; a participant the ones that name it
 ##      (its name in the to of the header, `@member` or its Slack account in the body); the replies to a member's own posts are
 ##      that member's alone; history, a message not posted, a message in another thread and a reply to another member are no
 ##      one's. A message already delivered by the member's own Wait (the last field of the index) is not delivered again.
-##   3. THE SOURCE of each message is named, and consecutive messages of one source share one `# via <source>` line.
+##   3. The source of each message is named, and consecutive messages of one source share one `# via <source>` line.
 ##   4. A source of the same Wait that reads a thread itself (covered) has its blocks read past and not printed.
-##   5. THE IMPORT. A rendering of a Slack thread becomes blocks for the messages the file does not hold: from is the sender the
+##   5. The import. A rendering of a Slack thread becomes blocks for the messages the file does not hold: from is the sender the
 ##      tooling recorded or else the account (named by the mention-id cache), to what the tooling's header addressed, the body
 ##      what follows; a message held is not held twice; the first read of a thread makes what was there before the run's launch
 ##      history; the block of a message the run sent, stamped with its ts, is the same message.
 ## Offline: no Slack, no network; the session is a folder of the rig's own.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigHere/session/AgentsTools.SessionChat.include" ] || rigRefuse "the chat include is not at the origin this workspace resolves: $rigHere/session/AgentsTools.SessionChat.include"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionChatReadCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 export MMDAPP="$rigTmp/ws"
@@ -56,7 +57,7 @@ rigRead(){ ## member, covered (optional) -- into rigOut, in this shell: the poin
 	rigOut="$( cat "$rigTmp/floor.out" )"
 }
 rigMarks(){ ## text of a floor -- the bodies it holds, comma-joined, in order
-	printf '%s\n' "$1" | LC_ALL=C awk '/^RIG-/ { printf "%s%s", ( n++ ? "," : "" ), $1 ; }'
+	printf '%s\n' "$1" | LC_ALL=C awk '/^RIG-/ { printf "%s%s", ( markCount++ ? "," : "" ), $1 ; }'
 }
 rigPointerOf(){ ## member
 	AgentsToolsSessionChatPointer "$rigSession" "read:$1" || printf none
@@ -186,7 +187,7 @@ rigAssert "an executor is given what came into the session's thread after its po
 rigRead keeper-seen
 rigAssert "a member whose own Wait delivered the import itself is not given it again" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'RIG-IMPORT-FIVE' )" 0
 
-echo "-- 7. a session with no thread: what the console leaves for its chat file alone (F11.6) --"
+echo "-- 7. a session with no thread: what the console leaves for its chat file alone --"
 ## A message to such a session is recorded with the conversation `local`: no ts, and nothing posted. Its floor is the thread's: the executor every
 ## one, a participant the ones that name it; and a session that has a thread takes no `local` block for its floor.
 rigLocal="rig-chat-local"

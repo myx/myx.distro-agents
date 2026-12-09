@@ -4,8 +4,8 @@
 ## was refused for -- and says that an allow grants exactly that. Each of those is said once:
 ## under the first line stands the refusal by its id, and no block that repeats them. The asker's own words, the
 ## question and the reason, are shown under `Why this task needs it` and nowhere else, so a
-## post never asks in free text for more than its answer grants. The seen fault: a question
-## asking for a whole folder, over a grant written for one file. Proved end to end: the same
+## post never asks in free text for more than its answer grants, as a question asking for a whole
+## folder over a grant written for one file would. Proved end to end: the same
 ## tool and target stand in the first line of the post and in the confirmation of the grant.
 ## The same under the second name of the tools, in the record, in the request asked again,
 ## changed, and in the post edited once the request is withdrawn. The asker gives the reason
@@ -17,7 +17,8 @@
 ## request.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigMember="magic-tester"
@@ -31,7 +32,7 @@ rigRefuse(){
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsPermissionPostLeadCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
@@ -163,17 +164,17 @@ rigCall(){ ## guard seconds, tool, argument object
 		bash "$rigHarness" --intern-tool "$2" --access-read-root "$rigScenarioDir/ws" --access-write-root "$rigScenarioDir/ws/IN" ) > "$rigScenarioDir/out" 2> "$rigScenarioDir/err" &
 	callPid=$!
 	set +m
-	while kill -0 "$callPid" 2>/dev/null && [ "$callLeft" -gt 0 ] ; do
+	while kill -0 "$callPid" 2> /dev/null && [ "$callLeft" -gt 0 ] ; do
 		sleep 1 ; callLeft=$(( callLeft - 1 ))
 	done
-	if kill -0 "$callPid" 2>/dev/null ; then
+	if kill -0 "$callPid" 2> /dev/null ; then
 		rigKilled="yes"
-		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2>/dev/null
+		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2> /dev/null
 	fi
-	wait "$callPid" 2>/dev/null || :
+	wait "$callPid" 2> /dev/null || :
 }
 
-## The asker's words, as the seen fault had them: they name a whole folder, and the refused
+## The asker's words: they name a whole folder, and the refused
 ## call, which is all a grant is written for, is one file in it.
 rigFile="/dev/null/rig-lead/folder/one-file.txt"
 rigAsked="Allow Write on every file under the rig folder."
@@ -204,7 +205,7 @@ rigAssert "what the click granted is what the first line asked: the confirmation
 	"$( rigAnyPostHolds "Granted: Write on $rigFile to $rigMember, for this one call." )" yes
 rigAssert "the grant itself is written for that one refused call" "$( LC_ALL=C grep -c -x "GRANT: once $rigRefusalId" "$rigScenarioDir/out" )" 1
 rigAssert "the record keeps the post as it was sent: the same first line" \
-	"$( LC_ALL=C awk 'seenTitle && NF { print ; exit ; } /^# 🔐 Permission/ { seenTitle = 1 ; }' "$( rigRecordFile )" 2>/dev/null )" "$rigLead"
+	"$( LC_ALL=C awk 'seenTitle && NF { print ; exit ; } /^# 🔐 Permission/ { seenTitle = 1 ; }' "$( rigRecordFile )" 2> /dev/null )" "$rigLead"
 
 echo "-- the same under the second name of the tools --"
 rigStart second-name
@@ -268,7 +269,7 @@ rigCall 30 RequestPermission "{\"to\":\"human-owner\",\"question\":\"May the rig
 ## post of its own: it is added to the open one. What shows that it is another request, and
 ## not the one before it, is that the open post now asks for both calls.
 rigAssert "another refused call, in the very words of the request before it, is not that request: the open post is edited once, and asks for both calls" \
-	"$( rigPermissionPosts ):$( LC_ALL=C grep -c . "$rigScenarioDir/edited" 2>/dev/null ):$( rigHolds "$rigScenarioDir/edit.1700000001.000101" 'one-file.txt' ):$( rigHolds "$rigScenarioDir/edit.1700000001.000101" 'another-file.txt' ):$( rigHolds "$rigScenarioDir/edit.1700000001.000101" 'Other words for the same call.' )" \
+	"$( rigPermissionPosts ):$( LC_ALL=C grep -c . "$rigScenarioDir/edited" 2> /dev/null ):$( rigHolds "$rigScenarioDir/edit.1700000001.000101" 'one-file.txt' ):$( rigHolds "$rigScenarioDir/edit.1700000001.000101" 'another-file.txt' ):$( rigHolds "$rigScenarioDir/edit.1700000001.000101" 'Other words for the same call.' )" \
 	"1:1:yes:yes:yes"
 rigCall 120 AskQuestion "{\"to\":\"human-owner\",\"wait\":false}"
 rigAssert "control: a question that is no permission still needs its question" "$( rigHolds "$rigScenarioDir/out" 'ERROR: AskQuestion: question is required and was empty' )" yes
@@ -283,13 +284,13 @@ printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","tex
 rigCall 30 RequestPermission "{\"to\":\"human-owner\",\"question\":\"$rigAsked\",\"refusal_id\":\"$rigRefusalId\",\"reason\":\"$rigWhy\",\"task_ref\":\"dispatch-rig\"}"
 [ -f "$( rigRecordFile )" ] || rigRefuse "the permission that is to be withdrawn was never recorded: $( head -1 "$rigScenarioDir/out" )"
 rigCall 120 RequestPermission "{\"pending_id\":\"$( rigRecordId )\",\"withdraw\":\"the rig went on by itself\"}"
-rigAssert "the post was edited"                           "$( cat "$rigScenarioDir/edited" 2>/dev/null | head -1 )" "1700000001.000101"
+rigAssert "the post was edited"                           "$( head -1 "$rigScenarioDir/edited" 2> /dev/null )" "1700000001.000101"
 rigAssert "to the same text, led by the refused call"     "$( rigLeadOf "$rigScenarioDir/edit.1700000001.000101" )" "$rigLead"
 rigAssert "with the asker's words still the reason, and no How to answer" "$( rigWhyOf "$rigScenarioDir/edit.1700000001.000101" ):$( rigHolds "$rigScenarioDir/edit.1700000001.000101" 'How to answer' )" "$rigAsked\\n$rigWhy:no"
 rigAssert "and the refusal by its id, each fact said once there too" \
 	"$( rigHolds "$rigScenarioDir/edit.1700000001.000101" "_Refusal:_ \`$rigRefusalId\`" ):$( rigUnderTitle "$rigScenarioDir/edit.1700000001.000101" "$rigFile" ):$( rigUnderTitle "$rigScenarioDir/edit.1700000001.000101" "$rigRefusalId" ):$( rigHolds "$rigScenarioDir/edit.1700000001.000101" 'Refused call' )" "yes:1:1:no"
 
-rigAssert "no request left this box"                    "$( cat "$rigTmp"/*/curl.log | LC_ALL=C awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
+rigAssert "no request left this box"                    "$( LC_ALL=C awk '/^url:/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log )" 0
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION POST LEAD CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2

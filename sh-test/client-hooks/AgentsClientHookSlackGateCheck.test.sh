@@ -4,7 +4,7 @@
 ## workspace has Slack set up: the two settings the owner setup's `slack` check requires
 ## (SLACK_CHANNEL_MAGIC_TEAM, SLACK_CHANNEL_HUMAN_OWNER) and the team bot token the twins are sent
 ## through, each read as the settings reader reads it, the last line of its key. Held here:
-##   1. Slack set up: both are refused, each naming its twin, as before; a spawned session is let
+##   1. Slack set up: both are refused, each naming its twin; a spawned session is let
 ##      through;
 ##   2. not set up -- no settings file, the bot token alone, a channel emptied by a later line or
 ##      only in a comment, the channels with no bot token -- the hook makes no decision: nothing on
@@ -18,9 +18,7 @@
 ## to the harness, the session id read from the call's input, spawned or not; a session it is
 ## not offered to (no member known, no session id), spawned or not, gets no decision, and the
 ## native tool works.
-## Red before the fix: the bot token alone, a channel emptied by a later line and a channel only in
-## a comment were refused.
-## Offline: HOME, the workspace and every registry are this rig own; nothing is requested.
+## Offline: HOME, the workspace and every registry are this rig's own; nothing is requested.
 ## Every tool_input object is built by rigObj and passed in a variable: a literal {a,b} inside
 ## "$( )" is brace-expanded by bash 3.2 into several words.
 set -u
@@ -35,7 +33,7 @@ rigRefuse(){
 for rigFile in "$rigReroute" "$rigAllow" "$rigHere/grants/AgentsTools.Grants.include" "$rigHere/client/AgentsTools.ClientToolPolicy.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsClientHookSlackGateCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -113,7 +111,7 @@ rigBoth(){ ## [extra env]... -- the verdicts on AskUserQuestion and PushNotifica
 	printf '%s|%s' "$( rigRerouteRun AskUserQuestion "$rigAsk" "$@" )" "$( rigRerouteRun PushNotification "$rigPush" "$@" )"
 }
 
-echo "-- 1. Slack set up: the redirect judges, as before --"
+echo "-- 1. Slack set up: the redirect judges --"
 rigSlackSet
 rigAssert "both refused, each naming its twin" "$( rigBoth )" "deny:AskQuestion|deny:PushNotification"
 rigSlack "# the team" "SLACK_BOT_TOKEN=rig-not-a-token" "SLACK_CHANNEL_HUMAN_OWNER=Urigowner" "SLACK_CHANNEL_MAGIC_TEAM=Crigteam"
@@ -147,9 +145,9 @@ while IFS= read -r rigOne ; do
 done <<< "$rigOthers"
 rigAssert "every other reroute still refuses there" "$rigOtherDeny of $rigOtherAll" "$rigOtherAll of $rigOtherAll"
 rigAssert "control: there are other reroutes"  "$( [ "$rigOtherAll" -gt 0 ] && printf yes || printf no )" yes
-## The client's own WebSearch runs: it is on no reroute list, and an install that still wires its entry is let through (no decision).
+## The client's own WebSearch runs: it is on no reroute list, and an install that wires its entry is let through (no decision).
 rigAssert "WebSearch is not on the reroute list" "$( printf '%s\n' "$rigOthers" | LC_ALL=C grep -c -x WebSearch || : )" 0
-rigAssert "a native WebSearch is let through by the hook an older install still wires" "$( rigRerouteRun WebSearch "$( rigObj query rigquery )" )" none
+rigAssert "a native WebSearch is let through by the hook an install wires" "$( rigRerouteRun WebSearch "$( rigObj query rigquery )" )" none
 
 echo "-- 2b. a native TodoWrite goes to CheckList only where CheckList is offered, outside the Slack gate --"
 ## A tooled session: the member a root session is served as, magic-coordinator, in the members

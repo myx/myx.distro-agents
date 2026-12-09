@@ -2,15 +2,15 @@
 ## Behavioural check on the board's state groups: every group of board states names a subset of
 ## sh-lib/board/AgentsTools.BoardStates.include, so a state added to the one list is handled
 ## everywhere it belongs and no reader outside the board holds a state's name of its own.
-##   1. THE ONE LIST names the nine states, and every named subset is made of those states alone.
-##   2. EVERY STATE HAS ONE HOME: it is open or concluded, and in neither twice. A state added to the
+##   1. the one list names the nine states, and every named subset is made of those states alone.
+##   2. every state has one home: it is open or concluded, and in neither twice. A state added to the
 ##      one list and given no home fails here.
-##   3. THE SCAN FINDS NO GROUP of two or more states named as its own set in sh-lib or sh-scripts.
+##   3. the scan finds no group of two or more states named as its own set in sh-lib or sh-scripts.
 ##      Every remaining row is listed with the reason it stands, and the list must equal the scan, so
 ##      a new row is red and a vanished one is red too.
-##   4. THE SCAN'S CONTROLS, both directions: it finds a planted `|`-group and a planted spaced run,
+##   4. the scan's controls, both directions: it finds a planted `|`-group and a planted spaced run,
 ##      and passes a single state, a comment, and a foreign vocabulary.
-##   5. RED ON A GROWN LIST: a state added to the one list and given no home is left homeless.
+##   5. a grown list: a state added to the one list and given no home is left homeless.
 ## Offline: reads the package source and a temp rig of this check's own; nothing is requested.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -20,8 +20,8 @@ rigInclude="$rigPackage/sh-lib/board/AgentsTools.BoardStates.include"
 rigScan="$rigPackage/sh-test/board/AgentsBoardStateGroupScan.awk"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the states include is not there: $rigInclude" >&2 ; exit 1 ; }
 [ -f "$rigScan" ] || { echo "⛔ ERROR: the group scan is not there: $rigScan" >&2 ; exit 1 ; }
-mkdir -p "$MMDAPP/.local/agents/scratch/sh-test" || exit 1
-rigTmp="$( mktemp -d "$MMDAPP/.local/agents/scratch/sh-test/AgentsBoardStateGroupsCheck.XXXXXXXX" )" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsBoardStateGroupsCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigPass=0 ; rigFail=0
 rigAssert(){ ## what, got, want
@@ -30,7 +30,7 @@ rigAssert(){ ## what, got, want
 }
 ## One named list of an include, as its words in one line.
 rigSubset(){ ## include path, variable name
-	LC_ALL=C sed -n "s/^$2=\"\{0,1\}\([^\"]*\)\"\{0,1\}\$/\\1/p" "$1" | head -1
+	LC_ALL=C sed -n "s/^$2=\"\{0,1\}\([^\"]*\)\"\{0,1\}\$/\\1/p" "$1" | LC_ALL=C head -1
 }
 ## The names of every named list an include carries.
 rigSubsetNames(){ ## include path
@@ -43,10 +43,10 @@ rigIn(){ ## word, list
 }
 rigScanRun(){ ## root, its states include, the file the scan skips (the include): one row a group found
 	LC_ALL=C awk -v states="$( rigSubset "$2" agentsBoardStates )" -v skipPath="$3" -f "$rigScan" \
-		$( cd "$1" && find sh-lib sh-scripts -type f \( -name '*.include' -o -name '*.sh' -o -name '*.awk' \) | LC_ALL=C sort | sed "s|^|$1/|" ) \
-		| sed "s|^$1/||"
+		$( cd "$1" && find sh-lib sh-scripts -type f \( -name '*.include' -o -name '*.sh' -o -name '*.awk' \) | LC_ALL=C sort | LC_ALL=C sed "s|^|$1/|" ) \
+		| LC_ALL=C sed "s|^$1/||"
 }
-## THE ROWS THAT STAND, one a line as `<file> <count> <the run>`, each with the reason it is no set
+## The rows that stand, one a line as `<file> <count> <the run>`, each with the reason it is no set
 ## to convert. A row is a move's from-state and to-state, passed as that one call's own two
 ## arguments: it names no group, and a subset would change which move the call makes. The line
 ## number is left out so an unrelated edit above a row does not turn this red, and the count is kept
@@ -64,7 +64,7 @@ STANDING
 echo "-- 1. the one list, and every subset of it --"
 rigStates="$( rigSubset "$rigInclude" agentsBoardStates )"
 rigAssert "the one list names the nine states" "$rigStates" "backlog pending running review blocked parked processed archived retained"
-rigSubNames="$( rigSubsetNames "$rigInclude" | LC_ALL=C sort | tr '\n' ' ' )"
+rigSubNames="$( rigSubsetNames "$rigInclude" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
 case " $rigSubNames " in
 	*" agentsBoardStates "*) rigAssert "the one list is one of the names it carries" yes yes ;;
 	*) rigAssert "the one list is one of the names it carries" no yes ;;
@@ -97,7 +97,7 @@ rigAssert "every state of the one list is open or concluded" "$rigUnhomed" ""
 rigAssert "no state of the one list is both"                 "$rigTwice" ""
 
 echo "-- 3. no group of board states is named outside the states include --"
-## EVERY FILE THAT READS A NAMED SUBSET SOURCES THE INCLUDE ABOVE ITS FIRST READ, so a state is never
+## Every file that reads a named subset sources the include above its first read, so a state is never
 ## read as an empty string. A name assigned by this include is no read of it, so the include's own file
 ## is the one such file and no other may assign one. The population is derived from the include's names.
 ## The guard is a function the include defines, so a load that breaks is loud at the call.
@@ -106,8 +106,8 @@ rigReadBeforeLoad="" ; rigLoadFiles=0
 for rigFile in $( cd "$rigPackage" && LC_ALL=C grep -rlE "$rigNamePattern" sh-lib sh-scripts ) ; do
 	case "$rigFile" in sh-lib/board/AgentsTools.BoardStates.include) continue ;; esac
 	rigLoadFiles=$(( rigLoadFiles + 1 ))
-	rigReadAt="$( LC_ALL=C grep -nE "$rigNamePattern" "$rigPackage/$rigFile" | head -1 | cut -d: -f1 )"
-	rigLoadAt="$( LC_ALL=C grep -n '\. "\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"' "$rigPackage/$rigFile" | head -1 | cut -d: -f1 )"
+	rigReadAt="$( LC_ALL=C grep -nE "$rigNamePattern" "$rigPackage/$rigFile" | LC_ALL=C head -1 | LC_ALL=C cut -d: -f1 )"
+	rigLoadAt="$( LC_ALL=C grep -n '\. "\$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"' "$rigPackage/$rigFile" | LC_ALL=C head -1 | LC_ALL=C cut -d: -f1 )"
 	if [ -z "$rigLoadAt" ] || [ "$rigLoadAt" -ge "$rigReadAt" ] ; then rigReadBeforeLoad="$rigReadBeforeLoad$rigFile:$rigReadAt:$rigLoadAt " ; fi
 done
 rigAssert "every file that reads a subset sources the include above its first read" "$rigReadBeforeLoad" ""
@@ -130,24 +130,14 @@ rigFakeInclude="$rigFake/sh-lib/states/rig-states.include"
 printf '#!/usr/bin/env bash\nagentsBoardStates="%s"\n' "$rigStates" > "$rigFakeInclude"
 printf '#!/usr/bin/env bash\n## a comment naming running|review is no row\ncase "$s" in\n\trunning|review) : ;;\nesac\ncase "$s" in\n\trunning|parked|failed|finished) : ;;\nesac\n[ "$s" = running ] || :\n' > "$rigFake/sh-lib/states/AgentsTools.Planted.include"
 rigAssert "the planted pipe-group is found, and the comment, the foreign vocabulary and the single state are not" \
-	"$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" | sed 's|.*/||' | tr '\n' ' ' )" "AgentsTools.Planted.include:4: running|review "
+	"$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" | LC_ALL=C sed 's|.*/||' | LC_ALL=C tr '\n' ' ' )" "AgentsTools.Planted.include:4: running|review "
 printf '#!/usr/bin/env bash\nfor s in backlog pending running review ; do : ; done\n' > "$rigFake/sh-lib/states/AgentsTools.Planted.include"
-rigAssert "the planted spaced run is found" "$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" | sed 's|.*/||' | tr '\n' ' ' )" "AgentsTools.Planted.include:2: backlog pending running review "
+rigAssert "the planted spaced run is found" "$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" | LC_ALL=C sed 's|.*/||' | LC_ALL=C tr '\n' ' ' )" "AgentsTools.Planted.include:2: backlog pending running review "
 printf '#!/usr/bin/env bash\ncase "$s" in\n\trunning) : ;;\n\treview) : ;;\nesac\n' > "$rigFake/sh-lib/states/AgentsTools.Planted.include"
 rigAssert "a file naming the states apart holds no group" "$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" )" ""
 printf '#!/usr/bin/env bash\ncase "$k:$t" in\n\tinbox:"$who"|board:review|board:parked|board:retained) ;;\nesac\n' > "$rigFake/sh-lib/states/AgentsTools.Planted.include"
 rigAssert "a planted board:-prefixed family is found, its members' prefix dropped" \
-	"$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" | sed 's|.*/||' | tr '\n' ' ' )" "AgentsTools.Planted.include:2: review|parked|retained "
-printf '#!/usr/bin/env bash\ncase "$k:$t" in\n\tinbox:"$who"|board:review|board:nonsense) ;;\nesac\n' > "$rigFake/sh-lib/states/AgentsTools.Planted.include"
-rigAssert "a board:-prefixed family holding a non-state is foreign, no row" "$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" )" ""
-printf '#!/usr/bin/env bash\ncase "$k:$t" in\n\tinbox:"$who"|board:review|board:parked|board:retained) ;;\nesac\n' > "$rigFake/sh-lib/states/AgentsTools.Planted.include"
-rigAssert "a planted board:-prefixed family is found, its members' prefix dropped" \
-	"$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" | sed 's|.*/||' | tr '\n' ' ' )" "AgentsTools.Planted.include:3: review|parked|retained "
-printf '#!/usr/bin/env bash\ncase "$k:$t" in\n\tinbox:"$who"|board:review|board:nonsense) ;;\nesac\n' > "$rigFake/sh-lib/states/AgentsTools.Planted.include"
-rigAssert "a board:-prefixed family holding a non-state is foreign, no row" "$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" )" ""
-printf '#!/usr/bin/env bash\ncase "$k:$t" in\n\tinbox:"$who"|board:review|board:parked|board:retained) ;;\nesac\n' > "$rigFake/sh-lib/states/AgentsTools.Planted.include"
-rigAssert "a planted board:-prefixed family is found, its members' prefix dropped" \
-	"$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" | sed 's|.*/||' | tr '\n' ' ' )" "AgentsTools.Planted.include:3: review|parked|retained "
+	"$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" | LC_ALL=C sed 's|.*/||' | LC_ALL=C tr '\n' ' ' )" "AgentsTools.Planted.include:3: review|parked|retained "
 printf '#!/usr/bin/env bash\ncase "$k:$t" in\n\tinbox:"$who"|board:review|board:nonsense) ;;\nesac\n' > "$rigFake/sh-lib/states/AgentsTools.Planted.include"
 rigAssert "a board:-prefixed family holding a non-state is foreign, no row" "$( rigScanRun "$rigFake" "$rigFakeInclude" "$rigFakeInclude" )" ""
 

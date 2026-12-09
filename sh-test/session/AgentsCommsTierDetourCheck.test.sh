@@ -1,20 +1,17 @@
 #!/usr/bin/env bash
-## Behavioural check on `public` being a refusal and not a channel, and on the detour as one operation
-## (stages 5 and 6 of the security context tier set), run rather than read, against a rig workspace built
-## here, with a Slack-shaped fake curl that opens no socket.
+## Behavioural check on `public` being a refusal and not a channel, and on the detour as one operation,
+## run rather than read, against a rig workspace built here, with a Slack-shaped fake curl that opens no socket.
 ## Held, one case per statement:
 ##   0. control: the rig's own send path works and both members resolve, on the untouched tree too
-##   S5.1 a session recording `public` is refused when it sends to a team store, and nothing is posted
-##   S5.2 control: the same unaddressed send from a session recording `shared` is posted, so the refusal
-##        is the tier's and not the send path's
-##   S5.3 the refusal names the contacts route, so the member knows where a public reply does go
-##   S6.1 the detour posts the private part first, to the owner's own conversation, as the bot
-##   S6.2 then the pointer, into the open thread it was moved out of, naming no subject
-##   S6.3 a pointer that lands reports no `POINTER-FAILED=` line
-##   S6.4 a private post whose pointer fails reports `POINTER-FAILED=` with the conversation it missed,
-##        and never reposts the private part
-## Red before stages 5 and 6: S5.1 is not refused at all, because the tier names nowhere, and every S6
-## case fails because `AgentsToolsCommsTierPublish` is not there.
+##   1. a session recording `public` is refused when it sends to a team store, and nothing is posted
+##   2. control: the same unaddressed send from a session recording `shared` is posted, so the refusal
+##      is the tier's and not the send path's
+##   3. the refusal names the contacts route, so the member knows where a public reply does go
+##   4. the detour posts the private part first, to the owner's own conversation, as the bot
+##   5. then the pointer, into the open thread it was moved out of, naming no subject
+##   6. a pointer that lands reports no `POINTER-FAILED=` line
+##   7. a private post whose pointer fails reports `POINTER-FAILED=` with the conversation it missed,
+##      and never reposts the private part
 ## Offline: a fake curl first on PATH; nothing leaves the rig.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -110,7 +107,7 @@ if [ "$rigFail" -ne 0 ] ; then
 	exit 1
 fi
 
-echo "-- S5.1 a public session's send to a team store is refused, and nothing is posted --"
+echo "-- 1. a public session's send to a team store is refused, and nothing is posted --"
 rigSecret="$( rigBodyOf s51 )"
 rigSession rig-open public
 rigSend rig-open "" --from-stdin
@@ -119,20 +116,20 @@ rigAssert "and no message was posted anywhere" "$( rigPosts )" 0
 rigAssert "the private body reached no chat file either" \
 	"$( LC_ALL=C grep -r -l -F "$rigSecret" "$rigSessions" 2> /dev/null | LC_ALL=C grep -c . )" 0
 
-echo "-- S5.2 control: the same send from a shared session is posted --"
+echo "-- 2. control: the same send from a shared session is posted --"
 rigSecret="$( rigBodyOf s52 )"
 rigSession rig-team shared
 rigSend rig-team "" --from-stdin
 rigAssert "the control send is posted, so the refusal above is the tier's" \
 	"[$( [ "$( rigPosts )" -ge 1 ] && printf posted || printf none )]" "[posted]"
 
-echo "-- S5.3 the refusal names the contacts route --"
+echo "-- 3. the refusal names the contacts route --"
 rigSecret="$( rigBodyOf s53 )"
 rigSend rig-open "" --from-stdin
 rigAssert "the refusal sends the member to the contacts route, not to another channel" \
 	"$( printf '%s\n' "$rigSendOut" | LC_ALL=C grep -c -i 'contact' )" "1"
 
-echo "-- S6.1 to S6.3 the detour: the private part first, then a pointer that names no subject --"
+echo "-- 4 to 6. the detour: the private part first, then a pointer that names no subject --"
 rigSecret="$( rigBodyOf s61 )"
 rigSession rig-detour system
 : > "$rigScenario/calls" ; : > "$rigScenario/bodies"
@@ -150,7 +147,7 @@ rigAssert "and the pointer carries no marker of the private body" \
 rigAssert "a pointer that lands reports no POINTER-FAILED line" \
 	"$( printf '%s\n' "$rigPublishOut" | LC_ALL=C grep -c 'POINTER-FAILED=' )" 0
 
-echo "-- S6.4 a failed pointer is reported, and the private part is never reposted --"
+echo "-- 7. a failed pointer is reported, and the private part is never reposted --"
 rigSecret="$( rigBodyOf s64 )"
 : > "$rigScenario/calls" ; : > "$rigScenario/bodies"
 printf '1\n' > "$rigScenario/post-exits"
@@ -163,7 +160,7 @@ rigAssert "the private part is posted once and never again" \
 rigAssert "so no post of it reached the open thread" \
 	"$( LC_ALL=C grep -c -F 'chat.postMessage' "$rigScenario/calls" )" 1
 
-echo "-- S6.6 the door: a member reaches the detour as an operation, with a help pair --"
+echo "-- 8. the door: a member reaches the detour as an operation, with a help pair --"
 ## The detour's function is proved above; this case proves the operation a member can actually call. Its
 ## help line is read from the tool itself, and one run of it is proved to post the private part and the
 ## pointer, so the door is a way in and not only a declaration.
@@ -184,7 +181,7 @@ rigAssert "one run of the door posts twice: the private part, then the pointer" 
 rigAssert "the private part reached the owner's conversation, under the bot's own identity" \
 	"$( LC_ALL=C grep -c -F 'chat.postMessage rig-bot-token-TEAM' "$rigScenario/calls" )" 1
 
-echo "-- S6.7 the door passes its addressee to both posts --"
+echo "-- 9. the door passes its addressee to both posts --"
 rigDoor(){ ## session -- the door run once on the body in rigSecret, its output and status in rigDoorOut and rigDoorRc
 	: > "$rigScenario/calls" ; : > "$rigScenario/bodies"
 	rigDoorOut="$( printf '%s' "$rigSecret" | ( cd "$rigWs" && env -i MMDAPP="$rigWs" HOME="$rigHome" PATH="$PATH" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_SCENARIO="$rigScenario" \
@@ -196,7 +193,7 @@ rigDoor rig-detour
 rigAssert "the addressee is named in the private part and in the pointer, one body line each" \
 	"$( LC_ALL=C grep -c -F 'magic-coordinator' "$rigScenario/bodies" )" 2
 
-echo "-- S6.8 a public session's door and detour post nothing --"
+echo "-- 10. a public session's door and detour post nothing --"
 rigSecret="$( rigBodyOf s68 )"
 rigSession rig-pub public
 rigDoor rig-pub

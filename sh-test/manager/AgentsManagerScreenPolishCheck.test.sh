@@ -17,7 +17,6 @@
 ##      line (no line of a session log but a body line lacks it today, so the case is that g shows them)
 ##   5b. a spacer stands in any folder between its commands (FIXED_ROWS) and its children, as in Sessions after Launch;
 ##      MDLT_MANAGER_SPACERS=disable, the console user's setting of .local, turns every spacer off
-
 ##   6. summary mode (`b`) of the left window: a run in Wait shows `<what> for <duration>` on its `waits on` line, in
 ##      the screen's duration form (its wait taken from when its last milestone, the Wait, was reached)
 ##   4. the table colour rule, in every style and each of its colour schemes: the other rows of a table differ
@@ -26,13 +25,8 @@
 ##   3. the box of a failed operation's output: at least two blank lines inside its frame above the text and one
 ##      below its buttons, and at least three blank columns each side of the text -- one line and two characters more
 ##      than the box before (one above, none below, one at the left)
-## NOTE for the builder: AgentsManagerScreenControlCheck, AgentsManagerScreenChromeCheck and
-## AgentsManagerScreenConsolesCheck assert the old names and the old keys line, and are reconciled in the same feature.
 ## Red before F11.0: the old names, the keys line and the old margins (every case but the status line fails).
 ## Offline: the only thing the screen calls here is the stand-in for the dispatcher.
-## Reconciled for F11.5: `Launchpad` is a section of Magic-Team of its own, put at with `at @magic-team launch`, and the root list shows
-## Magic-Team (Agents) where it showed Team Members (20261021-refactorings.sketch.md, `Magic-Team` -> `Reorder`).
-## Reconciled for the groups of the roots : Pending Questions stands in a group with the Dashboard, and a spacer follows it, so the root holds four spacers.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
@@ -49,7 +43,7 @@ rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
 ## This check names the operation that starts a control thread, and only its stand-in is ever called: it ends the
 ## control threads of its rig all the same, as every check that names that operation does.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the fixture that ends the control threads of a rig is missing: sh-test/check-fixtures/rig-control-threads.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigFixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenPolishCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
@@ -71,18 +65,18 @@ rigRow(){ ## the fields of one row, joined by TAB
 }
 ## One session that runs, its control thread gone, and the start of that thread failing with a line of output.
 rigS1=11111111-0000-4000-8000-000000000001
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigRows="$rigTmp/fixture" ; mkdir -p "$rigRows"
 {
 	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 1 running=1 running 2026-10-12_16:58_+0000 gone '' - - - active
 	rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
 	rigRow counters 1 0 1 0 1 0.42
-} > "$rigF/rows"
-rigRow routine daily.routine.md magic-coordinator startable magic-coordinator coworking - Daily_of_Monday - - > "$rigF/rows.--manager-routine-list"
-rigRow control "$rigS1" not-started - 'its open records are runs of another host, which cannot be watched from here' > "$rigF/rows.--manager-session-control-start --session-id $rigS1"
+} > "$rigRows/rows"
+rigRow routine daily.routine.md magic-coordinator startable magic-coordinator coworking - Daily_of_Monday - - > "$rigRows/rows.--manager-routine-list"
+rigRow control "$rigS1" not-started - 'its open records are runs of another host, which cannot be watched from here' > "$rigRows/rows.--manager-session-control-start --session-id $rigS1"
 rigCase(){ ## name -- a fresh rig: a copy of the fixtures, no call noted yet
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigRows"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls" ; : > "$MANAGER_SCREEN_RIG/words" ; : > "$MANAGER_SCREEN_RIG/ended"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 }
@@ -160,8 +154,7 @@ text = [ inside[ i ] for i in filled if "▅" not in inside[ i ] and "»" not in
 print( "%d %d %d %d" % ( filled[0], len(inside) - 1 - filled[-1], min( len(r) - len(r.lstrip(" ")) for r in text ), min( len(r) - len(r.rstrip(" ")) for r in text ) ) )'
 }
 rigMarginsGot="$( rigMargins 2> /dev/null )"
-## The box before F11.0, measured 2026-10-18: one blank line above the text, none below its buttons, one blank column
-## at its left. One line and two columns more than that each.
+## The box before F11.0 had one blank line above the text, none below its buttons, one blank column at its left.
 rigAssert "at least two blank lines above the text, and one below the buttons" "$( printf '%s' "$rigMarginsGot" | LC_ALL=C awk '{ print ( $1 >= 2 && $2 >= 1 ) ? "roomy" : "tight " $1 " " $2 ; }' )" roomy
 rigAssert "at least three blank columns at each side of the text" "$( printf '%s' "$rigMarginsGot" | LC_ALL=C awk '{ print ( $3 >= 3 && $4 >= 3 ) ? "roomy" : "tight " $3 " " $4 ; }' )" roomy
 
@@ -246,7 +239,6 @@ rigAssert "and no other spacer there"                          "$( rigListRows s
 rigAssert "every step of the cursor selects a row, never a spacer" "$( for rigStep in 0 1 2 3 4 5 6 7 8 9 10 11 12 ; do [ -n "$( rigVal "r$rigStep.selected" )" ] || printf 'empty-at-%s ' "$rigStep" ; done )" ""
 rigAssert "the number keys go to the roots by their order in the list: 2 Pending Questions, 5 Consoles" "$( rigVal n3.path ) $( rigVal n6.path )" "pending consoles"
 ## MDLT_MANAGER_SPACERS, the console user's own setting of .local beside MDLT_CONSOLE_HISTORY: `disable` turns every
-
 ## spacer off. Given here as the environment of the screen's start, as a console user's settings reach it.
 rigCase nospacers
 rigOut="$( { printf 'tools bash %s\ntable list:pending none\ntable view:magic-team/activity/active-sessions:record none\ntable view:magic-team/activity/active-sessions/*:record none\ntable view:magic-team/activity/active-sessions/*/*:transcript none\ntable feed:magic-team/activity/active-sessions/*/*:transcript none\nwall 2026-10-13 02:30 +0000\nsize 120 40\nroot magic-team\n' "$rigTools" ; printf 'turn\nwait sessions 30\nshow rootList\nat @magic-team launch\nturn\nwait list 30\nturn\nshow sessionsShown\n' ; } | MDLT_MANAGER_SPACERS=disable "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"

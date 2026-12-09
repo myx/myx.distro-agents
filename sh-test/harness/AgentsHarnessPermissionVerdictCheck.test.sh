@@ -7,7 +7,8 @@
 ## workspace under this check's temp tree.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-. "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/harness-permission.rig.include.sh" AgentsHarnessPermissionVerdictCheck || exit 1
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-permission.rig.include.sh" AgentsHarnessPermissionVerdictCheck || exit 1
 
 ## A permission question for one refusal, answered in its thread by the addressee.
 rigAskPermission(){ ## session id, refusal id, reply text
@@ -90,7 +91,7 @@ rigAskPermission rig-session "$rigIdS" "allow-session"
 rigAssert "the tooling wrote a session grant"              "$( rigLineOf 'GRANT: ' )" "GRANT: session $rigIdS"
 rigAssert "the first retry is admitted"                    "$( rigWriteCall rig-session "$rigTarget" )" "$( rigOkLine "$rigTarget" )"
 rigAssert "the second retry is admitted"                   "$( rigWriteCall rig-session "$rigTarget" )" "$( rigOkLine "$rigTarget" )"
-rigAssert "another member in the same session is not"      "$( ( cd "$rigScenarioDir/ws" && printf '{"path":"%s","content":"x"}' "$rigTarget" | env -u MDAT_DATA_ROOT -u MDAT_SESSION_UNATTENDED -u CLAUDE_CODE_SESSION_ID MDAT_SPAWN_SESSION_ID=rig-session RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDAT_SPAWN_AGENT=magic-developer bash "$rigHarness" --intern-tool Write --access-read-root "$rigScenarioDir/ws" --access-write-root "$rigScenarioDir/ws/IN" 2>/dev/null | sed -n 1p ) )" "ERROR: path not in the allowed write-root set -- it may still be readable: $rigTarget"
+rigAssert "another member in the same session is not"      "$( ( cd "$rigScenarioDir/ws" && printf '{"path":"%s","content":"x"}' "$rigTarget" | env -u MDAT_DATA_ROOT -u MDAT_SESSION_UNATTENDED -u CLAUDE_CODE_SESSION_ID MDAT_SPAWN_SESSION_ID=rig-session RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDAT_SPAWN_AGENT=magic-developer bash "$rigHarness" --intern-tool Write --access-read-root "$rigScenarioDir/ws" --access-write-root "$rigScenarioDir/ws/IN" 2> /dev/null | sed -n 1p ) )" "ERROR: path not in the allowed write-root set -- it may still be readable: $rigTarget"
 rigVerdict "permission allow-session -- the session's member only, every exact retry"
 
 ## ---------------------------------------------------------------------------
@@ -160,7 +161,7 @@ rigStart held-by-participant no
 rigHeldTarget="$rigScenarioDir/ws/OUT/held.txt"
 rigSpawnRecord(){ ## directory, spawn id, owner
 	mkdir -p "$rigScenarioDir/ws/.local/agents/spawned/$1"
-	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: %s\nstatus: spawn-started\nowner: %s\n---\n\n# Spawn session\n' "$1" "$2" "$( hostname -s 2>/dev/null || printf rig-host )" "$3" \
+	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: %s\nstatus: spawn-started\nowner: %s\n---\n\n# Spawn session\n' "$1" "$2" "$( hostname -s 2> /dev/null || printf rig-host )" "$3" \
 		> "$rigScenarioDir/ws/.local/agents/spawned/$1/$2.spawn.md"
 }
 rigSpawnRecord rig-cow rig-session magic-tester
@@ -195,8 +196,7 @@ rigAssert "with escalate true the same call is asked as it stands, and posted" \
 	"ASK-RESULT: RECEIVED:posted:no"
 rigVerdict "one call asked alone -- held by a running participant it is refused, and escalate asks it"
 
-
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
+rigUnknown="$( cat "$rigTmp"/*/curl.log 2> /dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method"    "$rigUnknown" 0
 rigVerdict "offline -- every request was answered by the fake"
 

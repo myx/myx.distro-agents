@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the form of a credential in the manager screen (sh-lib/manager/LocalManagerScreen.py, F11.8 of the
-## refactorings epic), run rather than read. The screen's own code runs through the stand-in terminal of the driver
+## Behavioural check on the form of a credential in the manager screen (sh-lib/manager/LocalManagerScreen.py), run rather than read. The screen's own code runs through the stand-in terminal of the driver
 ## (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a stand-in script
 ## (check-fixtures/manager-screen.tools.stub.sh), which notes each start and prints the fixture.
 ## Held: Enter on a line that is a credential, of a scope or of a CLI, opens its form, in place of saying that a wizard will
@@ -25,7 +24,7 @@ rigRefuse(){
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenCredentialCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -49,7 +48,7 @@ rigConf(){ ## subject, group, key, state, value, label, description -- a line of
 	rigRow line "$1" "$2" "$3" "$4" "$5" "${6:--}" "${7:--}" 'no:set_at_deployment:_a_wizard_will_change_it' - - - - - configuration
 }
 rigWhole="rig-the-whole-credential-WHOLEVALUE"
-## The digest of a rig whose first subject is the CLI services (F11.7: the scopes are edited in Scope Settings, and these lines are those of a subject of the configuration): a credential that is set, one that is missing, a plain setting, a credential
+## The digest of a rig whose first subject is the CLI services: a credential that is set, one that is missing, a plain setting, a credential
 ## that is changed from here (a short text, saved for the workspace) and a plain setting that is changed from here. The digest of
 ## the other holds a CLI, with the credential of a leg.
 {
@@ -82,7 +81,7 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize 120 40\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
 }
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
@@ -132,7 +131,7 @@ turn
 get again
 show again
 RIGSCRIPT
-rigAssert "it is read by the setting reader, from the scope of the line, once, and stands whole in the field and, wrapped, under the form (F11.7), the form of it gone" "$( rigCalls '--agents-config-option magic-team --select SLACK_BOT_TOKEN' ) $( rigHolds whole "║   $rigWhole" ) $( rigHolds whole '║   rig-the-whol***********' ) $( rigHolds whole 'Its value, whole:' )" "1 2 0 1"
+rigAssert "it is read by the setting reader, from the scope of the line, once, and stands whole in the field and, wrapped, under the form, the form of it gone" "$( rigCalls '--agents-config-option magic-team --select SLACK_BOT_TOKEN' ) $( rigHolds whole "║   $rigWhole" ) $( rigHolds whole '║   rig-the-whol***********' ) $( rigHolds whole 'Its value, whole:' )" "1 2 0 1"
 rigAssert "Esc closes the form: the value whole is on the screen no more" "[$( rigVal closed.dialog )] $( rigHolds closed 'WHOLEVALUE' )" "[] 0"
 rigAssert "the form opened again shows the form of a credential, and the value whole was not read again" "$( rigHolds again 'WHOLEVALUE' ) $( rigHolds again '║   rig-the-whol***********' ) $( rigCalls '--agents-config-option magic-team --select SLACK_BOT_TOKEN' )" "0 1 1"
 

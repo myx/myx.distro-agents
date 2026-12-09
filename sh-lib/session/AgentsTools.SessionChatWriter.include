@@ -2,26 +2,26 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.SessionChatWriter.include -- THE ONE HAND THAT APPENDS TO THE SESSION CHAT FILES: a thread of the workspace
+## AgentsTools.SessionChatWriter.include -- the one hand that appends to the session chat files: a thread of the workspace
 ## on the shared on-demand pattern. A writer hands it a request through its fifo
 ## and reads the block's number back on its own reply fifo. The thread has parsed its includes once, holds no lock against
 ## another writer while every writer comes through it, and ends on idle. Sourced, never run. Functions only.
 ##
-## WHY A THREAD AND NOT THE LOCK. The direct append (AgentsToolsSessionChatAppendDirect, AgentsTools.SessionChat.include) takes
+## Why a thread and not the lock. The direct append (AgentsToolsSessionChatAppendDirect, AgentsTools.SessionChat.include) takes
 ## the session's file lock, which is a noclobber file and a one-second sleep between tries: two writers at once cost one of them a
 ## second, and the live case of a session is the reader, a run and a wait writing together. Each writer also sources the chat
 ## include before its one append. Through the thread an append is one line into a fifo and one line back.
 ##
-## THE REQUEST IS ONE FILE, NEVER THE BODY ON THE LINE: a request is one tab-separated line and a body holds newlines, so the
+## The request is one file, never the body on the line: a request is one tab-separated line and a body holds newlines, so the
 ## writer puts the eight header fields, one a line, and the body after them into `<folder>/req.XXXXXX`, and the line carries
 ## `append <that file>`. The thread reads the file, appends through the direct append (one implementation of the block's form,
 ## the lock taken for the direct writers still there, the waits poked), removes the file and answers the block's number.
 ##
-## THE DIRECT APPEND IS THE FALLBACK, never a second design: a request that brings no number falls back to it, so a thread that
+## The direct append is the fallback, never a second design: a request that brings no number falls back to it, so a thread that
 ## cannot start (its operation absent from the dispatch, its folder unwritable) costs the caller the ask's bound and nothing else.
 ## The path is on unless MDAT_SESSION_CHAT_WRITER is set to another word: `off` keeps every append on the direct, locked path.
 ##
-## THE FOLDER: $MMDAPP/.local/agents/chat-writer/, one a workspace: request.fifo, thread.lock, thread.log, thread.idle, the reply
+## The folder: $MMDAPP/.local/agents/chat-writer/, one a workspace: request.fifo, thread.lock, thread.log, thread.idle, the reply
 ## fifos and the request files, all the pattern's own but the request files.
 ##
 
@@ -43,7 +43,7 @@ AgentsToolsSessionChatWriterOn(){
 	return 0
 }
 
-## ONE APPEND THROUGH THE THREAD: the same arguments as the direct append, the body on stdin. Prints the block's number, rc 0.
+## One append through the thread: the same arguments as the direct append, the body on stdin. Prints the block's number, rc 0.
 ## rc 1 and nothing printed where the thread brought no number: the caller appends directly then. Nothing of the request is left.
 AgentsToolsSessionChatWriterAppend(){ ## session, from, to, ts, where, origin, time (optional), seen (optional) -- the body on stdin
 	local writerDir writerReq writerAnswer=""
@@ -69,9 +69,8 @@ AgentsToolsSessionChatWriterAppend(){ ## session, from, to, ts, where, origin, t
 	return 0
 }
 
-## THE FIRST REQUEST OF A WORKSPACE STARTS THE THREAD AND WAITS FOR NOBODY: a thread that is not there yet costs its first
-## caller the start and the thread's own initialisation, up to the ask's bound (a Wait's chat probe missed its 5 s bound on
-## exactly that, `AgentsThisSessionCheck`), so the thread is started detached here and the caller writes directly this once;
+## The first request of a workspace starts the thread and waits for nobody: a thread that is not there yet costs its first
+## caller the start and the thread's own initialisation, up to the ask's bound, so the thread is started detached here and the caller writes directly this once;
 ## the next request finds it serving. Live: the request fifo stands and the lock names a process that lives. rc 0 live, rc 1
 ## not, the start made.
 AgentsToolsSessionChatWriterReady(){ ## the writer folder
@@ -85,7 +84,7 @@ AgentsToolsSessionChatWriterReady(){ ## the writer folder
 	return 1
 }
 
-## A WRITE WITH NO BODY -- a stamp, a pointer, an import (every write of the chat files goes through the one
+## A write with no body -- a stamp, a pointer, an import (every write of the chat files goes through the one
 ## thread, the lock is the fallback alone): the request file holds the call's arguments, one a line, and the thread answers
 ## `ok` once the direct write is done. rc 1 and nothing printed where the thread brought no `ok`: the caller writes directly.
 AgentsToolsSessionChatWriterRequest(){ ## kind (stamp, pointer-set, pointer-unset, import), the arguments of the direct write
@@ -104,7 +103,7 @@ AgentsToolsSessionChatWriterRequest(){ ## kind (stamp, pointer-set, pointer-unse
 	return 0
 }
 
-## THE THREAD'S HANDLER: `append <request file>` appends the file's block through the direct append and answers its number on
+## The thread's handler: `append <request file>` appends the file's block through the direct append and answers its number on
 ## descriptor 3; `stamp`, `pointer-set`, `pointer-unset` and `import <request file>` make that direct write with the file's lines
 ## as its arguments and answer `ok`. Any other request is said in the log and answered with nothing. The request file goes
 ## with the request.
@@ -143,7 +142,7 @@ AgentsToolsSessionChatWriterHandler(){ ## kind, the request file
 	return 0
 }
 
-## THE THREAD'S OPERATION: `--run` serves it on the shared on-demand thread, under the workspace's folder, until idle or TERM.
+## The thread's operation: `--run` serves it on the shared on-demand thread, under the workspace's folder, until idle or TERM.
 AgentsToolsInternSessionChatWriter(){ ## --run
 	local writerMode="${1:-}"
 	shift

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 ## Behavioural check: the set the tracked item itself carries admits the run that tracks it
 ## (AgentsToolsPermissionItemRunsScan, AgentsTools.PermissionHolds.include), whether that run is
-## one of several in a coworking session or alone in its own session, which the arm before it
-## never reached: AgentsToolsGrantsItemRuns reads only records sharing the run's own coworking
-## session, so a lone run found no store and no arm answered.
+## one of several in a coworking session or alone in its own session.
+## AgentsToolsGrantsItemRuns reads only records sharing the run's own coworking session, so a lone
+## run has no store of that kind.
 ## Proved through the apply gate's own call: `--apply-tool plan` and `--apply-tool apply` for a
 ## live path in the item's approved set, its row written in the place form a member's entry
 ## takes, and the grant read that names it.
@@ -13,8 +13,6 @@
 ##   3. The grant read names it `planned <item>`.
 ##   4. The set is the item's own: another member of that session is refused.
 ##   5. The item closed, the set admits nothing again: refused, with its REFUSAL-ID.
-## Red recipe: restore the arm's early `return 1` where the item's own run stores are none, and
-## section 2 fails on the refused plan and apply.
 ## Offline: HOME, the workspace, the board and the repository are this rig's own temp tree,
 ## guarded on every call. Never the live team data or .local/agents.
 set -u
@@ -27,8 +25,8 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigFn" ] || rigRefuse "the tooling is not at the origin this workspace resolves: $rigFn"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsItemSetAdmitsItsRunCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -121,7 +119,7 @@ rigPlaceRegistered(){
 	env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID \
 		HOME="$rigHome" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		bash "$rigTools" --intern-directory-register > "$rigTmp/register.out" 2>&1 \
-		|| rigRefuse "the rig's place could not be registered: $( head -3 "$rigTmp/register.out" )"
+		|| rigRefuse "the rig's place could not be registered: $( LC_ALL=C head -3 "$rigTmp/register.out" )"
 }
 
 rigPlaceRegistered

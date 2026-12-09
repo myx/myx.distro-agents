@@ -68,7 +68,7 @@ AgentsToolsGrantsDeclaredText(){ ## declaring workspace root, op name for messag
 		type AgentsDistroDeclaresCut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.include"
 		declLocal="$( AgentsDistroDeclaresCut "$declWs" 'magic-team:permissions:workspace' )" \
 			|| { echo "⛔ ERROR: $declOp: COULD-NOT-CHECK declared grants: the distro tooling could not list the declares of $declWs" >&2 ; return 2 ; }
-		declLocal="$( printf '%s\n' "$declLocal" | LC_ALL=C awk -v pkg="$declWs/.local/myx/" 'NF { n = split( $1, id, "/" ) ; print pkg id[n] " " $2 ; }' )"
+		declLocal="$( printf '%s\n' "$declLocal" | LC_ALL=C awk -v pkg="$declWs/.local/myx/" 'NF { idCount = split( $1, id, "/" ) ; print pkg id[idCount] " " $2 ; }' )"
 		[ -z "$declLocal" ] || declLocal="$declLocal"$'\n'
 	fi
 	if [ -d "$declWs/source" ] ; then

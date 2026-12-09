@@ -86,8 +86,8 @@ while [ "$stopPass" -lt 3 ] ; do
 		[ ! -d "$MMDAPP/.local/agents/schedule/starting" ] || stopFlight="$( find "$MMDAPP/.local/agents/schedule/starting" -type f ! -name '*.hold' ! -name '*.out' ! -name '*.rc' 2> /dev/null )"
 	done
 done
-type AgentsToolsScheduleThreadDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include"
-stopHolder="$( < "$( AgentsToolsScheduleThreadDir )/thread.lock" 2> /dev/null )" || :
+type AgentsToolsThreadLockHolderLives > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.include"
+stopHolder="$( < "$MMDAPP/.local/agents/schedule-thread/thread.lock" 2> /dev/null )" || :
 if [ -n "$stopHolder" ] && AgentsToolsThreadLockHolderLives "$stopHolder" 2> /dev/null ; then
 	kill -TERM "${stopHolder%% *}" 2> /dev/null && printf 'thread\t%s\tended\n' "${stopHolder%% *}"
 fi

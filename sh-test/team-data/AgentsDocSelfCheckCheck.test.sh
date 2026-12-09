@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-## Behavioural check on F5.7 of the refactorings epic, the document self-check: the rule set `document` of the ONE validator,
+## Behavioural check on the document self-check: the rule set `document` of the one validator,
 ## `--intern-doc-validate document <file|--from-stdin>` (sh-lib/team-data/AgentsTools.InternDocValidate.include). It reads one
 ## document in one pass, needs no store, no model and no decision, and prints one row for each fault,
-## `<file>:<line>: report-<rule>: <text>`. Its rules arrive REPORTING: a row is said and nothing is refused (exit 0).
+## `<file>:<line>: report-<rule>: <text>`. Its rules arrive reporting: a row is said and nothing is refused (exit 0).
 ## Held:
 ##   1. the kind is built in the one validator (the refusal of an unknown kind names `document` beside `routine`), reads a clean
 ##      document with no row, refuses nothing where it reports, and is read-only
@@ -10,7 +10,7 @@
 ##      skillset), a board item, a workspace or a place name. What is no citation is not read: a name in a code fence, a
 ##      sandbox path, a placeholder, a glob, a bare name. A board citation is the caller's answer (agentsDocValidateBoardAsk):
 ##      with none set, or with no store to ask, it is a row saying it is unchecked, never a dropped line
-##   3. a cited rule name that does not resolve in the file it names: the NAME is checked, never the line number; `:N` alone
+##   3. a cited rule name that does not resolve in the file it names: the name is checked, never the line number; `:N` alone
 ##      keeps the file of the citation before it; a file that is not there is a citation row, not a rule row
 ##   4. a stated count against the real one: a count that introduces a list against the items of that list; `all N stages`
 ##      against the stage headings present
@@ -22,7 +22,6 @@
 ##  10. a pure rule set: the same document gives the same rows, --from-stdin gives the same rows, no store is needed
 ##  11. the controls: the epic with one planted fault of each class gives exactly those rows more than the epic gives;
 ##      the routine set of the package gives none
-## Red before F5.7: the kind `document` is not built (every case fails).
 ## Offline: rig files only.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-## Behavioural check on the shared prefix of the input token cache (F10.7 of the refactorings epic), run through the real core
+## Behavioural check on the shared prefix of the input token cache, run through the real core
 ## and the Anthropic Messages wire against a fake `curl` replaying canned streams, which records each request body. The API
 ## caches tools, then system, then messages, so what the members of a team can share is a `tools` block that is the same for
-## all of them and a `system` that opens with the same bytes: the team's common instruction (magic-team.basic.md), MOVED there
-## from the default skill bundle. Held:
+## all of them and a `system` that opens with the same bytes: the team's common instruction (magic-team.basic.md), kept there
+## and not in the default skill bundle. Held:
 ##   1. the floor's tools are in the order of their names, and a cache marker ends them
 ##   2. `system` is one string for a team member: the team's identity/basic and the harness paragraph every run carries; the member
 ##      layer is the first block of the first user message, with a marker of its own
@@ -18,14 +18,15 @@
 ## Offline by construction: no socket, no credential.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 [ -f "$rigHarness" ] || { echo "⛔ ERROR: harness not found at the origin this workspace resolves: $rigHarness" >&2 ; exit 1 ; }
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsPromptCachePrefixCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
@@ -41,8 +42,7 @@ export HARNESS_HOST="harness-prompt-cache-prefix.invalid"
 export HARNESS_WIRE="AnthropicMessages"
 export HARNESS_EXTRA_HEADERS="anthropic-version: 2023-06-01"
 export HARNESS_CREDENTIAL_NAMES="none -- this check never reads one"
-## THE LEG'S OWN FAMILY NAMES: a rig name of no family is refused by the limits table before any request is made, so the
-## check reported nothing at all (2026-11-26). The names are read from no assertion; the wire is what this check holds.
+## The leg's own family names: a rig name of no family is refused by the limits table before any request is made. The names are read from no assertion; the wire is what this check holds.
 export HARNESS_MODEL_LIGHT="claude-sonnet-5-5"
 export HARNESS_MODEL_MAIN="claude-opus-5-5"
 export HARNESS_TOKEN_LIGHT="rig-not-a-credential"
@@ -57,11 +57,10 @@ printf 'RIG-TEAM-COMMON-LINE one two\n' > "$rigSkills/magic-team/magic-team.basi
 printf 'RIG-TEAM-ARMED-BODY\n' > "$rigSkills/magic-team/magic-team.armed.md"
 printf -- '---\nname: magic-team\n---\nteam skill\n' > "$rigSkills/magic-team/SKILL.md"
 for rigMember in rig-a rig-b ; do
-	printf 'RIG-%s-BASIC own words\n' "$( printf '%s' "${rigMember#rig-}" | tr 'a-z' 'A-Z' )" > "$rigSkills/$rigMember/$rigMember.basic.md"
-	printf 'RIG-%s-ARMED-BODY\n' "$( printf '%s' "${rigMember#rig-}" | tr 'a-z' 'A-Z' )" > "$rigSkills/$rigMember/$rigMember.armed.md"
+	printf 'RIG-%s-BASIC own words\n' "$( printf '%s' "${rigMember#rig-}" | LC_ALL=C tr 'abcdefghijklmnopqrstuvwxyz' 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' )" > "$rigSkills/$rigMember/$rigMember.basic.md"
+	printf 'RIG-%s-ARMED-BODY\n' "$( printf '%s' "${rigMember#rig-}" | LC_ALL=C tr 'abcdefghijklmnopqrstuvwxyz' 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' )" > "$rigSkills/$rigMember/$rigMember.armed.md"
 	printf -- '---\nname: %s\n---\nmember skill\n' "$rigMember" > "$rigSkills/$rigMember/SKILL.md"
 done
-printf -- '---\nname: magic-team\n---\nteam skill\n' > "$rigSkills/magic-team/SKILL.md"
 
 rigScenarioDir=""
 rigStart(){ ## scenario directory name
@@ -112,7 +111,7 @@ rigEndsWith(){ ## text, tail -- yes where the text ends with the tail
 	esac
 }
 rigMarkers(){ ## file -- how many cache markers the request carries, plain and hourly alike
-	LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$1" | awk 'END { print NR + 0 ; }'
+	LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$1" | LC_ALL=C awk 'END { print NR + 0 ; }'
 }
 rigToolNames(){ ## file -- the names of the declared tools in the order of the request
 	LC_ALL=C sed -e 's/.*"tools":\[//' -e 's/\],"tool_choice".*//' "$1" | LC_ALL=C grep -o '{"name":"[A-Za-z0-9_]*","description"' | LC_ALL=C sed -e 's/{"name":"//' -e 's/","description"//'
@@ -152,7 +151,7 @@ rigStart member-b ; rigTextStream "$rigScenarioDir/res.1" RIG-DONE ; rigRun --ag
 rigAssert "the run ends normally"                                                  "$rigRunStatus" 0
 rigTeamOpen='{"type":"text","text":"## Team-wide -- the same for every member and every session of this team\n\nRIG-TEAM-COMMON-LINE one two'
 rigAssert "system is one string: the team identity/basic, the team's armed floor and the harness paragraph every run carries"  "$( rigHolds "$rigA/req.1" '"system":"## Team-wide -- the same for every member and every session of this team\n\nRIG-TEAM-COMMON-LINE one two\n\nRIG-TEAM-ARMED-BODY\n\nUse the given tools to accomplish the request' )" yes
-rigAssert "the team's armed floor is in the system text, once, and no team+ layer follows the floor"  "$( LC_ALL=C grep -o 'RIG-TEAM-ARMED-BODY' "$rigA/req.1" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -c '## Team+' "$rigA/req.1" )" "1:0"
+rigAssert "the team's armed floor is in the system text, once, and no team+ layer follows the floor"  "$( LC_ALL=C grep -o 'RIG-TEAM-ARMED-BODY' "$rigA/req.1" | LC_ALL=C awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -c '## Team+' "$rigA/req.1" )" "1:0"
 rigAssert "the member layer is the first block of the first user message, with its own marker"  "$( rigHolds "$rigA/req.1" '"role":"user","content":[{"type":"text","text":"## Your role -- the same for every session of rig-a\n\nRIG-A-BASIC own words' )" yes
 rigAssert "the other member's label and own words are the same block, after the same system and tools"  "$( rigHolds "$rigB/req.1" '"role":"user","content":[{"type":"text","text":"## Your role -- the same for every session of rig-b\n\nRIG-B-BASIC own words' )" yes
 rigAssert "three markers a request: the moving one, the end of the floor, the end of the member block" "$( rigMarkers "$rigA/req.1" )" 3
@@ -166,14 +165,14 @@ rigAssert "the floor's own tool carries the hour, never one the workspace's MCP 
 rigAssert "one marker stands in the messages: the member's own block"               "$( LC_ALL=C sed 's/.*"messages":\[//' "$rigA/req.1" | LC_ALL=C grep -c 'cache_control' )" 1
 rigToolNames "$rigA/req.1" > "$rigTmp/names.a" ; rigToolNames "$rigB/req.1" > "$rigTmp/names.b"
 rigAssert "the floor's tools are in the order of their names"                       "$( LC_ALL=C sort -c "$rigTmp/names.a" 2>&1 && printf sorted )" sorted
-rigAssert "and there are many of them, the same in both requests"                   "$( [ "$(( $( wc -l < "$rigTmp/names.a" ) ))" -gt 20 ] && cmp -s "$rigTmp/names.a" "$rigTmp/names.b" && printf same )" same
-rigDiffAt="$( cmp -l "$rigA/req.1" "$rigB/req.1" 2>/dev/null | sed -n 1p | LC_ALL=C awk '{ print $1 ; }' )"
+rigAssert "and there are many of them, the same in both requests"                   "$( [ "$(( $( LC_ALL=C wc -l < "$rigTmp/names.a" ) ))" -gt 20 ] && cmp -s "$rigTmp/names.a" "$rigTmp/names.b" && printf same )" same
+rigDiffAt="$( cmp -l "$rigA/req.1" "$rigB/req.1" 2> /dev/null | sed -n 1p | LC_ALL=C awk '{ print $1 ; }' )"
 rigCommonPart="$( head -c "$(( ${rigDiffAt:-1} - 1 ))" "$rigA/req.1" )"
 rigThrough="$( rigIn "$rigCommonPart" 'RIG-TEAM-COMMON-LINE one two' )$( rigIn "$rigCommonPart" 'Use the given tools to accomplish the request' )"
 rigAssert "two members' requests are the same bytes through the team layer and the whole tool floor" "$rigThrough" yesyes
 rigAssert "and differ after it: the first differing byte is the member's name in the role label"  "$( tail -c +"${rigDiffAt:-1}" "$rigA/req.1" | head -c 1 )" "a"
 rigAssert "the common part ends at the member label"                                "$( rigEndsWith "$rigCommonPart" '## Your role -- the same for every session of rig-' )" yes
-rigAssert "the common instruction is in the system and nowhere else"                "$( LC_ALL=C grep -o 'RIG-TEAM-COMMON-LINE' "$rigA/req.1" | awk 'END { print NR + 0 ; }' )" 1
+rigAssert "the common instruction is in the system and nowhere else"                "$( LC_ALL=C grep -o 'RIG-TEAM-COMMON-LINE' "$rigA/req.1" | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
 
 echo "-- no agent, and magic-team itself: no common block --"
 rigStart no-agent ; rigTextStream "$rigScenarioDir/res.1" RIG-DONE ; rigRun
@@ -181,8 +180,8 @@ rigAssert "a run with no agent has one string for system"                       
 rigAssert "and two markers: the moving one and the end of the floor"                "$( rigMarkers "$rigScenarioDir/req.1" )" 2
 rigStart team-itself ; rigTextStream "$rigScenarioDir/res.1" RIG-DONE ; rigRun --agent magic-team
 rigAssert "magic-team itself carries the team's instruction as its own basic, in the team system string"  "$( rigHolds "$rigScenarioDir/req.1" '"system":"## Team-wide -- the same for every member and every session of this team\n\nRIG-TEAM-COMMON-LINE one two' )" yes
-rigAssert "and the team's armed floor as well: every member run, magic-team included"  "$( LC_ALL=C grep -o 'RIG-TEAM-ARMED-BODY' "$rigScenarioDir/req.1" | awk 'END { print NR + 0 ; }' )" 1
-rigAssert "and its member block names magic-team, with no second copy of the team file"  "$( rigHolds "$rigScenarioDir/req.1" '"role":"user","content":[{"type":"text","text":"## Your role -- the same for every session of magic-team' ):$( LC_ALL=C grep -o 'RIG-TEAM-COMMON-LINE' "$rigScenarioDir/req.1" | awk 'END { print NR + 0 ; }' )" yes:1
+rigAssert "and the team's armed floor as well: every member run, magic-team included"  "$( LC_ALL=C grep -o 'RIG-TEAM-ARMED-BODY' "$rigScenarioDir/req.1" | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
+rigAssert "and its member block names magic-team, with no second copy of the team file"  "$( rigHolds "$rigScenarioDir/req.1" '"role":"user","content":[{"type":"text","text":"## Your role -- the same for every session of magic-team' ):$( LC_ALL=C grep -o 'RIG-TEAM-COMMON-LINE' "$rigScenarioDir/req.1" | LC_ALL=C awk 'END { print NR + 0 ; }' )" yes:1
 rigAssert "three markers: the moving one, the end of the floor, the end of the member block"  "$( rigMarkers "$rigScenarioDir/req.1" )" 3
 
 echo "-- the default skill bundle --"

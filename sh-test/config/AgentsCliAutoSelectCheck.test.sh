@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the selection of the vendor CLI that works (F13.4 of the refactorings epic), run rather than read, against a scenario
+## Behavioural check on the selection of the vendor CLI that works, run rather than read, against a scenario
 ## workspace built here and stand-ins for the two vendor binaries first on PATH -- no real claude or copilot runs, no file of the real workspace
 ## is read or written. Held:
 ##   1. `--owner-setup-cli-auto` (bare and --check, read-only) asks claude-native and copilot-native of the CLIs themselves, in that order, and names the first
@@ -14,7 +14,8 @@
 ## Offline: no host, no network, no credential.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigPackage="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -49,10 +50,10 @@ rigScene(){ ## claude mode, copilot mode -- sets rigWs, rigHome and rigBin
 }
 rigRun(){ ## arguments of the tool -- its output, then `rc=<status>`; the scene's workspace, home and PATH alone
 	( cd "$rigWs" && env -u MDAT_DATA_ROOT -u MDAT_SKILLSET_ROOT HOME="$rigHome" PATH="$rigBin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
-		bash "$rigTool" "$@" 2>&1 | grep -v -e '^SystemContext' -e '^AgentsContext' -e ': Working in:' ; printf 'rc=%s\n' "${PIPESTATUS[0]}" )
+		bash "$rigTool" "$@" 2>&1 | LC_ALL=C grep -v -e '^SystemContext' -e '^AgentsContext' -e ': Working in:' ; printf 'rc=%s\n' "${PIPESTATUS[0]}" )
 }
 rigStored(){ ## the preset SPAWN_TIER_NORMAL of the scene's workspace names, or nothing
-	LC_ALL=C sed -n 's/^SPAWN_TIER_NORMAL=//p' "$rigWs"/.local/.agents/*.env 2> /dev/null | head -1
+	LC_ALL=C sed -n 's/^SPAWN_TIER_NORMAL=//p' "$rigWs"/.local/.agents/*.env 2> /dev/null | LC_ALL=C head -1
 }
 
 rigPassCount=0
@@ -74,7 +75,7 @@ rigAssert "both work: claude-native is the pick, the check ends well"       "$( 
 rigAssert "and each is reported, with what was found"                       "$( rigHolds "$rigOut" 'CLAUDE_NATIVE_WORKS: OK' ):$( rigHolds "$rigOut" 'claude is installed and signed in' ):$( rigHolds "$rigOut" 'COPILOT_NATIVE_WORKS: OK' ):$( rigHolds "$rigOut" 'copilot is installed and answers --version' )" yes:yes:yes:yes
 rigAssert "it says what the spawns start now, and the command that applies the pick"  "$( rigHolds "$rigOut" 'now:  the spawns start nothing' ):$( rigHolds "$rigOut" '--owner-setup-cli-auto --apply' )" yes:yes
 rigAssert "a bare call is the same diagnosis"                               "$( rigRun --owner-setup-cli-auto | LC_ALL=C grep -c -e 'SPAWN_CLI_AUTO: OK' -e 'pick: claude-native,' )" 2
-rigAssert "a check stores nothing"                                           "$( rigStored ):$( ls "$rigWs/.local/.agents" | wc -l | tr -d ' ' )" ":0"
+rigAssert "a check stores nothing"                                           "$( rigStored ):$( find "$rigWs/.local/.agents" -mindepth 1 -maxdepth 1 | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" ":0"
 rigScene out ok ; rigOut="$( rigRun --owner-setup-cli-auto --check )"
 rigAssert "claude installed and nobody signed in: copilot-native is the pick, and claude-native says why not"  "$( rigHolds "$rigOut" 'CLAUDE_NATIVE_WORKS: FAIL' ):$( rigHolds "$rigOut" 'claude is installed and nobody is signed in' ):$( rigHolds "$rigOut" 'pick: copilot-native,' ):$( rigHolds "$rigOut" 'rc=0' )" yes:yes:yes:yes
 rigScene silent ok ; rigOut="$( rigRun --owner-setup-cli-auto --check )"
@@ -90,7 +91,7 @@ rigAssert "nobody signed in and a copilot whose --version fails: the check says 
 rigScene absent absent ; rigOut="$( rigRun --owner-setup-cli-auto --check )"
 rigAssert "neither binary in PATH: the same"                                 "$( rigHolds "$rigOut" 'SPAWN_CLI_AUTO: FAIL' ):$( rigHolds "$rigOut" 'rc=1' )" yes:yes
 rigOut="$( rigRun --owner-setup-cli-auto --apply )"
-rigAssert "--apply then changes nothing, says why on standard error and ends non-zero"  "$( rigHolds "$rigOut" 'neither claude-native nor copilot-native is installed and works' ):$( rigHolds "$rigOut" 'rc=1' ):$( rigStored ):$( ls "$rigWs/.local/.agents" | wc -l | tr -d ' ' )" yes:yes::0
+rigAssert "--apply then changes nothing, says why on standard error and ends non-zero"  "$( rigHolds "$rigOut" 'neither claude-native nor copilot-native is installed and works' ):$( rigHolds "$rigOut" 'rc=1' ):$( rigStored ):$( find "$rigWs/.local/.agents" -mindepth 1 -maxdepth 1 | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" yes:yes::0
 
 echo "-- 3. --apply is the setup of the pick, over a selection already made --"
 rigScene in ok
@@ -125,8 +126,8 @@ rigAssert "another sub-operation is refused, and nothing is stored"        "$( r
 rigAssert "so is a second argument"                                         "$( rigRun --owner-setup-cli-auto --check --apply | LC_ALL=C grep -c 'takes one sub-operation' )" 1
 
 echo "-- 5. the detection is not in the spawn path --"
-rigAssert "the CLI a spawn resolves, and the spawn proxy, do not call the check or name the domain"  "$( LC_ALL=C grep -c -e 'AgentsToolsCliServiceWorks' -e 'cli-auto' -e 'agentsCliServiceAutoOrder' "$rigPackage/sh-lib/board/AgentsTools.ReviewFlow.include" "$rigPackage/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" | LC_ALL=C awk -F: '{ n += $NF ; } END { print n + 0 ; }' )" 0
-rigAssert "the one place that asks is the setup's: the check is called from the setup's own operation alone"  "$( LC_ALL=C grep -l 'AgentsToolsCliServiceWorks' -r "$rigPackage/sh-lib" "$rigPackage/sh-scripts" | LC_ALL=C sed "s|^$rigPackage/||" | LC_ALL=C sort | tr '\n' ' ' )" "sh-lib/config/AgentsTools.OpOwnerSetupCliAuto.include sh-lib/harness/AgentsTools.CliService.include "
+rigAssert "the CLI a spawn resolves, and the spawn proxy, do not call the check or name the domain"  "$( LC_ALL=C grep -c -e 'AgentsToolsCliServiceWorks' -e 'cli-auto' -e 'agentsCliServiceAutoOrder' "$rigPackage/sh-lib/board/AgentsTools.ReviewFlow.include" "$rigPackage/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" | LC_ALL=C awk -F: '{ total += $NF ; } END { print total + 0 ; }' )" 0
+rigAssert "the one place that asks is the setup's: the check is called from the setup's own operation alone"  "$( LC_ALL=C grep -l 'AgentsToolsCliServiceWorks' -r "$rigPackage/sh-lib" "$rigPackage/sh-scripts" | LC_ALL=C sed "s|^$rigPackage/||" | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "sh-lib/config/AgentsTools.OpOwnerSetupCliAuto.include sh-lib/harness/AgentsTools.CliService.include "
 
 echo "-- 6. the manual --"
 rigOut="$( rigRun --help-setup-cli-auto )"

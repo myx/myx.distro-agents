@@ -14,12 +14,13 @@
 ##      beside the run record in <sandbox>/<session>.refused naming the output limit
 ##   3. the control for 2: two empty `length` answers with a tool round between them are each continued,
 ##      and the run ends 0 on its answer
-##   4. the control for today's two paths, green before and after the build: an empty `stop` answer still
+##   4. the control for the two other paths: an empty `stop` answer still
 ##      pauses and re-asks the same request, and an empty answer of any other reason still ends the run
 ##   5. on the Messages wire the limit is spelled `max_tokens`: one empty `max_tokens` answer is continued
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigOrigin="${MDLT_ORIGIN:=$MMDAPP/.local}"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigOrigin="$MDLT_ORIGIN"
 rigHere="$rigOrigin/myx/myx.distro-agents"
 rigHarness="$rigHere/sh-lib/harness/AgentsUniversalHarness.sh"
 rigFixtures="$rigHere/sh-test/check-fixtures"
@@ -106,7 +107,7 @@ rigStart(){ ## scenario name
 	printf 'RIG-TOOLRESULT-MARKER\n' > "$rigDir/read.txt"
 	rm -f "$rigWs/.local/agents/sessions/$rigSession/$rigMember.checklist.md"
 }
-## THE RUN'S OWN STATE ON DISK, as the tooling keeps it: one completed item, so the run is not a quit with
+## The run's own state on disk, as the tooling keeps it: one completed item, so the run is not a quit with
 ## its list open, and the line is a marker the request after the cut either carries or does not.
 rigCheckListWrite(){
 	printf -- '- [x] RIG-CHECKLIST-MARKER a step this run already finished\n' > "$rigWs/.local/agents/sessions/$rigSession/$rigMember.checklist.md"
@@ -125,7 +126,7 @@ rigText(){ ## request number, content
 rigTool(){ ## request number -- an answer with one Read call, whose result is the rig's own marker
 	printf 'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"rig-call","type":"function","function":{"name":"Read","arguments":"{\\"path\\":\\"%s\\"}"}}]}}]}\ndata: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":100,"completion_tokens":5,"total_tokens":105}}\ndata: [DONE]\n' "$rigDir/read.txt" > "$rigDir/res.$1"
 }
-## THE WIRE A SECTION DRIVES. The chat leg reads a model name as it stands. The Messages leg judges the
+## The wire a section drives. The chat leg reads a model name as it stands. The Messages leg judges the
 ## model's family and requires the maximum output per tier, so a section driving it sets all of these.
 rigWire="OpenAiChat"
 rigEndpoint="https://harness-length-limit-check.invalid/v1/chat/completions"

@@ -6,13 +6,14 @@
 ## work-duty routine, routines that declare an autorun, the settings of a schedule (Etc/GMT-3, weekend sat,sun, worktime 09:00 to 17:00 on
 ## workdays), a console that ends at once, a Slack-shaped curl that logs every call, a process list of its own, and a clock of its own (now.epoch).
 ## Sourced by the check, after rig-processes.include.sh, rig-control-threads.include.sh and rig-temp.include.sh, with rigTmp made, rigRefuse and
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 ## rigAssert defined:
 ##   . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-schedule-loop.include.sh"
 
 ##   rigScheduleSetup <number of keepers>    builds the rig under $rigTmp/loop
 ##   rigAt <epoch>  rigMentionCache  rigOneRun <name>  rigWaitStarts  rigDispatch <words...>  rigTool <words...>  rigSaid  rigStartsOf  rigRecordsOf  rigCalls  rigDutyCount  rigItem  rigLive
 ##
+
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 
 rigScheduleSetup(){ ## number of keepers (01 up)
 	local rigNo rigMember rigName rigKeepers="$1"
@@ -39,7 +40,7 @@ rigScheduleSetup(){ ## number of keepers (01 up)
 		printf '# keeper-rig-%s\n' "$rigNo" > "$rigSkills/keeper-rig-$rigNo/SKILL.md"
 		rigNames="$rigNames keeper-rig-$rigNo"
 	done
-	:  ## the store folders are made by the write that fills them
+	## The store folders are made by the write that fills them.
 	## The real work-duty routine, but for its scan: the scan collects over a window and reads the Slack of the rig, which a check of the loop does
 	## not need (the routine's own text is held by AgentsScheduleLoopCheck, section 0).
 	LC_ALL=C sed -e 's/^input-scan-def: .*$/input-scan-def: none/' "$rigPackage/skillset/magic-team/magic-team/magic-team.work-duty.routine.md" > "$rigSkills/magic-team/magic-team.work-duty.routine.md" \
@@ -113,7 +114,7 @@ rigLive(){ ## member, idle|working -- the run of that member's duty in the rig: 
 	## The real start of this duty ends a moment after its record says so, with a last milestone of its own; the run of the rig is made after that, or it is written over. A loaded machine takes minutes over it: the wait is bounded at ten.
 	liveLeft=3000
 	while [ "$liveLeft" -gt 0 ] && ! LC_ALL=C grep -q ' end$' "$rigStores/$liveSpawn/milestones" 2> /dev/null ; do sleep 0.2 ; liveLeft=$(( liveLeft - 1 )) ; done
-	## THE ITEM OF A LIVE DUTY IS A RUNNING DISPATCH. The real start of this rig ends at once (no agent CLI), so the proxy put its dispatch item in processed as
+	## The item of a live duty is a running dispatch. The real start of this rig ends at once (no agent CLI), so the proxy put its dispatch item in processed as
 	## dispatch-failed. A run whose item is processed is ended by its session's control thread once SESSION_CONTROL_CLOSING_SECONDS have passed
 	## (AgentsTools.SessionControlRelease.include), on the rig's own clock: a check that moves that clock hours ahead would lose every stand-in to that rule.
 	## The item goes back to running as dispatch-started, which is what a live duty's item is, so the stand-in is a live duty in every record the tooling reads.
@@ -137,7 +138,7 @@ rigLive(){ ## member, idle|working -- the run of that member's duty in the rig: 
 	rigLiveFifo="$rigLiveDoor" bash -c 'exec 0<"$rigLiveFifo" ; IFS= read -r rigLiveLine ; exit 0' runner 5>&- > /dev/null 2>&1 < /dev/null &
 	rigLivePid="$!"
 	rigProcNote "$!" ; rigStarted="$rigStarted $!"
-	## A LIVE DUTY'S RECORD NAMES ITS LIVE PROCESS: the real start of this rig wrote the process it ran, which has ended, and a run whose
+	## A live duty's record names its live process: the real start of this rig wrote the process it ran, which has ended, and a run whose
 	## recorded process is gone reads as gone, whatever runs beside it. The stand-in is the run's process, stamped by the tooling's own reader.
 	local liveStamp
 	liveStamp="$( . "$rigPackage/sh-lib/run/AgentsTools.RunProcesses.include" > /dev/null 2>&1 ; AgentsToolsRunProcessStart "$rigLivePid" 2> /dev/null )"
@@ -156,8 +157,7 @@ rigMentionCache(){ ## -- the Slack ids of the members of the rig (URIG<last word
 }
 rigAt(){ printf '%s' "$1" > "$rigDir/now.epoch" ; }
 
-## THE START MARKS ON THE RIG'S CLOCK: the pass reads the age of a start mark (schedule/starting/: the start, .hold, .fails, .escalated) against
-
+## The start marks on the rig's clock: the pass reads the age of a start mark (schedule/starting/: the start, .hold, .fails, .escalated) against
 ## its own clock, and the files carry the real one. Each mark an iteration wrote is dated at that iteration's instant, the now.epoch it ran at,
 ## kept in marks.since, whose own mtime is the real moment the iteration began: an iteration may run in a subshell of the check.
 rigMarksDate(){ ## -- the marks written since the last iteration began, dated at its instant
@@ -184,17 +184,15 @@ rigOneRun(){ ## name of its output files -- one iteration of the real loop
 		' > "$rigDir/$1.out" 2> "$rigDir/$1.err" < /dev/null
 	rigOneRc=$?
 }
-## A CHECK'S OWN BOUNDS MUST SUM UNDER THE RUNNER'S 900 s TEST LIMIT: these two were 200 s and 60 s, and four waits of them timed
-## AgentsScheduleLoopCheck out at 900 s on 2026-11-25, so the check never reported on a machine that made its starts slowly.
+## A check's own bounds must sum under the runner's 900 s test limit, so the check reports on a machine that makes its starts slowly.
 rigWaitStarts(){ ## -- until the starts the loop made in the background have ended (at most 30 seconds)
 	local waitLeft=150
 	## A live start is the bare <key> entry (AgentsToolsScheduleSpawn). Its markers -- .rc, .out, .fails, .hold and .escalated -- are records, never a start
-
-	## still going, and waiting on them ran every wait to its bound.
-	while [ -n "$( LC_ALL=C ls "$rigWs/.local/agents/schedule/starting" 2> /dev/null | LC_ALL=C grep -v -e '\.rc$' -e '\.out$' -e '\.fails$' -e '\.hold$' -e '\.escalated$' )" ] && [ "$waitLeft" -gt 0 ] ; do sleep 0.2 ; waitLeft=$(( waitLeft - 1 )) ; done
-	## The record of a start (spawn-started) is closed a moment after the start, by the run that ended (its exit-code is the mark). ONLY THE RECORDS A PASS LEAVES OPEN
-	## ARE WAITED FOR, and only for a moment: a section whose subject IS an open record (the end of a duty) otherwise spent this wait's whole bound on every pass, and the
-	## check's twenty-four passes put it past the runner's own limit (the 2026-11-25 run sat in section 3 for ten minutes).
+	## still going, and waiting on them would run every wait to its bound.
+	while [ -n "$( LC_ALL=C find "$rigWs/.local/agents/schedule/starting" -mindepth 1 -maxdepth 1 ! -name '*.rc' ! -name '*.out' ! -name '*.fails' ! -name '*.hold' ! -name '*.escalated' 2> /dev/null )" ] && [ "$waitLeft" -gt 0 ] ; do sleep 0.2 ; waitLeft=$(( waitLeft - 1 )) ; done
+	## The record of a start (spawn-started) is closed a moment after the start, by the run that ended (its exit-code is the mark). Only the records a pass leaves open
+	## are waited for, and only for a moment: a section whose subject is an open record (the end of a duty) would otherwise spend this wait's whole bound on every pass, and the
+	## check's twenty-four passes would then go past the runner's own limit.
 	local waitRecord waitOpen
 	waitLeft=25
 	while [ "$waitLeft" -gt 0 ] ; do
@@ -224,7 +222,7 @@ rigStartsOf(){ ## member -- how many starts of that member the console of the ri
 	LC_ALL=C grep -c -E -- "^start [0-9]+ $1\$" "$rigDir/console.log" || :
 }
 rigRecordsOf(){ ## routine file name -- how many spawn records of the rig name that routine
-	LC_ALL=C grep -l -x "routine: $1" "$rigSp"/*/*.spawn.md 2> /dev/null | wc -l | tr -d ' '
+	LC_ALL=C grep -l -x "routine: $1" "$rigSp"/*/*.spawn.md 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' '
 }
 rigCalls(){ ## method -- how many calls of that Slack method the fake curl logged
 	[ -f "$rigScn/calls" ] || { printf '0\n' ; return 0 ; }
@@ -238,5 +236,5 @@ rigDutyCount(){ ## member -- how many records of the work-duty routine that memb
 	printf '%s\n' "$dutyN"
 }
 rigItem(){ ## member -- one inbox item not yet processed, for that member to work on
-	rigOwnerInboxWrite $1 "note-20261019T0900Z-rig-work.md" -- '---\ntype: note\nfrom: rig\nowner: %s\n---\n# Note: work\n\nwork\n' "$1"
+	rigOwnerInboxWrite "$1" "note-20261019T0900Z-rig-work.md" -- '---\ntype: note\nfrom: rig\nowner: %s\n---\n# Note: work\n\nwork\n' "$1"
 }

@@ -1,31 +1,24 @@
 #!/usr/bin/env bash
-## AgentsSpawnDataRootCheck -- NO START OF A RIG REACHES ANOTHER RIG'S OR ANOTHER WORKSPACE'S TEAM DATA (S12.19, board task
-## 20261106T1255Z). The start point of every spawn is `--intern-op-agent-spawn-proxy`, and it inherits whatever `MDAT_DATA_ROOT`
-## the caller held: an invited member's session of another workspace hands it that workspace's own store. Held, run rather than
-## read, one real start per row with the console, the Slack calls and every setting of this rig's own:
-##   0. THE KNOWN POSITIVE, so a red below is not the rig: a start holding this workspace's own store succeeds, and its dispatch
-##      item is in this store's board.
-##   1. ANOTHER WORKSPACE'S DEFAULT STORE IS RE-RESOLVED: the start says so once, in a line naming both stores.
-##   2. AND THE START'S WORK LANDS IN THIS WORKSPACE'S STORE: its dispatch item, its transcript and its session data-root record
-##      are all under this workspace's own store, never in the other one, which is left exactly as it was found.
-##   3. A RIG CONFIGURED WITH ITS OWN TEAM DATA DIRECTORY KEEPS IT: an inherited store of another workspace lands in that
-##      directory instead, and this workspace's own default store, which nothing names, stays as it was found.
-##   4. ANOTHER RIG'S CONFIGURED DIRECTORY IS NOT REACHED through a mark that does not name this workspace.
-## A MEMBER OF ANY RIG works its own rig's items, so the rows are held for the start point itself and not for one member: the
+## Behavioural check that no start of a rig reaches another rig's or another workspace's team data. The start point of every
+## spawn is `--intern-op-agent-spawn-proxy`, and it inherits whatever `MDAT_DATA_ROOT` the caller held: an invited member's
+## session of another workspace hands it that workspace's own store. Held, run rather than read, one real start per row with the
+## console, the Slack calls and every setting of this rig's own:
+##   0. the known positive, so a red below is not the rig: a start holding this workspace's own store succeeds, and its dispatch
+##      item is in this store's board;
+##   1. another workspace's default store is re-resolved: the start says so once, in a line naming both stores;
+##   2. the start's work lands in this workspace's store: its dispatch item, its transcript and its session data-root record
+##      are all under this workspace's own store, never in the other one, which is left exactly as it was found;
+##   3. a rig configured with its own team data directory keeps it: an inherited store of another workspace lands in that
+##      directory instead, and this workspace's own default store, which nothing names, stays as it was found;
+##   4. another rig's configured directory is not reached through a mark that does not name this workspace.
+## A member of any rig works its own rig's items, so the rows are held for the start point itself and not for one member: the
 ## resolution takes no member as input, and one member's name stands in the rig's roster for that reason.
-## Red recipe, measured on copies under this check's own scratch on 2026-11-12, one run each:
-##   delete the S12.19 block of AgentsContext.UseAgentsTools.include (`:52-87` at 12:38): 1 of 22 fails, the section-4 row.
-##     Sections 1 to 3 still pass, and they pass on the spawn proxy's own block, which is the second line of defence.
-##   delete that block and the spawn proxy's own (`AgentsTools.InternOpAgentSpawnProxy.include:1106-1119`): 8 of 22 fail,
-##     across sections 1 to 4, and the other workspace's store gains a dispatch item and two audit files.
-##   delete the spawn proxy's block alone: no row fails. The context load re-resolves the inherited store first, so the
-##     proxy's own sentence is never printed on the tree as it stands. The block is not dead: it is what holds sections 1 to 3
-##     on the copy above whose context block is gone. Its sentence being unreachable is a finding of the round this check was
-##     written in, reported to magic-coordinator, and not asserted here.
-## Green on the tree as it stands: 22 of 22, run folder `mdat-tests/20261112T111343Z`, 245 s, and this file's assertion set is
-## the one that run held. The check takes over 300 s on a loaded machine, so the runner's own timeout has to be raised for it: a
-## run at the default 300 s ended at its limit with two of the start's processes still up, which is the run's limit and not a
-## row of this check.
+## Two layers hold sections 1 to 3: the data-root block of AgentsContext.UseAgentsTools.include and the spawn proxy's own block
+## (AgentsTools.InternOpAgentSpawnProxy.include). Section 4 rests on the context block alone. The proxy's own sentence is not
+## printed while the context load re-resolves the inherited store first, and that block is what holds sections 1 to 3 where the
+## context block is gone.
+## The check takes over 300 s on a loaded machine, so the runner's own timeout has to be raised for it: a run at the default
+## 300 s ends at its limit with two of the start's processes still up, which is the run's limit and not a row of this check.
 ## Offline: a fake curl first on PATH; every tree is this rig's own.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -61,13 +54,13 @@ printf '# rig armed\n' > "$rigSkills/rig-keeper/rig-keeper.armed.md"
 printf '# rig-keeper\n' > "$rigSkills/rig-keeper/SKILL.md"
 printf '# magic-team\n' > "$rigSkills/magic-team/SKILL.md"
 printf -- '---\ntype: routine\nexecutors: rig-keeper\nmaintainers: rig-keeper\nrequires-session-kind: standalone\nruns-at: none\n---\n# rig-keeper.plain.routine -- the actual procedure\n\n# Summary\n\nA rig routine.\n\n# Opening steps\n\nNone.\n\n# Steps\n\n1. **work**: work.\n\n# Closure steps\n\nNone.\n\n# Routine procedures\n\nNone.\n\n# Routine rules\n\nNone.\n\n# Tooling\n\nNone.\n\n# Maintainer Notes\n\nNone.\n' > "$rigSkills/rig-keeper/rig-keeper.plain.routine.md"
-## THE CONSOLE STAND-IN: it answers the marker the spawn proxy refuses to start without, and ends at once.
+## The console stand-in: it answers the marker the spawn proxy refuses to start without, and ends at once.
 printf '#!/usr/bin/env bash\n## --cli-configured stand-in: MDAT_SPAWN_LAUNCH_MARKER\ncat > /dev/null\nprintf "rig-cli\\n" > "$MDAT_SPAWN_LAUNCH_MARKER"\nprintf "handback\\n"\n' > "$rigWs/DistroAgentsConsole.sh" || rigRefuse "the console stand-in could not be written"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 cp "$rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=1\nMDAT_WORKSPACE_MODE=team-rig\n' > "$rigWs/.local/.agents/magic-team.agent.env"
-## THE OTHER WORKSPACE'S STORE holds one item of its own, so a write of this start's into it is visible as a new path and the
+## The other workspace's store holds one item of its own, so a write of this start's into it is visible as a new path and the
 ## state it was found in is a thing this check can compare against.
 printf -- '---\ntype: task\nowner: keeper-other\n---\n\n# the other rig own item\n' | rigStoreItem "$rigOtherStore" board running task-20261112T0000Z-other-rig-only.md || rigRefuse "the other store's item could not be written"
 
@@ -147,15 +140,14 @@ rigAssert "this workspace's own default store is untouched, because nothing name
 rigAssert "and the other workspace's store is untouched" "$( rigStoreTree "$rigOtherStore" | LC_ALL=C diff -q <( printf '%s\n' "$rigOtherBefore" ) - > /dev/null && echo same || echo changed )" same
 
 echo "-- 4. another rig's configured directory, reached with a mark that does not name this workspace --"
-## THE PAIR FED HERE: a start made from this rig (configured with the directory section 3 set), holding another rig's
+## The pair fed here: a start made from this rig (configured with the directory section 3 set), holding another rig's
 ## configured team data directory, and a mark (MDAT_DATA_ROOT_OF) that names neither this rig nor the store it came with. The
 ## context load's configured-directory arm runs on that mark and re-resolves for this rig, so the other rig's directory is
 ## never reached.
-## MEASURED AND NOT A ROW: the same start with the mark naming this rig itself keeps the other rig's configured directory, and
-## its dispatch item lands there. No caller of the tooling produces that pair: every layer that sets the mark sets it beside a
-## root it resolved for that same workspace (AgentsContext.UseAgentsTools.include:41, :59, :83;
-## AgentsTools.InternOpAgentSpawnProxy.include:1115; AgentsTools.InternSchedule.include:70). A row built on a pair nothing
-## produces is a false alarm, so it is not written.
+## Not a row: the same start with the mark naming this rig itself keeps the other rig's configured directory, and its dispatch
+## item lands there. No caller of the tooling produces that pair: every layer that sets the mark (AgentsContext.UseAgentsTools.include,
+## AgentsTools.InternOpAgentSpawnProxy.include, AgentsTools.InternSchedule.include) sets it beside a root it resolved for that
+## same workspace. A row built on a pair nothing produces is a false alarm.
 mkdir -p "$rigOther/.local/.agents" || rigRefuse "the other rig's configured directory could not be made"
 rigBoardStates "$rigOtherCfg" running || rigRefuse "the other rig's configured directory could not be made"
 printf 'TEAM_DATA_DIRECTORY=%s\n' "$rigOtherCfg" > "$rigOther/.local/.agents/magic-coordinator.agent.env"

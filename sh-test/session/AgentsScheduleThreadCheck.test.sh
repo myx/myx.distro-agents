@@ -2,22 +2,22 @@
 ## Behavioural check on the schedule as one service thread (S12.12 of the refactorings epic): the schedule's steps and the board's dependencies run
 ## in a process of the tooling, asked for by the periodic places that already look at a workspace, and the main loop only makes sure it runs.
 ## The real operation (--intern-schedule), the real ask, the real spawner and one iteration of --intern-main-loop run. The console, curl, ps, date
-## and every setting are this rig's own. GUARD: every tooling call goes through one `env -i` whose child refuses to start unless MMDAPP and
+## and every setting are this rig's own. Guard: every tooling call goes through one `env -i` whose child refuses to start unless MMDAPP and
 ## MDAT_DATA_ROOT sit under this rig's tree and PATH holds no agent CLI.
 ## Held:
-##   1. THE OPERATION. A bare call prints its contract and starts nothing. `--one` makes one pass and ends, holding no lock.
-##   2. THE PASS IS THE SCHEDULE'S STEPS. A routine due at 09:00, asked at 13:00 on a workday, is started by the pass through the spawner, with its
+##   1. The operation. A bare call prints its contract and starts nothing. `--one` makes one pass and ends, holding no lock.
+##   2. The pass is the schedule's steps. A routine due at 09:00, asked at 13:00 on a workday, is started by the pass through the spawner, with its
 ##      record; and its successor, which runs after it, waits quietly.
-##   3. THE PASS IS THE BOARD'S DEPENDENCIES TOO: the report of the board's edges is recomputed by the pass.
-##   4. ONE ASK STARTS IT AND A SECOND DOES NOTHING. The first says `started <pid>` and the thread takes the lock. A second inside the ask interval
+##   3. The pass is the board's dependencies too: the report of the board's edges is recomputed by the pass.
+##   4. One ask starts it and a second does nothing. The first says `started <pid>` and the thread takes the lock. A second inside the ask interval
 ##      says `waiting`. One after the interval, with the thread alive, says `alive <pid>` and starts no second one.
-##   5. A KILLED THREAD IS PUT BACK by the next ask, under a new pid.
-##   5c. ANY INCLUDE ITS PASS SOURCES IS ITS CODE: a change to one ends the thread between passes, and it runs again on the current code
+##   5. A killed thread is put back by the next ask, under a new pid.
+##   5c. Any include its pass sources is its code: a change to one ends the thread between passes, and it runs again on the current code
 ##       in its own process, its lock kept.
-##   6. THE PASSES ARE MINUTES APART: two ticks a second apart make one pass between them.
+##   6. The passes are minutes apart: two ticks a second apart make one pass between them.
 ##   7. `MDAT_SCHEDULE_THREAD=off` says `off` and starts nothing.
-##   8. THE MAIN LOOP ONLY MAKES SURE IT RUNS: with the thread on, one iteration asks for it and starts no routine in its own process. With the thread
-##      off, the same iteration runs the steps itself, as it always did.
+##   8. The main loop only makes sure it runs: with the thread on, one iteration asks for it and starts no routine in its own process. With the thread
+##      off, the same iteration runs the steps itself.
 ## Offline, rig tree only.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -78,8 +78,8 @@ rigRoutine(){ ## name -- one routine of keeper-rig-02, due at 09:00, that has no
 	printf -- "---\ntype: routine\nexecutors: keeper-rig-02\nmaintainers: rig\nrequires-session-kind: standalone\nruns-at: daily 09:00\n---\n# keeper-rig-02.$1.routine\n\n$rigBody" > "$rigSkills/keeper-rig-02/keeper-rig-02.$1.routine.md"
 }
 
-## One call inside the rig. Every call is one `env -i`, and the first thing the child does is refuse a workspace outside the rig: a probe once
-## reached a real workspace without such a guard. Its output is kept in $rigDir/<name>.out and .err.
+## One call inside the rig. Every call is one `env -i`, and the first thing the child does is refuse a workspace outside the rig.
+## Its output is kept in $rigDir/<name>.out and .err.
 rigIn(){ ## name, assignments (one word each), the command and its words
 	local inName="$1"
 	shift
@@ -154,7 +154,7 @@ rigRecordUp(){ ## routine file name
 	return 1
 }
 rigStartsSaid(){ ## name -- how many starts the pass reported, in either stream
-	LC_ALL=C grep -c -F 'autorun: started' "$rigDir/$1.out" "$rigDir/$1.err" 2> /dev/null | LC_ALL=C awk -F: '{ s += $2 ; } END { print s + 0 ; }'
+	LC_ALL=C grep -c -F 'autorun: started' "$rigDir/$1.out" "$rigDir/$1.err" 2> /dev/null | LC_ALL=C awk -F: '{ hitCount += $2 ; } END { print hitCount + 0 ; }'
 }
 
 echo "-- 1. the operation --"
@@ -172,7 +172,7 @@ rigAssert "--one makes one pass and ends, and holds no lock" "$rigInRc:$( [ -e "
 echo "-- 2. the pass is the schedule's steps --"
 rigWaitStarts
 rigAssert "a routine due at 09:00, asked at 13:00, is started by the pass through the spawner" "$( rigStartsSaid one ):$( rigSaidOut one 'autorun: started keeper-rig-01.auto.routine.md' )" "1:1"
-rigAssert "...and its record stands, owned by its executor" "$( rigRecordsOf keeper-rig-01.auto.routine.md ):$( LC_ALL=C grep -l -x 'owner: keeper-rig-01' $( LC_ALL=C grep -l -x 'routine: keeper-rig-01.auto.routine.md' "$rigSp"/*/*.spawn.md ) | wc -l | tr -d ' ' )" "1:1"
+rigAssert "...and its record stands, owned by its executor" "$( rigRecordsOf keeper-rig-01.auto.routine.md ):$( LC_ALL=C grep -l -x 'owner: keeper-rig-01' $( LC_ALL=C grep -l -x 'routine: keeper-rig-01.auto.routine.md' "$rigSp"/*/*.spawn.md ) | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "1:1"
 rigAssert "its successor, which follows it, waits quietly: not started, and no line of it" "$( rigRecordsOf keeper-rig-01.chain.routine.md ):$( rigSaidOut one 'keeper-rig-01.chain' )" "0:0"
 rigWaitStarts
 

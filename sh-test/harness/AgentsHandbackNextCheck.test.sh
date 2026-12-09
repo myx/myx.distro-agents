@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check of the start of the next routine from a handback (S24 item 4). A routine hands over by its own frontmatter key
+## Behavioural check of the start of the next routine from a handback. A routine hands over by its own frontmatter key
 ## `hands-over-to: <routine file>`. Where the run is the executor of the routine its record names, the routine declares a successor, and the
 ## outcome of its delivered handback carries exactly one `next-routine: <successor> <input>` line, one session of the successor starts, and
 ## nowhere else. Through the real SubagentHandback tool, a Slack-shaped fake curl that opens no socket, and a program run in place of the spawner
@@ -13,10 +13,10 @@
 ##   6. a refused spawn: said with the manual start, the marker given back, and the same handback sent again starts
 ##   7. the epic gate: an epic its validator refuses starts no wave, a valid one does
 ##   8. the same through the MCP server: one start from a SubagentHandback call served
-## Red before S24 item 4: no routine follows a handback.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -104,17 +104,17 @@ rigCall(){ ## the outcome text
 		env -u MDAT_DATA_ROOT -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT "${rigWords[@]}" \
 		bash "$rigHarness" --intern-tool SubagentHandback > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err" )
 }
-rigPosts(){ ls "$rigScenarioDir"/post.* 2>/dev/null | wc -l | tr -d ' ' ; }
+rigPosts(){ find "$rigScenarioDir" -maxdepth 1 -name 'post.*' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ; }
 rigPostText(){ ## post number
 	[ -f "$rigScenarioDir/post.${1:-1}" ] || return 0
-	LC_ALL=C awk -v path=text -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$rigScenarioDir/post.${1:-1}" 2>/dev/null
+	LC_ALL=C awk -v path=text -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$rigScenarioDir/post.${1:-1}" 2> /dev/null
 }
-rigStarts(){ wc -l < "$rigSpawnLog" | tr -d ' ' ; }
-rigMarkers(){ ls "$rigScenarioDir/ws/.local/agents/handback-next/" 2>/dev/null | LC_ALL=C grep -v -c '\.\(out\|rc\)$' || : ; }
+rigStarts(){ LC_ALL=C wc -l < "$rigSpawnLog" | LC_ALL=C tr -d ' ' ; }
+rigMarkers(){ find "$rigScenarioDir/ws/.local/agents/handback-next" -mindepth 1 -maxdepth 1 2> /dev/null | LC_ALL=C sed 's#.*/##' | LC_ALL=C grep -v -c '\.\(out\|rc\)$' || : ; }
 ## The start is made in the background: its end is a file .rc beside the marker. Waits for as many as asked, at most 30 seconds.
 rigWaitStarts(){ ## how many ends
 	local rigTry=0
-	while [ "$( ls "$rigScenarioDir/ws/.local/agents/handback-next/" 2>/dev/null | LC_ALL=C grep -c '\.rc$' || : )" -lt "$1" ] && [ "$rigTry" -lt 60 ] ; do sleep 0.5 ; rigTry=$(( rigTry + 1 )) ; done
+	while [ "$( find "$rigScenarioDir/ws/.local/agents/handback-next" -mindepth 1 -maxdepth 1 -name '*.rc' 2> /dev/null | LC_ALL=C grep -c . || : )" -lt "$1" ] && [ "$rigTry" -lt 60 ] ; do sleep 0.5 ; rigTry=$(( rigTry + 1 )) ; done
 }
 rigWaitPosts(){ ## how many posts
 	local rigTry=0

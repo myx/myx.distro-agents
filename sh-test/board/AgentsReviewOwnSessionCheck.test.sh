@@ -4,10 +4,10 @@
 ## Held at the two places that read a session id against the running process:
 ##   sh-lib/board/AgentsTools.ItemReviewer.include, the rung below the duty;
 ##   sh-lib/board/AgentsTools.ItemDecisions.include, whether the caller is the reviewer.
-## The fault: a joined run carries its own spawn id as its session id, so the session it joined reads
+## The case: a joined run carries its own spawn id as its session id, so the session it joined reads
 ## as another session's. Its own live run then counts as a rung below it, and its own reviewer as
 ## another member's.
-##   rows 1 and 2 are the fault, one at each place, both on a run that joined a session.
+##   rows 1 and 2 are that case, one at each place, both on a run that joined a session.
 ##   row 3 is the run that joined nothing, whose session is its own spawn id: its own live record must
 ##     not read as a rung below it either.
 ##   rows 4 and 5 are the controls: another session's live rung still comes first, and a rung whose
@@ -65,10 +65,7 @@ rigAssert(){ ## what is asserted, got, want
 rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigHome" rigOwnerSkills="$rigSkills" rigOwnerOrigin="$rigOrigin" rigOwnerMember=magic-coordinator
 rigOwnerBoardReady
 
-## The spawn records of this rig. The fixture's own writer is not reachable: its `rigOwnerSpawnPut` loads
-## AgentsTools.SessionStore.include, which does not define AgentsSpawnRecordWrite (that is in
-## AgentsTools.SessionStore.Write.include), so it fails on live and in every copy of the tree. These write
-## the records directly until that fixture loads the file that defines the writer. Every status here is one
+## The spawn records of this rig, written directly with the header lines each case needs. Every status here is one
 ## the tooling itself writes.
 rigRecord(){ ## session the record names, its own spawn id, the member that owns it, extra header lines, body
 	local recordDir="$rigSpawned/$2"
@@ -179,7 +176,7 @@ rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID="$rigSoloRun" 
 rigVerdict "$rigTmp/c3" --accept-review --team-member magic-coordinator task-rig-solo-rung --claim-checked "rig: the item was read"
 rigAssert "the run that joined nothing settles its own item"           "$( cat "$rigTmp/c3.rc" ):$( rigLoc task-rig-solo-rung )" 0:processed
 
-echo "-- 4. the controls: every case the fix leaves as it was --"
+echo "-- 4. the controls: the cases that must stay as they are --"
 rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID="$rigOwnRun" MDAT_SESSION_ID="$rigJoined" )
 rigVerdict "$rigTmp/c4" --accept-review --team-member magic-coordinator task-rig-other-rung --claim-checked "rig: the item was read"
 rigAssert "another session's live rung still comes first"              "$( cat "$rigTmp/c4.rc" ):$( rigLoc task-rig-other-rung )" 1:review

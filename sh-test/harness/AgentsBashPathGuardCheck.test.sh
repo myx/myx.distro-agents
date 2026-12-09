@@ -2,14 +2,14 @@
 ## The guard over how the package names bash. A script whose first line names bash by a fixed path cannot be
 ## started where bash is kept elsewhere (FreeBSD: /usr/local/bin/bash): the client or the harness that starts
 ## such a hook gets status 126, "bad interpreter", and reads that as a refusal. Held here:
-##   1. FIRST LINES. No file of the package starts with a line that names bash by a path. A bash script starts
+##   1. First lines. No file of the package starts with a line that names bash by a path. A bash script starts
 ##      `#!/usr/bin/env bash`, which finds bash on the PATH on every system the tooling runs on (macOS, Linux,
 ##      FreeBSD). `#!/bin/sh` is right as it is.
-##   2. LITERALS. No line of the code (sh-lib, sh-scripts, sh-test, builders, vscode; the *.md texts and comment
+##   2. Literals. No line of the code (sh-lib, sh-scripts, sh-test, builders, vscode; the *.md texts and comment
 ##      lines are not read) holds a fixed path to bash, /bin/bash or any other. The few that stand are on the one
 ##      list below, each with its reason. A new one fails this check, and so does a line of the list that the
 ##      code no longer holds as often as it says.
-##   3. STARTS BY PATH. The tooling's own bash code (sh-lib, sh-scripts, builders) starts the tool script with
+##   3. Starts by path. The tooling's own bash code (sh-lib, sh-scripts, builders) starts the tool script with
 ##      the bash it runs in, `"$BASH" <script> ...`, never by the script's path alone, which leans on the
 ##      script's first line and on a bash on the PATH of whoever started the tooling. Read here: the tool script
 ##      as a command word, with an option or "$@" after it, named by its path or by a variable that an
@@ -28,7 +28,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -d "$rigPackage/sh-lib/client-hooks" ] || rigRefuse "the package is not at the origin this workspace resolves: $rigPackage"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsBashPathGuardCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -42,7 +42,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## THE READER OF FIRST LINES. A first line that starts `#!` and names bash is `#!/usr/bin/env bash`, exactly.
+## The reader of first lines. A first line that starts `#!` and names bash is `#!/usr/bin/env bash`, exactly.
 rigFirstLines(){ ## the files on stdin, one a line, read from the current directory
 	local firstFile firstLine
 	while IFS= read -r firstFile ; do
@@ -55,7 +55,7 @@ rigFirstLines(){ ## the files on stdin, one a line, read from the current direct
 	done
 }
 
-## THE LIST OF LITERALS. One line a place: file, under the package|how many times it stands there|the text that
+## The list of literals. One line a place: file, under the package|how many times it stands there|the text that
 ## holds the fixed path|the reason it is left.
 rigLiteralList(){
 	printf '%s\n' \
@@ -64,13 +64,13 @@ rigLiteralList(){
 		'sh-test/common/AgentsBashPathProofCheck.test.sh|1|rigNoSuch='"'"'#!/nonexistent-interpreter/bash'"'"'|the first line of the stand-ins of the proof: an interpreter that is on no host, which is what a fixed path to bash is where bash is kept elsewhere' \
 		'sh-test/config/AgentsClaudeSettingsHooksCheck.test.sh|1|printf '"'"'#!/bin/bash\n## the old hand-wired copy|a stand-in for the hook file an earlier install left under .claude/hooks, with the first line those had; it is never run: the check asserts that the install puts the script of the package in its place'
 }
-## THE LIST OF STARTS BY PATH. The same form: the tool script named by its path as a command, left so on purpose.
+## The list of starts by path. The same form: the tool script named by its path as a command, left so on purpose.
 rigStartList(){
 	printf '%s\n' \
 		'sh-lib/manager/AgentsConsoleShellScript.template.sh|1|DistroAgentsTools(){ "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ; }|the name by which a command of the member reaches the tooling: its body runs in whatever shell that command runs in, where BASH may name a shell in sh mode or nothing at all, so it starts the script by its path and its first line finds bash' \
 		'sh-lib/harness/AgentsUniversalHarness.sh|1|DistroAgentsTools(){ "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ; }|the name by which a command of the member reaches the tooling, exported to the shells its commands run in: its body runs in whatever shell that is, where BASH may name a shell in sh mode or nothing at all, so it starts the script by its path and its first line finds bash'
 }
-## THE READER OF THE CODE. mode literal: a fixed path to bash, a word that starts with / and ends in /bash and is
+## The reader of the code. mode literal: a fixed path to bash, a word that starts with / and ends in /bash and is
 ## not the tail of a longer word or of an expansion ("$rigBin/bash" is no fixed path). mode start: the tool script
 ## as a command word, an option or "$@" after it, with no "$BASH" before the word: named by its path, or by one
 ## of the variables that hold that path (rigGuardNames, which rigToolNames reads out of the files). What the

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on how the model name of a preset reaches a harness leg (F10.2 of the refactorings epic): the leg stubs
+## Behavioural check on how the model name of a preset reaches a harness leg: the leg stubs
 ## take HARNESS_MODEL_LIGHT and HARNESS_MODEL_MAIN from their environment ahead of their own (the default form), and the
 ## console gives a leg the model its spawn's preset names for its tier, dropping what a parent session left in the environment.
 ## It is never a new --tier value: the harness gate takes light, normal and heavy as it did. A vendor CLI is passed no model.
@@ -9,11 +9,13 @@
 ##   2. the console's DagcHarnessModelExport, run as the console runs it: a parent's exported models are dropped; the model the
 ##      spawn's preset names for the main tier is exported; a macro names none; with no tier setting none is exported
 ##   3. the console calls it for a harness leg only, after the credentials; and it passes a vendor CLI no model option
+##   4. the console's DagcHarnessCacheTimeExport: the preset's PRESET_INPUT_CACHE_TIME is exported for a harness leg, a parent's
+##      is dropped, an extending preset inherits it, and the call sits beside the models
 ##   5. the console's DagcHarnessContextExport: the preset's PRESET_CONTEXT_MAX_SIZE is exported for a harness leg,
 ##      a parent's is dropped, an extending preset inherits it, and the call sits beside the models and the cache time
 ##   6. the console's DagcHarnessEndpointExport: the preset's PRESET_ENDPOINT_URL is exported for a harness leg, a parent's
 ##      is dropped, an extending preset inherits it, and the call sits beside the other four
-## Red before F10.2: all fail. Offline: the rig workspace alone.
+## Offline: the rig workspace alone.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
@@ -84,7 +86,7 @@ rigAssert "after the credentials are exported"                                "$
 rigAssert "a vendor CLI is passed no model option"                            "$( LC_ALL=C grep -c -e '--model' "$rigTemplate" )" 0
 rigAssert "the harness gate takes light, normal, heavy as it did"             "$( LC_ALL=C grep -c -F -e 'light|normal|heavy) harnessTier="$2" ;;' "$rigPackage/sh-lib/harness/AgentsUniversalHarness.sh" )" 1
 
-echo "-- 4. the console's export of the lifetime the preset asks of the input cache (F10.7) --"
+echo "-- 4. the console's export of the lifetime the preset asks of the input cache --"
 rigFunction="$( LC_ALL=C awk '/^DagcHarnessCacheTimeExport\(\)\{/ { on = 1 ; } on { print ; } on && /^}/ { exit ; }' "$rigTemplate" )"
 rigAssert "the console defines it"                                          "$( printf '%s' "$rigFunction" | LC_ALL=C grep -c -e '^DagcHarnessCacheTimeExport(){' )" 1
 rigTimeExport(){ ## env assignments for the call -- `time=<value|unset>` after the function ran

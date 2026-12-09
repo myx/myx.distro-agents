@@ -1,27 +1,26 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 ##
-## Behavioural check on the cadence of the comms source ingest (S1.12 stage 3, item 12 and standing ruling 14): each due channel source
+## Behavioural check on the cadence of the comms source ingest: each due channel source
 ## the comms store covers is ingested by --intern-comms-ingest on the comms reader's own pass, and a source is read only when a pull
 ## brought something its ingest has not read. Held:
 ##   0. the control: the rig's store holds the channel sources this check wrote, and the fake records every call
 ##   1. a due channel source is ingested: its events are written, and its pointer is the last id it wrote in the EventIdentifier form
 ##   2. a source whose state has not moved since its ingest is not read again, and one pulled since it is read again
-##   3. a source read as the bot is ingested too, handed on as --as-bot: it is in the pass's list and takes a pointer. It used to be
-##      skipped, and a source skipped after its recipe turned `true` was read once and never again, which is the silent drop this
-##      section now holds open
+##   3. a source read as the bot is ingested too, handed on as --as-bot: it is in the pass's list and takes a pointer, so it is
+##      never read once and then dropped silently
 ##   4. a source whose read failed leaves its pointer where it was and writes no event
 ##   5. the pass stops at its budget, and the next pass starts after the source it served last
 ##   6. a channel folder whose state names no recipe is skipped
 ##   7. a sweep whose ingest is a stand-in client printing its per-call protocol lines and one WARNING line on stderr: the reader's
-##      log (the sweep's stderr) holds the WARNING line and none of the protocol lines. Red where the ingest's stderr is passed whole.
-##   8. the kept list survives a pass whose store moved nothing, and is rebuilt when the store's shape moved: red where its own
-##      freshness test answers about a file written inside the store it reads.
+##      log (the sweep's stderr) holds the WARNING line and none of the protocol lines
+##   8. the kept list survives a pass whose store moved nothing, and is rebuilt when the store's shape moved: its freshness test
+##      never answers about a file written inside the store it reads
 ## Offline: a Slack-shaped fake curl first on PATH, which records every API method it answers.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-## A RIG INHERITS ITS RUNNER'S SESSION, and this check must read none of it.
+## A rig inherits its runner's session, and this check must read none of it.
 for rigDrop in ${!MDAT_SPAWN_@} MDAT_SESSION_ID MDAT_SESSION_THREAD MDAT_CONVERSATION_THREADS MDAT_WAIT_REMIND harnessSessionId harnessAgent CLAUDE_CODE_SESSION_ID ; do
 	unset "$rigDrop" 2> /dev/null || :
 done
@@ -37,13 +36,13 @@ printf 'keeper-rig\n' > "$rigTmp/skills/keeper-rig/keeper-rig.basic.md"
 printf 'SLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigWs/.local/.agents/keeper-rig.agent.env"
 
-## THE SUBJECT HAS TO BE THERE. A check whose include is absent would report rows about nothing: an empty store, a pointer never written
+## The subject has to be there. A check whose include is absent would report rows about nothing: an empty store, a pointer never written
 ## and a pass that never ran all look alike from here.
 type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$rigOrigin/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 rigInclude="$rigOrigin/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsIngestPass.include"
 [ -f "$rigInclude" ] || { echo "⛔ ERROR: the ingest pass is not at the origin this workspace resolves: $rigInclude" >&2 ; exit 1 ; }
 
-## A SLACK-SHAPED FAKE of this check's own: one message a channel, and a channel whose read is refused. The method it answers is kept, so
+## A Slack-shaped fake of this check's own: one message a channel, and a channel whose read is refused. The method it answers is kept, so
 ## a row can count the channel reads a pass made.
 cat > "$rigTmp/bin/curl" <<'FAKE'
 #!/usr/bin/env bash
@@ -73,7 +72,7 @@ esac
 FAKE
 chmod +x "$rigTmp/bin/curl"
 
-## ONE SOURCE of the store: a channel folder whose own state names it `slack-conversation <target> <member> <as bot>`.
+## One source of the store: a channel folder whose own state names it `slack-conversation <target> <member> <as bot>`.
 rigSource(){ ## the folder name, the target, the as-bot word
 	mkdir -p "$rigStore/$1"
 	printf '1793600000 %s 0\n## target=%s channel=%s\nslack-conversation %s keeper-rig %s\n' "$2" "$2" "$2" "$2" "${3:-false}" > "$rigStore/$1/.state.txt"
@@ -91,7 +90,7 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-rigReads(){ [ -f "$rigScn/calls" ] || { printf '0\n' ; return 0 ; } ; LC_ALL=C awk '$1 == "conversations.history" { n++ ; } END { print n + 0 ; }' "$rigScn/calls" ; }
+rigReads(){ [ -f "$rigScn/calls" ] || { printf '0\n' ; return 0 ; } ; LC_ALL=C awk '$1 == "conversations.history" { callCount++ ; } END { print callCount + 0 ; }' "$rigScn/calls" ; }
 rigFileIn(){ ## file, needle -- yes where the file holds the needle
 	case "$( LC_ALL=C cat "$1" 2> /dev/null )" in *"$2"*) printf 'yes' ;; *) printf 'no' ;; esac
 }
@@ -99,12 +98,12 @@ rigEvents(){ LC_ALL=C cat "$rigStore/$1"/[0-9][0-9][0-9][0-9][0-9][0-9]/events.t
 rigEventCount(){ rigEvents "$1" | LC_ALL=C awk 'NF' | LC_ALL=C awk 'END { print NR ; }' ; }
 rigPointer(){ LC_ALL=C cat "$rigStore/$1/.ingest.txt" 2> /dev/null ; }
 rigList(){ LC_ALL=C cat "$rigState/sources.txt" 2> /dev/null ; }
-## A SOURCE PULLED SINCE ITS INGEST: its state file newer than its pointer, and its pointer long past its own TTL.
+## A source pulled since its ingest: its state file newer than its pointer, and its pointer long past its own TTL.
 rigPulled(){ touch -t 202601010000 "$rigStore/$1/.ingest.txt" ; sleep 1 ; touch "$rigStore/$1/.state.txt" ; }
-## THE MOMENT THE LIST WAS WRITTEN, in whole seconds: a rebuild moves it, and a pass that keeps the list leaves it alone.
+## The moment the list was written, in whole seconds: a rebuild moves it, and a pass that keeps the list leaves it alone.
 rigListAge(){ local rigAgeValue="" ; AgentsToolsFileMtimeInto rigAgeValue "$rigState/sources.txt" || : ; printf '%s' "$rigAgeValue" ; }
 
-## ONE PASS of the ingest, through the include it lives in, in a subshell of this shell so nothing of it outlives the rig.
+## One pass of the ingest, through the include it lives in, in a subshell of this shell so nothing of it outlives the rig.
 rigIngestPass(){ ## the budget
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		"MMDAPP=$rigWs" "MDLT_ORIGIN=$rigOrigin" "MDLT_OPTION=--run-from-path $rigOrigin" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
@@ -114,7 +113,7 @@ rigIngestPass(){ ## the budget
 }
 
 echo "-- 0. the control: the rig's store holds the channel sources this check wrote, and the fake records every call --"
-rigAssert "three conversation sources" "$( LC_ALL=C awk '$1 == "slack-conversation" { n++ ; } END { print n + 0 ; }' "$rigStore"/*/.state.txt )" 3
+rigAssert "three conversation sources" "$( LC_ALL=C awk '$1 == "slack-conversation" { sourceCount++ ; } END { print sourceCount + 0 ; }' "$rigStore"/*/.state.txt )" 3
 rigAssert "and not one channel was read yet" "$( rigReads )" 0
 
 echo "-- 1. a due channel source is ingested, and its pointer is the last id it wrote --"
@@ -125,7 +124,7 @@ rigAssert "it read one channel" "$( rigReads )" 1
 rigAssert "the first source of the list holds its message" "$( rigEventCount slack-CRIGONE001 )" 1
 rigAssert "its pointer is that event's own id" "$( rigPointer slack-CRIGONE001 )" "$( rigEvents slack-CRIGONE001 | LC_ALL=C cut -f1 | LC_ALL=C sed -n '1p' )"
 rigAssert "and it is the EventIdentifier form" \
-	"$( rigPointer slack-CRIGONE001 | LC_ALL=C awk '$0 ~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/ { n++ ; } END { print n + 0 ; }' )" 1
+	"$( rigPointer slack-CRIGONE001 | LC_ALL=C awk '$0 ~ /^[0-9]{8}T[0-9]{9}Z-[0-9]{6}[0-9A-F]{3}$/ { formCount++ ; } END { print formCount + 0 ; }' )" 1
 
 echo "-- 2. a source whose state has not moved since its ingest is not read again, and one pulled since it is read again --"
 rigIngestPass 0
@@ -202,7 +201,7 @@ rigAssert "a pass over a store nothing moved wrote no list" "$( [ -n "$rigAgeOne
 rigSource slack-CRIGFOUR01 CRIGFOUR01 false
 sleep 1
 rigIngestPass 0
-rigAssert "a source added since is in the list, so it was rebuilt" "$( rigList | LC_ALL=C awk -F'\t' '$2 == "CRIGFOUR01" { n++ ; } END { print n + 0 ; }' )" 1
+rigAssert "a source added since is in the list, so it was rebuilt" "$( rigList | LC_ALL=C awk -F'\t' '$2 == "CRIGFOUR01" { rowCount++ ; } END { print rowCount + 0 ; }' )" 1
 
 printf '\n  %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" -eq 0 ] || exit 1

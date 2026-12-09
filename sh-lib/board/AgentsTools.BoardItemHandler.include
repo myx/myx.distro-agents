@@ -4,11 +4,11 @@
 ##
 ## AgentsTools.BoardItemHandler.include -- which routine runs a board item's next iteration. Sourced, never run. Functions only.
 ##
-## The source is ONE table, "Next iteration by document type" of `magic-team.advance.routine`: a row for each board type with its default routine and a
+## The source is one table, "Next iteration by document type" of `magic-team.advance.routine`: a row for each board type with its default routine and a
 ## gate column (`yes` where the iteration is a gate: every approval, the proposal root's reaction, the completion of a task or a project). An item may name
-## another routine in `handler-routine:` where its type's default would run the wrong iteration. The key CHOOSES AND NEVER OVERRIDES A GATE: a routine
+## another routine in `handler-routine:` where its type's default would run the wrong iteration. The key chooses and never overrides a gate: a routine
 ## handles an item's type when the table lists it for that type or when its own `# Summary` says so, in one line `Handles: <type>, <type>`. A value that is
-## no routine, a routine that does not handle the type, or a value that would replace a gate row is FLAGGED, and then NOTHING RUNS (rc 3).
+## no routine, a routine that does not handle the type, or a value that would replace a gate row is flagged, and then nothing runs (rc 3).
 ##
 ##   AgentsToolsBoardItemHandler <item file> [--at-gate] [--for-round]
 ##     stdout   `routine<TAB><file name, or - for an action with no routine><TAB>handler|default|gate`, then a `flag<TAB><reason><TAB><text>` line for each fault.
@@ -20,14 +20,13 @@
 ##   AgentsToolsRoutineHandles <file> <type>   rc 0 where the routine's own text says it handles the type.
 ##   AgentsToolsRoutineFileOf <name>      the file of a routine named by its file name, or as `<name>.routine`; rc 1 where no routine has it.
 ##
-## S4.5/5.5: AgentsToolsBoardTypeTable and AgentsToolsBoardItemHolders take an OPT-IN override from the environment,
+## AgentsToolsBoardTypeTable and AgentsToolsBoardItemHolders take an opt-in override from the environment,
 ## AGENTS_BOARD_TYPE_TABLE_CACHE and AGENTS_BOARD_LIVE_HOLDERS_CACHE -- set by a caller that already scanned once for
 ## its whole round or its whole scan (AgentsToolsBoardRoundSections in AgentsTools.BoardRoundScan.include, and the session-context
-## scan's item walk). Unset, both behave exactly as
-## before: no caller that does not know about the override sees any different answer. A per-function self-cache was
-## tried first and rejected: AgentsBoardItemHandlerCheck.test.sh sources this once and runs several differing
-## scenarios in that one process, and a self-cache cannot tell those apart. An externally-supplied override has no
-## such problem, because nothing is cached here across calls -- the caller that computed it owns its one lifetime.
+## scan's item walk). Unset, both read afresh on every call. A per-function self-cache is not used:
+## AgentsBoardItemHandlerCheck.test.sh sources this once and runs several differing scenarios in that one process, and a
+## self-cache cannot tell those apart. An externally-supplied override has no such problem, because nothing is cached
+## here across calls -- the caller that computed it owns its one lifetime.
 ##
 
 ## The roots a routine file is looked for under: the skillset root of the run, and the package's own.
@@ -82,8 +81,8 @@ AgentsToolsRoutineHandles(){ ## routine file, type
 	LC_ALL=C awk -v want="$2" '
 		/^# / { inSummary = ( $0 == "# Summary" ) ; next ; }
 		inSummary && /^Handles: / {
-			line = substr($0, 10) ; n = split(line, part, ",") ;
-			for (idx = 1 ; idx <= n ; idx++) { gsub(/^[ \t]+|[ \t]+$/, "", part[idx]) ; if (part[idx] == want) hit = 1 ; }
+			line = substr($0, 10) ; partCount = split(line, part, ",") ;
+			for (idx = 1 ; idx <= partCount ; idx++) { gsub(/^[ \t]+|[ \t]+$/, "", part[idx]) ; if (part[idx] == want) hit = 1 ; }
 		}
 		END { exit hit ? 0 : 1 ; }
 	' "$1"
@@ -94,14 +93,14 @@ AgentsToolsBoardItemKey(){ ## item file, key -- its frontmatter value
 	AgentsToolsFrontmatterKey "$1" "$2"
 }
 
-## THE GO OF AN ITEM'S EPIC: the item carries `epic:`, and the go is read live from that blueprint, so one approval
+## The go of an item's epic: the item carries `epic:`, and the go is read live from that blueprint, so one approval
 ## stands for every child and no child carries a copy of it.
 AgentsToolsBoardItemEpicGo(){ ## item file -- its epic blueprint's approved-by, and nothing where that carries none
 	local epicName=""
 	epicName="$( AgentsToolsBoardItemKey "$1" epic )"
 	[ -n "$epicName" ] || return 1
 	type AgentsToolsVaultItemKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.include"
-	## A name given with no extension is the Markdown document of that name (the ruling in AgentsTools.InternOpVaultAudit.include).
+	## A name given with no extension is the Markdown document of that name (as in AgentsTools.InternOpVaultAudit.include).
 	case "$epicName" in *.*) ;; *) epicName="$epicName.md" ;; esac
 	AgentsToolsVaultItemKey "$epicName" approved-by
 }
@@ -159,10 +158,10 @@ AgentsToolsBoardItemHandler(){ ## item file, [--at-gate]
 	return 0
 }
 
-## WHO MAY SET `handler-routine:` AND WHO MAY RUN A ROUND. Two rules, kept apart.
-##   SETTING the key is for magic-coordinator or a grooming run (the routine of the acting run's spawn record is a grooming routine), and a call from no
+## Who may set `handler-routine:` and who may run a round. Two rules, kept apart.
+##   Setting the key is for magic-coordinator or a grooming run (the routine of the acting run's spawn record is a grooming routine), and a call from no
 ##   spawned session (a human at the console). The board write records it on the item's Decisions (AgentsToolsBoardHandlerSetMay, board-upsert-move-edit).
-##   RUNNING a round on an item is one writer: the live run of the item's owner or of one of its `participants` (a spawn record with `status: spawn-started`,
+##   Running a round on an item is one writer: the live run of the item's owner or of one of its `participants` (a spawn record with `status: spawn-started`,
 ##   no `exit-code`, in the item's `session-id` where it names one); when none is live, magic-coordinator; any other caller is refused naming the holder.
 
 AgentsToolsBoardHandlerSetMay(){ ## -- rc 0 may; rc 4 refused, the reason on stdout
@@ -194,7 +193,6 @@ AgentsToolsBoardItemHoldersNotGone(){ ## stdin: `member<TAB>spawn-id<TAB>session
 	type AgentsToolsLivenessOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	while IFS=$'\t' read -r holdMember holdSpawn holdSession ; do
 		[ -n "$holdMember" ] || continue
-		type AgentsToolsLivenessOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 		[ "$( AgentsToolsLivenessOf "$holdSpawn" )" != gone ] || continue
 		printf '%s\t%s\t%s\n' "$holdMember" "$holdSpawn" "$holdSession"
 	done
@@ -238,7 +236,7 @@ AgentsToolsBoardItemHolders(){ ## item file -- the live runs of the owner and th
 	fi
 	[ -n "$holdRows" ] || return 0
 	LC_ALL=C awk -F '\t' -v members="$holdMembers" -v session="$holdSession" '
-		BEGIN { n = split(members, part, ",") ; for (i = 1 ; i <= n ; i++) { one = part[i] ; gsub(/^[ \t]+|[ \t]+$/, "", one) ; if (one != "") want[one] = 1 ; } ; }
+		BEGIN { partCount = split(members, part, ",") ; for (partAt = 1 ; partAt <= partCount ; partAt++) { one = part[partAt] ; gsub(/^[ \t]+|[ \t]+$/, "", one) ; if (one != "") want[one] = 1 ; } ; }
 		($1 in want) && (session == "" || $3 == session || $2 == session) { print ; }
 	' <<< "$holdRows" | AgentsToolsBoardItemHoldersNotGone
 }

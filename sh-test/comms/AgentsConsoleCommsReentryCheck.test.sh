@@ -1,34 +1,25 @@
 #!/usr/bin/env bash
-## Behavioural check on S6.24 of the refactorings epic: a comms operation run from a plain
-## console, on a PATH that holds no `DistroAgentsTools` command, reaches its own
-## implementation. The member stubs of the comms includes handed their arm to
-## `DistroAgentsTools`, which is a function of the dispatcher and no command outside it, so
-## `--confluence-space-list`, `--jira-board-list`, `--email-check`, `--trello-read` and
-## `--google-whoami` exited 127 with `DistroAgentsTools: command not found`. Held:
-##   1. THE SHAPE. The rig's console is bare: `DistroAgentsTools` is no command on its PATH,
-##      and no wrapper of the rig's supplies one.
-##   2. THE OPERATIONS. Every comms operation a console names runs past its stub: the run
-##      leaves no `command not found` mark, and its status is not 127.
-##   3. THE IMPLEMENTATION RAN. Each run answers with its own implementation's missing-
-##      credential line, so "no mark" is never read off a run that stopped somewhere else.
-##   4. THE INSTRUMENT. The mark reader is run on a log with a planted `command not found`
-##      line and on a clean one: a reader that cannot fail is no check.
-##   7. ONE GUARD AN ARGUMENT (S6.23). In the two arms the review names, `--jira-issue-read` and
-##      `--jira-sprint-issue-search`, no `shift` carries a missing-argument `{ ... }`: a shift
-
-##      answers only whether a word remains, so each such guard said again what the `[ -n ... ]`
-
-##      test beside it already said. The two that were fixed are held here as text, and the
-##      control is the sibling arm that was already written that way.
-## Red recipe: on the includes as they stand before S6.24, section 2 fails on twelve
-## operations with `... : line 14: DistroAgentsTools: command not found` and their status is
-
-## 127; sections 1, 3 and 4 pass.
-## Offline: a workspace, a member set and a fake curl of the rig's own under
-## $MMDAPP/.local/agents/scratch/sh-test; no socket is opened, and no credential is read.
+## Behavioural check that a comms operation run from a plain console, on a PATH that holds no `DistroAgentsTools` command,
+## reaches its own implementation. The member stubs of the comms includes hand their arm to `DistroAgentsTools`, which is a
+## function of the dispatcher and no command outside it, so `--confluence-space-list`, `--jira-board-list`, `--email-check`,
+## `--trello-read` and `--google-whoami` would exit 127 with `DistroAgentsTools: command not found`. Held:
+##   1. the shape: the rig's console is bare, `DistroAgentsTools` is no command on its PATH, and no wrapper of the rig's supplies one;
+##   2. the operations: every comms operation a console names runs past its stub, the run leaves no `command not found` mark,
+##      and its status is not 127;
+##   3. the implementation ran: each run answers with its own implementation's missing-credential line, so "no mark" is never
+##      read off a run that stopped somewhere else;
+##   4. the instrument: the mark reader is run on a log with a planted `command not found` line and on a clean one, since a
+##      reader that cannot fail is no check;
+##   5. the include-level sites, driven with no dispatcher function either, leave no mark;
+##   6. the dispatcher's own process: no include calls back into the function;
+##   7. one guard an argument: in the arms `--jira-issue-read` and `--jira-sprint-issue-search`, no `shift` carries a
+##      missing-argument `{ ... }`, because a shift answers only whether a word remains and such a guard says again what the
+##      `[ -n ... ]` test beside it already says. The control is the sibling arm already written that way.
+## Offline: a workspace, a member set and a fake curl of the rig's own under this rig's temp directory; no socket is opened,
+## and no credential is read.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-: "${MDLT_ORIGIN:=$MMDAPP/.local}"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
@@ -52,7 +43,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## THE BARE CONSOLE. The rig's bin holds a fake curl alone: no DistroAgentsTools command, and
+## The bare console. The rig's bin holds a fake curl alone: no DistroAgentsTools command, and
 ## no wrapper of any kind beside it.
 mkdir -p "$rigTmp/bin" "$rigTmp/ws/.local/.agents" "$rigTmp/data" "$rigTmp/skills/magic-coordinator" "$rigTmp/home"
 printf 'rig\n' > "$rigTmp/skills/magic-coordinator/magic-coordinator.basic.md"
@@ -107,7 +98,7 @@ rigCase DistroAgentsGoogle --google-whoami 1 "--google-whoami: GOOGLE_CLIENT_ID/
 echo "-- 5. the include-level sites, driven with no dispatcher function either --"
 ## A shell that sources the include and calls the function holding the site. DistroAgentsTools is
 ## neither a command here nor a function: an include that calls the tool's own function works only
-## inside the dispatcher, which is the class the review names.
+## inside the dispatcher.
 rigDrive(){ ## the snippet, its stdout and stderr into call.out, then its status
 	env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/ws" \
 		MDAT_DATA_ROOT="$rigTmp/data" MDAT_SKILLSET_ROOT="$rigTmp/skills" MDLT_ORIGIN="$MDLT_ORIGIN" \
@@ -158,9 +149,9 @@ env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDA
 rigAssert "Registries answers the stored alias once one is set, and no mark" "$( rigRow ):$( rigMarkCount )" "- - - rigalias:0"
 
 echo "-- 6. the dispatcher's own process: no include calls back into the function --"
-## A shell that DEFINES the dispatcher function, records every call to it, and then drives the
-## include. On a console the call can only fail; here it succeeds and is seen, which is how the
-## guard the ruling forbids stayed invisible to every check that only runs a console.
+## A shell that defines the dispatcher function, records every call to it, and then drives the
+## include. On a console the call can only fail; here it succeeds and is seen, which is how such a
+## call stays invisible to every check that only runs a console.
 rigReenter(){ ## the snippet -- how many calls reached the recorded function
 	: > "$rigTmp/reentry.log"
 	env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigTmp/ws" \
@@ -190,8 +181,7 @@ rigAssert "and the include reaches the stub itself, its own missing-credential l
 
 ## One arm's `shift` guards that carry a missing-argument block, counted in the arm's own lines. A guard of that shape says
 ## again what the `[ -n ... ]` test beside it says, and a shift that answers only whether a word remains cannot tell an empty
-
-## one: that is the fault S6.23 names. Read from the file's text, so an arm that regains the shape is caught before a run.
+## one. Read from the file's text, so an arm that regains the shape is caught before a run.
 rigArmShiftGuards(){ ## file, arm name -- how many such guards that arm holds
 	LC_ALL=C awk -v arm="$2" '
 		{ line = $0 ; sub( /^[ \t]+/, "", line ) ; }
@@ -202,7 +192,7 @@ rigArmShiftGuards(){ ## file, arm name -- how many such guards that arm holds
 	' "$1"
 }
 
-echo "-- 7. one guard an argument, in the two arms the review names --"
+echo "-- 7. one guard an argument, in the two arms --"
 ## The positive here is the file under test; the control is a sample holding the shape, since a reader that cannot count
 ## a planted guard would report zero for both and prove nothing.
 printf -- '\t\t--intern-op-comms-jira-issue-read)\n\t\t\tshift || { : ; }\n\t\t;;\n' > "$rigTmp/armed.sh"

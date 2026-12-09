@@ -1,19 +1,18 @@
 #!/usr/bin/env bash
-## Behavioural check on S19.3: the control and monitor threads read the paused state S19.1 writes. A paused run is never
-## judged stuck, dead or idle, and nothing restarts or ends it while it holds; the session says so in its chat and in the
-## duty's scan. And the two marks that wait on this state are wired to it: S6.37's `double_vertical_bar` on the session's
-## root message, and S13.18's `paused=` signal with its `waiting` verdict. Held:
+## Behavioural check on the readers of the paused state: the control and monitor threads read the paused flag the pause operation
+## writes. A paused run is never judged stuck, dead or idle, and nothing restarts or ends it while it holds; the session says so in
+## its chat and in the duty's scan. And the two marks that wait on this state are wired to it: `double_vertical_bar` on the session's
+## root message, and the `paused=` signal with its `waiting` verdict. Held:
 ##   1. the pause operation writes the one flag every reader below asks, and no other
-##   2. S13.18: `--supervise-scan` reads `paused=yes` and `waiting` for a run a pause holds, however old its last tool call,
+##   2. `--supervise-scan` reads `paused=yes` and `waiting` for a run a pause holds, however old its last tool call,
 ##      and the control, with no flag, reads `paused=no` and `active`
 ##   3. the registry derives `paused` for it, and the control thread's own judging keeps the session `running`, so no thread
 ##      calls it finished and none restarts it
-##   4. S6.37: the pause mark goes on the session's root message for exactly that flag, and comes off when it goes
+##   4. the pause mark goes on the session's root message for exactly that flag, and comes off when it goes
 ##   5. the release step of the control thread ends no run a pause holds
 ##   6. the work-duty scan says the session is paused, and reads no run of it as stuck
 ##   7. a resume clears all of it: the scan is active again and the mark is taken off
-## Red before S19: the flag had no writer, so every reader below was answered by a file made by hand here, and the two marks
-## were never reached from a real pause.
+## Red recipe: a pause with no writer fails every reader row, and the two marks are never reached from a real pause.
 ## Offline: a rig workspace, its stores, a Slack answered by a curl first on PATH, and a rig process list. No socket.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -48,7 +47,7 @@ rigHost="$( hostname -s 2> /dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
 rigStarted=""
 trap 'rigProcSignalWithChildren KILL $rigStarted ; chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 
-## THE RIG'S SLACK, for the pause mark: no socket, each reaction kept as `<method> <ts> <name>`.
+## The rig's Slack, for the pause mark: no socket, each reaction kept as `<method> <ts> <name>`.
 cat > "$rigTmp/bin/curl" <<'RIGCURL'
 #!/bin/sh
 rigDir="${0%/*}/../slack"
@@ -72,7 +71,7 @@ RIGCURL
 chmod +x "$rigTmp/bin/curl" || rigRefuse "could not install the rig's curl"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSESSION_CONTROL_TICK_SECONDS=1\n' \
 	> "$rigWs/.local/.agents/magic-team.agent.env"
-## THE RIG'S OWN PROCESS LIST: a run of this rig is one of its stand-ins, never a process of this host.
+## The rig's own process list: a run of this rig is one of its stand-ins, never a process of this host.
 : > "$rigTmp/ps.list"
 cat > "$rigTmp/bin/ps" <<'RIGPS'
 #!/bin/sh
@@ -168,7 +167,7 @@ rigPauseRow="$( rigCall "$rigTool" --manager-session-pause --session-id pause-se
 rigAssert "the pause names the flag it wrote" "$( printf '%s\n' "$rigPauseRow" | LC_ALL=C awk -F'\t' '$1 == "pause" { print $1 ; }' )" "pause"
 rigAssert "and that is the file the readers ask of" "$( printf '%s\n' "$rigPauseRow" | LC_ALL=C awk -F'\t' '$1 == "pause" { print $3 ; }' | LC_ALL=C sed "s|$rigWs|WS|" )" "WS/.local/agents/sessions/pause-sess/paused"
 
-echo "-- 2b. S13.18's paused signal and verdict --"
+echo "-- 2b. the paused signal and verdict --"
 rigAssert "the scan reads the run a pause holds as paused" "$( rigRunWord pausrun 8 )" "paused=yes"
 rigAssert "and it waits, whatever its last tool call says" "$( rigRunWord pausrun 5 )" "waiting"
 rigAssert "the control beside it is unchanged" "$( rigRunWord freerun 8 )" "paused=no"
@@ -178,7 +177,7 @@ rigAssert "the registry derives the word paused for the held run" "$( rigDerived
 rigAssert "the thread judges its session running, so nothing calls it finished" "$( rigJudged pause-sess )" "running"
 rigAssert "and the control beside it derives its own activity word, never paused" "$( rigDerived freerun )" "tool"
 
-echo "-- 4. S6.37's pause mark is placed for that same flag --"
+echo "-- 4. the pause mark is placed for that same flag --"
 rigInRig(){
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
@@ -212,7 +211,7 @@ rigRelease(){ ## -- one pass of the release step over the paused run, as the con
 			rig "$rigPkg/sh-lib/session/AgentsTools.SessionControlStart.include" "$rigPkg/sh-lib/session/AgentsTools.SessionControlRelease.include" "$rigStores/pause-sess/control" ) > /dev/null 2>&1
 }
 rigRelease
-rigAssert "a paused run whose item is processed is left alone: no release mark" "$( ls "$rigStores/pause-sess/control"/release.* 2> /dev/null | wc -l | tr -d ' ' )" "0"
+rigAssert "a paused run whose item is processed is left alone: no release mark" "$( find "$rigStores/pause-sess/control" -maxdepth 1 -name 'release.*' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "0"
 rm -f "$rigStores/pause-sess/paused"
 rigAssert "and with the flag gone the same guard says free, so the pause is what turned it away" "$( rigPauseHeld pausrun pause-sess )" "free"
 rm -f "$rigStores/pause-sess/control"/release.*

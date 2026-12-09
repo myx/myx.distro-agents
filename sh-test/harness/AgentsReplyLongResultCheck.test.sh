@@ -1,45 +1,22 @@
 #!/usr/bin/env bash
-## Behavioural check on long results (F2.4 of the refactorings epic): a command whose result is long writes it to a
-## file in the session folder, reachable by the caller, and returns that path instead of the body. The first threshold
-## is 8 KB. It is done in the one common place every tool reply passes through, so it covers every harness and MCP
-## tool at once, and the long text is written to the file before the reply is encoded: the JSON of an MCP reply
-## carries only the reference. A file is a printed value: the masking rule applies to it as to a reply.
-## The reply holds the path, the size in bytes and lines, a preview -- the whole lines that fit in 2 KB, or the first
-## 10 lines, whichever is bigger, never over 3.5 KB -- and a one-line hint to read the rest by line range. A native root caller over MCP has the folder of its client
-## session id, .local/agents/sessions/<id>/, as the session store already does.
-## Held, served by the harness (--intern-tool), by the MCP server's tools/call, and in the harness's own model loop,
-## for a result of about 20 KB and one of about 2 KB:
-##   1. the long result is not in the reply: the reply is short, and holds the path, the size in bytes and in lines,
-##      a preview of the whole lines that fit in 2 KB or the first 20, whichever is more, never over 8 KB, and a
-##      one-line hint to read the rest by line range
-##   2. that file is in the session's folder, and holds the whole result
-##   3. the caller reaches it: a served Read of it, by line range, gives its first line
-##   4. through MCP, for a native root caller: the JSON reply carries only the reference, and the file is in the
-##      folder of its client session id
-##   5. in the harness's own model loop, the tool result the model is given is the reference too
-##   6. control: a result below the threshold is returned whole, and no file is made for it
-##   7. a credential in a long result is treated in the file as in a reply: a short result holding it and the file
-##      of a long one show it alike
-##   8. a Read given offset or limit comes back whole though it is over 8 KB, served and through MCP, within Read's own cap;
-##      the same file read with neither is kept to a file (1), and its hint names the original file and the next offset to
-##      read by range, not the kept copy. Every other tool keeps the 8 KB rule (4 holds for execute).
-##   9. max_bytes: the optional byte bound of one Read, from 1024 up to Read's own cap, cuts at a whole line and names the offset to
-##      continue from; a bound outside the bounds is refused with them named; the hint under a cut result says that the bound sets how
-##      much of the rest comes back
-## Red before F2.4: every result is returned whole (1-5 and 7 fail).
+## Behavioural check on long results: a command whose result is long writes it to a file in the session folder, reachable by the caller, and returns that path instead of the body. It is done in the one common place every tool reply passes through, so it covers every harness and MCP tool at once, and the long text is written to the file before the reply is encoded, so the JSON of an MCP reply carries only the reference. A file is a printed value: the masking rule applies to it as to a reply.
+## The reply holds the path, the size in bytes and lines, a preview of whole lines, and a one-line hint to read the rest by line range. A native root caller over MCP has the folder of its client session id, .local/agents/sessions/<id>/, as the session store already does.
+## Held, served by the harness (--intern-tool), by the MCP server's tools/call, and in the harness's own model loop, for a long result and a short one: 1. the long result is not in the reply, which names the path, the size and a preview; 2. that file is in the session's folder and holds the whole result; 3. the caller reaches it by a Read by line range; 4. through MCP for a native root caller, the file is in the folder of its client session id; 5. in the model loop, the tool result the model is given is the reference too; 6. control: a result below the threshold is returned whole, with no file; 7. a credential in a long result is treated in the file as in a reply.
+## 8. A Read given offset or limit comes back whole though it is over the threshold, within Read's own cap; the same file read with neither is kept to a file, and its hint names the original file and the next offset to read by range, not the kept copy; every other tool keeps the rule. 9. max_bytes, the optional byte bound of one Read, cuts at a whole line and names the offset to continue from; a bound outside the bounds is refused with them named; the hint under a cut result says that the bound sets how much of the rest comes back.
 ## Offline: MMDAPP and HOME are this rig's own; the loop's model is a fake curl replaying one canned round.
 
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigTool="${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh"
+rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigHarness" ] && [ -f "$rigTool" ] || rigRefuse "the harness or the tool is not at the origin this workspace resolves: $MDLT_ORIGIN"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsReplyLongResultCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -50,8 +27,8 @@ rigSecret="rig-bot-token-SECRET0123456789abcdef"
 mkdir -p "$rigFix" "$rigTmp/.local/.agents" "$rigTmp/home"
 printf 'SLACK_BOT_TOKEN=%s\n' "$rigSecret" > "$rigTmp/.local/.agents/magic-team.agent.env"
 ## The long file: 400 numbered lines of about 50 bytes, its first line marked; the short one: 40 such lines.
-LC_ALL=C awk 'BEGIN { print "RIG-FIRST-LINE of the long result" ; for ( n = 2 ; n <= 400 ; n++ ) printf "rig line %04d of the long result, padded to length\n", n ; }' > "$rigFix/long.txt"
-LC_ALL=C awk 'BEGIN { print "RIG-FIRST-LINE of the short result" ; for ( n = 2 ; n <= 40 ; n++ ) printf "rig line %04d of the short result, padded to length\n", n ; }' > "$rigFix/short.txt"
+LC_ALL=C awk 'BEGIN { print "RIG-FIRST-LINE of the long result" ; for ( lineNo = 2 ; lineNo <= 400 ; lineNo++ ) { printf "rig line %04d of the long result, padded to length\n", lineNo ; } ; }' > "$rigFix/long.txt"
+LC_ALL=C awk 'BEGIN { print "RIG-FIRST-LINE of the short result" ; for ( lineNo = 2 ; lineNo <= 40 ; lineNo++ ) { printf "rig line %04d of the short result, padded to length\n", lineNo ; } ; }' > "$rigFix/short.txt"
 { cat "$rigFix/long.txt" ; printf 'the token is %s\n' "$rigSecret" ; } > "$rigFix/long-secret.txt"
 { cat "$rigFix/short.txt" ; printf 'the token is %s\n' "$rigSecret" ; } > "$rigFix/short-secret.txt"
 
@@ -76,9 +53,9 @@ rigMcp(){ ## name, tool, arguments JSON -- one tools/call of the MCP server; its
 		bash "$rigTool" --intern-mcp-server --run ) 2> "$rigTmp/$1.err" | LC_ALL=C grep '^{"jsonrpc":"2.0","id":2,' > "$rigTmp/$1.out"
 }
 rigBytes(){ ## name -- the size of its reply
-	$(( $( LC_ALL=C wc -c < "$rigTmp/$1.out" ) ))
+	printf '%s' "$(( $( LC_ALL=C wc -c < "$rigTmp/$1.out" ) ))"
 }
-rigShort(){ ## name -- whether its reply is short: under 8 KB
+rigShort(){ ## name -- whether its reply is short
 	[ "$( rigBytes "$1" )" -lt 4096 ] && printf short || printf "long:$( rigBytes "$1" )"
 }
 rigHasBody(){ ## name, marker -- how many lines of its reply hold the marker
@@ -100,16 +77,14 @@ rigAssert "and holds none of the lines past the first screen" "$( rigHasBody lon
 rigLongFile="$( rigNamed long 'rig line 0399 of the long result' )"
 rigAssert "it names a file holding the result"                "$( [ -n "$rigLongFile" ] && printf named || printf none )" named
 rigAssert "it gives the file's size, in bytes and in lines"   "$( [ -n "$rigLongFile" ] && LC_ALL=C grep -q -w -- "$(( $( LC_ALL=C wc -c < "$rigLongFile" ) ))" "$rigTmp/long.out" && LC_ALL=C grep -q -w -- "$(( $( LC_ALL=C wc -l < "$rigLongFile" ) ))" "$rigTmp/long.out" && printf sized || printf not-sized )" sized
-## The preview: the whole lines of the result that fit in 1 KB, or its first 10 lines, whichever is more, never over 3.5 KB (halved 2026-11-10).
+## The preview: the whole lines of the result that fit in the byte bound, or its first lines up to the minimum, whichever is more.
 rigPreviewLines(){ ## file -- how many lines the preview of that result holds
-	LC_ALL=C awk '{ total += length( $0 ) + 1 ; if ( total <= 1024 ) fit = NR ; } END { print ( fit > 10 ) ? fit : 10 ; }' "$1"
+	LC_ALL=C awk '{ byteTotal += length( $0 ) + 1 ; if ( byteTotal <= 1024 ) { fitLines = NR ; } ; } END { print ( fitLines > 10 ) ? fitLines : 10 ; }' "$1"
 }
 rigPreviewEnds(){ ## reply name, result file -- `ends-right` where the reply holds the preview's last line and not the line after it
-	local endsAt endsLast endsNext
 	[ -f "$2" ] || { printf no-file ; return 0 ; }
-	endsAt="$( rigPreviewLines "$2" )"
-	endsLast="$( LC_ALL=C sed -n "${endsAt}p" "$2" )" ; endsNext="$( LC_ALL=C sed -n "$(( endsAt + 1 ))p" "$2" )"
-	LC_ALL=C grep -q -F -- "$endsLast" "$rigTmp/$1.out" && ! LC_ALL=C grep -q -F -- "$endsNext" "$rigTmp/$1.out" && printf ends-right || printf "ends-wrong-at-$endsAt"
+	local endsAt="$( rigPreviewLines "$2" )"
+	LC_ALL=C grep -q -F -- "$( LC_ALL=C sed -n "${endsAt}p" "$2" )" "$rigTmp/$1.out" && ! LC_ALL=C grep -q -F -- "$( LC_ALL=C sed -n "$(( endsAt + 1 ))p" "$2" )" "$rigTmp/$1.out" && printf ends-right || printf "ends-wrong-at-$endsAt"
 }
 rigAssert "the preview: the first line, and the whole lines that fit in 1 KB or 10, whichever is more" "$( rigHasBody long 'RIG-FIRST-LINE of the long result' ) $( rigPreviewEnds long "${rigLongFile:-/nonexistent}" )" "1 ends-right"
 rigAssert "and one line that says to read the rest by line range, naming the original file and not the kept copy" "$( LC_ALL=C grep -F -- "$rigFix/long.txt" "$rigTmp/long.out" | LC_ALL=C grep -c -i -E 'range|offset|start-line' ) $( [ -n "$rigLongFile" ] && LC_ALL=C grep -F -- "$rigLongFile" "$rigTmp/long.out" | LC_ALL=C grep -c -i -E 'range|offset|start-line' )" "1 0"
@@ -142,7 +117,7 @@ echo "-- 5. in the harness's own model loop, the model is given the reference to
 rigLoopDir="$rigTmp/loop"
 mkdir -p "$rigLoopDir/bin" "$rigTmp/skills/magic-tester" "$rigTmp/OUT"
 printf 'rig\n' > "$rigTmp/skills/magic-tester/magic-tester.basic.md"
-cp "${rigHere%/sh-lib}/sh-test/check-fixtures/harness-arm-gate.curl.stub.sh" "$rigLoopDir/bin/curl" && chmod +x "$rigLoopDir/bin/curl" || rigRefuse "the fake curl fixture of the model loop is missing from the package"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-arm-gate.curl.stub.sh" "$rigLoopDir/bin/curl" && chmod +x "$rigLoopDir/bin/curl" || rigRefuse "the fake curl fixture of the model loop is missing from the package"
 printf '0' > "$rigLoopDir/round"
 : > "$rigLoopDir/curl.log"
 printf 'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"rig-call-1","type":"function","function":{"name":"Read","arguments":"{\\"file_path\\":\\"%s\\"}"}}]},"finish_reason":null}]}\ndata: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":20}}\ndata: [DONE]\n' "$rigFix/long.txt" > "$rigLoopDir/res.1"
@@ -194,7 +169,7 @@ rigAssert "through MCP, with an offset alone: whole, no file"         "$( rigWho
 ## Sized from the byte cap the served Read keeps (AgentsHarnessReadCap.include, or MDAT_READ_CAP_BYTES): 1500 lines, each longer than cap/1500 bytes, so the file is over the cap.
 . "$rigHere/harness/AgentsHarnessReadCap.include" || rigRefuse "the read cap of the package is missing: sh-lib/harness/AgentsHarnessReadCap.include"
 rigCap="${MDAT_READ_CAP_BYTES:-$agentsReadCapMcp}"
-LC_ALL=C awk -v cap="$rigCap" 'BEGIN { width = int( cap / 1500 ) + 12 ; for ( n = 1 ; n <= 1500 ; n++ ) { line = sprintf( "rig line %04d of the big result, padded to length ", n ) ; while ( length( line ) < width ) line = line "x" ; print line ; } ; }' > "$rigFix/big.txt"
+LC_ALL=C awk -v capBytes="$rigCap" 'BEGIN { lineWidth = int( capBytes / 1500 ) + 12 ; for ( lineNo = 1 ; lineNo <= 1500 ; lineNo++ ) { lineText = sprintf( "rig line %04d of the big result, padded to length ", lineNo ) ; while ( length( lineText ) < lineWidth ) { lineText = lineText "x" ; } ; print lineText ; } ; }' > "$rigFix/big.txt"
 rigMcp mbig Read "{\"file_path\":\"$rigFix/big.txt\",\"limit\":2000}"
 rigAssert "through MCP, a range over Read's own cap: cut by Read at a whole line, naming the offset to continue, and not kept" \
 	"$( rigHasBody mbig 'KEPT:' ) $( rigHasBody mbig 'continue with offset' ) $( [ "$( rigBytes mbig )" -gt $(( rigCap * 8 / 10 )) ] && [ "$( rigBytes mbig )" -lt $(( rigCap * 12 / 10 )) ] && printf within || printf "bytes:$( rigBytes mbig )" )" "0 1 within"
@@ -208,31 +183,29 @@ rigMcpKept="$( rigNamed mkept 'rig line 0399 of the long result' )"
 rigAssert "through MCP, with neither: kept in the client's folder"   "$( rigWhere "$rigMcpKept" "$rigClient" )" session-folder
 rigAssert "and its hint names the original file and the next offset" \
 	"$( LC_ALL=C grep -c -F -- "Read file_path=$rigFix/long.txt offset=$rigNext" "$rigTmp/mkept.out" || : ) $( LC_ALL=C grep -c -F -- "Read file_path=$rigMcpKept" "$rigTmp/mkept.out" || : )" "1 0"
-rigExec="$( rigNamed mlong 'rig line 0399 of the long result' )"
-rigAssert "control: another tool keeps the 8 KB rule and its hint reads the kept copy" "$( LC_ALL=C grep -c -F -- "Read file_path=$rigExec" "$rigTmp/mlong.out" || : )" 1
+rigAssert "control: another tool keeps the 8 KB rule and its hint reads the kept copy" "$( LC_ALL=C grep -c -F -- "Read file_path=$( rigNamed mlong 'rig line 0399 of the long result' )" "$rigTmp/mlong.out" || : )" 1
 
 echo "-- 9. max_bytes sets the size of the block a Read returns, and the hint under a cut result says so --"
 ## rigCap is Read's own cap through MCP (section 8); the ceiling of max_bytes is that cap, the floor 1024.
-rigCeiling=$rigCap
 rigMcp mb2048 Read "{\"file_path\":\"$rigFix/long.txt\",\"offset\":1,\"limit\":400,\"max_bytes\":2048}"
-## The first line is 33 bytes and each other line 50, numbered and ended 8 more: 42 + 34 * 59 is 2048, so 35 lines fit and the 36th is the next.
+## The bound fits the first line and 34 whole lines after it, and the 36th is the next.
 rigAssert "a ranged Read with max_bytes 2048: whole lines within 2048 bytes (34 of the lines after the first), and the offset to continue from" \
 	"$( LC_ALL=C grep -o 'rig line [0-9]* of the long result' "$rigTmp/mb2048.out" | LC_ALL=C awk 'END { print NR + 0 ; }' ) $( rigHasBody mb2048 'rig line 0035 of the long result' ) $( rigHasBody mb2048 'rig line 0036 of the long result' ) $( rigHasBody mb2048 'continue with offset 36' )" "34 1 0 1"
 rigMcp mbigmax Read "{\"file_path\":\"$rigFix/big.txt\",\"limit\":2000,\"max_bytes\":$(( rigCap + 40000 ))}"
 rigAssert "a bound above the default cap is refused, with the cap named as the ceiling, and nothing read" \
-	"$( rigHasBody mbigmax "from 1024 up to $rigCeiling, got: $(( rigCap + 40000 ))." ) $( rigHasBody mbigmax 'rig line 0001 of the big result' )" "1 0"
+	"$( rigHasBody mbigmax "from 1024 up to $rigCap, got: $(( rigCap + 40000 ))." ) $( rigHasBody mbigmax 'rig line 0001 of the big result' )" "1 0"
 rigMcp mbigeq Read "{\"file_path\":\"$rigFix/big.txt\",\"limit\":2000,\"max_bytes\":$rigCap}"
 rigAssert "a bound equal to the default cap gives the reply a call with no bound gives, byte for byte" "$( cmp -s "$rigTmp/mbig.out" "$rigTmp/mbigeq.out" && printf same || printf different )" same
 rigMcp mbmin Read "{\"file_path\":\"$rigFix/long.txt\",\"max_bytes\":1024}"
 rigAssert "a bound of 1024, the floor, is taken, and a read with it alone is a range: cut at a whole line with the offset to continue from, and not kept" \
 	"$( rigHasBody mbmin 'continue with offset' ) $( rigHasBody mbmin 'KEPT:' ) $( rigHasBody mbmin 'max_bytes must be' )" "1 0 0"
-rigMcp mbceil Read "{\"file_path\":\"$rigFix/long.txt\",\"max_bytes\":$rigCeiling}"
+rigMcp mbceil Read "{\"file_path\":\"$rigFix/long.txt\",\"max_bytes\":$rigCap}"
 rigAssert "a bound at the ceiling, the cap itself, is taken" "$( rigHasBody mbceil 'max_bytes must be' ) $( rigHasBody mbceil 'rig line 0400 of the long result' )" "0 1"
 rigMcp mblow Read "{\"file_path\":\"$rigFix/long.txt\",\"max_bytes\":100}"
 rigAssert "a bound of 100 is refused, with the bounds and the value named, and nothing read" \
-	"$( rigHasBody mblow "ERROR: max_bytes must be a whole number of bytes from 1024 up to $rigCeiling, got: 100. Correct it and call again, or leave it out for the default of $rigCap. Nothing was read." ) $( rigHasBody mblow 'RIG-FIRST-LINE' )" "1 0"
-rigMcp mbhigh Read "{\"file_path\":\"$rigFix/long.txt\",\"max_bytes\":$(( rigCeiling + 1 ))}"
-rigAssert "a bound one above the ceiling is refused, with the bounds named" "$( rigHasBody mbhigh "from 1024 up to $rigCeiling, got: $(( rigCeiling + 1 ))." ) $( rigHasBody mbhigh 'RIG-FIRST-LINE' )" "1 0"
+	"$( rigHasBody mblow "ERROR: max_bytes must be a whole number of bytes from 1024 up to $rigCap, got: 100. Correct it and call again, or leave it out for the default of $rigCap. Nothing was read." ) $( rigHasBody mblow 'RIG-FIRST-LINE' )" "1 0"
+rigMcp mbhigh Read "{\"file_path\":\"$rigFix/long.txt\",\"max_bytes\":$(( rigCap + 1 ))}"
+rigAssert "a bound one above the ceiling is refused, with the bounds named" "$( rigHasBody mbhigh "from 1024 up to $rigCap, got: $(( rigCap + 1 ))." ) $( rigHasBody mbhigh 'RIG-FIRST-LINE' )" "1 0"
 rigMcp mbtext Read "{\"file_path\":\"$rigFix/long.txt\",\"max_bytes\":\"lots\"}"
 rigAssert "a bound that is no whole number is refused, naming it" "$( rigHasBody mbtext 'from 1024 up to' ) $( rigHasBody mbtext 'got: lots.' )" "1 1"
 rigServe mbonly Read "{\"file_path\":\"$rigFix/long.txt\",\"max_bytes\":60000}"

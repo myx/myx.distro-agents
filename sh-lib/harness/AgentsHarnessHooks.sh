@@ -8,12 +8,12 @@
 ## policy that file is generated from (never from the file), the hook gets the same
 ## payload on stdin, and it answers with the same hookSpecificOutput.permissionDecision
 ## document.
-## THE RULE SET IS NOT THE SAME SET, AND THAT IS THE SECOND DELIBERATE DIVERGENCE:
+## The rule set is not the same set, and that is the second deliberate divergence:
 ## the policy carries two classes of hook, and the class filter below drops the
 ## deny-reroute ones. What that changes is which rules apply here, never how a
 ## rule that applies is judged -- every entry the filter keeps goes through the
 ## whole of the fail-closed path below, unweakened.
-## IT FAILS CLOSED, WHICH IS A DELIBERATE DIVERGENCE: claude treats a non-zero hook
+## It fails closed, which is a deliberate divergence: claude treats a non-zero hook
 ## as non-blocking and runs the tool anyway. Here anything short of an explicit allow
 ## -- an unreadable configuration, a hook that will not run, a non-zero exit, an
 ## answer in a shape this cannot read -- refuses the call and states why.
@@ -30,11 +30,11 @@ harnessHooksFault="${harnessHooksFault:-}"
 ## Entries the class filter below left out, so a narrower set is never silent.
 harnessHooksSkipped=0
 
-## A BATCH RESOLVES THIS ONCE (AgentsUniversalHarness.sh --context): an entry started with the list,
+## A batch resolves this once (AgentsUniversalHarness.sh --context): an entry started with the list,
 ## the fault word and the escaped session and cwd already in hand reads them and loads nothing here.
 if [ -z "$harnessFromContext" ] ; then
 
-## The rule set is OUR OWN: AgentsTools.ClientToolPolicy.include names every hook this
+## The rule set is our own: AgentsTools.ClientToolPolicy.include names every hook this
 ## estate installs and its class, and that is all this harness applies. A deny-reroute
 ## hook routes a *-native client at this estate's own MCP tooling, which is already
 ## what is running here, so it is left out; a memory-deny hook applies everywhere and
@@ -62,7 +62,7 @@ fi
 
 if [ -n "$harnessHooksFault" ] ; then
 	printf '%s\n' "${harnessWarn}🪝 hooks${harnessOff} ${harnessBad}unreadable${harnessOff} ${harnessDim}-- every tool call will be refused: $harnessHooksFault${harnessOff}" >&2
-## THE SOURCE IS SAID EVEN WHEN EVERY HOOK WAS SKIPPED: a set narrowed to nothing still came from somewhere, and a silent line reads
+## The source is said even when every hook was skipped: a set narrowed to nothing still came from somewhere, and a silent line reads
 ## as an estate that installs no hooks at all.
 elif [ -n "$harnessHooksSource" ] ; then
 	if [ "$harnessHooksSource" = "harness.hooks.index" ] ; then
@@ -110,8 +110,7 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 	## caller has already parsed these same arguments (AgentsHarnessAnnounceTool), and then
 	## the table's harnessArgV_<key> holds that value -- trailing newlines dropped, unset
 	## where empty -- so reading it costs no subshell. Where the table is some other
-	## document's, the fields are read here exactly as they always were, into locals of
-	## the same names.
+	## document's, the fields are read here, into locals of the same names.
 	if [ "$harnessArgParsed" != 1 ] || [ "$hookArgsRaw" != "$harnessArgRaw" ] ; then
 		local harnessArgV_offset harnessArgV_limit harnessArgV_file_path harnessArgV_path harnessArgV_pattern harnessArgV_command harnessArgV_cwd harnessArgV_handle harnessArgV_query harnessArgV_url harnessArgV_to harnessArgV_message harnessArgV_sources
 		case "$hookToolName" in
@@ -166,19 +165,19 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 		SendMessage) AgentsHarnessContextEscapeInto hookFirstEsc "${harnessArgV_to-}" ; AgentsHarnessContextEscapeInto hookSecondEsc "${harnessArgV_message-}" ; hookInputJson='{"to":"'"$hookFirstEsc"'","message":"'"$hookSecondEsc"'"}' ;;
 		## ListAgents takes no arguments, so what a hook decides on is the store it reads.
 		ListAgents) AgentsHarnessContextEscapeInto hookFirstEsc "${MDAT_DATA_ROOT:-}" ; hookInputJson='{"data_root":"'"$hookFirstEsc"'"}' ;;
-		## What a hook decides on for Wait is WHERE this agent is about to listen, so the
+		## What a hook decides on for Wait is where this agent is about to listen, so the
 		## sources go in. The bound is not a permission question and is left out. An empty
 		## sources value is the tooling's own default set, not an absence of targets, so a
 		## hook reading this field sees the empty string and can refuse on exactly that.
 		Wait) AgentsHarnessContextEscapeInto hookFirstEsc "${harnessArgV_sources-}" ; hookInputJson='{"sources":"'"$hookFirstEsc"'"}' ;;
 		## A tool whose arguments are not shaped here still faces every matcher-less hook,
-		## and an MCP tool's arguments already ARE the object a hook reads fields out of --
+		## and an MCP tool's arguments already are the object a hook reads fields out of --
 		## so they are passed through verbatim rather than emptied. An empty object here
 		## would let a hook written to deny read nothing, match nothing and exit 0, which
 		## is an allow: fail-open inside a mechanism whose whole point is failing closed.
 		*)
 			hookInputRc=0
-			printf '%s' "$hookArgsRaw" | LC_ALL=C awk -v path=__probe__ -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" >/dev/null 2>&1 || hookInputRc=$?
+			printf '%s' "$hookArgsRaw" | LC_ALL=C awk -v path=__probe__ -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" > /dev/null 2>&1 || hookInputRc=$?
 			## rc 0 found it, rc 3 parsed and it is absent -- both prove one JSON object.
 			hookInputJson='{}'
 			case "$hookInputRc" in
@@ -187,7 +186,7 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 		;;
 	esac
 
-	## The arguments go UNDER `tool_input`, which is where a hook reads them: the estate's
+	## The arguments go under `tool_input`, which is where a hook reads them: the estate's
 	## own jq hook asks for `.tool_input.file_path`, and handed a bare object it reads
 	## nothing, matches nothing and exits 0 -- an allow, from a hook written to deny.
 	if [ -n "$harnessHooksEscaped" ] && [ "$harnessSessionId" = "$harnessHooksSessionRaw" ] ; then
@@ -246,17 +245,17 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 					hookRunBegan="$( printf '%s\n' "$hookRunPid" | AgentsToolsRunProcessesBegan 2> /dev/null )"
 					## The sleep is a child of this watchdog: the TERM that ends the watchdog once the hook returned must end the
 					## sleep too, else one `sleep 60` outlives every hook under launchd.
-					watchSleep="" ; trap '[ -z "$watchSleep" ] || kill "$watchSleep" 2>/dev/null ; exit 0' TERM
+					watchSleep="" ; trap '[ -z "$watchSleep" ] || kill "$watchSleep" 2> /dev/null ; exit 0' TERM
 					sleep 60 & watchSleep=$!
 					wait "$watchSleep" || exit 0
 					watchSleep=""
-					[ -n "$hookRunBegan" ] && [ "$( printf '%s\n' "$hookRunPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$hookRunBegan" ] && kill -TERM "$hookRunPid" 2>/dev/null
-				) >/dev/null &
+					[ -n "$hookRunBegan" ] && [ "$( printf '%s\n' "$hookRunPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$hookRunBegan" ] && kill -TERM "$hookRunPid" 2> /dev/null
+				) > /dev/null &
 				hookWatchPid=$!
 				wait "$hookRunPid" || hookRc=$?
-				kill -TERM "$hookWatchPid" 2>/dev/null || :
-				wait "$hookWatchPid" 2>/dev/null || :
-			} 2>/dev/null
+				kill -TERM "$hookWatchPid" 2> /dev/null || :
+				wait "$hookWatchPid" 2> /dev/null || :
+			} 2> /dev/null
 		fi
 
 		## claude runs the tool anyway on a non-zero hook. This does not: a hook that
@@ -271,7 +270,7 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 
 		## Both fields in one read: the decision's own rc, then the decision and the reason.
 		hookRc=0
-		hookRead="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHookDecision.awk" < "$harnessScratch/hook.out" 2>/dev/null )" || hookRc=$?
+		hookRead="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessHookDecision.awk" < "$harnessScratch/hook.out" 2> /dev/null )" || hookRc=$?
 		## Output that is not the decision document is unread input, and unread input is
 		## refusal -- this is the one branch where a missing parser must not mean yes.
 		if [ "$hookRc" != "0" ] && [ "$hookRc" != "3" ] ; then

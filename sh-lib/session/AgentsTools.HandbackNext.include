@@ -82,7 +82,7 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 	nextWant="$( AgentsToolsHandbackNextKey "$nextRoutineFile" hands-over-to )"
 	[ -n "$nextWant" ] || return 0
 	## The hand-over leaves its own frame `current` and opens the successor's frame with `by: routine`,
-	## in this session's stack (design lines 136 to 139). Recorded before the successor starts, so a reader of the stack
+	## in this session's stack. Recorded before the successor starts, so a reader of the stack
 	## sees the hand-over even where the start below is refused. A stack that cannot be recorded ends nothing.
 	if type AgentsToolsRoutineStackMove > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"; then
 		AgentsToolsRoutineStackMove push "${nextWant##*/}" "hands over to ${nextWant##*/}" routine > /dev/null 2>&1 || :
@@ -159,7 +159,7 @@ AgentsToolsHandbackNext(){ ## member, spawn id, the outcome field of the handbac
 				*) nextGateRows="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.include" --intern-doc-validate vault-item.epic-blueprint "$nextReal" 2>&1 )" || nextGateRc=$? ;;
 			esac
 		fi
-		[ "$nextGateRc" = 0 ] || nextWhy="the epic validator refuses the input, so no wave starts."$'\n\n```\n'"$( printf '%s\n' "$nextGateRows" | LC_ALL=C grep -v -E ': report-[a-z-]+: ' | LC_ALL=C cut -c1-200 | head -8 )"$'\n```'
+		[ "$nextGateRc" = 0 ] || nextWhy="the epic validator refuses the input, so no wave starts."$'\n\n```\n'"$( printf '%s\n' "$nextGateRows" | LC_ALL=C grep -v -E ': report-[a-z-]+: ' | LC_ALL=C cut -c1-200 | LC_ALL=C head -8 )"$'\n```'
 	fi
 	if [ -n "$nextWhy" ] ; then
 		AgentsToolsHandbackNextRefuse "$nextWhy" "$nextManual"

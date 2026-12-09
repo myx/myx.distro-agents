@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-## Behavioural check on TeamDispatcher (F7.4 of the refactorings epic, sh-scripts/DistroAgentsDispatcher.fn.sh): the spawner
+## Behavioural check on TeamDispatcher (sh-scripts/DistroAgentsDispatcher.fn.sh): the spawner
 ## console tool command, the interface of the runs for agent tools, the shell console and shell automation alike. Held, run and
 ## not read, over a rig workspace with sessions of its own:
-##   1. The lists call the very function the manager list uses (Settled 2026-10-19): --all-sessions prints what
+##   1. The lists call the very function the manager list uses : --all-sessions prints what
 ##      --manager-session-list prints, --active-sessions what --manager-session-list --active prints, byte for byte, and the
 ##      function is named once, in the include both operations call.
 ##   2. --waiting-sessions prints the sessions the list reads as `waiting`, each with its runs, and the counters row: no
 ##      session that is running, unclosed or finished.
-##   3. The kinds of F6.1 are distinguished: --kind standalone|coworking|ad-hoc keeps the sessions of that kind on any of the three
+##   3. The kinds are distinguished: --kind standalone|coworking|ad-hoc keeps the sessions of that kind on any of the three
 ##      lists, the kind read from the run's routine (`requires-session-kind:`), ad-hoc for a run with no routine. A word that
 ##      is no kind is refused with the three named, and nothing is printed.
 ##   4. The lists are for a member's session too: --manager-session-list is refused from one, the Dispatcher's lists are not.
@@ -18,7 +18,6 @@
 ##      and the time when none did (a run that failed, one that closed before, one still open, and a run of another routine
 ##      are none); refused with a form that is no time, or no --since.
 ##   7. An operation the file does not know is refused; every operation has its help entry.
-## Red before F7.4: there is no DistroAgentsDispatcher.fn.sh (every case fails).
 ## Offline: a ps first on PATH lists the rig's own runs only (none), an uptime and a curl of the rig's own; every tree is the rig's.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -105,7 +104,7 @@ rigSessions(){ ## result name -- the session rows of its stdout as `<id>=<state>
 	LC_ALL=C awk -F'\t' '$1 == "session" { printf "%s=%s ", $2, $4 ; }' "$rigTmp/$1.out"
 }
 rigHas(){ ## result name, kind -- how many rows of that kind its stdout has
-	LC_ALL=C awk -F'\t' -v want="$2" '$1 == want { n++ ; } END { print n + 0 ; }' "$rigTmp/$1.out"
+	LC_ALL=C awk -F'\t' -v want="$2" '$1 == want { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/$1.out"
 }
 
 echo "-- 1. the lists are the manager list --"
@@ -118,7 +117,7 @@ rigAssert "--all-sessions: the same rows, the same exit" "$( [ -f "$rigTmp/all.o
 rigCall active "$rigDispatcher" --active-sessions
 rigAssert "--active-sessions: the same rows as --manager-session-list --active" "$( [ -f "$rigTmp/active.out" ] && rigSame active listActive )" "same"
 rigAssert "the function of the rows is named in the Dispatcher's include and in the manager's, and the Dispatcher builds no row of its own" \
-	"$( LC_ALL=C grep -l 'AgentsToolsManagerSessionRows ' "$rigPackage/sh-lib/schedule/AgentsTools.Dispatcher.include" "$rigPackage/sh-lib/manager/AgentsTools.ManagerSessionRows.include" 2> /dev/null | wc -l | tr -d ' ' ):$( LC_ALL=C grep -c 'AgentsManagerSessionRows.awk' "$rigPackage/sh-lib/schedule/AgentsTools.Dispatcher.include" 2> /dev/null || :)" "2:0"
+	"$( LC_ALL=C grep -l 'AgentsToolsManagerSessionRows ' "$rigPackage/sh-lib/schedule/AgentsTools.Dispatcher.include" "$rigPackage/sh-lib/manager/AgentsTools.ManagerSessionRows.include" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -c 'AgentsManagerSessionRows.awk' "$rigPackage/sh-lib/schedule/AgentsTools.Dispatcher.include" 2> /dev/null || :)" "2:0"
 
 echo "-- 2. --waiting-sessions --"
 rigCall waiting "$rigDispatcher" --waiting-sessions
@@ -142,14 +141,14 @@ rigCall kindWaiting "$rigDispatcher" --waiting-sessions --kind coworking
 rigAssert "--kind goes with --waiting-sessions: the waiting ones of that kind"                   "$( rigSessions kindWaiting )" "rig-s-cow=waiting "
 rigAssert "a kept session keeps its runs and the counters row"                                   "$( rigHas kindCow run ):$( rigHas kindCow counters )" "2:1"
 rigCall kindBad "$rigDispatcher" --all-sessions --kind sidekick
-rigAssert "a word that is no kind is refused with the three kinds named, and nothing is printed" "$( cat "$rigTmp/kindBad.rc" ):$( wc -c < "$rigTmp/kindBad.out" | tr -d ' ' ):$( LC_ALL=C grep -c 'standalone.*coworking.*ad-hoc' "$rigTmp/kindBad.err" )" "1:0:1"
+rigAssert "a word that is no kind is refused with the three kinds named, and nothing is printed" "$( cat "$rigTmp/kindBad.rc" ):$( LC_ALL=C wc -c < "$rigTmp/kindBad.out" | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -c 'standalone.*coworking.*ad-hoc' "$rigTmp/kindBad.err" )" "1:0:1"
 
 echo "-- 4. for a member's session too --"
 rigAs="rig-member"
 rigCall listMember "$rigTool" --manager-session-list
 rigCall allMember "$rigDispatcher" --all-sessions
 rigAs=""
-rigAssert "control: the manager list is refused from a member's session"                         "$( cat "$rigTmp/listMember.rc" ):$( wc -c < "$rigTmp/listMember.out" | tr -d ' ' )" "1:0"
+rigAssert "control: the manager list is refused from a member's session"                         "$( cat "$rigTmp/listMember.rc" ):$( LC_ALL=C wc -c < "$rigTmp/listMember.out" | LC_ALL=C tr -d ' ' )" "1:0"
 rigAssert "the Dispatcher's list is not: the same rows as the console's"                         "$( [ -f "$rigTmp/allMember.out" ] && rigSame allMember list )" "same"
 
 echo "-- 5. --session-record --"
@@ -161,11 +160,11 @@ rigCall readRun "$rigTool" --manager-session-read --session-id rig-s-cow --run
 rigCall recordRun "$rigDispatcher" --session-record rig-s-cow --run
 rigAssert "--run: the same as --manager-session-read --session-id <id> --run"                    "$( [ -f "$rigTmp/recordRun.out" ] && rigSame recordRun readRun )" "same"
 rigCall recordNone "$rigDispatcher" --session-record
-rigAssert "no id is refused, rc 1, nothing printed"                                              "$( cat "$rigTmp/recordNone.rc" ):$( wc -c < "$rigTmp/recordNone.out" | tr -d ' ' )" "1:0"
+rigAssert "no id is refused, rc 1, nothing printed"                                              "$( cat "$rigTmp/recordNone.rc" ):$( LC_ALL=C wc -c < "$rigTmp/recordNone.out" | LC_ALL=C tr -d ' ' )" "1:0"
 rigCall recordGone "$rigDispatcher" --session-record rig-no-such-session
-rigAssert "an id no record carries is refused, rc 1"                                             "$( cat "$rigTmp/recordGone.rc" ):$( wc -c < "$rigTmp/recordGone.out" | tr -d ' ' )" "1:0"
+rigAssert "an id no record carries is refused, rc 1"                                             "$( cat "$rigTmp/recordGone.rc" ):$( LC_ALL=C wc -c < "$rigTmp/recordGone.out" | LC_ALL=C tr -d ' ' )" "1:0"
 rigCall recordWord "$rigDispatcher" --session-record rig-s-cow --everything
-rigAssert "a word it does not know is refused, rc 1, nothing printed"                            "$( cat "$rigTmp/recordWord.rc" ):$( wc -c < "$rigTmp/recordWord.out" | tr -d ' ' )" "1:0"
+rigAssert "a word it does not know is refused, rc 1, nothing printed"                            "$( cat "$rigTmp/recordWord.rc" ):$( LC_ALL=C wc -c < "$rigTmp/recordWord.out" | LC_ALL=C tr -d ' ' )" "1:0"
 
 echo "-- 6. --routine-completed --"
 rigCall done1 "$rigDispatcher" --routine-completed rig-member.report.routine.md --since "2026-10-19 09:00"
@@ -180,11 +179,11 @@ rigAssert "a routine of its own: the run of that routine, not another's"        
 rigCall done5 "$rigDispatcher" --routine-completed report --since "2026-10-19 09:00"
 rigAssert "the routine is named as --routine names one: a part of its file name"                  "$( cat "$rigTmp/done5.rc" ):$( LC_ALL=C awk -F'\t' '$1 == "run" { print $3 ; }' "$rigTmp/done5.out" )" "0:rig-rc-a"
 rigCall done6 "$rigDispatcher" --routine-completed rig-member.report.routine.md --since "yesterday"
-rigAssert "a time that is not YYYY-MM-DD HH:MM is refused, rc 1"                                  "$( cat "$rigTmp/done6.rc" ):$( wc -c < "$rigTmp/done6.out" | tr -d ' ' )" "1:0"
+rigAssert "a time that is not YYYY-MM-DD HH:MM is refused, rc 1"                                  "$( cat "$rigTmp/done6.rc" ):$( LC_ALL=C wc -c < "$rigTmp/done6.out" | LC_ALL=C tr -d ' ' )" "1:0"
 rigCall done7 "$rigDispatcher" --routine-completed rig-member.report.routine.md
-rigAssert "no --since is refused, rc 1"                                                           "$( cat "$rigTmp/done7.rc" ):$( wc -c < "$rigTmp/done7.out" | tr -d ' ' )" "1:0"
+rigAssert "no --since is refused, rc 1"                                                           "$( cat "$rigTmp/done7.rc" ):$( LC_ALL=C wc -c < "$rigTmp/done7.out" | LC_ALL=C tr -d ' ' )" "1:0"
 rigCall done8 "$rigDispatcher" --routine-completed rig-member.no-such --since "2026-10-19 09:00"
-rigAssert "a routine that matches no file is refused, rc 1"                                       "$( cat "$rigTmp/done8.rc" ):$( wc -c < "$rigTmp/done8.out" | tr -d ' ' )" "1:0"
+rigAssert "a routine that matches no file is refused, rc 1"                                       "$( cat "$rigTmp/done8.rc" ):$( LC_ALL=C wc -c < "$rigTmp/done8.out" | LC_ALL=C tr -d ' ' )" "1:0"
 
 echo "-- 7. refusal and help --"
 rigCall unknown "$rigDispatcher" --no-such-operation

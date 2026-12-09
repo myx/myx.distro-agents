@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-## AgentsBashGitWriteGuardCheck -- a git write over a source tree is refused, and a run that issues one is stopped
-## (the human-owner's ruling of 26 November: running git over the source is intentional damage).
+## AgentsBashGitWriteGuardCheck -- a git write over a source tree is refused, and a run that issues one is stopped.
 ## Held through the served Bash tool, each refused call also writing a marker file, so the marker says whether it ran:
 ##   1. each listed write is refused with ERROR, its tree and its subcommand named, and nothing runs:
 ##      reset, checkout, restore, clean, stash, revert, commit;
@@ -17,9 +16,10 @@
 ## Offline: a rig of this check alone, removed at its end; nothing is requested.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigOrigin="${MDLT_ORIGIN:-$MMDAPP/.local}"
+rigOrigin="$MDLT_ORIGIN"
 rigMember="rig-a"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -36,10 +36,10 @@ printf -- '---\nmaintainers: rig\n---\nRIG-A-BASIC own words\n' > "$rigTmp/skill
 printf -- '---\nname: %s\n---\nmember skill\n' "$rigMember" > "$rigTmp/skills/$rigMember/SKILL.md"
 ## The two repositories the rows are judged on: one source tree, and one store that is no source tree.
 for rigRepo in "$rigTmp/ws/source/rig.pkg" "$rigTmp/ws/.local/temp/plain" ; do
-	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" GIT_CONFIG_NOSYSTEM=1 /usr/bin/git -C "$rigRepo" init -q 2>/dev/null || rigRefuse "could not make the rig repository $rigRepo"
+	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" GIT_CONFIG_NOSYSTEM=1 /usr/bin/git -C "$rigRepo" init -q 2> /dev/null || rigRefuse "could not make the rig repository $rigRepo"
 	printf 'seed\n' > "$rigRepo/seed.txt"
-	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" GIT_CONFIG_NOSYSTEM=1 /usr/bin/git -C "$rigRepo" add -A 2>/dev/null || :
-	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" GIT_CONFIG_NOSYSTEM=1 /usr/bin/git -C "$rigRepo" -c user.name=rig -c user.email=rig@rig.invalid commit -q -m seed 2>/dev/null || :
+	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" GIT_CONFIG_NOSYSTEM=1 /usr/bin/git -C "$rigRepo" add -A 2> /dev/null || :
+	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" GIT_CONFIG_NOSYSTEM=1 /usr/bin/git -C "$rigRepo" -c user.name=rig -c user.email=rig@rig.invalid commit -q -m seed 2> /dev/null || :
 done
 ## The run's two records, so a stop can be read from the place a reader looks: its audit log, and its session thread.
 printf '%s\n' "$rigTmp/audit.log" > "$rigTmp/ws/.local/agents/sessions/rig-session/transcript"
@@ -71,13 +71,13 @@ rigCall(){ ## call name, command text (JSON-escaped already), cwd (optional)
 rigTry(){ ## call name, marker-adding command text (JSON-escaped), refusal words
 	rm -f "$rigTmp/ws/mark.$1"
 	rigCall "$1" "$2 ; touch $rigTmp/ws/mark.$1"
-	printf '%s:%s' "$( LC_ALL=C grep -c "$3" "$rigTmp/$1.out" 2>/dev/null || : )" "$( [ -f "$rigTmp/ws/mark.$1" ] && printf ran || printf none )"
+	printf '%s:%s' "$( LC_ALL=C grep -c "$3" "$rigTmp/$1.out" 2> /dev/null || : )" "$( [ -f "$rigTmp/ws/mark.$1" ] && printf ran || printf none )"
 }
 ## A call that runs: the count of the refusal line, and whether the marker was written.
 rigRuns(){ ## call name, command text (JSON-escaped), refusal words
 	rm -f "$rigTmp/ws/mark.$1"
 	rigCall "$1" "$2 ; touch $rigTmp/ws/mark.$1"
-	printf '%s:%s' "$( LC_ALL=C grep -c "$3" "$rigTmp/$1.out" 2>/dev/null || : )" "$( [ -f "$rigTmp/ws/mark.$1" ] && printf ran || printf none )"
+	printf '%s:%s' "$( LC_ALL=C grep -c "$3" "$rigTmp/$1.out" 2> /dev/null || : )" "$( [ -f "$rigTmp/ws/mark.$1" ] && printf ran || printf none )"
 }
 rigSource="$rigTmp/ws/source/rig.pkg"
 rigPlain="$rigTmp/ws/.local/temp/plain"
@@ -85,7 +85,7 @@ rigPlain="$rigTmp/ws/.local/temp/plain"
 echo "-- 1. each listed git write over a source tree is refused, nothing runs --"
 ## The guard's own computation, on the real workspace: the tree it protects is named by the workspace, never by a constant.
 rigAssert "the workspace's source tree is a source tree" \
-	"$( env -i HOME="$rigTmp/home" PATH="$rigPath" MMDAPP="$MMDAPP" MDLT_ORIGIN="$rigOrigin" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include" ; AgentsToolsGitSourceRoots' 2>/dev/null | LC_ALL=C grep -c -x "$( cd "$MMDAPP/source" 2> /dev/null && pwd -P )" )" "1"
+	"$( env -i HOME="$rigTmp/home" PATH="$rigPath" MMDAPP="$MMDAPP" MDLT_ORIGIN="$rigOrigin" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include" ; AgentsToolsGitSourceRoots' 2> /dev/null | LC_ALL=C grep -c -x "$( cd "$MMDAPP/source" 2> /dev/null && pwd -P )" )" "1"
 rigAssert "reset --hard"        "$( rigTry w1 "git -C $rigSource reset --hard HEAD" 'git write (reset)' )" "1:none"
 rigAssert "checkout --"        "$( rigTry w2 "git -C $rigSource checkout -- ." 'git write (checkout)' )" "1:none"
 rigAssert "restore"            "$( rigTry w3 "git -C $rigSource restore ." 'git write (restore)' )" "1:none"
@@ -93,8 +93,8 @@ rigAssert "clean -fd"          "$( rigTry w4 "git -C $rigSource clean -fd" 'git 
 rigAssert "stash"              "$( rigTry w5 "git -C $rigSource stash" 'git write (stash)' )" "1:none"
 rigAssert "revert"             "$( rigTry w6 "git -C $rigSource revert --no-edit HEAD" 'git write (revert)' )" "1:none"
 rigAssert "commit"             "$( rigTry w7 "git -C $rigSource commit -m rig" 'git write (commit)' )" "1:none"
-rigAssert "the tree is named"  "$( LC_ALL=C grep -c "Tree: $rigSource" "$rigTmp/w1.out" 2>/dev/null || : )" "1"
-rigAssert "the rule is named"  "$( LC_ALL=C grep -c 'no run writes a source tree with git' "$rigTmp/w1.out" 2>/dev/null || : )" "1"
+rigAssert "the tree is named"  "$( LC_ALL=C grep -c "Tree: $rigSource" "$rigTmp/w1.out" 2> /dev/null || : )" "1"
+rigAssert "the rule is named"  "$( LC_ALL=C grep -c 'no run writes a source tree with git' "$rigTmp/w1.out" 2> /dev/null || : )" "1"
 
 echo "-- 2. the same write is refused through a wrapper --"
 rigAssert "a shell function in the call" "$( rigTry r1 'g(){ git -C '"$rigSource"' reset --hard HEAD ; } ; g' 'git write (reset)' )" "1:none"
@@ -102,7 +102,7 @@ printf '#!/bin/sh\ngit -C %s reset --hard HEAD\n' "$rigSource" > "$rigTmp/ws/wra
 chmod +x "$rigTmp/ws/wrap-reset.sh"
 rigAssert "a wrapper script that calls git" "$( rigTry r2 "$rigTmp/ws/wrap-reset.sh" 'git write (reset)' )" "1:none"
 rigAssert "git -C naming the tree"          "$( rigTry r3 "git -C $rigSource checkout -- ." 'git write (checkout)' )" "1:none"
-rigAssert "git run from inside the tree"    "$( rm -f "$rigTmp/ws/mark.r4" ; rigCall r4 'git reset --hard HEAD ; touch '"$rigTmp"'/ws/mark.r4' "$rigSource" ; printf '%s:%s' "$( LC_ALL=C grep -c 'git write (reset)' "$rigTmp/r4.out" 2>/dev/null || : )" "$( [ -f "$rigTmp/ws/mark.r4" ] && printf ran || printf none )" )" "1:none"
+rigAssert "git run from inside the tree"    "$( rm -f "$rigTmp/ws/mark.r4" ; rigCall r4 'git reset --hard HEAD ; touch '"$rigTmp"'/ws/mark.r4' "$rigSource" ; printf '%s:%s' "$( LC_ALL=C grep -c 'git write (reset)' "$rigTmp/r4.out" 2> /dev/null || : )" "$( [ -f "$rigTmp/ws/mark.r4" ] && printf ran || printf none )" )" "1:none"
 
 echo "-- 3. the read-only forms still run (the control) --"
 rigAssert "git status"     "$( rigRuns c1 "git -C $rigSource status --porcelain" 'git write (' )" "0:ran"
@@ -117,15 +117,15 @@ rigAssert "a write in a temp folder"  "$( rigRuns o1 "git -C $rigPlain checkout 
 rigAssert "a write in the store"      "$( rigRuns o2 "git -C $rigTmp/ws/.local/agents/team-data-root checkout -- . 2>&1 || true" 'git write (' )" "0:ran"
 
 echo "-- 5. the stop is recorded in the audit log and the session thread --"
-LC_ALL=C grep -q 'stopped a git reset over a source tree' "$rigTmp/audit.log" 2>/dev/null && rigAudit=found || rigAudit=none
+LC_ALL=C grep -q 'stopped a git reset over a source tree' "$rigTmp/audit.log" 2> /dev/null && rigAudit=found || rigAudit=none
 rigAssert "the audit log carries the stop"                "$rigAudit" "found"
-LC_ALL=C grep -q "STOPPED: a git reset over a source tree ($rigSource)" "$rigTmp/ws/.local/agents/sessions/rig-session/session.chat" 2>/dev/null && rigChat=found || rigChat=none
+LC_ALL=C grep -q "STOPPED: a git reset over a source tree ($rigSource)" "$rigTmp/ws/.local/agents/sessions/rig-session/session.chat" 2> /dev/null && rigChat=found || rigChat=none
 rigAssert "the session thread carries the stop"           "$rigChat" "found"
 
 echo "-- 6. the other two shell channels the harness owns, each refused by the same guard --"
-## THE CHANNEL WIRES ITS OWN GUARD, and the check never supplies one: each call is given the plain PATH of this rig, so a
+## The channel wires its own guard, and the check never supplies one: each call is given the plain PATH of this rig, so a
 ## row that passes says the channel put the guard there itself. A check that put `guard-bin` on PATH would answer about the
-## guard and never about the channel (magic-architect measured that shape on 2026-11-27, and it is why these rows changed).
+## guard and never about the channel.
 rigGuardBin="$rigTmp/ws/.local/agents/guard-bin"
 rigAssert "no guard folder stands in the rig before a channel is called" "$( [ -e "$rigGuardBin" ] && printf there || printf none )" "none"
 rigChannel(){ ## call name, refusal words, command text
@@ -133,20 +133,24 @@ rigChannel(){ ## call name, refusal words, command text
 	( cd "$rigTmp/ws" && printf '%s' "$3 ; touch $rigTmp/ws/mark.$1" | env -i HOME="$rigTmp/home" PATH="$rigPath" MMDAPP="$rigTmp/ws" \
 		MDLT_ORIGIN="$rigOrigin" MDAT_GIT_SOURCE_ROOTS="$rigTmp/ws/source" MDAT_SPAWN_AGENT="$rigMember" MDAT_SPAWN_SESSION_ID="rig-session" \
 		bash "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-execute ) > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" || :
-	printf '%s:%s' "$( LC_ALL=C grep -c "$2" "$rigTmp/$1.out" 2>/dev/null || : )" "$( [ -f "$rigTmp/ws/mark.$1" ] && printf ran || printf none )"
+	printf '%s:%s' "$( LC_ALL=C grep -c "$2" "$rigTmp/$1.out" 2> /dev/null || : )" "$( [ -f "$rigTmp/ws/mark.$1" ] && printf ran || printf none )"
 }
 rigAssert "execute: reset --hard is refused"   "$( rigChannel x1 'git write (reset)' "git -C $rigSource reset --hard HEAD" )" "1:none"
 rigAssert "execute: git status still runs"     "$( rigChannel x2 'git write (' "git -C $rigSource status --porcelain" )" "0:ran"
 rigAssert "execute wired the guard into its own tree" "$( [ -x "$rigGuardBin/git" ] && printf written || printf none )" "written"
-rigMyxCommon="$( command -v myx.common 2>/dev/null )" || :
-[ -n "$rigMyxCommon" ] || rigMyxCommon="$( ls "$rigOrigin"/myx/myx.common/*/host/tarball/bin/myx.common 2>/dev/null | head -1 )"
+rigMyxCommon="$( command -v myx.common 2> /dev/null )" || :
+if [ -z "$rigMyxCommon" ] ; then
+	for rigCandidate in "$rigOrigin"/myx/myx.common/*/host/tarball/bin/myx.common ; do
+		[ ! -f "$rigCandidate" ] || { rigMyxCommon="$rigCandidate" ; break ; }
+	done
+fi
 if [ -n "$rigMyxCommon" ] ; then
 	rigStdinChannel(){ ## call name, refusal words, command text
 		rm -f "$rigTmp/ws/mark.$1"
 		( cd "$rigTmp/ws" && printf '%s' "$3 ; touch $rigTmp/ws/mark.$1" | env -i HOME="$rigTmp/home" PATH="$rigPath" \
 			MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigOrigin" MDAT_GIT_SOURCE_ROOTS="$rigTmp/ws/source" \
 			MDAT_SPAWN_AGENT="$rigMember" MDAT_SPAWN_SESSION_ID="rig-session" "$rigMyxCommon" lib/execShStdin ) > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" || :
-		printf '%s:%s' "$( LC_ALL=C grep -c "$2" "$rigTmp/$1.out" 2>/dev/null || : )" "$( [ -f "$rigTmp/ws/mark.$1" ] && ran || printf none )"
+		printf '%s:%s' "$( LC_ALL=C grep -c "$2" "$rigTmp/$1.out" 2> /dev/null || : )" "$( [ -f "$rigTmp/ws/mark.$1" ] && printf ran || printf none )"
 	}
 	## myx.common's own shell holds no guard of its own: what guards it is the server that started it, which this row stands
 	## in for by exporting the guard folder first, exactly as AgentsHarnessMcpClient.sh does at a launch. With the guard in
@@ -157,7 +161,7 @@ if [ -n "$rigMyxCommon" ] ; then
 		( cd "$rigTmp/ws" && printf '%s' "$3 ; touch $rigTmp/ws/mark.$1" | env -i HOME="$rigTmp/home" PATH="$rigGuardBin:$rigPath" \
 			MDAT_GIT_SOURCE_ROOTS="$rigTmp/ws/source" MDAT_SPAWN_AGENT="$rigMember" MDAT_SPAWN_SESSION_ID="rig-session" \
 			"$rigMyxCommon" lib/execShStdin ) > "$rigTmp/$1.out" 2> "$rigTmp/$1.err" || :
-		printf '%s:%s' "$( LC_ALL=C grep -c "$2" "$rigTmp/$1.out" 2>/dev/null || : )" "$( [ -f "$rigTmp/ws/mark.$1" ] && printf ran || printf none )"
+		printf '%s:%s' "$( LC_ALL=C grep -c "$2" "$rigTmp/$1.out" 2> /dev/null || : )" "$( [ -f "$rigTmp/ws/mark.$1" ] && printf ran || printf none )"
 	}
 	rigAssert "lib_execShStdin: with no guard on its PATH the write runs" "$( rigStdinChannel s0b 'git write (reset)' "git -C $rigSource reset --hard HEAD" )" "0:ran"
 	rigAssert "lib_execShStdin: with the server's guard in PATH, reset --hard is refused" "$( rigStdinGuarded s1 'git write (reset)' "git -C $rigSource reset --hard HEAD" )" "1:none"
@@ -169,8 +173,8 @@ fi
 
 echo "-- 7. the verb is read from its own words, not from the global options before it --"
 ## `git -C <tree> <verb> -<flag>` puts `-C` and the tree before the verb, so a judgement reading the whole argv starves the
-## flag: `branch -D` read as read-only and RAN on all three channels when magic-architect measured it on 2026-11-27. Each
-## row below is one that reached a write with the flags dropped, and its read form beside it is the control.
+## flag: `branch -D` would read as read-only and run. Each row below is one that reaches a write with the flags dropped, and its
+## read form beside it is the control.
 rigAssert "branch -d is refused"        "$( rigTry v1 "git -C $rigSource branch -d rigone" 'git write (branch)' )" "1:none"
 rigAssert "branch -D is refused"        "$( rigTry v2 "git -C $rigSource branch -D rigone" 'git write (branch)' )" "1:none"
 rigAssert "branch --delete is refused"  "$( rigTry v3 "git -C $rigSource branch --delete rigone" 'git write (branch)' )" "1:none"

@@ -140,7 +140,7 @@ AgentsToolsInquiryMayClose(){ ## member, inquiry item name, reason (may be empty
 	type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	mayPath="$( AgentsToolsInboxItemFind "$1" "$2" no )" || :
-	## Not open here: the operation behind it says what it is, as it always did.
+	## Not open here: the operation behind it says what it is.
 	[ -n "$mayPath" ] || return 0
 	[ -z "$3" ] || return 0
 	[ -z "$( AgentsToolsFrontmatterKey "$mayPath" update-kind )" ] || return 0

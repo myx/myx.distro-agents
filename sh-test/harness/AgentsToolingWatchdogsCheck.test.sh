@@ -8,25 +8,26 @@
 ## at the bound it may name another process. The hook's watchdog is AgentsHarnessHookWatchdogCheck's.
 ## Held here for each of the three, with the rig's own process list for the one reading a process is kept by (its
 ## pid, its state, when it began), and for the retry the rig's own clock (its 180 seconds pass in two):
-##   - what hangs is ended at its bound, and its caller is told as before: what the watchdog is for; a retry that
+##   - what hangs is ended at its bound, and its caller is told: what the watchdog is for; a retry that
 ##     ignores the polite end is ended by the hard one five seconds later;
-##   - THE NUMBER TAKEN BY ANOTHER PROCESS IS NOT SIGNALLED: where the process list says, at the bound, that the pid
+##   - the number taken by another process is not signalled: where the process list says, at the bound, that the pid
 ##     began at another time than the process the watchdog was started for, nothing is signalled, the process that
 ##     has the number runs to its own end, and nothing is said of a timeout that did not happen (in the rig it is
 ##     the watched process itself, so that a watchdog that did signal it ends nothing of anyone's); the same for
 ##     the retry's hard end, where the number is taken between its two ends;
-##   - what comes back before its bound is answered as before.
+##   - what comes back before its bound is answered normally.
 ## Each function is the one of the file at the origin: the first two lifted out of their files, as the hooks diff
 ## check lifts the argument table, with stand-ins only for what they resolve a path or a server by; the third in
 ## its own file, sourced as AgentsSpawnConsoleRunCheck sources it.
-## Red: with a watchdog as it was, `( sleep <bound> ; kill -TERM <pid> ) &`, the second point fails for each of
+## Red recipe: a watchdog of the form `( sleep <bound> ; kill -TERM <pid> ) &` fails the second point for each of
 ## the three: the process that has the number is ended, and a timeout is said.
-## Offline: one mktemp tree, the watched processes lines of shell that wait, no endpoint and no console started.
+## Offline: one temp tree, the watched processes lines of shell that wait, no endpoint and no console started.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-harness-text.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-harness-text.include.sh" || exit 1
 rigMcpClient="$rigHere/harness/AgentsHarnessMcpClient.sh"
 rigSpawnInclude="$rigHere/spawn/AgentsTools.InternOpAgentSpawnProxy.include"
 
@@ -38,7 +39,7 @@ for rigFile in "$rigHarness" "$rigMcpClient" "$rigSpawnInclude" "$MDLT_ORIGIN/my
 done
 rigRealSleep="$( command -v sleep )" || rigRefuse "no sleep on PATH to hand the other waits to"
 rigRealPs="$( command -v ps )" || rigRefuse "no ps on PATH to hand the other calls to"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsToolingWatchdogsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -54,17 +55,17 @@ rigLift(){ ## file, function name
 	' "$1"
 }
 rigLiftBash="$( rigLift <( rigHarnessCat ) AgentsHarnessToolBash )" || rigRefuse "AgentsHarnessToolBash was not found in $rigHarness"
-## Since S19.2 the tool is a wrapper that runs AgentsHarnessToolBashRun and then waits out a session pause: the run is lifted too.
+## The tool is a wrapper that runs AgentsHarnessToolBashRun and then waits out a session pause: the run is lifted too.
 rigLiftBashRun="$( rigLift <( rigHarnessCat ) AgentsHarnessToolBashRun )" || rigRefuse "AgentsHarnessToolBashRun was not found in $rigHarness"
 rigLiftMcpRun="$( rigLift "$rigMcpClient" AgentsHarnessMcpRun )" || rigRefuse "AgentsHarnessMcpRun was not found in $rigMcpClient"
 
-## THE RIG'S CLOCK, for the retry alone: its 180 seconds pass in RIG_WATCH_SECONDS; every other wait is the host's.
+## The rig's clock, for the retry alone: its 180 seconds pass in RIG_WATCH_SECONDS; every other wait is the host's.
 cat > "$rigTmp/bin/sleep" <<'RIGSLEEP'
 #!/bin/sh
 [ "${1:-}" != 180 ] || exec "$RIG_REAL_SLEEP" "$RIG_WATCH_SECONDS"
 exec "$RIG_REAL_SLEEP" "$@"
 RIGSLEEP
-## THE RIG'S OWN PROCESS LIST, for the one reading a process is kept by. Each such reading of a scenario is counted.
+## The rig's own process list, for the one reading a process is kept by. Each such reading of a scenario is counted.
 ## RIG_PS=taken: the first is the host's own, and every later one says that the same pid began at another time, as
 ## it reads once the number has been given to another process; RIG_PS=taken-late: the first two are the host's own.
 ## Every other call, and every reading with RIG_PS=host, is the host's ps.
@@ -74,7 +75,7 @@ case "$*" in
 	*lstart=*)
 		echo reading >> "$RIG_DIR/ps.readings"
 		case "${RIG_PS:-host}" in taken) rigOwn=1 ;; taken-late) rigOwn=2 ;; *) rigOwn="" ;; esac
-		if [ -n "$rigOwn" ] && [ "$( grep -c . "$RIG_DIR/ps.readings" )" -gt "$rigOwn" ] ; then
+		if [ -n "$rigOwn" ] && [ "$( LC_ALL=C grep -c . "$RIG_DIR/ps.readings" )" -gt "$rigOwn" ] ; then
 			"$RIG_REAL_PS" "$@" | sed 's/[0-9][0-9][0-9][0-9] *$/2001/'
 			exit 0
 		fi
@@ -139,7 +140,7 @@ rigBash(){ ## scenario, bound in seconds, seconds the command stays, what the ri
 		eval "$rigLiftBash" ; eval "$rigLiftBashRun"
 		## the stand-ins: the working directory of the call is the rig's own, and allowed (AgentsHarnessCwdAllowed); the session
 		## pause the wrapper waits out is none; the two kill guards of the tool's include (AgentsHarnessBashKillByPattern,
-		## AgentsHarnessBashKillForeign, S10.20), which the lift does not carry, refuse nothing here: they have their own check
+		## AgentsHarnessBashKillForeign), which the lift does not carry, refuse nothing here: they have their own check
 		## (AgentsBashKillGuardCheck)
 		AgentsHarnessCwdAllowed(){ harnessResolvedPath="$1" ; return 0 ; }
 		AgentsHarnessPathAllowed(){ harnessResolvedPath="$1" ; return 0 ; }
@@ -159,7 +160,7 @@ rigAssert "at the bound the pid began at another time than the command did: noth
 	"$( rigWatched ) $( rigSaid 'TIMED OUT' "$rigDir/out" ) $( rigSaid 'RIG-COMMAND-OUTPUT' "$rigDir/out" ) $( rigSaid '(exit status 0)' "$rigDir/out" ) $( [ -e "$rigDir/run.timedout" ] && echo flagged || echo not-flagged )" "began ended-by-itself 0 1 1 not-flagged"
 rigBash bash-quick 5 0 host
 rigAssert "a command that comes back before its bound is answered as before, and the records of its processes are gone" \
-	"$( rigWatched ) $( rigSaid 'RIG-COMMAND-OUTPUT' "$rigDir/out" ) $( rigSaid '(exit status 0)' "$rigDir/out" ) $( rigSaid 'TIMED OUT' "$rigDir/out" ) $( ls "$rigDir" | LC_ALL=C grep -c '\.pid$' )" "began ended-by-itself 1 1 0 0"
+	"$( rigWatched ) $( rigSaid 'RIG-COMMAND-OUTPUT' "$rigDir/out" ) $( rigSaid '(exit status 0)' "$rigDir/out" ) $( rigSaid 'TIMED OUT' "$rigDir/out" ) $( find "$rigDir" -maxdepth 1 -name '*.pid' | LC_ALL=C grep -c . )" "began ended-by-itself 1 1 0 0"
 
 ## ---- 2. the MCP client ----
 ## One exchange with a server that never answers, by the client's own function, on a host with no `timeout` command:

@@ -1,26 +1,13 @@
 #!/usr/bin/env bash
-## Behavioural check on the rule that THE TEAM IS NO MEMBER OF ITSELF, run rather than read, against a rig machine built
-## here. magic-team is the team: its identifier and the persona of the whole team, with no work of its own. It has a folder
-## in the member set as a member has, and its SKILL.md says `status: active`, so a start once took it for a member: it was
-## started as a run, with its own process, and nothing refused it. Held, on each way a member is started: the spawn proxy
-## (--intern-op-agent-spawn-proxy), which every start goes through, in every form of its call, the form a review return
-## makes among them; --spawn-session, with the team named alone, among five members, and with a routine whose
-## executors list holds it; the harness tool Agent; --spawn-prompt; a review return of an item the team
-## owns; and --manager-spawn-member. Each is refused in one plain line that says it is the team itself and no member,
-## and a refused start starts nobody and leaves nothing behind. A routine whose executors are `magic-team` still means
-## any member: it starts with real members named, and reads not-startable, needing members, in --manager-routine-list.
-## --manager-team-member-list keeps the team's row, as it keeps the row of an identity record, and says what it is in
-## its status: `the-team`, where its SKILL.md says active. The registry of the members keeps its row too. A message to
-## the team, and one addressed to it, goes out as before: the rule is about a run, never about a name in a message.
-## THE RULE IS ONE: one function says what the team is, the one check of a start asks it, and no starter names the team.
-## A stand-in console records each start, a fake `curl` answers Slack and logs each call. No real CLI is started.
-## Offline; only the rig's own tree is read or written.
+## Behavioural check on the rule that the team is no member of itself, run against a rig machine built here. magic-team is the team: its identifier and the persona of the whole team, with no work of its own, though it has a folder in the member set and its SKILL.md says `status: active`.
+## Held: a start of the team is refused in one plain line, and a refused start starts nobody and leaves nothing behind, on each way a member is started: the spawn proxy in every form of its call, --spawn-session, the harness tool Agent, --spawn-prompt, a review return of an item the team owns, and --manager-spawn-member.
+## A routine whose executors are `magic-team` still means any member; --manager-team-member-list and the registry of the members keep the team's row; a message to the team goes out as before; and one function says what the team is, the one check of a start asks it, and no starter names the team.
+## A stand-in console records each start and a fake `curl` answers Slack and logs each call. Offline; only the rig's own tree is read or written.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigPackage="${rigHere%/sh-lib}"
-rigTest="$rigPackage/sh-test"
-rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
+rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigProxy="--intern-op-agent-spawn-proxy"
 
@@ -29,10 +16,9 @@ rigRefuse(){
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 [ -f "$rigHarness" ] || rigRefuse "the harness is not in the package: $rigHarness"
-## A spawn of this rig that is not waited for starts the control thread of its session, a detached process that
-## outlives this check: the rig ends it, before its tree is removed (the guard is in AgentsSessionControlStartCheck).
+## A spawn of this rig that is not waited for starts a detached control thread of its session: the rig ends it before its tree is removed.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsTeamNotMemberCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp" 2> /dev/null || { sleep 3 ; rm -rf -- "$rigTmp" 2> /dev/null ; }' EXIT
@@ -40,8 +26,8 @@ rigWs="$rigTmp/ws-here" ; rigHome="$rigTmp/home" ; rigData="$rigTmp/data" ; rigS
 rigSkills="$rigWs/.local/agents/members"
 mkdir -p "$rigTmp/bin" "$rigSc" "$rigWs/.local/.agents" "$rigSkills" "$rigHome/.agents/magic-team"
 rigBoardStates "$rigData" running review
-cp "$rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" \
-	|| rigRefuse "the fake curl fixture is missing from the package: $rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" \
+	|| rigRefuse "the fake curl fixture is missing from the package: $MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/slack-send-identity-check.curl.stub.sh"
 chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
 export PATH
@@ -61,7 +47,7 @@ rigWaitFor(){ ## seconds, test command...
 	"$@"
 }
 
-## THE RIG MACHINE: one workspace, whose member set holds the team's own folder beside its members', as a real one does.
+## The rig machine: one workspace, whose member set holds the team's own folder beside its members', as a real one does.
 rigMember(){ ## member, status ("" for no SKILL.md) -- a member's folder with the files a start of it reads
 	mkdir -p "$rigSkills/$1"
 	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/$1/$1.basic.md"
@@ -78,8 +64,7 @@ rigMember human-owner reference-only
 rigRoutine keeper-myx solo keeper-myx
 rigRoutine keeper-myx anyone magic-team
 rigRoutine keeper-myx mixed 'keeper-myx, magic-team'
-## This workspace's own member registry, the store its registry of the members is built from: the team's folder has a
-## row in it as each member's has, and the team's rules file a row that is no member's.
+## This workspace's own member registry, the store its registry of the members is built from: the team's folder has a row in it as each member's has, and the team's rules file a row that is no member's.
 for rigName in human-owner keeper-myx magic-coordinator magic-team ; do
 	printf '%s\t%s\tsource-symlink\t%s\t%s\n' "$rigName" "$rigWs" "myx/pkg/skillset/magic-team/$rigName" "$rigSkills/$rigName"
 done > "$rigWs/.local/agents/members.registry"
@@ -112,15 +97,13 @@ rigWhole(){ ## file, text -- how many lines of the file are that text, whole
 	LC_ALL=C grep -c -x -F -- "$2" "$1" 2> /dev/null || :
 }
 rigSays='magic-team is the team itself and no member of it, and the team is never started: a run is a member'"'"'s, so name the members -- nothing was started'
-rigToolOf(){ ## operation -- the tool file that owns it, as it names itself in what it says
+rigLine(){ ## the operation it was asked of -- the one plain line that refuses a start of the team, under the tool file that owns the operation
+	local lineTool=DistroAgentsTools
 	case "$1" in
-		--spawn-session|--spawn-prompt) printf DistroAgentsDispatcher ;;
-		--return-review|--accept-review|--reject-review|--request-review|--follow-up-review) printf DistroAgentsItems ;;
-		*) printf DistroAgentsTools ;;
+		--spawn-session|--spawn-prompt) lineTool=DistroAgentsDispatcher ;;
+		--return-review|--accept-review|--reject-review|--request-review|--follow-up-review) lineTool=DistroAgentsItems ;;
 	esac
-}
-rigLine(){ ## the operation it was asked of -- the one plain line that refuses a start of the team
-	printf '⛔ ERROR: %s %s: %s' "$( rigToolOf "$1" )" "$1" "$rigSays"
+	printf '⛔ ERROR: %s %s: %s' "$lineTool" "$1" "$rigSays"
 }
 rigRefused(){ ## operation -- how many lines of the last stderr are that line, whole
 	rigWhole "$rigTmp/err" "$( rigLine "$1" )"
@@ -153,7 +136,7 @@ rigSettle(){ ## -- every run started so far has closed its record, so what a lat
 echo "-- 1. the spawn proxy, which every start goes through --"
 rigRun "$rigProxy" keeper-myx --dispatch-doc:create --context rig-team-not-member
 rigAssert "control: a member is started as before, with a session id, and the proxy does not wait" "$rigRc $( rigErrors ) $( LC_ALL=C grep -c -e '^SESSION_ID=.' -e '^STATUS=started$' -e '^DISPATCH_ITEM=dispatch-' "$rigTmp/out" )" "0 0 3"
-rigWaitFor 30 rigConsolesAre keeper-myx 1 || rigRefuse "the stand-in console never ran for the control start: $( LC_ALL=C grep -e ERROR "$rigTmp/err" | LC_ALL=C grep -v -F SetInputSpec | head -1 )"
+rigWaitFor 30 rigConsolesAre keeper-myx 1 || rigRefuse "the stand-in console never ran for the control start: $( LC_ALL=C grep -e ERROR "$rigTmp/err" | LC_ALL=C grep -v -F SetInputSpec | sed -n 1p )"
 rigSettle
 rigMadeBefore="$( rigMade )" ; rigStoresBefore="$( rigStores )"
 rigAssert "control: that start made a sandbox with its record, a board item, a console and a post" "$rigMadeBefore" "1 1 1 1 1"
@@ -167,7 +150,7 @@ rigFormsBad=""
 for rigForm in "--dispatch-doc:none" "--dispatch-doc:none --wait" "--dispatch-doc:create --wait" "--dispatch-doc:create --session-new" "--dispatch-doc:create --routine-default" "--dispatch-doc:create --routine solo" "--from-stdin --dispatch-doc:create --calling-member magic-coordinator" "--dispatch-doc:create --session-thread:event-track" "--from-board dispatch-20261013T1100Z-form.md --board-state running --dispatch-doc:reuse" ; do
 	rigRun "$rigProxy" magic-team $rigForm --context rig-team-not-member
 	[ "$rigRc $( wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( rigRefused "$rigProxy" ) $( rigErrors ) $( rigMade ) / $( rigStores )" = "1 0 1 1 $rigMadeBefore / $rigStoresBefore" ] \
-		|| rigFormsBad="$rigFormsBad [$rigForm: rc $rigRc, made $( rigMade ), $( LC_ALL=C grep -e ERROR "$rigTmp/err" | LC_ALL=C grep -v -F SetInputSpec | head -1 )]"
+		|| rigFormsBad="$rigFormsBad [$rigForm: rc $rigRc, made $( rigMade ), $( LC_ALL=C grep -e ERROR "$rigTmp/err" | LC_ALL=C grep -v -F SetInputSpec | sed -n 1p )]"
 done
 rigAssert "in every form of the call: waited for or not, with or without a dispatch item, a session of its own, a routine, a calling member, a session that starts alone, and the form a review return makes of an item on the board" "${rigFormsBad:-each refused, nothing left}" "each refused, nothing left"
 rigSettle
@@ -254,12 +237,12 @@ rigAssert "a message to the team's conversation, addressed to the team, goes out
 
 echo "-- 7. the rule is one --"
 rigCode(){ ## include name -- its lines that are no comment
-	LC_ALL=C grep -v '^[[:space:]]*#' "$( ls -d "$rigHere"/*/"$1" "$rigHere"/../../myx.distro-.local/sh-lib/*/"$1" 2> /dev/null | head -1 )" 2> /dev/null
+	LC_ALL=C grep -v '^[[:space:]]*#' "$( ls -d "$rigHere"/*/"$1" "$rigHere"/../../myx.distro-.local/sh-lib/*/"$1" 2> /dev/null | sed -n 1p )" 2> /dev/null
 }
 rigAssert "one function says what the team is, defined once, in the include of the member directory, beside the one check of a start" \
 	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -E '^AgentsToolsTeamMemberIsTeam\(\)\{' || : ) $( LC_ALL=C grep -c -E '^AgentsToolsTeamMember(IsTeam|StartCheck)\(\)\{' "$rigHere/team-data/AgentsTools.TeamRegistry.include" || : )" "1 2"
 rigAssert "the refusal's line is written once, in that check, which asks that function" \
-	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -F -- 'is the team itself and no member of it, and the team is never started' || : ) $( rigCode AgentsTools.TeamRegistry.include | LC_ALL=C awk '/^AgentsToolsTeamMemberStartCheck\(\)\{/ { inCheck = 1 ; } inCheck && /AgentsToolsTeamMemberIsTeam "/ { asked++ ; } inCheck && /^\}/ { inCheck = 0 ; } END { print asked + 0 ; }' )" "1 1"
+	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -F -- 'is the team itself and no member of it, and the team is never started' || : ) $( rigCode AgentsTools.TeamRegistry.include | LC_ALL=C awk '/^AgentsToolsTeamMemberStartCheck\(\)\{/ { inCheck = 1 ; } inCheck && /AgentsToolsTeamMemberIsTeam "/ { askedCount++ ; } inCheck && /^\}/ { inCheck = 0 ; } END { print askedCount + 0 ; }' )" "1 1"
 rigAssert "no starter asks what the team is, or names it, itself: the proxy, --spawn-session, --manager-spawn-member and the spawn relay each ask the one check of a start, once" \
 	"$( for rigFile in InternOpAgentSpawnProxy MagicSpawnSession ManagerSpawn MagicCoordinatorState ; do printf '%s:%s ' "$( rigCode "AgentsTools.$rigFile.include" | LC_ALL=C grep -c -e 'AgentsToolsTeamMemberStartCheck "' || : )" "$( rigCode "AgentsTools.$rigFile.include" | LC_ALL=C grep -c -e 'AgentsToolsTeamMemberIsTeam' || : )" ; done )" "1:0 1:0 1:0 1:0 "
 rigAssert "--manager-routine-list and --manager-team-member-list ask that function, once each, and neither names the team" \

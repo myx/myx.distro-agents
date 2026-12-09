@@ -11,7 +11,7 @@
 ## project), admin (the almost-top step of the escalation ladder, several may answer for a quorum) and owner (the top step: asked last, only when every lower step cannot settle a matter, and its answer overrides any other answer or quorum at once).
 agentsContactTiers=" tier-moot tier-contact tier-client tier-admin tier-owner "
 
-## FOUR WORDS THE RECORD IS SET BY, each including the tiers below it: ingest is the lowest, then basic, partner and recorded. Prints the
+## Four words the record is set by, each including the tiers below it: ingest is the lowest, then basic, partner and recorded. Prints the
 ## word of the ladder for either vocabulary, else nothing, rc 1.
 AgentsToolsContactsTierName(){ ## word
 	case "$1" in
@@ -170,7 +170,7 @@ AgentsToolsContactsTierApply(){ ## contact id, [--by <member>], [--scope <scope>
 	else
 		AgentsToolsContactsCollectContact --collect-contact --id "$applyId" --tier "$applyWord" || return 1
 	fi
-	## HIS ANSWER IS SPENT ONCE IT HAS SET A TIER: the mark is set on the request he answered, so a second run of this action, and any
+	## His answer is spent once it has set a tier: the mark is set on the request he answered, so a second run of this action, and any
 	## later call reading that request, finds it used and asks him afresh instead of standing as if he had just ruled. A closed record lives in
 	## pending/closed/, so its path is asked for rather than built here.
 	type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
@@ -180,15 +180,13 @@ AgentsToolsContactsTierApply(){ ## contact id, [--by <member>], [--scope <scope>
 	return 0
 }
 
-## HOW AN ASK TO A TIER CLOSES (the ruling on the top two tiers): tier-owner closes on the FIRST answer, whoever gives it and whatever it is;
-## tier-admin closes on a QUORUM of the admins who hold the ask, more than half of them, the verdict being the one that reached it. An ask
-## whose two verdicts can no longer reach a quorum with the answers still to come is `stuck`, which goes up to the owners. One answer from a
-## contact counts once, the latest. Prints `open`, `closed <verdict>` or `stuck`. The arguments: the tier, how many contacts of the tier hold the ask, then the
-## answers, `<contact>=<verdict>` each, in the order they came. A pure decision: it reads no file and posts nothing.
-## HOW AN ASK TO A TIER CLOSES (the human-owner's spec): each tier includes the ones below it, so the tier-owners of a scope sit in its
+## How an ask to a tier closes: each tier includes the ones below it, so the tier-owners of a scope sit in its
 ## tier-admin quorum. The holders are every participant, admins and owners alike. An owner's answer (`<who>@tier-owner=<what>`, or
 ## any answer to an ask to tier-owner) overrides at once and needs no quorum, the first owner to answer deciding. Without one, more
 ## than half of the holders resolving the same closes it, whether an owner voted or not; where no quorum can come any more, stuck.
+## One answer from a contact counts once, the latest. Prints `open`, `closed <verdict>` or `stuck`. The arguments: the tier, how many
+## contacts of the tier hold the ask, then the answers, `<contact>=<verdict>` each, in the order they came. A pure decision: it reads
+## no file and posts nothing.
 AgentsToolsContactsTierClosing(){ ## tier, holders, answers...
 	local closeTier="$1" closeHolders="$2"
 	shift 2
@@ -205,7 +203,7 @@ AgentsToolsContactsTierClosing(){ ## tier, holders, answers...
 			if ( firstOwner != "" ) { print "closed " firstOwner ; exit ; }
 			if ( given == 0 ) { print "open" ; exit ; }
 			quorum = int( holders / 2 ) + 1
-			for ( n = 1 ; n <= given ; n++ ) count[verdict[order[n]]]++
+			for ( answerAt = 1 ; answerAt <= given ; answerAt++ ) count[verdict[order[answerAt]]]++
 			best = "" ; for ( one in count ) if ( count[one] >= quorum && ( best == "" || count[one] > count[best] ) ) best = one
 			if ( best != "" ) { print "closed " best ; exit ; }
 			left = holders - given ; top = 0 ; for ( one in count ) if ( count[one] > top ) top = count[one]

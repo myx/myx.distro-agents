@@ -15,7 +15,8 @@
 ## No ping-pong when both fail, no swap on the client side. Slack answers come from the fake curl.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 
@@ -27,16 +28,13 @@ rigRefuse(){
 
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSlackSendIdentityCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
 mkdir -p "$rigWs/.local/.agents" "$rigTmp/bin"
-## THE MEMBERS THIS RIG SENDS AS, in its own members root: the machine's own is not read, so the same check answers on
-## every host. It names `keeper-myx` for the member WITH an account of its own, and every host does not install a
-## keeper: on this one the suite's `MDAT_SKILLSET_ROOT` left every send refusing `no such member skill directory:
-## keeper-myx` before any identity was reached (measured 2026-11-26 06:00 +0200). `nobody-rig` stays absent, which the
-## negative case wants.
+## The members this rig sends as, in its own members root: the machine's own is not read, so the same check answers on
+## every host, whether or not it installs a keeper. `nobody-rig` stays absent, which the negative case wants.
 for rigAsMember in magic-team keeper-myx magic-coordinator client-nrt ; do
 	mkdir -p "$rigWs/.local/agents/members/$rigAsMember"
 	printf '%s\n' "$rigAsMember" > "$rigWs/.local/agents/members/$rigAsMember/$rigAsMember.basic.md"
@@ -58,7 +56,7 @@ rigSend(){ ## member, target, send options...
 	local sendOut=""
 	sendOut="$( cd "$rigWs" && env -u MDAT_DATA_ROOT -u MDAT_SKILLSET_ROOT RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		bash "$rigTool" --slack-send-message --team-member "$1" "$2" "${@:3}" RIG-BODY-MARKER 2>&1 )" \
-		|| { printf 'send-failed: %s' "$( printf '%s\n' "$sendOut" | grep 'ERROR' | head -1 )" ; return 0 ; }
+		|| { printf 'send-failed: %s' "$( printf '%s\n' "$sendOut" | LC_ALL=C grep 'ERROR' | head -1 )" ; return 0 ; }
 	LC_ALL=C awk '$1 == "chat.postMessage" { print $2 ; exit ; }' "$rigTmp/calls"
 }
 
@@ -75,7 +73,7 @@ rigAssert(){ ## what is asserted, got, want
 
 ## The subject has to be reachable before anything is asserted about it.
 rigSend magic-team magic-team --identity-bot > /dev/null
-grep -q '^chat.postMessage ' "$rigTmp/calls" || rigRefuse "no send reached the fake curl at all, so no identity below would be measured"
+LC_ALL=C grep -q '^chat.postMessage ' "$rigTmp/calls" || rigRefuse "no send reached the fake curl at all, so no identity below would be measured"
 
 rigAssert "--identity-bot to human-owner posts with the bot token" \
 	"$( rigSend magic-team human-owner --identity-bot )" rig-bot-token-TEAM
@@ -83,14 +81,13 @@ rigAssert "--identity-bot to human-owner, a member with its own user token" \
 	"$( rigSend keeper-myx human-owner --identity-bot )" rig-bot-token-TEAM
 rigAssert "--identity-bot to a channel posts with the bot token" \
 	"$( rigSend keeper-myx magic-team --identity-bot )" rig-bot-token-TEAM
-## HIS CONVERSATION IS THE BOT'S: a member's own token never posts to him; the send takes the bot itself.
+## His conversation is the bot's: a member's own token never posts to him; the send takes the bot itself.
 rigAssert "no flag, a member with its own user token to human-owner: the team bot's token posts" \
 	"$( rigSend keeper-myx human-owner )" rig-bot-token-TEAM
 rigAssert "no flag, the same member to a channel keeps its own token" \
 	"$( rigSend keeper-myx magic-team )" rig-user-token-KEEPER
-## TO THE HUMAN-OWNER a member with no Slack account of its own posts as the team bot, in the
-## bot's own conversation with the owner. The live fault: it went out under magic-coordinator's
-## account, into the coordinator's conversation with the owner.
+## To the human-owner a member with no Slack account of its own posts as the team bot, in the
+## bot's own conversation with the owner, never under magic-coordinator's account.
 rigOwnerSend(){ ## member -- "<rc>:<tokens that posted>:<posts to the owner's account>:<lines naming magic-coordinator's account>"
 	local ownerOut="" ownerRc=0
 	: > "$rigTmp/calls" ; : > "$rigTmp/bodies"
@@ -103,7 +100,7 @@ rigAssert "no flag, a member with no account to human-owner: one post, the team 
 	"$( rigOwnerSend magic-team )" "0:rig-bot-token-TEAM:1:0"
 rigAssert "a routine's send to human-owner is the team bot's too" \
 	"$( rigOwnerSend routine-advance )" "0:rig-bot-token-TEAM:1:0"
-## HIS CONVERSATION IS THE BOT'S, NEVER A PERSONA'S: a member holding a user token of its own does not post to him under it; the
+## His conversation is the bot's, never a persona's: a member holding a user token of its own does not post to him under it; the
 ## send takes the bot and says so on its own line.
 rigAssert "a member with its own account to human-owner, no flag: the bot posts and the send says it took the bot" \
 	"$( rigOwnerSend magic-coordinator ):$( cd "$rigWs" && env -u MDAT_DATA_ROOT -u MDAT_SKILLSET_ROOT RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigTool" --slack-send-message --team-member magic-coordinator human-owner RIG-BODY-MARKER 2>&1 | LC_ALL=C grep -c 'sent as the bot' )" "0:rig-bot-token-TEAM:1:0:1"
@@ -135,12 +132,11 @@ rigSendOut="$( cd "$rigWs" && env -u MDAT_DATA_ROOT -u MDAT_SKILLSET_ROOT RIG_SC
 rigAssert "a timeout after the request left (curl 28) is not retried" "$( rigPostCount )" 1
 rigAssert "and the send fails" "$rigSendRc" 1
 rigAssert "and the send says whether it posted is unknown" \
-	"$( printf '%s' "$rigSendOut" | grep -c 'WHETHER THIS WAS POSTED IS UNKNOWN' )" 1
+	"$( printf '%s' "$rigSendOut" | LC_ALL=C grep -c 'WHETHER THIS WAS POSTED IS UNKNOWN' )" 1
 rm -f "$rigTmp/post-exits"
 
-## WHAT SLACK ANSWERS TO A POST IS FINAL, unless it is a rate limit: the same post sent again
-## gets the same answer. The live fault: an invalid_thread_ts was sent five times, and then
-## mail said that Slack comms were stuck.
+## What Slack answers to a post is final, unless it is a rate limit: the same post sent again
+## gets the same answer, so an invalid_thread_ts is sent once.
 rigAnswered(){ ## Slack's answers to the successive posts, one a line -- leaves rigSendRc and rigSendOut
 	printf '%s\n' "$@" > "$rigTmp/post-errors"
 	: > "$rigTmp/calls"
@@ -152,12 +148,12 @@ rigAnswered(){ ## Slack's answers to the successive posts, one a line -- leaves 
 rigAnswered invalid_thread_ts ok
 rigAssert "an error Slack answers with is final: one post, the send fails, and nothing is tried again" "$( rigPostCount ):$rigSendRc" "1:1"
 rigAssert "it says Slack answered and names its error, and no mail says comms are stuck" \
-	"$( printf '%s' "$rigSendOut" | grep -c 'nothing was posted -- Slack answered and refused it (invalid_thread_ts)' ):$( printf '%s' "$rigSendOut" | grep -c 'notifying by email' )" "1:0"
+	"$( printf '%s' "$rigSendOut" | LC_ALL=C grep -c 'nothing was posted -- Slack answered and refused it (invalid_thread_ts)' ):$( printf '%s' "$rigSendOut" | LC_ALL=C grep -c 'notifying by email' )" "1:0"
 rigAnswered ratelimited ok
 rigAssert "a rate limit is the one answer tried again: the second post goes out" "$( rigPostCount ):$rigSendRc" "2:0"
 
-## AN ADDRESS NAMES A CONVERSATION BY ITS SLACK ID AND A MESSAGE BY ITS TS. The live fault: a Wait source given as an address,
-## slack:<channel>:<ts>, was read as the conversation `slack`. The full pointer itself is accepted (AgentsSlackPointerTargetCheck).
+## An address names a conversation by its Slack id and a message by its ts: a Wait source given as slack:<channel>:<ts> is
+## not the conversation `slack`. The full pointer itself is accepted (AgentsSlackPointerTargetCheck).
 rigAddressed(){ ## address -- "<rc>:<posts>:<lines of the refusal that hold the text given>"
 	local addressOut="" addressRc=0
 	: > "$rigTmp/calls" ; : > "$rigTmp/bodies"
@@ -223,8 +219,8 @@ rigAssert "--member-config-option is no member op: refused, printing no credenti
 rigAssert "control: --agents-config-option, the tooling's, reads any scope" \
 	"$( rigOpAs keeper-myx --agents-config-option magic-coordinator --select SLACK_USER_TOKEN | LC_ALL=C grep -c -x -e rig-user-token-COORD -e rc=0 )" 2
 
-## THE SWAP GOES BOTH WAYS, ONCE. The bot is no member of a persona's direct message with the owner, so a post there under the bot is
-## channel_not_found, and the member's own account is the one that stands in it. The live fault: an ask never reached the owner.
+## The swap goes both ways, once. The bot is no member of a persona's direct message with the owner, so a post there under the bot is
+## channel_not_found, and the member's own account is the one that stands in it.
 ## Each answer is "<rc>:<tokens that posted>:<tokens that read the parent>:<TS lines>:<swap lines>:<identity named by the verdict>".
 rigMirrorEnv=() rigMirrorOp=( --slack-send-message --team-member )
 rigMirror(){ ## parent visible (yes|no), Slack's answers to the posts, member, target, send options...

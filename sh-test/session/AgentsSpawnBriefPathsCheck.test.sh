@@ -9,11 +9,11 @@
 ## through the reader and a board item is no file at a path, so neither is in the population -- said here, since a
 ## count without its population is a shape and not a result.
 ## One probe serves every brief below, so the controls and the measurement share one instrument.
-##   1. THE POSITIVE CONTROL: a brief naming a file the writer fills reports it found, and nothing missing.
-##   2. NEGATIVE CONTROL, A PATH NOTHING WRITES: a brief naming one reports it missing.
-##   3. NEGATIVE CONTROL, THE OLD WORDING: the scan line as it stood before the fix, `input/input-scan.md of your
-##      sandbox`, reports missing against the very run whose folder holds the scan.
-##   4. THE MEASUREMENT: a real spawn end to end -- the brief it produced names no missing path.
+##   1. The positive control: a brief naming a file the writer fills reports it found, and nothing missing.
+##   2. Negative control, a path nothing writes: a brief naming one reports it missing.
+##   3. Negative control, the wrong wording: the scan line worded `input/input-scan.md of your
+##      sandbox` reports missing against the very run whose folder holds the scan.
+##   4. The measurement: a real spawn end to end -- the brief it produced names no missing path.
 ## Offline: no network, no model; a stand-in console records the brief and the live input folder, and the rig is
 ## this check's own tree.
 set -u
@@ -32,7 +32,7 @@ rigRefuse(){
 . "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSpawnBriefPathsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data"
 mkdir -p "$rigWs/.local/.agents" "$rigTmp/bin" "$rigSkills/magic-team" "$rigData/board"
 cp "$rigTest/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
@@ -40,7 +40,7 @@ chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check would issue real requests"
 
-## THE PROBE. The population is each path a brief places in the run's sandbox: a name the brief puts in `your own
+## The probe. The population is each path a brief places in the run's sandbox: a name the brief puts in `your own
 ## input folder` or `of your sandbox`, and a path written under `input/`. A name the brief only reads through the
 ## skillset reader is no sandbox path and is not in the population.
 rigProbe(){ ## brief, the run's own input folder, the sandbox root -- `ok|missing<TAB>token<TAB>resolved`, one per path
@@ -52,17 +52,17 @@ rigProbe(){ ## brief, the run's own input folder, the sandbox root -- `ok|missin
 	}
 	{
 		last = ""
-		n = split($0, word, /[^A-Za-z0-9_.\/-]+/)
-		for (i = 1; i <= n; i++) {
-			named = word[i]
+		wordCount = split($0, word, /[^A-Za-z0-9_.\/-]+/)
+		for (wordAt = 1; wordAt <= wordCount; wordAt++) {
+			named = word[wordAt]
 			## The full stop that ends a sentence is no part of the name it ends.
 			sub(/^[.,]+/, "", named) ; sub(/[.,]+$/, "", named)
 			if (named ~ /^input\/[A-Za-z0-9_.\/-]+\.md$/) { emit("box", named, box "/" named) ; }
 			if (named ~ /^[A-Za-z0-9_.-]+\.md$/) { last = named ; continue ; }
 			## The name stands right before the words that place it, and nowhere else on the line.
 			if (named == "your" && last != "") {
-				if (word[i + 1] == "own" && word[i + 2] == "input" && word[i + 3] == "folder") { emit("own", last, own "/" last) ; last = "" ; continue ; }
-				if (word[i + 1] == "sandbox") { emit("box", last, box "/" last) ; last = "" ; continue ; }
+				if (word[wordAt + 1] == "own" && word[wordAt + 2] == "input" && word[wordAt + 3] == "folder") { emit("own", last, own "/" last) ; last = "" ; continue ; }
+				if (word[wordAt + 1] == "sandbox") { emit("box", last, box "/" last) ; last = "" ; continue ; }
 			}
 		}
 	}' "$1" | LC_ALL=C sort -u | while IFS=$'\t' read -r rigWhere rigToken rigPath ; do
@@ -123,8 +123,8 @@ rigSpawn(){ ## -- the brief at $rigTmp/brief.keeper-rig, the run's live input fo
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			cd "$MMDAPP" && exec bash "$RIG_FN" --intern-op-agent-spawn-proxy "$@"
 		' rig-brief-paths keeper-rig --routine rigscanned --session-new --dispatch-doc:none --wait <<< "RIG-TASK-TEXT" > "$rigTmp/spawn.out" 2>&1
-	[ -f "$rigTmp/brief.keeper-rig" ] || rigRefuse "the stand-in console recorded no brief: $( tail -3 "$rigTmp/spawn.out" )"
-	[ -d "$rigTmp/input.live" ] || rigRefuse "the stand-in console copied no live input folder: $( tail -3 "$rigTmp/spawn.out" )"
+	[ -f "$rigTmp/brief.keeper-rig" ] || rigRefuse "the stand-in console recorded no brief: $( LC_ALL=C tail -3 "$rigTmp/spawn.out" )"
+	[ -d "$rigTmp/input.live" ] || rigRefuse "the stand-in console copied no live input folder: $( LC_ALL=C tail -3 "$rigTmp/spawn.out" )"
 }
 
 echo "-- 1. the positive control: a brief naming a file the writer fills --"
@@ -144,21 +144,21 @@ rigAssert "and it is that one path, named, while the planted file is reported fo
 echo "-- 3. the measurement: a real spawn, and every path its brief names --"
 rigSpawn
 rigBoxRoot="$( LC_ALL=C sed -n 1p "$rigTmp/sandbox.root" 2> /dev/null )"
-[ -n "$rigBoxRoot" ] && [ -d "$rigBoxRoot" ] || rigRefuse "the stand-in console recorded no sandbox root: $( tail -3 "$rigTmp/spawn.out" )"
+[ -n "$rigBoxRoot" ] && [ -d "$rigBoxRoot" ] || rigRefuse "the stand-in console recorded no sandbox root: $( LC_ALL=C tail -3 "$rigTmp/spawn.out" )"
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigProbeList "$rigTmp/brief.keeper-rig" "$rigTmp/input.live" "$rigBoxRoot"
 rigAssert "the brief names at least one sandbox path" "$( [ "$( rigProbeChecked "$rigTmp/brief.keeper-rig" "$rigTmp/input.live" "$rigBoxRoot" )" -ge 1 ] && echo some || echo none )" "some"
 rigAssert "and every one of them holds a readable file" "$( rigProbeMissing "$rigTmp/brief.keeper-rig" "$rigTmp/input.live" "$rigBoxRoot" )" "0"
 
-echo "-- 4. negative control on the real brief: the scan line as it stood before the fix --"
+echo "-- 4. negative control on the real brief: the scan line worded as the wrong wording --"
 cp "$rigTmp/brief.keeper-rig" "$rigTmp/brief.old"
 LC_ALL=C sed -i.bak -e 's#^\(input-scan: \)input-scan\.md in your own input folder#\1input/input-scan.md of your sandbox#' "$rigTmp/brief.old"
 rm -f "$rigTmp/brief.old.bak"
-rigAssert "the control brief carries the older wording" "$( LC_ALL=C grep -c -F 'input/input-scan.md of your sandbox' "$rigTmp/brief.old" )" "1"
-rigAssert "and none of the corrected wording" "$( LC_ALL=C grep -c -F 'input-scan.md in your own input folder' "$rigTmp/brief.old" )" "0"
+rigAssert "the control brief carries the wrong wording" "$( LC_ALL=C grep -c -F 'input/input-scan.md of your sandbox' "$rigTmp/brief.old" )" "1"
+rigAssert "and none of the right wording" "$( LC_ALL=C grep -c -F 'input-scan.md in your own input folder' "$rigTmp/brief.old" )" "0"
 rigAssert "the same run's folder does hold its scan, so only the named path is wrong" "$( [ -f "$rigTmp/input.live/input-scan.md" ] && [ -r "$rigTmp/input.live/input-scan.md" ] && echo held || echo none )" "held"
 rigProbeList "$rigTmp/brief.old" "$rigTmp/input.live" "$rigBoxRoot"
-rigAssert "RED: the path the older wording names is missing" "$( rigProbeMissing "$rigTmp/brief.old" "$rigTmp/input.live" "$rigBoxRoot" )" "1"
+rigAssert "the path the wrong wording names is missing" "$( rigProbeMissing "$rigTmp/brief.old" "$rigTmp/input.live" "$rigBoxRoot" )" "1"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN BRIEF PATHS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

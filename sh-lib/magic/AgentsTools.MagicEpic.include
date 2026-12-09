@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.MagicEpic.include -- the epic operations (W1 of the refactorings epic). One operation,
+## AgentsTools.MagicEpic.include -- the epic operations. One operation,
 ## `--epic-update`, edits an epic, so no routine edits one by hand:
 ##   --epic-update <epic-file|epic-item> --set-status <feature-id> <status>
 ##   --epic-update <epic-file|epic-item> --add-settled <feature-id> <text...>
@@ -36,7 +36,7 @@ AgentsToolsMagicEpicDoneText(){ ## file, the span's first line, its last line, t
 		NR < spanFirst || NR > spanLast { next ; }
 		NR == spanFirst { title = $0 ; sub( /^#+ /, "", title ) ; if ( index( title, idText " " ) == 1 ) title = substr( title, length( idText ) + 2 ) ; sub( /^[-:] /, "", title ) ; next ; }
 		$0 ~ /^Status: / { next ; }
-		## A FEATURE IN THE LABELLED FORM SAYS WHAT HOLDS UNDER ITS `Goal:` label, and the check that proves it under `Tests:`: the first line
+		## A feature in the labelled form says what holds under its `Goal:` label, and the check that proves it under `Tests:`: the first line
 		## under each, where its last line is its rank.
 		goalNext && NF { goal = $0 ; goalNext = 0 ; }
 		testsNext && NF { tests = $0 ; testsNext = 0 ; }
@@ -131,8 +131,8 @@ AgentsToolsMagicEpicPut(){ ## the built copy, the file it was built from, the va
 	fi
 	type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	putMember="$( AgentsToolsActingMember )" ; putMember="${putMember:-magic-coordinator}"
-	## The member goes as --team-member: the front door places the acting member first for this operation, and a positional one here
-	## was read as the item name ("magic-coordinator.md does not start with the type word").
+	## The member goes as --team-member: the front door places the acting member first for this operation, so a positional one here
+	## would be read as the item name.
 	"${MDAT_BASH:-bash}" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" --upsert-vault-epic-blueprint --team-member "$putMember" "$3" --from-file "$1" || { rm -f -- "$1" ; return 1 ; }
 	rm -f -- "$1"
 }

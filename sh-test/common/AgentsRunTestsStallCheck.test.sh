@@ -5,8 +5,7 @@
 ## some tiny tests, which say in a shared log when they begin and end and end only once the rig lets them. Held:
 ##  1. The driver's helper lost. myx.common lib/parallel is told that a job has ended by a background loop of its own
 ##     (`while dd bs=256 count=1 <&3 ...`), which one failed read ends for good; a driver without it, once as many jobs
-##     run as it has workers, waits for ever. The live fault this pins, 2026-10-13: 192 named tests, 56 run, then more
-##     than an hour with no test running and nothing said. Here that read fails from the first, by a dd first on the
+##     run as it has workers, waits for ever. Here that read fails from the first, by a dd first on the
 ##     runner's PATH. The run still runs every test, in the order of its list, never more at once than its workers,
 ##     and ends by itself: the runner hands the driver its workers and never the tests, so the driver has no job to
 ##     be told of.
@@ -18,11 +17,11 @@
 ##  3. A test that waits for a worker slot is not a run that stands still, however long it waits: its runner says
 ##     once a minute that it waits, and that is seen.
 ## Nothing here is told by how long a run takes: every wait of the rig is for something the run writes, with a bound
-## past which the rig ends the run itself and says it never ended. What the rig cannot show: who ended the helper of
-## the live run.
+## past which the rig ends the run itself and says it never ended.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigRunner="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-test/AgentsRunTests.sh"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigRunner="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/AgentsRunTests.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -31,7 +30,7 @@ rigRefuse(){
 rigRealDd="$( command -v dd )" || rigRefuse "no dd on PATH to hand the other calls to"
 ## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsRunTestsStallCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## Only what this shell started and knows to be running still is ever signalled, with what is under it, read at
@@ -69,7 +68,7 @@ rigPackage(){ ## session, how many tests -- that copy: the runner under test, an
 	local packageTests packageIndex ; packageTests="$( rigRoot "$1" )/myx/myx.distro-agents/sh-test"
 	mkdir -p "$packageTests"
 	cp "$rigRunner" "$packageTests/AgentsRunTests.sh"
-	## THE RUNNER IS A ROUTER: its parts travel with it, or the rig copy finds none and runs nothing.
+	## The runner is a router: its parts travel with it, or the rig copy finds none and runs nothing.
 	mkdir -p "$packageTests/runner" && cp "$( dirname "$rigRunner" )"/runner/*.sh "$packageTests/runner"/ || rigRefuse "the runner parts could not be copied into the rig"
 	mkdir -p "$packageTests/check-fixtures" && cp "$(dirname "$rigRunner")/check-fixtures"/runner-*.py "$packageTests/check-fixtures"/
 	cat > "$packageTests/RigTiny.test.sh" <<'RIGTINY'
@@ -133,10 +132,10 @@ rigUntilCount(){ ## BEGIN or END, how many, seconds -- waits until that many tes
 	done
 }
 rigBegun(){ ## -- the tests that have begun and not ended, by the shared log, in the order they began, space separated
-	LC_ALL=C awk '$1 == "BEGIN" { on[$2] = 1 ; order[++n] = $2 ; } $1 == "END" { delete on[$2] ; } END { for ( i = 1 ; i <= n ; i++ ) if ( order[i] in on ) printf "%s ", order[i] ; }' "$rigTmp/log"
+	LC_ALL=C awk '$1 == "BEGIN" { on[$2] = 1 ; order[++beginCount] = $2 ; } $1 == "END" { delete on[$2] ; } END { for ( orderAt = 1 ; orderAt <= beginCount ; orderAt++ ) if ( order[orderAt] in on ) printf "%s ", order[orderAt] ; }' "$rigTmp/log"
 }
 rigMostAtOnce(){ ## -- the most tests that were running at one time, by the shared log
-	LC_ALL=C awk '$1 == "BEGIN" { n++ ; if ( n > most ) most = n ; } $1 == "END" { n-- ; } END { print most + 0 ; }' "$rigTmp/log"
+	LC_ALL=C awk '$1 == "BEGIN" { running++ ; if ( running > most ) most = running ; } $1 == "END" { running-- ; } END { print most + 0 ; }' "$rigTmp/log"
 }
 rigBegins(){ ## from, to -- the tests of those places in the order they began, on one line; sorted where told, for tests that begin at once
 	LC_ALL=C sed -n 's/^BEGIN //p' "$rigTmp/log" | LC_ALL=C sed -n "$1,$2p" | { if [ "${3:-}" = sorted ] ; then LC_ALL=C sort ; else cat ; fi ; } | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'

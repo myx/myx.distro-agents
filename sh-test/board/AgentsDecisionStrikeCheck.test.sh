@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on striking a recorded decision (board task 2026-11-17T2332Z): a line is
+## Behavioural check on striking a recorded decision: a line is
 ## struck through, never deleted. Who may strike it -- its writer, the item's owner, or
 ## magic-coordinator above them -- each through the confirmed readback of the reason; a line
 ## already struck, or one that stands not on the item, is refused; a dismissed line records the
@@ -57,7 +57,7 @@ rigSection(){ ## item file -> its Decisions lines, in file order
 	LC_ALL=C awk '/^## Decisions[ \t]*$/ { on = 1 ; next ; } on && /^##? / { on = 0 ; } on && /^- / { print ; }' "$1"
 }
 rigLine(){ ## the recorded line holding this text, whole
-	rigSection "$rigData/board/running/$rigTask.md" | LC_ALL=C grep -F -- "$1" | head -1
+	rigSection "$rigData/board/running/$rigTask.md" | LC_ALL=C grep -F -- "$1" | LC_ALL=C head -1
 }
 ## A closed readback, as the questions store keeps one: the one a decision was made with answered it.
 rigConfirmed(){ ## pending id, understood text, who answered
@@ -73,14 +73,14 @@ rigOp w1 --record-decision --team-member keeper-myx "$rigTask.md" --kind resolve
 rigConfirmed rb-b "The rig vendor list is frozen."
 rigOp w2 --record-decision --team-member keeper-myx "$rigTask" --kind resolved --text "The rig vendor list is frozen." --readback rb-b
 [ "$rigRc" = "0" ] || rigRefuse "the second line was not recorded: $( cat "$rigTmp/w2.err" )"
-rigAssert "the item holds two recorded lines"        "$( rigSection "$rigData/board/running/$rigTask.md" | wc -l | tr -d ' ' )" 2
+rigAssert "the item holds two recorded lines"        "$( rigSection "$rigData/board/running/$rigTask.md" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 2
 
 echo "-- a strike takes its reason and its readback, and no --kind --"
 rigConfirmed rb-strike "the clause was withdrawn the next day"
 rigOp s1 --record-decision --team-member keeper-myx "$rigTask" --strike "$( rigLine 'The rig contract clause stays.' )" --reason "the clause was withdrawn the next day" --readback rb-strike
 rigAssert "the writer's strike lands"                 "$( [ "$rigRc" -eq 0 ] && echo struck || echo refused )" struck
 rigAssert "the line stays, marked struck"             "$( rigLine 'The rig contract clause stays.' | LC_ALL=C grep -c '\[struck by keeper-myx: the clause was withdrawn the next day\]$' )" 1
-rigAssert "nothing was deleted"                       "$( rigSection "$rigData/board/running/$rigTask.md" | wc -l | tr -d ' ' )" 3
+rigAssert "nothing was deleted"                       "$( rigSection "$rigData/board/running/$rigTask.md" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 3
 rigAssert "a strike records no new line kind"         "$( rigLine 'The rig contract clause stays.' | LC_ALL=C grep -c 'struck: the line struck' )" 0
 rigAssert "a dismissed line records the strike"       "$( rigSection "$rigData/board/running/$rigTask.md" | LC_ALL=C grep -c 'dismissed: the line struck: - .*The rig contract clause stays\..* -- the clause was withdrawn the next day' )" 1
 

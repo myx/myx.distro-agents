@@ -3,9 +3,9 @@
 ## item whose spawn-id names a live spawn sends DISMISSED, addressed to that spawn's own
 ## member, into its session thread -- the message AgentsDismissalMatch.awk recognises, so
 ## the child's Wait returns WAIT-RESULT: DISMISSED. Every case where nothing can be sent
-## still moves the item and says why. S6.27 stage 4: an accept closes the frame it reviews, and a run
+## still moves the item and says why. An accept closes the frame it reviews, and a run
 ## whose session still holds a frame that asks for work stays live, while the same accept on a session's
-## last frame dismisses it as before. The stub is the coordinator's; the review flow calls its
+## last frame dismisses it. The stub is the coordinator's; the review flow calls its
 ## implementation, the in-context helper AgentsToolsBoardToProcessed, for a member reviewer. A fake `curl` first on PATH logs each Slack call and
 ## opens no socket; a ps beside it lists the rig's own runs only; the board, sandboxes and workspace are this rig's own temp tree.
 set -u
@@ -17,7 +17,7 @@ rigFixture="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/slack-send
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-copy.include.sh" || rigRefuse "the rig's copy helper is missing from the package: sh-test/check-fixtures/rig-copy.include.sh"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-copy.include.sh" || rigRefuse "the rig's copy helper is missing from the package: sh-test/check-fixtures/rig-copy.include.sh"
 [ -x "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
 [ -f "$rigFixture" ] || rigRefuse "the fake curl fixture is missing: $rigFixture"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set, so the rig has no workspace temp folder}"
@@ -30,7 +30,7 @@ rigWs="$rigTmp/ws"
 rigSpawned="$rigWs/.local/agents/spawned"
 mkdir -p "$rigWs/.local/.agents" "$rigSpawned" "$rigTmp/bin"
 cp "$rigFixture" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse "could not install the fake curl"
-## THE RIG'S OWN PROCESS LIST. A spawn is found running by a process list read from the host
+## The rig's own process list. A spawn is found running by a process list read from the host
 ## (ps -A). A rig that read the real one would take whatever command line of this host holds
 ## one of its ids for a run of its own, and another copy of this check for its own. So the ps
 ## first on PATH answers the whole-host listing from the rig's own list, beside it, one
@@ -57,11 +57,11 @@ for rigMember in magic-coordinator keeper-myx ; do
 	mkdir -p "$rigWs/.local/agents/members/$rigMember"
 	printf -- '---\nname: %s\ndescription: rig member\n---\n' "$rigMember" > "$rigWs/.local/agents/members/$rigMember/SKILL.md"
 done
-rigHost="$( hostname -s 2>/dev/null )" || rigHost="unknown"
+rigHost="$( hostname -s 2> /dev/null )" || rigHost="unknown"
 
 rigPassCount=0
 rigFailCount=0
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
 rigOwnerBoardReady
 rigAssert(){ ## what is asserted, got, want
@@ -204,9 +204,9 @@ rigAssert "the coordinator's stub from another member's session is refused, the 
 RIG_AGENT=keeper-myx rigAcceptHelper "$rigTmp/o9" dispatch-rig-who.md review keeper-myx
 rigAssert "the review flow's implementation helper accepts it for that member's own review" "$( cat "$rigTmp/o9.rc" ):$( [ -f "$rigData/board/processed/dispatch-rig-who.md" ] && echo processed )" 0:processed
 
-echo "-- S6.27 stage 4: an accept closes the frame it reviews, and a frame below it keeps the run live --"
+echo "-- an accept closes the frame it reviews, and a frame below it keeps the run live --"
 ## The record carries the session's stack: the top frame `current`, one `open` below it. The accept closes the top,
-## the open one still asks for work, so the run is not dismissed and stays live (design lines 257 to 265).
+## the open one still asks for work, so the run is not dismissed and stays live.
 rigRecordWithStack(){ ## spawn-id, the routine-stack lines
 	mkdir -p "$rigSpawned/$1" "$rigWs/.local/agents/sessions/$1"
 	{
@@ -216,7 +216,7 @@ rigRecordWithStack(){ ## spawn-id, the routine-stack lines
 	} > "$rigSpawned/$1/$1.spawn.md"
 }
 rigFramesOf(){ ## spawn id -- the frames its record holds, joined
-	LC_ALL=C awk '$0 == "---" { if ( ++d == 2 ) exit ; next ; } d == 1 && index( $0, "routine-stack: " ) == 1 { printf "%s%s", ( n++ ? " -> " : "" ), substr( $0, 16 ) ; }' "$rigSpawned/$1/$1.spawn.md" 2> /dev/null
+	LC_ALL=C awk '$0 == "---" { if ( ++fenceCount == 2 ) exit ; next ; } fenceCount == 1 && index( $0, "routine-stack: " ) == 1 { printf "%s%s", ( frameCount++ ? " -> " : "" ), substr( $0, 16 ) ; }' "$rigSpawned/$1/$1.spawn.md" 2> /dev/null
 }
 ## Both stand-in runs go into the rig's process list before the first accept, because the tooling keeps a
 ## read of that list for 10 s: a pid added between two calls is invisible to the second.
@@ -233,7 +233,7 @@ rigAssert "so the run carries no dismissal mark"               "$( rigMark "$rig
 rigAssert "and nothing was posted to it"                       "$( rigPosts )" 0
 
 ## The control: the same record with one frame. The accept closes it, nothing asks for work, and the run is dismissed
-## as any run was before the stack existed. Without this, the case above would pass on an accept that never dismissed.
+## as any run is. Without this, the case above would pass on an accept that never dismissed.
 rigRecordWithStack "$rigLiveSpawn3" "rig-a.routine.md:current"
 rigItem review dispatch-rig-stack-one.md "$rigLiveSpawn3"
 rigAccept "$rigTmp/o11" dispatch-rig-stack-one.md review

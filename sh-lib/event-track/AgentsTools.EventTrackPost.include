@@ -6,63 +6,49 @@
 ## The operation over them is AgentsTools.InternOpEventTrackPost.include.
 ##
 
-agentsEventTrackPostLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-
-type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.include"
-
-## Renders the posts into a directory, each as its files (000001.blocks, its boxes;
-## 000001.text, its short text; 000001.plain.001, ..., the same post as plain text); rc 3 for
-## a kind the template has no block for, 1 when nothing could be rendered.
+## Renders the posts into a directory, each as its files (000001.blocks, 000001.text, 000001.plain.001, ...); rc 3 for a kind the template has no block for, 1 when nothing could be rendered.
 AgentsEventTrackPostRender(){ ## kind, member, session id, out dir, lines file, name=value...
 	local renderKind="$1" renderMember="$2" renderSession="$3" renderDir="$4" renderLines="$5" renderFields="" renderField
 	shift 5
-	[ -f "$( AgentsToolsToolingTemplate event-track.post.format.md )" ] || return 1
+	type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.include"
+	local renderTemplate="$( AgentsToolsToolingTemplate event-track.post.format.md )"
+	[ -f "$renderTemplate" ] || return 1
 	## One field per line: a newline or CR in a value is sent as %0A or %0D, so it can never open another field.
 	for renderField in "$@" ; do
 		renderField="${renderField//$'\n'/%0A}"
 		renderFields="$renderFields${renderField//$'\r'/%0D}"$'\n'
 	done
-	## Values travel through the environment, not -v, which would decode backslashes in them.
-	## The team's members, so a line's by= opens a block regarding that member only when it names one:
-	## every workspace's, from the member directory (AgentsTools.TeamRegistry.include).
+	## Values travel through the environment, not -v, which would decode backslashes; the team's members (every workspace's, from AgentsTools.TeamRegistry.include) let a line's by= open a block only when it names one.
 	type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-	## Who a message's Slack account is: the team's own account cache, read only, `<id>=<name>` each.
-	## THE ROSTER, THE ACCOUNT CACHE AND THE CLOCK ARE READ ONCE FOR A PROCESS, not once for each record of a group: a drain renders up to a
-	## group of records, and each read them again. The clock moves with $SECONDS from the one reading. The reading is kept for the workspace,
-	## the member root and the home it was read from, and read again where any of them is another.
+	## The Slack account cache, read only, `<id>=<name>` each; the roster, the cache and the clock are read once for a process and kept for the workspace, member root and home they were read from; the clock moves with $SECONDS.
 	if [ "${agentsEventTrackPostRenderMemo:-}" != "${MMDAPP:-}|${MDAT_SKILLSET_ROOT:-}|${HOME:-}" ] || [ $(( SECONDS - agentsEventTrackPostSeconds0 )) -ge 300 ] ; then
-		agentsEventTrackPostUsers=""
 		type AgentsSlackIdentityPairs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 		agentsEventTrackPostUsers="$( AgentsSlackIdentityPairs | LC_ALL=C awk '{ printf " %s", $0 ; }' )"
-		agentsEventTrackPostMembers=" $( [ -z "${MDAT_SKILLSET_ROOT:-}" ] || AgentsToolsTeamMemberDirectoryText 2>/dev/null | LC_ALL=C cut -f1 | tr '\n' ' ' )"
+		agentsEventTrackPostMembers=" $( [ -z "${MDAT_SKILLSET_ROOT:-}" ] || AgentsToolsTeamMemberDirectoryText 2> /dev/null | LC_ALL=C cut -f1 | LC_ALL=C tr '\n' ' ' )"
 		agentsEventTrackPostEpoch0="$( date +%s )" ; agentsEventTrackPostSeconds0="$SECONDS"
 		agentsEventTrackPostRenderMemo="${MMDAPP:-}|${MDAT_SKILLSET_ROOT:-}|${HOME:-}"
 	fi
-	local renderUsers="$agentsEventTrackPostUsers"
-	## A feed post's session keeps its previous Wait set beside its feed, so a Wait shows what it
-	## waited on only where that changed (AgentsTools.EventTrackFeed.include); only for a session
-	## whose directory is already there.
+	## A feed post's session keeps its previous Wait set beside its feed, so a Wait shows what it waited on only where that changed (AgentsTools.EventTrackFeed.include); only for a session whose directory is already there.
 	local renderWaitState=""
-	type AgentsEventTrackWaitStateInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackFeed.include"
-	type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	case "$renderSession" in ''|*/*|.|..|*' '*) ;; *)
-		if [ "$renderKind" = "feed" ] && AgentsSessionKnown "$renderSession" ; then
-			AgentsEventTrackWaitStateInto renderWaitState "$renderSession" || renderWaitState=""
+		if [ "$renderKind" = "feed" ] ; then
+			type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+			if AgentsSessionKnown "$renderSession" ; then
+				type AgentsEventTrackWaitStateInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackFeed.include"
+				AgentsEventTrackWaitStateInto renderWaitState "$renderSession" || renderWaitState=""
+			fi
 		fi
 	;; esac
-	## The transcript formatter first, for its redaction and tool names, then the Slack date
-	## helper, for every time a post shows. ETP_NOW is the moment the post is made: the time
-	## of a kind's own lines, which its box's subtitle shows.
+	## The transcript formatter first, for its redaction and tool names, then the Slack date helper, for every time a post shows; ETP_NOW is the moment the post is made.
 	ETP_KIND="$renderKind" ETP_MEMBER="$renderMember" ETP_SESSION="$renderSession" ETP_FIELDS="$renderFields" \
 		ETP_DIR="$renderDir" ETP_MEMBERS="$agentsEventTrackPostMembers" \
-		ETP_USERS="$renderUsers" ETP_WAIT_STATE="$renderWaitState" ETP_NOW="$(( agentsEventTrackPostEpoch0 + SECONDS - agentsEventTrackPostSeconds0 ))" \
-		LC_ALL=C awk -f "$agentsEventTrackPostLib/transcript/AgentsSessionTranscriptFormat.awk" -f "$agentsEventTrackPostLib/slack/AgentsSlackDate.awk" \
-		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsToolingTemplateFill.awk" -f "$agentsEventTrackPostLib/event-track/AgentsEventTrackPostFill.awk" \
-		"$( AgentsToolsToolingTemplate event-track.post.format.md )" "$renderLines"
+		ETP_USERS="$agentsEventTrackPostUsers" ETP_WAIT_STATE="$renderWaitState" ETP_NOW="$(( agentsEventTrackPostEpoch0 + SECONDS - agentsEventTrackPostSeconds0 ))" \
+		LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackDate.awk" \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsToolingTemplateFill.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsEventTrackPostFill.awk" \
+		"$renderTemplate" "$renderLines"
 }
 
-## THE ORIGIN OF A TRACKING POST: the routine of the run it reports on, short (`work-duty`), read from that run's record, else the one
-## a root harness's mint kept beside it; nothing where the run keeps neither. The member send names its own the same way.
+## The origin of a tracking post: the routine of the run it reports on, short (`work-duty`), read from that run's record, else the one a root harness's mint kept; nothing where the run keeps neither.
 AgentsEventTrackPostOriginInto(){ ## variable, run id
 	local originRecord="" originRoutine=""
 	printf -v "$1" '%s' ""
@@ -78,21 +64,16 @@ AgentsEventTrackPostOriginInto(){ ## variable, run id
 	printf -v "$1" '%s' "$originRoutine"
 }
 
-## One line in the monthly send log, in the member send's columns: time, member, target,
-## channel, identity, ok|failed, reason, session id ('-' when none).
+## One line in the monthly send log, in the member send's columns: time, member, target, channel, identity, ok|failed, reason, session id ('-' when none).
 AgentsEventTrackPostLog(){ ## member, target, channel, ok|failed, reason
-	local logDir="$MMDAPP/.local/agents" logStamp logReason logSession
-	logStamp="$( date -u +%Y%m%dT%H%M%SZ )"
-	logReason="$( printf '%s' "$5" | LC_ALL=C tr -c 'A-Za-z0-9_.:=/ -' '_' )"
-	logSession="$( printf '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" | LC_ALL=C tr '\t\n\r' '___' )"
-	{ mkdir -p "$logDir" && printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$logStamp" "$1" "$2" "$3" bot "$4" "$logReason" "${logSession:--}" \
-		>> "$logDir/comms-slack-send.${logStamp:0:4}-${logStamp:4:2}.log" ; } 2>/dev/null \
+	local logDir="$MMDAPP/.local/agents" logStamp="$( date -u +%Y%m%dT%H%M%SZ )" logSession="$( printf '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" | LC_ALL=C tr '\t\n\r' '___' )"
+	{ mkdir -p "$logDir" && printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$logStamp" "$1" "$2" "$3" bot "$4" "$( printf '%s' "$5" | LC_ALL=C tr -c 'A-Za-z0-9_.:=/ -' '_' )" "${logSession:--}" \
+		>> "$logDir/comms-slack-send.${logStamp:0:4}-${logStamp:4:2}.log" ; } 2> /dev/null \
 		|| echo "⚠️ WARNING: $MDSC_CMD --intern-op-event-track-post: could not append this post's outcome to the send log" >&2
 	return 0
 }
 
-## The parts of several records packed into messages, in order: a message takes the next part while its weight stays within 50 blocks.
-## Writes <out dir>/NNNNNN.blocks, .text and .plain.NNN; a part that does not fit starts the next message.
+## The parts of several records packed into messages in order, a message taking the next part while its weight stays within 50 blocks: writes <out dir>/NNNNNN.blocks, .text and .plain.NNN.
 AgentsEventTrackPostPack(){ ## out dir, .blocks files...
 	local packOut="$1" packNo=0 packWeight=0 packBlocks="" packText="" packPlain=() packPart packBody packWeightOne packTextOne packPlainOne packPlainNo packName
 	shift
@@ -113,7 +94,7 @@ AgentsEventTrackPostPack(){ ## out dir, .blocks files...
 	for packPart in "$@" ; do
 		packBody="$( < "$packPart" )"
 		packBody="${packBody#[}" ; packBody="${packBody%]}"
-		packWeightOne="$( LC_ALL=C awk '{ n += gsub( /\{"type":"(container|section|context|divider|header|actions|image|rich_text)"/, "&" ) ; } END { print n + 0 ; }' "$packPart" )"
+		packWeightOne="$( LC_ALL=C awk '{ blockCount += gsub( /\{"type":"(container|section|context|divider|header|actions|image|rich_text)"/, "&" ) ; } END { print blockCount + 0 ; }' "$packPart" )"
 		packTextOne="$( cat "${packPart%.blocks}.text" 2> /dev/null )"
 		if [ -n "$packBlocks" ] && [ $(( packWeight + packWeightOne )) -gt 50 ] ; then AgentsEventTrackPostPackFlush ; fi
 		packBlocks="$packBlocks${packBlocks:+,}$packBody"
@@ -128,11 +109,9 @@ AgentsEventTrackPostPack(){ ## out dir, .blocks files...
 	return 0
 }
 
-## ONE WINDOW OF A RUN'S ACTIVITY, rendered in this process and appended to the comms outbox of its thread, as the thread branch of the sender below does it,
-## but with no queue of its own, no collection window and no process: the comms service thread is the one sender, and it calls this once for a run in a window
-## (AgentsToolsCommsActivityPass). rc 1 where nothing could be rendered or appended.
+## One window of a run's activity, rendered in this process and appended to the comms outbox of its thread, with no queue of its own, collection window or process (called once for a run in a window by AgentsToolsCommsActivityPass); rc 1 where nothing could be rendered or appended.
 AgentsEventTrackPostQueueLines(){ ## member, session id, channel, thread, lines file, kind (activity or feed; activity where none is given)
-	local queueMember="$1" queueSession="$2" queueChannel="$3" queueThread="$4" queueLines="$5" queueKind="${6:-activity}" queueDir queueFile queueText queuePayload queueMeta queueNo queueCount=0
+	local queueMember="$1" queueSession="$2" queueChannel="$3" queueThread="$4" queueLines="$5" queueKind="${6:-activity}" queueDir queueFile queueText queuePayload queueMeta queueNo="$( date +%s )$$" queueCount=0
 	queueDir="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/mdat-event-track-queue.XXXXXX" )" || return 1
 	mkdir -p "$queueDir/posts"
 	local queueOrigin=""
@@ -142,10 +121,9 @@ AgentsEventTrackPostQueueLines(){ ## member, session id, channel, thread, lines 
 	local queueCacheDir=""
 	AgentsToolsCommsCacheSlackDirInto queueCacheDir "$queueMember" true "$queueChannel" "$queueThread" || { rm -rf "$queueDir" ; return 1 ; }
 	queueMeta="{\"event_type\":\"magic_sender\",\"event_payload\":{\"sender\":\"$queueMember\",\"tracking\":\"$queueKind\"${queueSession:+,\"session\":\"$queueSession\"}${queueOrigin:+,\"origin\":\"$queueOrigin\"}}}"
-	queueNo="$( date +%s )$$"
 	for queueFile in "$queueDir/posts"/*.blocks ; do
 		[ -f "$queueFile" ] || continue
-		queueText="$( LC_ALL=C awk -f "$agentsEventTrackPostLib/mcp/AgentsMcpJsonEscape.awk" < "${queueFile%.blocks}.text" )"
+		queueText="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" < "${queueFile%.blocks}.text" )"
 		queuePayload="{\"channel\":\"$queueChannel\",\"text\":\"$queueText\",\"blocks\":$( < "$queueFile" ),\"thread_ts\":\"$queueThread\",\"metadata\":$queueMeta}"
 		AgentsToolsCommsCacheOutboxAppend "$queueCacheDir" "${queueSession:-event-track}" "$queueNo$queueCount" "$queueMember" bot chat.postMessage "$queuePayload" "queued for the comms reader" || { rm -rf "$queueDir" ; return 1 ; }
 		queueCount=$(( queueCount + 1 ))
@@ -154,13 +132,7 @@ AgentsEventTrackPostQueueLines(){ ## member, session id, channel, thread, lines 
 	[ "$queueCount" -gt 0 ]
 }
 
-## The sender of the outbox: one queued record, rendered and posted, its output on stdout and
-## stderr and its rc the post op's own. Called by the drain
-## (AgentsToolsEventTrackSendDrain), never by a caller directly, so every post of a channel
-## goes the same way: the drain chose its group and waited its window, and each post here --
-## a long one's parts included -- waits and notes that same window, so no two messages into
-## the channel are closer than the pacing. The member a post is about, and the bot identity
-## it goes under, are exactly the ones the template and the send log have always had.
+## The sender of the outbox: one queued record, rendered and posted, its output on stdout and stderr and its rc the post op's own; called by the drain (AgentsToolsEventTrackSendDrain), so each post here waits and notes the window the drain chose.
 AgentsEventTrackPostSend(){ ## record dir
 	type AgentsToolsEventTrackSendPace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackSend.include"
 	local postRec="$1" postMember="" postKind="" postSession="" postTarget="" postChannel="" postThread=""
@@ -170,8 +142,7 @@ AgentsEventTrackPostSend(){ ## record dir
 		return 1
 	}
 	IFS=$'\t' read -r postMember postKind postSession postTarget postChannel postThread < "$postRec/meta" || :
-	## One field per name=value, ended by a NUL and never by a line break, so a value that
-	## holds one -- a reason, a text -- is the same value here as it was given.
+	## One field per name=value, ended by a NUL and never a line break, so a value that holds one is the same value here as given.
 	postFieldsFile="$postRec/fields"
 	if [ -s "$postFieldsFile" ] ; then
 		while IFS= read -r -d '' postLine ; do
@@ -235,24 +206,17 @@ AgentsEventTrackPostSend(){ ## record dir
 		return 1
 	fi
 
-	## One post per part, as Slack blocks: its boxes, beside the short text a notification
-	## shows. A post whose blocks Slack refuses (invalid_blocks, or any error that names
-	## them) goes once more as plain text, in the text rendering cut to Slack's `text` limit,
-	## with a warning: nothing is lost. A post to a conversation opens a thread; what
-	## follows it goes there.
-	## The session the post belongs to, as `--session-id` gave it, else the run's own (the one the send log keeps): `[session: <id>]` on a read, which says whose launch a post is.
+	## One post per part, as Slack blocks beside the short text a notification shows; refused blocks go once more as plain text, cut to Slack's `text` limit, with a warning; a post to a conversation opens a thread that what follows goes into. The session is as `--session-id` gave it, else the run's own: `[session: <id>]` on a read.
 	local postMetaSession="${postSession:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-}}}"
 	local postMetadata="{\"event_type\":\"magic_sender\",\"event_payload\":{\"sender\":\"$postMember\",\"tracking\":\"$postKind\"${postMetaSession:+,\"session\":\"$postMetaSession\"}${postOrigin:+,\"origin\":\"$postOrigin\"}}}"
-	## A post into a thread goes to the comms-cache outbox of that thread's communication channel (AgentsTools.CommsCache.include),
-	## each part as its chat.postMessage payload, and the call returns: the one comms loop pushes it. Only a root post, whose ts
-	## opens the thread, is sent here and waited for.
+	## A post into a thread goes to the comms-cache outbox of that thread's channel (AgentsTools.CommsCache.include), each part as its chat.postMessage payload, and the call returns: the one comms loop pushes it; only a root post, whose ts opens the thread, is sent here and waited for.
 	if [ -n "$postThread" ] ; then
 		type AgentsToolsCommsCacheOutboxAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
 		local postCacheDir=""
 		AgentsToolsCommsCacheSlackDirInto postCacheDir "$postMember" true "$postChannel" "$postThread"
-		local postQueueNo="$( date +%s )$$" postQueued=0
+		local postQueueNo="$( date +%s )$$" postQueued=0 postText postPayload
 		for postFile in ${postPosts[@]+"${postPosts[@]}"} ; do
-			postText="$( LC_ALL=C awk -f "$agentsEventTrackPostLib/mcp/AgentsMcpJsonEscape.awk" < "${postFile%.blocks}.text" )"
+			postText="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" < "${postFile%.blocks}.text" )"
 			postPayload="{\"channel\":\"$postChannel\",\"text\":\"$postText\",\"blocks\":$( < "$postFile" ),\"thread_ts\":\"$postThread\",\"metadata\":$postMetadata}"
 			AgentsToolsCommsCacheOutboxAppend "$postCacheDir" "${postMetaSession:-event-track}" "$postQueueNo$postQueued" "$postMember" bot chat.postMessage "$postPayload" "queued for the comms reader" || {
 				rm -rf "$postDir"
@@ -275,17 +239,15 @@ AgentsEventTrackPostSend(){ ## record dir
 			postSendFile="${postSends[$postSendAt]}"
 			case "$postSendFile" in
 				*.blocks)
-					postText="$( LC_ALL=C awk -f "$agentsEventTrackPostLib/mcp/AgentsMcpJsonEscape.awk" < "${postSendFile%.blocks}.text" )"
+					postText="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" < "${postSendFile%.blocks}.text" )"
 					postPayload="{\"channel\":\"$postChannel\",\"text\":\"$postText\",\"blocks\":$( < "$postSendFile" )${postThread:+,\"thread_ts\":\"$postThread\"},\"metadata\":$postMetadata}"
 				;;
 				*)
-					postText="$( LC_ALL=C awk -f "$agentsEventTrackPostLib/mcp/AgentsMcpJsonEscape.awk" < "$postSendFile" )"
+					postText="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" < "$postSendFile" )"
 					postPayload="{\"channel\":\"$postChannel\",\"text\":\"$postText\"${postThread:+,\"thread_ts\":\"$postThread\"},\"metadata\":$postMetadata}"
 				;;
 			esac
-			## The channel's window: no message here before it is over, and the moment noted
-			## after it, so the next post -- this one's next part, or another's -- waits its
-			## own window from here.
+			## The channel's window: no message here before it is over, and the moment noted after it, so the next post waits its own window from here.
 			AgentsToolsEventTrackSendPace "${agentsEventTrackSendQueue:-}"
 			while : ; do
 				postCallRc=0
@@ -298,7 +260,6 @@ AgentsEventTrackPostSend(){ ## record dir
 				## The bot not yet in the conversation joins it once, as the member send does for a top-level post.
 				if [ "$postJoined" = "false" ] && [ -z "$postThread" ] && LC_ALL=C grep -q '"error":"not_in_channel"' "$postDir/call.err" ; then
 					postJoined="true"
-					type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 					if AgentsToolsCommsSlackRun --intern-op-slack-call "$postMember" --api conversations.join --identity bot --form "channel=$postChannel" \
 						--context --intern-op-event-track-post > /dev/null 2>&1 ; then
 						continue
@@ -307,8 +268,8 @@ AgentsEventTrackPostSend(){ ## record dir
 				break
 			done
 			if [ "$postCallRc" != "0" ] ; then
-				postError="$( LC_ALL=C grep -m1 'ERROR' "$postDir/call.err" 2>/dev/null )" || :
-				postErrorName="$( printf '%s' "$postError" | LC_ALL=C sed -n '/.*"error":"\([a-z_]*\)".*/{ s/.*"error":"\([a-z_]*\)".*/\1/p; q; }' )"
+				postError="$( LC_ALL=C grep -m1 'ERROR' "$postDir/call.err" 2> /dev/null )" || :
+				postErrorName="$( printf '%s' "$postError" | LC_ALL=C sed -n 's/.*"error":"\([a-z_]*\)".*/\1/p' )"
 				## Slack refused the blocks: its error names them, or points into them.
 				postBlocksRefused=""
 				case "$postErrorName" in *block*) postBlocksRefused="yes" ;; esac
@@ -325,8 +286,8 @@ AgentsEventTrackPostSend(){ ## record dir
 				return 1
 			fi
 			AgentsToolsEventTrackSendNote "${agentsEventTrackSendQueue:-}"
-			postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=ts -v optional=1 -v dialect=slack -f "$agentsEventTrackPostLib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
-			[ -n "$postTs" ] || postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=message.ts -v optional=1 -v dialect=slack -f "$agentsEventTrackPostLib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
+			postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
+			[ -n "$postTs" ] || postTs="$( printf '%s\n' "$postResponse" | LC_ALL=C awk -v path=message.ts -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 			AgentsEventTrackPostLog "$postMember" "$postTarget" "$postChannel" ok "event-track $postKind posted${postAsText:+ as text, its blocks refused} part $postIndex of ${#postPosts[@]} lines=$postLineCount ts=$postTs"
 			if [ "$postSentAny" = "false" ] ; then
 				postSentAny="true"

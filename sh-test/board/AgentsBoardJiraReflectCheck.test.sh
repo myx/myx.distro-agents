@@ -26,11 +26,11 @@ rigRefuse(){
 [ -x "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
 [ -f "$rigReflectInc" ] || rigRefuse "the mirror step is not there, so this check would measure nothing: $rigReflectInc"
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsBoardJiraReflectCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap 'chmod -R u+rwX -- "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 
 rigPass=0 rigFail=0
 rigAssert(){ ## what is asserted, got, want
@@ -100,7 +100,7 @@ rigSiteReset(){
 }
 rigCalls(){ ## -- the calls the site saw, on one line
 	if [ ! -s "$rigLog" ] ; then printf 'none' ; return 0 ; fi
-	LC_ALL=C awk '{ printf "%s%s", (n++ ? " | " : ""), $0 ; }' "$rigLog"
+	LC_ALL=C awk '{ printf "%s%s", (callCount++ ? " | " : ""), $0 ; }' "$rigLog"
 }
 rigCallsReset(){ : > "$rigLog" ; rm -f "$rigBodies"/* ; }
 rigDid(){ ## "METHOD path" -- how many such calls the site saw since the log was last cleared
@@ -155,7 +155,7 @@ rigOp(){ ## result file, then the operation and its arguments; stdin is the call
 		' rig "$@" > "$rigResult" 2> "$rigResult.err"
 	printf '%s' "$?" > "$rigResult.rc"
 }
-## THE DRAIN: one pass of the kept queue, sending what the board write left there. This line is the
+## The drain: one pass of the kept queue, sending what the board write left there. This line is the
 ## entry point the implementation names, and the one call the cases below make.
 rigDrainCmd="${rigDrainCmd:-bash \"\$RIG_FN\" --intern-op-board-jira-reflect-drain}"
 rigDrain(){ ## result file; stdin is the caller's

@@ -1,39 +1,13 @@
 #!/usr/bin/env bash
-## Behavioural check on the Slack path isolation of sh-lib/comms/AgentsTools.MemberCommsSlack*.include (epic 20261026-refactorings, S28.1):
-## a call parses only its own path. The router file holds the member and client stubs, the presence, profile and socket arms and the
-## dispatcher function, and each --intern-op-comms-slack-<op> operation lives in an include of its own that only its own arm sources.
-## Held, run and not read (every file a call sources is logged by a line put at the head of each .include of a copy of the package):
-##   1. THE OPERATIONS. Each of read, search, react, delete, edit, file-info, file-fetch, file-share and send, called by the stub of the
-##      member (--slack-<op>, the rig acting as the member through MDAT_SPAWN_AGENT) over a Slack-shaped fake curl: the call reaches its
-##      own Slack method, and of the MemberCommsSlack*.include files it sources the router and its own include, and no other.
-##   2. THE STUBS. Each --slack-<op> and each --client-comms-slack-<op> with --print-required-scopes, which needs no network and no
-##      acting member: it sources nothing of the family but the router and its own include, and prints the scopes the operation has
-##      always printed. The stub of a member reaches the intern arm by calling the router's own function again, so the pair covers that hop.
-##   3. THE CHEAP LOAD. Every Wait sources the router: a plain source defines its functions, prints nothing and ends 0, and the scopes answer
-##      comes from calling its Run function with --intern-op-comms-slack-read --print-required-scopes. The plain source, and a real Wait over a
-##      file source, parse no more than the router's own lines (the router limit).
-##   4. THE CONTROL. The presence, profile and socket arms, split out long before this epic, are called the same ways (the intern arm,
-##      the stub of the member and the client stub, each with --print-required-scopes): their calls source the router and their own
-##      include, and no other.
-##   5. THE FIRST SEARCH OF A PROCESS. The search arm is reached by the source-time call of the router, and a function it calls that the
-##      router file defines further down is not there yet. A first search in a fresh process ends 0 and asks its Slack method. The control is
-##      the same search in a process that loaded the router once before. Section 5b runs only with RIG_FINDINGS=1. It is a finding that stands beside the split: the arm calls
-##      the comms-cache functions it files its answer with and never loads them, so "command not found" is on the error stream of every
-##      search of a process that did not load that include by another way (the answer is then never cached). Drop 5b if the owner rules that stays.
-##   6. THE INSTRUMENT. The classifier of a log is run on logs made by hand: the log it must pass, and one each for the faults it names
-##      (another operation's include, no include of its own, no router). A classifier that cannot fail is no check.
-## Red recipe: on the one file of before the split every operation's call sources the router alone, so section 1 fails on "its own include
-## was not sourced" and section 3 fails on 3173 lines parsed where the router limit is 120; section 5 fails on the first search
-## (status 127, the arm calls AgentsToolsCommsSlackSearchAnswer before the router file has defined it, and AgentsToolsCommsCacheSearchSignature
-## is never loaded); sections 4 and 6 pass on it.
-## Offline: a Slack-shaped fake curl is first on PATH, and every workspace is a folder of the rig's own, in a rigTempDir folder (under .local/agents/scratch/sh-test).
+## Behavioural check that a call sources only its own Slack path: the router of the MemberCommsSlack include family holds the stubs and the presence, profile
+## and socket arms, and each --intern-op-comms-slack-<op> lives in an include only its own arm sources. A log line at the head of each .include of a package copy
+## records what a call sources. Held: each operation, the stubs, the cheap load of a Wait, the arms already split out, and the first search of a process.
+## Offline: a Slack-shaped fake curl first on PATH, every workspace this rig's own in a rigTempDir folder.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-: "${MDLT_ORIGIN:=$MMDAPP/.local}"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 
-## THE NAMES: one block, the only place a piece's name is written. The family is matched by regex, so a piece that moves is still seen. A name that
-## moved in review is given to a run in the variable beside it, RIG_SLACK_PIECE_<OP> (RIG_SLACK_ROUTER for the router, RIG_SLACK_FAMILY_REGEX for
-## the family), with no edit of this file.
+## The names, written only here: the family is matched by regex, and RIG_SLACK_PIECE_<OP>, RIG_SLACK_ROUTER or RIG_SLACK_FAMILY_REGEX overrides one with no edit of this file.
 rigPackageRel="myx/myx.distro-agents"
 rigFamilyRegex="${RIG_SLACK_FAMILY_REGEX:-^AgentsTools\.(MemberCommsSlack|InternOpCommsSlack).*\.include$}"
 rigRouter="${RIG_SLACK_ROUTER:-AgentsTools.MemberCommsSlack.include}"
@@ -48,13 +22,11 @@ rigPieceFileInfo="${RIG_SLACK_PIECE_FILEINFO:-AgentsTools.InternOpCommsSlackFile
 rigPieceFileFetch="${RIG_SLACK_PIECE_FILEFETCH:-AgentsTools.InternOpCommsSlackFileFetch.include}"
 rigPieceFileShare="${RIG_SLACK_PIECE_FILESHARE:-AgentsTools.InternOpCommsSlackFileShare.include}"
 rigPieceSend="${RIG_SLACK_PIECE_SEND:-AgentsTools.InternOpCommsSlackSend.include}"
-## A piece an operation's own include sources by need: file-fetch calls the file-info helper. Taken as ruled on the build owner's word, with magic-architect
-## and keeper-myx accepting the built shape, and open to the magic-coordinator's overrule (Q127). Set RIG_SLACK_ALSO_FILEFETCH to an empty value to refuse it.
-## The router limit of 150 lines is held the same way (Q126, the brief said 120): set RIG_ROUTER_LIMIT=120 to hold the brief's.
+## file-fetch also sources the file-info helper: RIG_SLACK_ALSO_FILEFETCH set empty refuses it. RIG_ROUTER_LIMIT sets the router's line limit.
 rigAlsoFileFetch="${RIG_SLACK_ALSO_FILEFETCH-AgentsTools.InternOpCommsSlackFileInfo.include}"
 rigPiecePresence="AgentsTools.MemberCommsSlackPresence.include"
 rigPieceProfile="AgentsTools.MemberCommsSlackProfile.include"
-## The profile-get arm sources the shared profile file (the case) and then its own include: one operation per file. The profile-set include is not allowed, so a get that sourced it would still fail.
+## The profile-get arm sources the shared profile file, then its own include: one operation per file.
 rigPieceProfileGet="AgentsTools.InternOpCommsSlackProfileGet.include"
 rigPieceSocket="AgentsTools.MemberCommsSlackSocket.include"
 
@@ -63,13 +35,13 @@ rigRefuse(){
 }
 rigPackage="$MDLT_ORIGIN/$rigPackageRel"
 [ -f "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" ] || rigRefuse "no dispatcher at the origin this workspace resolves: $rigPackage"
-[ -f "$rigPackage/sh-lib/slack/$rigRouter" ] || rigRefuse "no router at the origin: $rigPackage/sh-lib/slack/$rigRouter"
+[ -f "$rigPackage/sh-lib"/*/"$rigRouter" ] || rigRefuse "no router at the origin: $rigPackage/sh-lib/*/$rigRouter"
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so a stub would have no member to act as"
 
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSlackPathIsolationCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-trap '[ -n "${RIG_KEEP:-}" ] && echo "kept: $rigTmp" || { chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp" ; }' EXIT
+trap '[ -n "${RIG_KEEP:-}" ] && echo "kept: $rigTmp" || { chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp" ; }' EXIT
 
 rigPassCount=0
 rigFailCount=0
@@ -82,14 +54,14 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## THE CLASSIFIER. A log is the files one call sourced, a path a line.
+## The classifier: a log is the files one call sourced, a path a line.
 rigFamilyOf(){ ## log -- the family's files it names, once each, a basename a line
-	LC_ALL=C awk -v rx="$rigFamilyRegex" '{ n = split( $0, part, "/" ) ; if ( part[ n ] ~ rx ) print part[ n ] ; }' "$1" | LC_ALL=C sort -u
+	LC_ALL=C awk -v nameRegex="$rigFamilyRegex" '{ partCount = split( $0, pathPart, "/" ) ; if ( pathPart[ partCount ] ~ nameRegex ) { print pathPart[ partCount ] ; } ; }' "$1" | LC_ALL=C sort -u
 }
 rigClassify(){ ## log, the operation's own include (empty: the router alone is allowed), own-required|own-optional|router-optional -- `ok`, or what is wrong, in a line
 	local classFamily classExtra classOwn="${2%% *}" classAllowed="$2"
 	classFamily="$( rigFamilyOf "$1" )"
-	classExtra="$( printf '%s\n' "$classFamily" | LC_ALL=C awk -v router="$rigRouter" -v allowed=" $classAllowed " 'NF && $0 != router && index( allowed, " " $0 " " ) == 0 { printf "%s ", $0 ; }' )"
+	classExtra="$( printf '%s\n' "$classFamily" | LC_ALL=C awk -v routerName="$rigRouter" -v allowedList=" $classAllowed " 'NF && $0 != routerName && index( allowedList, " " $0 " " ) == 0 { printf "%s ", $0 ; }' )"
 	[ "$3" = "router-optional" ] || case " $( printf '%s' "$classFamily" | LC_ALL=C tr '\n' ' ' ) " in *" $rigRouter "*) ;; *) printf 'the router was not sourced' ; return 0 ;; esac
 	[ -z "$classExtra" ] || { printf 'sourced besides the router and its own: %s' "${classExtra% }" ; return 0 ; }
 	if [ "$3" = "own-required" ] && [ -n "$classOwn" ] ; then
@@ -98,8 +70,8 @@ rigClassify(){ ## log, the operation's own include (empty: the router alone is a
 	printf 'ok'
 }
 rigLinesOfFamily(){ ## log -- the lines of the family's files it names, as they stand in the package under check
-	LC_ALL=C awk -v rx="$rigFamilyRegex" '{ n = split( $0, part, "/" ) ; if ( part[ n ] ~ rx ) print part[ n ] ; }' "$1" | LC_ALL=C sort -u \
-		| while IFS= read -r famName ; do wc -l < "$rigPackage/sh-lib/slack/$famName" ; done | LC_ALL=C awk '{ sum += $1 ; } END { print sum + 0 ; }'
+	LC_ALL=C awk -v nameRegex="$rigFamilyRegex" '{ partCount = split( $0, pathPart, "/" ) ; if ( pathPart[ partCount ] ~ nameRegex ) { print pathPart[ partCount ] ; } ; }' "$1" | LC_ALL=C sort -u \
+		| while IFS= read -r famName ; do LC_ALL=C wc -l < "$rigPackage/sh-lib"/*/"$famName" ; done | LC_ALL=C awk '{ lineSum += $1 ; } END { print lineSum + 0 ; }'
 }
 
 echo "-- 6. the instrument: the classifier on logs made by hand --"
@@ -132,7 +104,7 @@ find "$rigOrigin/$rigPackageRel/sh-lib" -name '*.include' -type f | while IFS= r
 		&& cat "$rigFile.rigtmp" > "$rigFile" && rm -f "$rigFile.rigtmp" || exit 1
 done || rigRefuse "the log line could not be put at the head of the includes"
 rigTools="$rigOrigin/$rigPackageRel/sh-scripts/DistroAgentsTools.fn.sh"
-rigRouterCopy="$rigOrigin/$rigPackageRel/sh-lib/slack/$rigRouter"
+for rigRouterCopy in "$rigOrigin/$rigPackageRel/sh-lib"/*/"$rigRouter" ; do break ; done
 [ "$( LC_ALL=C sed -n 2p "$rigRouterCopy" | LC_ALL=C cut -c1-40 )" = '[ -z "${RIG_SOURCED_LOG:-}" ] || printf ' ] || rigRefuse "the router of the copy carries no log line"
 
 cat > "$rigTmp/bin/curl" <<'RIG_CURL'
@@ -150,8 +122,7 @@ printf '%s\n' "$rigMethod" >> "$RIG_CURL_LOG"
 case "$rigMethod" in
 	auth.test) printf '{"ok":true,"user_id":"URIGSELF1"}\n' ;;
 	conversations.history) printf '{"ok":true,"messages":[],"has_more":false}\n' ;;
-	## The delete reads its target's own thread before it deletes, so its message is answered here:
-	## one message, carrying no reply_count, which is a message with nothing answering it.
+	## The delete reads its target's own thread first: one message, no reply_count.
 	conversations.replies) printf '{"ok":true,"messages":[{"ts":"1700000000.000100","user":"URIGSELF1","text":"rig message"}]}\n' ;;
 	search.messages) printf '{"ok":true,"messages":{"total":1,"paging":{"count":100,"total":1,"page":1,"pages":1},"matches":[{"ts":"1700000900.000100","user":"URIGOTHER","text":"plain","permalink":"https://rig.slack.com/archives/CRIG00001/p1700000900000100"}]}}\n' ;;
 	conversations.info) printf '{"ok":true,"channel":{"id":"CRIG00001","is_channel":true,"is_member":true,"name":"rig"}}\n' ;;
@@ -206,7 +177,7 @@ rigScopes(){ ## -- the scopes the last call printed, on one line
 }
 rigStubs(){ ## operation, its include, the scopes it prints
 	rigCall "--client-comms-slack-$1" --print-required-scopes
-	rigAssert "client stub $1: the router and at most its own include, no other of the family; the scopes it has always printed; ended 0" \
+	rigAssert "client stub $1: the router and at most its own include, no other of the family; the scopes it prints; ended 0" \
 		"$( rigClassify "$RIG_SOURCED_LOG" "$2" own-optional ):$rigRc:$( rigScopes )" "ok:0:$3"
 	rigCall "--slack-$1" --print-required-scopes
 	rigAssert "member stub $1: the same" "$( rigClassify "$RIG_SOURCED_LOG" "$2" own-optional ):$rigRc:$( rigScopes )" "ok:0:$3"
@@ -228,7 +199,7 @@ echo "-- 3. the cheap load every Wait makes --"
 	bash -c '. "$1" ; printf "rc=%s\n" "$?"' rig "$rigRouterCopy" ) \
 	> "$rigTmp/call.out" 2> "$rigTmp/call.err" < /dev/null
 rigAssert "a plain source of the router defines its functions, prints nothing and ends 0" \
-	"$( LC_ALL=C cat "$rigTmp/call.out" 2>/dev/null )" "rc=0"
+	"$( LC_ALL=C cat "$rigTmp/call.out" 2> /dev/null )" "rc=0"
 rigAssert "the plain source parsed no more than the router's lines (limit $rigRouterLimit)" \
 	"$( [ "$( rigLinesOfFamily "$RIG_SOURCED_LOG" )" -le "$rigRouterLimit" ] && printf within || printf 'over: %s lines parsed' "$( rigLinesOfFamily "$RIG_SOURCED_LOG" )" )" within
 : > "$RIG_CURL_LOG" ; : > "$RIG_SOURCED_LOG"
@@ -260,8 +231,7 @@ echo "-- 5. the first search of a process --"
 rigCall --slack-search-messages CRIG00001 --comms-since-utime 1700000000
 rigAssert "a first search in a fresh process: ended 0, and asked search.messages once" \
 	"$rigRc:$( LC_ALL=C grep -c -x 'search.messages' "$RIG_CURL_LOG" | LC_ALL=C tr -d ' ' )" "0:1"
-## The control: the same search in a process that has already loaded the router once, as a Wait does with its cheap load. The router file is
-## then whole in the process, whatever its order, so a search that fails only for its order runs here.
+## The control: the same search in a process that loaded the router once before, as a Wait does: the router is whole there, so only an order fault differs.
 : > "$RIG_CURL_LOG"
 ( cd "$rigTmp/ws" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID \
 	MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigOrigin" MDAT_DATA_ROOT="$rigTmp/data" MDAT_SPAWN_AGENT="$rigMember" \
@@ -272,7 +242,7 @@ rigAssert "control, the same search in a process that loaded the router before: 
 
 echo "-- 5b. a finding beside the split: the search arm loads the comms cache it files its answer in --"
 if [ -z "${RIG_FINDINGS:-}" ] ; then
-	echo "   skipped: a finding beside the split, kept out of it by the build owner (RIG_FINDINGS=1 runs it); filed to magic-coordinator as inquiry-20261102T1700Z-search-arm-never-loads-comms-cache"
+	echo "   skipped: a finding beside the split (RIG_FINDINGS=1 runs it)"
 else
 	rigAssert "a first search in a fresh process left no \"command not found\" on its error stream: $( LC_ALL=C sed -n 's/.*: \([A-Za-z]*\): command not found.*/\1/p' "$rigTmp/call.err" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" \
 		"$( LC_ALL=C grep -c 'command not found' "$rigTmp/call.err" | LC_ALL=C tr -d ' ' )" 0

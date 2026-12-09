@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-## Behavioural check on the configuration check of --intern-main-loop (F7.12 step 4 of the refactorings epic: the heartbeat pass is out of the loop, its
-## configuration check runs as a script). The real loop (--one and --run) runs; the console, curl and every setting are this rig's own. Held:
+## Behavioural check on the configuration check of --intern-main-loop, which runs as a script. The real loop (--one and --run) runs; the console, curl and every setting are this rig's own. Held:
 ##   1. A passing check: the iteration passes, says so in one line, keeps the answer and the time in main-loop.config-check.last, writes state ok, and
 ##      starts no agent (the console of the rig is never called) and says nothing of a heartbeat or a pass.
 ##   2. At most once in 30 minutes while it passes: an iteration within them does not run it again (no line, the kept answer as it was); one after them does.
 ##   3. A failing check: the iteration fails (rc 1, state failed, one failure counted), says each FAIL line with its reason, says that the schedule's starts are
 ##      skipped; and it is run again in each iteration until it passes. Once it passes, the iteration passes and the failure count is back to 0.
-##   4. The loop (--run) with a failing check backs off as it did for a failed pass (the delay doubles), and one interrupt ends it with nothing left running.
-## GUARD: every tooling call goes through one `env -i` whose child refuses to start unless MMDAPP and MDAT_DATA_ROOT sit under this rig's mktemp tree,
-## and PATH holds no agent CLI -- a probe once reached the real workspace without it. Offline, rig tree only.
+##   4. The loop (--run) with a failing check backs off as for a failed pass (the delay doubles), and one interrupt ends it with nothing left running.
+## Guard: every tooling call goes through one `env -i` whose child refuses to start unless MMDAPP and MDAT_DATA_ROOT sit under this rig's temp tree,
+## and PATH holds no agent CLI. Offline, rig tree only.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -19,11 +18,11 @@ rigRefuse(){
 [ -x "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsMainLoopConfigCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigLoopPid=""
-trap '[ -z "$rigLoopPid" ] || rigProcGroupSignal KILL "$rigLoopPid" ; chmod -R u+w -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
+trap '[ -z "$rigLoopPid" ] || rigProcGroupSignal KILL "$rigLoopPid" ; chmod -R u+w -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
 
 rigPassCount=0
@@ -70,7 +69,7 @@ rigLoopStart(){
 	rigProcNote "$rigLoopPid"
 }
 rigLoopStop(){
-	{ rigProcGroupSignal TERM "$rigLoopPid" ; sleep 2 ; rigProcGroupSignal KILL "$rigLoopPid" ; wait "$rigLoopPid" ; } 2>/dev/null
+	{ rigProcGroupSignal TERM "$rigLoopPid" ; sleep 2 ; rigProcGroupSignal KILL "$rigLoopPid" ; wait "$rigLoopPid" ; } 2> /dev/null
 	rigLoopPid=""
 }
 rigOneRc=0
@@ -82,9 +81,9 @@ rigSaid(){ ## name of a run, fixed text -- how many lines of its errors hold it
 	LC_ALL=C grep -c -F -- "$2" "$rigDir/$1.err" || :
 }
 rigState(){ ## key -- the value in the state file of the loop
-	LC_ALL=C sed -n "s/^$1=//p" "$rigDir/ws/.local/agents/main-loop.state" 2>/dev/null | tail -1
+	LC_ALL=C sed -n "s/^$1=//p" "$rigDir/ws/.local/agents/main-loop.state" 2> /dev/null | LC_ALL=C tail -1
 }
-rigKept(){ cat "$rigDir/ws/.local/agents/main-loop.config-check.last" 2>/dev/null || printf none ; }
+rigKept(){ cat "$rigDir/ws/.local/agents/main-loop.config-check.last" 2> /dev/null || printf none ; }
 rigWaitFor(){ ## seconds, test command...
 	local waitLeft="$1" ; shift
 	while ! "$@" && [ "$waitLeft" -gt 0 ] ; do sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
@@ -114,7 +113,7 @@ rigAssert "an iteration right after runs no check: it passes, says nothing of it
 rigNow="$( date +%s )"
 printf '0 %s\n' "$(( rigNow - 1900 ))" > "$rigDir/ws/.local/agents/main-loop.config-check.last"
 rigOneRun third
-rigAssert "one after 31 minutes runs it again: said once, and the kept time is now" "$( printf '%s:%s:%s' "$rigOneRc" "$( rigSaid third 'configuration check passed' )" "$( [ "$( rigKept | cut -d' ' -f2 )" -ge "$rigNow" ] && printf now || printf old )" )" "0:1:now"
+rigAssert "one after 31 minutes runs it again: said once, and the kept time is now" "$( printf '%s:%s:%s' "$rigOneRc" "$( rigSaid third 'configuration check passed' )" "$( [ "$( rigKept | LC_ALL=C cut -d' ' -f2 )" -ge "$rigNow" ] && printf now || printf old )" )" "0:1:now"
 printf '0 %s\n' "$(( rigNow + 100000 ))" > "$rigDir/ws/.local/agents/main-loop.config-check.last"
 rigOneRun future
 rigAssert "a kept time in the future is not trusted: the check runs" "$( rigSaid future 'configuration check passed' )" "1"
@@ -126,7 +125,7 @@ LC_ALL=C sed -i.bak -e '/^SLACK_BOT_TOKEN=/d' "$rigDir/ws/.local/.agents/magic-t
 rm -f "$rigDir/ws/.local/agents/main-loop.config-check.last"
 rigOneRun fail1
 rigAssert "the iteration fails: rc 1, state failed, one failure counted" "$rigOneRc:$( rigState MAIN_LOOP_LAST_OUTCOME ):$( rigState MAIN_LOOP_CONSECUTIVE_FAILURES )" "1:failed:1"
-rigAssert "it says that the check failed, and each FAIL line with its reason" "$( rigSaid fail1 'configuration check FAILED' ):$( LC_ALL=C grep -c -F -e 'SLACK_TOKEN: FAIL' "$rigDir/fail1.err" ):$( LC_ALL=C grep -c -e 'fail: no SLACK_USER_TOKEN or SLACK_BOT_TOKEN' "$rigDir/fail1.err" | tr -d ' ' )" "1:1:1"
+rigAssert "it says that the check failed, and each FAIL line with its reason" "$( rigSaid fail1 'configuration check FAILED' ):$( LC_ALL=C grep -c -F -e 'SLACK_TOKEN: FAIL' "$rigDir/fail1.err" ):$( LC_ALL=C grep -c -e 'fail: no SLACK_USER_TOKEN or SLACK_BOT_TOKEN' "$rigDir/fail1.err" | LC_ALL=C tr -d ' ' )" "1:1:1"
 rigAssert "it says that the schedule's starts are skipped, and the housekeeping ran all the same" "$( rigSaid fail1 "the schedule's starts are skipped" ):$( rigSaid fail1 'children lists rebuilt' )" "1:1"
 rigAssert "the failure is kept: 1 and the time" "$( rigKept | LC_ALL=C grep -c -E '^1 [0-9]+$' )" "1"
 rigOneRun fail2
@@ -144,11 +143,11 @@ rigWaitFor 90 rigStateIs failed || { cat "$rigDir/loop.err" >&2 ; rigRefuse "the
 rigAssert "the first failure doubles the delay: 4 seconds, from the 2 of the setting" "$( rigState MAIN_LOOP_CURRENT_DELAY_SECONDS ):$( rigState MAIN_LOOP_CONSECUTIVE_FAILURES )" "4:1"
 rigStoppedPid="$rigLoopPid"
 rigProcGroupSignal TERM "$rigLoopPid"
-rigWaitFor 10 eval '! kill -0 "$rigStoppedPid" 2>/dev/null'
-rigAssert "one interrupt ends the loop: nothing of it is left running" "$( kill -0 "$rigStoppedPid" 2>/dev/null && printf alive || printf gone )" "gone"
+rigWaitFor 10 eval '! kill -0 "$rigStoppedPid" 2> /dev/null'
+rigAssert "one interrupt ends the loop: nothing of it is left running" "$( kill -0 "$rigStoppedPid" 2> /dev/null && printf alive || printf gone )" "gone"
 rigLoopStop
 
-rigAssert "no request left for a real host" "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C grep -v -c 'slack.com/api/' || : )" "0"
+rigAssert "no request left for a real host" "$( cat "$rigTmp"/*/curl.log 2> /dev/null | LC_ALL=C grep -v -c 'slack.com/api/' || : )" "0"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ MAIN LOOP CONFIG CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

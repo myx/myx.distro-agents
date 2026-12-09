@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the executor's checkpoint operations of ThisSession (F10.5 of the refactorings epic): `DistroAgentsSession.fn.sh
-## --executor-checkpoint-push [<name>]`, `--executor-checkpoint-rewind [<name>]` and `--executor-checkpoint-exit`. Each WRITES A REQUEST
+## Behavioural check on the executor's checkpoint operations of ThisSession: `DistroAgentsSession.fn.sh
+## --executor-checkpoint-push [<name>]`, `--executor-checkpoint-rewind [<name>]` and `--executor-checkpoint-exit`. Each writes a request
 ## into the run's store for the harness of the run to read at the end of the round (the harness side is AgentsHarnessCheckpointCheck);
 ## every refusal that can be known here is made here, in the call's own answer. Held:
 ##   1. the syntax: a name is bare and at most one; exit takes none; an operation of the family that does not exist is invalid
@@ -13,13 +13,14 @@
 ## Offline: every path under one temp tree, no model, no network.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigSession="${rigHere%/sh-lib}/sh-scripts/DistroAgentsSession.fn.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigSession" ] || rigRefuse "ThisSession is not at the origin this workspace resolves: $rigSession"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsExecutorCheckpointOpsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT

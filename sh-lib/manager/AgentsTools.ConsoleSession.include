@@ -10,7 +10,6 @@
 MDAT_CHANNEL_PREFIX="myx.distro-agent-console"
 MDAT_DEFAULT_TTL="3600"
 
-
 DistroAgentsToolsResolveChannelDir(){
 	local ref="$1"
 	if [ -z "$ref" ] ; then
@@ -62,7 +61,7 @@ DistroAgentsToolsChannelPid(){ ## pid file
 
 ## Signals the process such a file names, only while its pid is still the process that began when
 ## the file says. rc 0: signalled. rc 1: nothing to signal -- no file, no pid, or that process is
-## gone, whoever has its number now. rc 2: NOT SIGNALLED AND NOT SHOWN -- the file holds no start
+## gone, whoever has its number now. rc 2: not signalled and not shown -- the file holds no start
 ## and a process has that number, so nothing shows that it is the channel's own, and nothing is
 ## signalled by the number alone: the caller says so (DistroAgentsToolsChannelNotShown).
 DistroAgentsToolsChannelSignal(){ ## signal, pid file
@@ -71,11 +70,11 @@ DistroAgentsToolsChannelSignal(){ ## signal, pid file
 	signalPid="${signalLine%% *}"
 	case "$signalPid" in ''|*[!0123456789]*) return 1 ;; esac
 	if [ "$signalPid" = "$signalLine" ] ; then
-		kill -0 "$signalPid" 2>/dev/null || return 1
+		kill -0 "$signalPid" 2> /dev/null || return 1
 		return 2
 	fi
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-	[ "$( printf '%s\n' "$signalPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$signalLine" ] && kill "-$1" "$signalPid" 2>/dev/null || return 1
+	[ "$( printf '%s\n' "$signalPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$signalLine" ] && kill "-$1" "$signalPid" 2> /dev/null || return 1
 	return 0
 }
 
@@ -157,8 +156,8 @@ case "$1" in
 				local oldConsolePid oldHolderPid
 				if [ -f "$channelDir/console.pid" ] ; then oldConsolePid="$( DistroAgentsToolsChannelPid "$channelDir/console.pid" )" ; fi
 				if [ -f "$channelDir/holder.pid" ] ; then oldHolderPid="$( DistroAgentsToolsChannelPid "$channelDir/holder.pid" )" ; fi
-				if [ -n "$oldConsolePid" ] && kill -0 "$oldConsolePid" 2>/dev/null \
-					&& [ -n "$oldHolderPid" ] && kill -0 "$oldHolderPid" 2>/dev/null ; then
+				if [ -n "$oldConsolePid" ] && kill -0 "$oldConsolePid" 2> /dev/null \
+					&& [ -n "$oldHolderPid" ] && kill -0 "$oldHolderPid" 2> /dev/null ; then
 					echo "# $MDSC_CMD --console-start: reusing already-active channel for $workspace ($consoleName)" >&2
 					echo "CHANNEL=$channelId"
 					echo "CHANNEL_DIR=$channelDir"
@@ -194,14 +193,14 @@ case "$1" in
 			}
 			: > "$log"
 
-			nohup sh -c "exec 9>\"$fifo\"; sleep \"$ttl\"" >/dev/null 2>&1 &
+			nohup sh -c "exec 9>\"$fifo\"; sleep \"$ttl\"" > /dev/null 2>&1 &
 			local holderPid=$!
-			disown 2>/dev/null || :
+			disown 2> /dev/null || :
 			DistroAgentsToolsChannelPidKeep "$channelDir/holder.pid" "$holderPid"
 
 			nohup env -u MDAT_SKILLSET_ROOT MMDAPP="$workspace" "$BASH" "$workspace/$consoleName" --non-interactive < "$fifo" >> "$log" 2>&1 &
 			local consolePid=$!
-			disown 2>/dev/null || :
+			disown 2> /dev/null || :
 			DistroAgentsToolsChannelPidKeep "$channelDir/console.pid" "$consolePid"
 
 			{
@@ -237,8 +236,8 @@ case "$1" in
 			local consolePid holderPid
 			if [ -f "$channelDir/console.pid" ] ; then consolePid="$( DistroAgentsToolsChannelPid "$channelDir/console.pid" )" ; fi
 			if [ -f "$channelDir/holder.pid" ] ; then holderPid="$( DistroAgentsToolsChannelPid "$channelDir/holder.pid" )" ; fi
-			if [ -z "$consolePid" ] || ! kill -0 "$consolePid" 2>/dev/null \
-				|| [ -z "$holderPid" ] || ! kill -0 "$holderPid" 2>/dev/null ; then
+			if [ -z "$consolePid" ] || ! kill -0 "$consolePid" 2> /dev/null \
+				|| [ -z "$holderPid" ] || ! kill -0 "$holderPid" 2> /dev/null ; then
 				echo "# $MDSC_CMD --console-send: console dead, auto-restarting: $channelDir" >&2
 				if [ ! -f "$channelDir/meta.env" ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --console-send: console dead and no meta.env to restart from: $channelDir" >&2
@@ -253,7 +252,7 @@ case "$1" in
 				case "$MDAT_TTL" in ''|*[!0123456789]*) echo "⛔ ERROR: $MDSC_CMD --console-send: invalid MDAT_TTL in meta.env: $channelDir" >&2 ; set +e ; return 1 ;; esac
 				[ "$MDAT_TTL" -gt 0 ] || { echo "⛔ ERROR: $MDSC_CMD --console-send: invalid MDAT_TTL in meta.env: $channelDir" >&2 ; set +e ; return 1 ; }
 				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-				DistroAgentsTools --console-start --override-workspace "$MDAT_WORKSPACE" --console "$MDAT_CONSOLE" --ttl "$MDAT_TTL" >/dev/null || {
+				DistroAgentsTools --console-start --override-workspace "$MDAT_WORKSPACE" --console "$MDAT_CONSOLE" --ttl "$MDAT_TTL" > /dev/null || {
 					echo "⛔ ERROR: $MDSC_CMD --console-send: auto-restart failed for $channelDir" >&2
 					set +e ; return 1
 				}
@@ -287,8 +286,8 @@ case "$1" in
 			fi
 
 			local fifo="$channelDir/fifo"
-			if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && [ -p "$fifo" ] ; then
-				printf 'exit\n' > "$fifo" 2>/dev/null || :
+			if [ -n "$pid" ] && kill -0 "$pid" 2> /dev/null && [ -p "$fifo" ] ; then
+				printf 'exit\n' > "$fifo" 2> /dev/null || :
 				sleep 1
 			fi
 
@@ -333,14 +332,14 @@ case "$1" in
 			for dir in "$MMDAPP/.local/temp/${MDAT_CHANNEL_PREFIX}."* ; do
 				[ -d "$dir" ] || continue
 				local ws cons consoleAlive holderAlive
-				ws="$( sed -n 's/^MDAT_WORKSPACE=//p' "$dir/meta.env" 2>/dev/null )"
+				ws="$( sed -n 's/^MDAT_WORKSPACE=//p' "$dir/meta.env" 2> /dev/null )"
 				[ "$ws" = "$workspace" ] || continue
 				found=1
-				cons="$( sed -n 's/^MDAT_CONSOLE=//p' "$dir/meta.env" 2>/dev/null )"
+				cons="$( sed -n 's/^MDAT_CONSOLE=//p' "$dir/meta.env" 2> /dev/null )"
 				consoleAlive="dead"
 				holderAlive="dead"
-				[ -f "$dir/console.pid" ] && kill -0 "$( DistroAgentsToolsChannelPid "$dir/console.pid" )" 2>/dev/null && consoleAlive="alive"
-				[ -f "$dir/holder.pid" ] && kill -0 "$( DistroAgentsToolsChannelPid "$dir/holder.pid" )" 2>/dev/null && holderAlive="alive"
+				[ -f "$dir/console.pid" ] && kill -0 "$( DistroAgentsToolsChannelPid "$dir/console.pid" )" 2> /dev/null && consoleAlive="alive"
+				[ -f "$dir/holder.pid" ] && kill -0 "$( DistroAgentsToolsChannelPid "$dir/holder.pid" )" 2> /dev/null && holderAlive="alive"
 				echo "${dir##*/}  console=$consoleAlive holder=$holderAlive workspace=${ws:-?} console-script=${cons:-?}"
 			done
 			[ "$found" = "1" ] || echo "(no active channels for workspace: $workspace)"

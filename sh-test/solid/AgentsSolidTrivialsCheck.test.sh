@@ -12,7 +12,7 @@
 ##   3. no known-negative comes back as a row, and each is named with the reason it stays
 ##   4. red: a positive planted into a file that had none is caught, and the same file clean is not
 ##   5. red then green on the boundary: a plain call from another file is a row, and the same name held as data is not
-##   6. the scan's own class list carries `trivial` at P4, and every other class keeps the priority it had
+##   6. the scan's own class list carries `trivial` at P4, and every other class keeps its priority
 ## Offline: it writes nothing but its own rig, and runs no network call.
 set -u
 
@@ -41,7 +41,7 @@ done
 . "$rigFixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSolidTrivialsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-[ -n "${RIG_KEEP:-}" ] || trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
+[ -n "${RIG_KEEP:-}" ] || trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 
 ## The constructed package: the three fixtures as one package's code files, plus the empty folders the scan expects,
 ## and the two folders beside it -- one a sibling package that names a fixture, one a folder that is no package. Each
@@ -78,13 +78,13 @@ rigKept(){ ## package root, name -- the reason the detector leaves that name out
 }
 rigRowOf(){ ## package root, name -- `function` or `variable` where the detector rowed that name, empty where it did not
 	python3 -I -B "$rigDetector" "$1" 2> /dev/null |
-		LC_ALL=C awk -F'\t' -v want="$2" '{ d = $3 ; sub(/^[a-z]+ /, "", d) ; sub(/:.*/, "", d) ; if (d == want) { print $3 ; exit ; } ; }' |
+		LC_ALL=C awk -F'\t' -v want="$2" '{ named = $3 ; sub(/^[a-z]+ /, "", named) ; sub(/:.*/, "", named) ; if (named == want) { print $3 ; exit ; } ; }' |
 		LC_ALL=C sed -e 's/^\([a-z]*\) .*/\1/'
 }
 
 echo "-- 1. control: the detector reads a package of code files --"
 rigAssert "control: the constructed package holds the three fixture files" \
-	"$( find "$rigBuilt/sh-lib" -type f -name '*.include' | wc -l | tr -d ' ' )" 3
+	"$( find "$rigBuilt/sh-lib" -type f -name '*.include' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 3
 rigAssert "control: the detector prints a row for a known-positive, so an empty answer is not an empty run" \
 	"$( rigRowOf "$rigBuilt" SolidTrivialVersionLine )" function
 rigAssert "control: the package beside the constructed one is read, so its contract can be found at all" \
@@ -149,7 +149,7 @@ printf '## The same name, held as data by another file and run by that name.\nSo
 rigAssert "green: the same name, held as data by another file, is no row" "$( rigRowOf "$rigBoundary" SolidBoundaryName )" ""
 rigAssert "the same name is kept for that" "$( rigKept "$rigBoundary" SolidBoundaryName )" "a name another file runs by string, from sh-lib/fixture/calls.include"
 
-echo "-- 6. the scan's classes: trivial at P4, every other class where it was --"
+echo "-- 6. the scan's classes: trivial at P4, every other class at its priority --"
 rigClassOf(){ ## class -- the priority the scan gives it, from its own table
 	LC_ALL=C grep -o 'p\["[a-z-]*"\] = "P[0-9]"' "$rigScan" |
 		LC_ALL=C sed -e 's/^p\["//' -e 's/"\] = "/ /' -e 's/"$//' |

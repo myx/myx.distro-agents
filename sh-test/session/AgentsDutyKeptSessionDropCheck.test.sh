@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 ## Behavioural check on the duty keep-alive's kept-session drop: a duty whose session was killed, or that
 ## finished, is never rejoined. The next due pass opens a fresh session for the member. Held:
-##   1. KILLED, THE SCHEDULE: a kept session id whose newest run carries `killed-at` is dropped by the kept-session
+##   1. killed, the schedule: a kept session id whose newest run carries `killed-at` is dropped by the kept-session
 ##      block of AgentsToolsScheduleSpawn, so the start carries no --join-session and the kept id file is gone.
-##   2. FINISHED, THE SCHEDULE: the same, where the session folder holds the `handback.given` a delivered
+##   2. finished, the schedule: the same, where the session folder holds the `handback.given` a delivered
 ##      handback writes.
-##   3. THE CONTROL: a kept session id with neither mark, founded today, is joined and the kept id stays, so rows
+##   3. the control: a kept session id with neither mark, founded today, is joined and the kept id stays, so rows
 ##      1 and 2 are not a rule that never joins anything.
-##   4. KILLED, THE SPAWN PROXY: the real --intern-op-agent-spawn-proxy opens a fresh session rather than joining
+##   4. killed, the spawn proxy: the real --intern-op-agent-spawn-proxy opens a fresh session rather than joining
 ##      the killed one, and its own control joins the unmarked one.
-##   5. THE MARK SURVIVES: AgentsToolsManagerKillMark writes `killed-at` on the record, and a second read of that
+##   5. the mark survives: AgentsToolsManagerKillMark writes `killed-at` on the record, and a second read of that
 ##      file still finds the same stamp.
 ## Offline: the workspace, the records and the board are this rig's own tree, the console and curl are stand-ins,
 ## and the schedule's own start is a stand-in that records its arguments.
@@ -43,7 +43,7 @@ RIGCURL
 chmod +x "$rigBin/curl" || exit 1
 cat > "$rigWs/DistroAgentsConsole.sh" <<'RIGCONSOLE'
 #!/bin/sh
-## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)
+## The stand-in records the CLI it was started with, where a launch marker is set.
 [ -z "$MDAT_SPAWN_LAUNCH_MARKER" ] || printf 'claude-native\n' > "$MDAT_SPAWN_LAUNCH_MARKER"
 echo rig-child-output
 exit 0
@@ -69,7 +69,7 @@ rigAssert(){ ## what is asserted, got, want
 rigField(){ ## file, field
 	LC_ALL=C awk -v want="$2: " 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, want ) == 1 { print substr( $0, length( want ) + 1 ) ; exit ; }' "$1" 2> /dev/null
 }
-## THE RIG'S OWN TREE, REBUILT FOR EACH ROW: the kept id, one run record of that session, and the two marks a row
+## The rig's own tree, rebuilt for each row: the kept id, one run record of that session, and the two marks a row
 ## turns on. `killed` and `finished` are yes|no; `kept` writes the kept id file.
 rigState(){ ## killed, finished, kept
 	chmod -R u+w -- "$rigWs" 2> /dev/null
@@ -90,11 +90,10 @@ rigState(){ ## killed, finished, kept
 	[ "$2" = no ] || { date +%s > "$( rigMarkPath )" ; }
 	: > "$rigTmp/calls"
 }
-## THE FINISHED MARK, WHERE ITS OWN WRITER PUTS IT: a delivered handback writes `handback.given` beside the member's
+## The finished mark, where its own writer puts it: a delivered handback writes `handback.given` beside the member's
 ## checklist, and that folder is the one locator's (AgentsSessionChecklistFileInto), never a path guessed here.
-## WHAT THE MARK HOLDS: an epoch, `date +%s`, written by the handback. A fixture writes that epoch and never an empty
+## What the mark holds: an epoch, `date +%s`, written by the handback. A fixture writes that epoch and never an empty
 ## file, and a reader that asks only whether the file exists cannot tell a finished session from a touched one.
-## Measured 2026-11-23 against the real writer.
 rigMarkPath(){
 	local markFile=""
 	markFile="$( env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_MEMBER="$rigMember" RIG_SESSION="$rigKeptSession" bash -c '
@@ -119,7 +118,7 @@ rigRun(){ ## result file, command... -- one guarded command in the rig's own tre
 		' rig "$@" > "$runOut" 2>&1
 	printf '%s' "$?" > "$runOut.rc"
 }
-## THE START THE SCHEDULE MAKES, with its own spawner stood in for: it records the arguments it was given and
+## The start the schedule makes, with its own spawner stood in for: it records the arguments it was given and
 ## starts nothing, so the row reads the decision and not a launched run.
 rigScheduleStart(){
 	rigRun "$rigTmp/start.out" bash -c '
@@ -137,12 +136,12 @@ rigScheduleStart(){
 }
 rigStartJoined(){ ## -- the kept id the start was told to join, or `fresh`
 	LC_ALL=C awk -v want="--join-session" '
-		{ for ( i = 1 ; i <= NF ; i++ ) if ( $i == want && i < NF ) { print $( i + 1 ) ; found = 1 ; exit ; } ; }
+		{ for ( at = 1 ; at <= NF ; at++ ) if ( $at == want && at < NF ) { print $( at + 1 ) ; found = 1 ; exit ; } ; }
 		END { if ( ! found ) print "fresh" ; }
 	' "$rigTmp/calls" 2> /dev/null
 }
 rigKeptNow(){ cat "$rigKept" 2> /dev/null || printf 'absent' ; }
-## THE SPAWN PROXY, run for real against the rig: the session it says it started, from its own receipt.
+## The spawn proxy, run for real against the rig: the session it says it started, from its own receipt.
 rigProxy(){
 	rigRun "$rigTmp/proxy.out" bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-agent-spawn-proxy "$rigMember" \
 		--routine "$rigRoutine" --dispatch-doc:none || :

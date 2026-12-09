@@ -1,23 +1,22 @@
 #!/usr/bin/env bash
-## Behavioural check on S15's first part (epic-blueprint-20261102T0000Z-refactorings, S15 Rules line 6 and Open 3):
+## Behavioural check on the detach of a blocked duty:
 ## a duty that went into a session and stayed there past its bound detaches, and a new duty starts in the same pass.
-## The failing case is the one measured 2026-11-17 09:41 +0200: the member's joined duty holds the work-duty lock, so a
-## start is refused, and nothing gives the floor back. Held:
-##   1. THE DETACH: a joined duty, its `session-id` other than its `spawn-id`, whose `started-at` is past the bound,
+## A joined duty that stays holds the work-duty lock, so a start is refused, and nothing gives the floor back. Held:
+##   1. the detach: a joined duty, its `session-id` other than its `spawn-id`, whose `started-at` is past the bound,
 ##      gives its lock back and its record carries `duty-detached`.
-##   2. THE NEW DUTY: the same pass starts that member's duty, and says why.
-##   3. THE BOUND IS REAL: the same joined duty inside the bound detaches nothing and starts nothing. The bound the check
+##   2. the new duty: the same pass starts that member's duty, and says why.
+##   3. the bound is real: the same joined duty inside the bound detaches nothing and starts nothing. The bound the check
 ##      runs with is stated here, so the edge is exercised at 20 minutes past and 5 minutes inside it.
-##   4. THE SESSION IS KEPT: the detach changes no `session-id` and deletes no record, so the run keeps its session and
+##   4. the session is kept: the detach changes no `session-id` and deletes no record, so the run keeps its session and
 ##      its work. A detach is never a kill.
-##   5. INSIDE A SESSION IS REAL: a duty whose `session-id` is its own (`spawn-id`) is no run inside a session, however
+##   5. inside a session is real: a duty whose `session-id` is its own (`spawn-id`) is no run inside a session, however
 ##      old, and it detaches nothing.
 ## Offline: the store's list providers, the liveness reading, the spawner and the lock's own release are stand-ins; the
 ## record readers, the detach and the pass's control flow are the code under test. The lock's real release is held by
 ## AgentsWorkDutyLockCheck.
 set -u
-: "${MMDAPP:?MMDAPP is not set}"
-: "${MDLT_ORIGIN:?MDLT_ORIGIN is not set}"
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -29,14 +28,13 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
 ## The pass runs with MMDAPP at the rig's own root, and the store under its .local, so the schedule's kept files and the
-
 ## store's own makers both see one rig.
 rigWs="$rigTmp" rigData="$rigTmp/.local/agents/team-data" rigMembers="$rigTmp/members" rigSpawned="$rigTmp/.local/agents/spawned"
 rigMember=magic-coordinator
 rigNote="note-20261020T000000Z-work-duty-state-and-lock.md"
 rigInbox="$rigData/inboxes/$rigMember/incoming"
 mkdir -p "$rigWs/.local/agents/schedule/duty-session" "$rigSpawned" "$rigMembers/$rigMember" "$rigTmp/home" || exit 1
-## THE STORE IS THE OWNERS' OWN: the board's folders and the member's inbox are made by their makers, and every item is
+## The store is the owners' own: the board's folders and the member's inbox are made by their makers, and every item is
 ## written by the store's upsert, never by this check's redirect.
 MMDAPP="$rigWs" ; export MMDAPP
 rigBoardStates "$rigData" || rigRefuse "the rig's board folders could not be made"
@@ -45,11 +43,10 @@ printf 'status: active\n' > "$rigMembers/$rigMember/SKILL.md"
 printf '# armed\n' > "$rigMembers/$rigMember/$rigMember.armed.md"
 ## The work the duty has, so the start is never refused for want of demand.
 printf -- '---\ntype: note\nfrom: magic-coordinator\n---\n\nrig work\n' > "$rigTmp/body.work.md"
-MMDAPP="$rigWs" ; export MMDAPP
 rigStoreItem "$rigWs" "$rigData" "$rigWs" "$rigMember" "inbox $rigMember note-20261106T000000Z-rig-work.md" "$rigTmp/body.work.md" || rigRefuse "the rig's inbox work could not be written"
 rigPassCount=0
 rigFailCount=0
-## The bound the pass runs with, one setting: 900 s, magic-coordinator's ruling of 2026-11-17 11:16 +0200.
+## The bound the pass runs with, one setting: 900 s.
 rigBound=900
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then
@@ -86,7 +83,6 @@ rigField(){ ## file, field
 	LC_ALL=C awk -v want="$2: " 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, want ) == 1 { print substr( $0, length( want ) + 1 ) ; exit ; }' "$1" 2> /dev/null
 }
 ## The stand-ins. Every one is inherited by the include's `type ... || . ` guards, so no real one is sourced over it.
-
 rigRun(){ ## -- the members this pass started, in its order
 	: > "$rigTmp/calls"
 	env -i PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDLT_ORIGIN="$MDLT_ORIGIN" \
@@ -119,7 +115,7 @@ rigRun(){ ## -- the members this pass started, in its order
 			## record of a live run, and the run of a joined record is alive in the session it went into.
 			AgentsToolsSpawnedStartedRecords(){ find "$RIG_SPAWNED" -type f -name "*.spawn.md" 2> /dev/null ; }
 			AgentsToolsLivenessOf(){ printf "alive\n" ; return 0 ; }
-			## The lock release is AgentsWorkDutyLockChecks own subject; here it releases the rig note and records the call.
+			## The lock release is the subject of AgentsWorkDutyLockCheck; here it releases the rig note and records the call.
 			AgentsToolsRoutineLockUnlock(){ printf "unlock %s %s\n" "$1" "$2" >> "$RIG_CALLS"
 				rigUnlockPath="$RIG_DATA/inboxes/$RIG_MEMBER/incoming/${1##*:}"
 				[ -f "$rigUnlockPath" ] || return 1

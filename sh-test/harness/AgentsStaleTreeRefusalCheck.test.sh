@@ -1,26 +1,22 @@
 #!/usr/bin/env bash
 ## AgentsStaleTreeRefusalCheck -- the content tools refuse `$MMDAPP/.local/myx/**` when `$MDLT_ORIGIN` points elsewhere
-## (AgentsHarnessStaleTree in AgentsHarnessAccess.include, the Bash command text in AgentsHarnessToolsBash.include; the
-## human-owner's task of 8 November): that tree is a stale copy of the tooling, never read, written, searched or run then.
+## (AgentsHarnessStaleTree in AgentsHarnessAccess.include, the Bash command text in AgentsHarnessToolsBash.include): that tree is a stale copy of the tooling, never read, written, searched or run then.
 ## Guards: Read, Write, Edit, Grep and Glob on a path under the stale tree are refused with the text naming the tree and
 ## MDLT_ORIGIN, and nothing is written; a Bash command whose own text names the tree is answered by the form it takes: an
 ## absolute path runs on the origin's tree and says so, the stale file unread, where the two relative forms and a comment
 ## naming the tree from the workspace root are refused and run nothing, and a cwd in the tree is refused; the same tools on
 ## a path beside it run; where MDLT_ORIGIN is the workspace's own `.local`, the rule does not apply (the function alone).
-## Section 5 holds the decision of 2026-11-11 on a Bash command's own text, and it is the section that decides it: the two
+## Section 5 holds a Bash command's own text: the two
 ## relative forms are refused by the shared test's words from the workspace root, a comment naming the tree is refused there
 ## too because the gate cannot tell it from a path, and another workspace's path and either text from another folder run
 ## unchanged.
-## Red: a harness that reads the stale tree fails `Read is refused`;
-## one that rewrites a relative form to a bare prefix fails `a bare relative path is refused`; one that rewrites a comment
-## or another workspace's path fails `a comment naming the tree at the workspace root is refused` and `another workspace's
-## path runs unchanged`; one that refuses beyond the workspace root fails the two rows whose cwd is `inside/`.
 ## Offline: a temp workspace of this check alone, removed at its end; the served harness from this origin; nothing is requested.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigOrigin="${MDLT_ORIGIN:-$MMDAPP/.local}"
+rigOrigin="$MDLT_ORIGIN"
 rigMember="rig-a"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -116,7 +112,7 @@ rigCall Bash "{\"command\":\"cat ./.local/myx/rig.pkg/stale.txt\",\"cwd\":\"$rig
 rigAssert "a ./-prefixed relative path is refused the same way" "$( rigRefused bash-rel-dot ):$( LC_ALL=C grep -c 'stale line' "$rigTmp/bash-rel-dot.out" )" "yes:0"
 rigCall Bash "{\"command\":\"printf 'the comment row ran\\\\n' # see .local/myx/ for the tooling copy\",\"cwd\":\"$rigTmp/ws\",\"background\":false}" bash-comment
 ## From the workspace root the gate cannot tell a comment from a path, so the row expects the refusal: refusing costs one
-## re-run, where rewriting rewords what a colleague wrote and leaves no trace (magic-developer's ordering, 2026-11-11).
+## re-run, where rewriting rewords what a colleague wrote and leaves no trace.
 rigAssert "a comment naming the tree at the workspace root is refused" "$( rigRefused bash-comment ):$( LC_ALL=C grep -c 'the comment row ran' "$rigTmp/bash-comment.out" )" "yes:0"
 rigCall Bash "{\"command\":\"cat $rigTmp/other-ws/.local/myx/rig.pkg/theirs.txt\",\"cwd\":\"$rigTmp/ws\",\"background\":false}" bash-other-ws
 rigAssert "another workspace's path runs unchanged" "$( rigStaleLines bash-other-ws ):$( LC_ALL=C grep -c 'another workspace line' "$rigTmp/bash-other-ws.out" )" "0:1"
@@ -129,7 +125,7 @@ rigAssert "a relative path from another folder runs unchanged" "$( rigStaleLines
 rigCall Bash "{\"command\":\"printf 'the comment elsewhere ran\\\\n' # see .local/myx/ for the tooling copy\",\"cwd\":\"$rigTmp/inside\",\"background\":false}" bash-comment-elsewhere
 rigAssert "a comment from another folder runs unchanged" "$( rigStaleLines bash-comment-elsewhere ):$( LC_ALL=C grep -c 'the comment elsewhere ran' "$rigTmp/bash-comment-elsewhere.out" )" "0:1"
 
-## THE ROOT HAS MORE THAN ONE SPELLING, and each of them resolves to it: a call with no cwd, `.`, and a doubled slash.
+## The root has more than one spelling, and each of them resolves to it: a call with no cwd, `.`, and a doubled slash.
 ## The arm reads the cwd the call gives, so each spelling reaches the same decision or the refusal is missed. A `$MMDAPP/.`
 ## cwd is absent here on purpose: the gate refuses it at AgentsHarnessPathAllowed before the arm is reached at all.
 rigCall Bash "{\"command\":\"cat .local/myx/rig.pkg/stale.txt\",\"cwd\":\".\",\"background\":false}" bash-rel-cwd-dot

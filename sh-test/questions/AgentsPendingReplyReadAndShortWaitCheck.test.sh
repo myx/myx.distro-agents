@@ -1,31 +1,17 @@
 #!/usr/bin/env bash
-## Behavioural check on S6.4 of `20261102-refactorings.epic.md`: "An answer the owner gives in a
-## question's thread reaches its pending record and its asker's Wait. Today the root's asks in the
-## bot DM stayed `reply-pending`, and Wait listed their sources as never read."
+## Behavioural check on an answer the owner gives in a question's thread reaching its pending record and its asker's Wait.
 ##
 ## Held in two parts, each run through the real operations:
-##   A. READING A RECORD BY ITS ID RECORDS THE OWNER'S REPLY. A record is waiting, the owner has
+##   A. reading a record by its id records the owner's reply. A record is waiting, the owner has
 ##      answered in its thread, and nothing has read it. The read of that one record by its id is
 ##      made; afterwards the record holds the owner's own words. Before it, it holds none of them --
 ##      the control, so a pass is not a check that cannot fail.
-##   B. A SHORT BOUND READS ITS `ask:` SOURCES. One Wait, six `ask:` sources, a five-second bound,
+##   B. a short bound reads its `ask:` sources. One Wait, six `ask:` sources, a five-second bound,
 ##      and an upstream that takes seven seconds for each thread: the bound is the wait's own, not
 ##      one probe's cost repeated per source.
 ##        B1. it returns inside 20 seconds -- six probes at seven seconds each is 42 and more, which
 ##            is what the bound is there to stop;
-##        B2. at most ONE of its six sources is named WAIT-NEVER-READ;
-##        B3. of the answers already in hand, every source that is not named never-read carries its
-##            answer into what the wait returned.
-##
-## WHY BOTH ARE RED ON THE TREE BEFORE THE FIX:
-##   A. `--read-pending-reply` polls each own open ask, but its last step is `AgentsHarnessAskResolve`,
-##      which needs `harnessAgent` and `harnessScratch` -- set only inside a running harness. Outside
-##      one it returns at its first test and prints nothing, so the reply is never recorded and the
-##      record stays `reply-pending` (measured on this tree: status unchanged, no reply kept).
-##   B. `AgentsTools.MemberWaitRun.include` sets `roundNow` once at the head of a round and gives every
-##      source `waitDeadline - roundNow`, so each source gets the whole five seconds however much the
-##      earlier ones used; each slow probe is detached at the bound and named WAIT-NEVER-READ, and six
-##      of them take six bounds. Measured from the code and by the developer in session 66b4ae11.
+##        B2. an answer already in the thread reaches the return of that short wait.
 ##
 ## Offline: a Slack-shaped fake curl first on PATH, which opens no socket and answers from this rig's
 ## own scenario files; the workspace, the store and every record are this rig's own.
@@ -55,7 +41,7 @@ mkdir -p "$rigTmp/bin" "$rigWs/.local/temp" "$rigWs/.local/.agents" "$rigStore" 
 	"$rigTmp/skills/rig-member" "$rigTmp/data"
 printf 'rig identity\n' > "$rigTmp/skills/rig-member/rig-member.basic.md"
 ## The fake curl: every Slack call is logged; a thread is answered from the scenario's own file; and
-## `rigSlow` makes it take seven seconds, which is what a real thread read costs this check.
+## a slow mark makes it take seven seconds, which is what a real thread read costs this check.
 cp "$rigFixtures/pending-reply-remind-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
 [ "$( PATH="$rigTmp/bin:$PATH" command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on its PATH"
@@ -106,13 +92,13 @@ rigRecord(){ ## id, thread ts, question ts, the question line
 	} > "$rigStore/$1.md"
 	printf '# Options\n\nship: go on\nhold: wait\n' > "$rigStore/$1.options"
 }
-## A record closed by the read moves to pending/closed/ (retention, T9), so both readers look in
+## A record closed by the read moves to pending/closed/, so both readers look in
 ## either store: a check that read the live folder alone would report the close as a missing record.
 rigRecordFile(){ ## id -- the record's file, live or closed
 	if [ -f "$rigStore/$1.md" ] ; then printf '%s' "$rigStore/$1.md" ; else printf '%s' "$rigStore/closed/$1.md" ; fi
 }
 rigStatus(){ ## id -- the record's status word
-	LC_ALL=C sed -n 's/^status: //p' "$( rigRecordFile "$1" )" 2> /dev/null | head -n 1
+	LC_ALL=C sed -n 's/^status: //p' "$( rigRecordFile "$1" )" 2> /dev/null | LC_ALL=C head -n 1
 }
 rigHolds(){ ## id, fixed string -- yes when the record holds that string
 	LC_ALL=C grep -q -F -- "$2" "$( rigRecordFile "$1" )" 2> /dev/null && printf yes || printf no
@@ -130,7 +116,7 @@ rigRecord "$rigOwning" 1700000100.000101 1700000100.000102 'Which way for the ri
 rigAssert "before the read the record holds nothing of the owner's words" "$( rigHolds "$rigOwning" 'RIG-OWNER-SAYS-SHIP-IT' )" no
 rigAssert "and it is still waiting"                            "$( rigStatus "$rigOwning" )" reply-pending
 rigOp readA --read-pending-reply --team-member rig-member "$rigOwning"
-rigAssert "the read answers for the record it was given"        "$( grep -c -F "PENDING-REPLY: $rigOwning" "$rigTmp/readA" || : )" 1
+rigAssert "the read answers for the record it was given"        "$( LC_ALL=C grep -c -F "PENDING-REPLY: $rigOwning" "$rigTmp/readA" || : )" 1
 rigAssert "and afterwards the record holds the owner's own words" "$( rigHolds "$rigOwning" 'RIG-OWNER-SAYS-SHIP-IT' )" yes
 ## A record that closes stays, and a closed record is asked for in its own store, so the read of it is
 ## still answered rather than reported as missing.
@@ -149,7 +135,7 @@ rigSources=""
 for rigId in $rigIds ; do rigSources="$rigSources --wait-source ask:$rigId" ; done
 ## Warm the comms cache: each thread read once while the upstream is quick, as a session that has been
 ## running for a while would have it. The cache is filled through the tooling's own cache reader, never
-## through a read of the record: a read is what this check measures, and under the fix it closes the record.
+## through a read of the record: a read is what this check measures, and a read closes the record.
 rigN=0
 for rigId in $rigIds ; do
 	rigN=$(( rigN + 1 ))

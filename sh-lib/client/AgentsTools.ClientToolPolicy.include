@@ -2,8 +2,8 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.ClientToolPolicy.include -- the single source of WHICH client tools
-## are rerouted, and of the keys each installed hook is recognised by. It is NOT
+## AgentsTools.ClientToolPolicy.include -- the single source of which client tools
+## are rerouted, and of the keys each installed hook is recognised by. It is not
 ## the source of what a refusal says: that wording lives in the hook script that
 ## says it, sh-lib/client-hooks/deny-native-tool-reroute.sh, where a person opening
 ## the hook can read it. Two different facts, one home each.
@@ -14,12 +14,8 @@
 ##
 
 ## The canonicalization format version, one token on one line.
-## NO READER ON THIS TREE, and the four-field subject-decision-reason-redirect
-## record format it versions has been removed -- the wording those records carried
-## is now written out in the hook script itself. Left in place rather than deleted,
-## because an unread thing is as often an unimplemented intent as it is residue,
-## and that is the human-owner's call. Whoever rules on it: the token below names a
-## record format that no longer exists.
+## No reader on this tree: the four-field subject-decision-reason-redirect record format it versions is gone, its wording
+## written out in the hook script itself. Kept until the human-owner rules on removing it.
 AgentsToolsClientToolPolicyFormatVersion(){
 	printf '%s\n' "subject-decision-reason-redirect"
 }
@@ -48,7 +44,6 @@ AgentsToolsClientToolPolicyClaudeDenyJson(){
 	printf '%s\n' '["mcp__claude_ai_*"]'
 }
 
-
 ## The top-level settings --install-workspace-restrictions fixes in a workspace's
 ## .claude/settings.json, one `<key><TAB><JSON scalar>` per line; each is set to exactly
 ## this value and no other key is touched. autoMemoryEnabled false: claude's own
@@ -65,7 +60,7 @@ AgentsToolsClientToolPolicyClaudeMcpServersJson(){
 	printf '%s\n' '["myx.distro", "myx.common"]'
 }
 
-## The native tools that are rerouted, one per line. THE SINGLE SOURCE OF THE SET:
+## The native tools that are rerouted, one per line. The single source of the set:
 ## the installer writes one PreToolUse entry per name here, and the hook keys below
 ## are derived from the same names, so no consumer states the set a second time.
 ## The refusal each one answers with is in the hook script, keyed by these same
@@ -81,7 +76,7 @@ AgentsToolsClientToolPolicyClaudeMcpServersJson(){
 ## than the same job done elsewhere. NotebookEdit is native with no served
 ## counterpart at all, so there is nothing to route it to.
 ##
-## Monitor is rerouted to Wait (sketch 3.2: "Wait replaces the native Monitor"): a process started detached through the
+## Monitor is rerouted to Wait: a process started detached through the
 ## served Bash, a file, a thread are each a Wait source, so watching one is a Wait, never the client's own monitor.
 ##
 ## claude_ai stands for every claude.ai connector tool at once: its matcher is the pattern
@@ -131,7 +126,6 @@ AgentsToolsClientToolPolicyRetiredHookNames(){
 	printf '%s\n' "deny-bash-tool.sh" "deny-ask-user-question-tool.sh"
 }
 
-
 ## The permissions.allow entries earlier installs wrote into a workspace's
 ## .claude/settings.json and none writes any more, one per line, each the exact entry
 ## text: the PreToolUse hooks decide every call, so no file grant is written. A Read
@@ -143,7 +137,7 @@ AgentsToolsClientToolPolicyRetiredHookNames(){
 AgentsToolsClientToolPolicyRetiredAllowEntries(){
 	local retiredWs="${1%/}" retiredRoots
 	[ -n "$retiredWs" ] || return 1
-	type AgentsToolsClientAccessReferenceRoots >/dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include" || return 1
+	type AgentsToolsClientAccessReferenceRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include" || return 1
 	retiredRoots="$( AgentsToolsClientAccessReferenceRoots read "$retiredWs" )" || return 1
 	printf 'Read(/%s/**)\n' "$retiredWs/.claude/skills"
 	printf '%s\n' "$retiredRoots" | LC_ALL=C awk 'NF { print "Read(/" $0 "/**)" ; }'
@@ -175,7 +169,7 @@ AgentsToolsClientToolPolicyRerouteHookKeys(){
 	printf '%s' "$policyRerouteKeys"
 }
 
-## EVERY HOOK THIS ESTATE INSTALLS, one record per line -- the single source both the
+## Every hook this estate installs, one record per line -- the single source both the
 ## harness hook index (AgentsHarnessHooksLoad.include) and the settings.json hooks
 ## description (--install-workspace-restrictions) are built from, so they cannot disagree:
 ##   event <TAB> class <TAB> key <TAB> matcher <TAB> script <TAB> argument
@@ -185,7 +179,7 @@ AgentsToolsClientToolPolicyRerouteHookKeys(){
 ## counterpart for, or a decision our harness makes itself); key is the
 ## dedupe key the settings merge and verifier recognise the entry by; script is a file
 ## name under sh-lib/client-hooks (installed under .claude/hooks); matcher and argument
-## may be empty. Ordered as the installer has always written them.
+## may be empty. Ordered as the installer writes them.
 AgentsToolsClientToolPolicyHookRecords(){
 	local recordScript recordTools recordTool recordOut=""
 	recordScript="$( AgentsToolsClientToolPolicyRerouteHookPath )" || return 1
@@ -232,7 +226,7 @@ AgentsToolsClientToolPolicyHookRecords(){
 ## as MYX_CLAUDEVERIFY_HOOK_KEYS. An empty element there reports OK against
 ## any non-empty PreToolUse, and an empty list asserts nothing at all while
 ## still succeeding, so both are refused here rather than emitted.
-## ONE KEY PER REROUTED TOOL, not one for the shared script: the verifier's job is
+## One key per rerouted tool, not one for the shared script: the verifier's job is
 ## to catch an entry the settings merge failed to add, and every reroute entry runs
 ## the same script, so a key naming the script alone would report OK with all but
 ## one of them missing.

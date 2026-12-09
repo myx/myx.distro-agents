@@ -103,7 +103,7 @@ rigRenderRun(){ ## spec...
 	rigOut="$( cat "$rigTmp/out" )"
 }
 
-## 1. THE GREEN DIRECTION FIRST. One source, rendered twice, is one body.
+## 1. The green direction first. One source, rendered twice, is one body.
 rigRenderRun --source "$rigSource#The section that is rendered"
 rigAssert "arm 1: a render of a named section answers 0" "$rigRc" "0"
 rigAssert "arm 1: the render's first line is the source's own first block" \
@@ -120,9 +120,9 @@ rigAssert "arm 1: the second render answers 0" "$rigRc" "0"
 rigAssert "arm 1: two renders of one source are byte-identical" \
 	"$( cmp -s "$rigTmp/render-first" "$rigTmp/out" && echo identical || echo different )" "identical"
 rigAssert "arm 1: the twice-render diff is empty" \
-	"$( diff "$rigTmp/render-first" "$rigTmp/out" | awk 'END { print NR ; }' )" "0"
+	"$( diff "$rigTmp/render-first" "$rigTmp/out" | LC_ALL=C awk 'END { print NR ; }' )" "0"
 
-## 2. ONE SOURCE LINE CHANGED CHANGES ONE RENDERED LINE. The source keeps its own path and its
+## 2. One source line changed changes one rendered line. The source keeps its own path and its
 ## content is edited in place, so the Source: line is unchanged and the edit is the only difference.
 cp "$rigSource" "$rigTmp/source.orig"
 LC_ALL=C sed 's/the second bullet/the second bullet, reworded/' "$rigTmp/source.orig" > "$rigSource"
@@ -139,7 +139,7 @@ rigAssert "arm 2: the one changed line is the reworded bullet, and nothing else"
 	"$( diff "$rigTmp/render-first" "$rigTmp/render-changed" | LC_ALL=C grep -c '^[<>]' || : )" "2"
 cp "$rigTmp/source.orig" "$rigSource"
 
-## 3. THE HAND-EDIT REPORT, BOTH WAYS. The live body is faked, so the page is never read.
+## 3. The hand-edit report, both ways. The live body is faked, so the page is never read.
 rigLive=""
 AgentsToolsAtlassianConfluencePageRead(){ printf '%s' "$rigLive" ; return 0 ; }
 rigLive="$( cat "$rigTmp/render-first" )
@@ -157,7 +157,7 @@ rigAssert "arm 3: a page differing only by local-id and a save pin is clean" "$r
 rigAssert "arm 3: the clean direction reports no hand edit" \
 	"$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'HAND EDIT' || : )" "0"
 
-## 3b. THE CHANGE LOG'S LAST LINE IS ITS LAST ITEM, NOT THE LIST'S FIRST. A page whose log is one
+## 3b. The change log's last line is its last item, not the list's first. A page whose log is one
 ## `<ul>` is one block, and reading that block alone names the first item's version. Both shapes are
 ## put through, because the composed line and the list are both bodies a live page holds.
 echo "-- the change log's last line --"
@@ -172,8 +172,7 @@ rigLogCase "arm 3b: a list log names its last item's version" \
 rigLogCase "arm 3b: a list log with no composed line names its last item too" \
 	"<p>Intro</p><ul><li>v36, a change</li><li>v22, the oldest change</li></ul>" "22"
 
-
-## 4. A SUBJECT IT CANNOT REACH FAILS LOUDLY AND PRINTS NO BODY.
+## 4. A subject it cannot reach fails loudly and prints no body.
 rigRenderRun --source "$rigSource#A heading the source does not hold"
 rigAssert "arm 4: an absent heading exits non-zero" "$rigRc" "1"
 rigAssert "arm 4: an absent heading prints no body" "$rigOut" ""
@@ -263,7 +262,7 @@ rigAssert "arm 6: and nothing was sent" \
 rigGoogleRun "$rigTmp/empty.txt"
 rigAssert "arm 6: no body at all is refused too" "$rigRc" "1"
 
-## 7. BOTH NAMES ANSWER, AND THE GUARD IS NAMED ON THE ROSTER THE COORDINATOR READS.
+## 7. Both names answer, and the guard is named on the roster the coordinator reads.
 rigTab=$'\t'
 rigAssert "arm 7: the render names itself on the Atlassian roster" \
 	"$( LC_ALL=C grep -c -- 'DistroAgentsAtlassian.fn.sh --confluence-page-render \[--team-member <team-member>\] --source <spec>' "$rigPkg/sh-lib/help/Help.DistroAgentsAtlassian.help.md" || : )" "1"
@@ -276,7 +275,7 @@ rigAssert "arm 7: the render is registered as a member operation" \
 rigAssert "arm 7: the replace is registered as a member operation" \
 	"$( LC_ALL=C grep -c -- "DistroAgentsGoogle${rigTab}--google-doc-replace${rigTab}member" "$rigPkg/sh-lib/harness/AgentsContext.FrontTable.include" || : )" "1"
 
-## 8. THE EVIDENCE MARK AND THE NUMBERED LIST. The page's italic runs are an evidence mark with a
+## 8. The evidence mark and the numbered list. The page's italic runs are an evidence mark with a
 ## detail, and a parenthetical naming a resolver list. Its numbered run is an ordered list, whose
 ## numerals the list carries and the item text does not.
 rigRenderRun --source "$rigSource#The section that is rendered"
@@ -296,7 +295,7 @@ rigAssert "arm 8: the item numerals are the list's, and not the item's text" \
 rigAssert "arm 8: the bullets beside it stay an unordered list" \
 	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c '<ul><li><p>the first bullet</p></li>' || : )" "1"
 
-## 9. THE PARAGRAPH INSIDE AN ITEM AND A CELL. A live body holds an item's text inside a `<p>`, and a
+## 9. The paragraph inside an item and a cell. A live body holds an item's text inside a `<p>`, and a
 ## cell's text too, header cells included, so a render that writes them bare reshapes the page when its
 ## body is written. Each arm counts what the render holds against what it wraps, so a rig that reached
 ## no item and no cell fails rather than passes.
@@ -309,7 +308,7 @@ rigAssert "arm 9: both header cells are in the render, each inside a paragraph" 
 rigAssert "arm 9: both body cells are in the render, each inside a paragraph" \
 	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<td>' | LC_ALL=C awk 'END { print NR ; }' ):$( printf '%s\n' "$rigOut" | LC_ALL=C grep -o -F '<td><p>' | LC_ALL=C awk 'END { print NR ; }' )" "2:2"
 
-## 10. THE BLOCK UNIT AND THE ENTITY FORM. The read page is the render's own blocks run together
+## 10. The block unit and the entity form. The read page is the render's own blocks run together
 ## on one line, with its dash and its attribute quotes written as the entities a save stores. Both
 ## sides are one body, so the comparison reports nothing: a comparison on lines reports every block.
 rigLive="$( LC_ALL=C sed 's/—/\&mdash;/g; s/"/\&quot;/g' "$rigTmp/render-first" | LC_ALL=C tr -d '\n' )"
@@ -319,7 +318,7 @@ rigAssert "arm 10: one line holding every block, in the saved entity form, is cl
 rigAssert "arm 10: and no block of it is reported as a hand edit" \
 	"$( printf '%s\n' "$rigErr" | LC_ALL=C grep -c 'HAND EDIT' || : )" "0"
 
-## 11. A BLOCK THE LIVE PAGE LACKS IS STILL A DIFFERENCE. The bullet list is taken out of that same
+## 11. A block the live page lacks is still a difference. The bullet list is taken out of that same
 ## joined body, so the render carries a block the page does not and a write would add it.
 rigLive="$( printf '%s' "$rigLive" | LC_ALL=C sed 's|<ul><li><p>the first bullet[^<]*</p></li><li><p>the second bullet[^<]*</p></li></ul>||' )"
 AgentsToolsAtlassianConfluencePageRead(){ printf '%s' "$rigLive" ; return 0 ; }

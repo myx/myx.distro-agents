@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the ONE parse of a routine's `executors:` value (P1 of the routine-override pieces): the
+## Behavioural check on the one parse of a routine's `executors:` value: the
 ## parenthetical is taken whole before any split, so a comma or a space inside it never reaches a member test.
 ## Read over the four mechanisms that read that line: the parse (AgentsToolsRoutineExecutorsParse, by its
 ## modes entries, member-list and params), the routine validator, the executors
@@ -59,7 +59,7 @@ rigParseSet(){ ## executors value
 }
 ## The two readings the tree made before the parse, for the regression table.
 rigOldValidatorSet(){ ## executors value
-	printf '%s\n' "$1" | LC_ALL=C awk '{ n = split( $0, a, /[, \t]+/ ) ; for ( i = 1 ; i <= n ; i++ ) if ( a[i] != "" ) print a[i] }' | LC_ALL=C sort
+	printf '%s\n' "$1" | LC_ALL=C awk '{ partCount = split( $0, parts, /[, \t]+/ ) ; for ( partIdx = 1 ; partIdx <= partCount ; partIdx++ ) if ( parts[partIdx] != "" ) print parts[partIdx] }' | LC_ALL=C sort
 }
 rigOldSpawnerSet(){ ## executors value
 	printf '%s\n' "$1" | LC_ALL=C tr ',' '\n' | LC_ALL=C sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | LC_ALL=C grep -v '^$' | LC_ALL=C sort
@@ -136,11 +136,11 @@ rigAssert "the validator's executors loop splits nothing itself, and calls the p
 		END { printf "%d:%d", splits, calls }
 	' )" "0:1"
 
-echo "-- 5. a space-separated value reads as it did before --"
+echo "-- 5. a space-separated value --"
 rigAssert "the names parse names both"                          "$( rigParseSet 'magic-tester magic-librarian' )" "magic-librarian
 magic-tester"
-rigAssert "the validator accepts it, as it always did"          "$( rigValidateRc "$( rigRoutine space 'magic-tester magic-librarian' )" )" "0"
-rigAssert "the roster still refuses it, as it always did: one entry names no member" \
+rigAssert "the validator accepts it"          "$( rigValidateRc "$( rigRoutine space 'magic-tester magic-librarian' )" )" "0"
+rigAssert "the roster refuses it: one entry names no member" \
 	"$( rigRoster 'magic-tester magic-librarian' )" "1:no-member|magic-tester magic-librarian:1"
 
 echo "-- 6. every declaration this skillset carries today reads as before --"
@@ -159,7 +159,7 @@ rigAssert "the roster names two members of a comma list"        "$( rigRoster 'm
 rigAssert "a name no member answers to is refused"              "$( rigRoster 'nosuch-member' )" "1:no-member|nosuch-member:1"
 rigAssert "a doubled comma still leaves a row of its own"       "$( rigRoster 'magic-tester,,magic-librarian' )" "1:empty-name:1"
 rigAssert "the parse reproduces that empty row"                 "$( rigEntries 'magic-tester,,magic-librarian' )" "magic-tester|/|/magic-librarian|/"
-rigAssert "a name a fragment of the parenthetical would answer to is refused" "$( rigRoster '(preset:gemini' | cut -d: -f1 )" "1"
+rigAssert "a name a fragment of the parenthetical would answer to is refused" "$( rigRoster '(preset:gemini' | LC_ALL=C cut -d: -f1 )" "1"
 rigAssert "the two old readings do differ, so the table above can fail" \
 	"$( [ "$( rigOldValidatorSet 'magic-* (effort:high)' )" = "$( rigOldSpawnerSet 'magic-* (effort:high)' )" ] && echo same || echo differ )" "differ"
 rigParseEvery(){ ## -- one line a file that does not parse

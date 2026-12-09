@@ -3,7 +3,7 @@
 ## (AgentsReviewWaitLeft, sh-lib/board/AgentsTools.ReviewFlow.include): a run whose item waits in
 ## review keeps running once an ask of its own session is answered, so it reaches its apply report.
 ## Held:
-##   1. with no answer the limit is as before: an item two hours in review is expired.
+##   1. with no answer the limit counts from the item's entry into review: an item two hours in review is expired.
 ##   2. an ask of the run's session answered a moment ago: the limit counts from that answer, so the
 ##      run is not released.
 ##   3. an ask of another session answered a moment ago holds nothing: the run's own session counts.
@@ -25,7 +25,7 @@ rigRefuse(){
 [ -x "$rigFn" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigFn"
 [ -f "$rigReview" ] || rigRefuse "the review flow is not at the origin this workspace resolves: $rigReview"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set, so the rig has no workspace temp folder}"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsReviewWaitAskAnswerCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -33,11 +33,11 @@ rigData="$rigTmp/data"
 rigWs="$rigTmp/ws"
 rigSpawned="$rigWs/.local/agents/spawned"
 mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigSpawned"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigTmp/skills"
 rigOwnerBoardReady
 rigHost="$( hostname -s 2> /dev/null )" || rigHost="unknown"
-## THE RIG'S SLACK: a post and a reaction are answered, and nothing leaves the machine.
+## The rig's Slack: a post and a reaction are answered, and nothing leaves the machine.
 cat > "$rigTmp/bin/curl" <<'RIGCURL'
 #!/bin/sh
 rigDir="${0%/*}/../slack"
@@ -98,16 +98,16 @@ rigUser(){ ## run id, session id, seconds its item has been in review -- the run
 rigAskAnswered(){ ## session id, the answer word -- the pending id
 	local askId=""
 	printf '# rig question\n\nDoes the rig go on?\n' | rigOp "$rigTmp/open.$$" --intern-op-pending-reply-open keeper-myx --to CRIG00001 --session-id "$1" --kind question || :
-	askId="$( LC_ALL=C sed -n 's/^\([0-9a-f-]\{36\}\)$/\1/p' "$rigTmp/open.$$" | head -1 )"
-	[ -n "$askId" ] || rigRefuse "the ask of session $1 was not opened: $( tr '\n' ' ' < "$rigTmp/open.$$" | cut -c1-400 )"
+	askId="$( LC_ALL=C sed -n 's/^\([0-9a-f-]\{36\}\)$/\1/p' "$rigTmp/open.$$" | LC_ALL=C head -1 )"
+	[ -n "$askId" ] || rigRefuse "the ask of session $1 was not opened: $( LC_ALL=C tr '\n' ' ' < "$rigTmp/open.$$" | LC_ALL=C cut -c1-400 )"
 	rigOp "$rigTmp/close.$$" --intern-op-pending-reply-close "$askId" --if-open --status reply-received --verdict "$2" --answered-by URIGOWNER || :
 	printf '%s\n' "$askId"
 }
 rigAskOpen(){ ## session id -- the pending id of a question nobody has answered
 	local askId=""
 	printf '# rig question\n\nDoes the rig go on?\n' | rigOp "$rigTmp/open2.$$" --intern-op-pending-reply-open keeper-myx --to CRIG00001 --session-id "$1" --kind question || :
-	askId="$( LC_ALL=C sed -n 's/^\([0-9a-f-]\{36\}\)$/\1/p' "$rigTmp/open2.$$" | head -1 )"
-	[ -n "$askId" ] || rigRefuse "the open ask of session $1 was not opened: $( tr '\n' ' ' < "$rigTmp/open2.$$" | cut -c1-400 )"
+	askId="$( LC_ALL=C sed -n 's/^\([0-9a-f-]\{36\}\)$/\1/p' "$rigTmp/open2.$$" | LC_ALL=C head -1 )"
+	[ -n "$askId" ] || rigRefuse "the open ask of session $1 was not opened: $( LC_ALL=C tr '\n' ' ' < "$rigTmp/open2.$$" | LC_ALL=C cut -c1-400 )"
 	printf '%s\n' "$askId"
 }
 rigLeft(){ ## run id -- what the review limit gives its Wait: `<rc>:<what it printed>`
@@ -131,10 +131,10 @@ rigKept(){ ## session id
 }
 rigSeed(){ ## the seed's own count
 	rigRun "$rigTmp/seed.$$" bash -c '. "$1" ; . "$2" ; AgentsToolsPendingReplyAnswersSeed' rig "$rigFn" "$rigPackage/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
-	LC_ALL=C grep -E '^[0-9]+$' "$rigTmp/seed.$$" | tail -1
+	LC_ALL=C grep -E '^[0-9]+$' "$rigTmp/seed.$$" | LC_ALL=C tail -1
 }
 
-echo "-- 1. with no answer the limit is as before --"
+echo "-- 1. with no answer the limit counts from the entry into review --"
 rigUser rig-run-none rig-sess-none 7200
 rigAssert "control: no ask at all, an item two hours in review: expired" \
 	"$( rigLeftIs "$( rigLeft rig-run-none )" )" expired

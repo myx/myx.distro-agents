@@ -9,7 +9,8 @@
 ## hand-wired entry, and no file grant. Offline: everything in this check's own temp tree and HOME.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -17,7 +18,7 @@ rigRefuse(){
 [ -f "$rigHere/harness/AgentsClaudeWorkspaceRestrictionsUpsert.awk" ] || rigRefuse "the settings merge is missing: $rigHere/harness/AgentsClaudeWorkspaceRestrictionsUpsert.awk"
 [ -f "$rigHere/harness/AgentsClaudeSettingsVerify.awk" ] || rigRefuse "the settings verifier is missing: $rigHere/harness/AgentsClaudeSettingsVerify.awk"
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsClaudeSettingsHooksCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
@@ -55,14 +56,14 @@ rigAssert "the verifier reports an absent entry as missing" "$( rigVerify Permis
 rigMerge "$rigTmp/merged.json" "$rigTmp/merged2.json" || rigRefuse "the second merge failed"
 rigAssert "a second merge changes nothing" "$( cmp -s "$rigTmp/merged.json" "$rigTmp/merged2.json" && printf same || printf changed )" same
 rigDeny(){ ## settings -- the permissions.deny array, on one line
-	tr -d '\n' < "$1" | sed -n 's/.*"deny": *\(\[[^]]*\]\).*/\1/p'
+	LC_ALL=C tr -d '\n' < "$1" | sed -n 's/.*"deny": *\(\[[^]]*\]\).*/\1/p'
 }
 rigAssert "a fresh merge writes no blanket Bash deny" "$( rigDeny "$rigTmp/merged.json" )" '["Bash(rm *)"]'
 printf '{\n  "permissions": {"allow": [], "deny": ["Bash", "Bash(git push*)", "WebFetch"]},\n  "hooks": {"PreToolUse": []}\n}\n' > "$rigTmp/old.json"
 rigMerge "$rigTmp/old.json" "$rigTmp/old-merged.json" || rigRefuse "the merge failed on a settings file carrying the retired deny"
 rigAssert "the retired Bash deny goes, the user's own deny rules stay" "$( rigDeny "$rigTmp/old-merged.json" )" '["Bash(git push*)", "Bash(rm *)", "WebFetch"]'
 rigAllow(){ ## settings -- the permissions.allow array, on one line, or none
-	tr -d '\n' < "$1" | sed -n 's/.*"allow": *\(\[[^]]*\]\).*/\1/p'
+	LC_ALL=C tr -d '\n' < "$1" | sed -n 's/.*"allow": *\(\[[^]]*\]\).*/\1/p'
 }
 rigAssert "a fresh merge writes no allow entry at all" "$( rigAllow "$rigTmp/merged.json" )" '[]'
 printf '{"model": "rig-model"}\n' > "$rigTmp/bare.json"
@@ -74,7 +75,7 @@ rigAssert "the file grants earlier installs wrote go, the user's own entries sta
 rigMerge "$rigTmp/granted-merged.json" "$rigTmp/granted-merged2.json" || rigRefuse "the second merge over dropped grants failed"
 rigAssert "and a second merge changes nothing" "$( cmp -s "$rigTmp/granted-merged.json" "$rigTmp/granted-merged2.json" && printf same || printf changed )" same
 printf '%s\t%s\t%s\n' ".claude/hooks/rig-bad.sh" '{"hooks": []}' "Pre Tool" > "$rigTmp/hooks.txt"
-rigAssert "an event that is not a plain name is refused" "$( rigMerge "$rigTmp/settings.json" "$rigTmp/bad.json" 2>/dev/null && printf merged || printf refused )" refused
+rigAssert "an event that is not a plain name is refused" "$( rigMerge "$rigTmp/settings.json" "$rigTmp/bad.json" 2> /dev/null && printf merged || printf refused )" refused
 
 ## The real --install-workspace-restrictions, in this check's own workspace and HOME: the
 ## policy's memory guard lands in settings.json, and a hand-wired entry running the same
@@ -88,7 +89,7 @@ rigInstall(){ ## workspace
 	( cd "$1" && env HOME="$rigTmp/home" MMDAPP="$1" MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigTool" --install-workspace-restrictions --workspace "$1" ) > "$1.log" 2>&1
 }
 rigGuardEntries(){ ## settings -- matcher and count of entries running the memory guard
-	tr -d '\n\t ' < "$1" | LC_ALL=C awk '{ n = gsub(/"matcher":"Edit\|Write","hooks":\[\{"type":"command","command":"\\"\$CLAUDE_PROJECT_DIR\\"\/\.claude\/hooks\/protect-memory-md\.sh"\}\]/, "") ; print n ; }'
+	LC_ALL=C tr -d '\n\t ' < "$1" | LC_ALL=C awk '{ matchCount = gsub(/"matcher":"Edit\|Write","hooks":\[\{"type":"command","command":"\\"\$CLAUDE_PROJECT_DIR\\"\/\.claude\/hooks\/protect-memory-md\.sh"\}\]/, "") ; print matchCount ; }'
 }
 mkdir -p "$rigTmp/fresh/.claude"
 printf '{\n  "permissions": {"allow": [], "deny": []}\n}\n' > "$rigTmp/fresh/.claude/settings.json"
@@ -97,7 +98,7 @@ rigAssert "install: the memory guard is written into settings.json" "$( rigGuard
 rigAssert "install: the verifier finds it" "$( rigVerify "" .claude/hooks/protect-memory-md.sh "$rigTmp/fresh/.claude/settings.json" )" "hooks.PreToolUse .claude/hooks/protect-memory-md.sh: OK"
 rigAssert "install: the read guard is wired for Glob and Grep too" "$( rigVerify "" ".claude/hooks/deny-memory-md-read.sh Glob" "$rigTmp/fresh/.claude/settings.json" ) / $( rigVerify "" ".claude/hooks/deny-memory-md-read.sh Grep" "$rigTmp/fresh/.claude/settings.json" )" "hooks.PreToolUse .claude/hooks/deny-memory-md-read.sh Glob: OK / hooks.PreToolUse .claude/hooks/deny-memory-md-read.sh Grep: OK"
 rigSetting(){ ## settings, key -- its value, whitespace dropped
-	tr -d ' \t\n' < "$1" | sed -n 's/.*"'"$2"'":\([^,}]*\).*/\1/p'
+	LC_ALL=C tr -d ' \t\n' < "$1" | sed -n 's/.*"'"$2"'":\([^,}]*\).*/\1/p'
 }
 rigAssert "install: claude auto-memory is turned off" "$( rigSetting "$rigTmp/fresh/.claude/settings.json" autoMemoryEnabled )" false
 cp "$rigTmp/fresh/.claude/settings.json" "$rigTmp/fresh.first.json"
@@ -109,7 +110,7 @@ rigAssert "install: the granted-call allow hook is wired, its script the package
 	"$( rigVerify "" .claude/hooks/allow-granted-native-tool.sh "$rigTmp/fresh/.claude/settings.json" ) / $( cmp -s "$rigHere/client-hooks/allow-granted-native-tool.sh" "$rigTmp/fresh/.claude/hooks/allow-granted-native-tool.sh" && [ -x "$rigTmp/fresh/.claude/hooks/allow-granted-native-tool.sh" ] && printf same || printf differs )" \
 	"hooks.PreToolUse .claude/hooks/allow-granted-native-tool.sh: OK / same"
 rigFlat(){ ## settings -- the file with every space, tab and newline dropped
-	tr -d '\n\t ' < "$1"
+	LC_ALL=C tr -d '\n\t ' < "$1"
 }
 rigAssert "install: the root-session end hook is wired under SessionEnd with its own 5 s timeout" \
 	"$( rigVerify SessionEnd ".claude/hooks/root-session-end.sh end" "$rigTmp/fresh/.claude/settings.json" ) / $( rigFlat "$rigTmp/fresh/.claude/settings.json" | LC_ALL=C grep -c -F 'root-session-end.shend","timeout":5}' )" \
@@ -122,7 +123,7 @@ rigAssert "install: its script is the package's, executable" "$( cmp -s "$rigHer
 rigAssert "install: its compact hook is wired under SessionStart, matcher compact, and its script is the package's" \
 	"$( rigVerify SessionStart ".claude/hooks/floor-after-compact.sh serve" "$rigTmp/fresh/.claude/settings.json" ) / $( rigFlat "$rigTmp/fresh/.claude/settings.json" | LC_ALL=C grep -c -F '"matcher":"compact","hooks":[{"type":"command","command":"\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/floor-after-compact.shserve"}]' ) / $( cmp -s "$rigHere/client-hooks/floor-after-compact.sh" "$rigTmp/fresh/.claude/hooks/floor-after-compact.sh" && printf same || printf differs )" \
 	"hooks.SessionStart .claude/hooks/floor-after-compact.sh serve: OK / 1 / same"
-## The log of a spawned native session (F10.4): the pointer at the start, a copy at the end of a turn and at the end, the end with its own 5 s.
+## The log of a spawned native session: the pointer at the start, a copy at the end of a turn and at the end, the end with its own 5 s.
 rigAssert "install: the native log hook is wired under SessionStart, Stop and SessionEnd, the end with its own 5 s timeout" \
 	"$( rigVerify SessionStart ".claude/hooks/native-transcript-keep.sh start" "$rigTmp/fresh/.claude/settings.json" ) / $( rigVerify Stop ".claude/hooks/native-transcript-keep.sh keep" "$rigTmp/fresh/.claude/settings.json" ) / $( rigVerify SessionEnd ".claude/hooks/native-transcript-keep.sh end" "$rigTmp/fresh/.claude/settings.json" ) / $( rigFlat "$rigTmp/fresh/.claude/settings.json" | LC_ALL=C grep -c -F 'native-transcript-keep.shend","timeout":5}' )" \
 	"hooks.SessionStart .claude/hooks/native-transcript-keep.sh start: OK / hooks.Stop .claude/hooks/native-transcript-keep.sh keep: OK / hooks.SessionEnd .claude/hooks/native-transcript-keep.sh end: OK / 1"
@@ -145,7 +146,7 @@ rigAssert "install: an unrelated top-level key is untouched" "$( rigSetting "$ri
 mkdir -p "$rigTmp/readonly/.claude"
 printf '{"hooks": {"PreToolUse": [{"matcher": "Read", "hooks": [{"type": "command", "command": "\\"$CLAUDE_PROJECT_DIR\\"/.claude/hooks/deny-memory-md-read.sh"}]}]}}\n' > "$rigTmp/readonly/.claude/settings.json"
 rigInstall "$rigTmp/readonly" || { cat "$rigTmp/readonly.log" >&2 ; rigRefuse "--install-workspace-restrictions failed over an earlier Read-only memory guard" ; }
-rigAssert "install: over an earlier Read-only guard, Glob and Grep entries are added" "$( tr -d '\n\t ' < "$rigTmp/readonly/.claude/settings.json" | LC_ALL=C awk '{ print gsub(/deny-memory-md-read\.sh"/, "") " " gsub(/deny-memory-md-read\.shGlob"/, "") " " gsub(/deny-memory-md-read\.shGrep"/, "") ; }' )" "1 1 1"
+rigAssert "install: over an earlier Read-only guard, Glob and Grep entries are added" "$( LC_ALL=C tr -d '\n\t ' < "$rigTmp/readonly/.claude/settings.json" | LC_ALL=C awk '{ print gsub(/deny-memory-md-read\.sh"/, "") " " gsub(/deny-memory-md-read\.shGlob"/, "") " " gsub(/deny-memory-md-read\.shGrep"/, "") ; }' )" "1 1 1"
 rigAssert "install: the hand-wired script is replaced by the package's" "$( cmp -s "$rigGuard" "$rigTmp/wired/.claude/hooks/protect-memory-md.sh" && printf same || printf differs )" same
 
 if [ "$rigFails" -ne 0 ] ; then

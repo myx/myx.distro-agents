@@ -11,8 +11,10 @@
 ## AgentsToolsVaultFolderInto) and the store root are stubbed onto plain fixture folders, so the check writes no store the
 ## code reads. The run records are the session store's own, read through its own row reader.
 set -u
-rigHere="$( cd "$( dirname "$0" )/../.." && pwd )"
-rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsSuperviseBoardCheck.XXXXXX" )" || exit 1
+: "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
+rigHere="$( cd "$( dirname "$0" )/../.." && pwd )" || exit 1
+. "$rigHere/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsSuperviseBoardCheck )" || exit 1
 trap 'rm -rf "$rigTmp"' EXIT
 rigPass=0 ; rigFail=0
 rigAssert(){ ## what, got, want

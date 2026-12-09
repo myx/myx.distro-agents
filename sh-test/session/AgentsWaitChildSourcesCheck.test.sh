@@ -2,24 +2,24 @@
 ## Behavioural check on a plain Wait of a session that started others, and on the stored wait once an ask closes (S21.6).
 ##
 ## Held:
-##   1. CHILDREN ARE WATCHED. A plain Wait's default sources hold the session thread and, after it, the session thread of every
+##   1. Children are watched. A plain Wait's default sources hold the session thread and, after it, the session thread of every
 ##      child that still runs, one `slack:<thread>:conversation` each; a child its parent's index lists twice is given once.
-##   2. ONLY A RUNNING CHILD IS WATCHED. A record that says its run started, with no process behind it on this host, is watched by
+##   2. Only a running child is watched. A record that says its run started, with no process behind it on this host, is watched by
 ##      no call, and neither is a record that says its run ended.
-##   3. A CALLER WITH NO CHILD KEEPS WHAT IT HAD. A session that started nobody gets its session thread alone, and a session on the
+##   3. A caller with no child keeps what it had. A session that started nobody gets its session thread alone, and a session on the
 ##      chat-file kind (`none`, `track`) keeps `chat:<session>` and no child beside it.
-##   4. AN OPEN ASK IS WATCHED. `ask:<pending-id>` stays in the stored wait and is carried by a plain call.
-##   5. A CLOSED ASK LEAVES THE STORED WAIT. A question withdrawn with no verdict leaves it at the close; one closed with a verdict
+##   4. An open ask is watched. `ask:<pending-id>` stays in the stored wait and is carried by a plain call.
+##   5. A closed ask leaves the stored wait. A question withdrawn with no verdict leaves it at the close; one closed with a verdict
 ##      is carried by the one call that shows its closed note, and the call after carries it no more.
-##   6. A NAMED SET REPLACES THE STORED WAIT. The sources a --wait-default call names become the stored set, a source stored earlier
+##   6. A named set replaces the stored wait. The sources a --wait-default call names become the stored set, a source stored earlier
 ##      and not named leaves it, and an open ask stays, its answer having no other watcher.
-##   7. A ROUND READS EVERY SOURCE IT HOLDS. A round that has an arrival in hand and has passed its bound reads the rest of its
+##   7. A round reads every source it holds. A round that has an arrival in hand and has passed its bound reads the rest of its
 ##      sources too, and WAIT-NEVER-READ names none of them.
-##   8. A SOURCE INSIDE ITS SLOW GAP IS NOT ONE NEVER READ. A slack source the wait's own backoff skips was read within its gap,
-##      so it is not reported as a source the round could not see. A READ THAT OUTLASTS THE BOUND IS DETACHED: a fresh source with no
+##   8. A source inside its slow gap is not one never read. A slack source the wait's own backoff skips was read within its gap,
+##      so it is not reported as a source the round could not see. A read that outlasts the bound is detached: a fresh source with no
 ##      gap to skip it is read by a slow fake curl, the call returns while that read still holds, the source is named in the detached
 ##      line and in WAIT-NEVER-READ, and the round goes on to read the source after it.
-##   9. A CLOSED ASK'S LATER REPLY REACHES THE ASKER BY THE SESSION FLOOR. With the ask gone from the stored wait, a new message in
+##   9. A closed ask's later reply reaches the asker by the session floor. With the ask gone from the stored wait, a new message in
 ##      its thread arrives from `replies:<session>`.
 ## Offline: a Slack-shaped fake curl answers every read from the scenario folder, every workspace is a folder of this rig's own, and
 ## no model CLI is started.
@@ -75,7 +75,7 @@ rigAssert(){ ## what is asserted, got, want
 rigOf(){ ## text, source -- how many of the text's words are exactly that source
 	printf '%s\n' "$1" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -F "$2"
 }
-rigThisHost="$( hostname -s 2>/dev/null )" || rigThisHost="rig-host"
+rigThisHost="$( hostname -s 2> /dev/null )" || rigThisHost="rig-host"
 
 ## ---- 1 to 3: what a plain Wait of a session that started others defaults to ----
 rigKidsAt="$rigTmp/kids"
@@ -92,8 +92,8 @@ rigChildRun(){ ## spawn id -- a process that runs as that spawn, by the one rule
 }
 rigChildStop(){ ## spawn id
 	[ -f "$rigKidsAt/$1.pid" ] || return 0
-	rigProcSignal KILL "$( cat "$rigKidsAt/$1.pid" )" 2>/dev/null || :
-	wait "$( cat "$rigKidsAt/$1.pid" )" 2>/dev/null || :
+	rigProcSignal KILL "$( cat "$rigKidsAt/$1.pid" )" 2> /dev/null || :
+	wait "$( cat "$rigKidsAt/$1.pid" )" 2> /dev/null || :
 }
 rigChildRecord(){ ## spawn id, session id, thread, status
 	local recDir="$rigKidsWs/.local/agents/spawned/$1"
@@ -109,7 +109,7 @@ rigDefaults(){ ## the default sources of a plain Wait in the children workspace
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
 			AgentsToolsWaitDefaultSources
-		' 2>/dev/null
+		' 2> /dev/null
 }
 
 echo "-- 1 to 3: the children a plain Wait watches --"
@@ -150,7 +150,7 @@ printf 'SLACK_BOT_TOKEN=rig-bot-token-TEAM\nSLACK_USER_TOKEN=rig-user-token-RIG\
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=DRIGOWN01\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigAws/.local/.agents/magic-team.agent.env"
 printf '%s\n' "$rigParentThread" > "$rigAws/.local/agents/sessions/$rigSess/session.thread"
 : > "$rigAskAt/launch.marker"
-touch -t "$( date -r "$(( rigNow - 300 ))" +%Y%m%d%H%M.%S 2>/dev/null || date -d "@$(( rigNow - 300 ))" +%Y%m%d%H%M.%S )" "$rigAskAt/launch.marker"
+touch -t "$( date -r "$(( rigNow - 300 ))" +%Y%m%d%H%M.%S 2> /dev/null || date -d "@$(( rigNow - 300 ))" +%Y%m%d%H%M.%S )" "$rigAskAt/launch.marker"
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGASKED","text":"rig question"}],"has_more":false}\n' "$rigAskTs" \
 	> "$rigAskAt/replies.$rigChannel.$rigAskTs.json"
 : > "$rigAskAt/api.log"
@@ -172,12 +172,12 @@ rigWaitEcho(){ ## output basename, then the operation's arguments after the memb
 	rigOut="$rigAskAt/$waitName.out"
 	rigAskEnv "$@" > "$rigOut" 2> "$rigAskAt/$waitName.err" &
 	waitPid=$!
-	( waitLeft=60 ; while [ "$waitLeft" -gt 0 ] ; do kill -0 "$waitPid" 2>/dev/null || exit 0 ; sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
-	  printf 'rig: the wait did not return within 60s, and was killed\n' >> "$rigAskAt/$waitName.err" ; kill -TERM "$waitPid" 2>/dev/null ; sleep 2 ; kill -KILL "$waitPid" 2>/dev/null ) &
+	( waitLeft=60 ; while [ "$waitLeft" -gt 0 ] ; do kill -0 "$waitPid" 2> /dev/null || exit 0 ; sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
+	printf 'rig: the wait did not return within 60s, and was killed\n' >> "$rigAskAt/$waitName.err" ; kill -TERM "$waitPid" 2> /dev/null ; sleep 2 ; kill -KILL "$waitPid" 2> /dev/null ) &
 	waitWatch=$!
-	wait "$waitPid" 2>/dev/null
+	wait "$waitPid" 2> /dev/null
 	## The watchdog ends by itself within a second of the wait: a TERM would end it and leave its running sleep behind the check.
-	wait "$waitWatch" 2>/dev/null || :
+	wait "$waitWatch" 2> /dev/null || :
 }
 rigPlain(){ ## output basename -- a plain call over the stored wait: every source read once, then it returns
 	rigWaitEcho "$1" --wait-default --wait-session-id "$rigSess" --wait-timeout 0 --wait-source "file:$rigAskAt/none"
@@ -283,7 +283,7 @@ cat > "$rigTmp/slowbin/curl" <<'RIGSLOW'
 for slowArg in "$@" ; do
 	case "$slowArg" in
 		ts@*)
-			case "$( cat "${slowArg#ts@}" 2>/dev/null )" in *.000004) ;; *) continue ;; esac
+			case "$( cat "${slowArg#ts@}" 2> /dev/null )" in *.000004) ;; *) continue ;; esac
 			: > "$RIG_SCENARIO/slow.seen"
 			slowLeft=45
 			while [ -f "$RIG_SCENARIO/slow.hold" ] && [ "$slowLeft" -gt 0 ] ; do sleep 1 ; slowLeft=$(( slowLeft - 1 )) ; done

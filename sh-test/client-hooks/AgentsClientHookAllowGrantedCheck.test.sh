@@ -5,13 +5,13 @@
 ##   1. a spawned member: a native Read, Edit, Write, MultiEdit, NotebookEdit, Grep or Glob call
 ##      its session permission index grants is answered allow;
 ##   2. a call it is not granted gets no answer at all, so the client and the PermissionRequest
-##      hook decide it as before; so does a tool the hook does not decide, and a payload it
+##      hook decide it; so does a tool the hook does not decide, and a payload it
 ##      cannot read;
 ##   3. a write in a read-only place is denied first, naming where to write instead;
-##   4. the human own session (no spawn identity) gets no answer, and the reroute hook still
+##   4. the human's own session (no spawn identity) gets no answer, and the reroute hook still
 ##      denies it;
 ##   5. our own harness never runs it (class native).
-## Offline: HOME, the workspace and every registry are this rig own.
+## Offline: HOME, the workspace and every registry are this rig's own.
 ## Every tool_input object is built by rigObj and passed in a variable: a literal {a,b} inside
 ## "$( )" is brace-expanded by bash 3.2 into several words.
 set -u
@@ -26,7 +26,7 @@ rigRefuse(){
 for rigFile in "$rigHook" "$rigReroute" "$rigHere/grants/AgentsTools.Grants.include" "$rigHere/harness/AgentsHarnessHooksLoad.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsClientHookAllowGrantedCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -119,12 +119,12 @@ rigIn="$( rigObj file_path "$rigTmp/places/ro/b.txt" content x )"
 rigAssert "Write there, the sandbox output named" "$( rigHookRun rig-member Write "$rigIn" MDAT_SPAWN_SANDBOX_ROOT="$rigTmp/sandbox" )" \
 	"deny:ro is a read-only place, so nothing is written there: $rigTmp/places/ro/b.txt -- write to your session sandbox output/ instead, or a folder under it: $rigTmp/sandbox/output/"
 
-echo "-- 4. the human own session: unchanged --"
+echo "-- 4. the human's own session --"
 rigIn="$( rigObj file_path "$rigTmp/granted/a.txt" old_string a new_string b )"
 rigAssert "no spawn identity: no answer"      "$( rigHookRun "" Edit "$rigIn" )" none
 rigAssert "and the reroute hook still denies it" "$( rigPayload Edit "$rigIn" | env -i HOME="$rigTmp/home" PATH=/usr/bin:/bin bash "$rigReroute" Edit | LC_ALL=C grep -c '"permissionDecision": "deny"' )" 1
 
-rigAssert "Monitor is rerouted: the policy names it, and the reroute hook sends it to Wait (sketch 3.2)" \
+rigAssert "Monitor is rerouted: the policy names it, and the reroute hook sends it to Wait" \
 	"$( env -i PATH=/usr/bin:/bin MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "'"$rigHere"'/client/AgentsTools.ClientToolPolicy.include" ; AgentsToolsClientToolPolicyRerouteToolNames' | LC_ALL=C grep -c -x Monitor ):$( printf '{}' | env -i HOME="$rigTmp/home" PATH=/usr/bin:/bin bash "$rigReroute" Monitor | LC_ALL=C grep -c '"permissionDecision": "deny"' ):$( printf '{}' | env -i HOME="$rigTmp/home" PATH=/usr/bin:/bin bash "$rigReroute" Monitor | LC_ALL=C grep -c 'method mcp__myx_distro__Wait' )" "1:1:1"
 
 echo "-- 5. our own harness never runs it --"
@@ -141,15 +141,15 @@ mkdir -p "$rigTmp/granted/locked"
 printf 'rig-deny:ws:workspace:Edit(/%s/granted/**)\nrig-deny:ws:workspace:DenyEdit(/%s/granted/locked/**)\nrig-deny:ws:workspace:DenyRead(/%s/others/**)\n' \
 	"$rigTmp" "$rigTmp" "$rigTmp" >> "$rigWs/.local/agents/permissions.registry"
 rigIn="$( rigObj file_path "$rigTmp/granted/locked/a.txt" old_string a new_string b )"
-rigAssert "Edit under a deny-write row, though granted" "$( rigHookRun rig-deny Edit "$rigIn" | cut -c1-48 )" "deny:ERROR: Edit is denied to this session by a "
+rigAssert "Edit under a deny-write row, though granted" "$( rigHookRun rig-deny Edit "$rigIn" | LC_ALL=C cut -c1-48 )" "deny:ERROR: Edit is denied to this session by a "
 rigIn="$( rigObj file_path "$rigTmp/granted/a.txt" old_string a new_string b )"
 rigAssert "control: the granted file beside it"        "$( rigHookRun rig-deny Edit "$rigIn" )" allow
 rigIn="$( rigObj file_path "$rigTmp/others/a.txt" )"
-rigAssert "Read under a deny-read row"                 "$( rigHookRun rig-deny Read "$rigIn" | cut -c1-48 )" "deny:ERROR: Read is denied to this session by a "
+rigAssert "Read under a deny-read row"                 "$( rigHookRun rig-deny Read "$rigIn" | LC_ALL=C cut -c1-48 )" "deny:ERROR: Read is denied to this session by a "
 rigIn="$( rigObj file_path "$rigTmp/granted/locked/a.txt" old_string a new_string b )"
 rigAssert "control: another member is not denied"      "$( rigHookRun rig-member Edit "$rigIn" )" allow
 rigIn="$( rigObj file_path "$rigTmp/sandbox/output/n.txt" content x )"
-rigAssert "the sandbox output is exempt from the rows" "$( rigHookRun rig-deny Write "$rigIn" MDAT_SPAWN_SANDBOX_ROOT="$rigTmp/sandbox")" "allow"
+rigAssert "the sandbox output is exempt from the rows" "$( rigHookRun rig-deny Write "$rigIn" MDAT_SPAWN_SANDBOX_ROOT="$rigTmp/sandbox" )" "allow"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ CLIENT HOOK ALLOW GRANTED CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

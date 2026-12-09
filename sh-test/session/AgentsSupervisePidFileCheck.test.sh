@@ -1,27 +1,21 @@
 #!/usr/bin/env bash
-## Behavioural check on the two supervisor readings that name a process of a rig (board task 20261106T1031Z, S5.2 and S12.15;
-## `AgentsToolsSuperviseScan` in AgentsTools.SuperviseScan.include). Both decide from a `control/pid` file, and the file's real shape
+## Behavioural check on the two supervisor readings that name a process of a rig (`AgentsToolsSuperviseScan` in AgentsTools.SuperviseScan.include). Both decide from a `control/pid` file, and the file's real shape
 ## is `<pid> <rest of the line>`: a reader that took the whole line for the number, or that read a file of another shape, would report
 ## nobody. Held, run rather than read, each row with the control that the same rig reports nothing while its process is gone:
-##   1. `rig-orphan` NAMES A CONTROL THREAD STILL ALIVE inside a run's own output folder after that run's record closed.
-##   2. IT IS QUIET WHILE NOTHING IS ALIVE, so the row is about a process and not about a file standing there.
-##   3. `control-stuck` NAMES A SESSION'S CONTROL THREAD alive past the no-run limit with its log silent and no record of it open.
-##   4. IT IS QUIET while a record of that session is still open, so a thread with something to watch is not called stuck.
-##   5. IT IS QUIET for a pid file whose number a later process reused: alive is the pid begun when the file says
+##   1. `rig-orphan` names a control thread still alive inside a run's own output folder after that run's record closed.
+##   2. It is quiet while nothing is alive, so the row is about a process and not about a file standing there.
+##   3. `control-stuck` names a session's control thread alive past the no-run limit with its log silent and no record of it open.
+##   4. It is quiet while a record of that session is still open, so a thread with something to watch is not called stuck.
+##   5. It is quiet for a pid file whose number a later process reused: alive is the pid begun when the file says
 ##      (AgentsToolsSessionControlLive), as a session's control pid file is written, `<pid> <start>`.
-##   6. IT IS QUIET under a record the writer does not name closed: a record with no status line, and a sandbox with no record.
-##   7. `rig-orphan` IS QUIET for a pid file whose number a later process reused, as `control-stuck` already is: with the began word
+##   6. It is quiet under a record the writer does not name closed: a record with no status line, and a sandbox with no record.
+##   7. `rig-orphan` is quiet for a pid file whose number a later process reused, as `control-stuck` already is: with the began word
 ##      replaced by another moment, the same live process names no thread, so the scan reads no row and the close sends no signal.
 ##      Its control, in the same scan: the rig whose began word is its own process's is reported.
-##   8. `control-stuck` IS QUIET under a record with no status line, so the scan and the close agree that a record the writer does not
+##   8. `control-stuck` is quiet under a record with no status line, so the scan and the close agree that a record the writer does not
 ##      name closed is kept. Its control, in the same scan: a session whose only record reads `spawn-succeeded` is reported.
 ## The real scan runs over a rig of this check's own. The control threads are sleepers, noted before their pid files are written, and
 ## ended through the shared helper.
-## RED RECIPE, measured on a copy under this check's own scratch on 2026-11-06: read the pid file as a whole line instead of its first
-## word (both `<pid> <rest>` reads, at :319 and :339) and rows 1 and 3 fail, while 2 and 4 stay quiet.
-## Red before the closed-status rule: 6 reports both of its rigs as rig orphans.
-## Red before the began rule (row 7) and before the kept-record rule (row 8), run 2026-12-05 on live: 7 reports `rig-tmis` as a rig
-## orphan for a pid whose began is not its own, and 8 reports the statusless record of `rig-session-x` as `control-stuck`.
 ## Offline: the scan and a rig of its own.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -51,7 +45,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 	return 0
 }
-## ONE SLEEPER, and the pid file the tooling writes for it: `<pid> <began>`, as AgentsToolsRunProcessesBegan reads a start, or the
+## One sleeper, and the pid file the tooling writes for it: `<pid> <began>`, as AgentsToolsRunProcessesBegan reads a start, or the
 ## rest the caller gives where the row is about a file of another shape.
 rigControlThread(){ ## the pid-file path, `began` for the real moment, or the rest of the line
 	local rigRest="$2"
@@ -63,7 +57,7 @@ rigControlThread(){ ## the pid-file path, `began` for the real moment, or the re
 	mkdir -p "${1%/*}" || exit 1
 	printf '%s %s\n' "$rigLastPid" "${rigRest#"$rigLastPid" }" > "$1"
 }
-## THE SCAN, over this rig's workspace, with the real tool from the package under test.
+## The scan, over this rig's workspace, with the real tool from the package under test.
 rigScan(){ ## the workspace
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MDAT_SUPERVISE_RIG_WALK_SECONDS=0 \
 		MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDSC_CMD=AgentDispatcherTools \
@@ -75,7 +69,7 @@ case "$rigPackage" in
 esac
 
 echo "-- the rig: a closed run with a control thread in its output folder, and one that was never started --"
-## THE CONTROL THREAD OF A RUN'S OWN OUTPUT FOLDER, where the scan looks for one: six levels below the spawned root, which is the shape
+## The control thread of a run's own output folder, where the scan looks for one: six levels below the spawned root, which is the shape
 ## a run's own session folder makes (spawned/<spawn>/sessions/<run>/output/control/pid).
 mkdir -p "$rigAgents/spawned/rig-closed/sessions/run-a/output/control" "$rigAgents/spawned/rig-open/output/control" || exit 1
 printf -- '---\nsession-id: rig-closed\nspawn-id: rig-closed\nowner: rig-keeper\nstatus: spawn-succeeded\nstarted-at: 2026-11-06 10:00 +0000\nresolved-at: 2026-11-06 10:30 +0000\n---\n' > "$rigAgents/spawned/rig-closed/rig-closed.spawn.md"
@@ -101,8 +95,6 @@ rigControlThread "$rigAgents/sessions/rig-session-x/control/pid" began
 rigCtlPidB="$rigLastPid"
 ## A session's control pid file as the thread writes it: the pid and the moment its process began.
 rigProcBegan "$rigCtlPidB" > "$rigAgents/sessions/rig-session-x/control/pid"
-touch -t "$( date -v-2H '+%Y%m%d%H%M' 2> /dev/null || date -d '2 hours ago' '+%Y%m%d%H%M' )" "$rigAgents/sessions/rig-session-x/control/log" 2> /dev/null || : > "$rigAgents/sessions/rig-session-x/control/log"
-[ -e "$rigAgents/sessions/rig-session-x/control/log" ] || : > "$rigAgents/sessions/rig-session-x/control/log"
 touch -t "$( date -v-2H '+%Y%m%d%H%M' 2> /dev/null || date -d '2 hours ago' '+%Y%m%d%H%M' )" "$rigAgents/sessions/rig-session-x/control/log" || exit 1
 rigOut="$( rigScan "$rigWs" )"
 rigAssert "the quiet control thread of a session with no record open is reported as stuck" \
@@ -116,7 +108,6 @@ rigAssert "an alive pid begun at another time than the file says is no stuck thr
 printf '%s\n' "$rigBeganB" > "$rigAgents/sessions/rig-session-x/control/pid"
 
 echo "-- 4. and it is quiet while a record of that session is open --"
-printf -- '---\nsession-id: rig-session-x\nspawn-id: rig-session-x-run\nowner: rig-keeper\nstatus: spawn-started\nstarted-at: 2026-11-06 11:00 +0000\n---\n' > "$rigAgents/spawned/rig-session-x-run.spawn.md" 2> /dev/null || :
 mkdir -p "$rigAgents/spawned/rig-session-x-run" || exit 1
 printf -- '---\nsession-id: rig-session-x\nspawn-id: rig-session-x-run\nowner: rig-keeper\nstatus: spawn-started\nstarted-at: 2026-11-06 11:00 +0000\n---\n' > "$rigAgents/spawned/rig-session-x-run/rig-session-x-run.spawn.md"
 rigAssert "a thread whose session still has an open record is not called stuck" \

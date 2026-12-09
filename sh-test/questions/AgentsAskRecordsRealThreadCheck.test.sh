@@ -10,7 +10,6 @@
 ##    4. a member's permission set (AgentsTools.InternOpPermissionSetAsk.include);
 ##    5. a call added to that open permission set (AgentsTools.InternOpEscalationPermissionAdd.include).
 ## Each row runs twice: the send reports thread T1 for message T2, and the control reports no thread line.
-## Red recipe: put the message ts back as --thread-ts in any one of sites 1 to 4, or as the printed thread of site 5.
 ## Offline: a Slack-shaped fake curl is first on PATH, and a ps beside it lists the rig's own runs only.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -30,7 +29,6 @@ rigRefuse(){
 [ -f "$rigHarness" ] || rigRefuse "the harness is not at the origin this workspace resolves: $rigHarness"
 [ -f "$rigBase" ] || rigRefuse "the fake curl fixture is missing: $rigBase"
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package"
-. "$rigPackage/sh-test/check-fixtures/rig-copy.include.sh" || rigRefuse "the rig's copy helper is missing from the package"
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || rigRefuse "the rig's temp helper is missing from the package"
 . "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the rig's owner writes are missing from the package"
 rigTmp="$( rigTempDir AgentsAskRecordsRealThreadCheck )" || exit 1
@@ -45,12 +43,12 @@ rigHeader="$( cat )"
 rigOut="$( printf '%s\n' "$rigHeader" | bash "$RIG_BASE_CURL" "$@" )" || exit $?
 case "$*" in
 	*api/chat.postMessage*)
-		rigOut="$( printf '%s\n' "$rigOut" | sed 's/"ts":"[0-9.]*"/"ts":"1700000009.000002"/g' )"
+		rigOut="$( printf '%s\n' "$rigOut" | LC_ALL=C sed 's/"ts":"[0-9.]*"/"ts":"1700000009.000002"/g' )"
 		rigThread="$( cat "$RIG_SCENARIO/thread.fixed" 2> /dev/null )"
-		case "$rigOut" in *thread_ts*) ;; *) [ -z "$rigThread" ] || rigOut="$( printf '%s\n' "$rigOut" | sed "s/\"user\":\"\([A-Za-z0-9]*\)\"/\"user\":\"\1\",\"thread_ts\":\"$rigThread\"/" )" ;; esac
+		case "$rigOut" in *thread_ts*) ;; *) [ -z "$rigThread" ] || rigOut="$( printf '%s\n' "$rigOut" | LC_ALL=C sed "s/\"user\":\"\([A-Za-z0-9]*\)\"/\"user\":\"\1\",\"thread_ts\":\"$rigThread\"/" )" ;; esac
 	;;
 	*api/conversations.replies*)
-		[ ! -f "$RIG_SCENARIO/replies.fixed" ] || rigOut="$( printf '%s\n' "$rigOut" | sed 's/"ts":"[0-9.]*"/"ts":"1700000009.000002"/g' )"
+		[ ! -f "$RIG_SCENARIO/replies.fixed" ] || rigOut="$( printf '%s\n' "$rigOut" | LC_ALL=C sed 's/"ts":"[0-9.]*"/"ts":"1700000009.000002"/g' )"
 	;;
 esac
 printf '%s\n' "$rigOut"
@@ -193,9 +191,9 @@ for rigModeNow in thread plain ; do
 	mkdir -p "$rigWs/.local/agents/spawned/rig-set" "$rigWs/.local/agents/sessions/rig-set"
 	: > "$rigWs/.local/agents/permissions.registry"
 	rigAs "$rigDir/refusal-one" magic-tester rig-set --intern-op-permission-refusal-log magic-tester --session-id rig-set --tool Write --target "$rigWs/SETA/one.txt" --reason rig
-	rigRefusalOne="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigDir/refusal-one" | head -1 )"
+	rigRefusalOne="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigDir/refusal-one" | LC_ALL=C head -1 )"
 	rigAs "$rigDir/refusal-two" magic-tester rig-set --intern-op-permission-refusal-log magic-tester --session-id rig-set --tool Write --target "$rigWs/SETB/two.txt" --reason rig
-	rigRefusalTwo="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigDir/refusal-two" | head -1 )"
+	rigRefusalTwo="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigDir/refusal-two" | LC_ALL=C head -1 )"
 	rigAs "$rigDir/set" magic-tester rig-set --intern-op-permission-set-ask magic-tester --session-id rig-set --refusal-id "$rigRefusalOne" --task-ref "the rig" --reason rig --entry "Write:$rigWs/SETA/**"
 	rigAssert "the permission set is recorded with the thread its post went to ($rigModeNow)" "$( rigPair )" "$rigWant:1"
 	: > "$rigDir/replies.fixed"

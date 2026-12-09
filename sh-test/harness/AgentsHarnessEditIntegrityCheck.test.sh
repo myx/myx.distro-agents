@@ -4,11 +4,12 @@
 ## place, and a call reading it mid-rewrite exited 0 with empty stdout -- the MCP
 ## server's "(no output)" -- having written nothing), and several Edits to one file at
 ## once (no lock around the read-modify-write, so a file was emptied or lost edits while
-## every call reported OK). Runs a COPY of sh-lib under this rig's own temp tree; the
+## every call reported OK). Runs a copy of sh-lib under this rig's own temp tree; the
 ## live harness is never touched. Offline: --intern-tool reaches no endpoint.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 
 ## Refusing to report is this function's whole job: a rig that could not reach its
 ## subject must never reach its PASS lines, which read exactly like a result.
@@ -19,10 +20,10 @@ rigRefuse(){
 [ -f "$rigHere/harness/AgentsUniversalHarness.sh" ] || rigRefuse "harness not found at the origin this workspace resolves: $rigHere/harness/AgentsUniversalHarness.sh"
 ## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessEditIntegrityCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
-rigTmp="$( cd "$rigTmp" && pwd -P )"
+rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigCopyTree "$rigHere" "$rigTmp/sh-lib" || rigRefuse "could not copy sh-lib into the rig"
 rigHarness="$rigTmp/sh-lib/harness/AgentsUniversalHarness.sh"
 cp "$rigHarness" "$rigTmp/harness.intact"
@@ -55,15 +56,15 @@ rigAssert(){ ## what is asserted, got, want
 rigTool(){ ## tool, arguments JSON, result file
 	## The rig is its own member: a served call with no member runs as magic-coordinator, whose deny rows cover the scratch tree this rig lives in.
 	printf '%s\n' "$2" | MMDAPP="$rigTmp/ws" MDAT_SPAWN_AGENT=rig-member bash "$rigHarness" --intern-tool "$1" \
-		--access-read-root "$rigTmp/ws/IN" --access-write-root "$rigTmp/ws/IN" > "$3.out" 2>/dev/null &
+		--access-read-root "$rigTmp/ws/IN" --access-write-root "$rigTmp/ws/IN" > "$3.out" 2> /dev/null &
 	local toolPid=$! toolRc=0
 	rigProcNote "$toolPid"
-	( sleep 60 ; rigProcSignal KILL "$toolPid" ) 2>/dev/null &
+	( sleep 60 ; rigProcSignal KILL "$toolPid" ) 2> /dev/null &
 	local watchPid=$!
 	rigProcNote "$watchPid"
 	wait "$toolPid" || toolRc=$?
 	## The watch ends with its sleep: a TERM to the subshell alone leaves the sleep running out its minute.
-	{ rigProcSignalWithChildren TERM "$watchPid" ; wait "$watchPid" ; } 2>/dev/null
+	{ rigProcSignalWithChildren TERM "$watchPid" ; wait "$watchPid" ; } 2> /dev/null
 	printf '%s\n' "$toolRc" > "$3"
 	cat "$3.out" >> "$3"
 }
@@ -144,7 +145,7 @@ for rigRound in $( seq 1 "$rigRounds" ) ; do
 	rigOks="$( cat "$rigTmp"/r.w.? | LC_ALL=C grep -c '^OK: wrote' )"
 	if [ "$rigWhole" = none ] || [ "$rigOks" != 4 ] ; then
 		rigBadRounds=$(( rigBadRounds + 1 ))
-		rigBadDetail="$rigBadDetail round $rigRound: whole=$rigWhole bytes=$(( $( wc -c < "$rigTmp/ws/IN/w" ) )) ok=$rigOks;"
+		rigBadDetail="$rigBadDetail round $rigRound: whole=$rigWhole bytes=$(( $( LC_ALL=C wc -c < "$rigTmp/ws/IN/w" ) )) ok=$rigOks;"
 	fi
 done
 rigAssert "every round ends with exactly one writer's whole content, each call reported OK" "$rigBadRounds bad of $rigRounds${rigBadDetail:+ --$rigBadDetail}" "0 bad of $rigRounds"
@@ -193,7 +194,7 @@ rigStuckSecs=$(( $( date +%s ) - rigStuckStart ))
 chmod 755 "$rigTmp/ws/.local/agents/locks"
 ## An ERROR result exits 1; the watchdog's kill would show as 137.
 rigAssert "an unremovable stale lock is not a hang -- the refusal's own exit 1" "$( head -1 "$rigTmp/r.stuck" )" 1
-rigAssert "it returns well inside the bound"          "$( [ "$rigStuckSecs" -lt 45 ] && printf yes || printf "no, ${rigStuckSecs}s" )" yes
+rigAssert "it returns well inside the bound"          "$( [ "$rigStuckSecs" -lt 45 ] && printf yes || printf 'no, %ss' "$rigStuckSecs" )" yes
 rigAssert "it ends in the busy ERROR"                 "$( sed -n '2s/^\(ERROR: could not take the write lock\).*/\1/p' "$rigTmp/r.stuck" )" "ERROR: could not take the write lock"
 rigAssert "and nothing was written"                   "$( cat "$rigTmp/ws/IN/lk" )" rig-orig
 rigEdit "$rigTmp/ws/IN/lk" rig-orig rig-new "$rigTmp/r.unstuck"
@@ -208,7 +209,7 @@ rigEdit "$rigTmp/ws/IN/lk" rig-orig rig-new "$rigTmp/r.stuckdir"
 rigStuckSecs=$(( $( date +%s ) - rigStuckStart ))
 chmod 755 "$rigTmp/ws/.local/agents/locks"
 rigAssert "an unremovable old-form lock is not a hang -- the refusal's own exit 1" "$( head -1 "$rigTmp/r.stuckdir" )" 1
-rigAssert "it returns well inside the bound"          "$( [ "$rigStuckSecs" -lt 45 ] && printf yes || printf "no, ${rigStuckSecs}s" )" yes
+rigAssert "it returns well inside the bound"          "$( [ "$rigStuckSecs" -lt 45 ] && printf yes || printf 'no, %ss' "$rigStuckSecs" )" yes
 rigAssert "and nothing was written"                   "$( cat "$rigTmp/ws/IN/lk" )" rig-orig
 rm -rf "$rigLockPath"
 
@@ -244,11 +245,11 @@ rigTool Write "{\"path\":\"$rigTmp/ws/IN/mode\",\"content\":\"rig-w\\n\"}" "$rig
 rigAssert "Write keeps a 600 file at 600"              "$( ls -l "$rigTmp/ws/IN/mode" | cut -c1-10 )" "-rw-------"
 
 echo "-- Write is byte-exact at the end of its content --"
-## Both directions, so a fix that appends a newline to everything fails as surely as today's strip.
+## Both directions, so a fix that appends a newline to everything fails as surely as a strip.
 rigTool Write "{\"path\":\"$rigTmp/ws/IN/nl\",\"content\":\"a\\n\"}" "$rigTmp/r.nl"
-rigAssert "content ending in a newline keeps it"      "$( od -An -c "$rigTmp/ws/IN/nl" | tr -d ' ' )" 'a\n'
+rigAssert "content ending in a newline keeps it"      "$( od -An -c "$rigTmp/ws/IN/nl" | LC_ALL=C tr -d ' ' )" 'a\n'
 rigTool Write "{\"path\":\"$rigTmp/ws/IN/nonl\",\"content\":\"a\"}" "$rigTmp/r.nonl"
-rigAssert "content with no final newline stays without one" "$( od -An -c "$rigTmp/ws/IN/nonl" | tr -d ' ' )" 'a'
+rigAssert "content with no final newline stays without one" "$( od -An -c "$rigTmp/ws/IN/nonl" | LC_ALL=C tr -d ' ' )" 'a'
 
 echo "-- control: the same four Edits one after another --"
 printf 'a\nb\nc\nd\n' > "$rigTmp/ws/IN/s"

@@ -64,7 +64,7 @@ case "$1" in
 					set +e ; return 1
 				;;
 			esac
-			## DELIBERATELY ABSENT: no inbox type-prefix whitelist. An inbox is
+			## Deliberately absent: no inbox type-prefix whitelist. An inbox is
 			## written with note-/inquiry-/reflection- items, but the ones this op
 			## relocates are task-/proposal-/change-/interview-. A whitelist would
 			## reject exactly the misfiled board-type document this arm exists to
@@ -74,17 +74,16 @@ case "$1" in
 				set +e ; return 1
 			}
 			## Git-tracked gate: .git presence only, independent of TEAM_DATA_GIT_REMOTE.
-
 			local repoRoot=""
-			repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
+			repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || :
 
-			## Source resolution. BOTH path segments are FIXED LITERALS this op
+			## Source resolution. Both path segments are fixed literals this op
 			## appends -- the inbox root, and `processed/` under it. A caller
 			## passes a bare item name, never a path segment. `cd` + `pwd -P`
 			## rather than `realpath` (not POSIX) or `readlink -f` (absent on
 			## macOS before Monterey).
 			##
-			## `archive: true` IS NOT CONSULTED HERE, deliberately: it governs the
+			## `archive: true` is not consulted here, deliberately: it governs the
 			## GC's automatic retention clock, not a member naming one
 			## file. An inbox item has no board state to be diverted into, so
 			## honouring it could only mean refusing -- and a refusal on a header
@@ -93,7 +92,7 @@ case "$1" in
 			local inboxBase="" inboxRoot="" inboxDirResolved=""
 			type AgentsToolsInboxRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 			AgentsToolsInboxRootInto inboxRoot || inboxRoot=""
-			inboxBase="$( cd "$inboxRoot" 2>/dev/null && pwd -P )" || :
+			inboxBase="$( cd "$inboxRoot" 2> /dev/null && pwd -P )" || :
 			if [ -z "$inboxBase" ] ; then
 				echo "$MDSC_CMD: board-trash: ⛔ ERROR: no such inbox root: $MDAT_DATA_ROOT/inboxes" >&2
 				set +e ; return 1
@@ -108,13 +107,12 @@ case "$1" in
 			local inboxSourcePath="" inboxCandidateDir="" inboxCandidates=( "$inboxRootDir" "$inboxProcessedDir" )
 			[ -z "$inboxExcludeIncoming" ] || inboxCandidates=( "$inboxProcessedDir" )
 			for inboxCandidateDir in ${inboxCandidates[@]+"${inboxCandidates[@]}"} ; do
-				inboxDirResolved="$( cd "$inboxCandidateDir" 2>/dev/null && pwd -P )" || :
+				inboxDirResolved="$( cd "$inboxCandidateDir" 2> /dev/null && pwd -P )" || :
 				if [ -z "$inboxDirResolved" ] ; then continue ; fi
 				## Per candidate, never once for the pair: a processed/ reached
 				## through a symlink out of the tree is not vouched for by its
-				## parent having been fine. Containment tested WITH the separator
+				## parent having been fine. Containment tested with the separator
 				## -- "$inboxBase"/* , never a bare "$inboxBase"* prefix, which
-
 				## /data/inboxes-evil/x passes. The non-empty check above is
 				## load-bearing: with an empty base the pattern is "/*", which
 				## matches /etc -- measured on bash 3.2.
@@ -126,7 +124,6 @@ case "$1" in
 					;;
 				esac
 				## `if`, never `[ -f x ] && { ... ; break ; }`: the AND-OR form
-
 				## leaves the loop's exit status at 1 when the last candidate
 				## misses, a live fault where such a loop ends a function.
 				if [ -f "$inboxDirResolved/$inboxItemName" ] ; then
@@ -146,11 +143,11 @@ case "$1" in
 			fi
 			## An item git never knew is committed first, so the deletion below is recorded
 			## over it and history keeps it like any tracked item.
-			if [ -n "$repoRoot" ] && [ -z "$( git -C "$repoRoot" ls-files -- "$inboxSourcePath" 2>/dev/null )" ] ; then
+			if [ -n "$repoRoot" ] && [ -z "$( git -C "$repoRoot" ls-files -- "$inboxSourcePath" 2> /dev/null )" ] ; then
 				type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 				MDAT_TEAM_DATA_COMMIT_WAIT=yes AgentsToolsTeamDataCommitPaths "board-trash: keep ${inboxSourcePath#"$MDAT_DATA_ROOT"/} in history before deleting it" "$inboxSourcePath"
 				## HEAD, not the index: staged-but-uncommitted is not in history.
-				if [ -z "$( git -C "$repoRoot" ls-tree --name-only HEAD -- "$inboxSourcePath" 2>/dev/null )" ] ; then
+				if [ -z "$( git -C "$repoRoot" ls-tree --name-only HEAD -- "$inboxSourcePath" 2> /dev/null )" ] ; then
 					echo "$MDSC_CMD: board-trash: ⛔ ERROR: could not commit the never-committed $inboxSourcePath before deleting it, so it was left in place" >&2
 					set +e ; return 1
 				fi
@@ -218,7 +215,7 @@ case "$1" in
 			set +e ; return 1
 		}
 		local repoRoot=""
-		repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
+		repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2> /dev/null )" || :
 
 		## Restore: only a store without git keeps a trashed item in trash/; a git store's copy is its history.
 		if [ -n "$untrashMode" ] ; then
@@ -249,7 +246,7 @@ case "$1" in
 			echo "$MDSC_CMD: board-trash: ⛔ ERROR: item not found: $sourcePath" >&2
 			set +e ; return 1
 		fi
-		## THE WAITING-REPLIES LIST LOSES THE ITEM HERE, since this path deletes it without the board write that keeps the
+		## The waiting-replies list loses the item here, since this path deletes it without the board write that keeps the
 		## list current (AgentsToolsBoardWaitingRepliesIndexSet). A line left behind costs one existence test and no walk.
 		type AgentsToolsBoardWaitingRepliesIndexSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardWaitingRepliesIndex.include"
 		AgentsToolsBoardWaitingRepliesIndexSet "$boardState" "$itemName" no || :
@@ -271,17 +268,17 @@ case "$1" in
 			endSpawn="$( AgentsToolsDecisionsField "$sourcePath" spawn-id )" || :
 			case "$endSpawn" in
 				''|-) ;;
-				*) AgentsTranscriptEventAfterEnd "$endSpawn" ENDING 0 item "${itemName%.md}" kind dismissed by "$callingMember" text "trashed: $endOut" 2>/dev/null || : ;;
+				*) AgentsTranscriptEventAfterEnd "$endSpawn" ENDING 0 item "${itemName%.md}" kind dismissed by "$callingMember" text "trashed: $endOut" 2> /dev/null || : ;;
 			esac
 		else
 			AgentsReviewEndChild "$callingMember" "$sourcePath" trashed >&2 || :
 		fi
 		## Same never-committed case as the inbox arm above: committed first, then deleted.
-		if [ -n "$repoRoot" ] && [ -z "$( git -C "$repoRoot" ls-files -- "$sourcePath" 2>/dev/null )" ] ; then
+		if [ -n "$repoRoot" ] && [ -z "$( git -C "$repoRoot" ls-files -- "$sourcePath" 2> /dev/null )" ] ; then
 			type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 			MDAT_TEAM_DATA_COMMIT_WAIT=yes AgentsToolsTeamDataCommitPaths "board-trash: keep ${sourcePath#"$MDAT_DATA_ROOT"/} in history before deleting it" "$sourcePath"
 			## HEAD, not the index: staged-but-uncommitted is not in history.
-			if [ -z "$( git -C "$repoRoot" ls-tree --name-only HEAD -- "$sourcePath" 2>/dev/null )" ] ; then
+			if [ -z "$( git -C "$repoRoot" ls-tree --name-only HEAD -- "$sourcePath" 2> /dev/null )" ] ; then
 				echo "$MDSC_CMD: board-trash: ⛔ ERROR: could not commit the never-committed $sourcePath before deleting it, so it was left in place" >&2
 				set +e ; return 1
 			fi

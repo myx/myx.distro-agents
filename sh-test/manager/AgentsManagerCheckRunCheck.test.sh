@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on --manager-check-run, which shows what the owner's own check of the setup says, run rather
-## than read. THE CHECK ITSELF IS NOT RUN HERE: a stand-in of the rig answers `--owner-setup-<domain> --check` for
+## than read. The check itself is not run here: a stand-in of the rig answers `--owner-setup-<domain> --check` for
 ## each domain with the text that operation prints for a person, so that no CLI, no Slack and no network is asked.
 ## Held: each result line of a check is one row, with the heading above it, its key, a label of its words, its
 ## state as the check said it, its reason in the check's own words, a continued line joined, and its remedy as the
@@ -11,18 +11,19 @@
 ## decides nothing: the include holds no check of its own. And the help pair. Offline.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTool="${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh"
 rigOp="--manager-check-run"
 [ -f "$rigTool" ] || { echo "⛔ ERROR: the tool is not at the origin this workspace resolves -- refusing to report a result" >&2 ; exit 1 ; }
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerCheckRunCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigHome" "$rigSkills"
 : > "$rigWs/.local/.agents/keeper-rig.agent.env" ; chmod 770 "$rigWs/.local/.agents" ; chmod 660 "$rigWs/.local/.agents"/*.agent.env
-## THE STAND-IN of the owner's check: what each domain's check prints, as the real one prints it. The one that
+## The stand-in of the owner's check: what each domain's check prints, as the real one prints it. The one that
 ## hangs sleeps, and has started a sleep of its own that hangs too, under a name of the rig's own, so that what is
 ## left of it can be told from any other sleep, and for a minute and a half at most: this check sends no signal,
 ## so what the operation left would end by itself.
@@ -78,15 +79,15 @@ rigAssert "--local leaves out the domains whose check asks outside the machine: 
 rigAssert "the domains named are run alone, and summed: a warning keeps its reason" "$( rigRows storage ) $( LC_ALL=C awk -F'\t' '$1 == "summary" { print $2, $3, $4, $5, $6 ; }' "$rigTmp/out" )" "check|storage|-|TEAM_DATA_DIRECTORY|Team_Data_Directory|ok|-|-/check|storage|-|TEAM_DATA_GIT_REMOTE|Team_Data_Git_Remote|warn|no_remote_is_set|-/ 4 1 1 0 2"
 : > "$rigTmp/stand-in.calls"
 rigRun "$rigOp" storage nonesuch
-rigAssert "a word that is no domain is refused, rc 1, nothing printed, nothing run, in one line that lists the domains and does not repeat the word" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $(( $( wc -c < "$rigTmp/stand-in.calls" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is $rigOp [--local] [--seconds <n>] [<domain>...], and the word given is none of its domains -- nothing was run. Its domains: claude, copilot, grok, scaleway, slack, storage" )" "1 0 0 1"
+rigAssert "a word that is no domain is refused, rc 1, nothing printed, nothing run, in one line that lists the domains and does not repeat the word" "$rigRc $(( $( LC_ALL=C wc -c < "$rigTmp/out" ) )) $(( $( LC_ALL=C wc -c < "$rigTmp/stand-in.calls" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: syntax is $rigOp [--local] [--seconds <n>] [<domain>...], and the word given is none of its domains -- nothing was run. Its domains: claude, copilot, grok, scaleway, slack, storage" )" "1 0 0 1"
 rigRun "$rigOp" --seconds 0
-rigAssert "a bound that is no number above nought is refused" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: --seconds takes a whole number above nought of up to four digits -- nothing was run" )" "1 0 1"
+rigAssert "a bound that is no number above nought is refused" "$rigRc $(( $( LC_ALL=C wc -c < "$rigTmp/out" ) )) $( rigWhole "$rigTmp/err" "⛔ ERROR: DistroAgentsTools $rigOp: --seconds takes a whole number above nought of up to four digits -- nothing was run" )" "1 0 1"
 rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" ) ; rigRun "$rigOp" storage ; rigPre=()
-rigAssert "from inside a member's session it is refused by the one rule of the family" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
+rigAssert "from inside a member's session it is refused by the one rule of the family" "$rigRc $(( $( LC_ALL=C wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" )" "1 0 1"
 
 echo "-- 2b. what the checks print is kept in the workspace's own scratch, never the system's temp folder --"
 rigAssert "while the checks ran, their run folder was in the workspace's .local/agents/scratch" "$( LC_ALL=C grep -c '^AgentsManagerCheck\.' "$rigTmp/stand-in.scratch" 2> /dev/null | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "there" : "not-there" ; }' )" there
-rigAssert "and it is gone after every call" "$( ls -1 "$rigWs/.local/agents/scratch" | LC_ALL=C grep -c '^AgentsManagerCheck\.' )" 0
+rigAssert "and it is gone after every call" "$( find "$rigWs/.local/agents/scratch" -maxdepth 1 -name 'AgentsManagerCheck.*' 2> /dev/null | LC_ALL=C grep -c . )" 0
 
 echo "-- 3. it decides nothing, and the help pair --"
 rigInclude="$rigHere/manager/AgentsTools.ManagerCheck.include"

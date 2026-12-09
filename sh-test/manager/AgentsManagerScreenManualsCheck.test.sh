@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the manuals of the root `Manuals (Help)` of the manager screen (sh-lib/manager/LocalManagerScreen.py, F11.9 of the
-## refactorings epic), run rather than read. The screen's own code runs through the stand-in terminal of the driver
+## Behavioural check on the manuals of the root `Manuals (Help)` of the manager screen (sh-lib/manager/LocalManagerScreen.py), run rather than read. The screen's own code runs through the stand-in terminal of the driver
 ## (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a stand-in script
 ## (check-fixtures/manager-screen.tools.stub.sh), which notes each start and prints the fixture. The folders of the root and
 ## its default selection are held by AgentsManagerScreenManualsFoldersCheck; the operation that lists the manuals, by
@@ -13,7 +12,7 @@
 ## saying which, and the key of the filter of the active ones is none there; a project selected
 ## is read alone, once (`--manager-manual-read <kind> <project>`), and its manual shows as Markdown, rendered, its title
 ## saying so; `g` shows it as it is, and `b` renders it again. Offline: no operation of the real tooling is called.
-## Reconciled for F11.5: Manuals (Help) is the eighth root, key 8, since Team Data stands under Magic-Team (Agents) and is no root.
+## Manuals (Help) is the eighth root, key 8, since Team Data stands under Magic-Team (Agents) and is no root.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
@@ -27,7 +26,7 @@ rigRefuse(){
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenManualsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -58,7 +57,7 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize 120 36\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
-	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | LC_ALL=C sed -n 1p
 }
 rigFolderHolds(){ ## tag, text -- how many lines of that whole screen hold the text and, on the same line, the mark of a folder: a row that is one
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -F -- "$2" | LC_ALL=C grep -c -F '►' || :
@@ -92,7 +91,7 @@ RIGSCRIPT
 rigAssert "Manuals (Help) is the last root, a folder" "$( rigVal on.selectedLabel ) $( rigFolderHolds on '>Manuals (Help) ' )" "Manuals (Help) 1"
 rigAssert "selected, the left window is a table of its three folders, each with what it holds" "$( rigHolds on '│ FOLDER' ) $( rigHolds on 'User Manuals  ' ) $( rigHolds on 'the README.md of each project, in build order' ) $( rigHolds on 'Maintainer Manuals  ' ) $( rigHolds on 'the MAGIC.md of each project, in build order' ) $( rigHolds on 'the commands a console user calls by name' )" "1 1 1 1 1 1"
 rigAssert "it asks the tooling for none of its manuals: resting on the root and going to it reads no manual, no help and no command" "$( rigCalls '[--manager-manual-read][user]' ) $( rigCalls '[--manager-manual-read][maintainer]' ) $( rigCalls '[--manager-help-read]' ) $( rigCalls '[--manager-command-list]' )" "0 0 0 0"
-rigAssert "its number is that of its place: 9, since Team Data stands under Magic-Team (Agents) and is no root, and the menu Go names it so" "$( rigVal k9.path ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^go|' | LC_ALL=C grep -c -E 'Manuals \(Help\)  *9 ' )" "configuration 0"
+rigAssert "its number is that of its place: 8, since Team Data stands under Magic-Team (Agents) and is no root, so key 9 reaches another root and the menu Go names no 9 for it" "$( rigVal k9.path ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^go|' | LC_ALL=C grep -c -E 'Manuals \(Help\)  *9 ' )" "configuration 0"
 
 echo "-- 2. User Manuals: a row for each project that has a README.md, by its name, in the build order --"
 rigCase user

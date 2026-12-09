@@ -10,10 +10,11 @@
 ## the participants of the set, each one the send can address. A record that names nobody
 ## leaves the post as it always was, and no follow-up is lost over a name.
 ## Offline: the Slack-shaped fake curl is first on PATH, the skillset is a fixture, and
-## everything runs in a workspace under the workspace's .local/temp.
+## everything runs in a workspace under this rig's own temp directory.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 ## The member that asks, the member asked, two participants, and a name no member carries.
 rigAsker="rig-asker"
@@ -24,7 +25,8 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
-rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsFollowUpAddresseeCheck.XXXXXX" )" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+rigTmp="$( rigTempDir AgentsFollowUpAddresseeCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
 rigStore="$rigWs/.local/agents/pending"
@@ -105,13 +107,13 @@ rigHeader(){ ## fixed text
 	local headerFile
 	headerFile="$( rigPostOf "$1" | LC_ALL=C sed -n '1p' )"
 	[ -n "$headerFile" ] || { printf 'not-posted' ; return 0 ; }
-	LC_ALL=C awk -v path=text -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$headerFile" 2>/dev/null | LC_ALL=C sed -n '1p'
+	LC_ALL=C awk -v path=text -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$headerFile" 2> /dev/null | LC_ALL=C sed -n '1p'
 }
 rigThreadOf(){ ## fixed text
 	local threadFile
 	threadFile="$( rigPostOf "$1" | LC_ALL=C sed -n '1p' )"
 	[ -n "$threadFile" ] || { printf 'not-posted' ; return 0 ; }
-	LC_ALL=C awk -v path=thread_ts -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$threadFile" 2>/dev/null
+	LC_ALL=C awk -v path=thread_ts -v optional=1 -f "$rigHere/harness/AgentsHarnessJsonField.awk" < "$threadFile" 2> /dev/null
 }
 ## The header the member send writes, with no row in the names registry: each member by its
 ## member name, said once, with the default icon of its prefix group, which for a member of
@@ -150,7 +152,7 @@ RIG_AGENT="$rigAnswerer" RIG_SESSION=rig-answer-run rigOp --answer-escalation "$
 rigAssert "the confirmation, the asker's: addressed to the member asked, as the question was" \
 	"$( rigCount 'Read: `yes` by '"$rigAnswerer" ):$( rigThreadOf 'Read: `yes`' ):$( rigHeader 'Read: `yes`' )" "1:1700000002.000101:$( rigTo "$rigAsker" "$( rigNamed "$rigAnswerer" )" )"
 rigAssert "one answer, one reply: the member that answered posts no line of its own beside the confirmation" \
-	"$( rigCount 'Answered by' ):$( LC_ALL=C grep -c '^chat.postMessage$' "$RIG_CURL_LOG" 2>/dev/null )" "0:1"
+	"$( rigCount 'Answered by' ):$( LC_ALL=C grep -c '^chat.postMessage$' "$RIG_CURL_LOG" 2> /dev/null )" "0:1"
 rigStart answerGhost
 rigId="$( rigAsk readback "$rigAnswerer" 1700000002.000201 )"
 LC_ALL=C sed "s/^owner: $rigAsker\$/owner: $rigGhost/" "$rigStore/$rigId.md" > "$rigStore/$rigId.md.new" && mv "$rigStore/$rigId.md.new" "$rigStore/$rigId.md"

@@ -2,24 +2,23 @@
 ## Behavioural check on the collection operation (F4.2, Settled): `--intern-op-collect-sources` brings the sources a member's input
 ## scan read directly -- its mailbox and its Trello -- into the member's inbox, through the tooling, which holds the credentials
 ## hidden, and never changes a source's read state. Held, against a fake imaplib and a fake curl, in a rig tree of this check's own:
-##   1. THE TTL TABLE is one: mail 180 s, Trello 120 s beside the 15 s of the tags and the chat and the 300 s of a scan, and Wait reads it
-##   2. A MAILBOX is collected as inbox notes, one for each unseen message (`note-<date>-email-u<uid>.md`, the channel id the
+##   1. The TTL table is one: mail 180 s, Trello 120 s beside the 15 s of the tags and the chat and the 300 s of a scan, and Wait reads it
+##   2. A mailbox is collected as inbox notes, one for each unseen message (`note-<date>-email-u<uid>.md`, the channel id the
 ##      member needs to mark it read afterwards, the block the scan renders in the body), by one IMAP session that opens the
 ##      mailbox read-only and fetches with BODY.PEEK: no STORE, COPY or EXPUNGE is ever sent
-##   3. THE POINTER AND THE TTL: a source inside its TTL is not asked again; a forced pass finds nothing twice; a message that
+##   3. The pointer and the TTL: a source inside its TTL is not asked again; a forced pass finds nothing twice; a message that
 ##      is read elsewhere keeps its note (a person reading the mailbox takes nothing from the member); one the member has
 ##      processed is not collected again; a pass collects 64 at most
-##   4. A FAILURE is said, leaves the source due, and prints no secret
-##   5. TRELLO is collected the same way, with reads only
-##   6. WHO AND WHAT: a member with nothing configured, a client-* member on our own side, the members a scan reads, a bad call
-##   7. WHAT IS STALE is named, for the thread that updates what no scan asked for
+##   4. A failure is said, leaves the source due, and prints no secret
+##   5. Trello is collected the same way, with reads only
+##   6. Who and what: a member with nothing configured, a client-* member on our own side, the members a scan reads, a bad call
+##   7. What is stale is named, for the thread that updates what no scan asked for
 ## Offline: every tree is this rig's own.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-
 }
 for rigFixture in collect-sources.imaplib.stub.py collect-sources.curl.stub.sh rig-temp.include.sh ; do
 	[ -f "$rigPackage/sh-test/check-fixtures/$rigFixture" ] || rigRefuse "the fixture $rigFixture is missing from the package"
@@ -97,7 +96,7 @@ rigKey(){ ## state name (<kind>.<member>), key -- the value of a key of a source
 	LC_ALL=C awk -v want="$2" '$1 == want { sub( /^[^ ]+ ?/, "" ) ; print ; exit ; }' "$rigState/$1.state" 2> /dev/null
 }
 rigNames(){ ## folder, glob -- the item names, one a line
-	( cd "$1" 2> /dev/null && ls -1 $2 2> /dev/null )
+	find "$1" -maxdepth 1 -name "$2" 2> /dev/null | LC_ALL=C sort | LC_ALL=C sed 's|.*/||'
 }
 
 echo "-- 1. the one TTL table --"
@@ -195,7 +194,7 @@ rigRun --member rig-member --kind mail --force
 rigAssert "a source another collection holds is busy, not read twice" "$rigRc:$( rigCount "$rigTmp/out" '^collect: mail:rig-member: busy -- ' ):$( rigCount "$rigFix/imap.log" '^CONNECT ' )" "0:1:0"
 rm -f "$rigWs/.local/agents/locks/collect.mail.rig-member"
 
-rigAssert "the client-* member's mail is in its own inbox, collected as the client's" "$( rigNames "$rigData/inboxes/client-rig/incoming" 'note-*-email-u*.md' | wc -l | tr -d '[:space:]' ):$( rigField "$( ls "$rigData"/inboxes/client-rig/incoming/note-*-email-u*.md | head -1 )" owner )" "1:client-rig"
+rigAssert "the client-* member's mail is in its own inbox, collected as the client's" "$( rigNames "$rigData/inboxes/client-rig/incoming" 'note-*-email-u*.md' | wc -l | tr -d '[:space:]' ):$( rigField "$rigData/inboxes/client-rig/incoming/$( rigNames "$rigData/inboxes/client-rig/incoming" 'note-*-email-u*.md' | head -n 1 )" owner )" "1:client-rig"
 rigRun --all --force
 rigRun --report-stale
 rigAssert "a source just checked is not stale" "$rigRc:$( rigCount "$rigTmp/out" '^stale: ' )" "0:0"
@@ -245,6 +244,5 @@ rigAssert "four minutes on, still in worktime: fetched again, worktime stretches
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ COLLECT SOURCES CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1
-
 fi
 printf 'COLLECT_SOURCES: OK (%d assertions, offline, rig tree only)\n' "$rigPassCount"

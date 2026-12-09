@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on routine inheritance (F5.6 of the refactorings epic, open-names 24 and 25; its mix on the one nesting engine, Constraint 3): a routine
+## Behavioural check on routine inheritance: a routine
 ## names its kind, and the kind's own routine has its Opening and Closure steps mixed in, one level and no further. The mix-in is observable through
-## F7.2's `--get-routine-text`, whose text is the merged document of `--intern-merge-md-files`, one mixin for each file and section, a section of its own
+## `--get-routine-text`, whose text is the merged document of `--intern-merge-md-files`, one mixin for each file and section, a section of its own
 ## named `<section> of <file stem>`:
 ##   Opening steps: the kind's routine first, then the routine's own; Steps: the routine's own, and only its own;
 ##   Closure steps: the routine's own first, then the kind's routine.

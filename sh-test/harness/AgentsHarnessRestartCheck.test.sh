@@ -2,14 +2,15 @@
 ## Behavioural check on summarise-and-restart -- the one thing the three coherence
 ## checks beside it cannot see, because they read the sources and this one runs them.
 ## A fake `curl` first on PATH records each request body and replays a canned stream
-## per round, so the REAL core and the REAL wire drive four scenarios: the threshold
+## per round, so the real core and the real wire drive four scenarios: the threshold
 ## fires and the leg restarts, the threshold is disabled and every one of those
 ## assertions answers the other way, the summarise step produces nothing and the run
 ## fails loud, and the restart bound is spent. Offline by construction -- no socket is
 ## opened, no credential is read, and nothing outlives the EXIT trap.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 [ -f "$rigHarness" ] || { echo "⛔ ERROR: harness not found at the origin this workspace resolves: $rigHarness" >&2 ; exit 1 ; }
@@ -20,13 +21,13 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessRestartCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
 mkdir -p "$rigTmp/bin"
-## The fake binaries this rig puts on PATH are REAL FILES under sh-test/check-fixtures
+## The fake binaries this rig puts on PATH are real files under sh-test/check-fixtures
 ## and are copied, never carried here in a heredoc: a delimiter lost inside a body
 ## that is itself shell takes the rest of this check with it, and a check that stops
 ## checking still prints its PASS lines. A missing fixture refuses instead.
@@ -60,7 +61,7 @@ rigStart(){ ## scenario directory name
 }
 
 ## A round answering with one Read tool call, then the usage chunk the threshold reads.
-## The trigger reads the round's PROMPT and the growth since the last one, so a canned round
+## The trigger reads the round's prompt and the growth since the last one, so a canned round
 ## states its prompt tokens: the number each scenario names is that prompt.
 rigToolStream(){ ## canned-stream file, this round's prompt tokens
 	printf 'data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"rig-call","type":"function","function":{"name":"Read","arguments":"{\\"path\\":\\"%s\\"}"}}]}}]}\n' "$rigScenarioDir/read.txt" > "$1"
@@ -164,11 +165,11 @@ rigTextStream "$rigScenarioDir/res.2" RIG-SUMMARY-MARKER stop 20
 rigTextStream "$rigScenarioDir/res.3" RIG-FINAL-MARKER stop 20
 rigRun 1000 3
 rigSpawnRoot="" rigSpawnId=""
-rigAssert "the restart was recorded beside the run record" "$( cat "$rigScenarioDir/rig-restart-run.restarts" 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
-rigAssert "with its number and the threshold it restarted at" "$( LC_ALL=C awk '{ print $1, $2 ; }' "$rigScenarioDir/rig-restart-run.restarts" 2>/dev/null )" "1 1000"
+rigAssert "the restart was recorded beside the run record" "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigScenarioDir/rig-restart-run.restarts" 2> /dev/null || printf 0 )" 1
+rigAssert "with its number and the threshold it restarted at" "$( LC_ALL=C awk '{ print $1, $2 ; }' "$rigScenarioDir/rig-restart-run.restarts" 2> /dev/null )" "1 1000"
 rigVerdict "each restart is kept beside the run record"
 
-## THE STATE THE RUN KEEPS ON DISK COMES BACK WITH THE HANDOVER (the human-owner's ruling): the fresh leg's first messages carry the run's CheckList file
+## The state the run keeps on disk comes back with the handover: the fresh leg's first messages carry the run's CheckList file
 ## and the Decisions of its dispatch item, both kept by the tooling, so what was written down survives what the handover left out. The control beside it:
 ## a run with neither file gets the handover alone.
 rigStart state-comes-back
@@ -240,8 +241,7 @@ rigAssert "the closing round withdrew the tools"     "$( rigHolds "$rigScenarioD
 rigAssert "the closing round's answer is the result" "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigVerdict "the restart bound is spent -- closing round, exit 3"
 
-## No bound set, so no bound: four restarts, one more than any cap this leg once carried.
-## The default is 12 now, so this scenario names 0, and its assertions stand.
+## No bound set, so no bound: four restarts. The default is 12, so this scenario names 0, and its assertions stand.
 rigStart restart-unbounded
 for rigLeg in 1 3 5 7 ; do
 	rigToolStream "$rigScenarioDir/res.$rigLeg" 5000
@@ -274,7 +274,7 @@ rigScalewayRun(){ ## this round's total_tokens, a preset threshold in PRESET_CON
 	[ "$rigRoundCount" != 0 ] || rigRefuse "the Scaleway leaf issued no request at all, so this scenario exercised nothing"
 }
 rigStart scaleway-under-window
-## THE BOUNDARY MOVES WITH THE GROWTH RESERVE. The trigger fires at the prompt plus the
+## The boundary moves with the growth reserve. The trigger fires at the prompt plus the
 ## growth one round adds, so on this 256000 window with a 32768 reserve the prompt that
 ## trips it is 256000 less 32768 less 8192 (HARNESS_SUMMARY_TOKENS) = 215040, not 223232.
 rigScalewayRun 215039
@@ -286,9 +286,9 @@ rigAssert "a round at the reserve plus one round's growth trips"  "$( rigHolds "
 rigAssert "and the leg restarted onto its summary"   "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigVerdict "the Scaleway leaf's own 256000 window governs, not a chosen 900000"
 
-## THE PRESET'S OWN NUMBER IS THE THRESHOLD. PRESET_CONTEXT_MAX_SIZE used to be STORED
-## ONLY: set here to 1000 on a leaf whose window is 256000, a round at 1000 must trip,
-## and the start must say both numbers because the run will restart early.
+## The preset's own number is the threshold: PRESET_CONTEXT_MAX_SIZE set here to 1000 on a
+## leaf whose window is 256000, a round at 1000 must trip, and the start must say both
+## numbers because the run will restart early.
 rigStart scaleway-preset-threshold
 rigScalewayRun 1000 1000
 rigAssert "the preset's 1000, not the leaf's 256000, is the threshold" "$( rigHolds "$rigScenarioDir/err" 'at or over 1000' )" yes

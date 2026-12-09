@@ -2,20 +2,20 @@
 ## Behavioural check on what only magic-coordinator's work-duty scan carries (F7.12; --intern-op-work-duty-input-scan, and
 ## AgentsTools.ExternalOwnerItems.include): the items of the human-owner and of the external contacts that are due, and the open permission asks,
 ## found by script, with no agent. Held, run and not read, in a rig of this check's own:
-##   1. THE SECTIONS stand in the scan of magic-coordinator and in no other member's: the external owners' items that are due, and the permission asks.
-##   2. WHICH ITEMS: those of the coordinator's incoming/ and of the board's active states whose owner is the human-owner (an identity record) or a name
+##   1. The sections stand in the scan of magic-coordinator and in no other member's: the external owners' items that are due, and the permission asks.
+##   2. Which items: those of the coordinator's incoming/ and of the board's active states whose owner is the human-owner (an identity record) or a name
 ##      that is no member of the roster; not an item of a member, of the coordinator itself or of a state that is done (processed).
-##   3. WHEN DUE: an item whose recheck-date has passed, or one that changed since the duty of the coordinator last started (the marker the schedule
+##   3. When due: an item whose recheck-date has passed, or one that changed since the duty of the coordinator last started (the marker the schedule
 ##      keeps); one that waits for its owner, untouched and with a recheck-date ahead, is not due again.
-##   4. NO MARKER (no duty has started yet): every such item is due. And a scan twice in a row reads the same (the wait of the duty watches it).
-##   5. THE BOARD, for the rules of magic-coordinator.advance.routine, in the coordinator's scan and in no other member's: the items of the active states, the
+##   4. No marker (no duty has started yet): every such item is due. And a scan twice in a row reads the same (the wait of the duty watches it).
+##   5. The board, for the rules of magic-coordinator.advance.routine, in the coordinator's scan and in no other member's: the items of the active states, the
 ##      review items, the registries, the items whose recheck-date has arrived (and not the ones ahead), and the dependencies as the tooling last computed them.
-##   6. THE OPEN ASKS addressed to magic-coordinator, of any kind and any owner, opened through the tool: an open death ask of keeper-rig and an open
+##   6. The open asks addressed to magic-coordinator, of any kind and any owner, opened through the tool: an open death ask of keeper-rig and an open
 ##      readback of another member are listed; one closed through the tool is not.
-##   7. THE ORDER of the coordinator's scan: the section of the human-owner's messages (Slack) and the board's active-state section (the digest) stand before the inbox section, and every named section stands in the order of the duty (first occurrence of each heading), the handbacks-ready section right after Slack, the open steps of the active epics directly after the epic decisions.
-##   8. THE INBOX IN ONE LINE PER ITEM in the coordinator's scan: an item of 200 body lines takes one line carrying its file name, sender, date and first body line, and a line says how a body is read.
-##   9. THE OPENING stays first in the coordinator's scan: its title line, the `**HOLDING:**` line ahead of every section where holding is set, and its standing state-and-lock note, whole, ahead of the Slack section.
-##  10. THE CONTROL: another member's scan of the same fixture is as the order left it, with no reflections section while learning is off and the inquiries section added, its inbox item whole.
+##   7. The order of the coordinator's scan: the section of the human-owner's messages (Slack) and the board's active-state section (the digest) stand before the inbox section, and every named section stands in the order of the duty (first occurrence of each heading), the handbacks-ready section right after Slack, the open steps of the active epics directly after the epic decisions.
+##   8. The inbox in one line per item in the coordinator's scan: an item of 200 body lines takes one line carrying its file name, sender, date and first body line, and a line says how a body is read.
+##   9. The opening stays first in the coordinator's scan: its title line, the `**HOLDING:**` line ahead of every section where holding is set, and its standing state-and-lock note, whole, ahead of the Slack section.
+##  10. The control: another member's scan of the same fixture is as the order left it, with no reflections section while learning is off and the inquiries section added, its inbox item whole.
 ## Offline: a Slack-shaped fake curl first on PATH.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -159,10 +159,10 @@ rigAssert "with holding set the HOLDING line is the third line, ahead of every s
 echo "-- 10. the control: another member's scan is unchanged --"
 rigKeeperScan="$( rigScan keeper-rig | LC_ALL=C sed -e '1s/, taken .*$//' -e "s#$rigData#DATA#g" -e "s#$rigWs#WS#g" )"
 rigAssert "a keeper's inbox item stays whole: its 198 body lines are in the scan" "$( printf '%s\n' "$rigKeeperScan" | LC_ALL=C grep -c 'rig-long-line-' || : )" 198
-## THE GOLDEN SUM, recomputed (was 375398742:5057): a member's scan puts what is acted on first -- handbacks ready, inquiries, what is addressed to the member, its board
+## The golden sum: a member's scan puts what is acted on first -- handbacks ready, inquiries, what is addressed to the member, its board
 ## items, notes, the Decisions of the epics -- under a Slack heading that says what it now holds (`addressed to <member>`), its board entries are lean, and a blank line
 ## stands between the three groups. Each of those is a held behaviour of AgentsScanFitCheck; the sum pins the whole text once more.
-## The inbox instruction line in it is the one of the inquiry rule (AgentsInboxInstructionLineCheck), which is 203 bytes longer than the line the lean order was first summed with.
+## The inbox instruction line in it is the one of the inquiry rule (AgentsInboxInstructionLineCheck).
 rigAssert "a keeper's scan is the member's order (handbacks ready, inquiries, Slack, board items, notes, epic decisions), with learning off (cksum, title time and rig paths set aside)" "$( printf '%s\n' "$rigKeeperScan" | cksum | LC_ALL=C awk '{ print $1 ":" $2 ; }' )" 4119280887:5337
 
 if [ "$rigFailCount" -ne 0 ] ; then

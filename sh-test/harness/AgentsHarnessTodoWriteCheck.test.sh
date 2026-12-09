@@ -1,23 +1,12 @@
 #!/usr/bin/env bash
-## Behavioural check on CheckList, the harness tool a member keeps the checklist of its session
-## tasks -- the counterpart of the native list tool, with its input shape -- run through
-## --intern-tool, the path the myx.distro MCP serves every call by. Covers: one list a member a
-## session, `<member>.checklist.md` in Markdown, shared by every run of that member, kept in the
-## sandbox root of the spawn that founded the session, or in the session folder
-## (.local/agents/sessions/<id>) of a session a root session founded; the next call replacing the
-## whole list; a participant writing its own list alone; bad input refused with ERROR and nothing
-## written; a call with no todos reading the caller's own list, with member another
-## participant's, with `*` every participant's under its member name, an empty one shown as empty
-## and never a row with no member name, a name that is no participant refused; no list of
-## another session; a session whose member or place the harness does not know still offered
-## the tool on the MCP floor, in the model declarations and in a ToolSearch, and refused by it
-## at execution with a hint; the declaration's shape and words, and a ToolSearch finding it.
-## Offline: MMDAPP, HOME and the skillset are this check's own temp tree; nothing reaches a host.
+## Behavioural check on CheckList, the harness tool a member keeps the checklist of its session tasks in, run through --intern-tool, the path the MCP serves every call by. One list a member a session, `<member>.checklist.md` in Markdown, shared by every run of that member, kept in the sandbox root of the spawn that founded the session or in the session folder of a session a root session founded; the next call replaces the whole list; a participant writes its own list alone and reads another's by member name or every one's with `*`.
+## Also held: bad input refused with ERROR and nothing written, a tool offered on the MCP floor and in ToolSearch even where the harness knows no member or place and refused at execution with a hint, and the declaration's shape and words. Offline: MMDAPP, HOME and the skillset are this check's own temp tree.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-reply.include.sh" || { echo "⛔ ERROR: the rig's reply fixture is missing from the package: sh-test/check-fixtures/rig-reply.include.sh -- refusing to report a result" >&2 ; exit 1 ; }
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
+rigHarness="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 
 rigRefuse(){
@@ -26,23 +15,21 @@ rigRefuse(){
 [ -f "$rigHarness" ] || rigRefuse "harness not found at the origin this workspace resolves: $rigHarness"
 [ -f "$rigTool" ] || rigRefuse "the tooling is not found at the origin this workspace resolves: $rigTool"
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessTodoWriteCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws"
-rigSpawned="$rigWs/.local/agents/spawned"
+rigSpawned="$rigTmp/ws/.local/agents/spawned"
 mkdir -p "$rigWs/.local/agents/sessions" "$rigTmp/home" "$rigTmp/no-skills" || exit 1
 for rigMember in magic-coordinator keeper-myx magic-tester magic-architect magic-developer ; do
 	mkdir -p "$rigTmp/skills/$rigMember" && printf 'rig %s\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.basic.md" || exit 1
 done
-## The spawn records of two sessions, each sandbox as the spawn proxy makes it. Session rig-root
-## was founded by a root session, spawned by nobody: keeper-myx (two runs) and magic-tester were
-## brought into it, each run with a sandbox of its own. Session rig-other was founded by the
-## spawn rig-other, magic-architect; magic-developer was brought into it with a sandbox of its own.
+## The spawn records of two sessions, each sandbox as the spawn proxy makes it: rig-root was founded by a root session, and keeper-myx (two runs) and magic-tester were brought into it; rig-other was founded by the spawn rig-other, magic-architect, and magic-developer was brought into it.
 rigRecord(){ ## sandbox folder, spawn id, session id, member
 	mkdir -p "$rigSpawned/$1/input" "$rigSpawned/$1/output" || exit 1
-	printf -- '---\nsession-id: %s\nspawn-id: %s\ntracking-name: %s\nhost: rig\nowner: %s\nstatus: spawn-started\n---\n' "$3" "$2" "$1" "$4" > "$rigSpawned/$1/$2.spawn.md"
+	printf -- '---\nsession-id: %s\nspawn-id: %s\ntracking-name: %s\nhost: rig\nowner: %s\nstatus: spawn-started\n---\n' "$3" "$2" "$1" "$4" | rigOwnerSpawnPut "$2" || exit 1
 }
 rigRecord sp-k sp-k rig-root keeper-myx
 rigRecord sp-k2 sp-k2 rig-root keeper-myx
@@ -62,9 +49,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## The environment of one of the rig's callers, as the spawn proxy or a native client gives it:
-## the root session of rig-root (its member the served default, magic-coordinator), a run of a
-## participant, a root session with no team identity, or one with the session id given here.
+## The environment of one of the rig's callers, as the spawn proxy or a native client gives it: the root session of rig-root, a run of a participant, a root session with no team identity, or one with the session id given here.
 rigEnv(){ ## caller -- runs the rest of the line in that caller's environment
 	local envWho="$1" ; shift
 	(
@@ -89,8 +74,7 @@ rigCall(){ ## caller, arguments JSON -- one served CheckList call, its result on
 	printf '%s' "$2" | rigEnv "$1" "$BASH" "$rigHarness" --intern-tool CheckList 2>> "$rigTmp/stderr" | rigReplyBare
 }
 
-## One reader of sh-lib/harness/AgentsHarnessBatch.include, run in one of the rig's own callers with the two includes it reads and
-## the member that caller names: no harness process, and its whole output the assertion's.
+## One reader of sh-lib/harness/AgentsHarnessBatch.include, run in one of the rig's callers with the two includes it reads: no harness process, its whole output the assertion's.
 rigReader(){ ## caller, function
 	rigEnv "$1" "$BASH" -c '
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" || exit 1
@@ -112,7 +96,7 @@ rigLacks(){ ## text, fragment -- absent when the text does not hold it
 }
 rigKept(){ ## file under the rig workspace -- the list as kept, or the word none
 	[ -f "$rigWs/$1" ] || { printf 'none' ; return 0 ; }
-	cat "$rigWs/$1"
+	printf '%s\n' "$(< "$rigWs/$1")"
 }
 rigLeftovers(){ ## -- files a write left behind beside a list
 	find "$rigWs" -name '*.checklist.md.*' | LC_ALL=C grep -c .
@@ -126,14 +110,11 @@ rigRootPlace=".local/agents/sessions/rig-root"
 rigOtherPlace=".local/agents/spawned/rig-other"
 
 rigList1='[{"content":"Read the brief","status":"completed","activeForm":"Reading the brief"},{"content":"Write the check","status":"in_progress","activeForm":"Writing the check"},{"content":"Run the check","status":"pending","activeForm":"Running the check"}]'
-rigMd1='- [x] Read the brief
-- [~] Write the check (in progress: Writing the check)
-- [ ] Run the check'
+rigMd1=$'- [x] Read the brief\n- [~] Write the check (in progress: Writing the check)\n- [ ] Run the check'
 rigList2='[{"content":"Hand back","status":"in_progress","activeForm":"Handing back"}]'
 rigMd2='- [~] Hand back (in progress: Handing back)'
 rigList3='[{"content":"Fix the reader","status":"completed","activeForm":"Fixing the reader"},{"content":"Line one\nline two","status":"pending","activeForm":"Doing both lines"}]'
-rigMd3='- [x] Fix the reader
-- [ ] Line one line two'
+rigMd3=$'- [x] Fix the reader\n- [ ] Line one line two'
 rigList4='[{"content":"Draw the boundary","status":"in_progress","activeForm":"Drawing the boundary"}]'
 rigMd4='- [~] Draw the boundary (in progress: Drawing the boundary)'
 rigList5='[{"content":"Second run step","status":"pending","activeForm":"Stepping"}]'
@@ -141,8 +122,7 @@ rigMd5='- [ ] Second run step'
 rigList6='[{"content":"Check the idiom","status":"completed","activeForm":"Checking the idiom"}]'
 rigMd6='- [x] Check the idiom'
 rigList7='[{"content":"Draft the plan","status":"pending","activeForm":"Drafting the plan"},{"content":"Write the check","status":"in_progress","activeForm":"Writing the check"}]'
-rigMd7='- [ ] Draft the plan
-- [~] Write the check (in progress: Writing the check)'
+rigMd7=$'- [ ] Draft the plan\n- [~] Write the check (in progress: Writing the check)'
 
 echo "-- 1. a session a root session founded keeps its lists in the session folder --"
 rigOut="$( rigCall root '{"todos":'"$rigList1"'}' )"
@@ -151,6 +131,9 @@ rigAssert "the answer names the member, the session and the count" "$( rigHolds 
 rigAssert "the answer names no path" "$( rigLacks "$rigOut" "$rigRootPlace" )" "absent"
 rigAssert "the list is kept as Markdown, byte for byte" "$( rigKept "$rigRootPlace/magic-coordinator.checklist.md" )" "$rigMd1"
 rigAssert "no temporary file is left beside it" "$( rigLeftovers )" "0"
+: > "$rigWs/$rigRootPlace/probe.checklist.md.rig"
+rigAssert "control: the scan for leftovers finds a planted one" "$( rigLeftovers )" "1"
+rm -f "$rigWs/$rigRootPlace/probe.checklist.md.rig"
 
 echo "-- 2. the next call replaces the whole list --"
 rigOut="$( rigCall root '{"todos":'"$rigList2"',"description":"rig replace"}' )"
@@ -165,16 +148,25 @@ rigAssert "the list of the root session is untouched" "$( rigKept "$rigRootPlace
 rigAssert "nothing is kept in its own sandbox" "$( find "$rigSpawned/sp-k" -type f ! -name 'sp-k.spawn.md' | LC_ALL=C grep -c . )" "0"
 
 echo "-- 4. one member, one list: every run of a member reads and writes the same one --"
-rigAssert "a second run of keeper-myx reads the list the first wrote" "$( rigCall keeper2 '{}' )" "CHECKLIST of keeper-myx in session rig-root:
-$rigMd3"
-rigOut="$( rigCall keeper2 '{"todos":'"$rigList5"'}' )"
+rigAssert "a second run of keeper-myx reads the list the first wrote" "$( rigCall keeper2 '{}' )" "CHECKLIST of keeper-myx in session rig-root:"$'\n'"$rigMd3"
+rigCall keeper2 '{"todos":'"$rigList5"'}' > /dev/null
 rigAssert "its write replaces that one list" "$( rigKept "$rigRootPlace/keeper-myx.checklist.md" )" "$rigMd5"
 rigAssert "the first run reads it so" "$( rigHolds "$( rigCall keeper '{}' )" "$rigMd5" )" "yes"
 rigAssert "no second list is kept for it" "$( find "$rigWs" -name 'keeper-myx.checklist.md' | LC_ALL=C grep -c . )" "1"
-rigOut="$( rigCall keeper '{"todos":'"$rigList3"'}' )"
+rigCall keeper '{"todos":'"$rigList3"'}' > /dev/null
 
 echo "-- 5. bad input is refused, and nothing is written --"
 rigBefore="$( rigLists )"
+IFS= read -r -d '' rigBadRows <<'RIGBAD' || :
+an unknown status|{"todos":[{"content":"x","status":"done","activeForm":"Doing x"}]}|status must be pending, in_progress or completed
+no activeForm|{"todos":[{"content":"x","status":"pending"}]}|item 1 of 1: activeForm
+an empty content|{"todos":[{"content":"","status":"pending","activeForm":"Doing x"}]}|item 1 of 1: content
+a bad second item|{"todos":[{"content":"ok","status":"pending","activeForm":"Doing ok"},{"content":"y","status":"pending"}]}|item 2 of 2: activeForm
+an item that is no object|{"todos":["do x"]}|item 1 of 1
+todos that is no array|{"todos":"do x"}|todos must be an array
+todos with member|{"todos":[],"member":"magic-tester"}|give todos, or member, not both
+arguments that are no JSON|not json|no JSON object
+RIGBAD
 rigBad=0
 while IFS='|' read -r rigLabel rigArgs rigWant ; do
 	[ -n "$rigLabel" ] || continue
@@ -185,38 +177,16 @@ while IFS='|' read -r rigLabel rigArgs rigWant ; do
 	rigAssert "$rigLabel: the refusal says nothing was written" "$( rigHolds "$rigOut" 'Nothing was written.' )" "yes"
 	rigAssert "$rigLabel: every list is unchanged" "$( rigLists )" "$rigBefore"
 	rigAssert "$rigLabel: no temporary file is left" "$( rigLeftovers )" "0"
-done <<'RIGBAD'
-an unknown status|{"todos":[{"content":"x","status":"done","activeForm":"Doing x"}]}|status must be pending, in_progress or completed
-no activeForm|{"todos":[{"content":"x","status":"pending"}]}|item 1 of 1: activeForm
-an empty content|{"todos":[{"content":"","status":"pending","activeForm":"Doing x"}]}|item 1 of 1: content
-a bad second item|{"todos":[{"content":"ok","status":"pending","activeForm":"Doing ok"},{"content":"y","status":"pending"}]}|item 2 of 2: activeForm
-an item that is no object|{"todos":["do x"]}|item 1 of 1
-todos that is no array|{"todos":"do x"}|todos must be an array
-todos with member|{"todos":[],"member":"magic-tester"}|give todos, or member, not both
-arguments that are no JSON|not json|no JSON object
-RIGBAD
-rigAssert "every bad input was tried" "$rigBad" "8"
+done <<< "$rigBadRows"
+rigAssert "every bad input was tried" "$rigBad" "$( printf '%s\n' "$rigBadRows" | LC_ALL=C grep -c . )"
 
 echo "-- 6. a read: the caller's own list, another participant's, or every participant's --"
 rigBefore="$( rigLists )"
-rigAssert "with no member, a participant reads its own list" "$( rigCall keeper '{}' )" "CHECKLIST of keeper-myx in session rig-root:
-$rigMd3"
-rigAssert "and the root session its own" "$( rigCall root '{"description":"rig read"}' )" "CHECKLIST of magic-coordinator in session rig-root:
-$rigMd2"
-rigAssert "a participant reads another's by its member name" "$( rigCall tester '{"member":"magic-coordinator"}' )" "CHECKLIST of magic-coordinator in session rig-root:
-$rigMd2"
-rigAssert "a participant that kept no list reads as empty" "$( rigCall keeper '{"member":"magic-tester"}' )" "CHECKLIST of magic-tester in session rig-root:
-(empty)"
-rigWant="CHECKLISTS of session rig-root: 3 participant(s), each under its member name.
-
-## keeper-myx
-$rigMd3
-
-## magic-coordinator
-$rigMd2
-
-## magic-tester
-(empty)"
+rigAssert "with no member, a participant reads its own list" "$( rigCall keeper '{}' )" "CHECKLIST of keeper-myx in session rig-root:"$'\n'"$rigMd3"
+rigAssert "and the root session its own" "$( rigCall root '{"description":"rig read"}' )" "CHECKLIST of magic-coordinator in session rig-root:"$'\n'"$rigMd2"
+rigAssert "a participant reads another's by its member name" "$( rigCall tester '{"member":"magic-coordinator"}' )" "CHECKLIST of magic-coordinator in session rig-root:"$'\n'"$rigMd2"
+rigAssert "a participant that kept no list reads as empty" "$( rigCall keeper '{"member":"magic-tester"}' )" "CHECKLIST of magic-tester in session rig-root:"$'\n'"(empty)"
+rigWant="CHECKLISTS of session rig-root: 3 participant(s), each under its member name."$'\n\n## keeper-myx\n'"$rigMd3"$'\n\n## magic-coordinator\n'"$rigMd2"$'\n\n## magic-tester\n(empty)'
 rigAssert "with *, a participant reads every participant's list" "$( rigCall keeper '{"member":"*"}' )" "$rigWant"
 rigAssert "the root session reads the same" "$( rigCall root '{"member":"*"}' )" "$rigWant"
 rigOut="$( rigCall keeper '{"member":"magic-architect"}' )"
@@ -226,19 +196,12 @@ rigAssert "a name that is no bare name is refused" "$( rigStarts "$( rigCall kee
 rigAssert "no read wrote anything" "$( rigLists )" "$rigBefore"
 
 echo "-- 7. a session a spawn founded keeps its lists in that spawn's sandbox root --"
-rigOut="$( rigCall architect '{"todos":'"$rigList4"'}' )"
+rigCall architect '{"todos":'"$rigList4"'}' > /dev/null
 rigAssert "the founder's list is kept in its sandbox root" "$( rigKept "$rigOtherPlace/magic-architect.checklist.md" )" "$rigMd4"
-rigOut="$( rigCall developer '{"todos":'"$rigList6"'}' )"
+rigCall developer '{"todos":'"$rigList6"'}' > /dev/null
 rigAssert "a participant with a sandbox of its own keeps it there too" "$( rigKept "$rigOtherPlace/magic-developer.checklist.md" )" "$rigMd6"
-rigAssert "a run the proxy named no session for finds it by its own record" "$( rigCall developer-unnamed '{}' )" "CHECKLIST of magic-developer in session rig-other:
-$rigMd6"
-rigAssert "it reads its own session alone" "$( rigCall architect '{"member":"*"}' )" "CHECKLISTS of session rig-other: 2 participant(s), each under its member name.
-
-## magic-architect
-$rigMd4
-
-## magic-developer
-$rigMd6"
+rigAssert "a run the proxy named no session for finds it by its own record" "$( rigCall developer-unnamed '{}' )" "CHECKLIST of magic-developer in session rig-other:"$'\n'"$rigMd6"
+rigAssert "it reads its own session alone" "$( rigCall architect '{"member":"*"}' )" "CHECKLISTS of session rig-other: 2 participant(s), each under its member name."$'\n\n## magic-architect\n'"$rigMd4"$'\n\n## magic-developer\n'"$rigMd6"
 rigAssert "rig-root does not read it" "$( rigCall root '{"member":"*"}' )" "$rigWant"
 rigAssert "nothing is kept in input/ or output/ of any sandbox" "$( find "$rigSpawned"/*/input "$rigSpawned"/*/output -type f | LC_ALL=C grep -c . )" "0"
 
@@ -246,8 +209,7 @@ echo "-- 8. an empty list is a valid list, shown as empty --"
 rigOut="$( rigCall keeper '{"todos":[]}' )"
 rigAssert "it is answered OK, with no item" "$( rigHolds "$rigOut" 'now holds 0 item(s)' )" "yes"
 rigAssert "the list kept is empty" "$( rigKept "$rigRootPlace/keeper-myx.checklist.md" )" ""
-rigAssert "a read shows it as empty" "$( rigHolds "$( rigCall root '{"member":"*"}' )" "## keeper-myx
-(empty)" )" "yes"
+rigAssert "a read shows it as empty" "$( rigHolds "$( rigCall root '{"member":"*"}' )" "## keeper-myx"$'\n'"(empty)" )" "yes"
 
 echo "-- 9. no team identity, no session, or a session id that is no bare name: refused at execution --"
 rigBefore="$( rigLists )"
@@ -258,8 +220,7 @@ for rigWho in nobody session= session=../escape session=.. ; do
 		rigAssert "$rigWho $rigArgs: the refusal is no denial that the tool is unoffered" "$( rigLacks "$rigOut" 'not offered' )" "absent"
 	done
 done
-## The hint names the way out, and each caller's own: with no member, the skillset the served
-## member is read from; with no session, the RootSession operation that makes or joins one.
+## The hint names the way out, each caller's own: the skillset the served member is read from, or the RootSession operation that makes or joins a session.
 for rigArgs in '{"todos":'"$rigList2"'}' '{}' ; do
 	rigAssert "nobody $rigArgs: the hint names the skillset the member is read from" \
 		"$( rigHolds "$( rigCall nobody "$rigArgs" )" 'MDAT_SKILLSET_ROOT' )" "yes"
@@ -278,8 +239,8 @@ rigServed(){ ## caller -- yes when the server's tools/list offers CheckList, the
 		printf '%s\n' '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}'
 		printf '%s\n' '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"CheckList","arguments":{"todos":[{"content":"Served","status":"pending","activeForm":"Serving"}]}}}'
 	} | rigEnv "$1" "$BASH" "$rigTool" --intern-mcp-server --run > "$rigTmp/served.wire" 2>> "$rigTmp/stderr"
-	LC_ALL=C grep '"id":2,' "$rigTmp/served.wire" | LC_ALL=C grep -q -F '{"name":"CheckList",' && printf 'offered' || printf 'not-offered'
-	LC_ALL=C grep '"id":3,' "$rigTmp/served.wire" | LC_ALL=C grep -q -F -e '"error"' -e '"isError":true' && printf ' refused' || printf ' served'
+	case "$( LC_ALL=C grep '"id":2,' "$rigTmp/served.wire" | LC_ALL=C grep -c -F '{"name":"CheckList",' )" in 0) printf 'not-offered' ;; *) printf 'offered' ;; esac
+	case "$( LC_ALL=C grep '"id":3,' "$rigTmp/served.wire" | LC_ALL=C grep -c -F -e '"error"' -e '"isError":true' )" in 0) printf ' served' ;; *) printf ' refused' ;; esac
 }
 rigLists > "$rigTmp/lists.before"
 rigAssert "the root session of rig-root is offered it, and served" "$( rigServed root )" "offered served"
@@ -325,8 +286,7 @@ rigFound(){ ## names found, name
 }
 rigAssert "by its own name, the search finds it first" "$( rigSearch root checklist | cut -d' ' -f1 )" "CheckList"
 rigAssert "by a word of its description, the search finds it" "$( rigFound "$( rigSearch root 'session tasks' )" CheckList )" "found"
-## F1.2 / D5: search is a way of offering it. With no team identity the search still finds
-## CheckList -- and the call refuses at execution with the hint, never with silence.
+## Search is a way of offering it: with no team identity it still finds CheckList, and the call refuses at execution with the hint, never with silence.
 rigAssert "with no team identity, the search still finds it" "$( rigFound "$( rigSearch nobody checklist )" CheckList )" "found"
 rigAssert "with no team identity, the call refuses with the hint" \
 	"$( rigHolds "$( rigCall nobody '{}' )" 'MDAT_SKILLSET_ROOT' )" "yes"
@@ -347,8 +307,7 @@ rigAssert "a pending item due later is still an open item, as the handback and t
 rigAssert "and it is still counted as pending" "$( rigReader tester AgentsHarnessCheckListCounts )" "1 1 0"
 printf -- '%s\n' '- [ ] Hand back to the parent' '- [~] Hand back the result (in progress: Handing it back)' > "$rigWs/$rigRootPlace/magic-tester.checklist.md"
 rigReader tester AgentsHarnessCheckListCloseHandback > /dev/null
-rigAssert "the handback closes an item in either open mark" "$( rigKept "$rigRootPlace/magic-tester.checklist.md" )" '- [x] Hand back to the parent
-- [x] Hand back the result'
+rigAssert "the handback closes an item in either open mark" "$( rigKept "$rigRootPlace/magic-tester.checklist.md" )" $'- [x] Hand back to the parent\n- [x] Hand back the result'
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CHECKLIST CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2

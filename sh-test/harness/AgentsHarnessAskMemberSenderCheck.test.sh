@@ -4,8 +4,8 @@
 ## other such member's is, so no account tells whose it is: it is told by the sender the
 ## tooling itself records on the post as it sends it (the message's own metadata, which
 ## AgentsSlackMessagesFormat.awk prints as `[sender: X]` ahead of the text) -- never by a name
-## written in the text, and never by the send header, which a text can imitate. A question
-## asked of such a member used to stay open for ever: its record named no account to answer.
+## written in the text, and never by the send header, which a text can imitate. Without it a question
+## asked of such a member stays open for ever: its record names no account to answer.
 ## Four parts. The formatter: text that starts as one of its annotations is printed one space
 ## in, so the place ahead of the text holds its own word only. The thread-answers reader
 ## (AgentsSlackThreadAnswers.awk): among the accounts that answer, a member name is matched
@@ -16,15 +16,13 @@
 ## words; another member's reply there, and text imitating the sender or the header, are not
 ## taken for it; the collect takes the same answer when nobody waits in a call; and a member
 ## that has an account is still told by its account.
-## Red recipe: take the sender match out of AgentsSlackThreadAnswers.awk, and every question
-## of the last part stays open; take ownStart out of AgentsSlackMessagesFormat.awk, and the
-## typed `[sender: ...]` answers for the member.
 ## Offline: a Slack-shaped fake curl is first on PATH, a ps that lists the rig's own runs only
 ## is beside it, and every scenario runs in its own workspace under this check's temp tree, in
 ## $MMDAPP/.local/temp.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
 rigTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -38,7 +36,6 @@ for rigNeed in magic-tester magic-developer magic-architect magic-coordinator ; 
 	[ -r "${MDAT_SKILLSET_ROOT:-}/$rigNeed/$rigNeed.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigNeed, so the tool would have no identity to send under"
 done
 
-mkdir -p "$MMDAPP/.local/temp" || exit 1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessAskMemberSenderCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -169,12 +166,12 @@ rigCall(){ ## guard seconds, tool, argument object
 		bash "$rigHarness" --intern-tool "$2" --access-read-root "$rigScenarioDir/ws" --access-write-root "$rigScenarioDir/ws/IN" ) > "$rigScenarioDir/out" 2> "$rigScenarioDir/err" &
 	callPid=$!
 	set +m
-	while kill -0 "$callPid" 2>/dev/null && [ "$callLeft" -gt 0 ] ; do sleep 1 ; callLeft=$(( callLeft - 1 )) ; done
-	if kill -0 "$callPid" 2>/dev/null ; then
+	while kill -0 "$callPid" 2> /dev/null && [ "$callLeft" -gt 0 ] ; do sleep 1 ; callLeft=$(( callLeft - 1 )) ; done
+	if kill -0 "$callPid" 2> /dev/null ; then
 		rigKilled="yes"
-		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2>/dev/null
+		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2> /dev/null
 	fi
-	wait "$callPid" 2>/dev/null || :
+	wait "$callPid" 2> /dev/null || :
 }
 rigOp(){ ## acting member (none: no session), operation and its arguments
 	local opAgent="$1" ; shift
@@ -209,7 +206,7 @@ rigAssert "a session that acts as one member sends as no other" \
 	"$( LC_ALL=C grep -c 'this session acts as magic-developer, so it cannot act as magic-architect' "$rigScenarioDir/op.err" ):$( rigCalls chat.postMessage )" "1:0"
 rigOp magic-developer --slack-send-message --team-member magic-developer CRIG00001:1700000000.000001 --address-to magic-tester "beta, the lint is quick"
 rigAssert "its own send: posted under the team's account, with itself recorded as the sender" \
-	"$( rigCalls chat.postMessage ):$( cat "$rigScenarioDir/posted-as.1" 2>/dev/null ):$( LC_ALL=C grep -c -F '"metadata":{"event_type":"magic_sender","event_payload":{"sender":"magic-developer"}}' "$rigScenarioDir/post.1" 2>/dev/null )" \
+	"$( rigCalls chat.postMessage ):$( cat "$rigScenarioDir/posted-as.1" 2> /dev/null ):$( LC_ALL=C grep -c -F '"metadata":{"event_type":"magic_sender","event_payload":{"sender":"magic-developer"}}' "$rigScenarioDir/post.1" 2> /dev/null )" \
 	"1:rig-bot-token-TEAM:1"
 
 echo "-- the tools: a member with no account answers in the session thread, and the asker's call takes it --"
@@ -251,7 +248,7 @@ rigCall 60 EscalateDecision "{\"to\":\"magic-coordinator\",\"question\":\"Which 
 rigAssert "control: a member that has an account is told by its account as before, never by a sender of its name" \
 	"$rigKilled:$( rigSaid ):$( rigRecordField addressees )" "no:VERDICT: beta|none:URIGCOORD"
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
+rigUnknown="$( cat "$rigTmp"/*/curl.log 2> /dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
 rigAssert "no request went anywhere but a Slack method" "$rigUnknown" 0
 rigAssert "and no model was called"                    "$( [ -e "$rigTmp/model-calls" ] && printf called || printf none )" none
 

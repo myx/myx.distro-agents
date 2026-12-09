@@ -11,7 +11,7 @@
 		shift
 		MDSC_CMD="$MDSC_CMD $answerOp"
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-		## THE AUTHORITY (F6.10, AgentsTools.Authority.include): the escalation words are taken
+		## The authority (AgentsTools.Authority.include): the escalation words are taken
 		## out of the arguments first, wherever they stand.
 		type AgentsToolsAuthorityFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include"
 		type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
@@ -69,10 +69,10 @@
 			## A console answers with no session of its own: a direct --answer-escalation, the raw
 			## answer op the manager's own answer reaches too, is applied without a session. A member's
 			## answer carries its session, and one without is refused.
-			## THE RAW OPERATION NAMES ITS MEMBER AS ITS FIRST ARGUMENT and carries no account, so an
+			## The raw operation names its member as its first argument and carries no account, so an
 			## answer through it has no session to be bound to and is refused. The console's own arm
 			## (`--manager-pending-reply-answer`) carries its account — `console:<account>` — and is
-			## applied; the guard is never entered for it (proved: session=[console:myx], 15 calls).
+			## applied; the guard is never entered for it.
 			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 			if [ "$answerOp" = "--answer-escalation" ] || [ -n "$( AgentsToolsActingMember )" ] ; then
 				echo "$MDSC_CMD: ⛔ ERROR: this caller carries no session id, so the answer cannot be bound to a session and is not applied; $answerId stays open" >&2
@@ -166,7 +166,7 @@
 			echo "$MDSC_CMD: ⛔ ERROR: the answer $answerVerdict for $answerId was not applied" >&2
 			set +e ; return 1
 		}
-		## The apply closed the record, which moved to closed/ (retention, T9): the console trace reads it there.
+		## The apply closed the record, which moved to closed/ (retention): the console trace reads it there.
 		[ -f "$answerFile" ] || answerFile="$MMDAPP/.local/agents/pending/closed/$answerId.md"
 		[ -z "$answerConsole" ] || AgentsToolsEscalationConsoleTrace "$answerFile" "$answerId" "$answerBlock" "$answerConsole" "$answerVerdict" "$answerText"
 		return 0

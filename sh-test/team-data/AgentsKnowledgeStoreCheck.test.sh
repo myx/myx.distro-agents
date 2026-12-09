@@ -119,14 +119,14 @@ print( entry["source"] + ":" + entry["store"] + ":" + entry["section"] if entry 
 
 echo "-- 4. spread: the sections not kept move to the store, the MAGIC.md keeps the rest --"
 rigStoreRun spread --knowledge-store-spread source/rig/rig.alpha/MAGIC.md --keep 'Alpha rules' --keep 'Alpha other'
-rigAssert "spread succeeds and prints the reference" "$( cat "$rigTmp/spread.rc" ):$( LC_ALL=C cat "$rigTmp/spread.out" | LC_ALL=C tr -d '\n' )" "0:source/rig/rig.alpha/MAGIC.md"
+rigAssert "spread succeeds and prints the reference" "$( cat "$rigTmp/spread.rc" ):$( LC_ALL=C tr -d '\n' < "$rigTmp/spread.out" )" "0:source/rig/rig.alpha/MAGIC.md"
 rigAssert "the moved section is out of the MAGIC.md, the kept ones stay" "$( rigHolds spread 'RIGSPREADWORD' ):$( LC_ALL=C grep -c -F 'Alpha spread me' "$rigDws/source/rig/rig.alpha/MAGIC.md" || : ):$( LC_ALL=C grep -c -F 'Alpha rules' "$rigDws/source/rig/rig.alpha/MAGIC.md" || : )" "no:0:1"
 rigQuery spreadq --add-source-docs --query-keyword RIGSPREADWORD
 rigAssert "the moved section is found through the store, not the text" "$( cat "$rigTmp/spreadq.rc" ):$( rigHolds spreadq RIGSPREADWORD ):$( rigHolds spreadq 'Alpha spread me' )" "0:yes:yes"
 
 echo "-- 5. retire: the records a --section names are deleted, and the query no longer finds them --"
 rigStoreRun retire --knowledge-store-retire source/rig/rig.alpha/MAGIC.md --section 'Alpha spread me' --section 'Stored note'
-rigAssert "retire succeeds and reports two removed" "$( cat "$rigTmp/retire.rc" ):$( LC_ALL=C cat "$rigTmp/retire.out" | LC_ALL=C tr -d '\n' )" "0:2"
+rigAssert "retire succeeds and reports two removed" "$( cat "$rigTmp/retire.rc" ):$( LC_ALL=C tr -d '\n' < "$rigTmp/retire.out" )" "0:2"
 rigQuery retireq --add-source-docs --query-keyword RIGSPREADWORD
 rigQuery retireq2 --add-source-docs --query-keyword RIGSTOREWORD
 rigAssert "neither retired record answers any more" "$( cat "$rigTmp/retireq.rc" ):$( rigHolds retireq RIGSPREADWORD ):$( cat "$rigTmp/retireq2.rc" ):$( rigHolds retireq2 RIGSTOREWORD )" "0:no:0:no"

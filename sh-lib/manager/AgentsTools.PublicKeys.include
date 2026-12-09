@@ -3,11 +3,11 @@
 
 ##
 ## AgentsTools.PublicKeys.include -- the functions of the --manager-keys-* operations: what
-## the PUBLIC keys of this server are, and how each is read, made, replaced, removed and
+## the public keys of this server are, and how each is read, made, replaced, removed and
 ## trusted. A library, loaded and never run: every definition lives here. The dispatcher of
 ## the family stays AgentsTools.ManagerKeys.include, whose operations load this file.
 ##
-## WHICH KEYS THEY ARE IS NOT DECIDED HERE. They are the keys the rig's own command prints,
+## Which keys they are is not decided here. They are the keys the rig's own command prints,
 ## `mdci-public-keys` (mdci-packages-myx/setup.feature-mdci/data/os-commands), found where it
 ## finds them, in its two kinds:
 ##   add-to-git         the key the account uses for git, which an owner lists on a git host
@@ -25,9 +25,9 @@
 ##       out with, which the owner of a target puts into its authorized keys.
 ## An ssh home a command names itself (--ssh-home, a folder of the workspace's source) is not
 ## known here: only the default one is listed.
-## THAT COMMAND IS NOT RUN HERE: where a public file is missing it derives the key from the
-## private one, and it asks every git repository whether the key reads it. Here ONLY A PUBLIC
-## FILE IS EVER OPENED, a file whose name ends `.pub`, and ssh-keygen is given no other. Of a
+## That command is not run here: where a public file is missing it derives the key from the
+## private one, and it asks every git repository whether the key reads it. Here only a public
+## file is ever opened, a file whose name ends `.pub`, and ssh-keygen is given no other. Of a
 ## private key only whether it is there is asked, as the command asks it, to know which key
 ## the account uses: it is never opened, and nothing of it is printed. A place with no
 ## public file says so. Nothing is written, and nothing reaches another host.
@@ -111,7 +111,7 @@ AgentsToolsManagerKeysDeclared(){
 	return 0
 }
 
-## THE TWO GROUPS THE LIST SHOWS: `ours`, every key of this server that others are to trust, whatever it is for (a git server, the known hosts
+## The two groups the list shows: `ours`, every key of this server that others are to trust, whatever it is for (a git server, the known hosts
 ## of those who connect, another host's authorized keys: each key says what it is for), and `trusted`, the keys this account trusts, its own authorized
 ## keys, which are only listed. The three kinds above stay what the keys of `ours` are, for the paste and for what may be made.
 AgentsToolsManagerKeysListed(){ ## kind of a declared key
@@ -166,7 +166,7 @@ AgentsToolsManagerKeysField(){ ## text
 ## The first line of a public key file, where it is one: `<type> <key> [<comment>]`, the type
 ## a key type's name and the key in the letters of base64 alone. Sets keysLine, keysType and
 ## keysText; rc 1, all three empty, where the file is not there, cannot be read, is no `.pub`
-## file, or holds no such line. NOTHING BUT A FILE NAMED `.pub` IS OPENED.
+## file, or holds no such line. Nothing but a file named `.pub` is opened.
 AgentsToolsManagerKeysPublic(){ ## public file
 	keysLine="" ; keysType="" ; keysText=""
 	case "$1" in *.pub) ;; *) return 1 ;; esac
@@ -193,11 +193,11 @@ AgentsToolsManagerKeysPaste(){ ## group
 }
 
 ## The `key` row of one declared key: `present` with its type, its fingerprint, its key in
-## short, the first twelve and the last eight letters, and, the last field, THE WHOLE PUBLIC
-## LINE as one pastes it, its blanks written as every field has them: a public key is public,
+## short, the first twelve and the last eight letters, and, the last field, the whole public
+## line as one pastes it, its blanks written as every field has them: a public key is public,
 ## and nothing of it is held back. `absent`, with `-` for these, where no public key can be
 ## read at its file. The fingerprint is ssh-keygen's, of the public file. The short form
-## stays where it stood for whoever reads the row by its places.
+## keeps its own field for whoever reads the row by its places.
 AgentsToolsManagerKeysRow(){ ## key, label, group, what it is for, public file
 	local rowPrint="" rowShort="-" rowState="absent" rowPaste="" keysLine keysType keysText
 	if AgentsToolsManagerKeysPublic "$5" ; then
@@ -210,7 +210,7 @@ AgentsToolsManagerKeysRow(){ ## key, label, group, what it is for, public file
 	printf 'key\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$( AgentsToolsManagerKeysField "$2" )" "$( AgentsToolsManagerKeysListed "$3" )" "$( AgentsToolsManagerKeysField "$4" )" "${keysType:--}" "${rowPrint:--}" "$rowShort" "$( AgentsToolsManagerKeysField "$5" )" "$rowState" "$( AgentsToolsManagerKeysField "$rowPaste" )"
 }
 
-## THE KEYS THIS WORKSPACE MAY MAKE, REPLACE AND REMOVE: the three of the account that runs the tools, `deploy` (the
+## The keys this workspace may make, replace and remove: the three of the account that runs the tools, `deploy` (the
 ## key for git), `generated` (the generated default, where it is another) and `outgoing` (the key the tools connect out with). The
 ## ssh host keys of the server, `trust-on-connect`, are the system's and are never touched here. A key is the pair a private file
 ## and its public file stand for: the private file is the public file's name without `.pub`, as AgentsToolsManagerKeysDeclared names
@@ -268,7 +268,7 @@ AgentsToolsManagerKeysDone(){ ## what happened, key, private file
 	printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$( AgentsToolsManagerKeysField "$3" )" "$doneType" "${doneFinger:--}"
 }
 
-## THE KEYS THIS ACCOUNT TRUSTS, ADDED AND REMOVED (C1): the native `authorized_keys` in the ssh home of the one who
+## The keys this account trusts, added and removed: the native `authorized_keys` in the ssh home of the one who
 ## runs the tools, one line a public key, options, comments and blanks left as they stand. A key is added by its whole
 ## public line, as it is pasted, and removed by its name in the list, `trusted-<n>`. Nothing is reached, and nothing but
 ## that file is written: a public key is public, and the file holds no secret.

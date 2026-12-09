@@ -1,26 +1,26 @@
 #!/usr/bin/env awk
 
-# Reads one AgentsSlackMessagesFormat.awk rendering of ONE thread and prints only
-# what ANSWERS the message named by -v rootTs=<ts>. That message itself is dropped,
+# Reads one AgentsSlackMessagesFormat.awk rendering of one thread and prints only
+# what answers the message named by -v rootTs=<ts>. That message itself is dropped,
 # and so is anything older than it -- an answer to a question is always after the
 # question.
 #
-# WHY THIS EXISTS, and why the wait it feeds cannot be correct without it: a wait
+# Why this exists, and why the wait it feeds cannot be correct without it: a wait
 # compares a rendering against a baseline, and the question-and-answer caller starts
-# from an EMPTY baseline so that an answer arriving while the send is still in flight
+# from an empty baseline so that an answer arriving while the send is still in flight
 # counts as an arrival rather than as scenery. A rendering that carries the question
 # itself is never empty, so that wait came back RECEIVED on its own question, on its
-# first poll, in zero seconds, every time -- measured. Rendering the ANSWERS ONLY
+# first poll, in zero seconds. Rendering the answers only
 # makes an empty baseline mean what it says, nobody has answered yet, with no
 # baseline race traded against it.
 #
-# A REACTION ON THE QUESTION IS AN ANSWER, and often the fastest one, so the
+# A reaction on the question is an answer, and often the fastest one, so the
 # reaction annotations the formatter puts on that message are kept while its text is
 # dropped -- only those an addressee made, the same rule a reply is held to. Its
 # thread annotation is not kept: a reply is already printed here as its own line,
 # and reply_count would report that same one arrival a second time.
 #
-# THE ROOTED MESSAGE MUST BE PRESENT IN THE INPUT. Absent, this exits 1 rather than
+# The rooted message must be present in the input. Absent, this exits 1 rather than
 # printing nothing, because nothing printed reads as "nobody has answered yet" --
 # which is exactly the claim that cannot be made from a rendering not known to be
 # that message thread at all.
@@ -30,12 +30,12 @@
 # microsecond apart. Same rule and same reason as AgentsToolsSlackTsNewerThan in
 # sh-lib/slack/AgentsTools.CommsSlack.include.
 #
-# A NUMBERED QUESTION (-v tag=Q<n>, the number its post carries): a reply starting with
+# A numbered question (-v tag=Q<n>, the number its post carries): a reply starting with
 # this question's number answers it, and the number is dropped from what is printed so
 # the reply reads as it would with none. In a thread that has held this question alone
 # every other reply is printed whole, one starting with another number too. With no tag
 # given, nothing here changes.
-# A THREAD SEVERAL QUESTIONS SHARE (-v threadCount=<questions it has held>
+# A thread several questions share (-v threadCount=<questions it has held>
 # -v others="<ts>/<state> ..." from AgentsToolsAskThreadOthers): once it has held more
 # than one, a reply starting with another question's number is not printed. A reply with
 # no number answers this question only where no other stood open in the thread when it came:
@@ -43,13 +43,13 @@
 # head is printed once as `AMBIGUOUS-REPLY `, so its author is asked which one it answers. A reaction
 # answers the message it is on, as ever. Held, not open: a late reply numbered for an
 # answered question never answers the one still open.
-# A MEMBER'S REPLY starts with the send header the team's own send writes ahead of every
+# A member's reply starts with the send header the team's own send writes ahead of every
 # message, `[<mark> ]*_<from>_*[ @<alias>] → <addressees>.`: it is no part of the reply, so the
 # number is the first word after it (memberSendHeaderLength, AgentsDismissalMatch.awk) -- on
 # the head line, or on the first line under it that is not empty where the header fills the
 # head line -- and the header stays in what is printed. Read as the reply's first word, the
 # header's mark made every numbered reply of a member one with no number.
-# A REPLY'S TEXT NEVER STANDS FOR A MARK OF THIS RENDERING. `reaction on the question: ` and
+# A reply's text never stands for a mark of this rendering. `reaction on the question: ` and
 # `AMBIGUOUS-REPLY ` start a line only where this reader puts them: the first ahead of every
 # reply, for a click under the question, the second on the head of a reply no question takes. A
 # line under a reply's head that reads as either is printed one space in (ownLine), so no reader
@@ -85,18 +85,18 @@ BEGIN {
 	}
 }
 
-function secOf(v) {
-	sub(/\..*$/, "", v)
-	if ( v == "" ) { v = "0" ; }
-	return v + 0
+function secOf(stampText) {
+	sub(/\..*$/, "", stampText)
+	if ( stampText == "" ) { stampText = "0" ; }
+	return stampText + 0
 }
 
-function fracOf(v,   f) {
-	f = v
-	if ( f !~ /\./ ) { return "000000" ; }
-	sub(/^[^.]*\./, "", f)
-	while ( length(f) < 6 ) { f = f "0" ; }
-	return substr(f, 1, 6)
+function fracOf(stampText,   fraction) {
+	fraction = stampText
+	if ( fraction !~ /\./ ) { return "000000" ; }
+	sub(/^[^.]*\./, "", fraction)
+	while ( length(fraction) < 6 ) { fraction = fraction "0" ; }
+	return substr(fraction, 1, 6)
 }
 
 function newerThan(candidate, floorTs) {
@@ -111,7 +111,7 @@ function newerThan(candidate, floorTs) {
 ## name is. Conversation mode uses this to skip the caller's own post by identity
 ## rather than by timestamp, since the caller's own next post is still newer than
 ## its own floor. -v includeOwn=1 lifts that skip, for a caller that wants its own
-## posts back; 0 or unset keeps today's default.
+## posts back; 0 or unset keeps the default.
 function lineSender(line,   rest, ann, val) {
 	rest = line
 	sub(/^[^|]*\| [^|]*\|/, "", rest)
@@ -129,7 +129,7 @@ function lineSender(line,   rest, ann, val) {
 }
 
 ## A post the own-post skip above drops is held whole (head and following lines), not
-## dropped, until the next head or the end: one that DISMISSES the caller, tagged to it
+## dropped, until the next head or the end: one that dismisses the caller, tagged to it
 ## by another member's send header, is printed after all. Several members post under
 ## one team bot, so `[sender: X]` alone cannot tell a spawner's DISMISSED from the
 ## caller's own post. The rule is AgentsDismissalMatch.awk's dismissalOf, loaded with a
@@ -221,7 +221,7 @@ function printReactions(line,   rest, ann) {
 	}
 }
 
-## A message HEAD line, in the shape the formatter prints: "<ts> | <user> |<annotations> <text>".
+## A message head line, in the shape the formatter prints: "<ts> | <user> |<annotations> <text>".
 ## Message text can carry embedded newlines, so a line that is not a head belongs to the
 ## message above it -- which is why what to drop is tracked as a state and not decided
 ## line by line.
@@ -252,7 +252,7 @@ function printReactions(line,   rest, ann) {
 	## conversation mode -v rootTs is a floor, never a question, so its poster's later posts count as any post does.
 	if ( ! conversationMode && rootAccount != "" && $3 == rootAccount && lineSender($0) == rootSender ) { inOlder = 1 ; next ; }
 	if ( ! conversationMode && ! index( " " fromUsers " ", " " $3 " " ) ) {
-		## A MEMBER WITH NO ACCOUNT OF ITS OWN answers under the team's one, so no account tells
+		## A member with no account of its own answers under the team's one, so no account tells
 		## its reply. Among the accounts that answer (-v fromUsers) it stands by its member
 		## name, and its reply is told by the sender the tooling recorded on the post as it was
 		## sent -- the formatter's `[sender: X]`, out of the message's own metadata -- never by a

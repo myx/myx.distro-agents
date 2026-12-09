@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-## Behavioural check of the inbox processed marker over the split inbox (F4.3: `incoming/` and
+## Behavioural check of the inbox processed marker over the split inbox (`incoming/` and
 ## `processed/`, the item's processed stamp deciding its folder): --librarian-inbox-to-processed
 ## and --mark-inbox-processed stamp `processed-at` into the item and move it from incoming/
 ## to processed/, create frontmatter when the item has none, keep a caller's processed-at, treat
 ## a re-mark (with --include-processed) as a no-op, and keep the original stamp through an edit;
 ## an operation sees only incoming/ unless it takes --include-processed, a named read included;
 ## the member's active scan lists incoming/ alone; and the final GC collects processed items by
-## their stamp's age, never an unmarked one, and drains an unstamped processed/ item by its age
-## as before. Once more over a git-tracked root for the two commits.
-## Reconciled for F4.3 from the flat form this check held before ("never a processed/ folder"). Offline: scratch stores under one mktemp
+## their stamp's age, never an unmarked one, and drains an unstamped processed/ item by its age.
+## Once more over a git-tracked root for the two commits. Offline: scratch stores under one mktemp
 ## tree, every call through one `env -i` whose child refuses to run outside it; no remote.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -19,7 +18,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsInboxToProcessedCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -28,7 +27,7 @@ rigSkills="$rigTmp/skills"
 rigInbox="$rigData/inboxes/rig-member"
 mkdir -p "$rigTmp/ws/.local" "$rigTmp/home" "$rigSkills/rig-member" "$rigSkills/magic-librarian" \
 	|| rigRefuse "could not create the scratch team data store"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigOwnerWs="$rigTmp/ws" rigOwnerData="$rigData" rigOwnerHome="$rigTmp/home" rigOwnerSkills="$rigSkills"
 ## Both inboxes are made ready by the inbox's own maker, so a moved folder reddens this check.
 rigInboxReady "$rigData" rig-member magic-librarian || rigRefuse "could not make the inboxes ready to be written"
@@ -50,10 +49,10 @@ rigIs(){ ## path -- file or none
 }
 ## The value of one frontmatter field, bounded to the first --- block.
 rigField(){ ## file, field
-	LC_ALL=C awk -v f="$2" '$0 == "---" { d++ ; if (d >= 2) exit ; next ; } d == 1 && index($0, f ": ") == 1 { print substr($0, length(f) + 3) ; exit ; }' "$1"
+	LC_ALL=C awk -v fieldName="$2" '$0 == "---" { fenceCount++ ; if (fenceCount >= 2) exit ; next ; } fenceCount == 1 && index($0, fieldName ": ") == 1 { print substr($0, length(fieldName) + 3) ; exit ; }' "$1"
 }
 rigFieldCount(){ ## file, field
-	LC_ALL=C awk -v f="$2" '$0 == "---" { d++ ; if (d >= 2) exit ; next ; } d == 1 && index($0, f ": ") == 1 { n++ ; } END { print n + 0 ; }' "$1"
+	LC_ALL=C awk -v fieldName="$2" '$0 == "---" { fenceCount++ ; if (fenceCount >= 2) exit ; next ; } fenceCount == 1 && index($0, fieldName ": ") == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
 }
 ## One team op, guarded, against the given data root (default the rig's); rc into <result>.rc.
 rigOp(){ ## result file, op and arguments...
@@ -80,7 +79,6 @@ rigOwnerLegacyProcessed(){ ## data root, member, item, body
 	[ "$( cat "$rigTmp/unstamp.rc" )" = 0 ] || rigRefuse "could not take the stamp off $3"
 }
 
-
 echo "-- mark: stamped, and moved from incoming/ to processed/ --"
 rigLib1="$rigData/inboxes/magic-librarian"
 printf -- '---\ntype: note\n---\n\n# Rig note\n' | rigOwnerInboxPut magic-librarian note-rig.md
@@ -90,7 +88,7 @@ rigAssert "the item is in processed/, and no longer in incoming/" "$( rigIs "$ri
 rigAssert "nothing of it stands at the inbox root"     "$( rigIs "$rigLib1/note-rig.md" )" none
 rigAssert "processed-at is stamped once"               "$( rigFieldCount "$rigLib1/processed/note-rig.md" processed-at )" 1
 rigAssert "the rest of the item is unchanged"          "$( rigField "$rigLib1/processed/note-rig.md" type ):$( rigHolds "$rigLib1/processed/note-rig.md" '# Rig note' )" "note:yes"
-rigAssert "no temp file is left behind"                "$( ls -A "$rigLib1" | LC_ALL=C grep -c -v -x -e incoming -e processed ):$( ls -A "$rigLib1/incoming" | LC_ALL=C grep -c . ):$( ls -A "$rigLib1/processed" | LC_ALL=C grep -c -v '^note-rig\.md$' )" "0:0:0"
+rigAssert "no temp file is left behind"                "$( LC_ALL=C find "$rigLib1" -mindepth 1 -maxdepth 1 ! -name incoming ! -name processed | LC_ALL=C awk 'END { print NR ; }' ):$( LC_ALL=C find "$rigLib1/incoming" -mindepth 1 -maxdepth 1 | LC_ALL=C awk 'END { print NR ; }' ):$( LC_ALL=C find "$rigLib1/processed" -mindepth 1 -maxdepth 1 ! -name note-rig.md | LC_ALL=C awk 'END { print NR ; }' )" "0:0:0"
 
 echo "-- re-mark is a no-op --"
 cp "$rigLib1/processed/note-rig.md" "$rigTmp/note-rig.before"

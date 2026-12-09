@@ -10,7 +10,8 @@
 ## offline by construction.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigPackage="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigAwk="$rigPackage/../myx.distro-.local/sh-lib/markdown/LocalMarkdownHtmlDocument.awk"
 rigEmailAwk="$rigPackage/sh-lib/email/AgentsEmailHtmlBuild.awk"
 rigAxiomAwk="$rigPackage/sh-test/harness/AgentsHarnessAwkAxiom.test.awk"
@@ -27,7 +28,7 @@ for rigDoc in adr ivr ; do
 		|| rigRefuse "the $rigDoc fixture pair is missing under $rigFixtures"
 done
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsMarkdownHtmlDocumentCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 

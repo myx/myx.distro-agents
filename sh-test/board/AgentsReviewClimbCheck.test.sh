@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the climb of a review (epic S6.28): the reviewer and the parent first, then the duty,
+## Behavioural check on the climb of a review: the reviewer and the parent first, then the duty,
 ## then the human-owner, and no rung is skipped. Held at the verdict gate every verdict passes
 ## (sh-lib/board/AgentsTools.InternOpReview.include, its four verdict ops, and the rung read it asks,
 ## sh-lib/board/AgentsTools.ItemReviewer.include).
@@ -83,27 +83,6 @@ rigChildRun(){ ## spawn id, reports-to value
 	mkdir -p "$rigSpawned/$1"
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\nhost: %s\nowner: keeper-rig\nstatus: spawn-started\nreports-to: %s\n---\n\n# rig child run\n' \
 		"$1" "$1" "$rigHost" "$2" > "$rigSpawned/$1/$1.spawn.md"
-}
-## A run that joined a session: its own id, and the session its record names. A duty round works
-## through such a run, so the run that gives a verdict is not the session id the item reads.
-rigJoinedRun(){ ## run id, session id, the member that runs there
-	bash -c 'sleep 240 ; :' rig-joined-run --session-id "$1" > /dev/null 2>&1 < /dev/null &
-	local joinedPid=$!
-	rigLivePids="$rigLivePids $joinedPid"
-	rigProcNote "$joinedPid"
-	disown "$joinedPid" 2> /dev/null || :
-	local joinedBegan
-	joinedBegan="$( PATH="$rigProcPath" ps -o lstart= -p "$joinedPid" 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
-	[ -n "$joinedBegan" ] || rigRefuse "the joined run stand-in did not start, so nothing below would be measured"
-	mkdir -p "$rigSpawned/$1"
-	printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\ntracking-name: %s\nhost: %s\nowner: %s\nstatus: spawn-started\nrun-process: %s %s\n---\n\n# rig joined run\n' \
-		"$2" "$1" "$1" "$rigHost" "$3" "$joinedPid" "$joinedBegan" > "$rigSpawned/$1/$1.spawn.md"
-}
-## A dispatch a session spawned: its own run, the session that spawned it, and the member there.
-rigChildRunIn(){ ## spawn id, parent session id, parent member
-	mkdir -p "$rigSpawned/$1"
-	printf -- '---\nsession-id: %s\nspawn-id: %s\nparent-spawn-id: none\nhost: %s\nowner: keeper-rig\nstatus: spawn-started\nparent-session-id: %s\nparent-member: %s\n---\n\n# rig dispatch\n' \
-		"$1" "$1" "$rigHost" "$2" "$3" > "$rigSpawned/$1/$1.spawn.md"
 }
 ## A run that joined a session: its own id, and the session its record names. A duty round works
 ## through such a run, so the run that gives a verdict is not the session id the item reads.

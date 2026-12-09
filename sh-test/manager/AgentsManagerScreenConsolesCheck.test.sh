@@ -22,9 +22,6 @@
 ## has then, the mouse reported again, the status line saying how the child ended; and at its own end the terminal
 ## is given back as it was.
 ## Offline: no operation of the real tooling is called, and no console of this machine is started.
-## Reconciled for F11.0: the left pane has no `keys:` line of its own any more; the status line names Enter as Start.
-## Reconciled for F11.0, the table lines: the table of the consoles has an empty line between its rows, so the left window holds three lines more.
-## Reconciled for F11.5: the roots are Dashboard, Pending Questions, Magic-Team (Agents), Locations, Consoles, ...: Consoles is the fifth, by key 5.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
@@ -38,7 +35,7 @@ rigRefuse(){
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigFixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenConsolesCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -62,7 +59,7 @@ rigRow(){ ## the fields of one row, joined by TAB
 ## a word of its command holds blanks, another an underscore. A console of the agents. Two of the distro, the
 ## second one that needs no terminal and whose words are `-` and `_`, which are exact there. And two lines that are
 ## no row of a console: one of another name, one too short to hold a command.
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigRows="$rigTmp/fixture" ; mkdir -p "$rigRows"
 {
 	rigRow console bash shell Bash_Shell terminal "/rig/ws rig" /usr/bin/env "MMDAPP=/rig/ws rig" "REASON=the shell of the workspace, by its own name." /rig/sh_x --rcfile "/rig/ws rig/rc_file" -i
 	rigRow console claude-native agents Claude_Native_Console terminal "/rig/ws rig" "/rig/ws rig/DistroAgentsConsole.sh" --cli claude-native
@@ -70,13 +67,13 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigRow console plain distro Plain_Tool - "/rig/ws rig" /rig/tool_x - _
 	rigRow other thing of another name
 	rigRow console short distro Too_Short terminal "/rig/ws rig"
-} > "$rigF/rows.--manager-console-list"
-rigRow counters 0 0 0 0 0 0.42 > "$rigF/rows"
+} > "$rigRows/rows.--manager-console-list"
+rigRow counters 0 0 0 0 0 0.42 > "$rigRows/rows"
 ## A fresh rig for one case: a copy of the fixtures, no call noted yet.
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigRows"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	: > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the list form of Edit, `edits`: several edits to one file in one
-## call, AS THE MCP SERVER SERVES IT -- every call goes through the real server's
+## call, as the MCP server serves it -- every call goes through the real server's
 ## tools/call, and every answer is read off the wire it writes. Covers: edits applied in
 ## order; a later edit that matches what an earlier one wrote, and one that misses what an
 ## earlier one removed; one edit that cannot be applied leaving the file byte for byte as it
@@ -13,7 +13,8 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigField="$rigHere/harness/AgentsHarnessJsonField.awk"
 rigFormat="$rigHere/transcript/AgentsSessionTranscriptFormat.awk"
 rigPost="$( echo "$rigHere"/*/AgentsTools.EventTrackPost.include )"
@@ -27,7 +28,7 @@ for rigFile in "$rigHere/harness/AgentsUniversalHarness.sh" "$rigField" "$rigFor
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessEditListCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigTmp="$( cd "$rigTmp" && pwd -P )"
@@ -112,7 +113,7 @@ while [ "$rigId" -le 26 ] ; do
 done
 
 rigPart(){ ## request id, json path under result -- the decoded value, empty when absent
-	LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v path="result.$2" -v optional=1 -f "$rigField" 2>/dev/null || :
+	LC_ALL=C grep -m1 "^{\"jsonrpc\":\"2.0\",\"id\":$1," "$rigTmp/wire" | LC_ALL=C awk -v path="result.$2" -v optional=1 -f "$rigField" 2> /dev/null || :
 }
 
 ## The first line of the tool's own result: the text part before the last, which is the date part of the reply
@@ -187,7 +188,7 @@ rigAssert "the second of two has an empty old_string: named, in the single form'
 rigAssert "and the file is as it was"                    "$( rigKept "$rigDir/l-empty" )" unchanged
 rigAssert "a later edit misses what an earlier one removed" "$( rigResult 15 )" "$( rigWording "$rigSingleMiss" s-miss l-gone 2 2 )"
 rigAssert "and the file is as it was"                    "$( rigKept "$rigDir/l-gone" )" unchanged
-rigAssert "no refused call left a temp file or a lock behind" "$( ls -A "$rigDir" | LC_ALL=C grep -c 'mdat-edit' ) $( ls -A "$rigTmp/.local/agents/locks" 2>/dev/null | LC_ALL=C grep -c . )" "0 0"
+rigAssert "no refused call left a temp file or a lock behind" "$( find "$rigDir" -mindepth 1 -maxdepth 1 -name '*mdat-edit*' | LC_ALL=C grep -c . ) $( find "$rigTmp/.local/agents/locks" -mindepth 1 -maxdepth 1 2> /dev/null | LC_ALL=C grep -c . )" "0 0"
 
 echo "-- replace_all inside a list --"
 rigAssert "it changes every occurrence, the edit beside it one" "$( rigBytes "$rigDir/l-all" )" 'A\nY\nY\nY\n'
@@ -258,7 +259,7 @@ mkdir -p "$rigTmp/render-ws/.local/.agents" "$rigTmp/post"
 rigPlain="$rigTmp/post/000001.plain.001"
 [ -f "$rigPlain" ] || rigRefuse "the tracking post rendered no plain text to read: $rigPlain"
 rigCount(){ ## fixed line -- how many lines of the post are exactly it
-	LC_ALL=C grep -c -x -F -- "$1" "$rigPlain" 2>/dev/null || :
+	LC_ALL=C grep -c -x -F -- "$1" "$rigPlain" 2> /dev/null || :
 }
 rigAssert "a list names its file, and its outcome says how many edits" "$( rigCount '✏️ Edit `AgentsUniversalHarness.sh` → 3 edits' )" 1
 rigAssert "one edit in a list is one edit"               "$( rigCount '✏️ Fix the one line — Edit `sh-lib/One.sh` → 1 edit' )" 1

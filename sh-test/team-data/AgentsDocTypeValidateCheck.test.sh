@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on F5.3 of the refactorings epic, the type kinds of the ONE validator,
+## Behavioural check on F5.3 of the refactorings epic, the type kinds of the one validator,
 ## `--intern-doc-validate <store>-item.<type> <file|--from-stdin>` (sh-lib/team-data/AgentsTools.DocValidate.include and
-## AgentsDocTypeCheck.awk): the rule set of a team-data type IS its contract (magic-team/contracts/<kind>.contract.format.md),
+## AgentsDocTypeCheck.awk): the rule set of a team-data type is its contract (magic-team/contracts/<kind>.contract.format.md),
 ## read by one reader. A row is `<file>:<line>: <rule>: <text>`; the rule of a reporting row starts `report-` and refuses
 ## nothing (exit 0); a refusing row exits non-zero. The disposition is the one table, per rule and call site.
 ## Held:
@@ -32,8 +32,8 @@ rigRefuse(){
 rigTmp="$( rigTempDir AgentsDocTypeValidateCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
-rigWs="$rigTmp/ws" rigSkills="$rigTmp/skills" rigD="$rigTmp/docs"
-mkdir -p "$rigWs/.local/agents" "$rigTmp/home" "$rigSkills/magic-team" "$rigD"
+rigWs="$rigTmp/ws" rigSkills="$rigTmp/skills" rigDocsDir="$rigTmp/docs"
+mkdir -p "$rigWs/.local/agents" "$rigTmp/home" "$rigSkills/magic-team" "$rigDocsDir"
 
 rigPassCount=0
 rigFailCount=0
@@ -56,12 +56,12 @@ rigRules(){ ## the rules of the rows of the last run, in the order printed, spac
 rigHas(){ ## fixed text -- 1 where the rows hold it
 	LC_ALL=C grep -c -F -- "$1" "$rigTmp/said.out" || :
 }
-rigDoc(){ ## file name, lines... -- the document $rigD/<name>
+rigDoc(){ ## file name, lines... -- the document $rigDocsDir/<name>
 	local docName="$1" ; shift
-	printf '%s\n' "$@" > "$rigD/$docName"
+	printf '%s\n' "$@" > "$rigDocsDir/$docName"
 }
 rigCheck(){ ## kind, file name
-	rigRun "$1" "$rigD/$2"
+	rigRun "$1" "$rigDocsDir/$2"
 }
 
 ## A task that meets its contract, and what each case takes out of it or puts in.
@@ -73,7 +73,7 @@ rigTask(){ ## file name, the lines to put after owner (may be none)
 echo "-- 1. every type with a contract is a kind, and each kind answers a keyless document as its own contract says --"
 rigKinds=0 rigKindFaults=0 rigUnread=0
 rigKindFaultsSeen=""
-## WHAT A CONTRACT WITHOUT KEYS SAYS: a kind whose `## Keys` section names no key has no key to be missing, so a document
+## What a contract without keys says: a kind whose `## Keys` section names no key has no key to be missing, so a document
 ## with no key is that kind's own shape and the validator reports and refuses nothing. Every kind that names a key refuses
 ## the same document. The contract decides, never a number in this file: the count of contracts moves as kinds are added.
 rigKeyRows(){ ## contract file -- how many key rows its Keys section names
@@ -94,10 +94,10 @@ for rigContract in "$rigTemplates"/*-item.*.contract.format.md ; do
 	[ "$rigRc" -eq "$rigWant" ] || { rigKindFaults=$(( rigKindFaults + 1 )) ; rigKindFaultsSeen="$rigKindFaultsSeen $rigKind(rc=$rigRc,want=$rigWant)" ; }
 	rigUnread=$(( rigUnread + $( rigHas 'contract-rule-unread' ) ))
 done
-rigAssert "every contract is read as its own kind: none left out" "$rigKinds" "$( ls "$rigTemplates"/*-item.*.contract.format.md | wc -l | LC_ALL=C tr -d ' ' )"
+rigAssert "every contract is read as its own kind: none left out" "$rigKinds" "$( find "$rigTemplates" -maxdepth 1 -name '*-item.*.contract.format.md' | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
 rigAssert "each kind answers a keyless document as its own Keys section says: no kind disagrees$rigKindFaultsSeen" "$rigKindFaults" 0
 rigAssert "the reader understands every unmarked rule of every contract: no contract-rule-unread row" "$rigUnread" "0"
-rigRun no-such-kind "$rigD/real.md"
+rigRun no-such-kind "$rigDocsDir/real.md"
 rigAssert "an unknown kind is refused, the kinds built named, the type kinds among them" "$rigRc:$( LC_ALL=C grep -o -E 'board-item[.]task|inbox-item[.]note|audit-item[.]transcript|vault-item[.]verbatim-record' "$rigTmp/said.err" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "1:audit-item.transcript board-item.task inbox-item.note vault-item.verbatim-record "
 
 echo "-- 2. a document that meets its contract passes; a required key absent refuses --"
@@ -105,17 +105,17 @@ rigTask task-20261001T1000Z-ok.md
 rigCheck board-item.task task-20261001T1000Z-ok.md
 rigAssert "a task that meets its contract: exit 0, no row" "$rigRc:$( rigRules )" "0:"
 for rigKey in document-contract type from date owner ; do
-	LC_ALL=C grep -v "^$rigKey: " "$rigD/task-20261001T1000Z-ok.md" > "$rigD/task-20261001T1000Z-no-$rigKey.md"
+	LC_ALL=C grep -v "^$rigKey: " "$rigDocsDir/task-20261001T1000Z-ok.md" > "$rigDocsDir/task-20261001T1000Z-no-$rigKey.md"
 	rigCheck board-item.task "task-20261001T1000Z-no-$rigKey.md"
 	rigAssert "no $rigKey: refuses, the key named" "$rigRc:$( rigRules ):$( rigHas "the key $rigKey is required and absent" )" "1:contract-key:1"
 done
-LC_ALL=C sed 's/^owner: .*$/owner: /' "$rigD/task-20261001T1000Z-ok.md" > "$rigD/task-20261001T1000Z-empty.md"
+LC_ALL=C sed 's/^owner: .*$/owner: /' "$rigDocsDir/task-20261001T1000Z-ok.md" > "$rigDocsDir/task-20261001T1000Z-empty.md"
 rigCheck board-item.task task-20261001T1000Z-empty.md
 rigAssert "a required key with no value is as absent" "$rigRc:$( rigRules ):$( rigHas 'the key owner is required and empty' )" "1:contract-key:1"
 
 echo "-- 3. a value outside its form refuses --"
 rigBad(){ ## file name, a frontmatter line replaced, its new line, the rows wanted (rules), the text the row holds
-	LC_ALL=C sed "s/^$2: .*\$/$3/" "$rigD/task-20261001T1000Z-ok.md" > "$rigD/$1"
+	LC_ALL=C sed "s/^$2: .*\$/$3/" "$rigDocsDir/task-20261001T1000Z-ok.md" > "$rigDocsDir/$1"
 	rigCheck board-item.task "$1"
 	rigAssert "$6" "$rigRc:$( rigRules ):$( rigHas "$5" )" "1:$4:1"
 }
@@ -159,7 +159,7 @@ rigAssert "an allow-tool row with no target refuses" "$rigRc:$( rigRules )" "1:c
 rigTask change-20261001T1010Z-a.md
 rigCheck board-item.task change-20261001T1010Z-a.md
 rigAssert "type task in a file named change-: the type word of the file name refuses" "$rigRc:$( rigRules ):$( rigHas 'is not the type word of the file name change-20261001T1010Z-a.md: task (the file name says change)' )" "1:contract-type:1"
-rigStdin="$rigD/change-20261001T1010Z-a.md" rigRun board-item.task --from-stdin
+rigStdin="$rigDocsDir/change-20261001T1010Z-a.md" rigRun board-item.task --from-stdin
 rigAssert "read from stdin there is no file name to hold the type to: it passes" "$rigRc:$( rigRules )" "0:"
 
 echo "-- 4. said and refusing nothing; a mixed document refuses --"
@@ -255,7 +255,7 @@ rigCheck board-item.task task-20261001T1015Z-a.md
 cp "$rigTmp/said.out" "$rigTmp/first.out"
 rigCheck board-item.task task-20261001T1015Z-a.md
 rigAssert "the same document gives the same rows" "$( cmp -s "$rigTmp/said.out" "$rigTmp/first.out" && echo same || echo differ )" "same"
-rigStdin="$rigD/task-20261001T1015Z-a.md" rigRun board-item.task --from-stdin
+rigStdin="$rigDocsDir/task-20261001T1015Z-a.md" rigRun board-item.task --from-stdin
 rigAssert "--from-stdin gives the same rules, shown as <stdin>" "$( rigRules ):$( LC_ALL=C grep -c '^<stdin>:' "$rigTmp/said.out" )" "contract-form report-contract-unknown-key:2"
 
 if [ "$rigFailCount" -ne 0 ] ; then

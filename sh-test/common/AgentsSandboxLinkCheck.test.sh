@@ -12,7 +12,7 @@
 ##      test, for a symbolic and for a hard link, absolute or relative. A link that stays in the sandbox is made.
 ##   6. live: no link in this workspace's sandboxes, session folders and test trees reaches a source tree
 ## The links this check makes stay inside its own throwaway rig. They are the proof that the scan is not blind, and none points into a
-## real source tree. Red before: the scan did not exist, and a sandbox of an earlier run held links into the origin.
+## real source tree.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -32,7 +32,7 @@ rigAssert(){ ## what is asserted, got, want
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi
 }
 rigNames(){ ## -- the leaf names of the links on stdin, in one line
-	LC_ALL=C awk -F'\t' '{ n = split( $1, p, "/" ) ; print p[n] ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+	LC_ALL=C awk -F'\t' '{ partCount = split( $1, parts, "/" ) ; print parts[partCount] ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
 }
 
 echo "-- the rule held: a link is refused only where its slot lies in a sandbox, a session folder or a test tree AND its target resolves inside a source tree. Any other link is made, a handle link into the session's own .run folder among them --"
@@ -189,7 +189,7 @@ echo "-- 6. live: this workspace's sandboxes, session folders and test trees --"
 rigLiveRoots="$( AgentsToolsSourceRoots )"
 rigAssert "control: the live roots are not empty, so the scan below has something to find" "$( [ -n "$rigLiveRoots" ] && printf some || printf none )" some
 rigLive="$( AgentsToolsSandboxLinkScan "$rigLiveRoots" "$MMDAPP/.local/agents/spawned" "$MMDAPP/.local/agents/sessions" "$MMDAPP/.local/agents/scratch" "$MMDAPP/.local/temp" "$MMDAPP/output" )" || :
-rigAssert "no link of a sandbox, a session folder or a test tree reaches a source tree" "$( printf '%s' "$rigLive" | LC_ALL=C awk -F'\t' 'NF { n++ ; if ( n <= 5 ) s = s $1 " -> " $3 " ; " ; } END { print n + 0 " link(s) " s ; }' )" "0 link(s) "
+rigAssert "no link of a sandbox, a session folder or a test tree reaches a source tree" "$( printf '%s' "$rigLive" | LC_ALL=C awk -F'\t' 'NF { linkCount++ ; if ( linkCount <= 5 ) linkText = linkText $1 " -> " $3 " ; " ; } END { print linkCount + 0 " link(s) " linkText ; }' )" "0 link(s) "
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ SANDBOX LINK CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

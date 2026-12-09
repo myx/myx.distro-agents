@@ -7,12 +7,13 @@
 ## call; a users.info that answers ok:false leaves a complete row of "-" and is not asked again; the human-owner row is
 ## completed under the persona member's token; a client-* member's row is its account in the other organisation, read
 ## and completed on the client side only (MDAT_COMMS_SIDE=client), and on our own side it has no id and makes no call;
-## the old reader, `awk -F= '$1 == who { c = $2 }'`, still gives the id on
+## the old reader, `awk -F= '$1 == who { c = $2 }'`, gives the id on
 ## every row shape and the file stays mode 600; the find-by-name function reads the cache and nothing else. A fake `curl`
 ## first on PATH answers auth.test and a stubbed users.info. Offline by construction; no real Slack call.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 
@@ -20,7 +21,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSlackMentionIdCacheCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -82,13 +83,13 @@ rigRows(){ ## -- the cache rows after the header, joined
 rigMode(){ ## path
 	LC_ALL=C ls -l "$1" | LC_ALL=C awk '{ print substr($1, 1, 10) ; }'
 }
-rigOldReader(){ ## member -- the reader this cache had before the columns
+rigOldReader(){ ## member -- the id-only reader of the cache
 	LC_ALL=C awk -F= -v who="$1" '$1 == who { c = $2 ; } END { print c ; }' "$rigCache"
 }
 
 rigWorld
 rigCall AgentsToolsCommsSlackMentionUserId keeper-myx
-[ "$( cat "$rigTmp/fn.out" )" = "URIGMVANE" ] || rigRefuse "the cache function did not answer through this rig: $( LC_ALL=C grep -v '^SystemContext\|^AgentsContext' "$rigTmp/fn.err" | head -2 | LC_ALL=C tr '\n' ' ' )"
+[ "$( cat "$rigTmp/fn.out" )" = "URIGMVANE" ] || rigRefuse "the cache function did not answer through this rig: $( LC_ALL=C grep -v '^SystemContext\|^AgentsContext' "$rigTmp/fn.err" | LC_ALL=C head -2 | LC_ALL=C tr '\n' ' ' )"
 
 echo "-- 1. a fresh resolution writes the full row --"
 rigWorld

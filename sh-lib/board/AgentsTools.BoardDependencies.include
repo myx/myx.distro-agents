@@ -8,12 +8,14 @@
 ## functions only. The main loop calls AgentsToolsBoardDependencies at each iteration; it does nothing until the board has changed since the last
 ## time (a file written, one that came, went or moved), so the recompute is made once for each change and never for none.
 ##
-## WHAT IT WRITES. The missing end of an edge, as a header edit of the item in its own state (--intern-op-board-upsert-move-edit): only on an item of
+## What it writes. The missing end of an edge, as a header edit of the item in its own state (--intern-op-board-upsert-move-edit): only on an item of
 ## an active state (backlog, pending, running, review, blocked, parked); an item of processed, archived or retained is history and is never touched.
-## WHAT IT LEAVES TO JUDGEMENT, which the work-duty session does with the report in front of it: recording an edge that only the text of an item
+## What it leaves to judgement, which the work-duty session does with the report in front of it: recording an edge that only the text of an item
 ## shows, describing an unclear edge in the item's body, flagging a real cycle to magic-architect, and saying what a high-RICE item blocked on a
 ## low-RICE one means. The report is .local/agents/board-dependencies.last, and the work-duty scan prints it (AgentsToolsBoardDependenciesSection).
 ##
+
+type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 
 ## The edges and their findings, from the board's items. One row a finding, TAB-separated, sorted:
 ##   FIX<TAB>state<TAB>item<TAB>field<TAB>new value    the item's field is missing the other end of an edge (item names, comma-separated)
@@ -23,35 +25,34 @@
 ##   OUTSIDE<TAB>item                                  is in blocked and names no blocker on the board
 ##   UNLINKED<TAB>item                                 is in blocked and records no edge at all, neither `blocks` nor `blocked-by`
 ##   INDEPENDENT<TAB>count                             active items with no edge at all
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 AgentsToolsBoardDependenciesFindings(){
 	local depRoot="$MDAT_DATA_ROOT/board"
 	[ -d "$depRoot" ] || return 0
 	LC_ALL=C awk -v active="$agentsBoardOpenStates" '
-		function trimText(s) { sub(/^[ \t]+/, "", s) ; sub(/[ \t]+$/, "", s) ; return s ; }
-		function bare(s) { s = trimText(s) ; sub(/\.md$/, "", s) ; return s ; }
-		function has(list, one,   n, parts, i) { n = split(list, parts, ",") ; for (i = 1 ; i <= n ; i++) if (bare(parts[i]) == one) return 1 ; return 0 ; }
+		function trimText(text) { sub(/^[ \t]+/, "", text) ; sub(/[ \t]+$/, "", text) ; return text ; }
+		function bare(text) { text = trimText(text) ; sub(/\.md$/, "", text) ; return text ; }
+		function has(list, one,   partCount, parts, partAt) { partCount = split(list, parts, ",") ; for (partAt = 1 ; partAt <= partCount ; partAt++) if (bare(parts[partAt]) == one) return 1 ; return 0 ; }
 		function addTo(list, one) { return (list == "" ? one : list "," one) ; }
-		function visit(node, path,   n, parts, i, next_, cyc, m, arr, k) {
+		function visit(node, path,   partCount, parts, partAt, next_, cyc, pathCount, arr, pathAt) {
 			color[node] = 1
-			n = split(blocks[node], parts, ",")
-			for (i = 1 ; i <= n ; i++) {
-				next_ = bare(parts[i])
+			partCount = split(blocks[node], parts, ",")
+			for (partAt = 1 ; partAt <= partCount ; partAt++) {
+				next_ = bare(parts[partAt])
 				if (next_ == "" || !(next_ in state)) continue
 				if (color[next_] == 1) {
-					m = split(path, arr, " ")
+					pathCount = split(path, arr, " ")
 					cyc = ""
-					for (k = 1 ; k <= m ; k++) if (arr[k] == next_ || cyc != "") cyc = (cyc == "" ? arr[k] : cyc " -> " arr[k])
+					for (pathAt = 1 ; pathAt <= pathCount ; pathAt++) if (arr[pathAt] == next_ || cyc != "") cyc = (cyc == "" ? arr[pathAt] : cyc " -> " arr[pathAt])
 					cyc = cyc " -> " next_
 					if (!(cyc in seenCycle)) { seenCycle[cyc] = 1 ; print "CYCLE\t" cyc ; }
 				} else if (color[next_] == 0) visit(next_, path " " next_)
 			}
 			color[node] = 2
 		}
-		BEGIN { na = split(active, activeList, " ") ; for (i = 1 ; i <= na ; i++) isActive[activeList[i]] = 1 ; }
+		BEGIN { na = split(active, activeList, " ") ; for (partAt = 1 ; partAt <= na ; partAt++) isActive[activeList[partAt]] = 1 ; }
 		FNR == 1 {
 			infm = ($0 == "---")
-			n = split(FILENAME, p, "/") ; name = p[n] ; sub(/\.md$/, "", name) ; st = p[n - 1]
+			partCount = split(FILENAME, fileParts, "/") ; name = fileParts[partCount] ; sub(/\.md$/, "", name) ; st = fileParts[partCount - 1]
 			state[name] = st ; blocks[name] = "" ; bby[name] = ""
 			next
 		}
@@ -59,20 +60,20 @@ AgentsToolsBoardDependenciesFindings(){
 		infm && index($0, "blocks: ") == 1 { blocks[name] = trimText(substr($0, 9)) ; }
 		infm && index($0, "blocked-by: ") == 1 { bby[name] = trimText(substr($0, 13)) ; }
 		END {
-			for (a in state) {
-				if (!(state[a] in isActive)) continue
-				n = split(blocks[a], parts, ",")
-				for (i = 1 ; i <= n ; i++) {
-					b = bare(parts[i]) ; if (b == "" || !(b in state) || b == a) continue
-					if (!has(bby[b], a)) { bby[b] = addTo(bby[b], a) ; touched[b SUBSEP "blocked-by"] = 1 ; }
+			for (itemA in state) {
+				if (!(state[itemA] in isActive)) continue
+				partCount = split(blocks[itemA], parts, ",")
+				for (partAt = 1 ; partAt <= partCount ; partAt++) {
+					itemB = bare(parts[partAt]) ; if (itemB == "" || !(itemB in state) || itemB == itemA) continue
+					if (!has(bby[itemB], itemA)) { bby[itemB] = addTo(bby[itemB], itemA) ; touched[itemB SUBSEP "blocked-by"] = 1 ; }
 				}
 			}
-			for (b in state) {
-				if (!(state[b] in isActive)) continue
-				n = split(bby[b], parts, ",")
-				for (i = 1 ; i <= n ; i++) {
-					a = bare(parts[i]) ; if (a == "" || !(a in state) || a == b) continue
-					if (!has(blocks[a], b)) { blocks[a] = addTo(blocks[a], b) ; touched[a SUBSEP "blocks"] = 1 ; }
+			for (itemB in state) {
+				if (!(state[itemB] in isActive)) continue
+				partCount = split(bby[itemB], parts, ",")
+				for (partAt = 1 ; partAt <= partCount ; partAt++) {
+					itemA = bare(parts[partAt]) ; if (itemA == "" || !(itemA in state) || itemA == itemB) continue
+					if (!has(blocks[itemA], itemB)) { blocks[itemA] = addTo(blocks[itemA], itemB) ; touched[itemA SUBSEP "blocks"] = 1 ; }
 				}
 			}
 			for (key in touched) {
@@ -80,18 +81,18 @@ AgentsToolsBoardDependenciesFindings(){
 				if (!(state[item] in isActive)) continue
 				print "FIX\t" state[item] "\t" item "\t" field "\t" (field == "blocks" ? blocks[item] : bby[item])
 			}
-			for (a in state) if (color[a] == 0 && (state[a] in isActive)) visit(a, a)
+			for (itemA in state) if (color[itemA] == 0 && (state[itemA] in isActive)) visit(itemA, itemA)
 			indep = 0
-			for (a in state) {
-				if (!(state[a] in isActive)) continue
-				if (blocks[a] == "" && bby[a] == "") { if (state[a] == "blocked") print "UNLINKED\t" a ; else indep++ ; continue ; }
+			for (itemA in state) {
+				if (!(state[itemA] in isActive)) continue
+				if (blocks[itemA] == "" && bby[itemA] == "") { if (state[itemA] == "blocked") print "UNLINKED\t" itemA ; else indep++ ; continue ; }
 				live = ""
-				n = split(bby[a], parts, ",")
-				for (i = 1 ; i <= n ; i++) { x = bare(parts[i]) ; if (x != "" && (x in state) && (state[x] in isActive)) live = addTo(live, x) ; }
-				if (live != "") print "WAITING\t" a "\t" live
+				partCount = split(bby[itemA], parts, ",")
+				for (partAt = 1 ; partAt <= partCount ; partAt++) { blockerName = bare(parts[partAt]) ; if (blockerName != "" && (blockerName in state) && (state[blockerName] in isActive)) live = addTo(live, blockerName) ; }
+				if (live != "") print "WAITING\t" itemA "\t" live
 				else {
-					if (blocks[a] != "") print "FIRST\t" a
-					if (state[a] == "blocked") print "OUTSIDE\t" a
+					if (blocks[itemA] != "") print "FIRST\t" itemA
+					if (state[itemA] == "blocked") print "OUTSIDE\t" itemA
 				}
 			}
 			print "INDEPENDENT\t" indep
@@ -124,14 +125,14 @@ AgentsToolsBoardDependencies(){
 	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -d "$MDAT_DATA_ROOT/board" ] || return 0
 	mkdir -p "$depState" 2> /dev/null || return 0
 	depMarker="$depState/board-dependencies.marker" depSig="$depState/board-dependencies.sig" depReport="$depState/board-dependencies.last"
-	## A WAVE ITEM WHOSE FEATURE IS DONE GOES TO REVIEW: an item of pending or blocked whose body says `Tracking document: <epic>, feature <id>`,
+	## A wave item whose feature is done goes to review: an item of pending or blocked whose body says `Tracking document: <epic>, feature <id>`,
 	## where that epic's `## Done` holds a line for the id, is put into review with a Decisions line naming that Done line, for its reviewer to
 	## accept. Whatever route wrote the Done, this pass finds it. It runs at every call, since a Done is written in the vault and not on the board.
 	## An item without the line, or one this pass already moved for that Done line, is left alone. Each epic is read once a pass.
 	local depWave depWaveState depWaveItem depWaveEpic depWaveId depWavePath depWaveDone="" depWaveRead=" " depWaveFrom depWaveLine
 	depWave="$( LC_ALL=C awk '
-		function flush() { if ( item != "" && epic != "" && !index( marks, "feature " id " reads done in " epic ) ) print st "\t" item "\t" epic "\t" id ; }
-		FNR == 1 { flush() ; n = split( FILENAME, p, "/" ) ; item = p[n] ; st = p[n - 1] ; epic = "" ; id = "" ; marks = "" ; }
+		function flush() { if ( item != "" && epic != "" && !index( marks, "feature " id " reads done in " epic ) ) print stateName "\t" item "\t" epic "\t" id ; }
+		FNR == 1 { flush() ; partCount = split( FILENAME, pathParts, "/" ) ; item = pathParts[partCount] ; stateName = pathParts[partCount - 1] ; epic = "" ; id = "" ; marks = "" ; }
 		epic == "" && /^([-*] )?Tracking document: [^,]+, feature S[0-9]+(\.[0-9]+)?[ \t]*$/ {
 			line = $0 ; sub( /^([-*] )?Tracking document: /, "", line ) ; sub( /[ \t]+$/, "", line )
 			epic = line ; sub( /, feature .*$/, "", epic ) ; id = line ; sub( /^.*, feature /, "", id ) ; next
@@ -177,7 +178,7 @@ AgentsToolsBoardDependencies(){
 	depFindings="$( AgentsToolsBoardDependenciesFindings )"
 	while IFS=$'\t' read -r depKind depItemState depItem depField depValue ; do
 		[ "$depKind" = FIX ] || continue
-				if . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$depItemState" "$depItem.md" --from-state:"$depItemState" --header:upsert:"$depField":"$depValue" --context --intern-main-loop > /dev/null ; then
+		if . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$depItemState" "$depItem.md" --from-state:"$depItemState" --header:upsert:"$depField":"$depValue" --context --intern-main-loop > /dev/null ; then
 			depFixed="${depFixed}$depItem $depField now $depValue"$'\n'
 			printf 'dependencies: %s has %s %s, the other end of an edge\n' "$depItem" "$depField" "$depValue"
 		else
@@ -188,11 +189,11 @@ AgentsToolsBoardDependencies(){
 	{
 		printf '## board dependencies (recomputed %s)\n\n' "$depStamp"
 		printf 'cycles: %s\n' "$( LC_ALL=C sed -n 's/^CYCLE\t//p' <<< "$depFindings" | LC_ALL=C awk 'NF { printf "%s%s", sep, $0 ; sep = "; " ; } END { if ( sep == "" ) printf "none" ; }' )"
-		printf 'must happen first: %s\n' "$( printf '%s\n' "$depFindings" | LC_ALL=C awk -F '\t' '$1 == "FIRST" { if (n++) printf " " ; printf "%s", $2 ; } END { print ( n ? "" : "none" ) ; }' )"
+		printf 'must happen first: %s\n' "$( printf '%s\n' "$depFindings" | LC_ALL=C awk -F '\t' '$1 == "FIRST" { if (rowCount++) printf " " ; printf "%s", $2 ; } END { print ( rowCount ? "" : "none" ) ; }' )"
 		printf 'waiting (item <- blockers still on the board):\n'
-		printf '%s\n' "$depFindings" | LC_ALL=C awk -F'\t' '$1 == "WAITING" { printf "- %s <- %s\n", $2, $3 ; n++ ; } END { if ( n == 0 ) printf "- none\n" ; }'
-		printf 'blocked with no blocker on the board: %s\n' "$( printf '%s\n' "$depFindings" | LC_ALL=C awk -F '\t' '$1 == "OUTSIDE" { if (n++) printf " " ; printf "%s", $2 ; } END { print ( n ? "" : "none" ) ; }' )"
-		printf 'blocked with no recorded edge: %s\n' "$( printf '%s\n' "$depFindings" | LC_ALL=C awk -F '\t' '$1 == "UNLINKED" { if (n++) printf " " ; printf "%s", $2 ; } END { print ( n ? "" : "none" ) ; }' )"
+		printf '%s\n' "$depFindings" | LC_ALL=C awk -F'\t' '$1 == "WAITING" { printf "- %s <- %s\n", $2, $3 ; rowCount++ ; } END { if ( rowCount == 0 ) printf "- none\n" ; }'
+		printf 'blocked with no blocker on the board: %s\n' "$( printf '%s\n' "$depFindings" | LC_ALL=C awk -F '\t' '$1 == "OUTSIDE" { if (rowCount++) printf " " ; printf "%s", $2 ; } END { print ( rowCount ? "" : "none" ) ; }' )"
+		printf 'blocked with no recorded edge: %s\n' "$( printf '%s\n' "$depFindings" | LC_ALL=C awk -F '\t' '$1 == "UNLINKED" { if (rowCount++) printf " " ; printf "%s", $2 ; } END { print ( rowCount ? "" : "none" ) ; }' )"
 		printf 'independent: %s\n' "$( printf '%s\n' "$depFindings" | LC_ALL=C awk -F'\t' '$1 == "INDEPENDENT" { print $2 ; }' )"
 		if [ -n "$depFixed" ] ; then
 			printf 'written by the tooling this time:\n'
