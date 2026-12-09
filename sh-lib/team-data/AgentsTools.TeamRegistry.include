@@ -47,7 +47,7 @@
 ##
 
 ## The default icon of a member's prefix group: what a member with no mark of its own is
-## shown with, in the member table of the installer (AgentsToolsInstallReportIcon) and in the
+## shown with, in the member table of the installer and in the
 ## author line of a message (AgentsToolsCommsSlackMemberTeamPresentation) alike. A member's
 ## own mark always wins over it. The one list of them: the rule is the prefix, and no member
 ## of a group is named.

@@ -1,30 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on how a member is shown in the author line of a message, as its sender
-## and as one it is addressed to, run rather than read.
-## A member invited from another workspace: its mark and alias come from the workspace it is
-## set up in, since the names registry of the workspace a send runs from holds that
-## workspace's own members only. The seen fault: an invited keeper posting as
-## `*keeper* @keeper`, with no mark and its identifier as its alias, silently.
-## A member's own mark is the one shown, always. Only a member with no mark of its own, no row
-## or a row without one, has the default icon of its prefix group, from the one list the
-## installer's member table takes it from. The rule is the prefix: each group is measured
-## here with a made-up member that has no mark and one that has its own.
-## A client-* member has two presentations, chosen by the side and never mixed: to the other
-## organisation it is its persona, the mark, names and alias of its row; inside our own team
-## it is a team member, shown by its own member name as its alias, so the persona's alias
-## never names two members here. Its mark is its row's on both sides.
-## An invited member whose alias a member here already goes by is shown by its member name,
-## and one line on stderr says so. A member with no row anywhere is shown by its member name,
-## and one line on stderr says so.
-## A name is said once: where a member's alias is its own member name, the line shows the
-## name alone, with no `@<name>` beside it; where the alias is another word, name and alias
-## both stand, as they did. One rule, for a sender and for a member a message is addressed
-## to, and every reader of the line takes the line that says the name once: the dismissal
-## reader, the reader that takes a header off a reply, and the verdict reader.
-## Reading takes what posting writes: a message addressed to a client in its in-team form
-## dismisses that client, and one addressed to the persona's own member does not.
-## Offline: two workspaces in one rig tree, a rig HOME with the machine's members index, and a
-## Slack-shaped fake curl first on PATH.
+## Behavioural check on how a member is shown in the author line of a message, as its sender and as one it is addressed to, run rather than read: a member invited from another workspace has its mark and alias from the workspace it is set up in (the names registry of the workspace a send runs from holds that workspace's own members only, and the seen fault was an invited keeper posting as `*keeper* @keeper`, with no mark and its identifier as its alias, silently); a member's own mark is always the one shown, and only a member with no mark of its own has the default icon of its prefix group, from the one list the installer's member table takes it from, measured here for each group with a made-up member that has no mark and one that has its own.
+## A client-* member has two presentations, chosen by the side and never mixed: to the other organisation its persona (the mark, names and alias of its row), inside our own team a team member shown by its member name as its alias, its mark being its row's on both sides; an invited member whose alias a member here already goes by, and a member with no row anywhere, are shown by their member name and one line on stderr says so.
+## A name is said once, for a sender and for a member a message is addressed to: where a member's alias is its own member name the line shows the name alone, and every reader of the line takes it (the dismissal reader, the reader that takes a header off a reply, the verdict reader); reading takes what posting writes, so a message addressed to a client in its in-team form dismisses that client and one addressed to the persona's own member does not. Offline: two workspaces in one rig tree, a rig HOME with the machine's members index, and a Slack-shaped fake curl first on PATH.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents"
@@ -42,7 +19,6 @@ rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigWork="$rigTmp/work" ; rigHome="$rigTmp/home"
 rigIndexFile="$rigHome/.agents/magic-team/members.registry"
-rigListFile="$rigHome/.agents/magic-team/known-workspaces.registry"
 mkdir -p "$rigTmp/bin"
 cp "$rigTest/check-fixtures/member-workspace-check.curl.stub.sh" "$rigTmp/bin/curl" \
 	|| rigRefuse "the fake curl fixture is missing from the package: $rigTest/check-fixtures/member-workspace-check.curl.stub.sh"
@@ -60,12 +36,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 
 ## ---- the fixture machine ----
-## ws-here, the workspace every send below runs from unless it says otherwise, and ws-there.
-## A member is set up in a workspace by its own directory in that workspace's source, linked
-## into that workspace's member set view, and by its row in the machine's members index.
-rigMemberHome(){ ## workspace, member
-	printf '%s\n' "$rigWork/$1/source/myx/pkg/skillset/$2"
-}
+## ws-here is the workspace every send below runs from unless it says otherwise, and ws-there the other; a member is set up in a workspace by its own directory in that workspace's source, linked into that workspace's member set view, and by its row in the machine's members index.
 rigView(){ ## workspace
 	printf '%s\n' "$rigWork/$1/.local/agents/members"
 }
@@ -73,8 +44,7 @@ rigNames(){ ## workspace -- its names registry
 	printf '%s\n' "$rigWork/$1/.local/agents/team-members-names.registry"
 }
 rigMemberAt(){ ## workspace, member, link kind
-	local atDir
-	atDir="$( rigMemberHome "$1" "$2" )"
+	local atDir="$rigWork/$1/source/myx/pkg/skillset/$2"
 	mkdir -p "$atDir" "$( rigView "$1" )"
 	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$atDir/$2.basic.md"
 	printf '# rig armed\n' > "$atDir/$2.armed.md"
@@ -92,15 +62,10 @@ rigWorld(){ ## -- a fresh machine
 	rigMemberAt ws-here magic-team source-symlink ; rigMemberAt ws-there magic-team origin-symlink
 	rigMemberAt ws-here human-owner source-symlink ; rigMemberAt ws-there human-owner origin-symlink
 	for memberName in keeper-there keeper-norow keeper-clash client-rig client-plain client-nomark ; do rigMemberAt ws-there "$memberName" source-symlink ; done
-	printf '%s\n' "$rigWork/ws-here" "$rigWork/ws-there" > "$rigListFile"
+	printf '%s\n' "$rigWork/ws-here" "$rigWork/ws-there" > "$rigHome/.agents/magic-team/known-workspaces.registry"
 	printf '%s\n' 'SLACK_CHANNEL_MAGIC_TEAM=CHERE0001' 'SLACK_CHANNEL_HUMAN_OWNER=UHEREOWNER' 'SLACK_BOT_TOKEN=rig-bot-token-HERE' > "$rigWork/ws-here/.local/.agents/magic-team.agent.env"
 	printf '%s\n' 'SLACK_CHANNEL_MAGIC_TEAM=CTHERE0001' 'SLACK_CHANNEL_HUMAN_OWNER=UTHEREOWNER' 'SLACK_BOT_TOKEN=rig-bot-token-THERE' > "$rigWork/ws-there/.local/.agents/magic-team.agent.env"
-	## Each workspace's own names registry: its own members only. Of each prefix group one
-	## member has a mark of its own and one has none: magic-plain, partner-plain, warden-plain,
-	## keeper-norow and client-plain have no row, keeper-nomark and client-nomark a row with no
-	## mark. A client's row is its persona's, which the build takes from the persona member:
-	## here the same mark, names and alias as magic-coordinator's own. keeper-clash's alias
-	## there is the one keeper-here goes by here.
+	## Each workspace's own names registry holds its own members only; of each prefix group one member has a mark of its own and one has none (magic-plain, partner-plain, warden-plain, keeper-norow and client-plain have no row, keeper-nomark and client-nomark a row with no mark); a client's row is its persona's, here the same mark, names and alias as magic-coordinator's own, and keeper-clash's alias there is the one keeper-here goes by here.
 	printf '%s\n' 'human-owner :rig-owner: - - -' 'keeper-here 🔧 Hera Keeper herakeep' 'keeper-nomark - Nomark Keeper nomarkkeep' 'magic-coordinator 🐭 Magic Vane dispatchr' 'magic-team :rig-team: - - -' 'partner-marked 🧷 Mara Partner marapart' 'warden-marked 🔔 Wanda Warden wandaward' > "$( rigNames ws-here )"
 	printf '%s\n' 'client-nomark - Magic Vane dispatchr' 'client-rig 🐭 Magic Vane dispatchr' 'human-owner :rig-owner: - - -' 'keeper-clash 🧭 Clash Keeper herakeep' 'keeper-there 🌾 Thea Vance farmhand' 'magic-team :rig-team: - - -' > "$( rigNames ws-there )"
 	: > "$rigTmp/calls" ; : > "$rigTmp/envs" ; : > "$rigTmp/bodies"
@@ -113,8 +78,7 @@ rigRunIn(){ ## workspace, args... -- one dispatcher call from that workspace; st
 }
 rigSend(){ ## member, further arguments of the send... -- a --member- send to the team's conversation, from ws-here
 	local sendMember="$1" ; shift
-	## A post to the team channel itself is a step told to post there (--told): untold, a member's magic-team post goes to its session
-	## thread, addressed to magic-coordinator, and the header this check reads is that routing's, not the row's.
+	## A post to the team channel itself is a step told to post there (--told): untold, a member's magic-team post goes to its session thread, addressed to magic-coordinator, and the header this check reads is that routing's, not the row's.
 	rigRunIn ws-here --slack-send-message --team-member "$sendMember" magic-team --told "$@"
 }
 rigText(){ ## -- the text field of the first posted body, escapes as sent
@@ -223,10 +187,9 @@ rigAssert "no registry row is written, added or removed by a send: both registri
 	"$( LC_ALL=C grep -c '' "$( rigNames ws-here )" ):$( LC_ALL=C grep -c '' "$( rigNames ws-there )" ):$( LC_ALL=C grep -c '^client-rig 🐭 Magic Vane dispatchr$' "$( rigNames ws-there )" )" "7:6:1"
 
 echo "-- the same client to the other organisation: its persona, and nothing of its in-team form --"
-## What a send into the other organisation needs, in the workspace it is called from: the
-## client's own token there and its contact for the conversation.
+## What a send into the other organisation needs, in the workspace it is called from: the client's own token there and its contact for the conversation.
 printf '%s\n' 'CLIENT_SLACK_USER_TOKEN=rig-user-token-CLIENTHERE' > "$rigWork/ws-here/.local/.agents/client-rig.agent.env"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
 rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" client-rig rig-client-team CCLIENT001 -
 rigRunIn ws-here --client-comms-slack-send-message client-rig CCLIENT001 RIG-BODY
 [ "$rigRc" = 0 ] || LC_ALL=C sed 's/^/        err: /' "$rigTmp/err"
@@ -248,8 +211,7 @@ rigSend keeper-there RIG-BODY
 rigAssert "control: an invited member whose alias nobody here has keeps it, with nothing said" "$( rigHeader ) $( rigSaid 'is invited from another workspace' )" '🌾 *_keeper-there_* @farmhand (console) → this conversation. 0'
 
 echo "-- reading takes what posting writes: a message addressed to the client in its in-team form --"
-## One message as a wait renders it: its head line, then its text as it was sent, a line break
-## for each one sent. The dismissal reader is the one a Wait asks (AgentsHarnessWaitDismissed.awk).
+## One message as a wait renders it: its head line, then its text as it was sent, a line break for each one sent; the dismissal reader is the one a Wait asks (AgentsHarnessWaitDismissed.awk).
 rigDismisses(){ ## member, the text of a message as sent -- yes when that message dismisses that member
 	printf '1700000001.000100 | URIGBOT01 | %s\n' "$2" | LC_ALL=C awk '{ gsub( /\\n/, "\n" ) ; print ; }' \
 		| dismissalMember="$1" LC_ALL=C awk -f "$rigHere/questions/AgentsDismissalMatch.awk" -f "$rigHere/harness/AgentsHarnessWaitDismissed.awk" > /dev/null 2>&1 && printf yes || printf no

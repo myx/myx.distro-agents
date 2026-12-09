@@ -1,33 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on the root `Locations (Places)` of the manager screen (sh-lib/manager/LocalManagerScreen.py) and on
-## its rule that shows a path inside a registered location by the name of that location, run rather than read. The
-## screen's own code runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py),
-## and where it would call the dispatcher it calls a stand-in script (check-fixtures/manager-screen.tools.stub.sh),
-## which notes each start and prints the fixture: rows in the forms `--manager-place-list` and
-## `--manager-place-read <place>` print.
-## Held: the root list holds `Locations (Places)` as a folder after `Team Members`, and `9` goes there; its list is
-## read by `--manager-place-list` with no argument, once when the screen starts, whatever is shown, and again, on
-## the period and when a read is asked for, only while it is the list shown; the locations stand in a table under a
-## header, each by its key, with its kind, its ceiling, its state and its sessions in the columns that fit whole,
-## the mark of the one the console runs in ahead of it, and no column of a host; the one the console runs in stands
-## out, one that is not present shows plainer; a line that is no row of a location is left out; the left window
-## shows what the folder holds, and of the selected location its facts, and, once `--manager-place-read` was
-## called with its key exactly as it is, what declares it, what stands in it, each path as it stands under the path
-## of the location, and the members that belong to it, by the way they are set up, a folder under the path of the
-## location as it stands there, one in another location by the rule below (the owner: "paths ... in Locations/Places
-## `Its members` may start with place:preffix instead of absolute"), one in none as it is; in the table, in the
-## summary of a location but its members' folders, in the subject of the workspace's paths and in what is started
-## with the whole terminal a path stands as it is; in every other view a path inside a location is drawn as the key
-## of that location, a colon and what follows, the longest location winning, the key in the palette entry of a
-## folder, and a path that only begins as one does is left alone; a value of the dashboard takes the rule where it is set out; the answer dialog of a
-## question takes it, with the path as it is under its paragraph, and a message box does not; with no location
-## known every path stands as it is.
+## Behavioural check on the root `Locations (Places)` of the manager screen (sh-lib/manager/LocalManagerScreen.py) and on its rule that shows a path inside a registered location by the name of that location, run rather than read: the screen's own code runs through the stand-in terminal of check-fixtures/manager-screen.driver.py, and where it would call the dispatcher it calls check-fixtures/manager-screen.tools.stub.sh, which notes each start and prints the fixture.
+## Held: the root list holds `Locations (Places)` as a folder after `Team Members`; its list is read by `--manager-place-list` with no argument once when the screen starts and again on the period and when a read is asked for, only while it is the list shown; the locations stand in a table under a header (key, kind, ceiling, state, sessions, no host) with the mark of the one the console runs in, which stands out, one not present plainer, and a line that is no row of a location left out; the left window shows the folder's facts and, once `--manager-place-read` was called with the key as it is, what declares the location, what stands in it with each path as it stands under the location's path, and its members by the way they are set up; a path inside a location is drawn as the key of that location, a colon and what follows (the longest location winning, the key in the palette entry of a folder, a path that only begins as one left alone) in every view but the table, the summary of a location but its members' folders, the subject of the workspace's paths and what is started with the whole terminal, where it stands as it is; a dashboard value and the answer dialog of a question take the rule and a message box does not; with no location known every path stands as it is; a workspace that is there opens into its commands, its sessions and its members.
 ## Offline: no operation of the real tooling is called.
-## Reconciled for F11.0: a spacer stands between the groups of the roots; every dialog has bigger margins inside its
-## frame (two empty lines under its top, one more under its buttons, three blank cells at each side), so its box is
-## four cells wider and two lines taller and what it holds stands where it stood.
-## Reconciled for F11.0, the table lines: two spaces between the columns of the tables of the left window and of the list, whose rows are in the look of their ground (here underlined: l).
-## Reconciled for F11.5: Locations (Places) is the fourth root, key 4, and the list a case gives a generic list is that of `Launchpad` under Activity (`at @magic-team launch`).
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
@@ -41,7 +15,7 @@ rigRefuse(){
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenPlacesCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -61,9 +35,7 @@ rigRow(){ ## the fields of one row, joined by TAB
 	while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done
 	printf '%s\n' "$rowText"
 }
-## Five locations no machine has: a built-in one; the workspace the console runs in; a directory that lies inside
-## that workspace, so two locations hold its paths and the longer one wins; a workspace that is not present; one of
-## which nothing is known, not even its path. And two lines that are no row of a location.
+## Five locations no machine has: a built-in one; the workspace the console runs in; a directory that lies inside that workspace, so two locations hold its paths and the longer one wins; a workspace that is not present; one of which nothing is known, not even its path; and two lines that are no row of a location.
 rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 {
 	rigRow place .skillset-shared Skillset_Shared directory read-write /rig/home/.claude/skills present no -
@@ -94,8 +66,7 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigRow figure data home Some_Home /rig/Workspaces/ws-one - ok -
 } > "$rigF/rows.--manager-dashboard-read"
 rigRow counters 0 0 0 0 0 0.42 righost > "$rigF/rows"
-## The commands of the workspace, as the tooling lists those its palette gets: one that runs with the whole
-## terminal, and one that runs unattended.
+## The commands of the workspace, as the tooling lists those its palette gets: one that runs with the whole terminal, and one that runs unattended.
 {
 	rigRow command 🖥️_Start_Source_Console myx.distro-source terminal
 	rigRow command ⬇️_Pull/Sync_All_Known_Sources myx.distro-source output
@@ -121,27 +92,27 @@ rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text an
 rigListLine(){ ## tag, text -- the list's part of the first line of that screen whose list holds the text, every run of blanks as one, without its frame
 	RIG_OUT="$rigOut" "$rigPython" -I -B -c '
 import os, re, sys
-show, text = sys.argv[1:3]
-for line in os.environ["RIG_OUT"].split("\n"):
-    if line.startswith(show + "|"):
-        line = line[len(show) + 1:].rstrip("|").rstrip(" ")
-        line = line[:-1] if line[-1:] in "║│▲▼■▒" else line
-        if text in re.split("[║│]", line)[-1]:
-            print(re.sub("  +", " ", re.split("[║│]", line)[-1]).rstrip(" "))
+showTag, wantText = sys.argv[1:3]
+for rowLine in os.environ["RIG_OUT"].split("\n"):
+    if rowLine.startswith(showTag + "|"):
+        rowLine = rowLine[len(showTag) + 1:].rstrip("|").rstrip(" ")
+        rowLine = rowLine[:-1] if rowLine[-1:] in "║│▲▼■▒" else rowLine
+        if wantText in re.split("[║│]", rowLine)[-1]:
+            print(re.sub("  +", " ", re.split("[║│]", rowLine)[-1]).rstrip(" "))
             break
 ' "$1" "$2"
 }
 rigLookAt(){ ## tag of the screen as text, tag of the same screen as looks, text [, the first column to look from] -- how the cells that text stands in are drawn, on the first line that holds it from that column on
 	RIG_OUT="$rigOut" "$rigPython" -I -B -c '
 import os, sys
-show, looks, text = sys.argv[1:4]
-out = os.environ["RIG_OUT"].split("\n")
-shown = [line[len(show) + 1:] for line in out if line.startswith(show + "|")]
-drawn = [line[len(looks) + 1:] for line in out if line.startswith(looks + "|")]
-for number, line in enumerate(shown):
-    at = line.find(text, int(sys.argv[4] or 0))
-    if at >= 0:
-        print(drawn[number][at:at + len(text)])
+showTag, looksTag, wantText = sys.argv[1:4]
+outLines = os.environ["RIG_OUT"].split("\n")
+shownLines = [rowLine[len(showTag) + 1:] for rowLine in outLines if rowLine.startswith(showTag + "|")]
+drawnLines = [rowLine[len(looksTag) + 1:] for rowLine in outLines if rowLine.startswith(looksTag + "|")]
+for lineNo, rowLine in enumerate(shownLines):
+    foundAt = rowLine.find(wantText, int(sys.argv[4] or 0))
+    if foundAt >= 0:
+        print(drawnLines[lineNo][foundAt:foundAt + len(wantText)])
         break
 ' "$1" "$2" "$3" "${4:-0}"
 }
@@ -151,8 +122,7 @@ rigCalled(){ ## the arguments of a start -- how many times the stand-in was star
 rigPlaceCalls(){ ## how many starts were of an operation of the locations, and how many of those were neither the list with no argument nor the read of one key
 	printf '%s %s' "$( LC_ALL=C grep -c -- '^--manager-place-' "$MANAGER_SCREEN_RIG/calls" || : )" "$( LC_ALL=C grep -- '^--manager-place-' "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C grep -c -v -x -e '--manager-place-list' -e '--manager-place-read [^ ]*' || : )"
 }
-## The line every case of the rule puts into the left window: a path in the longer location, a path that only
-## begins as the workspace's does, the workspace's own path between brackets, and a path in the workspace alone.
+## The line every case of the rule puts into the left window: a path in the longer location, a path that only begins as the workspace's does, the workspace's own path between brackets, and a path in the workspace alone.
 rigSaid='it reads /rig/Workspaces/ws-one/source/deep/a.txt and /rig/Workspaces/ws-one-other/b and (/rig/Workspaces/ws-one) and /rig/Workspaces/ws-one/x.sh too'
 rigPlaced='it reads deep:a.txt and /rig/Workspaces/ws-one-other/b and (ws-one) and ws-one:x.sh too'
 
@@ -290,12 +260,9 @@ tell A box | it failed at /rig/Workspaces/ws-one/x.sh
 turn
 box m
 EOF
-rigBox(){ ## tag, text -- how many lines of that box hold the text
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
-}
-rigAssert "a fact of the dialog shows by the name of the location, and the path as it is stands under it" "$( rigVal a.dialog | LC_ALL=C cut -d'|' -f1 ) $( rigBox a '║   file      deep:a.txt ' ) $( rigBox a '║             /rig/Workspaces/ws-one/source/deep/a.txt ' )" "answer:answers 1 1"
-rigAssert "so does a paragraph: the path as it is under it, without what ends the sentence, and a path of no location is left alone" "$( rigBox a '║   may it write ws-one:x.sh, and (/rig/Workspaces/ws-one-other/b)? ' ) $( rigBox a '║     /rig/Workspaces/ws-one/x.sh  ' ) $( rigBox a '║   asked by  someone ' )" "1 1 1"
-rigAssert "a message box shows what it was given, as it is" "$( rigBox m 'it failed at /rig/Workspaces/ws-one/x.sh' ) $( rigBox m 'ws-one/x.sh' )" "1 1"
+rigAssert "a fact of the dialog shows by the name of the location, and the path as it is stands under it" "$( rigVal a.dialog | LC_ALL=C cut -d'|' -f1 ) $( rigHolds a '║   file      deep:a.txt ' ) $( rigHolds a '║             /rig/Workspaces/ws-one/source/deep/a.txt ' )" "answer:answers 1 1"
+rigAssert "so does a paragraph: the path as it is under it, without what ends the sentence, and a path of no location is left alone" "$( rigHolds a '║   may it write ws-one:x.sh, and (/rig/Workspaces/ws-one-other/b)? ' ) $( rigHolds a '║     /rig/Workspaces/ws-one/x.sh  ' ) $( rigHolds a '║   asked by  someone ' )" "1 1 1"
+rigAssert "a message box shows what it was given, as it is" "$( rigHolds m 'it failed at /rig/Workspaces/ws-one/x.sh' ) $( rigHolds m 'ws-one/x.sh' )" "1 1"
 
 echo "-- when it is read: once at the start; again, on the period and when a read is asked for, only while it is the list shown"
 rigCase period
@@ -345,7 +312,7 @@ get there
 EOF
 rigAssert "a read asked for while its list is shown reads it: once at that start, and once for the key" "[$( rigVal there.path )] $(( $( rigCalled --manager-place-list ) - rigAway )) $( rigPlaceCalls | LC_ALL=C cut -d' ' -f2 )" "[places] 2 0"
 
-echo "-- a workspace that is there opens into its commands (the owner: \"All same as added to palette\")"
+echo "-- a workspace that is there opens into its commands"
 rigCase commands
 rigSize="200 40" rigScript <<'EOF'
 workspace /rig/Workspaces/ws-one
@@ -401,7 +368,7 @@ EOF
 rigAssert "a workspace that is there is a folder, its mark at the edge, a directory is none; selected, the left window still shows the location itself" \
 	"[$( rigListLine f '• ws-one' | LC_ALL=C sed 's/.* //' )] [$( rigListLine f ' deep ' | LC_ALL=C sed 's/.* //' )] $( rigHolds f 'Ws One (ws-one)' ) $( rigHolds f 'What stands in it' )" "[►] [-] 1 0"
 rigAssert "Enter opens it: its commands, each by its name with its emoji, as an item that opens a dialog, read by the key of the workspace" \
-	"$( rigVal inside.path ) $( rigHolds i '🖥️ Start Source Console...' ) $( rigHolds i '⬇️ Pull/Sync All Known Sources...' ) $( rigCalled '--manager-place-command-list ws-one' | LC_ALL=C sed 's/^[1-9][0-9]*$/read/' )" "places/ws-one 1 1 read"
+	"$( rigVal inside.path ) $( rigHolds i '🖥️ Start Source Console...' ) $( rigHolds i '⬇️ Pull/Sync All Known Sources...' ) $( rigCalled '--manager-place-command-list ws-one' | LC_ALL=C sed 's/^[123456789][0123456789]*$/read/' )" "places/ws-one 1 1 read"
 rigAssert "a command selected: the left window says which package declares it and how it runs" \
 	"$( rigVal first.selectedLabel ) $( rigHolds c1 ' myx.distro-source' ) $( rigHolds c1 ' with the whole terminal, as a console' )" "🖥️ Start Source Console 1 1"
 rigAssert "Enter asks first: what runs, in which workspace, how, and Run or Cancel; Esc runs nothing" \

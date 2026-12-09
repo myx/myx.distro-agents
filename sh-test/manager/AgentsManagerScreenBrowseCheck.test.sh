@@ -1,31 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on browsing in the manager screen (sh-lib/manager/LocalManagerScreen.py): the items of the team data
-## in `Team Data` (P13), and a team member as a folder (P14), run rather than read. The screen's own code runs
-## through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py), and where it would
-## call the dispatcher it calls a stand-in script (check-fixtures/manager-screen.tools.stub.sh), which notes each
-## start and prints the fixture.
-## Held: `Team Data` holds Board, Audit and Vault as folders after Operations; a store selected says what it holds,
-## folder by folder, and a store that is empty or not there says so plainly; a folder of it selected shows its items
-## as a table, from the front matter the read gives, a column no item has a word for left out: a folder of the Board
-## the table alone, nothing above it, every item, and no TYPE (the owner: "Remove TASK column and show all items in
-## table. Full table view - no summary on top."), so no `e` is named there; a folder of another store under its count,
-## its type too, its first rows, and `e`, named in the status line and in the title, every row; entered it lists its items, and a
-## selected item shows its text, read by its store, its folder (`-` the store itself) and its name. A member of
-## `Team Members` is a folder, with the mark of one after its name, but one whose workspace cannot be reached; its
-## own summary shows its basic information alone, nothing of its settings or its grants; inside it, Permissions
-## selected shows its grants as a table under their counts, fitted to the pane: the first column shortened so that
-## the others fit, one that still does not left out whole, and with the lines not wrapped the whole table, scrolled
-## sideways; and entered is its grants
-## as a table under a heading for each kind, a selected grant whole; Skillset Files its files, a selected one shown
-## whole where it is text and never read where it is not; Sessions the sessions it is in, each opening where a
-## session does, in Sessions (Activity); Member Help on the folder the text of the help before its first option, the
-## member's syntax lines, then the chapters after the options, the chapters by --manager-help-read, rendered, and none
-## of the blocks of its operations, and inside an item for each operation, its block alone, one with no block saying so. The operations are called
-## exactly as the tooling has them. Offline: no operation of the real tooling is called.
-## Reconciled for F11.0: THE TABLE COLOUR RULE: colours that name no ground of their own for every other row underline
-## the last line of each row instead, with the lines wrapped.
-## Reconciled for F11.0, the table lines: two spaces between the columns of a table where its pane has the room, an empty line between two rows of a table that is all the left window, none ahead of a heading.
-## Reconciled for F11.5: Team Members and Team Data stand under Magic-Team (Agents), so a case that went to them by the number keys 4 and 5 puts the list there with `at @team` and `at @teamdata`.
+## Behavioural check on browsing in the manager screen (sh-lib/manager/LocalManagerScreen.py): the items of the team data in `Team Data` and a team member as a folder, run rather than read. The screen's own code runs through the stand-in terminal of check-fixtures/manager-screen.driver.py, and where it would call the dispatcher it calls check-fixtures/manager-screen.tools.stub.sh, which notes each start and prints the fixture.
+## Held: `Team Data` holds Board, Audit and Vault as folders after Operations; a store selected says what it holds folder by folder, and one that is empty or not there says so plainly; a folder of the Board is its items as a table alone, every item, with no TYPE and no `e`, a folder of another store has its count, its type, its first rows and `e` for every row; a selected item shows its text, read by its store, its folder (`-` the store itself) and its name. A member of `Team Members` is a folder (but one whose workspace cannot be reached) whose own summary shows its basic information alone; inside it Permissions are a table under a heading for each kind, fitted to the pane (the first column shortened, a column that still does not fit left out whole, the whole table scrolled sideways where the lines are not wrapped) with a selected grant whole; Skillset Files shows each file whole where it is text and never reads one that is not; Sessions opens each where Activity does; Member Help shows the text before the first option, the member's syntax lines and the chapters after the options (read by --manager-help-read, rendered), and inside it an item for each operation with its block alone, or a line saying it has none.
+## Colours that name no ground of their own for every other row underline the last line of each row instead, with the lines wrapped; a table has two spaces between its columns where the pane has the room and an empty line between two rows where it is all the left window. Offline: no operation of the real tooling is called.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
@@ -38,8 +14,8 @@ rigRefuse(){
 [ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin: $rigScreen"
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
-rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+command -v python3 > /dev/null 2>&1 || rigRefuse "no python3 on PATH"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenBrowseCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -84,7 +60,7 @@ rigCase(){ ## name -- a rig of its own, every fixture of this check in it
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 }
 rigScript(){ ## the commands of the driver on standard input, after the ones that name the stand-in, the time and the size; what it printed is kept in rigOut
-	rigOut="$( { printf 'tools bash %s\nwall 2026-10-13 02:30 +0000\nsize 120 36\nroot dashboard\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
+	rigOut="$( { printf 'tools bash %s\nwall 2026-10-13 02:30 +0000\nsize 120 36\nroot dashboard\n' "$rigTools" ; cat ; } | python3 -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
@@ -100,10 +76,7 @@ rigWords(){ ## text -- how many starts of the stand-in had exactly these words, 
 }
 rigUnder(){ ## tag, text, count -- that many lines of the left pane of that screen from the one that is exactly the text, each between brackets, without the spaces at their ends
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -E -e "s/^$1\|(│|║)//" -e 's/(│|║).*$//' -e 's/  *$//' \
-		| LC_ALL=C awk -v text="$2" -v count="$3" '$0 == text && !n { n = count ; } n > 0 { printf "[%s]", $0 ; n-- ; }'
-}
-rigItemLine(){ ## the words of a row of the table of a folder's items, in the columns the fixture gives it -- that row as the table draws it
-	printf ' %-24s %-4s %-16s %-10s %-7s %s' "$@"
+		| LC_ALL=C awk -v wantText="$2" -v wantCount="$3" '$0 == wantText && !lineCount { lineCount = wantCount ; } lineCount > 0 { printf "[%s]", $0 ; lineCount-- ; }'
 }
 rigBoardLine(){ ## the same of a folder of the Board, which has no TYPE and no SIZE column
 	printf ' %-24s  %-16s  %-10s  %s' "$@"
@@ -230,8 +203,7 @@ RIGSCRIPT
 rigAssert "a folder of the Board: every one of its 60 items, the header the first line, no count above it, no type, no last line for more, and so no e and no count of rows in the title" \
 	"$( rigVal board.selected ) [$( rigFirst board )] $( rigVal board.viewLines ) $( rigHolds board 'backlog: 60 items' ) $( rigHolds board 'task' ) $( rigHolds board 'more' ) $( rigHolds board ' e All rows ' ) $( rigHolds board 'rows]' )" \
 	"backlog [ NAME] 61 0 0 0 0 0"
-rigShown="$( rigHolds first '│ item-' )"
-rigAssert "a folder of the Audit: every one of its 60 items too, the header the first line, its type kept, no count above it, no last line for more, no e and no count of rows in the title; how many rows, once, in the frame (the owner: \"show all items in table. Full table view - no summary on top.\")" \
+rigAssert "a folder of the Audit: every one of its 60 items too, the header the first line, its type kept, no count above it, no last line for more, no e and no count of rows in the title; how many rows, once, in the frame" \
 	"[$( rigFirst first )] $( rigVal first.viewLines ) $( rigHolds first '2026-10: 60 items' ) $( rigHolds first 'more' ) $( rigHolds first ' e All rows ' ) $( rigHolds first 'rows]' ) $( rigHolds first ' 60 rows ' )" \
 	"[$( printf ' %-10s  %-8s  %s' NAME TYPE SIZE )] 61 0 0 0 0 1"
 rigAssert "e has no job left: the same rows after it, nothing read again" "$( rigVal all.selected ) $( rigVal all.viewLines ) $( rigHolds all 'First rows' ) $( rigHolds again '│  and' ) $( rigWords '[--manager-team-data-read][audit][2026-10]' )" "2026-10 61 0 0 1"
@@ -385,10 +357,7 @@ rigWideLine="$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^wide|' | LC_ALL=C grep
 rigAssert "the path it covers stands whole on the first line of its row; where it comes from and when it ends wrap in their columns, every word of them there; nothing is cut" \
 	"$( rigVal wide.columns ) $( rigHolds wide ' ws:source/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py read' ) $( rigHolds wide 'set-3ef0ea61-' ) $( rigHolds wide 'U75H0DK43' ) $( rigHolds wide '5680fa0b-' ) $( rigHolds wide '…' )" \
 	"201 1 1 1 1 0"
-## F11.0, THE TABLE COLOUR RULE: Turbo Vision in the terminal's own colours, the style here, names no ground of its own
-## for every other row, so no row takes another look than the one before it, and with the lines wrapped the last line
-## of each row that wraps is underlined across the table instead (l, ROW_LINE), the lines above it in the look of a row,
-## from the first column of the table, never in the indent ahead of it.
+## The table colour rule: where the colours name no ground of their own for every other row, the last line of each row that wraps is underlined across the table instead (l, ROW_LINE), the lines above it in the look of a row, from the first column of the table and never in the indent ahead of it.
 rigAssert "the header stands out, and with colours that set no row apart each row that wraps ends in its underlined line, the lines above it in the look of a row, from the first column and not before it" \
 	"$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^lw|//p' | LC_ALL=C sed -n "$(( rigWideLine - 2 ))p;$(( rigWideLine ))p;$(( rigWideLine + 1 ))p" | LC_ALL=C cut -c3 | LC_ALL=C tr -d '\n' ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^lw|//p' | LC_ALL=C grep -c '^.j' ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^lw|//p' | LC_ALL=C grep -c '^..l' ) $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^lw|//p' | LC_ALL=C grep -c '^.l' )" \
 	"ucl 0 1 0"
@@ -418,7 +387,7 @@ keys DOWN
 show none
 RIGSCRIPT
 rigAssert "Member Help selected shows the text of the help before its first option, the member's syntax lines, then the chapters after the options, in that order, and no block of an operation" \
-	"$( rigHolds whole '│📘 syntax: DistroAgentsTools.fn.sh --member-help <team-member>' ) $( rigHolds whole 'HEAD-TEXT-OF-THE-HELP before the summary.' ) $( rigHolds whole 'FOOT-TEXT-OF-THE-HELP after the options.' ) $( rigHolds whole 'Read-only. Prints its help.' ) $( rigHolds whole 'Its second line.' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^whole|' | LC_ALL=C awk '/HEAD-TEXT/ { a = NR ; } /--console-list/ && !b { b = NR ; } /FOOT-TEXT/ { c = NR ; } END { print ( a && a < b && b < c ) ? "in-order" : "out-of-order" ; }' )" \
+	"$( rigHolds whole '│📘 syntax: DistroAgentsTools.fn.sh --member-help <team-member>' ) $( rigHolds whole 'HEAD-TEXT-OF-THE-HELP before the summary.' ) $( rigHolds whole 'FOOT-TEXT-OF-THE-HELP after the options.' ) $( rigHolds whole 'Read-only. Prints its help.' ) $( rigHolds whole 'Its second line.' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^whole|' | LC_ALL=C awk '/HEAD-TEXT/ { headAt = NR ; } /--console-list/ && !listAt { listAt = NR ; } /FOOT-TEXT/ { footAt = NR ; } END { print ( headAt && headAt < listAt && listAt < footAt ) ? "in-order" : "out-of-order" ; }' )" \
 	"1 1 1 0 0 in-order"
 rigAssert "the syntax lines are the member's, by --member-help, and the chapters are read by --manager-help-read" "$( rigWords '[--member-help][--team-member][keeper-rig]' | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' ) $( rigWords '[--manager-help-read]' | LC_ALL=C awk '{ print ( $1 > 0 ) ; }' )" "1 1"
 rigAssert "the examples of the help, a paragraph whose first line is a comment of the shell, show as they are written, as --help prints them: a comment is no heading, a fence and runs of blanks are kept" \

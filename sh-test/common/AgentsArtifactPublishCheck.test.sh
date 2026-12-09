@@ -1,20 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on the Artifact tool and --intern-artifact-publish: announcing a URL is as
-## before; a publish is refused, before anything is sent, without the Artifact permission,
-## without a team place, with CONFLUENCE_SPACE but no Confluence credentials, without the
-## magic-team Google folder or with two, with an image it does not carry, and with a number in
-## its title; CONFLUENCE_SPACE chooses Confluence over Google, a member own value for that
-## member alone; Google folders and files are shared with the account organisation, never with
-## anyone, and a document that cannot be shared is not announced; a Confluence publish of Markdown
-## creates its type index page once, the numbered child page with its attachments, lists it on
-## the index, records it in team data and posts its link; a Google publish of HTML creates the
-## type folder, uploads the linked file beside it, imports the document with its image inline
-## and posts its link; a number grows to four digits after 999; an untyped kind gets no number;
-## a PDF is published as it is. Two writers on two clones of one team-data origin never share
-## a number: one that loses the push resyncs and takes the next, and a failed publish releases
-## its number. Offline: a fake curl answers for Slack and Confluence, a sitecustomize stands in
-## for urlopen for Google, and the origin is a bare repository in the rig. Each scenario has its
-## own workspace and team data in the rig's rigTempDir folder.
+## Behavioural check on the Artifact tool and --intern-artifact-publish: announcing a URL is as before; a publish is refused, before anything is sent, without the Artifact permission, without a team place, with CONFLUENCE_SPACE but no Confluence credentials, without the magic-team Google folder or with two, with an image it does not carry, and with a number in its title; CONFLUENCE_SPACE chooses Confluence over Google (a member's own value for that member alone); Google folders and files are shared with the account organisation, never with anyone, and a document that cannot be shared is not announced.
+## Held: a Confluence publish of Markdown creates its type index page once, the numbered child page with its attachments, lists it on the index, records it in team data and posts its link; a Google publish of HTML creates the type folder, uploads the linked file beside it, imports the document with its image inline and posts its link; a number grows to four digits after 999; an untyped kind gets no number; a PDF is published as it is; two writers on two clones of one team-data origin never share a number (the one that loses the push resyncs and takes the next, a failed publish releases its number).
+## Offline: a fake curl answers for Slack and Confluence, a sitecustomize stands in for urlopen for Google, the origin is a bare repository in the rig, and each scenario has its own workspace and team data in the rig's rigTempDir folder.
 set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
@@ -102,7 +89,7 @@ rigCall(){ ## arguments JSON
 		bash "$rigHarness" --intern-tool Artifact ) > "$rigScenarioDir/tool.out" 2> "$rigScenarioDir/tool.err"
 }
 rigFirstIs(){ ## prefix of the result's first line
-	LC_ALL=C awk -v want="$1" 'NR == 1 { print ( index($0, want) == 1 ? "yes" : "no" ) ; exit ; }' "$rigScenarioDir/tool.out"
+	LC_ALL=C awk -v prefixText="$1" 'NR == 1 { print ( index($0, prefixText) == 1 ? "yes" : "no" ) ; exit ; }' "$rigScenarioDir/tool.out"
 }
 rigPostHolds(){ ## fixed string -- whether any post carries it
 	cat "$rigScenarioDir"/post.* 2>/dev/null | LC_ALL=C grep -q -F -- "$1" && printf yes || printf no
@@ -115,9 +102,9 @@ rigRecord(){ ## every published record, "number|kind|title|url|member|session", 
 	for recordFile in "${1:-$rigScenarioDir/data}/audit/"artifact-*.md ; do
 		[ -f "$recordFile" ] || continue
 		LC_ALL=C awk '
-			$0 == "---" { front++ ; next ; }
-			front == 1 { key = $0 ; sub( /: .*/, "", key ) ; field[key] = substr( $0, length( key ) + 3 ) ; }
-			END { if ( field["state"] == "published" ) { print field["number"] "|" field["kind"] "|" field["title"] "|" field["url"] "|" field["member"] "|" field["session"] ; } ; }
+			$0 == "---" { frontCount++ ; next ; }
+			frontCount == 1 { keyName = $0 ; sub( /: .*/, "", keyName ) ; fieldMap[keyName] = substr( $0, length( keyName ) + 3 ) ; }
+			END { if ( fieldMap["state"] == "published" ) { print fieldMap["number"] "|" fieldMap["kind"] "|" fieldMap["title"] "|" fieldMap["url"] "|" fieldMap["member"] "|" fieldMap["session"] ; } ; }
 		' "$recordFile"
 	done
 }
@@ -203,12 +190,12 @@ echo "-- Confluence: Markdown under its type index page, numbered, attached, lis
 rigStart confluence
 rigGrant ; rigConfluence ; rigTeam CONFLUENCE_SPACE=TEAM ; rigMarkdown
 rigCall "$( rigPublishJson ADR 'Render documents' doc.md )"
-rigHolds "$rigScenarioDir/tool.out" 'PUBLISHED:' | grep -q yes || rigRefuse "the Confluence publish did not complete: $( head -5 "$rigScenarioDir/tool.out" )"
+[ "$( rigHolds "$rigScenarioDir/tool.out" 'PUBLISHED:' )" = yes ] || rigRefuse "the Confluence publish did not complete: $( head -5 "$rigScenarioDir/tool.out" )"
 rigPages(){ ## title -- "<id> <parent> <version>"
-	python3 -c 'import json,sys; [print(p["id"], p["parent"] or "-", p["version"]) for p in json.load(open(sys.argv[1])) if p["title"] == sys.argv[2]]' "$rigScenarioDir/conf/pages.json" "$1"
+	python3 -c 'import json,sys; [print(pageObj["id"], pageObj["parent"] or "-", pageObj["version"]) for pageObj in json.load(open(sys.argv[1])) if pageObj["title"] == sys.argv[2]]' "$rigScenarioDir/conf/pages.json" "$1"
 }
 rigPageBody(){ ## title
-	python3 -c 'import json,sys; [print(p["body"]) for p in json.load(open(sys.argv[1])) if p["title"] == sys.argv[2]]' "$rigScenarioDir/conf/pages.json" "$1"
+	python3 -c 'import json,sys; [print(pageObj["body"]) for pageObj in json.load(open(sys.argv[1])) if pageObj["title"] == sys.argv[2]]' "$rigScenarioDir/conf/pages.json" "$1"
 }
 rigIndex="$( rigPages 'ADR index' )"
 rigDoc="$( rigPages 'ADR-001: Render documents' )"
@@ -241,11 +228,11 @@ mkdir -p "$rigScenarioDir/data/audit"
 printf -- '---\ntype: artifact\nnumber: PLN-999\nkind: PLN\ntitle: Old plan\nurl: https://x.invalid/\nmember: magic-tester\nsession: -\ndate: 2026-10-01 00:00 +0000\nstate: published\n---\n' > "$rigScenarioDir/data/audit/artifact-20261001T0000Z-pln-999.md"
 printf '<html><head><title>x</title></head><body><h1>Plan</h1><p>Chart: <img src="diagram.png" alt="chart"><br>Sheet: <a href="report.pdf">report</a></p></body></html>\n' > "$rigWork/plan.html"
 rigCall "$( rigPublishJson plan 'Q4 plan' plan.html )"
-rigHolds "$rigScenarioDir/tool.out" 'PUBLISHED:' | grep -q yes || rigRefuse "the Google publish did not complete: $( head -5 "$rigScenarioDir/tool.out" )"
+[ "$( rigHolds "$rigScenarioDir/tool.out" 'PUBLISHED:' )" = yes ] || rigRefuse "the Google publish did not complete: $( head -5 "$rigScenarioDir/tool.out" )"
 rigUpload(){ ## name -- "<mimeType>|<parent>|<media type>|<file>"
-	python3 -c 'import json,sys; [print("%s|%s|%s|%s" % (u["mimeType"], u["parents"][0], u["mediaType"], u["file"])) for u in map(json.loads, open(sys.argv[1])) if u["name"] == sys.argv[2]]' "$rigScenarioDir/google/uploads" "$1"
+	python3 -c 'import json,sys; [print("%s|%s|%s|%s" % (uploadObj["mimeType"], uploadObj["parents"][0], uploadObj["mediaType"], uploadObj["file"])) for uploadObj in map(json.loads, open(sys.argv[1])) if uploadObj["name"] == sys.argv[2]]' "$rigScenarioDir/google/uploads" "$1"
 }
-rigFolder="$( python3 -c 'import json,sys; [print(f["id"]) for f in json.load(open(sys.argv[1])) if f["name"] == "PLN" and f["parent"] == "root-1"]' "$rigScenarioDir/google/folders.json" )"
+rigFolder="$( python3 -c 'import json,sys; [print(folderObj["id"]) for folderObj in json.load(open(sys.argv[1])) if folderObj["name"] == "PLN" and folderObj["parent"] == "root-1"]' "$rigScenarioDir/google/folders.json" )"
 rigAssert "the PLN folder was made under the team folder"   "$( [ -n "$rigFolder" ] && echo made || echo none )" made
 rigSheet="$( rigUpload 'PLN-1000 - report.pdf' )"
 rigAssert "the linked file is uploaded beside the document" "${rigSheet%|*}" "|$rigFolder|application/pdf"
@@ -256,14 +243,14 @@ rigAssert "with its image inline and its link rewritten"    "$( rigHolds "${rigD
 rigAssert "only Google was called"                          "$( LC_ALL=C grep -v -c -E '^(GET|POST) https://(oauth2|www)\.googleapis\.com/' "$rigScenarioDir/google/requests" )$( [ -s "$rigScenarioDir/conf/calls" ] && echo conf || echo noconf )" 0noconf
 rigAssert "it is recorded, and posted with its link"        "$( rigRecord | LC_ALL=C grep -c '^PLN-1000|PLN|Q4 plan|https://docs.rig.invalid/file-2|magic-tester|rig-child-id$' )$( rigPostHolds 'PLN-1000: Q4 plan' )$( rigPostHolds 'https://docs.rig.invalid/file-2' )" 1yesyes
 rigSharedTo(){ ## file id -- the domain of its organisation reader permission, made with supportsAllDrives
-	LC_ALL=C awk -v want="$1" '$1 == want && index( $0, "\"role\": \"reader\"" ) && index( $0, "\"type\": \"domain\"" ) && index( $0, "supportsAllDrives=true" ) && match( $0, /"domain": "[^"]*"/ ) { print substr( $0, RSTART + 11, RLENGTH - 12 ) ; }' "$rigScenarioDir/google/permissions" 2>/dev/null
+	LC_ALL=C awk -v fileId="$1" '$1 == fileId && index( $0, "\"role\": \"reader\"" ) && index( $0, "\"type\": \"domain\"" ) && index( $0, "supportsAllDrives=true" ) && match( $0, /"domain": "[^"]*"/ ) { print substr( $0, RSTART + 11, RLENGTH - 12 ) ; }' "$rigScenarioDir/google/permissions" 2>/dev/null
 }
 rigAssert "the new folder, the uploaded file and the document are each shared with the account organisation" "$( rigSharedTo "$rigFolder" ) $( rigSharedTo file-1 ) $( rigSharedTo file-2 )" "rig-org.example rig-org.example rig-org.example"
 rigAssert "the team folder the tooling did not make is left as it is" "$( rigSharedTo root-1 )" ""
 printf 'someone@second-org.example\n' > "$rigScenarioDir/google/email"
 rigCall "$( rigPublishJson 'meeting notes' 'Weekly sync' plan.html )"
 rigAssert "the domain is the account own, read each time"   "$( rigSharedTo folder-3 ) $( rigSharedTo file-4 )" "second-org.example second-org.example"
-rigAssert "an untyped kind: no number, in Documents"        "$( rigUpload 'Weekly sync' | awk -F'|' '{ print $1 ; }' )$( python3 -c 'import json,sys; print(len([f for f in json.load(open(sys.argv[1])) if f["name"] == "Documents"]))' "$rigScenarioDir/google/folders.json" )" "application/vnd.google-apps.document1"
+rigAssert "an untyped kind: no number, in Documents"        "$( rigUpload 'Weekly sync' | awk -F'|' '{ print $1 ; }' )$( python3 -c 'import json,sys; print(len([folderObj for folderObj in json.load(open(sys.argv[1])) if folderObj["name"] == "Documents"]))' "$rigScenarioDir/google/folders.json" )" "application/vnd.google-apps.document1"
 rigAssert "recorded with its kind as given"                 "$( rigRecord | LC_ALL=C grep -c '^-|meeting notes|Weekly sync|' )" 1
 touch "$rigScenarioDir/google/fail-share"
 rigCall "$( rigPublishJson 'meeting notes' 'Unshared note' plan.html )"
@@ -323,7 +310,7 @@ rigPublishAs writerA First a1
 rigAssert "writer A takes ADR-001"                          "$( rigTitleOf writerA a1 )" "ADR-001: First"
 rigPublishAs writerB Second b1
 rigAssert "writer B, whose clone is behind, loses ADR-001 at the push and takes ADR-002" "$( rigTitleOf writerB b1 )$( rigHolds "$rigTmp/writerB/b1.err" 'ADR-001 was taken by another writer first' )" "ADR-002: Secondyes"
-rigAssert "and published nothing under the lost number"     "$( python3 -c 'import json,sys; print(sorted(p["title"] for p in json.load(open(sys.argv[1])) if p["title"].startswith("ADR-0")))' "$rigTmp/writerB/conf/pages.json" )" "['ADR-002: Second']"
+rigAssert "and published nothing under the lost number"     "$( python3 -c 'import json,sys; print(sorted(pageObj["title"] for pageObj in json.load(open(sys.argv[1])) if pageObj["title"].startswith("ADR-0")))' "$rigTmp/writerB/conf/pages.json" )" "['ADR-002: Second']"
 ( rigPublishAs writerA 'Third from A' a2 ) &
 rigPidA=$!
 ( rigPublishAs writerB 'Third from B' b2 ) &

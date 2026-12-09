@@ -1,44 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on the plugin mechanism of the console app (F11.2 of the refactorings epic), run rather than read. The screen's own
-## code (sh-lib/manager/LocalManagerScreen.py) runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py);
-## no reader is started, the rows are put in the state as a read would put them. A stand-in app feature, a plugin of the rig's own, is
-## registered into the screen the way every real one registers itself.
-## Held (F11.2: "An app feature may implement its own root selection item in the selector pane, provide sub-items under it, update the top
-## menu and status bar keys based on the current selection, and integrate into well-defined registries of other features where those
-## features are available"; the scale note: "Level paths are strings used by FIXED_ROWS, SUMMARIES, MARKDOWN_ON, MARKDOWN_HELP and every
-## action's views list"; the Settled paragraph: "buttons work whatever pane has the focus, so no TAB is needed to reach wrap or nowrap;
-## the views keep their keys from clashing"):
-##   1. its own root selection item: a registered plugin with a root has its row in the root list, its item in the Go menu, and its group
-##   2. sub-items under it: its fixed rows stand under its root, and under a folder of its own
-##   3. what the left window shows of its folder is made by the plugin's own function (its summary)
-##   4. the top menu and the status line follow the selection: the plugin's command stands in its menu and names its key in the status line
-##      only while a row it acts on is selected, runs by its key, and is in no menu and no status line elsewhere
-##   5. the registries of other features: what it puts in the registry of the Markdown view stands there, and the mode keys of a text
-##      apply at that place; where the feature or the registry is not there nothing is put anywhere and the build says so, and the entries
-##      stand there once the feature registers
-##   6. level paths: a plugin mounted under another has every path of its declaration under the other's root, in FIXED_ROWS, SUMMARIES,
-##      READS, MARKDOWN_ON, MARKDOWN_HELP and the views of its commands; the same declaration mounted at the root has them without the
-##      prefix, and nothing else differs; a mount that names no plugin leaves it out until that one registers
-##   7. buttons: every command of a view that a menu and the status line name works whichever window has the keys, the wrap and the cut of the
-##      long lines of the left window (w) among them, and the status line names it in both; a key of navigation (Enter, the arrows, paging)
-##      stays with the window that has the keys
-##   8. the views keep their keys: no two commands of one view and one window share a key with nothing to tell them apart (the screen as it
-##      is, and with the plugin of the rig); a plugin whose command clashes is refused with an error naming both, and the registries stay
-##      as they were; a name registered twice is refused
-##   9. every app feature of the screen is such a plugin: the ten roots are registered by their own parts, and no part declares a root,
-##      a fixed row or a summary of its own outside its plugin
-## Red before F11.2: no plugin mechanism, the roots declared in the tables of Roots.py, wrap the left window's alone.
-## Offline: no operation of the real tooling is called.
-## Reconciled for F11.4: the Dashboard is registered by the part of the local tools, LocalManagerScreen.Dashboard.py.
-## Reconciled for F11.5: the plugins now include magic-team, activity and launch, with Pending Questions second after the Dashboard and standing at
-## the root alone (20261021-refactorings.sketch.md, `Magic-Team` -> `Reorder`), and each is registered by its own part. The stand-in button takes
-## `q`: the screen's own glance key `e` (full-table) is a command of every level, and a plugin may not take a key its view already has.
-## Reconciled for the groups of the roots : the stand-in root of the group `team` stands with Magic-Team (Agents); the Dashboard is in a group with Pending Questions.
+## Behavioural check on the plugin mechanism of the console app, run rather than read: the screen's own code (sh-lib/manager/LocalManagerScreen.py) runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py), the rows put in the state as a read would put them, and a stand-in app feature registers itself the way every real one does.
+## Held: a plugin's own root item, sub-items and summary; the menu and the status line following the selection; the registries of other features; level paths under a mount; buttons working from either window; the views keeping their keys; every app feature of the screen being such a plugin. Offline: no operation of the real tooling is called.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigCorePackage="$MDLT_ORIGIN/myx/myx.distro-.local"
-rigScreen="$rigCorePackage/sh-lib/manager/LocalManagerScreen.py"
+rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
 rigFixtures="$rigPackage/sh-test/check-fixtures"
 rigDriver="$rigFixtures/manager-screen.driver.py"
 rigRefuse(){
@@ -46,7 +12,7 @@ rigRefuse(){
 }
 [ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin: $rigScreen"
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
-rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
+command -v python3 > /dev/null 2>&1 || rigRefuse "no python3 on PATH"
 . "$rigFixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenPluginCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -64,92 +30,91 @@ rigAssert(){ ## what is asserted, got, want
 }
 
 cat > "$rigTmp/probe.py" <<'RIGPROBE'
-import importlib.util, sys, os, traceback
+import importlib.util, sys, os
 
 screenFile, driverFile, packageRoot = sys.argv[1:4]
-spec = importlib.util.spec_from_file_location("rigdriver", driverFile)
-driver = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(driver)
-screen = driver.loadScreen(screenFile)
+loadSpec = importlib.util.spec_from_file_location("rigdriver", driverFile)
+screenDriver = importlib.util.module_from_spec(loadSpec)
+loadSpec.loader.exec_module(screenDriver)
+screenModule = screenDriver.loadScreen(screenFile)
 
-## A stand-in plugin: the apps it keeps are the ones this run is, so the mechanism's refusal of a plugin that
-## names none is left to the one call that asks for it (noapps).
-def registerPlugin(plugin):
-    plugin.setdefault("apps", ("agents",))
-    screen.registerPlugin(plugin)
-
-
-def say(name, value):
-    print("%s=%s" % (name, value))
+## A stand-in plugin: the apps it keeps are the ones this run is, so the refusal of a plugin that names none is left to the one call that asks for it (noapps).
+def registerPlugin(pluginItem):
+    pluginItem.setdefault("apps", ("agents",))
+    screenModule.registerPlugin(pluginItem)
 
 
-def attempt(name, function):
+def sayValue(itemName, saidValue):
+    print("%s=%s" % (itemName, saidValue))
+
+
+def attemptStep(itemName, stepFunction):
     try:
-        function()
-    except Exception as failure:
-        say(name + ".error", "%s: %s" % (type(failure).__name__, str(failure)[:160].replace("\n", " ")))
+        stepFunction()
+    except Exception as stepFailure:
+        sayValue(itemName + ".error", "%s: %s" % (type(stepFailure).__name__, str(stepFailure)[:160].replace("\n", " ")))
 
 
-def session(columns=120, lines=30):
-    state = screen.ManagerState("")
-    surface = driver.TextSurface(columns, lines)
+def openSession(columnCount=120, lineCount=30):
+    viewState = screenModule.ManagerState("")
+    textSurface = screenDriver.TextSurface(columnCount, lineCount)
 
-    def turn(*keys):
-        for key in keys or (None,):
-            screen.screenTurn(surface, state, None, 0.0, key)
+    def turnKeys(*pressKeys):
+        for itemKey in pressKeys or (None,):
+            screenModule.screenTurn(textSurface, viewState, None, 0.0, itemKey)
 
     def statusLine():
-        return "".join(surface.cells[surface.lines - 1]).rstrip()
-    return state, surface, turn, statusLine
+        return "".join(textSurface.cells[textSurface.lines - 1]).rstrip()
+    return viewState, textSurface, turnKeys, statusLine
 
 
-def selectRoot(state, rootId):
-    rows = screen.levelRowsAt(state, [])
-    state.path = []
-    state.cursors[""] = {"key": "section:" + rootId, "index": [row["id"] for row in rows].index(rootId), "top": 0}
+def selectRoot(viewState, rootId):
+    rowList = screenModule.levelRowsAt(viewState, [])
+    viewState.path = []
+    viewState.cursors[""] = {"key": "section:" + rootId, "index": [rowItem["id"] for rowItem in rowList].index(rootId), "top": 0}
 
 
-def selectRow(state, path, rowId):
-    state.path = list(path)
-    rows = screen.levelRows(state)
-    index = [row["id"] for row in rows].index(rowId)
-    state.cursors[screen.levelKey(path)] = {"key": screen.rowKey(rows[index]), "index": index, "top": 0}
+def selectRow(viewState, levelPath, rowId):
+    viewState.path = list(levelPath)
+    rowList = screenModule.levelRows(viewState)
+    rowIndex = [rowItem["id"] for rowItem in rowList].index(rowId)
+    viewState.cursors[screenModule.levelKey(levelPath)] = {"key": screenModule.rowKey(rowList[rowIndex]), "index": rowIndex, "top": 0}
 
 
 def commandNames():
-    return [command["name"] for command in screen.COMMANDS]
+    return [commandItem["name"] for commandItem in screenModule.COMMANDS]
 
 
-## ---- 9. the ten roots are plugins, declared by their own parts
-def parts():
-    names = [plugin["name"] for plugin in screen.PLUGIN_RECORDS]
-    say("ten", " ".join(name for name in ("dashboard", "pending", "magic-team", "activity", "launch", "team", "teamdata", "places", "consoles", "settings", "configuration", "manuals") if name in names))
-    say("sections", " ".join(sectionId for sectionId, label in screen.SECTIONS))
-    owned = {"dashboard": "Dashboard", "activity": "Sessions", "launch": "Launch", "pending": "Pending", "magic-team": "MagicTeam", "team": "Members", "teamdata": "TeamData", "places": "Places",
+## ---- 9. the roots are plugins, declared by their own parts
+def checkParts():
+    nameList = [pluginItem["name"] for pluginItem in screenModule.PLUGIN_RECORDS]
+    sayValue("ten", " ".join(itemName for itemName in ("dashboard", "pending", "magic-team", "activity", "launch", "team", "teamdata", "places", "consoles", "settings", "configuration", "manuals") if itemName in nameList))
+    sayValue("sections", " ".join(sectionId for sectionId, sectionLabel in screenModule.SECTIONS))
+    ownedParts = {"dashboard": "Dashboard", "activity": "Sessions", "launch": "Launch", "pending": "Pending", "magic-team": "MagicTeam", "team": "Members", "teamdata": "TeamData", "places": "Places",
              "consoles": "Consoles", "settings": "Settings", "configuration": "Configuration", "manuals": "Manuals"}
-    registered = []
-    for name, part in sorted(owned.items()):
-        ## the Dashboard is the local tools' (F11.4), and so are the locations (F11.10): their parts stand in their package beside this one
-        partFile = os.path.join(packageRoot, "..", "myx.distro-.local", "sh-lib", "manager", "LocalManagerScreen.%s.py" % part) if name in ("dashboard", "places") else os.path.join(packageRoot, "sh-lib", "manager", "AgentsManagerScreen.%s.py" % part)
-        text = open(partFile, encoding="utf-8").read()
-        registered.append("%s:%s" % (name, text.count('"name": "%s"' % name) == 1 and "registerPlugin(" in text))
-    say("ownParts", " ".join(registered))
-    roots = open(os.path.join(packageRoot, "sh-lib", "manager", "AgentsManagerScreen.Roots.py"), encoding="utf-8").read()
-    windows = open(os.path.join(packageRoot, "sh-lib", "manager", "AgentsManagerScreen.Windows.py"), encoding="utf-8").read()
-    say("noTables", " ".join(word for word in ("SECTIONS = (", "FIXED_ROWS = {", "SUMMARIES = {", "READS = {", "MARKDOWN_ON = (", "MARKDOWN_HELP = (", "GO_MORE = (")
-                              if word in roots or word in windows) or "none")
+    registeredPaths = []
+    for itemName, partName in sorted(ownedParts.items()):
+        ## the Dashboard and the locations are the local tools': their parts stand in their package beside this one
+        partFile = os.path.join(packageRoot, "..", "myx.distro-.local", "sh-lib", "manager", "LocalManagerScreen.%s.py" % partName) if itemName in ("dashboard", "places") else os.path.join(packageRoot, "sh-lib", "manager", "AgentsManagerScreen.%s.py" % partName)
+        partText = open(partFile, encoding="utf-8").read()
+        registeredPaths.append("%s:%s" % (itemName, partText.count('"name": "%s"' % itemName) == 1 and "registerPlugin(" in partText))
+    sayValue("ownParts", " ".join(registeredPaths))
+    rootsText = open(os.path.join(packageRoot, "sh-lib", "manager", "AgentsManagerScreen.Roots.py"), encoding="utf-8").read()
+    windowsText = open(os.path.join(packageRoot, "sh-lib", "manager", "AgentsManagerScreen.Windows.py"), encoding="utf-8").read()
+    sayValue("noTables", " ".join(tableWord for tableWord in ("SECTIONS = (", "FIXED_ROWS = {", "SUMMARIES = {", "READS = {", "MARKDOWN_ON = (", "MARKDOWN_HELP = (", "GO_MORE = (")
+                              if tableWord in rootsText or tableWord in windowsText) or "none")
 
 
-attempt("parts", parts)
+attemptStep("parts", checkParts)
 
 ## ---- 8 (the screen as it is). the views keep their keys
-attempt("clashBefore", lambda: say("clashBefore", "|".join(screen.keyClashes()) or "none"))
+attemptStep("clashBefore", lambda: sayValue("clashBefore", "|".join(screenModule.keyClashes()) or "none"))
 
 ## ---- the stand-in app feature
-screen.rigSummary = lambda state, path, row, form: ["rig summary of %s" % row["label"]]
-screen.ACTION_HANDLERS["rigzed"] = lambda state, row: "zed on %s" % (row["id"] if row else "nothing")
-screen.ACTION_HANDLERS["rigentered"] = lambda state, row: "entered %s" % (row["id"] if row else "nothing")
-RIG = {
+screenModule.rigSummary = lambda viewState, levelPath, rowItem, formItem: ["rig summary of %s" % rowItem["label"]]
+screenModule.ACTION_HANDLERS["rigzed"] = lambda viewState, rowItem: "zed on %s" % (rowItem["id"] if rowItem else "nothing")
+screenModule.ACTION_HANDLERS["rigentered"] = lambda viewState, rowItem: "entered %s" % (rowItem["id"] if rowItem else "nothing")
+RIG_FEATURE = {
     "name": "rigfeature",
     "root": {"id": "rigroot", "label": "Rig Root", "go": "Rig ~R~oot", "group": "team"},
     "rows": {"rigroot": (("alpha", "Alpha Folder", "rigfolder", True),), "rigroot/alpha": (("beta", "Beta Item", "rigitem", False),)},
@@ -162,162 +127,161 @@ RIG = {
 
 
 def registerRig():
-    registerPlugin(RIG)
-    say("registered", "yes")
+    registerPlugin(RIG_FEATURE)
+    sayValue("registered", "yes")
 
 
-attempt("register", registerRig)
+attemptStep("register", registerRig)
 
 
 ## ---- 1, 2, 3. the root, its sub-items, its summary
 def rootAndRows():
-    state, surface, turn, statusLine = session()
-    say("rootRow", "yes" if "rigroot" in [row["id"] for row in screen.levelRowsAt(state, [])] else "no")
-    say("rootLabel", [row["label"] for row in screen.levelRowsAt(state, []) if row["id"] == "rigroot"][0])
-    say("rootDives", [row["dive"] for row in screen.levelRowsAt(state, []) if row["id"] == "rigroot"][0])
-    say("goItem", " ".join(command["label"] for command in screen.COMMANDS if command["does"] == ("go", ("rigroot",))))
-    say("group", "yes" if any("rigroot" in group and "magic-team" in group for group in screen.SECTION_GROUPS) else "no")
-    say("under", " ".join(row["id"] for row in screen.levelRowsAt(state, ["rigroot"])))
-    say("underFolder", " ".join(row["id"] for row in screen.levelRowsAt(state, ["rigroot", "alpha"])))
-    selectRoot(state, "rigroot")
-    turn()
-    say("summary", "|".join(state.view["lines"]))
+    viewState, textSurface, turnKeys, statusLine = openSession()
+    sayValue("rootRow", "yes" if "rigroot" in [rowItem["id"] for rowItem in screenModule.levelRowsAt(viewState, [])] else "no")
+    sayValue("rootLabel", [rowItem["label"] for rowItem in screenModule.levelRowsAt(viewState, []) if rowItem["id"] == "rigroot"][0])
+    sayValue("rootDives", [rowItem["dive"] for rowItem in screenModule.levelRowsAt(viewState, []) if rowItem["id"] == "rigroot"][0])
+    sayValue("goItem", " ".join(commandItem["label"] for commandItem in screenModule.COMMANDS if commandItem["does"] == ("go", ("rigroot",))))
+    sayValue("group", "yes" if any("rigroot" in groupItem and "magic-team" in groupItem for groupItem in screenModule.SECTION_GROUPS) else "no")
+    sayValue("under", " ".join(rowItem["id"] for rowItem in screenModule.levelRowsAt(viewState, ["rigroot"])))
+    sayValue("underFolder", " ".join(rowItem["id"] for rowItem in screenModule.levelRowsAt(viewState, ["rigroot", "alpha"])))
+    selectRoot(viewState, "rigroot")
+    turnKeys()
+    sayValue("summary", "|".join(viewState.view["lines"]))
 
 
-attempt("rootAndRows", rootAndRows)
+attemptStep("rootAndRows", rootAndRows)
 
 
 ## ---- 4. the menu and the status line follow the selection
 def followsSelection():
-    state, surface, turn, statusLine = session()
-    selectRoot(state, "manuals")
-    turn()
-    say("elsewhereStatus", "Zed" in statusLine())
-    say("elsewhereMenu", "rigzed" in [command["name"] for command in screen.menuItems(state, "question") if command])
-    say("elsewhereBar", "Question" in "".join(surface.cells[0]))
-    selectRow(state, ["rigroot"], "alpha")
-    turn()
-    say("folderStatus", "Zed" in statusLine())
-    selectRow(state, ["rigroot", "alpha"], "beta")
-    turn()
-    say("rowStatus", "Zed" in statusLine())
-    say("rowMenu", "rigzed" in [command["name"] for command in screen.menuItems(state, "question") if command])
-    say("rowBar", "Question" in "".join(surface.cells[0]))
-    turn("z")
-    say("ran", state.notice)
-    selectRow(state, ["rigroot"], "alpha")
-    turn()
-    say("leftStatus", "Zed" in statusLine())
+    viewState, textSurface, turnKeys, statusLine = openSession()
+    selectRoot(viewState, "manuals")
+    turnKeys()
+    sayValue("elsewhereStatus", "Zed" in statusLine())
+    sayValue("elsewhereMenu", "rigzed" in [commandItem["name"] for commandItem in screenModule.menuItems(viewState, "question") if commandItem])
+    sayValue("elsewhereBar", "Question" in "".join(textSurface.cells[0]))
+    selectRow(viewState, ["rigroot"], "alpha")
+    turnKeys()
+    sayValue("folderStatus", "Zed" in statusLine())
+    selectRow(viewState, ["rigroot", "alpha"], "beta")
+    turnKeys()
+    sayValue("rowStatus", "Zed" in statusLine())
+    sayValue("rowMenu", "rigzed" in [commandItem["name"] for commandItem in screenModule.menuItems(viewState, "question") if commandItem])
+    sayValue("rowBar", "Question" in "".join(textSurface.cells[0]))
+    turnKeys("z")
+    sayValue("ran", viewState.notice)
+    selectRow(viewState, ["rigroot"], "alpha")
+    turnKeys()
+    sayValue("leftStatus", "Zed" in statusLine())
 
 
-attempt("followsSelection", followsSelection)
+attemptStep("followsSelection", followsSelection)
 
 
 ## ---- 5. the registries of other features
-def registries():
-    state, surface, turn, statusLine = session()
-    say("markdownOn", "yes" if "rigroot/alpha:rigitem" in screen.MARKDOWN_ON else "no")
-    state.path = ["rigroot", "alpha"]
-    modeRaw = screen.commandNamed("mode-raw")
-    say("rawKeyThere", "yes" if screen.commandInView(state, modeRaw) else "no")
-    state.path = ["manuals"]
+def checkRegistries():
+    viewState, textSurface, turnKeys, statusLine = openSession()
+    sayValue("markdownOn", "yes" if "rigroot/alpha:rigitem" in screenModule.MARKDOWN_ON else "no")
+    viewState.path = ["rigroot", "alpha"]
+    sayValue("rawKeyThere", "yes" if screenModule.commandInView(viewState, screenModule.commandNamed("mode-raw")) else "no")
+    viewState.path = ["manuals"]
     registerPlugin({"name": "rigguest", "integrates": {"rigabsent": {"things": ("a", "b")}}})
-    say("absentHeld", screen.pluginRegistry("rigabsent", "things"))
-    say("absentSaid", "yes" if any("rigabsent.things" in note for note in screen.pluginNotes()) else "no")
+    sayValue("absentHeld", screenModule.pluginRegistry("rigabsent", "things"))
+    sayValue("absentSaid", "yes" if any("rigabsent.things" in noteText for noteText in screenModule.pluginNotes()) else "no")
     registerPlugin({"name": "rigabsent", "registries": {"things": "plain"}})
-    say("absentLater", screen.pluginRegistry("rigabsent", "things"))
-    say("absentSaidAfter", "yes" if any("rigabsent.things" in note for note in screen.pluginNotes()) else "no")
+    sayValue("absentLater", screenModule.pluginRegistry("rigabsent", "things"))
+    sayValue("absentSaidAfter", "yes" if any("rigabsent.things" in noteText for noteText in screenModule.pluginNotes()) else "no")
 
 
-attempt("registries", registries)
+attemptStep("registries", checkRegistries)
 
 
 ## ---- 6. level paths: mounting
-def kid(name, mount):
-    declaration = {
-        "name": name,
+def kidPlugin(itemName, mountName):
+    declarationItem = {
+        "name": itemName,
         "root": {"id": "kid", "label": "Kid", "go": "~K~id", "group": "team"},
         "rows": {"kid": (("deep", "Deep", "kidfolder", True),)},
         "summaries": {"kid": {"lines": "rigSummary"}, "kid/deep": {"lines": "rigSummary"}},
         "reads": {"list:kid": {"operation": ["--kid-list"], "rows": "records"}, "view:kid/deep:kidrow": {"operation": ["--kid-read", "{id}"]},
                   "list:kid/*": {"from": "list:kid"}},
-        "commands": ({"name": name + "-act", "keys": ("x",), "menu": ("view", 3), "label": "~X~ act", "status": "Act",
+        "commands": ({"name": itemName + "-act", "keys": ("x",), "menu": ("view", 3), "label": "~X~ act", "status": "Act",
                       "views": ("kid", "kid/deep"), "on": ("kid:kidrow", "kid/deep:kidrow"), "only": True, "does": ("action", "rigzed")},),
         "integrates": {"markdown": {"on": ("kid/deep:item",), "help": ("kid:kid-help",)}},
     }
-    if mount:
-        declaration["mount"] = mount
-    return declaration
+    if mountName:
+        declarationItem["mount"] = mountName
+    return declarationItem
 
 
-def strip(text):
-    return str(text).replace("rigroot/parent/", "")
+def stripMount(partText):
+    return str(partText).replace("rigroot/parent/", "")
 
 
-def registered(kind):
+def registeredPaths(mountKind):
     ## what the registries hold of the declaration of kid(), as its paths without the mount: mounted under a plugin (prefix) or at the root
 
-    if kind == "mounted":
-        rows = [strip(key) for key in screen.FIXED_ROWS if key.startswith("rigroot/parent/kid")]
-        summaries = [strip(key) for key in screen.SUMMARIES if key.startswith("rigroot/parent/kid")]
-        reads = [strip(key) + "=" + strip(screen.READS[key]) for key in screen.READS if "rigroot/parent/kid" in key]
-        on = [strip(place) for place in screen.MARKDOWN_ON if place.startswith("rigroot/parent/kid")]
-        helps = [strip(place) for place in screen.MARKDOWN_HELP if place.startswith("rigroot/parent/kid")]
-        name = "rigkid-act"
+    if mountKind == "mounted":
+        rowList = [stripMount(itemKey) for itemKey in screenModule.FIXED_ROWS if itemKey.startswith("rigroot/parent/kid")]
+        summaryList = [stripMount(itemKey) for itemKey in screenModule.SUMMARIES if itemKey.startswith("rigroot/parent/kid")]
+        readList = [stripMount(itemKey) + "=" + stripMount(screenModule.READS[itemKey]) for itemKey in screenModule.READS if "rigroot/parent/kid" in itemKey]
+        onList = [stripMount(placeKey) for placeKey in screenModule.MARKDOWN_ON if placeKey.startswith("rigroot/parent/kid")]
+        helpList = [stripMount(placeKey) for placeKey in screenModule.MARKDOWN_HELP if placeKey.startswith("rigroot/parent/kid")]
+        itemName = "rigkid-act"
     else:
-        rows = [key for key in screen.FIXED_ROWS if key == "kid" or key.startswith("kid/")]
-        summaries = [key for key in screen.SUMMARIES if key == "kid" or key.startswith("kid/")]
-        reads = [key + "=" + str(screen.READS[key]) for key in screen.READS if key.partition(":")[2].startswith("kid")]
-        on = [place for place in screen.MARKDOWN_ON if place.startswith("kid")]
-        helps = [place for place in screen.MARKDOWN_HELP if place.startswith("kid")]
-        name = "rigkid2-act"
-    command = [command for command in screen.COMMANDS if command["name"] == name][0]
-    views = [strip(path) for path in tuple(command["views"]) + tuple(command["on"])]
-    return {"rows": sorted(rows), "summaries": sorted(summaries), "reads": sorted(reads), "markdownOn": sorted(on), "markdownHelp": sorted(helps), "views": sorted(views)}
+        rowList = [itemKey for itemKey in screenModule.FIXED_ROWS if itemKey == "kid" or itemKey.startswith("kid/")]
+        summaryList = [itemKey for itemKey in screenModule.SUMMARIES if itemKey == "kid" or itemKey.startswith("kid/")]
+        readList = [itemKey + "=" + str(screenModule.READS[itemKey]) for itemKey in screenModule.READS if itemKey.partition(":")[2].startswith("kid")]
+        onList = [placeKey for placeKey in screenModule.MARKDOWN_ON if placeKey.startswith("kid")]
+        helpList = [placeKey for placeKey in screenModule.MARKDOWN_HELP if placeKey.startswith("kid")]
+        itemName = "rigkid2-act"
+    commandItem = [commandItem for commandItem in screenModule.COMMANDS if commandItem["name"] == itemName][0]
+    viewList = [stripMount(levelPath) for levelPath in tuple(commandItem["views"]) + tuple(commandItem["on"])]
+    return {"rows": sorted(rowList), "summaries": sorted(summaryList), "reads": sorted(readList), "markdownOn": sorted(onList), "markdownHelp": sorted(helpList), "views": sorted(viewList)}
 
 
-def mounting():
+def checkMounting():
     ## a mount that names no plugin: left out
-    registerPlugin(kid("rigkid", "rigparent"))
-    say("unmounted", " ".join(screen.PLUGIN_UNMOUNTED))
-    say("unmountedBuilt", any(key.startswith("rigparent") or key.endswith("/kid") for key in screen.FIXED_ROWS))
+    registerPlugin(kidPlugin("rigkid", "rigparent"))
+    sayValue("unmounted", " ".join(screenModule.PLUGIN_UNMOUNTED))
+    sayValue("unmountedBuilt", any(itemKey.startswith("rigparent") or itemKey.endswith("/kid") for itemKey in screenModule.FIXED_ROWS))
     registerPlugin({"name": "rigparent", "mount": "rigfeature", "root": {"id": "parent", "label": "Parent", "group": "team"}})
-    say("mountedAfter", " ".join(screen.PLUGIN_UNMOUNTED) or "none")
-    say("parentRow", " ".join(row[0] for row in screen.FIXED_ROWS.get("rigroot", ())))
-    mounted = registered("mounted")
-    registerPlugin(kid("rigkid2", None))
-    plain = registered("plain")
-    for name in mounted:
-        say("mount." + name, "same" if mounted[name] == plain[name] and mounted[name] else "differs: %s / %s" % (mounted[name], plain[name]))
-    say("mountCounts", " ".join("%s=%d" % (name, len(mounted[name])) for name in sorted(mounted)))
-    state, surface, turn, statusLine = session()
-    say("reachable", " ".join(row["id"] for row in screen.levelRowsAt(state, ["rigroot", "parent", "kid"])))
+    sayValue("mountedAfter", " ".join(screenModule.PLUGIN_UNMOUNTED) or "none")
+    sayValue("parentRow", " ".join(rowItem[0] for rowItem in screenModule.FIXED_ROWS.get("rigroot", ())))
+    mountedPaths = registeredPaths("mounted")
+    registerPlugin(kidPlugin("rigkid2", None))
+    plainPaths = registeredPaths("plain")
+    for itemName in mountedPaths:
+        sayValue("mount." + itemName, "same" if mountedPaths[itemName] == plainPaths[itemName] and mountedPaths[itemName] else "differs: %s / %s" % (mountedPaths[itemName], plainPaths[itemName]))
+    sayValue("mountCounts", " ".join("%s=%d" % (itemName, len(mountedPaths[itemName])) for itemName in sorted(mountedPaths)))
+    viewState, textSurface, turnKeys, statusLine = openSession()
+    sayValue("reachable", " ".join(rowItem["id"] for rowItem in screenModule.levelRowsAt(viewState, ["rigroot", "parent", "kid"])))
 
 
-attempt("mounting", mounting)
+attemptStep("mounting", checkMounting)
 
 
 ## ---- 7. the buttons work whatever window has the keys
-def buttons():
-    state, surface, turn, statusLine = session()
-    turn()
-    say("focusFirst", state.focus)
-    say("wrapFirst", "yes" if state.wrap else "no")
-    say("statusBefore", "Cut" in statusLine())
-    turn("w")
-    say("wrapAfter", "yes" if state.wrap else "no")
-    say("noRefusal", "other window" not in state.notice)
-    say("statusAfter", "Wrap" in statusLine())
-    turn("w")
-    say("wrapBack", "yes" if state.wrap else "no")
-    say("menuItem", "wrap" in [command["name"] for command in screen.menuItems(state, "view") if command and screen.commandApplies(state, command)])
-    turn("TAB")
-    say("focusView", state.focus)
-    turn("w")
-    say("wrapFromView", "yes" if state.wrap else "no")
+def checkButtons():
+    viewState, textSurface, turnKeys, statusLine = openSession()
+    turnKeys()
+    sayValue("focusFirst", viewState.focus)
+    sayValue("wrapFirst", "yes" if viewState.wrap else "no")
+    sayValue("statusBefore", "Cut" in statusLine())
+    turnKeys("w")
+    sayValue("wrapAfter", "yes" if viewState.wrap else "no")
+    sayValue("noRefusal", "other window" not in viewState.notice)
+    sayValue("statusAfter", "Wrap" in statusLine())
+    turnKeys("w")
+    sayValue("wrapBack", "yes" if viewState.wrap else "no")
+    sayValue("menuItem", "wrap" in [commandItem["name"] for commandItem in screenModule.menuItems(viewState, "view") if commandItem and screenModule.commandApplies(viewState, commandItem)])
+    turnKeys("TAB")
+    sayValue("focusView", viewState.focus)
+    turnKeys("w")
+    sayValue("wrapFromView", "yes" if viewState.wrap else "no")
 
 
-attempt("buttons", buttons)
+attemptStep("buttons", checkButtons)
 
 
 ## ---- 7. every button of a view works whichever window has the keys; the keys of navigation stay with the window that has them
@@ -332,63 +296,62 @@ def anyButton():
              "on": ("rigbutton:rigrow",), "only": True, "does": ("action", "rigentered")},
         ),
     })
-    state, surface, turn, statusLine = session()
-    selectRow(state, ["rigbutton"], "r1")
-    turn("TAB")
-    say("btnFocus", state.focus)
-    say("btnStatusLeft", "q Btn" in statusLine())
-    say("btnEntryStatusLeft", "Entry" in statusLine())
-    turn("q")
-    say("btnLeft", state.notice)
-    state.notice = ""
-    turn("ENTER")
-    say("btnEnterLeft", "[%s]" % state.notice)
-    turn("TAB", "ENTER")
-    say("btnEnterList", "%s %s" % (state.focus, state.notice))
-    state.notice = ""
-    turn("q")
-    say("btnList", state.notice)
-    say("btnMenuLeft", "rigbtn" in [command["name"] for command in screen.menuItems(state, "question") if command and screen.commandApplies(state, command)])
+    viewState, textSurface, turnKeys, statusLine = openSession()
+    selectRow(viewState, ["rigbutton"], "r1")
+    turnKeys("TAB")
+    sayValue("btnFocus", viewState.focus)
+    sayValue("btnStatusLeft", "q Btn" in statusLine())
+    sayValue("btnEntryStatusLeft", "Entry" in statusLine())
+    turnKeys("q")
+    sayValue("btnLeft", viewState.notice)
+    viewState.notice = ""
+    turnKeys("ENTER")
+    sayValue("btnEnterLeft", "[%s]" % viewState.notice)
+    turnKeys("TAB", "ENTER")
+    sayValue("btnEnterList", "%s %s" % (viewState.focus, viewState.notice))
+    viewState.notice = ""
+    turnKeys("q")
+    sayValue("btnList", viewState.notice)
+    sayValue("btnMenuLeft", "rigbtn" in [commandItem["name"] for commandItem in screenModule.menuItems(viewState, "question") if commandItem and screenModule.commandApplies(viewState, commandItem)])
 
 
-attempt("anyButton", anyButton)
+attemptStep("anyButton", anyButton)
 
 
 ## ---- 8. the views keep their keys
-def clashes():
-    say("clashWith", "|".join(screen.keyClashes()) or "none")
-    names = commandNames()
-    records = len(screen.PLUGIN_RECORDS)
-    clashing = {"name": "rigclash", "root": {"id": "rigclash", "label": "Rig Clash", "group": "team"},
-                "commands": ({"name": "rigclashed", "keys": ("a",), "menu": ("view", 1), "label": "Cl~a~sh", "status": "Clash",
-                              "views": ("rigclash",), "does": ("action", "rigzed")},)}
+def checkClashes():
+    sayValue("clashWith", "|".join(screenModule.keyClashes()) or "none")
+    nameList = commandNames()
+    recordCount = len(screenModule.PLUGIN_RECORDS)
     try:
-        registerPlugin(clashing)
-        say("refused", "no")
-    except Exception as failure:
-        say("refused", "%s" % type(failure).__name__)
-        say("refusedNames", "yes" if "rigclashed" in str(failure) and "filter" in str(failure) else "no: %s" % str(failure)[:200])
-    say("kept", "yes" if commandNames() == names and len(screen.PLUGIN_RECORDS) == records and "rigclash" not in screen.PLUGIN_BASES else "no")
+        registerPlugin({"name": "rigclash", "root": {"id": "rigclash", "label": "Rig Clash", "group": "team"},
+                        "commands": ({"name": "rigclashed", "keys": ("a",), "menu": ("view", 1), "label": "Cl~a~sh", "status": "Clash",
+                                      "views": ("rigclash",), "does": ("action", "rigzed")},)})
+        sayValue("refused", "no")
+    except Exception as stepFailure:
+        sayValue("refused", "%s" % type(stepFailure).__name__)
+        sayValue("refusedNames", "yes" if "rigclashed" in str(stepFailure) and "filter" in str(stepFailure) else "no: %s" % str(stepFailure)[:200])
+    sayValue("kept", "yes" if commandNames() == nameList and len(screenModule.PLUGIN_RECORDS) == recordCount and "rigclash" not in screenModule.PLUGIN_BASES else "no")
     ## the layered form is no clash: its rows' own key, ahead of the generic one
     registerPlugin({"name": "rigenter", "root": {"id": "rigenter", "label": "Rig Enter", "group": "team"},
                            "commands": ({"name": "rigentered", "keys": ("ENTER",), "label": "E~n~ter", "status": "Enter", "views": ("rigenter",),
                                          "on": ("rigenter:rigrow",), "only": True, "does": ("action", "rigzed")},)})
-    say("layered", "yes" if "rigentered" in commandNames() else "no")
+    sayValue("layered", "yes" if "rigentered" in commandNames() else "no")
     try:
         registerPlugin({"name": "rigfeature"})
-        say("twice", "no")
-    except Exception as failure:
-        say("twice", type(failure).__name__)
+        sayValue("twice", "no")
+    except Exception as stepFailure:
+        sayValue("twice", type(stepFailure).__name__)
     try:
-        screen.registerPlugin({"name": "rigrig"})
-        say("noapps", "none")
-    except Exception as failure:
-        say("noapps", "%s: %s" % (type(failure).__name__, failure))
+        screenModule.registerPlugin({"name": "rigrig"})
+        sayValue("noapps", "none")
+    except Exception as stepFailure:
+        sayValue("noapps", "%s: %s" % (type(stepFailure).__name__, stepFailure))
 
 
-attempt("clashes", clashes)
+attemptStep("clashes", checkClashes)
 RIGPROBE
-rigOut="$( "$rigPython" -I -B "$rigTmp/probe.py" "$rigScreen" "$rigDriver" "$rigPackage" 2>&1 )"
+rigOut="$( python3 -I -B "$rigTmp/probe.py" "$rigScreen" "$rigDriver" "$rigPackage" 2>&1 )"
 rigVal(){ ## name -- the value of the first `<name>=` line, or `-` where there is none
 	local rigLine
 	rigLine="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p )"

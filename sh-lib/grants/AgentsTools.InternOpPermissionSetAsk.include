@@ -1,48 +1,18 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsPermissionEntrySplit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
-type AgentsToolsPermissionResolvePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
-type AgentsToolsPermissionOpenAsks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.include"
-type AgentsToolsPermissionSetFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetPost.include"
-type AgentsToolsPermissionEntryToolKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
-type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
-
 ## AgentsTools.InternOpPermissionSetAsk.include -- the operation `--request-permission-set|--intern-op-permission-set-ask`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
-## A task's or session's permission set, asked for at spawn or brief time. Entries any
-## participant already holds are held, and pass on per --pass-permission when the
-## holder delegates. The rest are the extras, asked of the human-owner as ONE
-## permission-set escalation: allow-set, deny or edit. The explicit `--escalate` says the asker
-## needs what a participant holds for itself: such an entry is asked as an extra, not held.
-## A MEMBER'S OWN SET (--intern-op-permission-set-ask, the harness's, for a RequestPermission
-## with entries) is the same request, made by the member a call was refused for: for itself
-## alone, starting from that refusal, whose call its entries must cover, and for its task --
-## the board item its task_ref names, else the session, where no item is found. An ask
-## that would allow that call and is open already is named instead (`THERE: <id>`), and
-## nothing is asked: a set of a task is open for the item, whichever run of it asked. A deny on
-## record for the same entries and the same item is given back (`PERMISSION-SET: denied <id> |
-## <verdict> | <answered by> | <when>`), and nothing is asked either. Everything else is one
-## code: the entries, the post, the record, the answer. After `PERMISSION-SET: asked` it also prints `SCOPE: <scope>[ <item>]`,
-## `ENTRIES: <how many are asked>` and where the post stands, as a send reports one.
+## Asks the human-owner for a task's or session's permission set as ONE escalation (allow-set, deny or edit): entries a running participant holds are held, the rest are extras. A member's own set starts from the refusal of one call, for itself alone.
+## Prints `THERE: <id>` for an open ask that covers the call, `PERMISSION-SET: held|denied|asked`, and for an own set after `asked` also `SCOPE:`, `ENTRIES:` and the post's SENT_MESSAGE_* lines.
 		local setOwn="" setEscalate=""
 		[ "$1" != "--intern-op-permission-set-ask" ] || setOwn=1
 		MDSC_CMD="$MDSC_CMD $1"
 		shift
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
-		type AgentsToolsDecisionsItemFromRef > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 		local setBy="${1:-}" setItem="${2:-}" setScope="task" setSession="${MDAT_SESSION_ID:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" setEntries="" setExtra="" setHeld="" setNamed=""
-		## --purpose <text> says what the access will be used for: it follows the entries of the
-		## place it is for, and is the purpose of every entry since the --purpose before it.
+		## --purpose <text> follows the entries of the place it is for, and is the purpose of every entry since the --purpose before it.
 		local setSince="" setPurposeOf="" setPurposeText setSinceOne
-		## One --entry may name several tools for one target, a comma list before the colon
-		## (`Read,Grep,Glob:<target>`): expanded here, at request time, into the one-tool entries
-		## everything after reads, so a record, a grant and a post never hold a list. A tool is
-		## any the permission model can decide on, and the model says which, in its one place
-		## (AgentsToolsPermissionEntryToolKnown, AgentsTools.PermissionHolds.include). A name it
-		## does not know at all is returned as a correction that names the ones it does, for an
-		## entry of one tool and of several alike. There is no word that means every tool.
-		local setKnownTools="${agentsPermissionEntryTools# }" setEntryTools setEntryRest setEntryTool
-		setKnownTools="${setKnownTools% }"
-		type AgentsToolsTaskTextKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.include"
+		## One --entry may name several tools for one target (`Read,Grep,Glob:<target>`): expanded here into one-tool entries, so no record, grant or post holds a list.
+		local setEntryTools setEntryRest setEntryTool
 		## A member's own set names no item: only who asks stands ahead of its options.
 		local setRefusal="" setTaskRef="" setReason="" setRefusedTool="" setRefusedTarget="" setOpenAsk=""
 		if [ -n "$setOwn" ] ; then
@@ -59,7 +29,10 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 					setEntryTools="$setEntryTools,"
 					while [ -n "$setEntryTools" ] ; do
 						setEntryTool="${setEntryTools%%,*}" ; setEntryTools="${setEntryTools#*,}"
+						type AgentsToolsPermissionEntryToolKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 						AgentsToolsPermissionEntryToolKnown "$setEntryTool" || {
+							local setKnownTools="${agentsPermissionEntryTools# }"
+							setKnownTools="${setKnownTools% }"
 							echo "CORRECTION: $MDSC_CMD: nothing was asked. The entry '${2:-}' names a tool the permission model does not know: '${setEntryTool}'. An entry names one of these, or several of them before the colon, separated by commas, with no space and none left empty: ${setKnownTools// /, }; or a tool of an MCP server by its own name, mcp__<server>__<tool>. There is no word for every tool: name each one. Correct the entry and run the request again." >&2
 							set +e ; return 6
 						}
@@ -69,6 +42,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 				;;
 				--escalate) setEscalate=1 ; shift ;;
 				--purpose)
+					type AgentsToolsTaskTextKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.include"
 					setPurposeText="$( AgentsToolsTaskTextKept "${2:-}" )"
 					if [ -z "$setPurposeText" ] || [ -z "$setSince" ] ; then
 						echo "$MDSC_CMD: ⛔ ERROR: --purpose <text> follows the --entry options of the place it is for, and says what that access will be used for" >&2
@@ -83,14 +57,16 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 				--scope) setScope="${2:-}" ; shift 2 ;;
 				--session-id) setSession="${2:-}" ; shift 2 ;;
 				--participant) setNamed="${setNamed}${2:-}"$'\n' ; shift 2 ;;
-				## A member's own set: the refusal it starts from, the task it is for, and what the
-				## whole access is for.
+				## A member's own set: the refusal it starts from, the task it is for, and what the whole access is for.
 				--refusal-id|--task-ref|--reason)
 					[ -n "$setOwn" ] || { echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2 ; set +e ; return 1 ; }
 					case "$1" in
 						--refusal-id) setRefusal="${2:-}" ;;
 						--task-ref) setTaskRef="${2:-}" ;;
-						*) setReason="$( AgentsToolsTaskTextKept "${2:-}" )" ;;
+						*)
+							type AgentsToolsTaskTextKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.include"
+							setReason="$( AgentsToolsTaskTextKept "${2:-}" )"
+						;;
 					esac
 					shift 2
 				;;
@@ -118,13 +94,12 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			fi
 			setRefusedTool="$( AgentsToolsPermissionField "$MMDAPP/.local/agents/sessions/$setSession/$setRefusal.md" tool )"
 			setRefusedTarget="$( AgentsToolsPermissionRecordDecode "$( AgentsToolsPermissionField "$MMDAPP/.local/agents/sessions/$setSession/$setRefusal.md" target )" )"
-			## Its task: the board item its task_ref names, else the session's own dispatch item.
-			## With one the set is for that task; with none it is for the session, and names no item.
+			## Its task: the board item its task_ref names, else the session's own dispatch item; with none the set is for the session and names no item.
+			type AgentsToolsDecisionsItemFromRef > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			setItem="$( AgentsToolsDecisionsItemFromRef "$setTaskRef" "$setSession" 2> /dev/null )" || :
 			[ -n "$setItem" ] && setScope="task" || setScope="session"
-			## An ask that would allow this very call is open already: it is named, and nothing is asked. A set of this
-			## item that another run of it asked is that ask. What was answered since is read and applied first, so an
-			## ask the answer closed is no longer open, and its grant or its deny is what the rest of this finds.
+			## An open ask that would allow this very call is named and nothing is asked; what was answered since is read and applied first.
+			type AgentsToolsPermissionOpenAsks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.include"
 			setOpenAsk="$( AgentsToolsPermissionOpenAsks "$setBy" "$setSession" "$setRefusedTool" "$setRefusedTarget" "$setItem" )" ; setOpenAsk="${setOpenAsk%%$'\n'*}"
 			if [ -n "$setOpenAsk" ] ; then
 				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" --intern-op-escalation-read "$setBy" "$setOpenAsk" > /dev/null
@@ -141,6 +116,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			AgentsToolsMagicCallerCheck "--request-permission-set" || { set +e ; return 1 ; }
 			setItem="${setItem##*/}" ; setItem="${setItem%.md}"
 			AgentsToolsAssertBareName "$setItem" "<item>" permission-set-request || { set +e ; return 1 ; }
+			type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			AgentsToolsDecisionsItemPath "$setItem" > /dev/null || {
 				echo "$MDSC_CMD: ⛔ ERROR: no board item $setItem, so there is nothing to record the set on" >&2
 				set +e ; return 1
@@ -156,16 +132,16 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			echo "$MDSC_CMD: ⛔ ERROR: a session-scoped set needs the session, and this caller names none" >&2
 			set +e ; return 1
 		fi
-		## Each entry's place first, before anything is said or asked: an @<name>:<glob> target
-		## resolved, a path in a place shown as name:relative, a write in a read-only place refused.
+		## Each entry's place first, before anything is said or asked: @<name>:<glob> resolved, a path shown as name:relative, a write in a read-only place refused.
 		local setResolved="" setPlaces="" setOne permEntryTool permEntryTarget permEntryPlace setPurposes="" setPurposeHeld
 		while IFS= read -r setOne ; do
 			[ -n "$setOne" ] || continue
+			type AgentsToolsPermissionEntryPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 			AgentsToolsPermissionEntryPlace "$setOne" "$setSession" || { set +e ; return 1 ; }
-			## The entry as it is asked and stored: its tool with its place resolved to a path, whichever
-			## form was written (AgentsToolsPermissionEntryPlace), so it covers the refused call.
+			## The entry as asked and stored: its tool with its place resolved to a path, whichever form was written, so it covers the refused call.
 			setResolved="${setResolved}${permEntryTool}${permEntryTarget:+:$permEntryTarget}"$'\n'
 			## A purpose is its place's: kept with the exact target, one for a place.
+			type AgentsToolsPermissionSetLookup > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetPost.include"
 			setPurposeText="$( AgentsToolsPermissionSetLookup "$setPurposeOf" "$setOne" )"
 			if [ -n "$setPurposeText" ] ; then
 				setPurposeHeld="$( AgentsToolsPermissionSetLookup "$setPurposes" "$permEntryTarget" )"
@@ -180,14 +156,14 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			[ -z "$permEntryPlace" ] || printf 'PLACE: %s:%s is %s\n' "$permEntryTool" "$permEntryTarget" "$permEntryPlace"
 		done <<< "$setEntries"
 		setEntries="$setResolved"
-		## A member's own set starts from a refused call, and asks for at least that: one entry
-		## must speak for its tool (AgentsToolsGrantsToolCovers) and cover its exact target. Else
-		## an allow would leave the very call that was refused refused, so nothing is asked.
+		## A member's own set asks for at least the refused call: one entry must speak for its tool and cover its exact target, else nothing is asked.
 		if [ -n "$setOwn" ] ; then
 			local setCovers="" setCoversEntry setCoversWant
 			while IFS= read -r setOne ; do
 				[ -n "$setOne" ] || continue
+				type AgentsToolsPermissionEntrySplit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
 				AgentsToolsPermissionEntrySplit "$setOne" permission-set-request 2> /dev/null || continue
+				type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 				AgentsToolsGrantsToolCovers "$permEntryTool" "$setRefusedTool" || continue
 				## Both sides resolved first, so a call named through a link meets the place asked for as one target.
 				setCoversEntry="$( AgentsToolsPermissionResolvePath "$permEntryTarget" )"
@@ -202,9 +178,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 				set +e ; return 6
 			fi
 		fi
-		## A member's own set does not ask again for what the member holds. What a running participant holds is named, and the member is told to ask that participant;
-		## the explicit `--escalate` says the member needs it for itself, and the request is then asked as it stands.
-		## An entry it holds itself is left out of the entries the ask is built from, so the post never shows its own grant as a holder's pass.
+		## A member's own set leaves out what the member holds, and names what a running participant holds so the member asks that participant; `--escalate` asks as it stands.
 		if [ -n "$setOwn" ] ; then
 			local ownLine ownLayer ownPart ownRunning ownOther ownNamed="" ownKept=""
 			ownRunning="$( AgentsToolsPermissionSessionRunning "$setSession" )"
@@ -219,7 +193,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 				ownOther=""
 				while IFS= read -r ownPart ; do
 					[ -n "$ownPart" ] && [ "$ownPart" != "human-owner" ] && [ "$ownPart" != "$setBy" ] || continue
-					printf '%s\n' "$ownRunning" | LC_ALL=C grep -q -x -F -- "$ownPart" || continue
+					case $'\n'"$ownRunning"$'\n' in *$'\n'"$ownPart"$'\n'*) ;; *) continue ;; esac
 					AgentsToolsPermissionHolds "$ownPart" "$permEntryTool" "$permEntryTarget" "$setSession" > /dev/null || continue
 					ownOther="$ownPart" ; break
 				done <<< "$( AgentsToolsPermissionParticipants "$setSession" "$setItem" )"
@@ -235,13 +209,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 				set +e ; return 6
 			fi
 		fi
-		## The participants, held entries and extras, each said.
-		## WHO A SET IS FOR. A session set: everyone taking part in the session, and any member
-		## named with --participant. A task set: never the session's participants, whose own
-		## tasks are others and may have ended -- the members named with --participant, and
-		## those only; with none named, the members of that task as its records hold them (the
-		## item's owner and `participants:`, the owner of each dispatch tracking it).
-		## A member's own set: the asking member, and nobody else.
+		## WHO A SET IS FOR: a member's own set, the asker; a task set, the --participant members, else the item's owner and participants; a session set, the session's participants and any --participant.
 		local setParticipants setLine setHolder setHolderOne setRunning
 		if [ -n "$setOwn" ] ; then
 			setParticipants="$setBy"
@@ -257,10 +225,10 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			set +e ; return 6
 		fi
 		printf 'PARTICIPANTS: %s\n' "${setParticipants//$'\n'/ }"
-		## A SET NEVER ASKS WHAT ITS PARTICIPANTS HOLD: an entry every participant holds already (its standing rows, a keeper's own
-		## domain among them, or a live grant) is left out, as a member's own set leaves out its own (above); with none left, nothing is asked.
+		## A set never asks what all its participants hold: such entries are left out, and with none left nothing is asked.
 		if [ -z "$setOwn" ] ; then
 			local heldLine heldPart heldAll heldLayer heldKept=""
+			type AgentsToolsPermissionEntrySplit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
 			while IFS= read -r heldLine ; do
 				[ -n "$heldLine" ] || continue
 				AgentsToolsPermissionEntrySplit "$heldLine" permission-set-request || { set +e ; return 1 ; }
@@ -281,9 +249,8 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 				return 0
 			fi
 		fi
-		## Held means held by a participant who can pass it on NOW: one with a live run in this
-		## coworking session. An entry only a member that is not running holds is an extra, and
-		## is asked for: nobody is left waiting for a holder who is not there.
+		## Held means held by a participant with a live run in this coworking session; an entry only a member that is not running holds is an extra.
+		type AgentsToolsPermissionSessionRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.include"
 		setRunning="$( AgentsToolsPermissionSessionRunning "$setSession" )"
 		while IFS= read -r setLine ; do
 			[ -n "$setLine" ] || continue
@@ -294,16 +261,15 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			setHolder=""
 			while IFS= read -r setHolderOne ; do
 				[ -n "$setHolderOne" ] && [ "${setHolderOne%% *}" != "human-owner" ] || continue
-				printf '%s\n' "$setParticipants" | LC_ALL=C grep -q -x -F -- "${setHolderOne%% *}" || continue
-				printf '%s\n' "$setRunning" | LC_ALL=C grep -q -x -F -- "${setHolderOne%% *}" || continue
+				case $'\n'"$setParticipants"$'\n' in *$'\n'"${setHolderOne%% *}"$'\n'*) ;; *) continue ;; esac
+				case $'\n'"$setRunning"$'\n' in *$'\n'"${setHolderOne%% *}"$'\n'*) ;; *) continue ;; esac
 				setHolder="$setHolderOne" ; break
 			done <<< "$( AgentsToolsPermissionHolders "$permEntryTool" "$permEntryTarget" "$setSession" "$setItem" "" )"
 			if [ -n "$setHolder" ] && [ -z "$setEscalate" ] ; then
 				printf 'HELD: %s by %s\n' "$setLine" "$setHolder"
 				setHeld="${setHeld}${setLine}"$'\t'"${setHolder%% *}"$'\n'
 			else
-				## `--escalate`: the asker needs this entry for itself, so a participant's holding of it
-				## neither stands it down nor is it shown as held: it is asked, as it stands.
+				## `--escalate`: the asker needs this entry for itself, so a holder's grant neither stands it down nor shows as held.
 				[ -z "$setHolder" ] || printf 'ESCALATED: %s, held by %s\n' "$setLine" "$setHolder"
 				printf 'EXTRA: %s\n' "$setLine"
 				setExtra="${setExtra}${setLine}"$'\n'
@@ -313,11 +279,10 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			printf 'PERMISSION-SET: held -- every entry is held by a participant, and passes on when its holder delegates\n'
 			return 0
 		fi
-		## A DENY ON RECORD FOR THIS SET AND THIS ITEM IS THE ANSWER: the same entries asked for the same item were denied, so the deny is given back and nothing is asked again.
-		## Only a deny stands: an allow is held as a grant, and an edit asks for another set.
+		## A deny on record for these entries and this item is given back and nothing is asked again; an allow is held as a grant, and an edit asks another set.
 		local setDenied=""
 		if [ -n "$setItem" ] ; then
-			setDenied="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-earlier "$setBy" --kind permission-set --item "$setItem" --set-entries "$setExtra" < /dev/null | LC_ALL=C sed -n '/^EARLIER-RECORD /{ s/^EARLIER-RECORD //p; q; }' )" || :
+			setDenied="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-earlier "$setBy" --kind permission-set --item "$setItem" --set-entries "$setExtra" < /dev/null | LC_ALL=C awk 'index( $0, "EARLIER-RECORD " ) == 1 && ! earlierSeen { print substr( $0, 16 ) ; earlierSeen = 1 ; }' )" || :
 			if [ -n "$setDenied" ] ; then
 				printf 'PERMISSION-SET: denied %s\n' "$setDenied"
 				return 0
@@ -325,8 +290,7 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 		fi
 		## ONE ask for the extras, to the human-owner, as the team bot.
 		local setBody setOut setChannel setTs setAddressees setAsking setId setThread
-		## Its text is its own template's (sh-lib/templates/permission-set.post.format.md): what is
-		## asked grouped by place, each place once by its location root, then what it is about.
+		## Its text is its template's (sh-lib/templates/permission-set.post.format.md).
 		setBody="$( AgentsToolsPermissionSetPost "$setBy" "$setItem" "$setScope" "$setSession" "$setExtra" "$setHeld" "$setParticipants" "$setPurposes" post "$setPlaces" "$setReason" 2>/dev/null )" || :
 		if [ -z "$setBody" ] ; then
 			echo "$MDSC_CMD: ⛔ ERROR: the permission-set ask could not be filled from its template, so nothing was asked or recorded" >&2
@@ -369,25 +333,21 @@ type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dis
 			printf '%s' "$setPurposes" | LC_ALL=C awk 'NF { print "purpose: " $0 ; }'
 			## What the asker said the whole access is for, where it said so: shown once in the post.
 			[ -z "$setReason" ] || printf 'reason: %s\n' "$setReason"
-			## What a participant held already, as the post shows it: the entry, a TAB, its holder.
-			## Kept for the post alone (AgentsToolsPermissionSetRecordFill): an allow-set grants no held entry.
+			## What a participant held already, kept for the post alone: the entry, a TAB, its holder.
 			printf '%s' "$setHeld" | LC_ALL=C awk 'NF { print "held: " $0 ; }'
 		} > "$MMDAPP/.local/agents/pending/$setId.set" || {
 			echo "$MDSC_CMD: ⛔ ERROR: the permission-set ask $setId is recorded but its entries are not, so an allow-set would grant nothing" >&2
 			set +e ; return 1
 		}
-		## Its click answers, placed under the prompt once it can be answered: the names its
-		## template gives (`# Reactions`), as the identity that posted it. They are never an
-		## answer themselves: only a click by the one it is addressed to is.
+		## The click answers are placed under the prompt as the identity that posted it; only a click by the one it is addressed to answers.
 		type AgentsToolsAskPostReact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 		AgentsToolsAskPostReact "$setBy" "$setChannel:$setTs" bot add $( AgentsToolsPermissionSetFill reactions 2>/dev/null )
 		printf 'PERMISSION-SET: asked %s\n' "$setId"
 		printf 'WAIT-ID: ask:%s\n' "$setId"
-		## For the harness, which waits on a member's own set as on a post it made itself: how
-		## far an allow reaches, how many entries are asked, and where the post stands.
+		## For the harness, which waits on a member's own set as on a post of its own: the reach, the entries asked, and where the post stands.
 		if [ -n "$setOwn" ] ; then
 			printf 'SCOPE: %s%s\n' "$setScope" "${setItem:+ $setItem}"
-			printf 'ENTRIES: %s\n' "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$setExtra" )"
+			printf 'ENTRIES: %s\n' "$( LC_ALL=C awk '$0 != "" { extraCount++ ; } END { print extraCount + 0 ; }' <<< "$setExtra" )"
 			printf 'SENT_MESSAGE_CHANNEL=%s\nSENT_MESSAGE_TS=%s\nSENT_MESSAGE_THREAD_TS=%s\nSENT_MESSAGE_ADDRESSEES=%s\n' "$setChannel" "$setTs" "${setThread:-$setTs}" "$setAddressees"
 		fi
 		return 0

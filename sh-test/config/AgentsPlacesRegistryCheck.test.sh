@@ -1,28 +1,5 @@
 #!/usr/bin/env bash
-## Places, member homes and workspace registration, run rather than read, against a rig HOME
-## and rig workspaces under one mktemp tree:
-##   1. place directives: both kinds, both ceilings, host globs, the three path forms; a
-##      malformed line and a second path for one name are skipped with a warning, an absent
-##      path is kept with one;
-##   2. both registries: the local rows, the own row first, and the machine pointers; each
-##      workspace rewrites only its own rows, under a lock a held lock refuses;
-##   3. duplicates: the same name and path is one place; the local row wins; otherwise one
-##      warning and name@workspace;
-##   4. registration: --make-workspace-integrations runs it and the member install does not;
-##      the earlier known-workspaces list is read until imported once and never written; the
-##      member resolver, the `*` grant expansion and the coordinator's list read the new files;
-##   5. the owner ops: upsert with --name, --kind, --ceiling and its refusals, forget by name,
-##      the merged list marking absent paths; --owner-workspace-current is gone;
-##   6. the tooling resolvers --intern-directory-resolve and --intern-directory-of;
-##   7. member homes: agents installed first, then the most complete declaration, then a source
-##      link; one warning naming the copies and the home, and none for one source copy with
-##      copies under workspaces' .local, nor for copies under .local with no source copy, of one
-##      content or of several, the newest of them the home; every row kept; the resolver and the
-##      member directory follow the home;
-##   8. a registered workspace without agents: its declared members registered under its own
-##      root, nothing installed there, the resolver never switching to it;
-##   9. help: the new syntax lines, and no --owner-workspace-current.
-## Offline: HOME, every workspace and every registry are under this rig's own mktemp tree.
+## Places, member homes and workspace registration, run against a rig HOME and rig workspaces. Offline, under one mktemp tree.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
@@ -36,7 +13,7 @@ for rigFile in "$rigFn" "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalT
 done
 rigMyxCommon="$( command -v myx.common 2>/dev/null )"
 [ -n "$rigMyxCommon" ] || rigRefuse "myx.common is not on PATH, so no source project could be scanned for its declares"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsPlacesRegistryCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -81,7 +58,7 @@ rigLocal(){ ## workspace name -- its local rows, name:kind:ceiling:path:declared
 	LC_ALL=C awk -F'\t' '{ print $1 ":" $2 ":" $3 ":" $4 ":" $5 ; }' "$rigTmp/$1/.local/agents/directories.registry" 2>/dev/null | rigCut | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
 }
 rigShared(){ ## -- the machine pointers of rigRunHome, name:workspace basename, sorted, one line
-	LC_ALL=C awk -F'\t' '{ w = $2 ; sub( /.*\//, "", w ) ; print $1 ":" w ; }' "$rigRunHome/.agents/magic-team/directories.registry" 2>/dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
+	LC_ALL=C awk -F'\t' '{ homeBase = $2 ; sub( /.*\//, "", homeBase ) ; print $1 ":" homeBase ; }' "$rigRunHome/.agents/magic-team/directories.registry" 2>/dev/null | LC_ALL=C sort | LC_ALL=C tr '\n' ' '
 }
 rigN(){ ## file, fixed text -- how many lines hold it
 	LC_ALL=C grep -c -F -- "$2" "$1" 2>/dev/null || :
@@ -91,8 +68,7 @@ rigList(){ ## workspace name -- --owner-workspace-list from there, rows cut to o
 	LC_ALL=C tr '\t' ':' < "$rigTmp/out" | rigCut | LC_ALL=C tr '\n' ' '
 }
 
-## The machine: ws-main the main workspace, ws-two and ws-three two more with agents, ws-side
-## a workspace without agents that declares members.
+## The machine: ws-main the main workspace, ws-two and ws-three with agents, ws-side without agents and declaring members.
 mkdir -p "$rigTmp/dir-one/two" "$rigTmp/dir-a" "$rigTmp/dir-b" "$rigHome/hdir" "$rigTmp/ws-main/rel/sub"
 rigWsMake ws-main \
 	"magic-team:directory:dir-one:ceiling-read:$rigTmp/dir-one:*" \
@@ -168,9 +144,9 @@ rigAssert "a local row wins the bare name, the other is name@workspace, and no w
 	"$( printf '%s' "$rigTwoList" | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep '^shared-name' | LC_ALL=C cut -d: -f1,4 | LC_ALL=C tr '\n' ' ' ) $( rigN "$rigTmp/err" 'WARNING' )" "shared-name:T/dir-a shared-name@ws-three:T/dir-b  0"
 
 echo "-- 4. registration, the earlier list, and the readers --"
-rigWsArm="$( LC_ALL=C awk '/^\t--make-workspace-integrations\)/ { on = 1 ; } on { print ; } on && /^\t;;/ { exit ; }' "$rigHere/config/AgentsTools.Make.include" )"
+rigWsArm="$( LC_ALL=C awk '/^\t--make-workspace-integrations\)/ { armOn = 1 ; } armOn { print ; } armOn && /^\t;;/ { exit ; }' "$rigHere/config/AgentsTools.Make.include" )"
 rigAssert "every update registers the workspace: --make-workspace-integrations runs the registration, then the member homes after the part of the install that writes the member registry" \
-	"$( printf '%s\n' "$rigWsArm" | LC_ALL=C awk '/DistroAgentsTools --intern-directory-register / { a = NR ; } /DistroAgentsTools --install-workspace-integrations / && !b { b = NR ; } /DistroAgentsTools --intern-member-home-register / { c = NR ; } END { print ( a > 0 && a < b && b < c ) ? "ordered" : "not ordered" ; }' )" ordered
+	"$( printf '%s\n' "$rigWsArm" | LC_ALL=C awk '/DistroAgentsTools --intern-directory-register / { registerAt = NR ; } /DistroAgentsTools --install-workspace-integrations / && ! installAt { installAt = NR ; } /DistroAgentsTools --intern-member-home-register / { homeAt = NR ; } END { print ( registerAt > 0 && registerAt < installAt && installAt < homeAt ) ? "ordered" : "not ordered" ; }' )" ordered
 ## The row counts the operations that register a workspace. The install reads the registry file to place a path in a rig (AgentsToolsInstallRigWorkspacePlace), and reading it registers nothing, so the file name is not what the row looks for.
 rigAssert "the member install registers no workspace" "$( LC_ALL=C grep -c -e '--owner-workspace-upsert' -e '--intern-directory-register' "$rigHere/config/AgentsTools.Install.include" )" 0
 rigAssert "the * grant expansion walks the known workspace roots, this workspace first" "$( LC_ALL=C grep -c 'agentsGrantsRoots="$( LocalToolsPlacesWorkspaceRoots "$regWs" )"' "$rigHere/grants/AgentsTools.Grants.include" )" 1
@@ -178,8 +154,7 @@ rigRoots(){ ## workspace name -- LocalToolsPlacesWorkspaceRoots from there under
 	env -i HOME="$rigRunHome" PATH=/usr/bin:/bin MMDAPP="$rigTmp/$1" bash -c '. "$1/LocalTools.Places.include" ; LocalToolsPlacesWorkspaceRoots "$MMDAPP"' rig "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places" | rigCut | LC_ALL=C tr '\n' ' '
 }
 rigAssert "the known workspace roots: this one first, then the workspace rows, then the pointer roots" "$( rigRoots ws-main )" "T/ws-main T/ws-side T/ws-three T/ws-two "
-## The earlier list, under a HOME of its own: a trailing slash, a comment, a relative line,
-## the importing workspace itself, and a workspace no place names.
+## The earlier list, under a HOME of its own: trailing slash, comment, relative line, the importing workspace, an unnamed workspace.
 rigRunHome="$rigTmp/legacy-home" ; mkdir -p "$rigRunHome/.agents/magic-team"
 rigLegacy="$rigRunHome/.agents/magic-team/known-workspaces.registry"
 rigWsMake ws-imp
@@ -250,6 +225,7 @@ rigAssert "the merged list marks the absent and the present" \
 	"$( rigList ws-main | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -e '^plain-dir:' -e '^dir-one:' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "dir-one:directory:read-only:T/dir-one:present plain-dir:directory:read-only:T/plain-dir:absent "
 rigRun ws-main --owner-workspace-current
 rigAssert "--owner-workspace-current is gone" "$rigRc $( rigN "$rigTmp/err" 'invalid option: --owner-workspace-current' )" "1 1"
+rigAssert "control: the same search finds an operation that is there" "$( [ "$( LC_ALL=C grep -r -l -e '--owner-workspace-forget' "$rigHere" "$rigPackage/sh-scripts" "$rigPackage/docs" "$rigPackage/MAGIC.md" 2>/dev/null | LC_ALL=C grep -c . )" -gt 0 ] && printf found )" found
 rigAssert "and no caller is left in the package" "$( LC_ALL=C grep -r -l -e '--owner-workspace-current' "$rigHere" "$rigPackage/sh-scripts" "$rigPackage/docs" "$rigPackage/MAGIC.md" 2>/dev/null | LC_ALL=C grep -c . )" 0
 
 echo "-- 6. the tooling resolvers --"
@@ -279,11 +255,7 @@ rigRow keeper-tie ws-three source-symlink "$rigTmp/copies/tie-three"
 rigRow keeper-same ws-two source-symlink "$rigTmp/copies/same"
 rigRow keeper-same ws-three origin-symlink "$rigTmp/copies/same"
 rigRow keeper-inst ws-two .local-symlink "$rigTmp/copies/inst-two"
-## Copies under workspaces' .local, the installed tooling. keeper-srcloc: one source copy, of
-## another content, which one more workspace reaches as its origin; keeper-twosrc: two source
-## copies; keeper-locsame: no source copy and one content, ws-three's the newest by one file
-## in a sub-folder; keeper-loctie: the same, of one age; keeper-locdiff: no source copy and
-## two contents, ws-three's the newer.
+## Copies under workspaces' .local: srcloc has one source copy, twosrc two, locsame, loctie and locdiff none; ws-three's is newest.
 rigCopy(){ ## workspace name, source|.local, member, content, touch stamp of its sub-folder file -- one copy of a member, dated, and its row
 	local copyDir="$rigTmp/$1/$2/rig/rig-proj/skillset/$3" copyKind=".local-symlink"
 	[ "$2" != source ] || copyKind="source-symlink"
@@ -313,7 +285,7 @@ rigRowsBefore="$( LC_ALL=C grep -c . "$rigReg" )"
 rigRun ws-main --intern-member-home-register
 rigHomes="$rigHome/.agents/magic-team/member-homes.registry"
 rigHomeOf(){ ## member -- its home's workspace basename
-	LC_ALL=C awk -F'\t' -v m="$1" '$1 == m { w = $2 ; sub( /.*\//, "", w ) ; print w ; }' "$rigHomes" 2>/dev/null
+	LC_ALL=C awk -F'\t' -v wantMember="$1" '$1 == wantMember { homeBase = $2 ; sub( /.*\//, "", homeBase ) ; print homeBase ; }' "$rigHomes" 2>/dev/null
 }
 rigAssert "control: the home registration ran, rc 0" "$rigRc" 0
 rigAssert "the most complete declaration wins between two workspaces with agents" "$( rigHomeOf keeper-home )" ws-three
@@ -343,6 +315,7 @@ rigAssert "its declared members are registered under its own root, as source-dec
 	"keeper-inst:T/ws-side:rig/rig-proj/skillset/keeper-inst:T/ws-side/source/rig/rig-proj/skillset/keeper-inst keeper-side:T/ws-side:rig/rig-proj/skillset/keeper-side:T/ws-side/source/rig/rig-proj/skillset/keeper-side "
 rigAssert "said once for that workspace" "$( rigN "$rigTmp/err" "$rigTmp/ws-side has no agents installed: 2 declared member(s) registered" )" 1
 rigAssert "nothing is installed there" "$( ls -A "$rigTmp/ws-side" "$rigTmp/ws-side/.local" 2>/dev/null | LC_ALL=C grep -c -x -e agents -e .claude -e .agents -e DistroAgentsConsole.sh )" 0
+rigAssert "control: the same listing of a workspace with agents finds one" "$( [ "$( ls -A "$rigTmp/ws-two" "$rigTmp/ws-two/.local" 2>/dev/null | LC_ALL=C grep -c -x -e agents -e .claude -e .agents -e DistroAgentsConsole.sh )" -gt 0 ] && printf found )" found
 rigAssert "the resolver does not switch to it: the member runs where it is asked" "$( rigResolve ws-main keeper-side )" " rc=0"
 rigAssert "the member directory still finds it" "$( rigDirectory keeper-side )" "T/ws-side/source/rig/rig-proj/skillset/keeper-side"
 mkdir -p "$rigTmp/ws-side/.local/agents" ; : > "$rigTmp/ws-side/.local/agents/members.registry"

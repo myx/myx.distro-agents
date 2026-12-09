@@ -1,49 +1,19 @@
 #!/usr/bin/env bash
-## Behavioural check on the schedule's flags and their setters (F7.5 of the refactorings epic, DistroAgentsDispatcher.fn.sh): scheduling is a
-## convention with an interpreter, and Dispatcher owns the policy deciding when a run starts, so the flags and the setters are Dispatcher's.
-## The flags are derived from the settings, the overrides and the clock, never stored (epic 1730); what persists is settings (1731, 1769).
-## Held, run and not read, with a clock of the rig's own:
-##   1. --current-flags prints worktime, weekend, holidays, emergency, overtime, learning and supervised, in that order, a line each, `<flag>: yes|no`;
-##      with nothing set, worktime and weekend read their defaults (: the host's zone, sat,sun, 09:00 18:00 mon-fri),
-
-##      marked `(default)`, and the others `no`; it writes nothing.
-##   2. The setters keep their value in the settings the epic names (Settled 2026-10-19): --set-country (two or three letters) in
-##      MDAT_SCHEDULE_COUNTRY, --set-timezone (a zone name of the system) in MDAT_SCHEDULE_TIMEZONE, --set-worktime <start> <until>
-##      <days-of-week> in MDAT_SCHEDULE_WORKTIME, --set-weekend <days-of-week> in MDAT_SCHEDULE_WEEKEND; a value of another form is refused
-##      with a line, rc 1, and nothing is stored. The days are F5.4's: workdays, weekend, daily, or a list such as mon,thu; the weekend
-##      itself is a list of days.
-##   3. worktime falls out of the timezone, the hours, the days and the clock; weekend out of the timezone, its days and the clock.
-##      `workdays` and `weekend` as worktime days read the weekend setting, or sat,sun where none is set.
-##   4. The overrides are settings: emergency is set with a TTL, prolonged by a second call and cleared by --no; learning is on or off and
-##      takes no TTL; overtime is for outside worktime, ends at the TTL or, with none, when normal worktime starts, and is refused
-##      during worktime; `--days <n>` makes overtime end n worktime starts ahead, the earlier end winning against a TTL, and no other
-##      flag takes it; worktime and weekend are derived and have no override; a flag that is none of the six is refused.
-##   5. holidays is an override like emergency and overtime: `--override-flag holidays [<ttl>]`, with a TTL or, with none,
-##      until `--no` clears it, at any hour; it shows in --current-flags with the seconds left. While it holds, worktime reads `no (holiday)`
-##      whatever the hours say; it overrides worktime and nothing else: emergency and overtime stand (an overtime may be set while it holds, and
-##      ends when normal worktime next starts); when it ends or is cleared, worktime is what the clock says.
-##   6. planned-maintenance is set with a TTL and prints its own flag line, `planned-maintenance: yes (<n> seconds left)`, keeping its end
-##      as a setting; `--no` prints `planned-maintenance: no`. It is not one of --current-flags' eight lines, which stand in order beside it.
-##      An unknown flag is refused with a message naming all nine flags.
-## RED RECIPES, both on one copy on 2026-11-14 (AgentsTools.DispatcherSchedule.include), 3 of 102 red and those three alone:
-##   `planned-maintenance` taken out of the flag-line case at :191 -- both rows of 6 on its flag line fail, the control stands.
-
-##   `holding, ` and ` and planned-maintenance` taken out of the unknown-flag message at :393 -- the nine-flags row of 6 fails, 7 of 9.
-
-## Offline: a date first on PATH gives the rig's clock; every workspace is a folder of the rig's own.
+## Offline check of the schedule's flags and their setters (DistroAgentsDispatcher.fn.sh), run with a clock of the rig's own: a date first on PATH gives it, and every workspace is a folder of the rig.
+## Held: --current-flags prints the flags in order, a line each, defaults marked and nothing written; the setters (country, timezone, worktime, weekend) keep their value in the settings and refuse another form with rc 1; worktime and weekend fall out of the clock and the settings.
+## Also held: the overrides (emergency with a TTL, learning and supervised on or off, overtime outside worktime with an optional TTL and --days, holidays, holding, planned-maintenance, a member's own flags), their refusals, the message naming the flags, and the tooling-requests line.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
-rigPackage="$rigOrigin/myx/myx.distro-agents"
-rigDispatcher="$rigPackage/sh-scripts/DistroAgentsDispatcher.fn.sh"
-rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
+rigDispatcher="$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh"
+rigTool="$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 unset MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID MDAT_SPAWN_AGENT CLAUDE_CODE_SESSION_ID harnessSessionId harnessAgent
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
-. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSchedulerFlagsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -54,15 +24,15 @@ rigRealTool date "$rigTmp/bin/date.real" || rigRefuse "no date on PATH to hand t
 cat > "$rigTmp/bin/date" <<'RIGDATE'
 #!/bin/sh
 ## The rig's clock: the instant in now.epoch, formatted by the real date as it would at that instant (TZ is the caller's).
-real="${0%/*}/date.real"
-epoch="$( cat "${0%/*}/../now.epoch" )"
+rigReal="${0%/*}/date.real"
+rigEpoch="$( cat "${0%/*}/../now.epoch" )"
 case "$*" in
-	+%s) echo "$epoch" ; exit 0 ;;
+	+%s) echo "$rigEpoch" ; exit 0 ;;
 esac
 case "$1" in
-	+*) if "$real" -r 0 +%s > /dev/null 2>&1 ; then exec "$real" -r "$epoch" "$@" ; else exec "$real" -d "@$epoch" "$@" ; fi ;;
+	+*) if "$rigReal" -r 0 +%s > /dev/null 2>&1 ; then exec "$rigReal" -r "$rigEpoch" "$@" ; else exec "$rigReal" -d "@$rigEpoch" "$@" ; fi ;;
 esac
-exec "$real" "$@"
+exec "$rigReal" "$@"
 RIGDATE
 chmod +x "$rigTmp/bin/date"
 ## Monday 2026-10-19 10:00 UTC, which is 13:00 in Etc/GMT-3 (UTC+3).
@@ -83,11 +53,9 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigRc=0 rigOut=""
 rigRun(){ ## script, words... -- one call from the rig workspace; rc in rigRc, stdout and stderr in rigOut
-	local runScript="$1"
-	shift
 	rigRc=0
 	rigOut="$( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
-		MDAT_SKILLSET_ROOT="$rigTmp/skills" bash "$runScript" "$@" 2>&1 < /dev/null )" || rigRc=$?
+		MDAT_SKILLSET_ROOT="$rigTmp/skills" bash "$@" 2>&1 < /dev/null )" || rigRc=$?
 	rigOut="$( printf '%s\n' "$rigOut" | LC_ALL=C grep -v -e 'SystemContext' -e 'Working in:' )"
 }
 rigSetting(){ ## key -- the stored value, `-` where none
@@ -96,7 +64,7 @@ rigSetting(){ ## key -- the stored value, `-` where none
 }
 rigFlag(){ ## flag -- its line of --current-flags
 	rigRun "$rigDispatcher" --current-flags
-	printf '%s' "$rigOut" | LC_ALL=C awk -v want="$1" 'index( $0, want ": " ) == 1 { print ; exit ; }'
+	printf '%s' "$rigOut" | LC_ALL=C awk -v wantFlag="$1" 'index( $0, wantFlag ": " ) == 1 && ! flagSeen { print ; flagSeen = 1 ; }'
 }
 rigStore(){ ## -- the settings file of the rig, as its sum
 	[ -f "$rigWs/.local/.agents/magic-team.agent.env" ] && cksum < "$rigWs/.local/.agents/magic-team.agent.env" || printf 'none'
@@ -104,8 +72,8 @@ rigStore(){ ## -- the settings file of the rig, as its sum
 
 echo "-- 1. --current-flags, nothing set --"
 rigRun "$rigDispatcher" --current-flags
-## The eight flags, then the one picture's two more lines: the pace, which this workspace has none of, since it runs no team and names no rig, and the members' own flags (none here).
-rigAssert "nine lines in the order of the epic, worktime and weekend by their defaults on Monday 13:00, the others no, then the pace and the member flags" "$rigRc:$( printf '%s' "$rigOut" | tr '\n' '|' )" \
+## The flags in order, then the pace (this workspace runs no team and names no rig) and the members' own flags (none here).
+rigAssert "the flags in order, worktime and weekend by their defaults on Monday 13:00, the others no, then the pace and the member flags" "$rigRc:$( printf '%s' "$rigOut" | tr '\n' '|' )" \
 	"0:worktime: yes (default)|weekend: no (default)|holidays: no|holding: no|emergency: no|overtime: no|learning: no|supervised: no|idle-tasks: no|pace: this workspace runs no team and names no rig, so no pace is read here -- a duty start is not run here|member flags: none"
 rigBefore="$( rigStore )" ; rigRun "$rigDispatcher" --current-flags
 rigAssert "it writes nothing" "$( rigStore )" "$rigBefore"
@@ -273,7 +241,7 @@ rigAssert "worktime is derived and has no override" "$rigRc" "1"
 rigRun "$rigDispatcher" --override-flag --no weekend
 rigAssert "nor has weekend" "$rigRc" "1"
 rigRun "$rigDispatcher" --override-flag holiday
-rigAssert "a flag that is none of the seven is refused" "$rigRc" "1"
+rigAssert "a flag that is none of the overridable ones is refused" "$rigRc" "1"
 rigRun "$rigDispatcher" --override-flag
 rigAssert "no flag is refused" "$rigRc" "1"
 
@@ -316,26 +284,23 @@ rigRun "$rigDispatcher" --override-flag planned-maintenance 3600
 rigAssert "planned-maintenance <ttl>: its flag line with the seconds left, the end kept as a setting" "$rigRc:$rigOut:$( rigSetting MDAT_SCHEDULE_PLANNED_MAINTENANCE )" \
 	"0:planned-maintenance: yes (3600 seconds left):until $(( rigMon13 + 3600 ))"
 rigRun "$rigDispatcher" --current-flags
-rigAssert "--current-flags still prints its nine flags in order, holding among them" \
+rigAssert "--current-flags still prints its flags in order, holding among them" \
 	"$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n '1,9s/: .*//p' | tr '\n' '|' ):$( rigFlag holding )" \
 	"worktime|weekend|holidays|holding|emergency|overtime|learning|supervised|idle-tasks|:holding: yes (3600 seconds left)"
 rigRun "$rigDispatcher" --override-flag --no planned-maintenance
 rigAssert "--no: its flag line says no, and the setting is gone" "$rigRc:$rigOut:$( rigSetting MDAT_SCHEDULE_PLANNED_MAINTENANCE )" "0:planned-maintenance: no:-"
 rigRun "$rigDispatcher" --override-flag --no holding
 rigRun "$rigDispatcher" --override-flag bogus
-rigAssert "an unknown flag is refused, rc 1, and the message names all ten flags" \
+rigAssert "an unknown flag is refused, rc 1, and the message names every flag" \
 	"$rigRc:$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/.*no flag bogus -- the flags are \(.*\), and all but.*/\1/p' | LC_ALL=C tr ', ' '\n\n' \
 		| LC_ALL=C grep -c -x -e worktime -e weekend -e holidays -e holding -e emergency -e overtime -e learning -e supervised -e idle-tasks -e planned-maintenance )" "1:10"
-## THE SYNTAX MESSAGE IS THE OTHER HALF OF THE SAME PAIR (task 20261113T0155Z, fix 4): a call with no flag is told the overridable flags
-## in the syntax line (AgentsTools.DispatcherSchedule.include, the `syntax is [--no] <flag>` echo), and it must name the same seven the
-## override takes. Red on the tree of 2026-11-15 12:56: that line names six and omits planned-maintenance.
+## The syntax message is the other half of the unknown-flag pair: a call with no flag is told the same overridable flags that the override takes.
 rigRun "$rigDispatcher" --override-flag
-rigAssert "a call with no flag is refused, rc 1, and the syntax message names all seven overridable flags, planned-maintenance among them" \
+rigAssert "a call with no flag is refused, rc 1, and the syntax message names every overridable flag, planned-maintenance among them" \
 	"$rigRc:$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/.*syntax is .*, the flag \(.*\), or vacation or overtime with.*/\1/p' | LC_ALL=C sed 's/ or /, /g' | LC_ALL=C tr ', ' '\n\n' \
 		| LC_ALL=C grep -c -x -e holidays -e holding -e emergency -e overtime -e learning -e supervised -e planned-maintenance )" "1:7"
 
-## THE TOOLING-REQUESTS ADDRESS: `MDAT_TOOLING_REQUESTS_EMAIL`, optional, read as the schedule's settings are. --current-flags says how a tooling request
-## leaves the workspace in one last line where it is set, and prints nothing for it where it is not.
+## MDAT_TOOLING_REQUESTS_EMAIL is optional: --current-flags says how a tooling request leaves the workspace in one last line where it is set, and prints nothing where it is not.
 echo "-- 8. the tooling-requests address in --current-flags --"
 rigRun "$rigDispatcher" --current-flags
 rigAssert "with no address set, no line names tooling requests" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c 'tooling requests' )" 0

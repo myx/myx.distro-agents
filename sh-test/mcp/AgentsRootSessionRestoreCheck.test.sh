@@ -1,53 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on restore (F1.3 of the root-harness epic): a NEW myx.distro MCP server
-## process adopts an existing root-harness session with its id and the token mint printed, and
-## serves calls as that session; a wrong token, an unknown id or a missing token is refused with
-## the reason and changes nothing.
-##
-## Read OFF THE WIRE, from real `--intern-mcp-server --run` processes driven over stdio, the way
-## AgentsRootSessionCheck and AgentsRootSessionServedCheck read theirs -- never by re-applying the
-## dispatch here, which would only report that the two agree.
-##
-## Held, one case per statement:
-##   S1. Server A mints; A ends (its process exits, its server scratch root goes). Server B, a new
-##       process in the same workspace, adopts with the id and token; B serves CheckList (writing
-##       into the SAME sessions/<id>/ folder A registered), Wait timeout=2 (WAIT-RESULT: TIMEOUT,
-##       never the no-session refusal), Skill, and an execute script that sees
-##       MDAT_SPAWN_SESSION_ID=<id>; a second mint in B returns the SAME id and token.
-##   S2. A wrong token, an unknown id and a tokenless adopt are each refused with the reason;
-##       after them the same server still carries NO session (info and CheckList say so, execute
-##       sees no id, no root-session store exists), the session-folder and token counts are
-##       unchanged, and a valid adopt afterwards still works.
-##
-## Also held, because F1.3 must not move them:
-##   * the RootSession result shape -- mint carries SESSION/TOKEN/USE, adopt and info carry
-##     SESSION/USE and never a token;
-##   * pathlessness of this feature's own messages -- the RootSession results and the Wait
-##     TIMEOUT carry no slash, no absolute path and no server scratch store. CheckList's
-##     checklist result names the member and session and carries no path (the owner's fix-it-now;
-##     S1/S2), so its exact shape is pinned rather than judged pathless;
-##   * no Slack message, board item or team channel is written;
-##   * a server with NO session behaves exactly as F1.2 pinned today: CheckList is listed and
-##     refuses at execution with its hint, Wait refuses with today's --wait-session-id text,
-##     Skill works, execute sees no id, and no session folder is made.
-##
-## THE RIG ORIGIN. The server loads the real sibling myx.distro-system context when it starts and
-## the settings reader of myx.distro-.local when an operation reads a setting. They are linked
-## READ-ONLY beside the copied package -- never a mute stand-in. The package under test is a COPY
-## of whatever MDLT_ORIGIN names; the server, the tool floor, the handler and every file written
-## are that copy's own.
-##
-## Offline, and self-contained in its scratch: a fake curl first on PATH is the whole of the
-## offline guarantee, and every server run writes only under this check's own tree.
-##
-## Red recipe: point MDLT_ORIGIN at a COPY of the received tree in which the one line that hands
-## the server's `root-session` store to the harness -- `[ -z "$mcpRootSessionId" ] || export
-## MDAT_SPAWN_SESSION_ID="$mcpRootSessionId"` in
-## sh-lib/mcp/AgentsTools.InternMcpRequest.include -- is removed. The adopt still succeeds (the
-## store is written) but the next served calls do not carry it: CheckList answers "belongs to no
-## session", Wait is refused for want of a session, and execute prints no id. Those are exactly
-## the S1 assertions that fail; S2 and the no-session control stay green. Green is the received
-## tree unmodified. No git, and the real tree is never written.
+## Behavioural check on restore: a NEW myx.distro MCP server process adopts an existing root-harness session with its id and token, and serves calls as that session; a wrong token, an unknown id and a tokenless adopt are each refused with the reason and change nothing, and a server with no session behaves as it did before.
+## Read off the wire from real `--intern-mcp-server --run` processes driven over stdio, never by re-applying the dispatch here. Held: server A mints and ends; server B in the same workspace adopts and serves CheckList (into the SAME session folder A registered), Wait (TIMEOUT, never the no-session refusal), Skill and execute (which sees the adopted id), and a second mint in B returns the same id and token; RootSession results carry SESSION/TOKEN/USE (adopt and info never the token) and no path; nothing is written to Slack, the board or the team data.
+## The rig origin is a COPY of the tree under test with the real myx.distro-system and myx.distro-.local copied beside it, and a fake curl first on PATH is the whole of the offline guarantee: every server run writes only under this check's own tree.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
@@ -56,16 +10,12 @@ rigPackage="$rigSource/myx/myx.distro-agents"
 rigHere="$rigPackage/sh-lib"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigField="$rigHere/harness/AgentsHarnessJsonField.awk"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigRequest="$rigHere/mcp/AgentsTools.InternMcpRequest.include"
-rigRootSession="$rigHere/mcp/AgentsTools.RootSession.include"
 
-## Refusing to report is this block's whole job: a run that exercised nothing must never print a
-## pass, and an empty extraction is a fault here rather than a clean result.
+## Refusing to report is this block's whole job: a run that exercised nothing must never print a pass.
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-for rigFile in "$rigTool" "$rigField" "$rigHarness" "$rigRequest" "$rigRootSession" ; do
+for rigFile in "$rigTool" "$rigField" "$rigHere/harness/AgentsUniversalHarness.sh" "$rigHere/mcp/AgentsTools.InternMcpRequest.include" "$rigHere/mcp/AgentsTools.RootSession.include" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 
@@ -121,7 +71,7 @@ rigIsError(){ ## answer line file -- yes when the call was refused
 	esac
 }
 rigFieldOf(){ ## text, key -- the value of the `<key>: ` line, first one
-	printf '%s\n' "$1" | LC_ALL=C sed -n "s/^$2: //p" | head -n 1
+	printf '%s\n' "$1" | LC_ALL=C sed -n "s/^$2: //p" | LC_ALL=C sed -n 1p
 }
 rigShape(){ ## text -- the upper-case field names of its lines, one space each
 	printf '%s\n' "$1" | LC_ALL=C sed -n 's/^\([A-Z][A-Z]*\):.*/\1/p' | tr '\n' ' '
@@ -151,13 +101,7 @@ rigHolds(){ ## text, fragment -- yes when the text holds it
 	esac
 }
 rigLine(){ ## text, line -- yes when one whole line of the text is exactly it
-	printf '%s\n' "$1" | LC_ALL=C grep -qx -- "$2" && printf yes || printf no
-}
-rigTimeout(){ ## wait result -- yes when its first line is the TIMEOUT outcome
-	case "$( printf '%s\n' "$1" | head -n 1 )" in
-		'WAIT-RESULT: TIMEOUT'*) printf yes ;;
-		*) printf no ;;
-	esac
+	[ "$( printf '%s\n' "$1" | LC_ALL=C grep -c -x -- "$2" )" != 0 ] && printf yes || printf no
 }
 rigLists(){ ## tools/list answer file, tool name -- yes when the catalogue carries it
 	local rigAt=0 rigToolName=""
@@ -174,14 +118,6 @@ rigReply(){ ## wire file, request id -- path of the line carrying that answer, e
 	LC_ALL=C grep "\"id\":$2," "$1" > "$rigReplyFile" 2> /dev/null || :
 	printf '%s' "$rigReplyFile"
 }
-rigServer(){ ## wire file, workspace -- one real server run, its stdin read to the end
-	mkdir -p "$2/.local" || rigRefuse "cannot make the workspace $2"
-	env -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_AGENT \
-		-u MDAT_DATA_ROOT -u MDAT_MCP_SERVED_MARKER \
-		MMDAPP="$2" MDLT_ORIGIN="$rigOrigin" HOME="$rigHome" \
-		MDAT_SKILLSET_ROOT="$rigSkills" RIG_SCENARIO="$rigSlack" PATH="$rigBin:$PATH" \
-		bash "$rigTool" --intern-mcp-server --run > "$1" 2> "$1.err" || :
-}
 rigSequence(){ ## wire file, workspace, then request lines -- each sent once the one before is answered
 	local seqWire="$1" seqWs="$2" seqLine="" seqId="" seqWait=0
 	shift 2
@@ -195,12 +131,17 @@ rigSequence(){ ## wire file, workspace, then request lines -- each sent once the
 			sleep 0.1
 			seqWait=$(( seqWait + 1 ))
 		done
-	done | rigServer "$seqWire" "$seqWs"
+	done | {
+		mkdir -p "$seqWs/.local" || rigRefuse "cannot make the workspace $seqWs"
+		env -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_AGENT \
+			-u MDAT_DATA_ROOT -u MDAT_MCP_SERVED_MARKER \
+			MMDAPP="$seqWs" MDLT_ORIGIN="$rigOrigin" HOME="$rigHome" \
+			MDAT_SKILLSET_ROOT="$rigSkills" RIG_SCENARIO="$rigSlack" PATH="$rigBin:$PATH" \
+			bash "$rigTool" --intern-mcp-server --run > "$seqWire" 2> "$seqWire.err" || :
+	}
 }
 rigStarted(){ ## wire file, label -- refuse when the server never answered initialize
-	local started=""
-	started="$( rigReply "$1" 1 )"
-	[ "$( rigAnswered "$started" )" = yes ] || {
+	[ "$( rigAnswered "$( rigReply "$1" 1 )" )" = yes ] || {
 		echo "-- $2: the server answered no initialize, so its stderr follows --" >&2
 		sed 's/^/    /' "$1.err" >&2
 		rigRefuse "$2: the server never started"
@@ -216,24 +157,13 @@ rigTokenFiles(){ ## workspace -- its root-session token records, one a line
 	find "$1/.local/agents/sessions" -name root-session.token -type f 2> /dev/null | LC_ALL=C sort || :
 }
 rigSpawnRecords(){ ## workspace -- how many CONSOLE RUN records it holds
-	## A record of a console run, never a root-harness session's own: a mint writes one of those by the
-	##  (AgentsToolsRootSessionRecord), so counting every record would count
-
-	## the session this very check minted, and a row that says "no console run" would fail on its own subject.
+	## A record of a console run, never a root-harness session's own: a mint writes one of those (AgentsToolsRootSessionRecord), and counting it would fail this check on its own subject.
 	local rigSpawnOne=""
 	for rigSpawnOne in "$1/.local/agents/spawned"/*/*.spawn.md ; do
 		[ -f "$rigSpawnOne" ] || continue
 		LC_ALL=C grep -q -x -F 'start-context: root-harness' "$rigSpawnOne" && continue
 		printf 'x\n'
 	done | LC_ALL=C grep -c . || :
-}
-rigCount(){ ## file, pattern -- matching lines, 0 when the file is absent
-	local rigCountText=""
-	rigCountText="$( LC_ALL=C grep -c "$2" "$1" 2> /dev/null )" || :
-	printf '%s' "${rigCountText:-0}"
-}
-rigScratchRoots(){ ## workspace -- server scratch roots still there, one a line
-	find "$1/.local/temp" -mindepth 1 -maxdepth 1 -type d -name 'agent-mcp.*' 2> /dev/null | LC_ALL=C sort || :
 }
 rigCall(){ ## id, operation, extra arguments JSON (empty for none) -- one RootSession request
 	if [ -z "${3:-}" ] ; then
@@ -251,13 +181,12 @@ rigAssertRootSessionPathless(){ ## label, text -- the pathlessness F1.3 holds fo
 	rigAssert "$1 names no server scratch store" "$( rigHolds "$2" 'agent-mcp.' )" no
 }
 rigAssertNoSlack(){ ## label
-	rigAssert "$1: no Slack post was made" "$( rigCount "$rigSlack/calls" 'chat.postMessage' )" 0
+	rigAssert "$1: no Slack post was made" "$( cat "$rigSlack/calls" 2> /dev/null | LC_ALL=C grep -c 'chat.postMessage' )" 0
 	rigAssert "$1: no Slack body was sent" "$( [ ! -s "$rigSlack/bodies" ] && printf yes || printf no )" yes
 }
 
 rigInit='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
 rigListJson='{"todos":[{"content":"rig item","status":"pending","activeForm":"doing rig item"}]}'
-rigMd='- [ ] rig item'
 
 ## ---- S1: A mints and ends; B adopts and serves as the same session ----
 echo "-- S1: server A mints and ends; a new server B adopts and serves as that session --"
@@ -279,13 +208,12 @@ rigAssert "A's mint returned the token that proves it" "$( [ -n "$rigToken" ] &&
 rigAssert "the token is a bare value" "$( rigBare "$rigToken" )" yes
 rigAssert "the mint result shape is SESSION, TOKEN, USE" "$( rigShape "$rigMintText" )" "SESSION TOKEN USE "
 rigAssertRootSessionPathless "A's mint result" "$rigMintText"
-rigAssert "A's mint no longer has a running scratch root" "$( rigScratchRoots "$rigWs" | LC_ALL=C grep -c . )" 0
+rigAssert "A's mint no longer has a running scratch root" "$( find "$rigWs/.local/temp" -mindepth 1 -maxdepth 1 -type d -name 'agent-mcp.*' 2> /dev/null | LC_ALL=C grep -c . )" 0
 rigAssert "A's session record folder remains" "$( [ -d "$( rigSessionDir "$rigWs" "$rigId" )" ] && printf yes || printf no )" yes
 rigAssert "the token mint printed remains beside it" \
 	"$( IFS= read -r rigKeptToken < "$( rigSessionDir "$rigWs" "$rigId" )/root-session.token" ; printf '%s' "${rigKeptToken:-}" )" "$rigToken"
 
-## B is a new process in the same workspace: it adopts, then every served call must carry the
-## adopted session. Calls are sent one at a time, once the one before is answered, as a host does.
+## B is a new process in the same workspace: it adopts, then every served call must carry the adopted session.
 rigSequence "$rigTmp/s1-b.wire" "$rigWs" \
 	"$rigInit" \
 	"$( rigCall 2 adopt "\"session\":\"$rigId\",\"token\":\"$rigToken\"" )" \
@@ -320,20 +248,20 @@ rigAssert "the served CheckList answered" "$( rigAnswered "$rigChecklistAnswer" 
 rigAssert "the served CheckList is not an error" "$( rigIsError "$rigChecklistAnswer" )" no
 rigAssert "it names the adopted session" "$( rigHolds "$rigChecklistText" "in session $rigId " )" yes
 rigAssert "it wrote as the root session's magic-coordinator" "$( rigHolds "$rigChecklistText" 'checklist of magic-coordinator' )" yes
-## The owner's fix-it-now: CheckList's result is pathless -- the member and the session, no path.
+## CheckList's result is pathless: the member and the session, no path.
 rigAssert "the checklist result is pathless: the member and the session, no path" \
 	"$( rigHolds "$rigChecklistText" 'checklist of magic-coordinator' ):$( rigHolds "$rigChecklistText" '.local/agents/sessions' )" yes:no
 rigAssert "the restored session's folder holds the checklist" \
 	"$( [ -f "$( rigSessionDir "$rigWs" "$rigId" )/magic-coordinator.checklist.md" ] && printf yes || printf no )" yes
 rigAssert "the checklist is the one the restored call wrote" \
-	"$( cat "$( rigSessionDir "$rigWs" "$rigId" )/magic-coordinator.checklist.md" 2> /dev/null )" "$rigMd"
+	"$( cat "$( rigSessionDir "$rigWs" "$rigId" )/magic-coordinator.checklist.md" 2> /dev/null )" '- [ ] rig item'
 
 ## Wait: the session's own TIMEOUT, never the no-session refusal.
 rigWaitAnswer="$( rigReply "$rigTmp/s1-b.wire" 5 )"
 rigWaitText="$( rigText "$rigWaitAnswer" )"
 rigAssert "the served Wait answered" "$( rigAnswered "$rigWaitAnswer" )" yes
 rigAssert "the served Wait is not an error" "$( rigIsError "$rigWaitAnswer" )" no
-rigAssert "Wait returns TIMEOUT" "$( rigTimeout "$rigWaitText" )" yes
+rigAssert "Wait returns TIMEOUT" "$( printf '%s\n' "$rigWaitText" | LC_ALL=C sed -n '1s/^WAIT-RESULT: TIMEOUT.*$/yes/p' )" yes
 rigAssert "Wait is not refused for want of a session" "$( rigHolds "$rigWaitText" 'needs --wait-session-id' )" no
 rigAssert "the Wait TIMEOUT carries no path-shaped value" "$( rigPathless "$rigWaitText" )" yes
 rigAssert "the Wait TIMEOUT carries no absolute path" "$( rigNoAbsolute "$rigWaitText" )" yes
@@ -341,10 +269,9 @@ rigAssert "the Wait TIMEOUT names no server scratch store" "$( rigHolds "$rigWai
 
 ## Skill: the restored call reads its file.
 rigSkillAnswer="$( rigReply "$rigTmp/s1-b.wire" 6 )"
-rigSkillText="$( rigText "$rigSkillAnswer" )"
 rigAssert "the served Skill answered" "$( rigAnswered "$rigSkillAnswer" )" yes
 rigAssert "the served Skill is not an error" "$( rigIsError "$rigSkillAnswer" )" no
-rigAssert "Skill read the skillset file" "$( rigHolds "$rigSkillText" 'RIG-SKILL-MARKER' )" yes
+rigAssert "Skill read the skillset file" "$( rigHolds "$( rigText "$rigSkillAnswer" )" 'RIG-SKILL-MARKER' )" yes
 
 ## A second mint in B: the same session, the same token, nothing new.
 rigMint2Answer="$( rigReply "$rigTmp/s1-b.wire" 7 )"
@@ -413,16 +340,13 @@ rigAssertRootSessionPathless "the tokenless refusal" "$rigNoTokenText"
 
 ## After the three refusals: no store, no session served, nothing made.
 rigInfoAfterAnswer="$( rigReply "$rigTmp/s2.wire" 5 )"
-rigInfoAfterText="$( rigText "$rigInfoAfterAnswer" )"
 rigAssert "after the refusals info still says this server carries no session" "$( rigIsError "$rigInfoAfterAnswer" )" yes
-rigAssert "and its reason is that no session is carried" "$( rigHolds "$rigInfoAfterText" 'carries no session yet' )" yes
+rigAssert "and its reason is that no session is carried" "$( rigHolds "$( rigText "$rigInfoAfterAnswer" )" 'carries no session yet' )" yes
 rigCheckAfterAnswer="$( rigReply "$rigTmp/s2.wire" 6 )"
-rigCheckAfterText="$( rigText "$rigCheckAfterAnswer" )"
 rigAssert "after the refusals CheckList still belongs to no session" "$( rigIsError "$rigCheckAfterAnswer" )" yes
-rigAssert "its refusal says there is no place to be kept" "$( rigHolds "$rigCheckAfterText" 'no place to be kept' )" yes
-rigExecAfterAnswer="$( rigReply "$rigTmp/s2.wire" 7 )"
+rigAssert "its refusal says there is no place to be kept" "$( rigHolds "$( rigText "$rigCheckAfterAnswer" )" 'no place to be kept' )" yes
 rigAssert "after the refusals execute sees no session id, so no store exists" \
-	"$( rigLine "$( rigText "$rigExecAfterAnswer" )" none )" yes
+	"$( rigLine "$( rigText "$( rigReply "$rigTmp/s2.wire" 7 )" )" none )" yes
 rigAssert "no unknown-id session folder was made" "$( [ ! -e "$( rigSessionDir "$rigWs" "$rigUnknown" )" ] && printf yes || printf no )" yes
 rigAssert "the session-folder count is unchanged" "$( rigSessionDirs "$rigWs" | LC_ALL=C grep -c . )" "$rigFoldersBefore"
 rigAssert "the token-record count is unchanged" "$( rigTokenFiles "$rigWs" | LC_ALL=C grep -c . )" "$rigTokensBefore"
@@ -446,7 +370,7 @@ rigAssert "no board item was written by the refusals" "$( find "$rigWs" -path '*
 rigAssertNoSlack "refusals"
 
 ## ---- S3: behaviour with no session is unchanged ----
-echo "-- control: a server carrying no session behaves exactly as F1.2 pinned today --"
+echo "-- control: a server carrying no session behaves as it did before restore --"
 rigWsEmpty="$rigTmp/no-session/ws"
 rigSequence "$rigTmp/s3.wire" "$rigWsEmpty" \
 	"$rigInit" \
@@ -473,17 +397,14 @@ rigAssert "the no-session CheckList refusal carries no path-shaped value" "$( ri
 rigAssert "the no-session CheckList refusal carries no absolute path" "$( rigNoAbsolute "$rigCheckEmptyText" )" yes
 rigAssert "the no-session CheckList refusal names no server scratch store" "$( rigHolds "$rigCheckEmptyText" 'agent-mcp.' )" no
 rigWaitEmptyAnswer="$( rigReply "$rigTmp/s3.wire" 4 )"
-rigWaitEmptyText="$( rigText "$rigWaitEmptyAnswer" )"
 rigAssert "the no-session Wait is refused" "$( rigIsError "$rigWaitEmptyAnswer" )" yes
-## Today's refusal may carry the real SystemContext's pre-existing init line, so only the exact
-## refusal is asserted here, as F1.2's check does.
+## Today's refusal may carry the real SystemContext's pre-existing init line, so only the exact refusal is asserted.
 rigAssert "Wait refuses exactly as today: the state needs a session" \
-	"$( rigHolds "$rigWaitEmptyText" '--wait-default needs --wait-session-id, because the state it keeps or ends is the state of one session. Nothing was waited on.' )" yes
+	"$( rigHolds "$( rigText "$rigWaitEmptyAnswer" )" '--wait-default needs --wait-session-id, because the state it keeps or ends is the state of one session. Nothing was waited on.' )" yes
 rigSkillEmptyAnswer="$( rigReply "$rigTmp/s3.wire" 5 )"
 rigAssert "the no-session Skill still works" "$( rigIsError "$rigSkillEmptyAnswer" )" no
 rigAssert "Skill read the skillset file with no session" "$( rigHolds "$( rigText "$rigSkillEmptyAnswer" )" 'RIG-SKILL-MARKER' )" yes
-rigExecEmptyAnswer="$( rigReply "$rigTmp/s3.wire" 6 )"
-rigAssert "with no session an execute call sees no session id" "$( rigLine "$( rigText "$rigExecEmptyAnswer" )" none )" yes
+rigAssert "with no session an execute call sees no session id" "$( rigLine "$( rigText "$( rigReply "$rigTmp/s3.wire" 6 )" )" none )" yes
 rigAssert "no session folder was made by the no-session server" "$( rigSessionDirs "$rigWsEmpty" | LC_ALL=C grep -c . )" 0
 rigAssert "no console run: no spawn record was made with no session" "$( rigSpawnRecords "$rigWsEmpty" )" 0
 rigAssert "no board item was written with no session" "$( find "$rigWsEmpty" -path '*/board/*' -type f 2> /dev/null | LC_ALL=C grep -c . )" 0

@@ -1,62 +1,11 @@
 #!/usr/bin/env awk
 
-# THE JSON reader of this package: one linear walk behind every mode, every
-# dialect and every library entry. No other file here tokenizes JSON for reading.
-#
-# Field mode (default): the decoded scalar at one exact dot path, `-v path=a.0.b`.
-# An array also yields `<path>.__count`, empty or not. rc 0 found (value on stdout)
-# -- rc 3 parsed, path absent -- rc 1 not a parseable JSON object -- rc 2 usage.
-# `-v optional=1` hushes the rc-3 note. `-v sentinel=1` prints `<value>X` so a free
-# text leaf's own trailing newlines survive `$( ... )`; the caller strips the `X`.
-# A duplicate path reports its first value, with a note.
-#
-# `-v mode=raw` prints the value at `path` as its own source bytes (a string keeps
-# its quotes and escapes); `-v mode=keys` prints the child key names of the object
-# at `path`, undecoded, one per line. Both rc 0/1/3/2 as above, rc 3 silent.
-#
-# `-v mode=records -v array=<path> -v want=<csv>` prints one TAB-separated row per
-# element of that array, fields in `want` order, empty where an element lacks one.
-#
-# `-v dialect=slack|atlassian` selects the grammar those APIs' readers have always
-# parsed with, byte for byte (sh-test/AgentsJsonEngineDiffCheck.test.sh holds each
-# to its previous file): a malformed \u decodes rather than fails, the `:` is not
-# checked, an empty value is "", a fault does not stop the walk, no `__count`.
-#   slack      field: a top-level `ok` leaf is required (rc 1 without one).
-#              records: one page per input line (`## ` lines skipped); ok:false
-#              is refused; a cell's TAB/CR/LF become spaces.
-#   atlassian  `-v raw=1` (field) or `-v raw=<csv of want names>` (records) reads an
-#              object/array value as its bracket-balanced source bytes. records:
-#              rc 3 when the array is absent; a cell's \ TAB CR LF are escaped.
-#
-# Library: set `jfLibrary = 1` in a later -f file's BEGIN -- no input is read and
-# END does nothing. `jfLax = 1` there selects the lax grammar for jfWalkText.
-#   jfParseText(text)       0 parsed, 1 not an object, 2 fault; jfLeaf[path] holds
-#                           the first value of every leaf, jfLeafSeen[path] presence.
-#   jfSliceText(text, path, mode)   mode raw|keys as above; 0 found (jfSliceValue),
-#                           1 not one object, 3 absent. jfLeaf is left untouched.
-#   jfWalkText(text)        every node in document order, a container after its
-#                           children: jfNodeN, jfNodePath/Type/Value/From/To[i], type
-#                           s n t f z (null) or { [ (value: member/item count);
-#                           jfNodeRaw(i) its source as the old readers spelled it;
-#                           jfRootChar the first non-blank byte. Never stops early.
-#   jfConsumeText(text)     the same walk, handed to the consumer as it goes and
-#                           stored nowhere: the consumer defines
-#                           jfNodeHook(path, type, value, fromPos, toPos). One node
-#                           costs one call, so a consumer holds only what it keeps.
-#                           0 one clean value with nothing after it, 1 not an object,
-#                           2 otherwise. This is how a reader of a whole API body
-#                           runs: the body is never one string it walks by index.
-#
-# LINEAR, AND THE WAY IT GETS THERE IS LOAD-BEARING. This awk's substr(), index()
-# and length() each cost the length of the WHOLE string they are given, and a
-# string grown one byte at a time is copied once per byte. So the input is held
-# as a table of chunks of at most jfChunkCap bytes, a string's unescaped runs are
-# found with index() inside one chunk and copied whole, and a value is built only
-# where its path can still be the one asked for. The walk still runs to the end:
-# a fault after the value is still rc 1. Quirks every caller was built on are
-# kept: a string's opening byte is skipped unseen, `t`/`f`/`n` skip 4/5/4 bytes.
-#
-# LC_ALL=C IS REQUIRED -- every offset here is a byte offset.
+# THE JSON reader of this package: one linear walk behind every mode, dialect and library entry. LC_ALL=C is required, every offset is a byte offset.
+# Field mode (default): the decoded scalar at `-v path=a.0.b`, plus `<path>.__count` for an array. rc 0 found, 3 absent (`-v optional=1` hushes the note), 1 not a parseable JSON object, 2 usage. `-v sentinel=1` prints `<value>X` so trailing newlines survive `$( )`. A duplicate path reports its first value.
+# `-v mode=raw` prints the value at `path` as its source bytes, `-v mode=keys` the child key names of that object, `-v mode=records -v array=<path> -v want=<csv>` one TAB row per element of that array.
+# `-v dialect=slack|atlassian` is the lax grammar those readers parse with (malformed \u decodes, `:` unchecked, no `__count`). slack: top-level `ok` required, one page per input line, cells' TAB/CR/LF to spaces. atlassian: `-v raw=` reads containers as balanced source bytes, cells escaped.
+# Library (`jfLibrary = 1` in a later -f file's BEGIN): jfParseText(text) fills jfLeaf[path] and jfLeafSeen[path]; jfSliceText(text, path, mode) sets jfSliceValue; jfWalkText(text) fills jfNodeN and jfNodePath/Type/Value/From/To[i] in document order (type s n t f z { [); jfConsumeText(text) hands each node to the consumer's jfNodeHook(path, type, value, fromPos, toPos) and stores nothing; jfNodeRaw(i) is a node's source.
+# Linear on purpose: substr(), index() and length() cost the whole string they are given, so the input is a table of chunks of at most jfChunkCap bytes and a value is built only where its path can still match.
 
 BEGIN {
 	jfWant = path
@@ -95,24 +44,22 @@ function jfReset() {
 }
 
 ## Adds text to the end of the chunk table, halving until each chunk fits.
-function jfAppend(text, textLen,   halfLen) {
-	if (textLen <= 0) return
-	if (textLen <= jfChunkCap) {
+function jfAppend(addText, addLen,   halfLen) {
+	if (addLen <= 0) return
+	if (addLen <= jfChunkCap) {
 		jfM++
-		jfK[jfM] = text
+		jfK[jfM] = addText
 		jfCs[jfM] = jfTotal + 1
-		jfTotal += textLen
+		jfTotal += addLen
 		jfCs[jfM + 1] = jfTotal + 1
 		return
 	}
-	halfLen = int(textLen / 2)
-	jfAppend(substr(text, 1, halfLen), halfLen)
-	jfAppend(substr(text, halfLen + 1), textLen - halfLen)
+	halfLen = int(addLen / 2)
+	jfAppend(substr(addText, 1, halfLen), halfLen)
+	jfAppend(substr(addText, halfLen + 1), addLen - halfLen)
 }
 
-## The walk only moves forward, so the current chunk does too. Its text and
-## bounds are held in scalars: an array subscript is a number formatted to a
-## string on every access, and this runs once per token.
+## The walk only moves forward, so the current chunk does too; its text and bounds sit in scalars because an array subscript is formatted to a string on every access.
 function jfSeek() {
 	if (jfPos < jfHi) return
 	while (jfKc <= jfM && jfPos >= jfCs[jfKc + 1]) jfKc++
@@ -151,8 +98,7 @@ function jfRest(   restOff) {
 	return (restOff == 1) ? jfText : substr(jfText, restOff)
 }
 
-## Parts joined pairwise, so neither many short pieces nor one long one copy the
-## result over and over.
+## Parts joined pairwise, so neither many short pieces nor one long one copy the result over and over.
 function jfJoin(joinPart, joinCount,   joinAt) {
 	if (joinCount == 0) return ""
 	while (joinCount > 1) {
@@ -169,8 +115,8 @@ function jfBufReset() {
 	jfBufN = 0
 }
 
-function jfBufAdd(text) {
-	jfBufAcc = jfBufAcc text
+function jfBufAdd(bufText) {
+	jfBufAcc = jfBufAcc bufText
 	if (length(jfBufAcc) > 1024) {
 		jfBufN++
 		jfBufPart[jfBufN] = jfBufAcc
@@ -222,9 +168,7 @@ function jfSkipWs(   restText, curChar) {
 	}
 }
 
-## Strict: -1 for anything that is not exactly four hex digits (a negative code
-## point renders differently on each awk). Lax: every digit counts, a non-hex one
-## as -1, exactly as the lax readers always decoded it.
+## Strict: -1 unless exactly four hex digits (a negative code point renders differently on each awk); lax: every digit counts, a non-hex one as -1.
 function jfHex2Dec(hexText,   hexIndex, hexVal, hexAcc) {
 	if (length(hexText) != 4 && !jfLax) return -1
 	hexAcc = 0
@@ -257,9 +201,7 @@ function jfUtf8Enc(codePoint,   byteOne, byteTwo, byteThree, byteFour) {
 	}
 }
 
-## Advances past one string -- its first byte skipped unseen -- leaving its text
-## in jfStr when isBuilt (what was read so far, if it never closed). Decoded, or
-## in the slice grammar its source bytes, escapes and all, with nothing checked.
+## Advances past one string, its first byte skipped unseen, leaving its text in jfStr when isBuilt: decoded, or in the slice grammar its source bytes unchecked.
 function jfParseString(isBuilt,   restText, quoteAt, slashAt, escAt, escChar, hexText, codeVal, hexTwo, codeTwo) {
 	jfPos++
 	jfStr = ""
@@ -340,9 +282,7 @@ function jfEmit(leafPath, leafValue, leafType, fromPos) {
 	jfFoundCount++
 }
 
-## A consumer holds no node of its own: one call and it is done. Its source bytes
-## are jfSlice(fromPos, jfPos) while the call runs, so a reader that prints an
-## object keeps the body's own text, never a re-serialisation of it.
+## A consumer holds no node: one call and it is done, and the node's source bytes are jfSlice(fromPos, jfPos) while the call runs.
 function jfNodeAdd(nodePath, nodeType, nodeValue, fromPos) {
 	if (jfOn) { jfNodeHook(nodePath, nodeType, nodeValue, fromPos, jfPos) ; return ; }
 	jfNodeN++
@@ -358,14 +298,12 @@ function jfContainerDone(nodePath, nodeType, itemCount, fromPos) {
 	else if (nodeType == "[" && jfCounts) jfEmit(nodePath ".__count", itemCount, "n", fromPos)
 }
 
-## Whether anything at or under childPath can still be the path asked for. Only an
-## empty path has descendants that do not start with its own text plus a dot.
+## Whether anything at or under childPath can still be the path asked for; only an empty path has descendants not starting with its own text plus a dot.
 function jfLive(childPath) {
 	return jfAllLive || childPath == "" || childPath == jfWant || index(jfWant, childPath ".") == 1 || (jfNeedOk && childPath == "ok")
 }
 
-## Atlassian raw capture: past one bracket-balanced {...} or [...], strings
-## skipped whole so a bracket inside one never counts.
+## Atlassian raw capture: past one bracket-balanced {...} or [...], strings skipped whole so a bracket inside one never counts.
 function jfSkipBalanced(   nestDepth, restText, curChar) {
 	nestDepth = 0
 	while (1) {
@@ -383,17 +321,12 @@ function jfSkipBalanced(   nestDepth, restText, curChar) {
 	jfStructErr = 1
 }
 
-function jfIsBalanced(nodePath) {
-	if (jfRecords) return jfRecFieldAt(nodePath) in jfRecRawAt
-	return nodePath == jfWant
-}
-
-function jfParseValue(nodePath, isLive,   curChar, startPos, restText, runText) {
+function jfParseValue(nodePath, isLive,   curChar, startPos, restText) {
 	jfSkipWs()
 	startPos = jfPos
 	curChar = jfCur()
 	if (jfRecords && curChar == "[" && nodePath == jfRecArray) jfArraySeen = 1
-	if (jfBalancedOn && isLive && (curChar == "{" || curChar == "[") && jfIsBalanced(nodePath)) {
+	if (jfBalancedOn && isLive && (curChar == "{" || curChar == "[") && (jfRecords ? (jfRecFieldAt(nodePath) in jfRecRawAt) : nodePath == jfWant)) {
 		jfSkipBalanced()
 		jfEmit(nodePath, jfSlice(startPos, jfPos), "r", startPos)
 		return
@@ -441,8 +374,7 @@ function jfParseValue(nodePath, isLive,   curChar, startPos, restText, runText) 
 		}
 		## A zero-length run cannot begin a value, so `{"a":}` is rc 1 not rc 0.
 		if (jfPos == startPos && !jfLax) { jfStructErr = 1 ; return ; }
-		runText = jfBufJoin()
-		if (isLive) jfEmit(nodePath, runText, "n", startPos)
+		if (isLive) jfEmit(nodePath, jfBufJoin(), "n", startPos)
 	}
 	if (jfSliceRawOn && isLive && nodePath == jfWant) {
 		if (jfFoundCount == 0) jfFoundValue = jfSlice(startPos, jfPos)
@@ -542,7 +474,7 @@ function jfParseDocument() {
 }
 
 ## Library entry: every leaf of one document into jfLeaf / jfLeafSeen.
-function jfParseText(text) {
+function jfParseText(docText) {
 	jfReset()
 	delete jfLeaf
 	delete jfLeafSeen
@@ -553,12 +485,12 @@ function jfParseText(text) {
 	jfNeedOk = 0
 	jfBalancedOn = 0
 	jfSliceGrammar = 0
-	jfAppend(text, length(text))
+	jfAppend(docText, length(docText))
 	return jfParseDocument()
 }
 
 ## Library entry: mode raw|keys on one document. jfLeaf is not touched.
-function jfSliceText(text, slicePath, sliceMode,   sliceRc, savedLax) {
+function jfSliceText(docText, slicePath, sliceMode,   sliceRc, savedLax) {
 	savedLax = jfLax
 	jfReset()
 	jfWant = slicePath
@@ -572,7 +504,7 @@ function jfSliceText(text, slicePath, sliceMode,   sliceRc, savedLax) {
 	jfSliceGrammar = 1
 	jfSliceRawOn = (sliceMode == "raw")
 	jfKeysOn = (sliceMode == "keys")
-	jfAppend(text, length(text))
+	jfAppend(docText, length(docText))
 	sliceRc = jfParseDocument()
 	jfSliceGrammar = 0
 	jfSliceRawOn = 0
@@ -584,9 +516,8 @@ function jfSliceText(text, slicePath, sliceMode,   sliceRc, savedLax) {
 	return 0
 }
 
-## Library entry: every node, in order, whatever the document holds after it.
-## 0 one clean value with nothing after it, 2 otherwise.
-function jfWalkText(text) {
+## Library entry: every node, in order, whatever the document holds after it; 0 one clean value with nothing after it, 2 otherwise.
+function jfWalkText(docText) {
 	jfReset()
 	jfNodeN = 0
 	jfCollectAll = 0
@@ -596,7 +527,7 @@ function jfWalkText(text) {
 	jfNeedOk = 0
 	jfBalancedOn = 0
 	jfSliceGrammar = 0
-	jfAppend(text, length(text))
+	jfAppend(docText, length(docText))
 	jfStart()
 	jfParseValue("", 1)
 	if (jfStructErr) return 2
@@ -604,15 +535,10 @@ function jfWalkText(text) {
 	return (jfPos <= jfTotal) ? 2 : 0
 }
 
-## Library entry: the walk with no node kept, each one handed to jfNodeHook as it
-## passes. The consumer file defines the hook. 0 one clean value with nothing after
-## it, 1 not an object at all, 2 a fault inside or after it.
-## A body that arrives over several lines goes in through jfDocLine and is walked by
-## jfDocConsume once. Joining those lines into one string first copies the whole body
-## again for every line; the chunk table is appended to in place instead.
-function jfConsumeText(text) {
+## Library entry: the walk with no node kept, each handed to the consumer's jfNodeHook as it passes; 0 one clean value with nothing after it, 1 not an object, 2 a fault. A body of several lines goes in through jfDocLine and one jfDocConsume, which append in place instead of copying the joined body per line.
+function jfConsumeText(docText) {
 	jfDocReset()
-	jfDocLine(text)
+	jfDocLine(docText)
 	return jfDocConsume()
 }
 
@@ -621,9 +547,9 @@ function jfDocReset() {
 	jfDocLines = 0
 }
 
-function jfDocLine(text) {
+function jfDocLine(docText) {
 	if (jfDocLines) jfAppend("\n", 1)
-	jfAppend(text, length(text))
+	jfAppend(docText, length(docText))
 	jfDocLines++
 }
 
@@ -641,8 +567,7 @@ function jfDocConsume(   consumeRc) {
 	return consumeRc
 }
 
-## A node's source as the per-file readers spelled it: a string with its quotes,
-## a literal by its name whatever followed its first byte.
+## A node's source as the per-file readers spelled it: a string with its quotes, a literal by its name whatever followed its first byte.
 function jfNodeRaw(nodeAt,   nodeType) {
 	nodeType = jfNodeType[nodeAt]
 	if (nodeType == "t") return "true"
@@ -652,7 +577,6 @@ function jfNodeRaw(nodeAt,   nodeType) {
 	return jfSlice(jfNodeFrom[nodeAt], jfNodeTo[nodeAt])
 }
 
-## ---- records ------------------------------------------------------------------
 function jfRecordsInit(   csvAt, csvCount, csvName) {
 	jfRecArray = array
 	if (array == "" || want == "") {
@@ -677,8 +601,7 @@ function jfRecordsInit(   csvAt, csvCount, csvName) {
 	jfArraySeen = 0
 }
 
-## The field name a path resolves to under the wanted array, or "" if this path is
-## not a direct element of it (wrong prefix, or not `array.<idx>.*`).
+## The field name a path resolves to under the wanted array, or "" if it is not a direct element (wrong prefix, or not `array.<idx>.*`).
 function jfRecFieldAt(leafPath,   restText, itemIdx) {
 	if (index(leafPath, jfRecPrefix) != 1) return ""
 	restText = substr(leafPath, jfRecPrefixLen + 1)
@@ -689,9 +612,7 @@ function jfRecFieldAt(leafPath,   restText, itemIdx) {
 	return substr(restText, length(itemIdx) + 2)
 }
 
-## Last value wins per cell. The index stays a STRING in the atlassian dialect, as
-## it always was -- so its row loop compares as strings (rows past index 89 of a
-## longer array are not printed); slack pages are offset numerically.
+## Last value wins per cell. The atlassian index stays a STRING, so its row loop compares as strings (rows past index 89 of a longer array are not printed); slack pages are offset numerically.
 function jfRecordLeaf(leafPath, leafValue,   restText, itemIdx, fieldName) {
 	if (jfDialect == "slack") {
 		if (leafPath == "ok") { jfApiOk = leafValue ; jfApiOkSeen = 1 ; return ; }
@@ -818,8 +739,7 @@ END {
 			exit 1
 		}
 
-		## Every Slack Web API response carries a top-level `ok`: without it this is
-		## some other JSON, and its missing field is not an answer.
+		## Every Slack Web API response carries a top-level `ok`: without it this is other JSON, and its missing field is not an answer.
 		if (jfNeedOk && !jfOkSeen) {
 			printf("⛔ ERROR: AgentsHarnessJsonField.awk: parsed JSON carries no top-level `ok` key -- not a Slack API response (wanted path `%s`)\n", jfWant) > "/dev/stderr"
 			exit 1

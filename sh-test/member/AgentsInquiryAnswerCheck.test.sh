@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-## --answer-inbox-inquiry: one call files the answer in the asker's inbox and marks the original processed. What is held:
-## MAGIC.md, "What AgentsInquiryAnswerCheck holds". Offline, temp stores only: every call runs under env -i in the rig's tree.
+## --answer-inbox-inquiry, --mark-inbox-processed and the board's end states file one answer per inquiry. Offline, every call under env -i in the rig's tree.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigItems="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh"
@@ -11,7 +10,7 @@ rigRefuse(){
 }
 [ -f "$rigItems" ] || rigRefuse "the items tool file is not found: $rigItems"
 [ -f "$rigTools" ] || rigRefuse "dispatcher not found: $rigTools"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsInquiryAnswerCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -39,7 +38,7 @@ rigHolds(){ ## file, fixed text
 rigField(){ ## file, field
 	LC_ALL=C awk -v fieldName="$2" '$0 == "---" { dashCount++ ; if (dashCount >= 2) exit ; next ; } dashCount == 1 && index($0, fieldName ": ") == 1 { print substr($0, length(fieldName) + 3) ; exit ; }' "$1" 2> /dev/null
 }
-rigCount(){ ## member, glob -- how many incoming items of that inbox match
+rigCount(){ ## member, grep pattern -- how many incoming items of that inbox match
 	ls "$rigData/inboxes/$1/incoming" 2> /dev/null | LC_ALL=C grep -c -e "$2" || :
 }
 rigWhere(){ ## member, item name

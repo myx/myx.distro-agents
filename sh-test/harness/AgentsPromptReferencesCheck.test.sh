@@ -1,27 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the `references:` key of a routine's frontmatter, as the prefetch loads it into the first message of a run
-## (AgentsHarnessPrefetchReferenceReads), run through the real harness against a fake `curl` replaying canned streams, which records
-## each request body. It is the rig of AgentsPromptPrefetchCheck, with the routine's key as the one thing that varies. A routine
-## names the files its executor needs, one `<member>/<file>` line a key, and a run of that routine carries their text in the block
-## of the first message that holds its reads, and nowhere else. Held:
-##   1. one reference named: the first request holds that file's text once, under the heading and the read line of the session layer,
-##      after the member's armed file and after the routine's own text
-##   2. two named: both are there once, in the order they are named -- that order and the order of the file names differ, and a
-##      reversed list reverses them
-##   3. control: the same routine with no `references:` line carries neither text, and is armed and carries its routine as before
-##   4. a file named that does not exist, and a line that is not `<member>/<file>`: the run ends normally, says so on stderr once, and
-##      the first message holds the files that are there and no word of the one that is not
-##   5. the system text and the tools are byte for byte the same with and without the key, and so are the member layer and the task
-##      block: the key adds to the block of reads alone
-##   6. the kinds of run: a work-duty (`cache-prefix: extended`, its routine carried by its dispatch), a subtask that inherits the
-##      prefix of its parent's routine, a record with no `cache-prefix`, and the chat-completions wire load the key
-##   7. a run that gets a routine's steps without the prefetch still learns the files the routine names: `--get-routine-text` and
-##      `--routine-run-inline` each end their text with one block that lists the valid lines, in the order named, once each, resolved
-##      as the loader resolves them (the routine's own lines, else its kind routine's), a bad line left out with the loader's stderr
-##      warning; a routine with no valid line prints exactly the text the operation's own functions print, byte for byte; and the
-##      request of a prefetched run, and one started with MDAT_HARNESS_PREFETCH=off, never holds the block
-##   8. the routine validator takes a routine that names two files
-## Offline by construction: no socket, no credential.
+## The `references:` key of a routine's frontmatter, as the prefetch loads it into a run's first message, through the real harness against a fake curl that records each request body. Offline.
 set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
@@ -68,26 +46,23 @@ rigOffset(){ ## file, literal text -- the byte offset of its first occurrence, 0
 	LC_ALL=C grep -b -o -F -- "$2" "$1" 2>/dev/null | sed -n 1p | LC_ALL=C cut -d: -f1
 }
 rigBefore(){ ## file, first text, second text -- before where both are in the file and the first stands ahead of the second
-	local beforeFirst beforeSecond
-	beforeFirst="$( rigOffset "$1" "$2" )" ; beforeSecond="$( rigOffset "$1" "$3" )"
+	local beforeFirst="$( rigOffset "$1" "$2" )" beforeSecond="$( rigOffset "$1" "$3" )"
 	if [ -n "$beforeFirst" ] && [ -n "$beforeSecond" ] && [ "$beforeFirst" -lt "$beforeSecond" ] ; then printf 'before' ; else printf 'not:%s:%s' "$beforeFirst" "$beforeSecond" ; fi
 }
 rigPfEnd(){ ## request file -- the byte at which the marker that ends the prefetch block ends
-	LC_ALL=C awk 'BEGIN { RS = "\001" ; mark = "\"cache_control\":{\"type\":\"ephemeral\"" ; } { m = index( $0, "\"messages\":[" ) ; k = index( substr( $0, m ), mark ) ; print m + k - 1 + length( mark ) - 1 ; }' "$1"
+	LC_ALL=C awk 'BEGIN { RS = "\001" ; markText = "\"cache_control\":{\"type\":\"ephemeral\"" ; } { msgAt = index( $0, "\"messages\":[" ) ; markAt = index( substr( $0, msgAt ), markText ) ; print msgAt + markAt - 1 + length( markText ) - 1 ; }' "$1"
 }
 rigBeforeMessages(){ ## request file -- everything ahead of the messages: the system text, the tools, the settings of the request
-	LC_ALL=C awk 'BEGIN { RS = "\001" ; } { at = index( $0, "\"messages\":[" ) ; if ( at == 0 ) print "no-messages" ; else printf "%s", substr( $0, 1, at - 1 ) ; }' "$1"
+	LC_ALL=C awk 'BEGIN { RS = "\001" ; } { msgAt = index( $0, "\"messages\":[" ) ; if ( msgAt == 0 ) print "no-messages" ; else printf "%s", substr( $0, 1, msgAt - 1 ) ; }' "$1"
 }
 rigFirstUserBlock(){ ## request file -- the escaped text of the first user content block
 	LC_ALL=C sed -e 's/.*"role":"user","content":\[{"type":"text","text":"//' -e 's/","cache_control".*//' "$1"
 }
 rigMemberLayer(){ ## request file -- the member layer at the start of the first user block, before the prefetch block; rig path neutralised
-	rigFirstUserBlock "$1" | LC_ALL=C awk '{ at = index( $0, "\\n\\n## Your role" ) ; if ( at > 0 ) $0 = substr( $0, 1, at - 1 ) ; print ; }' | LC_ALL=C sed -e "s#$rigTmp#<rig>#g"
+	rigFirstUserBlock "$1" | LC_ALL=C awk '{ roleAt = index( $0, "\\n\\n## Your role" ) ; if ( roleAt > 0 ) $0 = substr( $0, 1, roleAt - 1 ) ; print ; }' | LC_ALL=C sed -e "s#$rigTmp#<rig>#g"
 }
 
-## The skillset of the rig: the team's files, a kind routine for each kind a routine here takes, the routine of this check, two reference
-## files, and a member with an armed file. The reference files are named by the file name in the text of each, apart from every other
-## text of the rig, so a text found in a request is the file's.
+## The rig's skillset: the team's files, a kind routine per kind, this check's routine, two reference files named by their own text, and a member with an armed file.
 rigRefAlpha="RIG-REF-ALPHA text of the alpha file"
 rigRefZulu="RIG-REF-ZULU text of the zulu file"
 rigKindRoutine(){ ## path, kind, one references line (may be empty)
@@ -205,10 +180,10 @@ rigBlockWant(){ ## the files, as written after the folder name
 	for wantFile in "$@" ; do printf -- '- `Skill` name `magic-team`, file `%s`\n' "$wantFile" ; done
 }
 rigBlockGot(){ ## output file -- from the heading to the end of the file
-	LC_ALL=C awk -v head="$rigBlockHead" '$0 == head { on = 1 ; } on' "$1"
+	LC_ALL=C awk -v wantHead="$rigBlockHead" '$0 == wantHead { blockOn = 1 ; } blockOn' "$1"
 }
 rigBlankBefore(){ ## output file -- one-blank where the line ahead of the heading is empty and the one before it is not
-	LC_ALL=C awk -v head="$rigBlockHead" '$0 == head { print ( ahead == "" && before != "" && NR > 2 ) ? "one-blank" : "not-one-blank:" NR ; found = 1 ; exit ; } { before = ahead ; ahead = $0 ; } END { if ( ! found ) print "no-heading" ; }' "$1"
+	LC_ALL=C awk -v wantHead="$rigBlockHead" '$0 == wantHead { print ( lineAhead == "" && lineBefore != "" && NR > 2 ) ? "one-blank" : "not-one-blank:" NR ; hitFound = 1 ; exit ; } { lineBefore = lineAhead ; lineAhead = $0 ; } END { if ( ! hitFound ) print "no-heading" ; }' "$1"
 }
 ## A run of one scene whose request is read next: the routine of this check, under the policy named.
 rigRunRoutine(){ ## scene name, the references (may be empty), cache-prefix (routine by default)
@@ -267,11 +242,10 @@ rigAssert "the task block, from the marker that ends the reads, is the same byte
 rigAssert "the extra bytes are ahead of that marker: the reads block differs, the marker's count is the same"  "$( [ "$rigWithEnd" -gt "$rigNoneEnd" ] && printf grew || printf not-grew ):$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$rigNoneReq" | awk 'END { print NR + 0 ; }' ):$( LC_ALL=C grep -o '"cache_control":{"type":"ephemeral"' "$rigWithReq" | awk 'END { print NR + 0 ; }' )" grew:3:3
 
 echo "-- 6. the kinds of run that load the key --"
-## A work-duty: the routine of the team's own file, its policy `extended`, its routine carried by the dispatch. The key is put into the rig's copy
-## of the file as its first frontmatter line.
+## A work-duty: the team's own routine file, policy `extended`, its routine carried by the dispatch; the rig's copy gets the key as its first frontmatter line.
 rigWorkDuty="$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team"
 rigScene workduty ""
-LC_ALL=C awk -v ref="references: $rigRefAlphaLine" 'NR == 1 { print ; print ref ; next ; } { print ; }' "$rigWorkDuty/magic-team.work-duty.routine.md" > "$rigSkills/magic-team/magic-team.work-duty.routine.md" || rigRefuse "the work-duty routine could not be copied into the rig"
+LC_ALL=C awk -v refLine="references: $rigRefAlphaLine" 'NR == 1 { print ; print refLine ; next ; } { print ; }' "$rigWorkDuty/magic-team.work-duty.routine.md" > "$rigSkills/magic-team/magic-team.work-duty.routine.md" || rigRefuse "the work-duty routine could not be copied into the rig"
 cp "$rigWorkDuty/magic-team.standalone.routine.md" "$rigSkills/magic-team/" || rigRefuse "the standalone routine could not be copied into the rig"
 rigWdPolicy="$( . "$rigHere/routine/AgentsTools.RoutineRequirements.include" ; AgentsToolsRoutineKey "$rigSkills/magic-team/magic-team.work-duty.routine.md" cache-prefix )"
 rigAssert "the work-duty routine of the team declares cache-prefix: extended, and the rig's copy names the reference"  "$rigWdPolicy:$( rigCount "$rigSkills/magic-team/magic-team.work-duty.routine.md" "references: $rigRefAlphaLine" )" extended:1

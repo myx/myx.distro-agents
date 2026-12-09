@@ -1,15 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## Every link this file makes goes through AgentsToolsLinkMake: it refuses a link from a sandbox into source.
-type AgentsToolsLinkMake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.include"
-
-## Root-independent member enumeration for --install-skillset-symlinks: the
-## bundled member names plus the workspace-declared team-member sources. Both
-## are identical for every target root, so the fan branch scans once and threads
-## the result through. Sets caller vars scanMemberNames / scanMemberSources /
-## scanDiscoveryTrusted / scanDiscoveryError, so it always returns 0. Needs
-## DistroAgentsTools() on the stack for $MDSC_CMD and $MDLT_ORIGIN.
+## The bundled member names and the declared sources, for every target root. Sets the caller's scan* variables; returns 0.
 
 AgentsToolsInstallScanMembers(){
 	local scanWorkspace="$1" scanRemoveMode="$2" scanBundleRoot="$3"
@@ -26,7 +18,7 @@ AgentsToolsInstallScanMembers(){
 		scanMemberNames="$(
 			for scanMemberDir in "$scanBundleRoot"/*/ ; do
 				[ -d "${scanMemberDir%/}" ] || continue
-				basename "${scanMemberDir%/}"
+				scanMemberDir="${scanMemberDir%/}" ; printf '%s\n' "${scanMemberDir##*/}"
 			done | sort -u
 		)"
 	fi
@@ -36,17 +28,7 @@ AgentsToolsInstallScanMembers(){
 	if [ "$scanRemoveMode" = "true" ] ; then
 		scanMemberSources=""
 	else
-		## Both tools run in-process: a spawn wipes MDSC_*, re-detects its own input
-		## spec and lands on a cache directory that is not there, rebuilding the
-		## index on every touch. Bootstrap is the one every *.fn.sh tail carries,
-		## since this op also runs with no distro context at all.
-		## The index tier is established here rather than inherited, exactly as
-		## --make-agents-indices does for its grants, and for the same reasons: reached
-		## with no tier selected (an MCP execute call, a shell function) the scan reads no
-		## index at all, and an inherited prepared or output cache that lags source drops real
-		## team-member declarations. Source, the tier the agents console selects.
-		## Another workspace is scanned in a subshell moved to its root, so its own index
-		## is read and this process keeps its own.
+		## In-process, tier set here: a spawn drops MDSC_*, and no or a lagging index drops declares. Another workspace: a subshell.
 		local scanSwitch=""
 		[ "$scanWorkspace" = "$MMDAPP" ] || scanSwitch="$scanWorkspace"
 		if [ -z "$scanSwitch" ] && ! DistroAgentsContext --distro-from-source ; then
@@ -71,8 +53,7 @@ AgentsToolsInstallScanMembers(){
 			fi
 		fi
 
-		## --select-from-env refuses an empty selection, so an empty one is never
-		## handed to it: the arm below reports that case for itself.
+		## --select-from-env refuses an empty selection; the arm below reports that case itself.
 		declaredStatus=0
 		if [ -z "$scanSwitch" ] ; then
 			[ -z "$selectedProjects" ] || declaredMembers="$( MDSC_SELECT_PROJECTS="$selectedProjects" Distro ListDistroDeclares --select-from-env --filter-and-cut 'magic-team:team-member' )" || declaredStatus=$?
@@ -84,21 +65,7 @@ AgentsToolsInstallScanMembers(){
 			echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: COULD-NOT-CHECK declared team-members: ListDistroProjects --select-all exited $selectStatus for workspace $scanWorkspace" >&2
 			scanDiscoveryError="true" ; scanDiscoveryTrusted="false"
 		elif [ -z "$selectedProjects" ] ; then
-			## A scan that succeeded and found nothing: with no project there is no
-			## project declaring a member, so nothing was left undone and this is
-			## not an error. A scan that could not read the index is not this case:
-			## ListDistroProjects exits non-zero then, and the arm above reports it.
-			## An empty set is still never read as 'every member disappeared', so
-			## removal stays suppressed.
-			## A RIG HAS NO DISTRO PROJECTS TO SELECT, AND THAT IS NOT A DEFECT TO REPORT. A deployed
-			## workspace carries its tooling in .local and its members in the BUNDLED skillset beside
-
-			## it: `source` holds no project.inf at all, so the selection is
-			## empty by construction, not by failure. Warning here made every install print the same
-			## pair of warnings in four directories -- a warning on a successful install is an error,
-			## and it trains the reader to ignore the line that matters. The bundled skillset IS the
-			## declared member set on such a workspace, so discovery is TRUSTED from it, and removal
-			## still only ever takes what a scan positively found.
+			## Nothing selected is no error: a rig holds no project, and its bundled skillset is the declared set. MAGIC.md, "Member discovery".
 			if [ -d "$scanBundleRoot" ] ; then
 				scanDiscoveryTrusted="true"
 			else
@@ -146,32 +113,7 @@ AgentsToolsInstallScanMembers(){
 	fi
 }
 
-## Classifies one resolved symlink target ($1) against a workspace root ($2) for the
-## --install-skillset-symlinks report. Sets caller vars classifyHome / classifyWspace,
-## which the caller copies -- the same assign-to-caller shape AgentsToolsInstallScanMembers
-## uses for its own scan* vars. Anything not under $2 is extern: another workspace, the
-## shared origin, off-tree.
-AgentsToolsInstallClassifyTarget(){
-	local classifyTarget="$1" classifyWorkspace="$2"
-	case "$classifyTarget" in
-		"$classifyWorkspace"/.local/*) classifyWspace=".local" ; classifyHome="yes" ;;
-		"$classifyWorkspace"/source/*) classifyWspace="source" ; classifyHome="yes" ;;
-		'')                            classifyWspace="-"      ; classifyHome="-" ;;
-		*)                             classifyWspace="extern" ; classifyHome="no" ;;
-	esac
-}
-
-## Links one authoritative path into every folder the workspace's generated
-## .code-workspace lists, as <folder>/<slot>: the workspace root is never a VS Code folder,
-
-## so what VS Code reads per folder reaches it only this way (MAGIC.md). The link form is
-## --install-skillset-symlinks' own: a dangling link is reclaimed, a link already to the
-## authoritative path is kept, and a link elsewhere or real content is reported and never
-## overwritten. Args: workspace, authoritative path, slot relative to each folder, context
-## for messages, and an optional 5th arg -- any non-empty value also links the slot into the
-## workspace root itself, by the same per-slot rules, for a caller whose own target is read
-## from the workspace root regardless of which listed folder is open (e.g. start.sh's own
-## --extensions-dir). Returns 1 when any slot could not be settled, each stated.
+## Links one path into every folder of the generated .code-workspace. Rules: MAGIC.md, "VS Code folder links"; rc 1 if a slot is unsettled.
 AgentsToolsVscodeFolderLinks(){
 	local linkWorkspace="$1" linkTarget="$2" linkRelative="$3" linkContext="$4" linkAlsoRoot="$5"
 	local linkWsFile="$linkWorkspace/${linkWorkspace##*/}.code-workspace"
@@ -217,47 +159,20 @@ AgentsToolsVscodeFolderLinks(){
 			rm -rf -- "$linkSlot" || { echo "⛔ ERROR: $MDSC_CMD --$linkContext: failed to remove $linkSlot" >&2 ; linkHadError="true" ; continue ; }
 			echo "# $MDSC_CMD --$linkContext: removed: $linkSlot" >&2
 		fi
+		type AgentsToolsLinkMake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.include"
 		if ! { mkdir -p "${linkSlot%/*}" && AgentsToolsLinkMake "$linkTarget" "$linkSlot" ; } ; then
 			echo "⛔ ERROR: $MDSC_CMD --$linkContext: failed to create symlink: $linkSlot" >&2
 			linkHadError="true" ; continue
 		fi
 		linkNew="$linkNew." ; echo "🔗 linked: $linkSlot" >&2
-	done < <( { [ -z "$linkAlsoRoot" ] || printf '%s\n' "$linkWorkspace" ; LC_ALL=C awk '{ t = $0 ; while ( match( t, /"path"[ \t]*:[ \t]*"[^"]*"/ ) ) { v = substr( t, RSTART, RLENGTH ) ; sub( /^"path"[ \t]*:[ \t]*"/, "", v ) ; sub( /"$/, "", v ) ; print v ; t = substr( t, RSTART + RLENGTH ) ; } ; }' "$linkWsFile" ; } )
+	done < <( { [ -z "$linkAlsoRoot" ] || printf '%s\n' "$linkWorkspace" ; LC_ALL=C awk '{ restText = $0 ; while ( match( restText, /"path"[ \t]*:[ \t]*"[^"]*"/ ) ) { pathValue = substr( restText, RSTART, RLENGTH ) ; sub( /^"path"[ \t]*:[ \t]*"/, "", pathValue ) ; sub( /"$/, "", pathValue ) ; print pathValue ; restText = substr( restText, RSTART + RLENGTH ) ; } ; }' "$linkWsFile" ; } )
 	echo "# $MDSC_CMD --$linkContext: $linkRelative: ${#linkNew} folder(s) newly linked, ${#linkKept} already linked" >&2
 	[ "$linkHadError" = "false" ]
 }
-## Resolves the icon for a --install-skillset-symlinks / --install-skillset-report-render row's
-## MEMBER column ($1) into the caller's `reportWho`, the same assign-to-caller-var shape
-## AgentsToolsInstallClassifyTarget uses for classifyHome/classifyWspace. $2, when non-empty, is
-## the member's own already-resolved explicit/custom icon -- it always wins over the default of
-## the member's kind and is passed straight through untouched. That default is not listed here:
-## it is the one list a message's author line takes it from too (AgentsToolsTeamMemberKindIcon,
-## AgentsTools.TeamRegistry.include). No caller wires a $2 in yet (there is
-## no explicit-icon source plumbed into this report today); the parameter exists so a future one
-## has a seam here without another edit to the four call sites.
-AgentsToolsInstallReportIcon(){
-	local iconName="$1" iconExplicit="$2"
-	if [ -n "$iconExplicit" ] ; then
-		reportWho="$iconExplicit"
-		return 0
-	fi
-	type AgentsToolsTeamMemberKindIcon > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-	reportWho="$( AgentsToolsTeamMemberKindIcon "$iconName" )"
-}
-
-## A user-home slot that already links to another workspace's copy of a member: which copy
-## holds it. Prints `claim` when this workspace holds the member in
-
-## its own source/ and the link reaches another workspace's installed copy (under
-## <workspace>/.local/myx/): the source workspace relinks the slot to its own copy. Prints
-## `keep` when the link reaches another workspace's source copy: the link stays and this
-## workspace registers its own copy -- an installed copy never takes the slot from a source
-## one, and a second source copy is one WARNING naming both, nothing more. Prints nothing
-## for any other slot, which the rules after it decide as before.
+## Prints `claim`, `keep` or nothing for a slot held by another copy. MAGIC.md, "Which copy holds a skillset slot".
 AgentsToolsInstallSlotClaim(){ ## scope, workspace, slot, this workspace's own copy, member
 	local claimScope="$1" claimWorkspace="$2" claimSlot="$3" claimOwn="$4" claimMember="$5" claimLinked
-	## In the workspace scope the same rule holds: an installed copy never takes the slot from a source one. A member link
-	## into any .local/myx install, this workspace's own included, is relinked to the bundled copy where that is a source copy.
+	## Workspace scope too: a link into any installed copy is relinked where the bundled copy is a source one.
 
 	if [ "$claimScope" = "workspace" ] && [ -L "$claimSlot" ] && [ ! "$claimSlot" -ef "$claimOwn" ] ; then
 		claimLinked="$( readlink "$claimSlot" )"
@@ -299,13 +214,12 @@ AgentsToolsInstallSlotClaim(){ ## scope, workspace, slot, this workspace's own c
 	return 0
 }
 
-## Whether a link this workspace does not own is still the RIG's own skillset (item 22). A rig is ONE workspace
-## per machine -- the mode AgentsToolsWorkspaceMode reads, `team-rig` -- so a link that leaves both this workspace
-## and its origin has no second workspace on the machine to belong to. That is exactly what the foreign branch
-## below would separate, and on a rig there is nothing there to separate: what such a link reaches is the rig's
-## own skillset, through an install prefix or a name the one workspace carried before it moved. Recognised by what
-## it is, a `<...>/skillset/<member>` copy of this family's own; a target of any other shape points elsewhere and
-## stays foreign, rig or no rig. Off a rig this is always false, so nothing changes there.
+AgentsToolsInstallReportRow(){ ## member, state, home, workspace -- one record of the install report, the icon from the one list
+	type AgentsToolsTeamMemberKindIcon > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
+	printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$( AgentsToolsTeamMemberKindIcon "$1" )" "$3" "$4"
+}
+
+## On a rig only: a `skillset/<member>` target of the family's own is the rig's skillset, not a foreign link.
 AgentsToolsInstallRigOwnSkillset(){ ## resolved link target, the member or rules-file name it should hold
 	local rigOwnTarget="${1%/}" rigOwnName="$2" rigOwnMode=""
 	case "$rigOwnTarget" in
@@ -318,10 +232,7 @@ AgentsToolsInstallRigOwnSkillset(){ ## resolved link target, the member or rules
 	[ "$rigOwnMode" = "team-rig" ]
 }
 
-## Whether a path lies inside one of the machine's registered workspace places. A rig holds its main workspace
-## and extra ones, and the places registry is the list of them: on a rig a link into any registered
-## workspace place is the rig's own, so it is neither foreign nor warned about. A rig that registers no extra
-## workspace behaves as it did; off a rig this is always false.
+## On a rig only: a path inside any registered workspace place is the rig's own.
 AgentsToolsInstallRigWorkspacePlace(){ ## path
 	local placePath="${1%/}" placeMode="" placeFile placeName placeKind placeCeiling placeRoot placeDeclared
 	[ -n "$placePath" ] || return 1
@@ -338,63 +249,18 @@ AgentsToolsInstallRigWorkspacePlace(){ ## path
 	return 1
 }
 
-## The DeepSeek Harness home patch: one `- insert:` row in $HOME/.dsh/cordis.patch.yml,
-## the file DSH applies over every profile, so every chat of this workspace reaches the
-## myx-distro server with no preset chosen and no default. A machine with no DSH home is not
-## an error. No YAML reader is run -- a tool that may be absent must not decide the result:
-## the row is plain block YAML, values single-quoted, and a row of ours already there is
-## found by its id and replaced whole, so a second run leaves the bytes the first one wrote.
+## The DeepSeek Harness home patch: one managed `- insert:` row. MAGIC.md, "The DeepSeek Harness home patch".
 agentsDshPatchBegin='# >>> myx.distro-agents: myx-distro MCP client row for DeepSeek Harness -- managed block, replaced on update >>>'
 agentsDshPatchEnd='# <<< myx.distro-agents: myx-distro MCP client row for DeepSeek Harness <<<'
 
-## One YAML scalar, single-quoted: a single quote is doubled, every other byte is itself.
-## Sets agentsDshValue.
-AgentsToolsInstallDshPatchValue(){ ## text
-	agentsDshValue="'$( printf '%s' "$1" | LC_ALL=C sed "s/'/''/g" )'"
+AgentsToolsInstallDshPatchValue(){ ## text -> one single-quoted YAML scalar, a quote doubled
+	local valueQuote="'"
+	printf "'%s'" "${1//$valueQuote/$valueQuote$valueQuote}"
 }
 
-## Writes the row, marker comments included, to a file. The `- insert:` item is the shape
-## DSH's own hand install used and the shape the brief fixes.
-AgentsToolsInstallDshPatchRow(){ ## workspace, file
-	local rowWorkspace="$1" rowFile="$2" rowCommand rowRoot rowOrigin
-	AgentsToolsInstallDshPatchValue "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-	rowCommand="$agentsDshValue"
-	AgentsToolsInstallDshPatchValue "$rowWorkspace"
-	rowRoot="$agentsDshValue"
-	## The origin is named here as the .mcp.json rows name it, so the two published
-
-	## shapes of one server cannot disagree.
-	AgentsToolsInstallDshPatchValue "$MDLT_ORIGIN"
-	rowOrigin="$agentsDshValue"
-	{
-		printf '%s\n' "$agentsDshPatchBegin"
-		printf '%s\n' '- insert:'
-		printf '%s\n' '    - id: myx-distro-mcp'
-		printf '%s\n' "      name: '@deepseek-ai/dsh-mcp-client'"
-		printf '%s\n' '      config:'
-		printf '%s\n' '        serverName: myx-distro'
-		printf '%s\n' '        transport: stdio'
-		printf '%s\n' "        command: $rowCommand"
-		printf '%s\n' '        args:'
-		printf '%s\n' '          - --intern-mcp-server'
-		printf '%s\n' '          - --run'
-		printf '%s\n' '        env:'
-		printf '%s\n' "          MMDAPP: $rowRoot"
-		printf '%s\n' "          MDLT_ORIGIN: $rowOrigin"
-		printf '%s\n' '        failOnStartupError: false'
-		printf '%s\n' "$agentsDshPatchEnd"
-	} > "$rowFile"
-}
-
-## Whether one line of a patch file is an `id:` line at all; when it is, agentsDshRowId is
-## its value, quotes taken off. Used only for this file's own two-space block style, which
-## is what an install of ours writes and what the hand install that preceded it wrote.
+## Both forms of an id line, `id:` and `- id:`, quoted or not. rc 0 ours, 3 another row's, 1 no id line.
 AgentsToolsInstallDshPatchId(){ ## line
-	local idLine="$1" idTrim idValue
-	idTrim="${idLine#"${idLine%%[![:space:]]*}"}"
-	## The id of an insert row sits on a sequence item of its own: `- id: ...`, and the
-
-	## indentation is the only thing between the two forms of the same row.
+	local idTrim="${1#"${1%%[![:space:]]*}"}" idValue
 	case "$idTrim" in
 		-\ *) idTrim="${idTrim#- }" ; idTrim="${idTrim#"${idTrim%%[![:space:]]*}"}" ;;
 	esac
@@ -409,20 +275,14 @@ AgentsToolsInstallDshPatchId(){ ## line
 		\'*\') idValue="${idValue#\'}" ; idValue="${idValue%\'}" ;;
 		\"*\") idValue="${idValue#\"}" ; idValue="${idValue%\"}" ;;
 	esac
-	agentsDshRowId="$idValue"
-	return 0
+	[ "$idValue" = "myx-distro-mcp" ] || return 3
 }
 
-## THE ROW NAMES A PLUGIN, SO THE PROFILE MUST CARRY IT: DSH mounts an inserted entry from
-## the profile's own dependencies, as the hook bridge beside it is mounted. A row written
-## without that dependency leaves the app mounting nothing, which reads from inside a chat
-## exactly like a server that is configured and disconnected. The version is the one the
-## app's other plugins carry, so one app upgrade moves them together.
+## DSH mounts the row's plugin from the profile's own dependencies: without it the server reads as configured and disconnected.
 agentsDshMcpClientPackage="@deepseek-ai/dsh-mcp-client"
 agentsDshMcpClientVersion="0.2.1-rc.3"
 
-## Installs the app's MCP client plugin into the desktop profile. Silent where the app holds
-## no profile yet: that machine gets the rest of the integrations and no MCP row.
+## Silent where the app holds no desktop profile yet.
 AgentsToolsInstallDshMcpClient(){ ## dsh home
 	local mcpHome="$1" mcpProfile mcpPnpm mcpNode mcpPnpmCjs mcpRc=0
 
@@ -461,12 +321,11 @@ AgentsToolsInstallDshMcpClient(){ ## dsh home
 	return 0
 }
 
-## The DSH home-patch write, called by --install-vscode-integrations itself: no name of its
-## own and no option of its own. One argument, the workspace whose MCP server the row mounts.
+## Called by --install-vscode-integrations; takes the workspace whose MCP server the row mounts.
 AgentsToolsInstallDshHomePatch(){ ## workspace
 	local patchWorkspace="${1:-$MMDAPP}" patchDsHome patchFile
 	local patchBeginAt patchEndAt patchCount patchIdx patchLine patchAction patchMode patchTemp
-	local patchTrim patchFirst patchSignificant patchBlockStart patchBlockEnd patchBlockScan patchBlockIds patchBlockMine patchFound
+	local patchTrim patchFirst patchSignificant patchBlockStart patchBlockEnd patchBlockScan patchBlockIds patchBlockMine patchFound patchIdRc
 	local patchLines
 
 	if [ ! -d "$patchWorkspace" ] ; then
@@ -485,8 +344,7 @@ AgentsToolsInstallDshHomePatch(){ ## workspace
 		return 1
 	fi
 
-	## No DSH home: the harness is not installed for this user. Not an error, and no file:
-	## a machine without the app gets the rest of the integrations and no harness patch.
+	## No DSH home is no error and no file.
 	if [ -z "${HOME:-}" ] || [ ! -d "$HOME/.dsh" ] ; then
 		echo "# $MDSC_CMD --install-vscode-integrations: DeepSeek Harness is not installed there -- its home patch is unchanged" >&2
 		return 0
@@ -503,7 +361,25 @@ AgentsToolsInstallDshHomePatch(){ ## workspace
 		mkdir -p "$patchBase" || { echo "⛔ ERROR: $MDSC_CMD --install-vscode-integrations: cannot make the step's scratch folder -- nothing was changed" >&2 ; exit 1 ; }
 		patchTmp="$( mktemp -d "$patchBase/dsh-home-patch.XXXXXX" )" || { echo "⛔ ERROR: $MDSC_CMD --install-vscode-integrations: cannot make the step's scratch folder -- nothing was changed" >&2 ; exit 1 ; }
 		trap 'rm -rf "$patchTmp"' EXIT
-		AgentsToolsInstallDshPatchRow "$patchWorkspace" "$patchTmp/want" || { echo "⛔ ERROR: $MDSC_CMD --install-vscode-integrations: cannot write the row this step installs -- nothing was changed" >&2 ; exit 1 ; }
+		## The origin is named as the .mcp.json rows name it, so the two published shapes of one server cannot disagree.
+		{
+			printf '%s\n' "$agentsDshPatchBegin"
+			printf '%s\n' '- insert:'
+			printf '%s\n' '    - id: myx-distro-mcp'
+			printf '%s\n' "      name: '@deepseek-ai/dsh-mcp-client'"
+			printf '%s\n' '      config:'
+			printf '%s\n' '        serverName: myx-distro'
+			printf '%s\n' '        transport: stdio'
+			printf '%s\n' "        command: $( AgentsToolsInstallDshPatchValue "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" )"
+			printf '%s\n' '        args:'
+			printf '%s\n' '          - --intern-mcp-server'
+			printf '%s\n' '          - --run'
+			printf '%s\n' '        env:'
+			printf '%s\n' "          MMDAPP: $( AgentsToolsInstallDshPatchValue "$patchWorkspace" )"
+			printf '%s\n' "          MDLT_ORIGIN: $( AgentsToolsInstallDshPatchValue "$MDLT_ORIGIN" )"
+			printf '%s\n' '        failOnStartupError: false'
+			printf '%s\n' "$agentsDshPatchEnd"
+		} > "$patchTmp/want" || { echo "⛔ ERROR: $MDSC_CMD --install-vscode-integrations: cannot write the row this step installs -- nothing was changed" >&2 ; exit 1 ; }
 
 		if [ -L "$patchFile" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --install-vscode-integrations: the DeepSeek Harness home patch is a symbolic link, and installing would put a file where the link is -- left unchanged" >&2
@@ -560,9 +436,7 @@ AgentsToolsInstallDshHomePatch(){ ## workspace
 			patchBlockStart=$(( patchBeginAt - 1 ))
 			patchBlockEnd="$patchEndAt"
 		else
-			## No marker of ours: adopt a row the hand install wrote, one top-level
-			## `- insert:` item holding exactly one id, ours. Anything else is another
-			## row's and is never touched.
+			## No marker of ours: adopt a hand-installed `- insert:` item holding exactly one id, ours; any other row is never touched.
 			patchFound=0
 			patchBlockStart=0
 			while [ "$patchBlockStart" -lt "$patchCount" ] ; do
@@ -583,10 +457,11 @@ AgentsToolsInstallDshHomePatch(){ ## workspace
 				done
 				patchBlockIds=0 ; patchBlockMine=0 ; patchBlockScan="$patchBlockStart"
 				while [ "$patchBlockScan" -lt "$patchBlockEnd" ] ; do
-					if AgentsToolsInstallDshPatchId "${patchLines[$patchBlockScan]}" ; then
-						patchBlockIds=$(( patchBlockIds + 1 ))
-						[ "$agentsDshRowId" != "myx-distro-mcp" ] || patchBlockMine=$(( patchBlockMine + 1 ))
-					fi
+					AgentsToolsInstallDshPatchId "${patchLines[$patchBlockScan]}" && patchIdRc=0 || patchIdRc=$?
+					case "$patchIdRc" in
+						0) patchBlockIds=$(( patchBlockIds + 1 )) ; patchBlockMine=$(( patchBlockMine + 1 )) ;;
+						3) patchBlockIds=$(( patchBlockIds + 1 )) ;;
+					esac
 					patchBlockScan=$(( patchBlockScan + 1 ))
 				done
 				if [ "$patchBlockIds" = "1" ] && [ "$patchBlockMine" = "1" ] ; then
@@ -615,12 +490,7 @@ AgentsToolsInstallDshHomePatch(){ ## workspace
 				patchIdx=$(( patchIdx + 1 ))
 			done
 		else
-			## An existing block list is kept as it is, comments included, and the row
-			## appended after it. An empty flow list (`[]`, comments around it allowed)
-			## is the one shape an appended block item would make invalid, so it alone is
-			## replaced by the row. Any other first shape -- a non-empty flow list, a
-			## mapping -- is refused rather than made into a file that is not YAML: this
-			## writer knows a block sequence, and it runs no YAML reader.
+			## A block list is kept and the row appended; a lone `[]` is replaced; any other shape is refused, as no YAML reader runs.
 			patchFirst="" ; patchSignificant=0
 			patchIdx=0
 			while [ "$patchIdx" -lt "$patchCount" ] ; do
@@ -739,7 +609,7 @@ case "$1" in
 	;;
 
 	--install-vscode-integrations)
-		type AgentsToolsInstallMcpEntryFromIndex > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpInstallVscodeIntegrations.include"
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OpInstallVscodeIntegrations.include"
 	;;
 	*)
 		echo "$MDSC_CMD: ⛔ ERROR: invalid option: $1" >&2

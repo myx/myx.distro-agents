@@ -1,14 +1,9 @@
 #!/usr/bin/env bash
-## Behavioural check on three things a Wait on an asked question (ask:<pending-id>) must see in a direct conversation with the owner, run against a scenario workspace:
-##   1. a question posted under the bot, in a conversation the member's user identity cannot reach, is read under the bot as well (the read takes the identity fallback of a send): the owner's
-##      reply there arrives, and the source is not left in WAIT-NEVER-READ
-##   2. the replies that come in a question's thread AFTER a readback closed it arrive: the record keeps the readback's ts as its follow-floor, and what the person writes after it is delivered
-##   3. a message the owner types at the top of the direct conversation, where the question is one top-level post of it, answers the question as well: Wait reads the conversation, not the thread alone
-## A fake curl first on PATH answers by token and method. No request leaves the rig.
+## Behavioural check on what a Wait on an asked question (ask:<pending-id>) and a default Wait must see, run against a scenario workspace with a fake curl first on PATH that answers by token and method, so no request leaves the rig. It holds: replies read under the bot or the member's account as the ask went out, replies after a readback, top-level messages of a direct conversation, stored source sets and floors, refused threads read once and retried after the hour, and the identity a post went out under.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigTest="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test"
 rigTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigMember="magic-tester"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
@@ -24,7 +19,7 @@ cat > "$rigTmp/bin/curl" <<- 'EOF'
 	#!/usr/bin/env bash
 	set -u
 	rigAuth="$( cat )"
-	rigMethod="" rigChannel="" rigPrev=""
+	rigMethod="" rigChannel=""
 	for rigArg in "$@" ; do
 		case "$rigArg" in
 			https://slack.com/api/*) rigMethod="${rigArg#https://slack.com/api/}" ;;
@@ -34,25 +29,25 @@ cat > "$rigTmp/bin/curl" <<- 'EOF'
 	rigWho=user ; case "$rigAuth" in *rig-bot-*) rigWho=bot ;; esac
 	printf '%s %s %s\n' "$rigMethod" "$rigWho" "$rigChannel" >> "$RIG_SCENARIO/calls"
 	## A conversation of the bot's own: the user identity does not reach it.
-	reachable=1 ; [ -f "$RIG_SCENARIO/bot-only" ] && [ "$rigWho" = user ] && reachable=0
+	rigReach=1 ; [ -f "$RIG_SCENARIO/bot-only" ] && [ "$rigWho" = user ] && rigReach=0
 	## A conversation neither identity is in: both are refused.
-	[ -f "$RIG_SCENARIO/gone" ] && reachable=0
+	[ -f "$RIG_SCENARIO/gone" ] && rigReach=0
 	## A conversation only the member's own account is in: the bot is refused.
-	[ -f "$RIG_SCENARIO/user-only" ] && [ "$rigWho" = bot ] && reachable=0
+	[ -f "$RIG_SCENARIO/user-only" ] && [ "$rigWho" = bot ] && rigReach=0
 	case "$rigMethod" in
 		auth.test) printf '{"ok":true,"user_id":"URIGSELF1"}\n' ;;
 		conversations.info)
-			[ "$reachable" = 1 ] || { printf '{"ok":false,"error":"channel_not_found"}\n' ; exit 0 ; }
+			[ "$rigReach" = 1 ] || { printf '{"ok":false,"error":"channel_not_found"}\n' ; exit 0 ; }
 			rigPeer="" ; [ -f "$RIG_SCENARIO/im-peer" ] && rigPeer=',"user":"URIGOWNER"'
 			if [ -f "$RIG_SCENARIO/is-im" ] ; then printf '{"ok":true,"channel":{"id":"DRIG00001","is_im":true,"is_mpim":false%s}}\n' "$rigPeer"
 			else printf '{"ok":true,"channel":{"id":"DRIG00001","is_im":false,"is_mpim":false}}\n' ; fi
 		;;
 		conversations.replies)
-			[ "$reachable" = 1 ] || { printf '{"ok":false,"error":"channel_not_found"}\n' ; exit 0 ; }
+			[ "$rigReach" = 1 ] || { printf '{"ok":false,"error":"channel_not_found"}\n' ; exit 0 ; }
 			cat "$RIG_SCENARIO/replies.json" 2> /dev/null || printf '{"ok":false,"error":"rig_no_replies"}\n'
 		;;
 		conversations.history)
-			[ "$reachable" = 1 ] || { printf '{"ok":false,"error":"channel_not_found"}\n' ; exit 0 ; }
+			[ "$rigReach" = 1 ] || { printf '{"ok":false,"error":"channel_not_found"}\n' ; exit 0 ; }
 			cat "$RIG_SCENARIO/history.json" 2> /dev/null || printf '{"ok":true,"messages":[],"has_more":false}\n'
 		;;
 		chat.postMessage)
@@ -77,9 +72,7 @@ rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 ))
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi
 }
-rigSession=0
 rigWait(){ ## pending id -- one Wait on the question, in a session of its own; the result in out
-	rigSession=$(( rigSession + 1 ))
 	: > "$rigScenario/calls"
 	( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_THREAD \
 		RIG_SCENARIO="$rigScenario" MDAT_WAIT_REMIND=off MDAT_SLACK_THREAD_CACHE_SECONDS=0 MMDAPP="$rigWs" \
@@ -140,31 +133,30 @@ echo "-- 4. a top-level message of the owner is the reply of the latest post abo
 : > "$rigScenario/is-im"
 rigSessionDir="$rigWs/.local/agents/sessions/rig-miss-posts"
 mkdir -p "$rigSessionDir"
-## THE POSTS ARE RECENT ON PURPOSE: a post quiet for long enough is looked at only every 100 seconds (the replies TTL's
-## ceiling, AgentsWaitRepliesLook), so a fixed ts from years back is never looked at in time and the case would prove nothing.
-nowPost="$( date +%s )"
-p1="$(( nowPost - 60 )).000101" p2="$(( nowPost - 40 )).000101" p3="$(( nowPost - 20 )).000101"
-m1="$(( nowPost - 55 )).000101" m2="$(( nowPost - 35 )).000101" m3="$(( nowPost - 15 )).000101"
+## THE POSTS ARE RECENT ON PURPOSE: a post quiet for long enough is looked at only every 100 seconds (AgentsWaitRepliesLook), so a fixed ts from years back is never looked at in time and the case would prove nothing.
+rigPostNow="$( date +%s )"
+rigPostOne="$(( rigPostNow - 60 )).000101" rigPostTwo="$(( rigPostNow - 40 )).000101" rigPostThree="$(( rigPostNow - 20 )).000101"
+rigMsgOne="$(( rigPostNow - 55 )).000101" rigMsgTwo="$(( rigPostNow - 35 )).000101" rigMsgThree="$(( rigPostNow - 15 )).000101"
 printf '%s\n' \
-	"DRIG00001:$p3 $p3 URIGOWNER - - 0 - 0" \
-	"DRIG00001:$p2 $p2 URIGOWNER - - 0 - 0" \
-	"DRIG00001:$p1 $p1 URIGOWNER - - 0 - 0" > "$rigSessionDir/last-own-post"
-printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"post one"}],"has_more":false}\n' "$p1" > "$rigScenario/replies.json"
-printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGOWNER","text":"RIG-M3"},{"ts":"%s","user":"URIGOWNER","text":"RIG-M2"},{"ts":"%s","user":"URIGOWNER","text":"RIG-M1"},{"ts":"%s","user":"URIGSELF1","text":"post three"},{"ts":"%s","user":"URIGSELF1","text":"post two"},{"ts":"%s","user":"URIGSELF1","text":"post one"}],"has_more":false}\n' "$m3" "$m2" "$m1" "$p3" "$p2" "$p1" > "$rigScenario/history.json"
+	"DRIG00001:$rigPostThree $rigPostThree URIGOWNER - - 0 - 0" \
+	"DRIG00001:$rigPostTwo $rigPostTwo URIGOWNER - - 0 - 0" \
+	"DRIG00001:$rigPostOne $rigPostOne URIGOWNER - - 0 - 0" > "$rigSessionDir/last-own-post"
+printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"post one"}],"has_more":false}\n' "$rigPostOne" > "$rigScenario/replies.json"
+printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGOWNER","text":"RIG-M3"},{"ts":"%s","user":"URIGOWNER","text":"RIG-M2"},{"ts":"%s","user":"URIGOWNER","text":"RIG-M1"},{"ts":"%s","user":"URIGSELF1","text":"post three"},{"ts":"%s","user":"URIGSELF1","text":"post two"},{"ts":"%s","user":"URIGSELF1","text":"post one"}],"has_more":false}\n' "$rigMsgThree" "$rigMsgTwo" "$rigMsgOne" "$rigPostThree" "$rigPostTwo" "$rigPostOne" > "$rigScenario/history.json"
 ( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_THREAD \
 	RIG_SCENARIO="$rigScenario" MDAT_WAIT_REMIND=off MDAT_SLACK_THREAD_CACHE_SECONDS=0 MMDAPP="$rigWs" \
 	bash "$rigTools" --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "rig-miss-posts" --wait-timeout 12 --wait-poll-interval 1 ) > "$rigTmp/out" 2> "$rigTmp/err"
 rigUnder(){ ## message marker -- the posts whose heading the marker stands under, comma-separated
-	LC_ALL=C awk -v mark="$1" '/^# replies to your post / { post = $NF ; sub(/^.*:/, "", post) ; } index( $0, mark ) { printf "%s%s", sep, post ; sep = "," ; }' "$rigTmp/out"
+	LC_ALL=C awk -v markText="$1" '/^# replies to your post / { postId = $NF ; sub(/^.*:/, "", postId) ; } index( $0, markText ) { printf "%s%s", sepText, postId ; sepText = "," ; }' "$rigTmp/out"
 }
-rigAssert "M1 stands once, under the first post, the latest one above it" "$( rigUnder RIG-M1 )" "$p1"
-rigAssert "M2 stands once, under the second post" "$( rigUnder RIG-M2 )" "$p2"
-rigAssert "M3 stands once, under the third post" "$( rigUnder RIG-M3 )" "$p3"
+rigAssert "M1 stands once, under the first post, the latest one above it" "$( rigUnder RIG-M1 )" "$rigPostOne"
+rigAssert "M2 stands once, under the second post" "$( rigUnder RIG-M2 )" "$rigPostTwo"
+rigAssert "M3 stands once, under the third post" "$( rigUnder RIG-M3 )" "$rigPostThree"
 rm -f "$rigScenario/is-im"
 
 echo "-- 5. two default Waits in one session: the second resumes after what the first returned --"
-now="$( date +%s )"
-printf '{"ok":true,"messages":[{"ts":"%s.000101","user":"URIGOWNER","text":"RIG-FIRST-ARRIVAL"}],"has_more":false}\n' "$(( now + 2 ))" > "$rigScenario/history.json"
+rigNow="$( date +%s )"
+printf '{"ok":true,"messages":[{"ts":"%s.000101","user":"URIGOWNER","text":"RIG-FIRST-ARRIVAL"}],"has_more":false}\n' "$(( rigNow + 2 ))" > "$rigScenario/history.json"
 rigDefault(){ ## session -- one Wait with no sources and a short bound
 	( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_THREAD \
 		RIG_SCENARIO="$rigScenario" MDAT_WAIT_REMIND=off MDAT_SLACK_THREAD_CACHE_SECONDS=0 MMDAPP="$rigWs" \
@@ -175,11 +167,11 @@ rigAssert "the first Wait delivers the arrival" "$( rigHas RIG-FIRST-ARRIVAL )" 
 rigDefault rig-miss-resume
 rigAssert "the second Wait, in the same session, does not deliver it again: it resumes after the newest message the first returned" "$( rigHas RIG-FIRST-ARRIVAL )" "0"
 
-echo "-- 6. a named set replaces the stored one (), the floor stands beside it, and --unwait is how one goes on demand --"
+echo "-- 6. a named set replaces the stored one, the floor stands beside it, and --unwait is how one goes on demand --"
 
 printf '{"ok":true,"messages":[],"has_more":false}\n' > "$rigScenario/history.json"
 : > "$rigWs/named-a.txt" ; : > "$rigWs/named-b.txt"
-rigSourcesOf(){ LC_ALL=C sed -n 's/^# sources: //p' "$rigTmp/out" | head -1 ; }
+rigSourcesOf(){ LC_ALL=C sed -n 's/^# sources: //p' "$rigTmp/out" | sed -n 1p ; }
 rigDefault rig-miss-named --wait-source "file:$rigWs/named-a.txt"
 rigAssert "a default call naming a source watches it in place of the defaults: the file, and no team channel or owner DM" "$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e slack:magic-team -e slack:human-owner ):$( rigSourcesOf | LC_ALL=C tr ' ' '\n' | LC_ALL=C grep -c -x -e "file:$rigWs/named-a.txt" )" "0:1"
 rigDefault rig-miss-named --wait-source "file:$rigWs/named-b.txt"
@@ -195,7 +187,7 @@ mkdir -p "$rigStateDir"
 printf 'sources: replies:rig-miss-floors slack:magic-team\naddressee: \ninclude-own: false\nfloor slack:magic-team 1700000100.000001\nfloor slack:CGONE0001 1700000200.000001\nfloor slack:human-owner 1700000300.000001\n' > "$rigStateDir/state"
 rigStart="$( date +%s )"
 rigDefault rig-miss-floors
-rigAssert "the floor of a source of the stored set is used; a source that comes back after a gap starts at the wait's start, not at a stale floor stored for it" "$( LC_ALL=C sed -n 's/^# filters: .*floors=\(.*\) addressee=.*$/\1/p' "$rigTmp/out" | LC_ALL=C tr ' ' '\n' | LC_ALL=C awk -F= -v start="$rigStart" '$1 == "slack:magic-team" { printf "kept=%s ", $2 ; } $1 == "slack:human-owner" { printf "back=%s", ( $2 + 0 >= start - 2 ) ? "start" : "stale" ; }' )" "kept=1700000100.000001 back=start"
+rigAssert "the floor of a source of the stored set is used; a source that comes back after a gap starts at the wait's start, not at a stale floor stored for it" "$( LC_ALL=C sed -n 's/^# filters: .*floors=\(.*\) addressee=.*$/\1/p' "$rigTmp/out" | LC_ALL=C tr ' ' '\n' | LC_ALL=C awk -F= -v startStamp="$rigStart" '$1 == "slack:magic-team" { printf "kept=%s ", $2 ; } $1 == "slack:human-owner" { printf "back=%s", ( $2 + 0 >= startStamp - 2 ) ? "start" : "stale" ; }' )" "kept=1700000100.000001 back=start"
 rigAssert "a floor stored for a source that is not in the set is dropped when the state is written" "$( LC_ALL=C grep -c 'slack:CGONE0001' "$rigStateDir/state" || : )" "0"
 
 echo "-- 7. a thread Slack refuses as not visible is read once, said once, and not read again --"
@@ -219,9 +211,9 @@ rigAssert "an ask of the member's own account: its one read is the account and t
 rigAssert "it is said once as well" "$( rigHas 'could not be read as magic-tester' )" "1"
 rigSessionDir="$rigWs/.local/agents/sessions/rig-miss-gone-post"
 mkdir -p "$rigSessionDir"
-nowGone="$( date +%s )"
-postGone="$(( nowGone - 60 )).000101"
-printf 'DRIG00001:%s %s URIGOWNER - - 0 - 0\n' "$postGone" "$postGone" > "$rigSessionDir/last-own-post"
+rigGoneNow="$( date +%s )"
+rigGonePost="$(( rigGoneNow - 60 )).000101"
+printf 'DRIG00001:%s %s URIGOWNER - - 0 - 0\n' "$rigGonePost" "$rigGonePost" > "$rigSessionDir/last-own-post"
 rigGonePosts(){ ## one Wait over the run's own posts
 	( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_THREAD \
 		RIG_SCENARIO="$rigScenario" MDAT_WAIT_REMIND=off MDAT_SLACK_THREAD_CACHE_SECONDS=0 MMDAPP="$rigWs" \
@@ -230,7 +222,7 @@ rigGonePosts(){ ## one Wait over the run's own posts
 : > "$rigScenario/calls"
 rigGonePosts
 rigAssert "a post of the run, its thread in such a conversation: the first Wait makes the one read of it (the account, the bot, the bot again), not one a look" "$( [ "$( rigReads )" -le 3 ] && echo once || echo repeated )" "once"
-rigAssert "the result says it once, naming the thread and the post" "$( LC_ALL=C grep '^# not visible: ' "$rigTmp/out" | LC_ALL=C grep -c -F "thread DRIG00001:$postGone could not be read as magic-tester's own account and the team bot" || : ) $( rigHas 'it was read for your post' )" "1 1"
+rigAssert "the result says it once, naming the thread and the post" "$( LC_ALL=C grep '^# not visible: ' "$rigTmp/out" | LC_ALL=C grep -c -F "thread DRIG00001:$rigGonePost could not be read as magic-tester's own account and the team bot" || : ) $( rigHas 'it was read for your post' )" "1 1"
 rigAssert "the post's line in the record carries the refusal" "$( LC_ALL=C grep -c ' unseen$' "$rigSessionDir/last-own-post" || : )" "1"
 : > "$rigScenario/calls"
 rigGonePosts
@@ -256,7 +248,7 @@ rigAssert "it says the conversation is of another Slack than the one read, as th
 printf 'bot magic-tester DRIG00001:1700000001.000101 %s\n' "$(( $( date +%s ) - 3700 ))" > "$rigMark"
 rigWait rig-ask-hour
 rigAssert "an open ask whose refusal is an hour old is tried again: one read, and nothing said again" "$( rigReads ) $( rigHas '# not visible' )" "1 0"
-rigAssert "its mark moves to the new moment, so the next try is an hour on" "$( LC_ALL=C awk -v now="$( date +%s )" '{ print ( now - $4 < 900 ? "moved" : "old" ) ; }' "$rigMark" )" "moved"
+rigAssert "its mark moves to the new moment, so the next try is an hour on" "$( LC_ALL=C awk -v nowStamp="$( date +%s )" '{ print ( nowStamp - $4 < 900 ? "moved" : "old" ) ; }' "$rigMark" )" "moved"
 rigWait rig-ask-hour
 rigAssert "and a Wait before that hour is out reads nothing of it" "$( rigReads )" "0"
 printf 'bot magic-tester DRIG00001:1700000001.000101 %s\n' "$(( $( date +%s ) - 3700 ))" > "$rigMark"
@@ -282,7 +274,7 @@ rigSendAs(){ ## flags -- one send to the owner's conversation, its report in err
 printf '{"ok":true,"messages":[%s],"has_more":false}\n' "$rigQuestion" > "$rigScenario/replies.json"
 : > "$rigScenario/is-im" ; : > "$rigScenario/im-peer"
 rigSendAs --identity-bot
-rigAssert "a post under the bot says so" "$( LC_ALL=C sed -n 's/^SENT_MESSAGE_IDENTITY=//p' "$rigTmp/err" ) $( LC_ALL=C grep -m1 -e ERROR "$rigTmp/err" | LC_ALL=C cut -c1-250 )" "bot "
+rigAssert "a post under the bot says so" "$( LC_ALL=C sed -n 's/^SENT_MESSAGE_IDENTITY=//p' "$rigTmp/err" ) $( LC_ALL=C grep -rigMsgOne -e ERROR "$rigTmp/err" | LC_ALL=C cut -c1-250 )" "bot "
 : > "$rigScenario/bot-post-refused"
 rigSendAs --identity-bot
 rigAssert "a post the bot was refused, which went out under the member's own account, says that" "$( LC_ALL=C sed -n 's/^SENT_MESSAGE_IDENTITY=//p' "$rigTmp/err" )" "user"
@@ -299,12 +291,12 @@ rigAssert "the run's own record of the post carries the identity it went out und
 printf 'SENT_MESSAGE_CHANNEL=DRIG00001\nSENT_MESSAGE_TS=1700000009.000101\nSENT_MESSAGE_THREAD_TS=1700000009.000101\nSENT_MESSAGE_ADDRESSEES=URIGOWNER\n' > "$rigScenario/send.out"
 rigAssert "a send that reports none leaves the record as it was" "$( rigOwnLine "$rigScenario/send.out" )" "DRIG00001:1700000009.000101 1700000009.000101 URIGOWNER - - 0 - 0"
 : > "$rigScenario/bot-only"
-nowBot="$( date +%s )"
-postBot="$(( nowBot - 60 )).000101"
+rigBotNow="$( date +%s )"
+rigBotPost="$(( rigBotNow - 60 )).000101"
 rigSessionDir="$rigWs/.local/agents/sessions/rig-miss-bot-post"
 mkdir -p "$rigSessionDir"
-printf 'DRIG00001:%s %s URIGOWNER - - 0 - 0 bot\n' "$postBot" "$postBot" > "$rigSessionDir/last-own-post"
-printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"post by the bot"},{"ts":"%s.000102","thread_ts":"%s","user":"URIGOWNER","text":"RIG-BOT-POST-REPLY"}],"has_more":false}\n' "$postBot" "$(( nowBot - 30 ))" "$postBot" > "$rigScenario/replies.json"
+printf 'DRIG00001:%s %s URIGOWNER - - 0 - 0 bot\n' "$rigBotPost" "$rigBotPost" > "$rigSessionDir/last-own-post"
+printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"post by the bot"},{"ts":"%s.000102","thread_ts":"%s","user":"URIGOWNER","text":"RIG-BOT-POST-REPLY"}],"has_more":false}\n' "$rigBotPost" "$(( rigBotNow - 30 ))" "$rigBotPost" > "$rigScenario/replies.json"
 : > "$rigScenario/calls"
 ( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_THREAD \
 	RIG_SCENARIO="$rigScenario" MDAT_WAIT_REMIND=off MDAT_SLACK_THREAD_CACHE_SECONDS=0 MMDAPP="$rigWs" \

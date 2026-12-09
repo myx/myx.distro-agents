@@ -1,34 +1,11 @@
 #!/usr/bin/env bash
-## Behavioural check on the locked document's updates (F6.2 of the refactorings epic, open-names 32, settled by the
-## owner): the spawner takes the routine lock at start and gives it back at the session's end. Participants never lock
-## or unlock: they update the locked document with ONE general operation, ThisSession's `--update-routine-state`
-## (DistroAgentsSession.fn.sh), as often as they have updates, and the tooling commits and pushes each update before the
-## tool returns. The session knows its routine and the document it locked, so the call names neither a routine nor a
-## path, and any participant of a locked session may make it. The per-routine `--magic-<routine>-state-upsert` operations
-## retire with no alias; the old `--magic-<routine>-state-and-lock-upsert` and `--magic-<routine>-close-state-and-unlock`
-## retire the same way (MAGIC.md, "An operation renamed or retired is deleted, with no alias"): gone from the help, and refused
-## with the operation that replaced them in the message.
-## Held, for the four routines that lock today (advance, daily, grooming, retro) and the morning review:
-##   1. a run of the session that holds the lock updates its document through `--update-routine-state`, with no routine
-##      name or path: the note holds the new text, and the team data's remote holds one commit more, with that text,
-##      when the call returns
-##   2. a participant of that session, another member whose record carries no lock of its own, updates it too
-##   3. the lock-owned fields (type, from, date, owner, state, recheck-date, session-id) stay as the spawner left them,
-##      whatever the content gives; header edits (`--header:upsert:`, `--header:remove:`) change the stored record's own fields
-##   4. the morning review keeps its cut-off in its locked state: the librarian's session sets `last_reviewed_ts` through it
-##   5. refused, with its reason and nothing written: a call from no session, a session that holds no lock, a lock given
-##      back, a session holding several documents without `--document`; `--document` names the one
-##   6. the per-routine `--magic-<routine>-state-upsert` and `--magic-morning-review-state-advance` answer `invalid option`
-##   7. the old `-state-and-lock-upsert` and `-close-state-and-unlock` are gone from the help, and refused as retired
-##   8. ThisSession's `--state-line` appends one dated list line at the end of the state note's body, through the same write as
-##      `--update-routine-state`: the earlier lines stay, two calls give two lines in order, every frontmatter line stays but the
-##      recheck-date, which a running note has refreshed as a patch write refreshes it, and an empty message, a message with a
-##      line break and a session with no state note are refused with one plain line and nothing written
+## Behavioural check on the locked document's updates: the spawner takes the routine lock at start and gives it back at the session's end, and any participant of a locked session updates the document through ThisSession's `--update-routine-state` (no routine name or path; committed and pushed before the call returns) or appends one dated line through `--state-line`.
+## Held, for the routines that lock (advance, daily, grooming, retro) and the morning review: the update lands in the note and on the remote; a participant's update lands too; the lock-owned fields stay as the spawner left them while header edits change the stored record; a call from no session, a session with no lock, a lock given back and several documents without `--document` are refused with their reason and nothing written; the retired per-routine operations answer `invalid option` or are refused as retired, and stand in no help.
 ## Offline: the git remote is a bare repository of this rig; a fake curl first on PATH.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 rigPackage="$rigOrigin/myx/myx.distro-agents"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
@@ -132,17 +109,11 @@ rigCall(){ ## result name, operation words... -- one call of the tool as magic-c
 		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigTool" "$@" ) > "$rigTmp/$callName.out" 2> "$rigTmp/$callName.err" < /dev/null || callRc=$?
 	printf '%s' "$callRc" > "$rigTmp/$callName.rc"
 }
-rigInvalid(){ ## result name, operation -- yes where the call answered `invalid option` naming it
-	if LC_ALL=C grep -q -F -- "invalid option: $2" "$rigTmp/$1.err" "$rigTmp/$1.out" 2> /dev/null ; then printf yes ; else printf no ; fi
-}
-rigRetired(){ ## result name, operation -- yes where the call was refused (rc not 0) as retired or renamed, naming the operation
-	if [ "$( cat "$rigTmp/$1.rc" )" != 0 ] && LC_ALL=C grep -q -E -- "$2 (is retired|was renamed)" "$rigTmp/$1.err" "$rigTmp/$1.out" 2> /dev/null ; then printf yes ; else printf no ; fi
-}
 rigNotePath(){ ## member, note
 	printf '%s/inboxes/%s/incoming/%s' "$rigData" "$1" "$2"
 }
 rigField(){ ## member, note, field -- the first value of a frontmatter field of the note
-	LC_ALL=C awk -v want="$3: " 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, want ) == 1 { print substr( $0, length( want ) + 1 ) ; exit ; }' "$( rigNotePath "$1" "$2" )" 2> /dev/null
+	LC_ALL=C awk -v wantKey="$3: " 'NR == 1 { next ; } $0 == "---" { exit ; } index( $0, wantKey ) == 1 { print substr( $0, length( wantKey ) + 1 ) ; exit ; }' "$( rigNotePath "$1" "$2" )" 2> /dev/null
 }
 
 echo "-- 1. a run of the locking session updates its document with no routine name or path; committed and pushed --"
@@ -218,7 +189,7 @@ echo "-- 6. the per-routine upserts and the morning review's advance are retired
 rigStill=""
 for rigOld in --magic-advance-state-upsert --magic-daily-state-upsert --magic-grooming-state-upsert --magic-retro-state-upsert --magic-heartbeat-state-upsert --magic-morning-review-state-advance ; do
 	rigCall old "$rigOld" magic-coordinator
-	[ "$( rigInvalid old "$rigOld" )" = yes ] || rigStill="$rigStill $rigOld"
+	LC_ALL=C grep -q -F -- "invalid option: $rigOld" "$rigTmp/old.err" "$rigTmp/old.out" 2> /dev/null || rigStill="$rigStill $rigOld"
 done
 rigAssert "each answers invalid option"                "[${rigStill# }]" "[]"
 rigInHelp=""
@@ -226,19 +197,18 @@ for rigOld in --magic-advance-state-upsert --magic-daily-state-upsert --magic-gr
 	LC_ALL=C grep -q -F -- "$rigOld" "$rigHelp" && rigInHelp="$rigInHelp $rigOld"
 done
 rigAssert "none stands in the help"                    "[${rigInHelp# }]" "[]"
-rigAssert "the new operation does"                     "$( LC_ALL=C grep -c -F -- '--update-routine-state' "$rigHelp" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/stands/' )" "stands"
+rigAssert "the new operation does"                     "$( LC_ALL=C grep -c -F -- '--update-routine-state' "$rigHelp" | LC_ALL=C sed -e 's/^[123456789][0123456789]*$/stands/' )" "stands"
 
 echo "-- 7. the old operations retire with no alias: refused, naming what replaced them --"
 rigInHelp=""
 rigGone=""
 for rigPair in $rigNotes ; do
 	rigRoutine="${rigPair%%:*}"
-	rigOlds="--magic-$rigRoutine-state-and-lock-upsert --magic-$rigRoutine-close-state-and-unlock"
-	for rigOld in $rigOlds ; do
+	for rigOld in --magic-$rigRoutine-state-and-lock-upsert --magic-$rigRoutine-close-state-and-unlock ; do
 		LC_ALL=C grep -q -F -- "DistroAgentsTools.fn.sh $rigOld " "$rigHelp" && rigInHelp="$rigInHelp $rigOld"
 		LC_ALL=C grep -q -x -F -- "📘 syntax: DistroAgentsTools.fn.sh $rigOld" "$rigHelp" && rigInHelp="$rigInHelp $rigOld"
 		rigCall old "$rigOld"
-		[ "$( rigRetired old "$rigOld" )" = yes ] || rigGone="$rigGone $rigOld"
+		{ [ "$( cat "$rigTmp/old.rc" )" != 0 ] && LC_ALL=C grep -q -E -- "$rigOld (is retired|was renamed)" "$rigTmp/old.err" "$rigTmp/old.out" 2> /dev/null ; } || rigGone="$rigGone $rigOld"
 	done
 done
 rigAssert "none of them stands in the help any more"   "[${rigInHelp# }]" "[]"
@@ -251,7 +221,7 @@ rigFront(){ ## note path -- the frontmatter lines of the note, as stored
 	LC_ALL=C awk 'NR == 1 { next ; } $0 == "---" { exit ; } { print ; }' "$1"
 }
 rigBody(){ ## note path -- the lines after the frontmatter, as stored
-	LC_ALL=C awk 'f { print ; next ; } NR > 1 && $0 == "---" { f = 1 ; }' "$1"
+	LC_ALL=C awk 'inBody { print ; next ; } NR > 1 && $0 == "---" { inBody = 1 ; }' "$1"
 }
 rigFrontKept(){ ## note path -- the checksum of its frontmatter lines but the recheck-date, in sorted order
 	rigFront "$1" | LC_ALL=C grep -v '^recheck-date: ' | LC_ALL=C sort | cksum
@@ -259,7 +229,7 @@ rigFrontKept(){ ## note path -- the checksum of its frontmatter lines but the re
 rigRecheck(){ ## note path -- the epoch of its recheck-date
 	rigFront "$1" | LC_ALL=C sed -n 's/^recheck-date: //p' | LC_ALL=C awk -f "$rigOrigin/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk"
 }
-rigLineFmt='^- [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} \+0000 '
+rigLineFmt='^- [0123456789]{4}-[0123456789]{2}-[0123456789]{2} [0123456789]{2}:[0123456789]{2} \+0000 '
 rigFrontSum="$( rigFrontKept "$rigLineNote" )" ; rigBodyBefore="$( rigBody "$rigLineNote" )"
 rigHeldFront="$( rigFrontKept "$rigHeldNote" )" ; rigHeldRecheck="$( rigRecheck "$rigHeldNote" )"
 rigStateLine sl-one rig-run-line magic-coordinator "RIG-LINE-ONE"
@@ -267,7 +237,7 @@ rigBodyAfter="$( rigBody "$rigLineNote" )"
 rigAssert "one call: the line is the last of the body, dated, and every earlier line is as it was" \
 	"$( cat "$rigTmp/sl-one.rc" ):$( printf '%s\n' "$rigBodyAfter" | LC_ALL=C sed '$d' | LC_ALL=C cmp -s - <( printf '%s\n' "$rigBodyBefore" ) && echo same || echo changed ):$( printf '%s\n' "$rigBodyAfter" | LC_ALL=C tail -n 1 | LC_ALL=C grep -c -E "${rigLineFmt}RIG-LINE-ONE\$" )" "0:same:1"
 rigStateLine sl-two rig-run-line magic-coordinator "RIG-LINE-TWO"
-rigAssert "two calls give two lines, in the order of the calls" "$( cat "$rigTmp/sl-two.rc" ):$( rigBody "$rigLineNote" | LC_ALL=C tail -n 2 | LC_ALL=C sed -n 's/^- [0-9-]* [0-9:]* +0000 //p' | LC_ALL=C tr '\n' ' ' )" "0:RIG-LINE-ONE RIG-LINE-TWO "
+rigAssert "two calls give two lines, in the order of the calls" "$( cat "$rigTmp/sl-two.rc" ):$( rigBody "$rigLineNote" | LC_ALL=C tail -n 2 | LC_ALL=C sed -n 's/^- [0123456789-]* [0123456789:]* +0000 //p' | LC_ALL=C tr '\n' ' ' )" "0:RIG-LINE-ONE RIG-LINE-TWO "
 rigLineRecheck="$( rigRecheck "$rigLineNote" )"
 rigAssert "every frontmatter line of a running note but its recheck-date is as it was, in the one write that gave the line" \
 	"$( rigFrontKept "$rigLineNote" ):$( LC_ALL=C grep -c -F 'RIG-LINE-TWO' "$rigLineNote" )" "$rigFrontSum:1"

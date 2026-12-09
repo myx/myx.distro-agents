@@ -2,128 +2,76 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.InternTeamDataFinalGcDeletion.include -- the
-## --intern-team-data-final-gc-deletion op for DistroAgentsTools.fn.sh's
-## dispatcher. Sourced lazily from that exact op's own dispatcher arm via the
-## standard $MDLT_ORIGIN-based path. Not standalone: relies on being
-## dot-sourced for $1/$@/$MDSC_CMD.
-##
-## Three locations, one retention table: each inbox's processed/ (its items
-## dated by their `processed-at` stamp -- see AgentsToolsFinalGcScanSplitInbox;
-## its incoming/ is never collected), board/processed/ and trash/. The table is keyed on the item's own document
-## type -- `warning-*` and `reflection-*` at one day, everything else at seven
-## -- and applies identically wherever the item is found. A folder is a
-## location to scan, never a threshold of its own. trash/ is simply absent in a
-## root that has never trashed anything, which is ordinary and never an error.
-##
-## The clock is the file's own mtime, or, where git already holds a commit for
-## that path, that commit's date. A checkout does not preserve mtime and this
-## root is resynced by routine lock traffic, so an mtime-only clock restarts an
-## old item's retention on every resync.
-##
-## An item git does not know is deleted but never handed to git -- a pathspec
-## matching nothing is an error, and an item passed to one is destroyed on a
-## path that then reports failure. Two different questions, so two sets: what
-## `git add` may be given is what the index holds, and what a commit's pathspec
-## may be given is what HEAD holds, plus whatever this run's own `git add` has
-## just put there. An item staged and never committed is in the first and not
-## the second.
-##
-## Two diversions apply to board/processed/ only, and each SUBSTITUTES FOR the
-## deletion rather than preempting the clock. Both are decided in the scan
-## loop, which is where they are documented. Longer reasoning -- why the git
-## clock and the index probe are batched per directory, and what the trash gate
-## is really asking -- lives in MAGIC.md under this operation's own heading.
-##
-## No --help entry: internal plumbing, called from
-## the close of the advance lock (AgentsToolsRoutineLockCloseOwn) and directly by magic-tester for
-## scratch-fixture verification.
+## AgentsTools.InternTeamDataFinalGcDeletion.include -- the --intern-team-data-final-gc-deletion op for DistroAgentsTools.fn.sh's dispatcher, sourced lazily from its own arm; relies on being dot-sourced for $1/$@/$MDSC_CMD.
+## Three locations, one retention table keyed on the item's own document type (`warning-*` and `reflection-*` at one day, everything else at seven): each inbox's processed/ (dated by its `processed-at` stamp; incoming/ is never collected), board/processed/ and trash/ (absent where nothing was ever trashed, never an error). The clock is the file's mtime, or the date of its latest git commit where git holds one.
+## An item git does not know is deleted but never handed to git: `git add` is given what the index holds and a commit's pathspec what HEAD holds plus this run's own `git add`. Two diversions apply to board/processed/ only and substitute for the deletion; their reasoning is in MAGIC.md under this operation's heading.
+## No --help entry: internal plumbing, called from the close of the advance lock (AgentsToolsRoutineLockCloseOwn) and by magic-tester for scratch-fixture verification.
 ##
 
-## Latest committed date per file of one directory, keyed by basename, in one
-## history walk rather than one per file. One `<name><TAB><epoch>` a line, read
-## by the scan's join, one awk pass for the whole folder.
-## Sets (overwrites each call): gcGitTimes -- `local` in the caller, dynamic-scoped here.
+## Latest committed date per file of one directory, by basename, in one history walk: one `<name><TAB><epoch>` a line, set in gcGitTimes (`local` in the caller, dynamic-scoped here).
 AgentsToolsFinalGcGitTimes(){
 	local scanDir="$1"
 	gcGitTimes="$LF"
 	[ -n "$gcRepoRoot" ] || return 0
 	## git log walks newest-first, so a path's first appearance is its latest commit.
-	gcGitTimes="$LF$( git -C "$scanDir" log --format='@@%ct@@' --name-only -- . 2>/dev/null | LC_ALL=C awk -v tab="$TAB" '
+	gcGitTimes="$LF$( git -C "$scanDir" log --format='@@%ct@@' --name-only -- . 2>/dev/null | LC_ALL=C awk -v tabChar="$TAB" '
 		/^@@[0-9]+@@$/ { commitTime = substr($0, 3, length($0) - 4) ; next ; }
 		$0 == "" { next ; }
 		{
-			name = $0 ;
-			sub(/^.*\//, "", name) ;
-			if (name in seen) { next ; }
-			seen[name] = 1 ;
-			print name tab commitTime ;
+			itemName = $0 ;
+			sub(/^.*\//, "", itemName) ;
+			if (itemName in seenName) { next ; }
+			seenName[itemName] = 1 ;
+			print itemName tabChar commitTime ;
 		}
 	' )$LF"
 	return 0
 }
 
-## What one directory holds in git's index, and what it holds in HEAD, as bare
-## newline-delimited name sets read by the scan's join. Batched
-## `git ls-files`/`git ls-tree` rather than a `--error-unmatch` per candidate:
-## one fork for a whole directory instead of one per item.
-## Sets (overwrites each call): gcIndexNames, gcHeadNames.
-## `top` as $2 keeps only the directory's own top-level entries: an inbox root
-## holds the legacy processed/ beneath it, whose basenames must not be read as
-## the root's (`git ls-files` recurses; `git ls-tree` does not).
+## What one directory holds in git's index and in HEAD, as bare newline-delimited name sets (gcIndexNames, gcHeadNames) in one `git ls-files`/`git ls-tree` per directory; `top` as $2 keeps only the directory's own entries, since an inbox root holds the legacy processed/ beneath it and `git ls-files` recurses.
 AgentsToolsFinalGcGitNames(){
 	local scanDir="$1" scanDepth="${2:-}"
 	gcIndexNames="$LF" ; gcHeadNames="$LF"
 	[ -n "$gcRepoRoot" ] || return 0
 	gcIndexNames="$LF$( git -C "$scanDir" ls-files -- . 2>/dev/null | LC_ALL=C awk -v topOnly="$scanDepth" '
 		{
-			name = $0 ;
-			if (topOnly == "top" && index(name, "/") > 0) { next ; } ;
-			sub(/^.*\//, "", name) ;
-			print name ;
+			itemName = $0 ;
+			if (topOnly == "top" && index(itemName, "/") > 0) { next ; } ;
+			sub(/^.*\//, "", itemName) ;
+			print itemName ;
 		}
 	' )$LF"
 	gcHeadNames="$LF$( git -C "$scanDir" ls-tree --name-only HEAD -- . 2>/dev/null | LC_ALL=C awk '
 		{
-			name = $0 ;
-			sub(/^.*\//, "", name) ;
-			print name ;
+			itemName = $0 ;
+			sub(/^.*\//, "", itemName) ;
+			print itemName ;
 		}
 	' )$LF"
 	return 0
 }
 
-## Mtimes for one directory in a single stat(1) call. The flavour is probed
-## once per run into gcStatMode rather than tried in sequence per call: GNU
-## stat(1) fed the BSD form still prints a line for every readable operand
-## before failing, so a `bsd || gnu` capture would concatenate both outputs.
-## Sets (overwrites each call): gcMtimes -- same encoding as gcGitTimes.
+## Mtimes for one directory, `<name><TAB><epoch>` a line, set in gcMtimes with the encoding of gcGitTimes.
 AgentsToolsFinalGcMtimes(){
 	local scanDir="$1"
 	local statOut=""
 	gcMtimes="$LF"
 	statOut="$( find "$scanDir" -maxdepth 1 -type f -name '*.md' 2>/dev/null | while IFS= read -r scanPath ; do printf '%s %s\n' "$( date -r "$scanPath" +%s 2> /dev/null )" "$scanPath" ; done )"
 	[ -n "$statOut" ] || return 0
-	gcMtimes="$LF$( printf '%s\n' "$statOut" | LC_ALL=C awk -v tab="$TAB" '
+	gcMtimes="$LF$( printf '%s\n' "$statOut" | LC_ALL=C awk -v tabChar="$TAB" '
 		NF >= 2 {
-			epoch = $1 ;
-			name = substr($0, index($0, " ") + 1) ;
-			sub(/^.*\//, "", name) ;
-			print name tab epoch ;
+			mtimeEpoch = $1 ;
+			itemName = substr($0, index($0, " ") + 1) ;
+			sub(/^.*\//, "", itemName) ;
+			print itemName tabChar mtimeEpoch ;
 		}
 	' )$LF"
 	return 0
 }
 
-## Reads the one frontmatter field this op diverts on, from one item. Bounded
-## to the block between the first two `---` lines, because a body line reading
-## `archive: true` must not spoof the guard. Pure shell, no fork, which is why
-## AgentsBoardItemFrontmatterFieldProbe.awk is not used here. Presence-only: a
-## marked item erring toward retention is the safe direction for an operation
-## whose default outcome is deletion.
-## Sets (overwrites each call): gcItemArchived.
+## Reads the one frontmatter field this op diverts on, into gcItemArchived: bounded to the block between the first two `---` lines so a body line cannot spoof it, pure shell with no fork, presence-only so a marked item errs toward retention.
 AgentsToolsFinalGcReadArchiveFlag(){
-	local path="$1"
+	local itemPath="$1"
 	local fmLine fmDepth=0
 	gcItemArchived="false"
 	while IFS= read -r fmLine ; do
@@ -136,25 +84,14 @@ AgentsToolsFinalGcReadArchiveFlag(){
 		case "$fmLine" in
 			"archive: "*) gcItemArchived="true" ;;
 		esac
-	done < "$path"
+	done < "$itemPath"
 	return 0
 }
 
-## Diverts one board/processed/ item to board/<to-state>/ through the package's
-## own board-move primitive; this op does not hand-roll a move. One helper for
-## both destinations -- archived/ and retained/ differ in which question sent
-## the item there, never in how it travels.
-## THE PRIMITIVE COMMITS BOTH ENDS ITSELF, so neither end is recorded here: by
-## the time this returns the source is gone from the index and the destination
-## is in HEAD, so handing either to this op's own `git add` would be a pathspec
-## matching nothing -- the failure that destroys an item and then reports it.
-## The destination state's folders are made by the board's own ready step, and each path a failure line prints is built by
-## the board's own answer, so this front names no board folder.
-## Sets: nothing on success; on failure gcScanFailedPath and gcScanFailedWhat.
+## Diverts one board/processed/ item to board/<to-state>/ through the board's own move primitive, which commits both ends itself, so neither end goes to this op's `git add` (a pathspec matching nothing destroys the item and then reports it); on failure sets gcScanFailedPath and gcScanFailedWhat.
 AgentsToolsFinalGcDivertBoardItem(){
 	local itemName="$1" toState="$2"
 	type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
-	type AgentsToolsBoardStatePathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	if ! AgentsToolsBoardReady ; then
 		AgentsToolsBoardStatePathInto gcScanFailedPath processed "$itemName" || gcScanFailedPath=""
 		gcScanFailedWhat="create the board state directories the diversion needs, to divert"
@@ -171,17 +108,7 @@ AgentsToolsFinalGcDivertBoardItem(){
 	return 0
 }
 
-## Every bare item name a LIVE board-item points at through its own
-## `blocked-by`/`spawned-by` frontmatter. One awk pass over all live states at
-## once, `.md`-normalised there (both fields carry bare names, with or without
-## the extension) and `sort -u`'d.
-## Live is board/{backlog,pending,running,review,blocked,parked,archived}. processed/
-## and retained/ are excluded BY SPECIFICATION, not by omission: a pointer from
-## a concluded or already-diverted item never qualifies, which is what stops two
-## concluded items retaining each other forever. Built once per run, before the
-## board scan -- an item still in processed/ is not live, so its own pointers do
-## not count until a later pass sees it somewhere live.
-## Sets gcDependedNames: newline-delimited names, read by the board scan's join.
+## Every bare item name a LIVE board item points at through its `blocked-by`/`spawned-by` frontmatter, `.md`-normalised and `sort -u`'d, built once before the board scan into gcDependedNames; processed/ and retained/ are excluded by specification, so two concluded items never retain each other.
 AgentsToolsFinalGcDependedNames(){
 	local boardRoot="$1"
 	local depState depFile depFiles=()
@@ -196,45 +123,35 @@ AgentsToolsFinalGcDependedNames(){
 	return 0
 }
 
-## Scans one member's inbox ROOT for items marked handled in place. Only an item
-## carrying `processed-at` is a candidate: an item without it is unhandled or a
-## standing note and is NEVER collected, whatever its age. The clock is the
-## stamp's own value -- the moment the item was handled -- not git or mtime:
-## the item has sat in the root since it arrived, so its file dates say when it
-## was written, not when it was handled. A stamp that does not parse as a date
-## keeps the item (deleting on absence of evidence), with a warning, since such
-## an item would otherwise be kept forever unnoticed. Same retention table as
-## every other location; no diversions (an inbox item has no board state).
-## Sets (accumulates into): as AgentsToolsFinalGcScanDir.
+## Scans one member's inbox ROOT for items marked handled in place: only an item carrying `processed-at` is collected, by that stamp's own value, and a stamp that is no date keeps the item with a warning; the retention table is the same as everywhere, with no diversions.
 AgentsToolsFinalGcScanInboxRoot(){
 	local scanDir="$1" nowEpoch="$2"
-	local path fileBase stampValue normValue thresholdDays ageSeconds clockEpoch inIndex inHead
+	local itemPath fileBase stampValue normValue thresholdDays clockEpoch inIndex inHead
 	local rootItems=() stampPaths=() stampValues=() epochList=""
-	for path in "$scanDir"/*.md ; do
-		if [ -f "$path" ] ; then rootItems+=( "$path" ) ; fi
+	for itemPath in "$scanDir"/*.md ; do
+		if [ -f "$itemPath" ] ; then rootItems+=( "$itemPath" ) ; fi
 	done
 	[ "${#rootItems[@]}" -gt 0 ] || return 0
 	local stampLine
 	while IFS= read -r stampLine ; do
 		[ -n "$stampLine" ] || continue
-		path="${stampLine%%"$TAB"*}"
+		itemPath="${stampLine%%"$TAB"*}"
 		stampValue="${stampLine#*"$TAB"}"
-		## The tool's own stamp format (`date +"%Y-%m-%d %H:%M %z"`) normalised to
-		## ISO-8601; any other ISO-8601 value (a caller's override) passes as is.
+		## The tool's own stamp format (`date +"%Y-%m-%d %H:%M %z"`) normalised to ISO-8601; any other ISO-8601 value passes as is.
 		case "$stampValue" in
-			[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]" "[0-2][0-9]:[0-5][0-9]" "[+-][0-9][0-9][0-9][0-9])
+			[0123456789][0123456789][0123456789][0123456789]-[01][0123456789]-[0123][0123456789]" "[012][0123456789]:[012345][0123456789]" "[+-][0123456789][0123456789][0123456789][0123456789])
 				normValue="${stampValue%% *}T${stampValue#* }"
 				normValue="${normValue%% *}:00${stampValue##* }"
 			;;
-			[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]*)
+			[0123456789][0123456789][0123456789][0123456789]-[01][0123456789]-[0123][0123456789]*)
 				normValue="$stampValue"
 			;;
 			*)
-				echo "$MDSC_CMD: team-data-final-gc-deletion: ⚠️ WARNING: kept $path -- its processed-at is not a date this op can read: '$stampValue'" >&2
+				echo "$MDSC_CMD: team-data-final-gc-deletion: ⚠️ WARNING: kept $itemPath -- its processed-at is not a date this op can read: '$stampValue'" >&2
 				continue
 			;;
 		esac
-		stampPaths+=( "$path" )
+		stampPaths+=( "$itemPath" )
 		stampValues+=( "$normValue" )
 	done <<EOF
 $( printf '%s\n' ${rootItems[@]+"${rootItems[@]}"} | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxProcessedAtList.awk" )
@@ -247,27 +164,26 @@ EOF
 	}
 	AgentsToolsFinalGcGitNames "$scanDir" top
 	## One awk pass pairs each path with its clock and its git sets: a case lookup per item costs the whole set, minutes on a large folder.
-	while IFS="$TAB" read -r path inIndex inHead clockEpoch ; do
-		if [ -z "$clockEpoch" ] || [ -z "$path" ] ; then continue ; fi
-		fileBase="${path##*/}"
+	while IFS="$TAB" read -r itemPath inIndex inHead clockEpoch ; do
+		if [ -z "$clockEpoch" ] || [ -z "$itemPath" ] ; then continue ; fi
+		fileBase="${itemPath##*/}"
 		gcSeenCount=$(( gcSeenCount + 1 ))
 		case "$fileBase" in
 			warning-*|reflection-*) thresholdDays=1 ;;
 			*)                      thresholdDays=7 ;;
 		esac
-		ageSeconds=$(( nowEpoch - clockEpoch ))
-		if [ "$ageSeconds" -lt "$(( thresholdDays * 86400 ))" ] ; then continue ; fi
-		if ! rm -f -- "$path" ; then
-			gcScanFailedPath="$path"
+		if [ "$(( nowEpoch - clockEpoch ))" -lt "$(( thresholdDays * 86400 ))" ] ; then continue ; fi
+		if ! rm -f -- "$itemPath" ; then
+			gcScanFailedPath="$itemPath"
 			gcScanFailedWhat="delete"
 			return 1
 		fi
 		gcDeletedCount=$(( gcDeletedCount + 1 ))
-		gcDeletedPaths+=( "$path" )
-		if [ "$inIndex" = "true" ] ; then gcAddPaths+=( "$path" ) ; fi
-		if [ "$inHead" = "true" ] ; then gcCommitPaths+=( "$path" ) ; fi
+		gcDeletedPaths+=( "$itemPath" )
+		if [ "$inIndex" = "true" ] ; then gcAddPaths+=( "$itemPath" ) ; fi
+		if [ "$inHead" = "true" ] ; then gcCommitPaths+=( "$itemPath" ) ; fi
 	done <<EOF
-$( { printf '%s\n' "$gcIndexNames" = "$gcHeadNames" = ; printf '%s\n' ${stampPaths[@]+"${stampPaths[@]}"} ; printf '=\n%s\n' "$epochList" ; } | LC_ALL=C awk -v tab="$TAB" '
+$( { printf '%s\n' "$gcIndexNames" = "$gcHeadNames" = ; printf '%s\n' ${stampPaths[@]+"${stampPaths[@]}"} ; printf '=\n%s\n' "$epochList" ; } | LC_ALL=C awk -v tabChar="$TAB" '
 	$0 == "=" { joinSection++ ; next ; }
 	joinSection < 2 && $0 == "" { next ; }
 	joinSection == 0 { indexHeld[$0] = 1 ; next ; }
@@ -277,7 +193,7 @@ $( { printf '%s\n' "$gcIndexNames" = "$gcHeadNames" = ; printf '%s\n' ${stampPat
 	END {
 		for (joinAt = 1 ; joinAt <= pathCount ; joinAt++) {
 			itemBase = pathAt[joinAt] ; sub(/^.*\//, "", itemBase) ;
-			print pathAt[joinAt] tab ((itemBase in indexHeld) ? "true" : "false") tab ((itemBase in headHeld) ? "true" : "false") tab epochAt[joinAt] ;
+			print pathAt[joinAt] tabChar ((itemBase in indexHeld) ? "true" : "false") tabChar ((itemBase in headHeld) ? "true" : "false") tabChar epochAt[joinAt] ;
 		} ;
 	}
 ' )
@@ -285,14 +201,9 @@ EOF
 	return 0
 }
 
-## Scans one member's split inbox (AgentsTools.InboxPlace.include). Its incoming/ is never
-## collected: nothing there is processed. Its processed/ is, by the stamp of each item, as an
-## inbox root is (AgentsToolsFinalGcScanInboxRoot), and an item there with no stamp by its own
-## age, as the legacy processed/ was drained (AgentsToolsFinalGcScanDir, the stamped ones left
-## out of it through gcStampedSet). Adds to inboxDeletedCount of the caller.
+## Scans one member's split inbox (AgentsTools.InboxPlace.include): its incoming/ is never collected, its processed/ is collected by each item's stamp (AgentsToolsFinalGcScanInboxRoot) and, for an item with no stamp, by its own age (AgentsToolsFinalGcScanDir); adds to inboxDeletedCount of the caller.
 AgentsToolsFinalGcScanSplitInbox(){ ## the member's inbox, resolved; now; the inbox root, resolved
-	local splitProcessed=""
-	splitProcessed="$( cd "$1/processed" 2>/dev/null && pwd -P )" || :
+	local splitProcessed="$( cd "$1/processed" 2>/dev/null && pwd -P )"
 	[ -n "$splitProcessed" ] || return 0
 	case "$splitProcessed" in
 		"$3"/*) ;;
@@ -315,69 +226,42 @@ AgentsToolsFinalGcScanSplitInbox(){ ## the member's inbox, resolved; now; the in
 	return 0
 }
 
-## Scans one already-resolved directory. Shared by the three folder locations,
-## unchanged between them: the retention table is keyed on the item, not on
-## where it sits. Two per-location inputs, and neither is a threshold: $3
-## `immediate` collects every item found regardless of age, which is what trash/
-## passes under a configured TEAM_DATA_GIT_REMOTE; $4 names the population,
-## which selects only where an `archive: true` item may be diverted to.
-## Sets (accumulates into, never resets): gcSeenCount, gcDeletedCount,
-## gcDeletedPaths[], gcAddPaths[], gcCommitPaths[], gcArchivedCount,
-## gcRetainedCount, gcSandboxCount, gcSandboxLog (all `local` in the caller, dynamic-scoped here). Never
-## prints. A failed `rm -f` and a failed diversion are the two real failures --
-## returns 1 with gcScanFailedPath/gcScanFailedWhat set. An item whose date
-## cannot be established is neither: it is kept.
+## Scans one already-resolved directory, shared by the three locations: $3 `immediate` collects every item regardless of age (trash/ under a configured TEAM_DATA_GIT_REMOTE), $4 names the population, which selects only where an `archive: true` item may be diverted; accumulates into the gc* counters and arrays of the caller, never prints, and returns 1 with gcScanFailedPath/gcScanFailedWhat set on a failed `rm -f` or diversion, an item whose date cannot be established being kept.
 AgentsToolsFinalGcScanDir(){
-	local scanDir="$1" nowEpoch="$2" mode="$3" population="$4"
+	local scanDir="$1" nowEpoch="$2" scanMode="$3" scanPopulation="$4"
 	type AgentsToolsSpawnSandboxFoldersOfItem > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.include"
-	local path fileBase thresholdDays ageSeconds thresholdSeconds
+	local itemPath fileBase thresholdDays
 	local clockEpoch inIndex inHead itemDepended
-	local gcSandboxFolders gcSandboxRemovable gcSandboxOpen gcFolderName
+	local gcSandboxRemovable gcSandboxOpen gcFolderName
 	AgentsToolsFinalGcGitNames "$scanDir"
-	if [ "$mode" = "immediate" ] ; then
+	if [ "$scanMode" = "immediate" ] ; then
 		gcGitTimes="$LF" ; gcMtimes="$LF"
 	else
 		AgentsToolsFinalGcGitTimes "$scanDir"
 		AgentsToolsFinalGcMtimes "$scanDir"
 	fi
-	## One awk pass joins each item to its git sets, its live pointer and its clock: a case lookup per item costs the whole set, minutes on a
-	## large folder. An item of a split inbox's processed/ that carries its stamp is left out there: collected by that stamp alone
-	## (AgentsToolsFinalGcScanSplitInbox), never by its file's age.
-	while IFS="$TAB" read -r path inIndex inHead itemDepended clockEpoch ; do
-		[ -f "$path" ] || continue
-		fileBase="${path##*/}"
-		## Counts what the scan FOUND, before any decision about it. trash/'s
-		## summary segment keys on this, not on what was deleted.
+	## One awk pass joins each item to its git sets, its live pointer and its clock (a case lookup per item costs minutes on a large folder); a split inbox's stamped item is left out, collected by its stamp alone.
+	while IFS="$TAB" read -r itemPath inIndex inHead itemDepended clockEpoch ; do
+		[ -f "$itemPath" ] || continue
+		fileBase="${itemPath##*/}"
+		## Counts what the scan FOUND, before any decision about it: trash/'s summary segment keys on this.
 		gcSeenCount=$(( gcSeenCount + 1 ))
 
-		## inIndex and inHead are git's own bookkeeping, not the clock: an item staged and never
-		## committed has no commit date, yet the index still has to be told it is gone. The clock
-		## is the commit date where git has one, else the file's mtime.
-		if [ "$mode" != "immediate" ] ; then
-			## No readable date at all: kept. Ageing out a file whose own date
-			## could not be established would delete on absence of evidence.
+		## inIndex and inHead are git's own bookkeeping, not the clock: an item staged and never committed has no commit date, yet the index still has to be told it is gone.
+		if [ "$scanMode" != "immediate" ] ; then
+			## No readable date at all: kept, since ageing out a file whose date is unknown would delete on absence of evidence.
 			[ -n "$clockEpoch" ] || continue
 			case "$fileBase" in
 				warning-*|reflection-*) thresholdDays=1 ;;
 				*)                      thresholdDays=7 ;;
 			esac
-			ageSeconds=$(( nowEpoch - clockEpoch ))
-			thresholdSeconds=$(( thresholdDays * 86400 ))
-			[ "$ageSeconds" -lt "$thresholdSeconds" ] && continue
+			[ "$(( nowEpoch - clockEpoch ))" -lt "$(( thresholdDays * 86400 ))" ] && continue
 		fi
 
-		## From here the item is due, and a diversion SUBSTITUTES FOR the deletion
-		## about to happen: neither marker is a second clock, so an item not yet
-		## due sits in processed/ like any other and is diverted only at the moment
-		## it would otherwise be destroyed. Asking here rather than per candidate
-		## also confines the frontmatter read to the few items a pass acts on.
-		## Board population only: an inbox log entry ages out on the ordinary
-		## table whatever its frontmatter says and carries no typed relation field
-		## for anything to point at, and a marker read off something already
-		## trashed would make it immortal.
-		if [ "$population" = "board" ] ; then
+		## From here the item is due, and a diversion substitutes for the deletion: asked only at the moment the item would otherwise be destroyed, for the board population alone, since an inbox log entry carries no typed relation for anything to point at.
+		if [ "$scanPopulation" = "board" ] ; then
 			## 1. `archive: true` -- checked first and always wins.
-			AgentsToolsFinalGcReadArchiveFlag "$path"
+			AgentsToolsFinalGcReadArchiveFlag "$itemPath"
 			if [ "$gcItemArchived" = "true" ] ; then
 				AgentsToolsFinalGcDivertBoardItem "$fileBase" archived || return 1
 				gcArchivedCount=$(( gcArchivedCount + 1 ))
@@ -390,11 +274,10 @@ AgentsToolsFinalGcScanDir(){
 				continue
 			fi
 		fi
-		## Board and trash alike (a dispatch deleted to trash/ still owns its sandbox): the item's spawn sandbox folders go with it,
-		## before it. An open one keeps the item for a later pass, a failed removal keeps it too.
-		if [ "$population" = "board" ] || [ "$population" = "trash" ] ; then
+		## Board and trash alike: the item's spawn sandbox folders go with it, before it; an open one or a failed removal keeps the item for a later pass.
+		if [ "$scanPopulation" = "board" ] || [ "$scanPopulation" = "trash" ] ; then
 			gcSandboxRemovable="" ; gcSandboxOpen="false"
-			for gcFolderName in $( AgentsToolsSpawnSandboxFoldersOfItem "$path" ) ; do
+			for gcFolderName in $( AgentsToolsSpawnSandboxFoldersOfItem "$itemPath" ) ; do
 				case "$( AgentsToolsSpawnSandboxFolderState "$gcFolderName" "${fileBase%.md}" )" in
 					open|held) gcSandboxOpen="true" ;;
 					removable) gcSandboxRemovable="$gcSandboxRemovable $gcFolderName" ;;
@@ -412,25 +295,22 @@ AgentsToolsFinalGcScanDir(){
 			done
 		fi
 
-		if ! rm -f -- "$path" ; then
-			## Explicit rc check, not left to `set -e` -- an untested `rm -f`
-			## failing here would abort the whole op mid-scan, before the
-			## summary line ever prints, leaking a raw OS error instead of this
-			## codebase's own wrapped ⛔ ERROR: message.
-			gcScanFailedPath="$path"
+		if ! rm -f -- "$itemPath" ; then
+			## An explicit rc check, since an untested `rm -f` failing under `set -e` would abort the op before its summary and leak a raw OS error.
+			gcScanFailedPath="$itemPath"
 			gcScanFailedWhat="delete"
 			return 1
 		fi
 		gcDeletedCount=$(( gcDeletedCount + 1 ))
-		gcDeletedPaths+=( "$path" )
+		gcDeletedPaths+=( "$itemPath" )
 		if [ "$inIndex" = "true" ] ; then
-			gcAddPaths+=( "$path" )
+			gcAddPaths+=( "$itemPath" )
 		fi
 		if [ "$inHead" = "true" ] ; then
-			gcCommitPaths+=( "$path" )
+			gcCommitPaths+=( "$itemPath" )
 		fi
 	done <<EOF
-$( { printf '%s\n' "${gcStampedSet:-}" = "$gcIndexNames" = "$gcHeadNames" = "${gcDependedNames:-}" = "$gcGitTimes" = "$gcMtimes" = ; printf '%s\n' "$scanDir"/*.md ; } | LC_ALL=C awk -v tab="$TAB" '
+$( { printf '%s\n' "${gcStampedSet:-}" = "$gcIndexNames" = "$gcHeadNames" = "${gcDependedNames:-}" = "$gcGitTimes" = "$gcMtimes" = ; printf '%s\n' "$scanDir"/*.md ; } | LC_ALL=C awk -v tabChar="$TAB" '
 	$0 == "=" && joinSection < 6 { joinSection++ ; next ; }
 	joinSection < 6 && $0 == "" { next ; }
 	joinSection == 0 { stampedPath[$0] = 1 ; next ; }
@@ -438,7 +318,7 @@ $( { printf '%s\n' "${gcStampedSet:-}" = "$gcIndexNames" = "$gcHeadNames" = "${g
 	joinSection == 2 { headHeld[$0] = 1 ; next ; }
 	joinSection == 3 { dependedName[$0] = 1 ; next ; }
 	joinSection == 4 || joinSection == 5 {
-		split($0, timeParts, tab) ;
+		split($0, timeParts, tabChar) ;
 		if (!((joinSection, timeParts[1]) in itemClock)) { itemClock[joinSection, timeParts[1]] = timeParts[2] ; } ;
 		next ;
 	}
@@ -446,7 +326,7 @@ $( { printf '%s\n' "${gcStampedSet:-}" = "$gcIndexNames" = "$gcHeadNames" = "${g
 	{
 		itemBase = $0 ; sub(/^.*\//, "", itemBase) ;
 		clockEpoch = ((4, itemBase) in itemClock) ? itemClock[4, itemBase] : (((5, itemBase) in itemClock) ? itemClock[5, itemBase] : "") ;
-		print $0 tab ((itemBase in indexHeld) ? "true" : "false") tab ((itemBase in headHeld) ? "true" : "false") tab ((itemBase in dependedName) ? "true" : "false") tab clockEpoch ;
+		print $0 tabChar ((itemBase in indexHeld) ? "true" : "false") tabChar ((itemBase in headHeld) ? "true" : "false") tabChar ((itemBase in dependedName) ? "true" : "false") tabChar clockEpoch ;
 	}
 ' )
 EOF
@@ -457,15 +337,6 @@ case "$1" in
 
 	--intern-team-data-final-gc-deletion)
 		shift
-		## --context <caller-op>, pre-scanned before any validation so a message
-		## here can name the invoking operation.
-		local opContext="<no --context given>"
-		local ctxWanted="" ctxArg
-		for ctxArg in "$@" ; do
-			if [ -n "$ctxWanted" ] ; then opContext="$ctxArg" ; ctxWanted="" ; continue ; fi
-			[ "$ctxArg" = "--context" ] && ctxWanted="1"
-		done
-
 		local callingMember="$1"
 		shift || :
 		if [ -z "$callingMember" ] ; then
@@ -483,19 +354,17 @@ case "$1" in
 			echo "$MDSC_CMD: team-data-final-gc-deletion: ⛔ ERROR: invalid option: $1" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include" || return 1
 		AgentsToolsAssertBareName "$callingMember" "<team-member>" team-data-final-gc-deletion || { set +e ; return 1 ; }
 		[ -n "${MDAT_DATA_ROOT:-}" ] || {
 			echo "$MDSC_CMD: team-data-final-gc-deletion: ⛔ ERROR: MDAT_DATA_ROOT is not set" >&2
 			set +e ; return 1
 		}
 
-		## The maps below are read back through `case` patterns matching a whole
-		## record, so a newline and a tab have to sit inside a pattern. $'\n'/$'\t'
-		## rather than literal control characters, which any reindent or
-		## autoformatter pass silently corrupts.
+		## LF and TAB are written $'\n' and $'\t' rather than as literal control characters, which any reindent silently corrupts.
 		local LF=$'\n'
 		local TAB=$'\t'
-		local nowEpoch ; nowEpoch="$( date +%s )"
+		local nowEpoch="$( date +%s )"
 		local gcDeletedPaths=() gcAddPaths=() gcCommitPaths=() gcDeletedCount=0
 		local gcScanFailedPath="" gcScanFailedWhat=""
 		local gcGitTimes="$LF" gcMtimes="$LF"
@@ -506,27 +375,18 @@ case "$1" in
 		local gcDependedNames="$LF$LF"
 		local inboxDeletedCount=0 boardDeletedCount=0 trashDeletedCount=0
 
-		local gcRepoRoot=""
-		gcRepoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
+		local gcRepoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )"
 
-		## trash/'s own retention gate, deliberately not the `.git` test the commit
-		## below uses: what a trashed copy raises is whether its bytes are already
-		## reachable elsewhere, which a remote answers and a local `.git` does not.
-		## With a remote the trashed copy goes on this pass; without one it is the
-		## only copy left and takes the ordinary retention.
+		## trash/'s own retention gate is a configured remote, not the `.git` test the commit uses: a remote answers whether the trashed copy's bytes are reachable elsewhere, so with one the copy goes on this pass and without one it takes the ordinary retention.
 		local gcTrashMode="" gcTrashRemote=""
 		set +e
-		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || { set +e ; return 1 ; }
 		gcTrashRemote="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )"
 		set -e
 		if [ -n "$gcTrashRemote" ] ; then gcTrashMode="immediate" ; fi
 
-		## Inbox source: each inbox by AgentsToolsFinalGcScanSplitInbox, cd+pwd -P
-		## resolved and containment-checked. A member escaping containment (e.g. a
-		## symlink) is skipped with a warning rather than aborting the scan across
-		## every other member -- this op covers many members in one call.
-		local inboxBase=""
-		inboxBase="$( cd "$MDAT_DATA_ROOT/inboxes" 2>/dev/null && pwd -P )" || :
+		## Inbox source: each inbox by AgentsToolsFinalGcScanSplitInbox, resolved and containment-checked; a member escaping containment is skipped with a warning rather than aborting the scan of every other member.
+		local inboxBase="$( cd "$MDAT_DATA_ROOT/inboxes" 2>/dev/null && pwd -P )"
 		if [ -n "$inboxBase" ] ; then
 			local memberDir memberRoot gcStampedSet=""
 			for memberDir in "$inboxBase"/*/ ; do
@@ -548,15 +408,13 @@ case "$1" in
 			done
 		fi
 
-		## Board source: the processed population is the board's own answer, and the folder its git clock reads is the
-		## board's too. An empty population is no fault: a board with nothing processed has nothing to collect.
+		## Board source: the processed population and the folder its git clock reads are the board's own answer; an empty population is no fault.
 		local boardItems=() boardFolders=()
 		type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		AgentsToolsBoardItemsInto boardItems "" processed
 		if [ "${#boardItems[@]}" -gt 0 ] ; then
 			AgentsToolsBoardStateFoldersInto boardFolders processed
-			## Built once, before the scan: this op only moves items OUT of
-			## board/processed/, so no candidate's answer changes under it.
+			## Built once, before the scan: this op only moves items out of board/processed/.
 			AgentsToolsFinalGcDependedNames "$MDAT_DATA_ROOT/board"
 			gcDeletedCount=0 ; gcSeenCount=0
 			if ! AgentsToolsFinalGcScanDir "${boardFolders[0]}" "$nowEpoch" "" board ; then
@@ -566,10 +424,8 @@ case "$1" in
 			boardDeletedCount=$(( boardDeletedCount + gcDeletedCount ))
 		fi
 
-		## Trash source: "(if present)" -- a root that has never trashed
-		## anything simply has no trash/, and that is not a condition to report.
-		local trashDir=""
-		trashDir="$( cd "$MDAT_DATA_ROOT/trash" 2>/dev/null && pwd -P )" || :
+		## Trash source: a root that has never trashed anything has no trash/, which is not a condition to report.
+		local trashDir="$( cd "$MDAT_DATA_ROOT/trash" 2>/dev/null && pwd -P )"
 		if [ -n "$trashDir" ] ; then
 			gcDeletedCount=0 ; gcSeenCount=0
 			if ! AgentsToolsFinalGcScanDir "$trashDir" "$nowEpoch" "$gcTrashMode" trash ; then
@@ -580,19 +436,14 @@ case "$1" in
 			trashSeenCount=$(( trashSeenCount + gcSeenCount ))
 		fi
 
-		## The deletion sentence counts deletions and nothing else. Its trash
-		## segment is carried only when trash/ HELD something at scan time -- the
-		## test is what the scan FOUND, never how much of it was deleted, so a
-		## trash/ whose items were all too young still says `0 trash-items`.
+		## The deletion sentence counts deletions and nothing else; its trash segment is carried only when trash/ held something at scan time, whatever was deleted of it.
 		local gcSummary=""
 		if [ "$trashSeenCount" -gt 0 ] ; then
 			gcSummary="team-data-final-gc: $inboxDeletedCount inbox-items, $boardDeletedCount board-items, $trashDeletedCount trash-items deleted."
 		else
 			gcSummary="team-data-final-gc: $inboxDeletedCount inbox-items, $boardDeletedCount board-items deleted."
 		fi
-		## A diversion is not a deletion, so it never enters those counts. It
-		## gets its own sentence, appended only when one happened, so an
-		## ordinary pass's line is exactly the deletion sentence.
+		## A diversion is not a deletion: it gets its own sentence, appended only when one happened.
 		if [ "$gcArchivedCount" -gt 0 ] ; then
 			gcSummary="$gcSummary $gcArchivedCount board-items archived."
 		fi
@@ -605,18 +456,13 @@ case "$1" in
 		echo "$gcSummary"
 		AgentsToolsHousekeepingReport "$callingMember" "${gcSandboxLog%$'\n'}"
 
-		## The deletions are committed by the team-data thread (AgentsToolsTeamDataCommitPaths): the paths the index held and the paths HEAD
-		## held, the thread staging first, so an item the index held but HEAD never did leaves no phantom entry behind, and committing
-		## the paths that changed.
+		## The deletions are committed by the team-data thread (AgentsToolsTeamDataCommitPaths): the paths the index held and those HEAD held, staged first, so an item the index held but HEAD never did leaves no phantom entry.
 		if [ -n "$gcRepoRoot" ] && [ "$(( ${#gcAddPaths[@]} + ${#gcCommitPaths[@]} ))" -gt 0 ] ; then
 			type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 			AgentsToolsTeamDataCommitPaths "- team-data-final-gc-deletion" ${gcAddPaths[@]+"${gcAddPaths[@]}"} ${gcCommitPaths[@]+"${gcCommitPaths[@]}"}
 		fi
 
-		## 2 means this pass deleted nothing, and a diversion is not a deletion:
-		## a divert-only pass answers 2, with the summary line saying what it
-		## archived. The close of the advance lock treats 0 and 2 alike
-		## and only anything else as a failure.
+		## 2 means this pass deleted nothing (a divert-only pass answers 2 with the summary naming what it archived); the close of the advance lock treats 0 and 2 alike and anything else as a failure.
 		if [ "$(( inboxDeletedCount + boardDeletedCount + trashDeletedCount ))" -eq 0 ] ; then
 			set +e ; return 2
 		fi

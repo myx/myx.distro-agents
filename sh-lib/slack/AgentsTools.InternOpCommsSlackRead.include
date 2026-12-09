@@ -28,9 +28,9 @@ case "$1" in
 					AgentsToolsSlackMemberPresent "$memberName" --slack-read || { set +e ; return 1 ; }
 				;;
 			esac
-			local target="$1"
+			local readTarget="$1"
 			shift || :
-			if [ -z "$target" ] ; then
+			if [ -z "$readTarget" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --slack-read: target required -- <channel>:<ts> for one message, or a bare <channel>/<conversation-id>/magic-team/human-owner/event-track/event-alert for that conversation's own messages." >&2
 				set +e ; return 1
 			fi
@@ -40,8 +40,7 @@ case "$1" in
 					--thread)
 						wantThread="true" ; shift
 					;;
-					## Bare-channel form only: a conversation is paged to its end,
-					## so a busy channel needs a floor or the page cap ends the read.
+					## Bare-channel form only: a conversation is paged to its end, so a busy channel needs a floor or the page cap ends the read.
 					--oldest)
 						if [ -z "${2:-}" ] ; then
 							echo "⛔ ERROR: $MDSC_CMD --slack-read: --oldest: value required (<epoch>[.<micros>])" >&2
@@ -49,14 +48,12 @@ case "$1" in
 						fi
 						readOldest="$2" ; shift 2
 					;;
-					## A member's own read on the cache's terms (the owner's design): served from the cache, or waited for on the comms
-					## service thread by the folder's fifo for up to <seconds>; never a call of the reader's own.
+					## A member's own read on the cache's terms: served from the cache, or waited for on the comms service thread by the folder's fifo for up to <seconds>; never a call of the reader's own.
 					--wait)
 						case "${2:-}" in ''|*[!0123456789]*) echo "⛔ ERROR: $MDSC_CMD --slack-read: --wait: whole seconds required" >&2 ; set +e ; return 1 ;; esac
 						readWait="$2" ; shift 2
 					;;
-					## The age this call accepts, in whole seconds: it overrides MDAT_SLACK_THREAD_CACHE_SECONDS here. Not --wait,
-					## which is the budget for waiting on the comms thread.
+					## The age this call accepts, in whole seconds: it overrides MDAT_SLACK_THREAD_CACHE_SECONDS here; not --wait, the budget for waiting on the comms thread.
 					--ttl)
 						case "${2:-}" in ''|*[!0123456789]*) echo "⛔ ERROR: $MDSC_CMD --slack-read: --ttl: whole seconds required" >&2 ; set +e ; return 1 ;; esac
 						readTtl="$2" ; shift 2
@@ -70,46 +67,38 @@ case "$1" in
 					;;
 				esac
 			done
-			## A READ TAKES THE IDENTITY FALLBACK OF A SEND: what a send posted under the bot, because the member's user identity could not reach the conversation, is read back
-			## under the bot as well. The read goes once as asked; where Slack says channel_not_found, not_in_channel or thread_not_found (a thread the bot started in its own DM) it goes once more under the bot, in the same call
-			## (no second process). --identity-bot asked is final.
-			local resolved rc channel threadTs
+			## A read takes the identity fallback of a send: where Slack says channel_not_found, not_in_channel or thread_not_found it goes once more under the bot, in the same call; --identity-bot asked is final.
+			local resolvedLine resolveRc readChannel threadTs
 			type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
-			resolved="$( DistroAgentsToolsResolveTarget "$target" "$memberName" )" && rc=0 || rc=$?
-			case "$rc" in
+			resolvedLine="$( DistroAgentsToolsResolveTarget "$readTarget" "$memberName" )" && resolveRc=0 || resolveRc=$?
+			case "$resolveRc" in
 				0)
-					type DistroAgentsToolsResolvedField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include" || return 1
-					DistroAgentsToolsResolvedField channel "$resolved" CHANNEL
-					local targetUserId=""
-					DistroAgentsToolsResolvedField targetUserId "$resolved" USER_ID
-					DistroAgentsToolsResolvedField threadTs "$resolved" THREAD_TS
+					DistroAgentsToolsResolvedField readChannel "$resolvedLine" CHANNEL
+					DistroAgentsToolsResolvedField threadTs "$resolvedLine" THREAD_TS
 					## A direct conversation whose party is the team bot is taken under the bot at once (AgentsToolsCommsSlackConversationPartyInto).
 					case "$memberName" in client-*) ;; *)
 						if [ "$identityAsBot" != "true" ] ; then
 							local readPartyIdentity=""
 							type AgentsToolsCommsSlackConversationPartyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.include" || return 1
-							! AgentsToolsCommsSlackConversationPartyInto readPartyIdentity "" "$memberName" "$channel" || [ "$readPartyIdentity" != bot ] || identityAsBot="true"
+							! AgentsToolsCommsSlackConversationPartyInto readPartyIdentity "" "$memberName" "$readChannel" || [ "$readPartyIdentity" != bot ] || identityAsBot="true"
 						fi
 					;; esac
 				;;
 				## A session address that names nowhere: the resolver's own line, why and what to pass instead.
 				3)
-					echo "⛔ ERROR: $MDSC_CMD --slack-read: $resolved" >&2
+					echo "⛔ ERROR: $MDSC_CMD --slack-read: $resolvedLine" >&2
 					set +e ; return 1
 				;;
 				*)
-					echo "⛔ ERROR: $MDSC_CMD --slack-read: could not resolve target '$target' -- pass <channel>:<ts> for one message, or a bare channel/conversation for its own messages" >&2
+					echo "⛔ ERROR: $MDSC_CMD --slack-read: could not resolve target '$readTarget' -- pass <channel>:<ts> for one message, or a bare channel/conversation for its own messages" >&2
 					set +e ; return 1
 				;;
 			esac
+			type AgentsToolsCommsClientSide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include" || return 1
 			local readErrFile="" readRc=0
 			mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && readErrFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read.XXXXXX" 2> /dev/null )" || :
 			AgentsToolsTempClaim "$readErrFile"
-			## No <ts>: the target names a conversation, not a message. Read the
-			## conversation itself -- the case a caller is in when it wants the ts
-			## of something just posted and so cannot supply one. AgentsToolsSlackCheck
-			## already reads a whole conversation through the paged reader; this is
-			## that read, reached under the member-facing name.
+			## No <ts>: the target names a conversation, read through the paged reader AgentsToolsSlackCheck, the case a caller is in when it wants the ts of something just posted.
 			if [ -z "$threadTs" ] ; then
 				if [ "$wantThread" = "true" ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --slack-read: --thread reads one thread and needs that thread's parent <ts> -- pass <channel>:<ts> --thread, or drop --thread to read the conversation" >&2
@@ -125,16 +114,13 @@ case "$1" in
 				## THE AGE THIS CALL ACCEPTS: its own --ttl, else the setting the cache reads at, else the thread default.
 				local convTtl="${readTtl:-${MDAT_SLACK_THREAD_CACHE_SECONDS:-15}}"
 				case "$convTtl" in ''|*[!0123456789]*) convTtl=15 ;; esac
-				## HUMAN-OWNER READS BOTH DMs, EACH FROM THE CACHE: the macro names one party, and its two conversations are
-				## keyed one per identity, exactly as a read naming that conversation id keys them, so a later read of that id
-				## is served the same entry. A leg the cache does not hold is not fetched here: the comms thread fills it.
-				## So this read answers partial or absent rather than an empty conversation.
+				## Human-owner reads both DMs, each from the cache, keyed one per identity as a read naming that conversation id keys them; a leg the cache does not hold is not fetched here, so the answer is partial or absent, never an empty conversation.
 				local hoParty=""
-				case "$channel" in
-					U*|W*) hoParty="$channel" ;;
+				case "$readChannel" in
+					U*|W*) hoParty="$readChannel" ;;
 					*) hoParty="" ;;
 				esac
-				if [ "$target" = "human-owner" ] && [ -n "$hoParty" ] ; then
+				if [ "$readTarget" = "human-owner" ] && [ -n "$hoParty" ] ; then
 					local hoProvenance="" hoFailReport="" hoMerged="" hoSorted="" hoOkCount=0 hoLegIndex=0 hoLegArgs=() tabChar=$'\t'
 					local hoLegIdentity hoLegDm hoLegInfo hoLegOut hoLegTagged hoLegReason hoLegRc hoLegDmRc
 					type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
@@ -153,8 +139,7 @@ case "$1" in
 							fi
 						fi
 						if [ -z "$hoLegReason" ] ; then
-							## THE LEG ASKS THE CACHE ALONE: the comms thread is the one thing that fills an entry.
-							## It carries the age this call accepts, and the budget the caller gave.
+							## The leg asks the cache alone, with the age this call accepts and the budget the caller gave: the comms thread is the one thing that fills an entry.
 							hoLegArgs=( "$memberName" "$hoLegDm" --oldest "$readOldest" --ttl "$convTtl" --wait "${readWait:-0}" )
 							[ "$hoLegIdentity" = "user" ] || hoLegArgs+=( --identity-bot )
 							hoLegRc=0
@@ -185,7 +170,7 @@ case "$1" in
 						hoOkCount=$(( hoOkCount + 1 ))
 						hoProvenance="$hoProvenance## dm=$hoLegDm identity=$hoLegIdentity status=ok"$'\n'
 					done
-		printf '## target=%s channel=%s (party id -- reads BOTH human-owner DMs, one per identity, each from the cache)\n' "$target" "$hoParty"
+		printf '## target=%s channel=%s (party id -- reads BOTH human-owner DMs, one per identity, each from the cache)\n' "$readTarget" "$hoParty"
 					## Provenance first, always both legs, then the payload.
 					printf '%s' "$hoProvenance"
 					if [ -n "$hoMerged" ] ; then
@@ -195,10 +180,10 @@ case "$1" in
 						}
 						LC_ALL=C awk -F "$tabChar" '
 							{
-								body = $6 ;
-								for ( i = 7 ; i <= NF ; i++ ) { body = body "\t" $i ; }
-								if ( $5 == "H" ) { print $4 " | " body ; }
-								else { print body ; }
+								bodyText = $6 ;
+								for ( fieldNo = 7 ; fieldNo <= NF ; fieldNo++ ) { bodyText = bodyText "\t" $fieldNo ; }
+								if ( $5 == "H" ) { print $4 " | " bodyText ; }
+								else { print bodyText ; }
 							}' <<< "$hoSorted" || {
 							echo "⛔ ERROR: $MDSC_CMD --slack-read: the lines served were sorted but could not be rendered, so what is above is not the answer, and nothing is concluded from this call." >&2
 							set +e ; return 1
@@ -219,51 +204,43 @@ case "$1" in
 					echo "⛔ ERROR: $MDSC_CMD --slack-read: NEITHER of the human-owner’s two DMs was served. Failed:$hoFailReport Nothing was read at all, so nothing whatsoever is known from this call about what the human-owner has or has not written. rc=4 means exactly this, distinct from rc=3 (one DM served, one not)." >&2
 					set +e ; return 4
 				fi
-				## THROUGH THE COMMS CACHE (AgentsTools.CommsCache.include), slack/<channel>: a read from a floor it covers is served from
-				## it; once its TTL has passed only what came after its newest is pulled from Slack and added. ONE PATH.
-				local convFile="" convTmp="" convAt="" convFrom="" convNewest="" convNow="" convKey convFetch="$readOldest"
+				## Through the comms cache (AgentsTools.CommsCache.include), slack/<channel>: a read from a covered floor is served from it, and once its TTL has passed only what came after its newest is pulled.
+				local convFile="" convTmp="" convAt="" convFrom="" convNewest="" convNow="" convFetch="$readOldest"
 				local convFloorNum="${readOldest%%.*}"
 				type AgentsToolsCommsCacheSlackDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
 				## --wait <seconds>: this read is on the cache's terms, waiting on the comms service thread for that long at most.
 				[ -z "$readWait" ] || { MDAT_COMMS_CACHE_ONLY="true" ; MDAT_COMMS_CACHE_WAIT_SECONDS="$readWait" ; }
-				if [ -n "${MMDAPP:-}" ] && [ "$convTtl" != 0 ] && AgentsToolsCommsCacheSlackDirInto convFile "$memberName" "$identityAsBot" "$channel" ; then
+				if [ -n "${MMDAPP:-}" ] && [ "$convTtl" != 0 ] && AgentsToolsCommsCacheSlackDirInto convFile "$memberName" "$identityAsBot" "$readChannel" ; then
 					convNow="$( date +%s )"
 					if AgentsToolsCommsCacheState "$convFile" ; then
 						convAt="$agentsCommsCacheAt" convFrom="$agentsCommsCacheFrom" convNewest="$agentsCommsCacheNewest"
 					fi
 					AgentsToolsCommsCacheInterest "$convFile" "$convNow" "$convTtl"
-					## A WAIT'S READ IS CACHE ONLY (MDAT_COMMS_CACHE_ONLY=true) on a team rig: the one comms thread ingests what is of interest
-					## (AgentsToolsCommsCachePullWatched), so this read serves what the cache holds, fresh or stale, and never fetches or
-					## refreshes by itself. A channel the cache does not cover yet is left to the thread as its recipe in `.want`, and is
-					## read as unread (rc 3).
+					## A wait's read is cache only on a team rig: the one comms thread ingests what is of interest, so this read serves what the cache holds and never fetches by itself; a channel the cache does not cover yet is left to the thread as its recipe in `.want` and read as unread (rc 3).
 					if [ "${MDAT_COMMS_CACHE_ONLY:-}" = "true" ] && [ "${MDAT_COMMS_CACHE_PULLER:-}" != "true" ] ; then
-						## FRESH, inside the reader's TTL and covering the floor: served as it stands. Else wanted from the thread and, with a
-						## budget, waited for by the folder's fifo; what came is served, and a stale folder nothing refreshed in time is served
-						## as it stands rather than read as nothing.
+						## Fresh and covering the floor: served as it stands; else wanted from the thread and, with a budget, waited for by the folder's fifo, then what came is served, and a stale folder nothing refreshed in time is served as it stands.
 						if [ -n "$convAt" ] && [ -d "$convFile" ] && [ $(( convNow - convAt )) -lt "$convTtl" ] && [ "${convFrom%%.*}" -le "$convFloorNum" ] && AgentsToolsCommsCacheServe "$convFile" "$readOldest" head ; then
-							echo "# $MDSC_CMD --slack-read: conversation $channel served from the cache, read $(( convNow - convAt ))s ago, the comms thread pulls it" >&2
+							echo "# $MDSC_CMD --slack-read: conversation $readChannel served from the cache, read $(( convNow - convAt ))s ago, the comms thread pulls it" >&2
 							[ -z "$readErrFile" ] || rm -f "$readErrFile"
 							return 0
 						fi
-						AgentsToolsCommsCacheWanted "$convFile" "slack-conversation $channel $memberName $identityAsBot $readOldest"
-						## WAIT OR UNREAD, by the request: with a budget (MDAT_COMMS_CACHE_WAIT_SECONDS) the read waits on the thread's pull by
-						## the folder's fifo, then serves what came; with none it is unread at once.
-						## A reader that takes what is ready (MDAT_COMMS_CACHE_STALE_OK) waits only where the cache holds nothing yet.
+						AgentsToolsCommsCacheWanted "$convFile" "slack-conversation $readChannel $memberName $identityAsBot $readOldest"
+						## With a budget (MDAT_COMMS_CACHE_WAIT_SECONDS) the read waits on the thread's pull by the folder's fifo; a reader that takes what is ready (MDAT_COMMS_CACHE_STALE_OK) waits only where the cache holds nothing yet.
 						if { [ "${MDAT_COMMS_CACHE_STALE_OK:-}" != "true" ] || [ -z "$convAt" ] ; } && AgentsToolsCommsCacheWaitReady "$convFile" "${MDAT_COMMS_CACHE_WAIT_SECONDS:-0}" && AgentsToolsCommsCacheState "$convFile" ; then
 							convAt="$agentsCommsCacheAt" convFrom="$agentsCommsCacheFrom" convNewest="$agentsCommsCacheNewest"
 							if [ -n "$convAt" ] && [ "${convFrom%%.*}" -le "$convFloorNum" ] && AgentsToolsCommsCacheServe "$convFile" "$readOldest" head ; then
-								echo "# $MDSC_CMD --slack-read: conversation $channel served from the cache after the comms thread pulled it" >&2
+								echo "# $MDSC_CMD --slack-read: conversation $readChannel served from the cache after the comms thread pulled it" >&2
 								[ -z "$readErrFile" ] || rm -f "$readErrFile"
 								return 0
 							fi
 						fi
 						## Nothing came in time: a stale folder that covers the floor is served as it stands; one not in the cache yet is unread.
 						if AgentsToolsCommsCacheState "$convFile" && [ "${agentsCommsCacheFrom%%.*}" -le "$convFloorNum" ] && AgentsToolsCommsCacheServe "$convFile" "$readOldest" head ; then
-							echo "# $MDSC_CMD --slack-read: conversation $channel served from the cache as it stands, read $(( convNow - agentsCommsCacheAt ))s ago, the comms thread pulls it" >&2
+							echo "# $MDSC_CMD --slack-read: conversation $readChannel served from the cache as it stands, read $(( convNow - agentsCommsCacheAt ))s ago, the comms thread pulls it" >&2
 							[ -z "$readErrFile" ] || rm -f "$readErrFile"
 							return 0
 						fi
-						echo "# $MDSC_CMD --slack-read: conversation $channel is not in the cache yet, the comms thread pulls it, and this read is unread" >&2
+						echo "# $MDSC_CMD --slack-read: conversation $readChannel is not in the cache yet, the comms thread pulls it, and this read is unread" >&2
 						return 3
 					fi
 					## Covered: the cache starts at or before this floor. Fresh: inside its TTL, served as it is.
@@ -271,7 +248,7 @@ case "$1" in
 						if [ $(( convNow - convAt )) -lt "$convTtl" ] ; then
 							if AgentsToolsCommsCacheServe "$convFile" "$readOldest" head ; then
 								## THE CUT-OFF APPLIED IS STATED: the floor the answer starts from is the one asked, or the start where none was.
-								echo "# $MDSC_CMD --slack-read: conversation $channel served from the cache, read $(( convNow - convAt ))s ago, from ${readOldest:-the start}" >&2
+								echo "# $MDSC_CMD --slack-read: conversation $readChannel served from the cache, read $(( convNow - convAt ))s ago, from ${readOldest:-the start}" >&2
 								[ -z "$readErrFile" ] || rm -f "$readErrFile"
 								return 0
 							fi
@@ -280,10 +257,9 @@ case "$1" in
 					else
 						convFrom=""
 					fi
-					## STALE IS ENOUGH for a call that waits no longer than the TTL (MDAT_COMMS_CACHE_STALE_OK): it is served what
-					## the cache covers at once, and the comms thread fills it. A reader starts no pull of its own.
+					## Stale is enough for a call that waits no longer than the TTL (MDAT_COMMS_CACHE_STALE_OK): it is served what the cache covers at once, and the comms thread fills it.
 					if [ "${MDAT_COMMS_CACHE_STALE_OK:-}" = "true" ] && [ -n "$convFrom" ] && AgentsToolsCommsCacheServe "$convFile" "$readOldest" head ; then
-						echo "# $MDSC_CMD --slack-read: conversation $channel served from the cache as it stands, the comms thread pulls it, from ${readOldest:-the start}" >&2
+						echo "# $MDSC_CMD --slack-read: conversation $readChannel served from the cache as it stands, the comms thread pulls it, from ${readOldest:-the start}" >&2
 						[ -z "$readErrFile" ] || rm -f "$readErrFile"
 						return 0
 					fi
@@ -291,12 +267,12 @@ case "$1" in
 					if ! AgentsToolsCommsCachePullTake "$convFile" "$convNow" ; then
 						## One pull at a time: a miss waits for the one that runs, and is served what it brought.
 						if AgentsToolsCommsCachePullAwait "$convFile" && AgentsToolsCommsCacheState "$convFile" && [ "${agentsCommsCacheFrom%%.*}" -le "$convFloorNum" ] && AgentsToolsCommsCacheServe "$convFile" "$readOldest" head ; then
-							echo "# $MDSC_CMD --slack-read: conversation $channel served from the cache after the pull that ran, from ${readOldest:-the start}" >&2
+							echo "# $MDSC_CMD --slack-read: conversation $readChannel served from the cache after the pull that ran, from ${readOldest:-the start}" >&2
 							[ -z "$readErrFile" ] || rm -f "$readErrFile"
 							return 0
 						fi
 						if [ -n "$convFrom" ] && AgentsToolsCommsCacheServe "$convFile" "$readOldest" head ; then
-							echo "# $MDSC_CMD --slack-read: conversation $channel served from the cache while another pull runs, from ${readOldest:-the start}" >&2
+							echo "# $MDSC_CMD --slack-read: conversation $readChannel served from the cache while another pull runs, from ${readOldest:-the start}" >&2
 							[ -z "$readErrFile" ] || rm -f "$readErrFile"
 							return 0
 						fi
@@ -305,8 +281,8 @@ case "$1" in
 					[ -z "$convFile" ] || { mkdir -p "$convFile" 2> /dev/null && convTmp="$( mktemp "$convFile/read.XXXXXX" 2> /dev/null )" ; } || { AgentsToolsCommsCachePullGive "$convFile" ; convFile="" ; convTmp="" ; convFetch="$readOldest" ; }
 					AgentsToolsTempClaim "$convTmp"
 				fi
-				echo "# $MDSC_CMD --slack-read: GET conversations.history channel=$channel${convFetch:+ oldest=$convFetch} (whole conversation, acting member $memberName)" >&2
-				local conversationArgs=( "$memberName" "$channel" )
+				echo "# $MDSC_CMD --slack-read: GET conversations.history channel=$readChannel${convFetch:+ oldest=$convFetch} (whole conversation, acting member $memberName)" >&2
+				local conversationArgs=( "$memberName" "$readChannel" )
 				local convOut="$convTmp"
 				[ "$identityAsBot" = "false" ] || conversationArgs+=( --identity-bot )
 				[ -z "$convFetch" ] || conversationArgs+=( --oldest "$convFetch" )
@@ -332,7 +308,7 @@ case "$1" in
 					rm -f "$convOut"
 				fi
 				if [ -n "$convTmp" ] ; then
-					if [ "$readRc" = "0" ] && AgentsToolsCommsCacheMerge "$convFile" "$convTmp" "${convFrom:-${readOldest:-0}}" "$convNow" "slack-conversation $channel $memberName $identityAsBot" ; then
+					if [ "$readRc" = "0" ] && AgentsToolsCommsCacheMerge "$convFile" "$convTmp" "${convFrom:-${readOldest:-0}}" "$convNow" "slack-conversation $readChannel $memberName $identityAsBot" ; then
 						AgentsToolsCommsCacheServe "$convFile" "$readOldest" head || readRc=1
 					else
 						## The cache could not take it: the caller still gets what was read.
@@ -345,7 +321,7 @@ case "$1" in
 				return 0
 			fi
 			if [ -n "$readOldest" ] && [ "$wantThread" != "true" ] ; then
-				echo "⛔ ERROR: $MDSC_CMD --slack-read: --oldest bounds how far back a conversation or a thread is read, and '$target' names one message -- drop --oldest, or drop the :<ts>, or add --thread" >&2
+				echo "⛔ ERROR: $MDSC_CMD --slack-read: --oldest bounds how far back a conversation or a thread is read, and '$readTarget' names one message -- drop --oldest, or drop the :<ts>, or add --thread" >&2
 				[ -z "$readErrFile" ] || rm -f "$readErrFile"
 				set +e ; return 1
 			fi
@@ -353,14 +329,11 @@ case "$1" in
 			if [ "$identityAsBot" = "true" ] ; then
 				identityArgs+=( --identity bot )
 			fi
-			## A thread read from a ts on (the communications reader's, F9.3): Slack returns the parent and the replies after it.
+			## A thread read from a ts on: Slack returns the parent and the replies after it.
 			[ -z "$readOldest" ] || oldestArgs+=( --form "oldest=$readOldest" )
 			if [ "$wantThread" = "true" ] ; then
-				echo "# $MDSC_CMD --slack-read: GET conversations.replies channel=$channel ts=$threadTs${readOldest:+ oldest=$readOldest} (${readOldest:+replies after it of the }full thread, acting member $memberName)" >&2
-				## Slack drops a message's own metadata.event_payload from this
-				## endpoint's reply unless this form field asks for it -- live-
-				## verified in this workspace: event_type alone survives without
-				## it, event_payload only with it.
+				echo "# $MDSC_CMD --slack-read: GET conversations.replies channel=$readChannel ts=$threadTs${readOldest:+ oldest=$readOldest} (${readOldest:+replies after it of the }full thread, acting member $memberName)" >&2
+				## Slack drops a message's own metadata.event_payload from this endpoint's reply unless the form field include_all_metadata asks for it; event_type alone survives without it.
 				local threadFile="" threadErrFile=""
 				mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || :
 				threadFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-thread.XXXXXX" 2> /dev/null )" || :
@@ -371,7 +344,7 @@ case "$1" in
 				AgentsToolsSlackReadBounded "$threadFile" "$threadErrFile" \
 					AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" \
 					--api conversations.replies \
-					--resolve-target "$channel" \
+					--resolve-target "$readChannel" \
 					--form "ts=$threadTs" \
 					--form "include_all_metadata=true" \
 					${oldestArgs[@]+"${oldestArgs[@]}"} \
@@ -384,7 +357,7 @@ case "$1" in
 					AgentsToolsSlackReadBounded "$threadFile" "$threadErrFile" \
 						AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" \
 						--api conversations.replies \
-						--resolve-target "$channel" \
+						--resolve-target "$readChannel" \
 						--form "ts=$threadTs" \
 						--form "include_all_metadata=true" \
 						${oldestArgs[@]+"${oldestArgs[@]}"} \
@@ -401,13 +374,9 @@ case "$1" in
 				cat "$threadFile"
 				rm -f "$threadFile" "$threadErrFile" 2> /dev/null || :
 			else
-				## ONE MESSAGE IS READ AS ONE MESSAGE. conversations.replies answers for a reply's
-				## own ts, and `oldest` with `inclusive` starts its answer AT that ts, so `limit=1`
-				## makes Slack return that one message plus the thread's parent. Asking for the
-				## thread instead cost a whole event-track thread's body on every single-message
-				## read, and a 32-minute burn on one live read.
-				echo "# $MDSC_CMD --slack-read: GET conversations.replies channel=$channel ts=$threadTs (single message, oldest=$threadTs inclusive limit=1, acting member $memberName)" >&2
-				local response callRc=0 responseFile="" responseErrFile=""
+				## One message is read as one message: conversations.replies answers for a reply's own ts, and `oldest` with `inclusive` starts its answer AT that ts, so `limit=1` returns that message plus the thread's parent, where asking for the thread cost a whole event-track thread's body on every read.
+				echo "# $MDSC_CMD --slack-read: GET conversations.replies channel=$readChannel ts=$threadTs (single message, oldest=$threadTs inclusive limit=1, acting member $memberName)" >&2
+				local callRc=0 responseFile="" responseErrFile=""
 				mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || :
 				responseFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-read-one.XXXXXX" 2> /dev/null )" || :
 				AgentsToolsTempClaim "$responseFile"
@@ -417,7 +386,7 @@ case "$1" in
 				AgentsToolsSlackReadBounded "$responseFile" "$responseErrFile" \
 					AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" \
 					--api conversations.replies \
-					--resolve-target "$channel" \
+					--resolve-target "$readChannel" \
 					--form "ts=$threadTs" \
 					--form "oldest=$threadTs" \
 					--form "inclusive=true" \
@@ -432,7 +401,7 @@ case "$1" in
 					AgentsToolsSlackReadBounded "$responseFile" "$responseErrFile" \
 						AgentsToolsCommsSlackRun --intern-op-slack-call "$memberName" \
 						--api conversations.replies \
-						--resolve-target "$channel" \
+						--resolve-target "$readChannel" \
 						--form "ts=$threadTs" \
 						--form "oldest=$threadTs" \
 						--form "inclusive=true" \
@@ -457,11 +426,11 @@ case "$1" in
 					0)
 					;;
 					1)
-						echo "⛔ ERROR: $MDSC_CMD --slack-read: COULD NOT READ $channel:$threadTs -- conversations.replies answered successfully but returned no message carrying that exact ts. This is a failed read, NOT an empty conversation: do not conclude the message is absent or unanswered from this result. Check the ts and the channel, then read again." >&2
+						echo "⛔ ERROR: $MDSC_CMD --slack-read: COULD NOT READ $readChannel:$threadTs -- conversations.replies answered successfully but returned no message carrying that exact ts. This is a failed read, NOT an empty conversation: do not conclude the message is absent or unanswered from this result. Check the ts and the channel, then read again." >&2
 						set +e ; return 1
 					;;
 					*)
-						echo "⛔ ERROR: $MDSC_CMD --slack-read: COULD NOT READ $channel:$threadTs -- the conversations.replies response could not be parsed as an API response, or Slack refused it (see the selector's own error above). Nothing was read, so nothing about that message is known from this call." >&2
+						echo "⛔ ERROR: $MDSC_CMD --slack-read: COULD NOT READ $readChannel:$threadTs -- the conversations.replies response could not be parsed as an API response, or Slack refused it (see the selector's own error above). Nothing was read, so nothing about that message is known from this call." >&2
 						set +e ; return 1
 					;;
 				esac

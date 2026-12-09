@@ -1,29 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on --manager-session-transcript-read --session-id <id> [--run] [--tail <lines>] [--log], the
-## console's read of what one run, or every run of one coworking session, did -- run rather than read, against a
-## rig workspace built here: its own spawn records, the stores of its own runs, transcripts in a team data folder
-## of its own, session logs, and a process list of its own.
-## Held: the whole output, byte for byte. One `source` row a run first, saying where its lines are read from: its
-## transcript, or its session log where it has none, or neither. Then the `feed` rows: each operation of the
-## transcript as the line the tracking thread shows for it, with its emoji, by the tracking post's own template --
-## a tool call with its outcome, a round with its tokens, a wait with its result, a message out -- with its
-## moment, the run, its member, and the box it stands in. THE LAST LINES of a run are read, and never from the
-## middle of a body: a --tail that would start inside the body of a tool line starts at that tool line. A
-## transcript in two parts is read across its parts. THE LINES OF A SESSION come in the order of their times, each
-## marked with its member; where its runs are cut, they start where every run's are held. --run reads the founder
-## alone. A RUN WITH NO TRANSCRIPT shows the end of its session log, and its first line says so; --log asks for
-## that of a run that has both. A log line is exact, a TAB written \t, a backslash \\ and a carriage return \r,
-## and a value of the shape of a Slack token is [redacted] in a log line and in a feed line alike. An id that
-## names nothing is one error line and status 1. A MEMBER THAT JOINS A RUNNING SESSION after the registry was
-## built, its record added to the folder the session already has, is in the next read with its feed, whatever
-## the clock says. It writes nothing but a registry it had to rebuild: no post is
-## made, the wait set the tracking poster keeps beside a run's feed is not written, and no scratch file is left
-## but the tooling's 10 s kept process list. The registry's own housekeeping thread, started by a rebuild at most
-## every 5 minutes (AgentsToolsRegistryHousekeepingDue), is held off with AGENTS_REGISTRY_HOUSEKEEPING: its
-## writes are its own, checked where it is.
-## A call from inside a member's session is refused. And the help pair, with the three row forms the output is
-## checked against. A fake `curl` first on PATH would log a request: none is made. Offline; only the rig's own
-## tree is read or written.
+## Behavioural check on --manager-session-transcript-read --session-id <id> [--run] [--tail <lines>] [--log], the console's read of what one run, or every run of one coworking session, did: run rather than read, against a rig workspace built here (its own spawn records, run stores, transcripts in a team data folder, session logs and process list).
+## Held: the whole output byte for byte, one `source` row a run (its transcript, else its session log, else neither) and then the `feed` rows as the tracking thread shows each operation by the tracking post's own template; the last lines of a run, never from the middle of a body; a transcript in two parts read across both; the lines of a session in the order of their times, cut where every run's are held; --run reads the founder alone; --log asks for the raw log; a log line exact (TAB \t, backslash \\, carriage return \r) and a Slack-token-shaped value [redacted] in log and feed alike; an id that names nothing is one error line and status 1; a member joining a running session after the registry was built is in the next read.
+## It writes nothing but a registry it had to rebuild (the registry's housekeeping thread is held off with AGENTS_REGISTRY_HOUSEKEEPING): no post, no wait set of the tracking poster, no scratch file but the tooling's 10 s kept process list; a call from inside a member's session is refused; and the help pair with the three row forms. Offline: a fake `curl` first on PATH would log a request, and none is made; only the rig's own tree is read or written.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -36,7 +14,7 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerSessionTranscriptReadCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
@@ -101,7 +79,7 @@ rigWhole(){ ## file, text -- how many lines of the file are that text, whole
 }
 rigPrint(){ ## file -- its inode and the sum of its bytes; no-file where there is none
 	[ -f "$1" ] || { printf 'no-file\n' ; return 0 ; }
-	printf '%s:%s\n' "$( ls -i "$1" | LC_ALL=C awk '{ print $1 ; exit ; }' )" "$( cksum < "$1" | LC_ALL=C tr -s ' \t' '-' )"
+	printf '%s:%s\n' "$( ls -i "$1" | LC_ALL=C awk '{ print $1 ; }' )" "$( cksum < "$1" | LC_ALL=C tr -s ' \t' '-' )"
 }
 rigOthers(){ ## -- every file of the rig workspace and its team data but the two session registries, each with the sum of its bytes, as one sum
 	( cd "$rigTmp" && find ws data -type f ! -name spawned-sessions.registry ! -name pending-replies.registry ! -name ps-args.txt | LC_ALL=C sort | while IFS= read -r othersFile ; do printf '%s %s\n' "$othersFile" "$( cksum < "$othersFile" )" ; done ) | cksum
@@ -110,8 +88,7 @@ rigFeed(){ ## -- the feed rows of the last output as `<time> <spawn-id> <text>`,
 	LC_ALL=C awk -F'\t' '$1 == "feed" { print $2, $3, $7 ; }' "$rigTmp/out"
 }
 
-## THE STORES. A session of three: its founder and a member wrote lines in turn, and a second member has a session
-## log and no transcript.
+## The stores: a session of three, its founder and a member writing lines in turn, and a second member with a session log and no transcript.
 rigRec sess-t sess-t magic-coordinator '2026-10-13 09:00 +0300'
 rigRec run-m sess-t keeper-rig '2026-10-13 09:01 +0300'
 rigRec run-q sess-t magic-tester '2026-10-13 09:02 +0300'
@@ -154,8 +131,7 @@ rigTranscript run-p session-p.log <<'RIGLINES'
 2026-10-13T07:20:08Z ROLL -> session-p-part2.log
 RIGLINES
 printf '2026-10-13T07:20:08Z CONTINUED from session-p.log\n2026-10-13T07:20:09Z ROUND n=8 in=1 cache-read=0 cache-write=0 out=1\n2026-10-13T07:20:10Z ROUND n=9 in=1 cache-read=0 cache-write=0 out=1\n' > "$rigData/audit/session-p-part2.log"
-## A lone run with a session log and no pointer to a transcript: a TAB, a backslash, a value of the shape of a
-## Slack token, put together here so that no file of the package holds one, and a carriage return.
+## A lone run with a session log and no pointer to a transcript: a TAB, a backslash, a Slack-token-shaped value (put together here so no file of the package holds one) and a carriage return.
 rigToken="xoxb-""1234567890""-abcdefABCDEF"
 rigRec run-l run-l keeper-rig '2026-10-13 10:20 +0300'
 mkdir -p "$rigStores/run-l"
@@ -202,10 +178,10 @@ rigAssert "and a --tail that ends on a head line gives that line alone" "$rigRc 
 echo "-- 2. a transcript in two parts --"
 rigRun "$rigOp" --session-id run-p --tail 10
 rigAssert "control: the second part holds three lines, and the first nine" "$( LC_ALL=C awk 'END { print NR ; }' "$rigData/audit/session-p.log" ) $( LC_ALL=C awk 'END { print NR ; }' "$rigData/audit/session-p-part2.log" )" "9 3"
-rigAssert "--tail 10 holds the last seven lines of the first part, then the three of the second, in their order" "$rigRc $( LC_ALL=C awk -F'\t' '$1 == "feed" { text = $7 ; sub( / · in .*/, "", text ) ; printf "%s|", text ; }' "$rigTmp/out" )" "0 🧠 round 2|🧠 round 3|🧠 round 4|🧠 round 5|🧠 round 6|🧠 round 7|🔹 roll|🔹 continued|🧠 round 8|🧠 round 9|"
+rigAssert "--tail 10 holds the last seven lines of the first part, then the three of the second, in their order" "$rigRc $( LC_ALL=C awk -F'\t' '$1 == "feed" { feedText = $7 ; sub( / · in .*/, "", feedText ) ; printf "%s|", feedText ; }' "$rigTmp/out" )" "0 🧠 round 2|🧠 round 3|🧠 round 4|🧠 round 5|🧠 round 6|🧠 round 7|🔹 roll|🔹 continued|🧠 round 8|🧠 round 9|"
 rigAssert "its source is the transcript, named by its first part" "$( LC_ALL=C awk -F'\t' '$1 == "source" { print $2, $4, $5 ; }' "$rigTmp/out" )" "run-p transcript $rigData/audit/session-p.log"
 rigRun "$rigOp" --session-id run-p
-rigAssert "with no --tail the whole of a short transcript is read, both parts: twelve lines" "$rigRc $( LC_ALL=C awk -F'\t' '$1 == "feed" { rows++ ; } END { print rows + 0 ; }' "$rigTmp/out" )" "0 12"
+rigAssert "with no --tail the whole of a short transcript is read, both parts: twelve lines" "$rigRc $( LC_ALL=C awk -F'\t' '$1 == "feed" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigTmp/out" )" "0 12"
 
 echo "-- 3. the lines of a session, in the order of their times --"
 rigRun "$rigOp" --session-id sess-t
@@ -225,9 +201,9 @@ rigAssert "the lines of the two members come in turn, as they were written, and 
 rigRun "$rigOp" --session-id sess-t --tail 2
 rigAssert "where the runs of a session are cut, its lines start where every run's are held: the founder's last two start at :03 and the member's at :04, so the lines start at :04, and no run is shown with a gap" "$rigRc $( rigFeed | LC_ALL=C awk '{ printf "%s:%s ", $1, $2 ; }' )" "0 2026-10-13T07:00:04Z:run-m 2026-10-13T07:00:05Z:sess-t 2026-10-13T07:00:06Z:run-m "
 rigRun "$rigOp" --session-id sess-t --run
-rigAssert "--run reads the founder alone, whose id is its session's: its source and its lines, and no other run's" "$rigRc $( LC_ALL=C awk -F'\t' '$1 == "source" { sources = sources $2 " " ; } $1 == "feed" { rows[$3]++ ; } $1 == "log" { logs++ ; } END { printf "%s/ %s %s %s", sources, rows["sess-t"] + 0, rows["run-m"] + 0, logs + 0 ; }' "$rigTmp/out" )" "0 sess-t / 3 0 0"
+rigAssert "--run reads the founder alone, whose id is its session's: its source and its lines, and no other run's" "$rigRc $( LC_ALL=C awk -F'\t' '$1 == "source" { sourceList = sourceList $2 " " ; } $1 == "feed" { rowsByRun[$3]++ ; } $1 == "log" { logCount++ ; } END { printf "%s/ %s %s %s", sourceList, rowsByRun["sess-t"] + 0, rowsByRun["run-m"] + 0, logCount + 0 ; }' "$rigTmp/out" )" "0 sess-t / 3 0 0"
 rigRun "$rigOp" --session-id run-m
-rigAssert "the own id of a member that joined shows that run alone" "$rigRc $( LC_ALL=C awk -F'\t' '$1 == "source" { printf "%s ", $2 ; } $1 == "feed" { rows[$3]++ ; } END { for ( key in rows ) printf "%s=%s", key, rows[key] ; }' "$rigTmp/out" )" "0 run-m run-m=3"
+rigAssert "the own id of a member that joined shows that run alone" "$rigRc $( LC_ALL=C awk -F'\t' '$1 == "source" { printf "%s ", $2 ; } $1 == "feed" { rowsByRun[$3]++ ; } END { for ( runKey in rowsByRun ) printf "%s=%s", runKey, rowsByRun[runKey] ; }' "$rigTmp/out" )" "0 run-m run-m=3"
 
 echo "-- 4. a run with no transcript, and the raw log on request --"
 rigRun "$rigOp" --session-id run-l --tail 4
@@ -240,7 +216,7 @@ rigAssert "a run with no transcript shows its session log: the first line says t
 	printf 'log\trun-l\tkeeper-rig\tlast\\rline\n'
 } )"
 rigAssert "a token in a session log is not printed: [redacted] stands in its place, and the log itself still holds it" "$( LC_ALL=C grep -c -F -- "$rigToken" "$rigTmp/out" || : ) $( LC_ALL=C grep -c -F -- '[redacted]' "$rigTmp/out" || : ) $( LC_ALL=C grep -c -F -- "$rigToken" "$rigStores/run-l/session.log" || : )" "0 1 1"
-rigAssert "every row has the fields of its kind: 5 of a source, 4 of a log" "$( LC_ALL=C awk -F'\t' '{ want = ( $1 == "source" ) ? 5 : ( $1 == "log" ) ? 4 : -1 ; if ( NF != want ) bad++ ; } END { print NR ":" bad + 0 ; }' "$rigTmp/out" )" "5:0"
+rigAssert "every row has the fields of its kind: 5 of a source, 4 of a log" "$( LC_ALL=C awk -F'\t' '{ fieldWant = ( $1 == "source" ) ? 5 : ( $1 == "log" ) ? 4 : -1 ; if ( NF != fieldWant ) badCount++ ; } END { print NR ":" badCount + 0 ; }' "$rigTmp/out" )" "5:0"
 rigRun "$rigOp" --session-id run-w
 rigAssert "a run with both shows its transcript: a wait with its result and what it waited on, a message out with its first line, its ampersand and angle brackets as they were written, and a token in a command [redacted]" "$rigRc $( cat "$rigTmp/out" )" "0 $( {
 	printf 'source\trun-w\tkeeper-rig\ttranscript\t%s\n' "$rigData/audit/session-w.log"
@@ -287,8 +263,7 @@ rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout
 rigAssert "the operation is one arm of the include of the sessions; a line of the feed is made by the tracking post's own renderer and its template, and the feed file its poster empties is never read" \
 	"$( LC_ALL=C grep -c -x -e "	$rigOp)" "$rigHere/manager/AgentsTools.ManagerSession.include" || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.OpManagerSessionTranscriptRead.include" | LC_ALL=C grep -c -e 'AgentsEventTrackPostRender feed ' || : ) $( cat "$rigHere"/*/AgentsTools.Manager*.include "$rigHere/manager/AgentsManagerSessionTranscript.awk" "$rigHere/manager/AgentsManagerSessionRead.awk" | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -e '/feed' -e 'feed\.posting' || : )" "1 1 0"
 
-## A MEMBER JOINS A RUNNING SESSION after the registry was built: its record is added to the sandbox folder the
-## session already has, and every time is made older than the registry, so that no comparison of times could tell.
+## A member joins a running session after the registry was built: its record is added to the sandbox folder the session already has, and every time is made older than the registry, so no comparison of times could tell.
 printf -- '---\nsession-id: sess-t\nspawn-id: run-j\nhost: %s\nworkspace: rigws\nowner: magic-librarian\nstatus: spawn-succeeded\nstarted-at: 2026-10-13 09:03 +0300\nresolved-at: 2026-10-13 12:00 +0300\n---\n\n# Spawn session\n' "$rigHost" > "$rigSp/sess-t/run-j.spawn.md"
 rigTranscript run-j session-j.log <<'RIGLINES'
 2026-10-13T07:00:07Z START session=run-j member=magic-librarian
@@ -297,21 +272,21 @@ RIGLINES
 TZ=UTC touch -t 202610010000.00 "$rigSp/sess-t/run-j.spawn.md" "$rigSp/sess-t" "$rigSp"
 rigJoinNewer="none-newer"
 for rigJoinPath in "$rigSp" "$rigSp/sess-t" "$rigSp/sess-t/run-j.spawn.md" ; do [ ! "$rigJoinPath" -nt "$rigAgents/spawned-sessions.registry" ] || rigJoinNewer="newer:$rigJoinPath" ; done
-rigAssert "control: the member's record stands in the session's own folder, nothing there is newer than the registry, and the registry holds the session and not the member" "$( ls "$rigSp/sess-t" | LC_ALL=C tr '\n' ' ' )$rigJoinNewer $( LC_ALL=C awk '$2 == "sess-t" { rows++ ; } $8 == "run-j" { joined++ ; } END { print rows + 0 ":" joined + 0 ; }' "$rigAgents/spawned-sessions.registry" )" "run-j.spawn.md sess-t.spawn.md none-newer 3:0"
+rigAssert "control: the member's record stands in the session's own folder, nothing there is newer than the registry, and the registry holds the session and not the member" "$( ls "$rigSp/sess-t" | LC_ALL=C tr '\n' ' ' )$rigJoinNewer $( LC_ALL=C awk '$2 == "sess-t" { rowCount++ ; } $8 == "run-j" { joinCount++ ; } END { print rowCount + 0 ":" joinCount + 0 ; }' "$rigAgents/spawned-sessions.registry" )" "run-j.spawn.md sess-t.spawn.md none-newer 3:0"
 rigRun "$rigOp" --session-id sess-t
 rigAssert "a member that joined a running session after the registry was built is in the next read of that session, with its feed: its source row, and its lines after the others, in the order of their times" \
-	"$rigRc $( LC_ALL=C awk -F'\t' '$1 == "source" { printf "%s:%s ", $2, $4 ; }' "$rigTmp/out" )/ $( rigFeed | LC_ALL=C awk '$2 == "run-j"' | LC_ALL=C tr '\n' '|' ) $( LC_ALL=C awk -F'\t' '$1 == "feed" { rows++ ; } END { print rows + 0 ; }' "$rigTmp/out" )" \
+	"$rigRc $( LC_ALL=C awk -F'\t' '$1 == "source" { printf "%s:%s ", $2, $4 ; }' "$rigTmp/out" )/ $( rigFeed | LC_ALL=C awk '$2 == "run-j"' | LC_ALL=C tr '\n' '|' ) $( LC_ALL=C awk -F'\t' '$1 == "feed" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigTmp/out" )" \
 	"0 sess-t:transcript run-m:transcript run-q:session-log run-j:transcript / 2026-10-13T07:00:07Z run-j ▶️ run start|2026-10-13T07:00:08Z run-j 🧠 round 1 · in 1 · cache 0 · out 1| 8"
 rigRegBefore="$( rigPrint "$rigAgents/spawned-sessions.registry" ) $( rigPrint "$rigAgents/pending-replies.registry" )"
 rigRun "$rigOp" --session-id sess-t
-rigAssert "and the read after it rewrites no registry" "$rigRc $( LC_ALL=C awk -F'\t' '$1 == "source" { rows++ ; } END { print rows + 0 ; }' "$rigTmp/out" ) $( rigPrint "$rigAgents/spawned-sessions.registry" ) $( rigPrint "$rigAgents/pending-replies.registry" )" "0 4 $rigRegBefore"
+rigAssert "and the read after it rewrites no registry" "$rigRc $( LC_ALL=C awk -F'\t' '$1 == "source" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigTmp/out" ) $( rigPrint "$rigAgents/spawned-sessions.registry" ) $( rigPrint "$rigAgents/pending-replies.registry" )" "0 4 $rigRegBefore"
 
 echo "-- 7. the help pair --"
 rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"
 rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp $rigSyntaxTail"
 rigEntry(){ ## -- the operation's entry in the help.md, from under its heading to the next operation's
-	LC_ALL=C awk -v head="$( printf '\t\t%s %s' "$rigOp" "$rigSyntaxTail" )" '$0 == head { on = 1 ; next ; } on && /^\t\t--/ { exit ; } on { print ; }' "$rigHelpMd"
+	LC_ALL=C awk -v entryHead="$( printf '\t\t%s %s' "$rigOp" "$rigSyntaxTail" )" '$0 == entryHead { entryOn = 1 ; next ; } entryOn && /^\t\t--/ { exit ; } entryOn { print ; }' "$rigHelpMd"
 }
 rigAssert "the operation has its syntax echo, its syntax line and its entry, once each, and in no other form" "$( LC_ALL=C grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s %s' "$rigOp" "$rigSyntaxTail" )" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp " "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp " "$rigHelpMd" || : )" "1 1 1 1 1"
 rigForm(){ ## row kind -- the form line of that row in the entry, its back quotes and its indent taken off
@@ -323,7 +298,7 @@ rigKindsBad=""
 for rigCall in "sess-t" "run-w" "run-l" "sess-t --log" ; do
 	rigRun "$rigOp" --session-id $rigCall
 	for rigKind in source log feed ; do
-		rigKindsBad="$rigKindsBad$( LC_ALL=C awk -F'\t' -v wantKind="$rigKind" -v wantFields="$( rigForm "$rigKind" | LC_ALL=C awk '{ print NF ; }' )" '$1 == wantKind && NF != wantFields { bad++ ; } $1 != "source" && $1 != "log" && $1 != "feed" { bad++ ; } END { if ( bad ) printf " [%s: %s rows]", wantKind, bad ; }' "$rigTmp/out" )"
+		rigKindsBad="$rigKindsBad$( LC_ALL=C awk -F'\t' -v wantKind="$rigKind" -v wantFields="$( rigForm "$rigKind" | LC_ALL=C awk '{ print NF ; }' )" '$1 == wantKind && NF != wantFields { badCount++ ; } $1 != "source" && $1 != "log" && $1 != "feed" { badCount++ ; } END { if ( badCount ) printf " [%s: %s rows]", wantKind, badCount ; }' "$rigTmp/out" )"
 	done
 done
 rigAssert "and every row printed has exactly the fields its form names, and no line is of another kind" "${rigKindsBad:-each as its form}" "each as its form"

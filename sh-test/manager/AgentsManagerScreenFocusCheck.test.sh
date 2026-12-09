@@ -1,37 +1,12 @@
 #!/usr/bin/env bash
-## Behavioural check on what the manager screen (sh-lib/manager/LocalManagerScreen.py) does when the selection comes to
-## stand on a folder, a row that opens a level of its own, run rather than read. The screen's own code runs through
-## the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py), and where it would call the
-## dispatcher it calls a stand-in script (check-fixtures/manager-screen.tools.stub.sh), which notes each start and
-## prints the fixture: rows in the forms the list operations of the screen print.
-## Held: the list of a folder is read while its row is selected, with no Enter, and the left window then shows the
-## summary of that folder from its real rows, in the form of its kind: the sessions by their states, then the
-## running and the waiting ones one by one with their agents, tokens and members; the asks with how many have no
-## asker, for whom they are, the oldest, then the oldest few with who asks whom; the members with who runs and who
-## is not started from here and why; the locations with which is not present; what is to start group by group; a
-## root of the digest with its subjects, the ones that miss a line first; the routines by whether they are
-## started; the server keys with every public key whole; a subject of the settings with its values and never a
-## secret; a subject of the configuration with its missing lines first. Until the rows have come the window says
-## `Populating <name>...`. The read of a folder starts only when the selection has rested on its row, so a selection
-## that runs over the folders starts the read of the one it stops on alone; one such read runs at a time, and one
-## under way for a folder that was left never shows in another. While the selection stays on a folder the period
-## reads it no more; coming back to it reads it again once its period has passed. Entering a folder afterwards reads
-## nothing again until its period has passed. The checks of the installation are never run by the focus: their folder says that
-## they were not run, and which key runs them, and that key runs them from the row of the folder, after which the
-## folder says how they ended and when. A folder whose read fails says so in the left window.
-## Offline: no operation of the real tooling is called.
-## Reconciled for F11.0: `Launch / Spawn` is named `Launchpad`, `Consoles (Tools)` `Consoles`.
-## Reconciled for F11.0, the table lines: two spaces between the columns of every table.
-## The count of Pending Questions: the root reads the count of the asks (`--count`) whatever is shown, and that start is no read of a folder: the helpers leave it out.
-## Reconciled for F11.5: the roots are Dashboard, Pending Questions, Magic-Team (Agents), Locations, Consoles, Settings and Configuration, so the selection steps through those, and the sessions and the members are read inside Magic-Team (Agents) (Activity, Team Members); the asks, the places and the consoles keep their cases.
-## Reconciled for the removal of Pending Questions from Magic-Team (owner-approved: it is a root alone now, "we keep those in root and not duplicating it in Magic-Team"): the sections of Magic-Team are `.. activity launch team teamdata routines`, so the sessions are the first one after the row that goes up and every step inside Magic-Team is one nearer the top.
-## Reconciled for the subject `Configure Harness` of the configuration (the folder mounted after `Git Settings`): the digest of the configuration lists it among its folders, as AgentsManagerScreenConfigurationCheck does.
+## Offline check of what the manager screen (sh-lib/manager/LocalManagerScreen.py) does when the selection comes to stand on a folder: the read starts once the selection has rested, with no Enter, and the left window shows the folder's summary from its real rows.
+## The screen's own code runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a stand-in script (check-fixtures/manager-screen.tools.stub.sh) that notes each start and prints the fixture rows.
+## Held: the summary of each kind of folder, `Populating <name>...` until the rows come, one read at a time, no re-read within the period, the checks of the installation run only by key, and a failed read said in the left window.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
-rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
-rigDriver="$rigFixtures/manager-screen.driver.py"
-rigTools="$rigFixtures/manager-screen.tools.stub.sh"
+rigDriver="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py"
+rigTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools.stub.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -39,7 +14,7 @@ rigRefuse(){
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenFocusCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -59,13 +34,8 @@ rigRow(){ ## the fields of one row, joined by TAB
 	while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done
 	printf '%s\n' "$rowText"
 }
-## What no machine has: five sessions, one running with three runs of two members, one waiting whose control thread
-## is gone, one unclosed, two finished; three asks, the oldest of a run that is gone; four members, one running, one
-## that is nobody to start and one whose workspace is not here; three locations, one absent; three things to start
-## in two groups; a subject of the settings and one of the configuration, with a secret that is set and one that is
-## missing; four routines, one started here, one with members named, one broken, one not for a hand; two groups of
-## server keys, a key whose row carries its whole line and one that is absent; two checks; one block.
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+## The fixture holds each kind of row with its odd cases: a run that is gone, an absent place, a missing secret, a broken routine, an absent key.
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 {
 	rigRow session s-run daily_of_Monday running 2026-10-13T01:00:00Z - 3 running=2,finished=1 running 2026-10-13T01:00:05Z alive 57100000 - - - active
 	rigRow run s-run sp-1 magic-coordinator done live running 2026-10-13T01:00:00Z - righost ws-one working
@@ -77,8 +47,8 @@ rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 	rigRow session s-done old_work finished 2026-10-11T00:00:00Z 2026-10-11T01:00:00Z 2 finished=2 - - none 900 - - - closed
 	rigRow session s-done2 older_work finished 2026-10-10T00:00:00Z 2026-10-10T01:00:00Z 1 finished=1 - - none 100 - - - closed
 	rigRow counters 1 0 2 2 3 0.42 righost
-} > "$rigF/rows.--manager-session-list"
-cat > "$rigF/rows.--read-pending-reply" <<'RIGROWS'
+} > "$rigFixtureDir/rows.--manager-session-list"
+cat > "$rigFixtureDir/rows.--read-pending-reply" <<'RIGROWS'
 PENDING-REPLY: ask-new
 asked-at: 2026-10-13 02:20 +0000
 kind: question
@@ -110,17 +80,17 @@ RIGROWS
 	rigRow member keeper-myx KM Keeper Myx - keeper ws-one present active idle -
 	rigRow member human-owner HO Human Owner - human ws-one present reference-only idle -
 	rigRow member far-member FM Far Member - keeper ws-far not-present active idle -
-} > "$rigF/rows.--manager-team-member-list"
+} > "$rigFixtureDir/rows.--manager-team-member-list"
 {
 	rigRow place ws-one Ws_One workspace read-write /rig/Workspaces/ws-one present yes 2
 	rigRow place gone-work Gone_Work workspace read-write /rig/Volumes/gone-work absent no 0
 	rigRow place deep Deep directory read-only /rig/Workspaces/ws-one/source/deep present no -
-} > "$rigF/rows.--manager-place-list"
+} > "$rigFixtureDir/rows.--manager-place-list"
 {
 	rigRow console agents Distro Agents_Console terminal /rig/Workspaces/ws-one bash DistroAgentsConsole.sh
 	rigRow console source Distro Source_Console terminal /rig/Workspaces/ws-one bash DistroSourceConsole.sh
 	rigRow console top System Top terminal /rig top
-} > "$rigF/rows.--manager-console-list"
+} > "$rigFixtureDir/rows.--manager-console-list"
 {
 	rigRow subject interface 2 Interface
 	rigRow subject slack 3 Slack
@@ -129,34 +99,34 @@ RIGROWS
 	rigRow line slack app channel set C123 Channel The_channel no:set_at_deployment text workspace file - /rig/conf configuration
 	rigRow line slack app token secret-set hidd******** Bot_token The_token_of_the_bot no:set_at_deployment text workspace file - /rig/conf configuration
 	rigRow line slack hooks signing secret-missing - Signing_secret The_signing_secret no:set_at_deployment text workspace file - /rig/conf configuration
-} > "$rigF/rows.--manager-config-digest"
+} > "$rigFixtureDir/rows.--manager-config-digest"
 {
 	rigRow routine magic-coordinator.daily.routine.md magic-coordinator startable any work - Daily_meeting - -
 	rigRow routine magic-coordinator.retro.routine.md magic-coordinator not-startable any work - Retro needs_members members
 	rigRow routine keeper-myx.sweep.routine.md keeper-myx broken - work - Sweep its_file_is_broken -
 	rigRow routine keeper-myx.audit.routine.md keeper-myx not-startable keeper-myx work - Audit not_for_a_hand -
-} > "$rigF/rows.--manager-routine-list"
+} > "$rigFixtureDir/rows.--manager-routine-list"
 {
 	rigRow group git 1 To_add_to_git -
 	rigRow key deploy Deploy_key git outgoing ssh-ed25519 SHA256:abcdef short-marker /rig/keys/deploy.pub present ssh-ed25519_AAAAC3NzaWHOLEKEY_rig@host
 	rigRow group trust 1 To_trust_when_connecting -
 	rigRow key host Host_key trust incoming ssh-ed25519 SHA256:fedcba short-marker /rig/keys/host.pub absent
-} > "$rigF/rows.--manager-keys-list"
-printf 'fact\t-\tname\tws-one\nfact\t-\tpath\t/rig/Workspaces/ws-one\n' > "$rigF/rows.--manager-workspace-read"
+} > "$rigFixtureDir/rows.--manager-keys-list"
+printf 'fact\t-\tname\tws-one\nfact\t-\tpath\t/rig/Workspaces/ws-one\n' > "$rigFixtureDir/rows.--manager-workspace-read"
 {
 	rigRow check install tools bash Bash ok fine -
 	rigRow check slack app token Token fail the_token_is_missing set_the_token
 	rigRow summary 2 1 0 1 0 12
-} > "$rigF/rows.--manager-check-run"
+} > "$rigFixtureDir/rows.--manager-check-run"
 {
 	rigRow block data Team_Data 1
 	rigRow figure data root Team_Data_Root 12 count ok -
-} > "$rigF/rows.--manager-dashboard-read"
+} > "$rigFixtureDir/rows.--manager-dashboard-read"
 ## A fresh rig for one case: a copy of the fixtures, no call noted yet.
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	: > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
@@ -173,12 +143,12 @@ rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text an
 rigLeft(){ ## tag -- what the left window of that screen holds: its lines that hold something, without the frame, a ` / ` between two
 	RIG_OUT="$rigOut" "$rigPython" -I -B -c '
 import os, re, sys
-held = []
-for line in os.environ["RIG_OUT"].split("\n"):
-    found = re.match(r"^%s\|[│║](.*?)[│║▒▲▼■]" % re.escape(sys.argv[1]), line)
-    if found and found.group(1).strip():
-        held.append(found.group(1).rstrip())
-print(" / ".join(held))
+heldRows = []
+for rowLine in os.environ["RIG_OUT"].split("\n"):
+    rowMatch = re.match(r"^%s\|[│║](.*?)[│║▒▲▼■]" % re.escape(sys.argv[1]), rowLine)
+    if rowMatch and rowMatch.group(1).strip():
+        heldRows.append(rowMatch.group(1).rstrip())
+print(" / ".join(heldRows))
 ' "$1"
 }
 rigCalls(){ ## text -- how many starts of the stand-in name it in their words, the count of the asks, which the root reads whatever is shown, left out
@@ -204,9 +174,6 @@ keys DOWN
 wait focus 5
 	wait view 5
 show M
-## Reconciled for the removal of Pending Questions from Magic-Team (it is a root alone now): the sections
-## are `.. activity launch team teamdata routines`, so the sessions are the first section after the row
-## that goes up, and the members are two steps on from there
 keys ENTER
 wait focus 5
 	wait view 5
@@ -214,7 +181,6 @@ show X
 keys DOWN
 wait sessions 5
 show S
-## R3 put Launchpad between Activity and Team Members, so the members are one step further on
 keys DOWN DOWN
 wait focus 5
 	wait view 5
@@ -396,7 +362,7 @@ rigAssert "entered: its rows are there and no second read was made; the period p
 echo "-- inside the sessions and the configuration: Launchpad, Server Keys, a subject; the checker is not run by the focus --"
 rigCase inner
 rigScript <<'RIGSCRIPT'
-## R3: Launchpad is a section of Magic-Team of its own, so the list opens at it
+## Launchpad is a section of Magic-Team of its own, so the list opens at it
 at @magic-team launch
 turn
 wait list 10

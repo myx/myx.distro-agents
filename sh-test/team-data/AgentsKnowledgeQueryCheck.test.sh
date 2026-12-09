@@ -1,32 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on TeamKnowledge, `DistroAgentsKnowledge.fn.sh` (F7.3 of the refactorings epic, open-names 43): a
-## query starts with AND (`--query-keyword <x>`, one or many, `--query-pattern`, `--query-glob`, and groups `--query-open-and`
-## / `--query-open-or` ... `--query-close`), over the sources added (`--add-board-items`, `--add-inbox-items`,
-## `--add-vault-items`, `--add-source-docs`); its result is text snippets with references to their source, in markdown by
-## default (merged by the nesting engine of F2.1), and as JSON under F7.8's `--mdat-output-format json` (one mechanism, no
-## `--output` of its own). The vault is kept (settled 2026-10-19): the source is accepted and reads what stands under
-## `vault/`, which nothing can write yet. The unit a query is answered by is the section.
-## Held, over a rig team data store, and a rig distro workspace for the docs:
-##   1. --add-board-items --query-keyword: the snippet of the item that holds the word, with the item named, and not the
-##      one that holds it not
-##   2. two keywords are ANDed: only the item holding both is shown
-##   3. --add-inbox-items reads the inbox the same way
-##   4. --mdat-output-format json gives JSON entries, each with its source
-##   5. --add-vault-items is taken: with no vault/ nothing is shown and rc 0; a text file under vault/ is read
-##   6. --query-open-or, --query-open-and, --query-pattern, --query-glob, and a keyword in any case
-##   7. the inbox is the acting member's own, incoming/ and processed/; the console reads every member's
-##   8. the markdown is the engine's nesting: the source is a section, the section that answers is under it
-##   9. --add-source-docs reads MAGIC.md, README.md and docs/**.md of the projects selected (the selector of ListDistroProjects, none:
-##      every project) and the workspace's util.workspace-* always
-##  10. refused, rc 1, nothing printed: no source, no term, a group not closed, a close that closes none, an unknown option,
-##      a pattern or a glob the scan cannot compile (named in the refusal, never a false empty answer)
-##  11. the index: a fused query answers a section whose words the query does not share and one an exact term finds, each
-##      named by its heading path; with the store not installed or the index not standing the answer is today's text
-##      search, byte for byte; a hit of a file outside the sources added (another member's inbox) is dropped and counted;
-##      and one resolver answers the path the index is built at
-##  12. the limit is spent on the files the call may read: 24 rows of another member's inbox do not hide the acting
-##      member's own row, which the group alone would have pushed past the limit
-## Red before F7.3: there is no DistroAgentsKnowledge.fn.sh (every case fails).
+## Behavioural check on `DistroAgentsKnowledge.fn.sh`: a query is an AND of terms and groups over the sources added, answered as markdown sections or, under `--mdat-output-format json`, as JSON entries.
+## Held, over a rig team data store and a rig distro workspace: the sources and the acting member's own inbox, the grammar, the nesting markdown, the project docs, the refusals, the index (fused, fallback, read set, one resolver) and the limit spent on readable files.
 ## Offline: the rig's own team data store and workspace.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -43,8 +17,7 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" rigData="$rigTmp/data"
 mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigTmp/home" "$rigTmp/skills"
 . "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-## Every item the query reads is written by its store's own writer (rig-owner-writes.include.sh), and so is every folder
-## it lies in: a hand-written fixture stays green when that writer's own path changes.
+## Every item the query reads, and the folder it lies in, is written by its store's own writer (rig-owner-writes.include.sh).
 rigBodyCount=0
 rigStoreBody(){ ## text -- the path of a body file holding it
 	rigBodyCount=$(( rigBodyCount + 1 ))
@@ -103,11 +76,11 @@ echo "-- 4. JSON under --mdat-output-format json --"
 rigQuery json --mdat-output-format json --add-board-items --query-keyword RIGWORDTWO
 rigAssert "JSON, each entry with its source"                    "$( cat "$rigTmp/json.rc" ):$( python3 -I -c 'import json, sys
 try:
-	data = json.load( open( sys.argv[1] ) )
+	jsonData = json.load( open( sys.argv[1] ) )
 except Exception:
 	print( "no-json" ) ; sys.exit( 0 )
-text = json.dumps( data )
-print( "json" if "task-20261019T0100Z-rig-alpha" in text else "json-without-source" )' "$rigTmp/json.out" 2> /dev/null )" "0:json"
+jsonText = json.dumps( jsonData )
+print( "json" if "task-20261019T0100Z-rig-alpha" in jsonText else "json-without-source" )' "$rigTmp/json.out" 2> /dev/null )" "0:json"
 echo "-- 5. the vault is kept: taken as a source, and read once it has content --"
 rigQuery vault --add-vault-items --query-keyword RIGWORDONE
 rigAssert "no vault/ yet: accepted, rc 0, nothing shown"                 "$( cat "$rigTmp/vault.rc" ):$( rigHolds vault RIGWORDONE ):$( LC_ALL=C grep -c . "$rigTmp/vault.out" || : )" "0:no:0"
@@ -146,8 +119,8 @@ rigAssert "the source is a section and the section that answers is under it" "$(
 rigAssert "the front matter is not carried, and a section that does not answer is not there" "$( rigHolds shape 'owner: keeper-rig' ):$( rigHolds shape 'Rig task gamma' )" "no:no"
 rigQuery shapejson --mdat-output-format json --add-board-items --query-keyword RIGWORDONE
 rigAssert "JSON: an entry for each section, with its store and section"  "$( python3 -I -c 'import json, sys
-data = json.load( open( sys.argv[1] ) )
-print( ",".join( sorted( e["source"].split("/")[-1] + ":" + e["store"] + ":" + e["section"] for e in data["entries"] ) ) )' "$rigTmp/shapejson.out" 2> /dev/null )" "task-20261019T0100Z-rig-alpha.md:board:Rig task alpha,task-20261019T0101Z-rig-beta.md:board:Rig task beta"
+jsonData = json.load( open( sys.argv[1] ) )
+print( ",".join( sorted( entryRow["source"].split("/")[-1] + ":" + entryRow["store"] + ":" + entryRow["section"] for entryRow in jsonData["entries"] ) ) )' "$rigTmp/shapejson.out" 2> /dev/null )" "task-20261019T0100Z-rig-alpha.md:board:Rig task alpha,task-20261019T0101Z-rig-beta.md:board:Rig task beta"
 
 echo "-- 9. the project docs, over a rig distro workspace --"
 rigDws="$rigTmp/dws"
@@ -193,9 +166,7 @@ rigQuery r7 --add-board-items --query-glob '*[]*'
 rigAssert "a pattern and a glob the scan cannot compile: rc 1, nothing on stdout, the term named" "$( for rigN in r6:'(?i)RIGWORDONE' r7:'*[]*' ; do printf '%s:%s:%s ' "$( cat "$rigTmp/${rigN%%:*}.rc" )" "$( LC_ALL=C grep -c . "$rigTmp/${rigN%%:*}.out" || : )" "$( LC_ALL=C grep -c -F -e "${rigN#*:}" "$rigTmp/${rigN%%:*}.err" || : )" ; done )" "1:0:1 1:0:1 "
 
 echo "-- 11. the index: fused, the fallback, the read set, and the one resolver --"
-## A rig workspace of its own: the store's Python standing, an index built at the resolver's root, a vault of two
-## documents, and a note in another member's inbox, which the sources the acting member adds never hold. The model stand-in gives a paraphrase and the words it
-## answers one axis of its vector, so the fused call answers a text that shares no word with the query.
+## A rig workspace of its own: the store's Python standing, an index built at the resolver's root, a vault of two documents and a note in another member's inbox; the model stand-in gives a paraphrase and the words it answers one vector axis.
 rigIx="$rigTmp/ix" rigIxData="$rigTmp/ixdata"
 rigPythonDir="$( dirname "$( command -v python3 )" )"
 rigIxPackage="$rigOrigin/myx/myx.distro-agents"
@@ -231,16 +202,13 @@ if printf '%s' "$rigIxSections" | env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin
 	rigAssert "a fused query answers a section whose words the query does not share, naming its file and heading path" "$( cat "$rigTmp/fused.rc" ):$( rigHolds fused 'A failed deployment goes back to the earlier build.' ):$( rigHolds fused 'undo' ):$( LC_ALL=C grep -c -x -F '# vault/note-20260101T0000Z-deploy.md' "$rigTmp/fused.out" || : ):$( LC_ALL=C grep -c -x -F '## A deployment' "$rigTmp/fused.out" || : )" "0:yes:no:1:1"
 	rigIxQuery exact --add-vault-items --query-keyword RIGIXEXACTWORD
 	rigAssert "an exact term is answered by the section that holds it, named by its heading path" "$( cat "$rigTmp/exact.rc" ):$( rigHolds exact 'The RIGIXEXACTWORD stands here.' )" "0:yes"
-	## THE NO-HIT CASE, and the one the fault was measured on: a query of words no section holds. The vector leg ranks
-	## every row it is shown, so with the floor removed the index answers here with the vault's sections anyway. The
-	## stand-in's baseline vector is what lets the rig reach that: a model that answered a zero vector gave the vector leg
-	## nothing to rank, and this row was green before any fix.
+	## A query of words no section holds: the vector leg ranks every row it is shown, so without the floor the index answers with the vault's sections anyway; the stand-in's baseline vector reaches that.
 	rigIxQuery nohit --add-vault-items --query-keyword RIGIXNOHITWORD
 	rigAssert "a query of words no section holds answers nothing, and says so" "$( cat "$rigTmp/nohit.rc" ):$( LC_ALL=C grep -c . "$rigTmp/nohit.out" || : ):$( LC_ALL=C grep -c -F 'no section answers the query' "$rigTmp/nohit.err" || : )" "0:0:1"
 	rigIxQuery nohitjson --mdat-output-format json --add-vault-items --query-keyword RIGIXNOHITWORD
 	rigAssert "and its JSON carries no entry" "$( python3 -I -c 'import json, sys
-data = json.load( open( sys.argv[1] ) )
-print( "empty" if not data["entries"] else "entries" )' "$rigTmp/nohitjson.out" 2> /dev/null )" "empty"
+jsonData = json.load( open( sys.argv[1] ) )
+print( "empty" if not jsonData["entries"] else "entries" )' "$rigTmp/nohitjson.out" 2> /dev/null )" "empty"
 	rigIxQuery nohitcontrol --add-vault-items --query-keyword 'RIGIXNOHITWORD RIGIXEXACTWORD'
 	rigAssert "CONTROL: the same query with one word a section holds answers that section" "$( cat "$rigTmp/nohitcontrol.rc" ):$( rigHolds nohitcontrol 'The RIGIXEXACTWORD stands here.' )" "0:yes"
 	## Not installed is the store's Python moved aside: the install is the whole switch, with no setting.
@@ -251,16 +219,14 @@ print( "empty" if not data["entries"] else "entries" )' "$rigTmp/nohitjson.out" 
 	rigIxQuery keptgone --add-vault-items --query-keyword RIGIXEXACTWORD
 	mv "$rigIx/.local/knowledge-index.aside" "$rigIx/.local/knowledge-index"
 	rigAssert "with the store not installed, or the index not standing, the answer is today's text search" "$( cat "$rigTmp/keptoff.rc" ):$( cat "$rigTmp/keptgone.rc" ):$( cmp -s "$rigTmp/keptoff.out" "$rigTmp/keptgone.out" && printf same || printf differs ):$( rigHolds keptgone RIGIXEXACTWORD )" "0:0:same:yes"
-	## A FILE THE CALL MAY NOT READ IS FILTERED BEFORE THE LIMIT, never dropped after it: the engine takes the files the
-	## call may read, so a row of another member's inbox is never handed to the drop test, and its row cannot spend the
-	## limit (case 12). What the answer says is the same either way: the other member's words do not answer.
+	## A file the call may not read is filtered before the limit: a row of another member's inbox is never handed to the drop test, so it cannot spend the limit (section 12).
 	rigIxQuery dropped --add-vault-items --add-inbox-items --query-keyword 'undo the last release'
 	rigAssert "a file outside the sources added does not answer, and no row is dropped after the limit" "$( cat "$rigTmp/dropped.rc" ):$( rigHolds dropped 'A failed release returns to the previous build.' ):$( LC_ALL=C grep -c -F -e 'section(s) of the index were left out' "$rigTmp/dropped.err" || : )" "0:no:0"
 	rigAssert "CONTROL: the same query answers the vault's own sections, so the empty drop count is not an empty answer" "$( rigHolds dropped 'A failed deployment goes back to the earlier build.' ):$( rigHolds dropped 'The RIGIXEXACTWORD stands here.' )" "yes:yes"
 	rigIxQuery fusedjson --mdat-output-format json --add-vault-items --query-keyword 'undo the last release'
 	rigAssert "the JSON shape is unchanged on the fused path: its source, its store and its heading path" "$( python3 -I -c 'import json, sys
-data = json.load( open( sys.argv[1] ) )
-print( ",".join( sorted( e["source"] + ":" + e["store"] + ":" + e["section"] for e in data["entries"] ) ) )' "$rigTmp/fusedjson.out" 2> /dev/null )" "vault/note-20260101T0000Z-deploy.md:vault:A deployment,vault/note-20260101T0001Z-exact.md:vault:An exact term"
+jsonData = json.load( open( sys.argv[1] ) )
+print( ",".join( sorted( entryRow["source"] + ":" + entryRow["store"] + ":" + entryRow["section"] for entryRow in jsonData["entries"] ) ) )' "$rigTmp/fusedjson.out" 2> /dev/null )" "vault/note-20260101T0000Z-deploy.md:vault:A deployment,vault/note-20260101T0001Z-exact.md:vault:An exact term"
 	rigAssert "the one resolver answers the path the index was built at, and nothing else names it" "$( env -i MMDAPP="$rigIx" MDLT_ORIGIN="$rigOrigin" bash -c '. "'"$rigOrigin"'/myx/myx.distro-agents/sh-lib/knowledge/AgentsTools.KnowledgeIndexPlace.include" ; AgentsToolsKnowledgeIndexRoot' ):$( [ -f "$rigIx/.local/knowledge-index/sections.json" ] && printf built || printf absent ):$( LC_ALL=C grep -c -F -e '.local/knowledge-index' "$rigIxPackage/sh-lib/knowledge/AgentsTools.KnowledgeIndexPlace.include" || : )" "$rigIx/.local/knowledge-index:built:1"
 	rigAssert "the store include names no index path of its own: the place include is the one place" "$( LC_ALL=C grep -c -F -e '.local/knowledge-index' "$rigIxPackage/sh-lib/knowledge/AgentsTools.KnowledgeStore.include" || : )" 0
 else
@@ -268,9 +234,7 @@ else
 fi
 
 echo "-- 12. the limit is spent on the files the call may read, not on rows it would drop --"
-## THE FAULT THIS HOLDS: the index holds every member's inbox, where a call reads its own. The group is coarser than the
-## caller's files, so rows it drops after the limit were spending it, and a call answered nothing of its own while 24
-## rows of another member's inbox stood in the way. Twenty-four of those rows outrank one of the acting member's own.
+## The index holds every member's inbox where a call reads its own: 24 rows of another member's inbox outrank one of the acting member's own, and the limit must not let them hide it.
 rigLx="$rigTmp/ixlimit" rigLxData="$rigTmp/ixlimitdata" rigLxLib="$rigTmp/ixlimitlib"
 mkdir -p "$rigLx/.local/lancedb/venv/bin" "$rigLx/.local/lancedb/model/potion-base-8M" "$rigLx/.local/agents" "$rigLxLib"
 cp "$rigIxPackage/sh-test/check-fixtures/knowledge-store.python.stub.sh" "$rigLx/.local/lancedb/venv/bin/python" || rigRefuse "the Python stand-in is missing"
@@ -278,7 +242,6 @@ chmod +x "$rigLx/.local/lancedb/venv/bin/python"
 printf 'LANCEDB_MODEL_NAME=potion-base-8M\nLANCEDB_MODEL_REVISION=rig111\nLANCEDB_MODEL_DIM=2\n' > "$rigLx/.local/lancedb/lancedb.env"
 cp -R "$rigIxPackage/sh-test/check-fixtures/knowledge-store-lancedb.stub/lancedb" "$rigLxLib/lancedb" || rigRefuse "cannot stage the lancedb stand-in"
 cp -R "$rigIxPackage/sh-test/check-fixtures/knowledge-store-model2vec.stub/model2vec" "$rigLxLib/model2vec" || rigRefuse "cannot stage the model2vec stand-in"
-rigLxFiles=""
 rigLxAt=0
 while [ "$rigLxAt" -lt 24 ] ; do
 	rigLxAt=$(( rigLxAt + 1 ))

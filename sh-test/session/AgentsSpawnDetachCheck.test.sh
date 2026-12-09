@@ -1,20 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on backlog :229's detach half, run rather than read: a spawn made from
-## inside a session (MDAT_SPAWN_SESSION_ID set) runs in its own process group, so a kill
-## sent to its caller's group -- what the main loop's pass bound sends -- leaves it running,
-## and a detached background spawn still records its own close when it ends. A spawn that
-## does not wait is detached the same whatever started it: one started with no session id,
-## as a bare console starts one, leads a process group of its own, outlives its starter,
-## ignores a hangup and records its own close, and so does every member a session is started
-## with by --spawn-session, from a bare console and from inside a session. The start
-## turns job control on in the shell that makes it, and leaves that shell's job control as it
-## found it. The poster of a detached run's tracking feed takes a hangup as its run does: it
-## goes on, a line the run writes later still reaches the thread, and it ends when its run
-## ends; a poster started where the hangup is not ignored still ends on it, what is open
-## posted first. Two members of one --spawn-session call that close in the same moment
-## both close their records. The control: a spawn its caller waits on with no parent session
-## (the main loop's own pass) stays in its caller's group and dies with it, so the pass bound
-## still reaches it. A fake console and a fake curl, no model, offline by construction.
+## Behavioural check on the detach half of a spawn, run rather than read: a spawn made from inside a session (MDAT_SPAWN_SESSION_ID set) runs in its own process group, so a kill sent to its caller's group, as the main loop's pass bound sends, leaves it running, and a detached background spawn still records its own close when it ends; a spawn that does not wait is detached the same whatever started it (no session id, as a bare console starts one, or every member of a session started by --spawn-session, from a bare console and from inside a session): it leads a process group of its own, outlives its starter, ignores a hangup and records its own close.
+## The start turns job control on in the shell that makes it and leaves that shell's job control as it found it; the poster of a detached run's tracking feed takes a hangup as its run does (it goes on, a later line still reaches the thread, and it ends when its run ends) and one started where the hangup is not ignored still ends on it with what is open posted first; two members of one --spawn-session call that close in the same moment both close their records; the control, a spawn its caller waits on with no parent session (the main loop's own pass), stays in its caller's group and dies with it. A fake console and a fake curl, no model, offline by construction.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -28,10 +14,9 @@ rigRefuse(){
 
 ## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
-## A spawn of this rig that is not waited for starts the control thread of its session, a detached process that
-## outlives this check: the rig ends it, before its tree is removed (the guard is in AgentsSessionControlStartCheck).
+## A spawn of this rig that is not waited for starts the control thread of its session, a detached process that outlives this check: the rig ends it before its tree is removed (the guard is in AgentsSessionControlStartCheck).
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSpawnDetachCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigPassPid=""
@@ -45,8 +30,7 @@ PATH="$rigTmp/bin:$PATH"
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 
-## The member set and the board of the scenarios that start a whole session: two members and
-## a routine of the rig's own, as AgentsMagicSpawnSessionCoordinatorCheck.test.sh makes them.
+## The member set and the board of the scenarios that start a whole session: two members and a routine of the rig's own, as AgentsMagicSpawnSessionCoordinatorCheck.test.sh makes them.
 rigSkills="$rigTmp/skills"
 rigData="$rigTmp/data"
 mkdir -p "$rigSkills/magic-team" "$rigData/board"
@@ -58,12 +42,7 @@ done
 printf -- '---\nexecutors: magic-team\nmaintainers: magic-coordinator\nrequires-session-kind: standalone\n---\n# rig plain routine fixture\n' \
 	> "$rigSkills/magic-team/magic-team.rigplain.routine.md"
 
-## The console: records its own pid and process group, runs for RIG_RUN seconds as the
-## "agent", or until its scenario releases it (the file `release`, in the scenario's folder
-## or in its own), then says so. RIG_BY_MEMBER keeps one folder a member, for a scenario
-## that starts several. RIG_HANDBACK prints the line a handback leaves, so that the run's
-## close follows its end with no handback retry between them. Once its scenario tells it to
-## (the file `say`), it writes one line into its run's feed, as a tool call of the run does.
+## The console: records its own pid and process group and runs for RIG_RUN seconds as the agent, or until its scenario releases it (the file `release`, in the scenario's folder or in its own), then says so; RIG_BY_MEMBER keeps one folder a member, RIG_HANDBACK prints the line a handback leaves so that the run's close follows its end with no handback retry between, and once its scenario tells it to (the file `say`) it writes one line into its run's feed, as a tool call of the run does.
 printf '%s\n' '#!/usr/bin/env bash' \
 	'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER, records its pid, sleeps.' \
 	'cat > /dev/null' \
@@ -82,11 +61,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
 	'echo finished > "$rigOut/console.done"' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 
-## awk for the one scenario that has two closes meet: the header change of a spawn record's
-## close (its temp file is named mdat-session-header-ops.*) is held for RIG_CLOSE_HOLD seconds
-## between that file being written and being read. Two closes begun within that time of each
-## other are then both between the two steps at once, for certain and not by luck. Every
-## other awk call goes straight to the real one.
+## awk for the one scenario that has two closes meet: the header change of a spawn record's close (its temp file is named mdat-session-header-ops.*) is held for RIG_CLOSE_HOLD seconds between that file being written and being read, so two closes begun within that time of each other are both between the two steps at once, for certain and not by luck; every other awk call goes straight to the real one.
 rigRealAwk="$( command -v awk )" || rigRefuse "no awk on PATH"
 mkdir -p "$rigTmp/held"
 printf '%s\n' '#!/usr/bin/env bash' \
@@ -108,33 +83,29 @@ rigWaitFor(){ ## seconds, test command...
 	"$@"
 }
 rigAlive(){ kill -0 "$( cat "$rigDir${1:+/$1}/console.pid" 2>/dev/null || echo 999999 )" 2>/dev/null && printf alive || printf gone ; } ## [member]
-## The process group a run's console is in, and the group this check itself runs in: that one
-## is never signalled, whatever a scenario recorded.
+## The process group a run's console is in, and the group this check itself runs in, which is never signalled, whatever a scenario recorded.
 rigGroup(){ cat "$rigDir${1:+/$1}/console.pgid" 2>/dev/null || printf none ; } ## [member]
 rigOwnGroup="$( ps -o pgid= -p $$ | tr -d ' ' )"
 rigPassGroup=""
-## Whether the run leads a process group of its own: its console is in the group of the
-## subshell the proxy started (PID= of its receipt), and that is not its starter's group.
+## Whether the run leads a process group of its own: its console is in the group of the subshell the proxy started (PID= of its receipt), and that is not its starter's group.
 rigLeads(){
 	local leadGroup leadPid
 	leadGroup="$( rigGroup )"
-	leadPid="$( LC_ALL=C sed -n 's/^PID=//p' "$rigDir/proxy.out" 2>/dev/null | head -1 )"
+	leadPid="$( LC_ALL=C sed -n 's/^PID=//p' "$rigDir/proxy.out" 2>/dev/null | LC_ALL=C sed -n 1p )"
 	[ "$leadGroup" != none ] && [ "$leadGroup" = "$leadPid" ] && [ "$leadGroup" != "$rigPassGroup" ] && printf yes \
 		|| printf 'no: its console is in group %s, it was started as %s, its starter is group %s' "$leadGroup" "${leadPid:-none}" "$rigPassGroup"
 }
-## Whether the scenario's run recorded its own close: the spawn record of the run its receipt
-## names (the folder of its session log is its spawn id) says it ended as succeeded.
+## Whether the scenario's run recorded its own close: the spawn record of the run its receipt names (the folder of its session log is its spawn id) says it ended as succeeded.
 rigClosed(){
 	local closedId
-	closedId="$( LC_ALL=C sed -n 's|^OUTPUT_FILE=.*/sessions/\([^/]*\)/session\.log$|\1|p' "$rigDir/proxy.out" 2>/dev/null | head -1 )"
+	closedId="$( LC_ALL=C sed -n 's|^OUTPUT_FILE=.*/sessions/\([^/]*\)/session\.log$|\1|p' "$rigDir/proxy.out" 2>/dev/null | LC_ALL=C sed -n 1p )"
 	[ -n "$closedId" ] && LC_ALL=C grep -q -x 'status: spawn-succeeded' "$rigWs"/.local/agents/spawned/*/"$closedId.spawn.md" 2>/dev/null && printf yes || printf no
 }
 rigIsClosed(){ [ "$( rigClosed )" = yes ] ; }
-## How many members of the scenario's session recorded their own close: the records of the
-## session its starter named, which its members share a sandbox under.
+## How many members of the scenario's session recorded their own close: the records of the session its starter named, which its members share a sandbox under.
 rigSessionClosed(){
 	local closedSession
-	closedSession="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigDir/session.out" 2>/dev/null | head -1 )"
+	closedSession="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigDir/session.out" 2>/dev/null | LC_ALL=C sed -n 1p )"
 	[ -n "$closedSession" ] || { printf 0 ; return 0 ; }
 	## Every spawn keeps a folder of its own (spawned/<spawn-id>/<spawn-id>.spawn.md); a member's record names its session as parent-session-id, and the session's own record is no member.
 	local closedFile closedCount=0
@@ -145,27 +116,23 @@ rigSessionClosed(){
 	printf '%s' "$closedCount"
 }
 rigSessionClosedAre(){ [ "$( rigSessionClosed )" = "$1" ] ; }
-## The tracking channel of the rig workspace: with it a session has its tracking thread, and
-## each run its feed and the poster of that feed. Only the scenarios that look at a poster
-## have it on.
+## The tracking channel of the rig workspace: with it a session has its tracking thread, and each run its feed and the poster of that feed; only the scenarios that look at a poster have it on.
 rigTracking(){ ## on or off
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 	[ "$1" != on ] || printf 'SLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 }
-## The copies of the proxy under the subshell it started (PID= of its receipt): the poster
-## of the run's feed, and beside it, until the launch is seen, the launch poller.
+## The copies of the proxy under the subshell it started (PID= of its receipt): the poster of the run's feed, and beside it, until the launch is seen, the launch poller.
 rigPosters(){
 	local postersLead
-	postersLead="$( LC_ALL=C sed -n 's/^PID=//p' "$rigDir/proxy.out" 2>/dev/null | head -1 )"
+	postersLead="$( LC_ALL=C sed -n 's/^PID=//p' "$rigDir/proxy.out" 2>/dev/null | LC_ALL=C sed -n 1p )"
 	[ -n "$postersLead" ] || return 0
-	ps -axww -o pid=,ppid=,command= | LC_ALL=C awk -v lead="$postersLead" '$2 == lead && index( $0, "--intern-op-agent-spawn-proxy" ) { print $1 ; }'
+	ps -axww -o pid=,ppid=,command= | LC_ALL=C awk -v leadPid="$postersLead" '$2 == leadPid && index( $0, "--intern-op-agent-spawn-proxy" ) { print $1 ; }'
 }
 rigOnePoster(){ [ "$( rigPosters | wc -l | tr -d ' ' )" = 1 ] ; }
 ## Whether the line the console wrote into its run's feed was posted.
 rigSaid(){ LC_ALL=C grep -q -F 'after-the-hangup' "$rigDir/bodies" 2>/dev/null ; }
 
-## One spawn, started as "the pass": its own process group, as the main loop starts one.
-## Then that group is ended the way the pass bound ends it: TERM, then KILL.
+## One spawn, started as "the pass" in its own process group, as the main loop starts one, then that group is ended the way the pass bound ends it: TERM, then KILL.
 rigSpawnAndEndPass(){ ## scenario, parent session id or empty, --wait or empty, console seconds
 	rigDir="$rigTmp/$1"
 	mkdir -p "$rigDir"
@@ -183,11 +150,7 @@ rigSpawnAndEndPass(){ ## scenario, parent session id or empty, --wait or empty, 
 	sleep 1
 }
 
-## One spawn that does not wait, started by a starter that stays, as the shell of a console
-## stays after the command it ran, and then a hangup to the starter's group: what the closing
-## of its terminal sends. The starter begins with the hangup at its default, as a console
-## has it, whatever this check itself inherited: a run started by a detached member ignores
-## it already, and then no hangup would end anything here.
+## One spawn that does not wait, started by a starter that stays, as the shell of a console stays after the command it ran, then a hangup to the starter's group, what the closing of its terminal sends; the starter begins with the hangup at its default, as a console has it, since a run started by a detached member ignores it already and no hangup would end anything here.
 rigSpawnAndHangUp(){ ## scenario, parent session id or empty, console seconds
 	rigDir="$rigTmp/$1"
 	mkdir -p "$rigDir"
@@ -202,8 +165,7 @@ rigSpawnAndHangUp(){ ## scenario, parent session id or empty, console seconds
 	sleep 1
 	{ rigProcNoteFrom "$rigDir"/console.began ; rigProcGroupSignal HUP "$rigPassPid" ; sleep 1 ; kill -0 "$rigPassPid" || wait "$rigPassPid" ; } 2>/dev/null
 }
-## The same assertions for a run and a hangup whoever started the run: the hangup to its
-## starter's group, then one to its own, and what its feed's poster does about that one.
+## The same assertions for a run and a hangup whoever started the run: the hangup to its starter's group, then one to its own, and what its feed's poster does about that one.
 rigHangUpAsserts(){
 	local hupGroup hupPoster=""
 	rigAssert "the hangup ended its starter"                "$( kill -0 "$rigPassPid" 2>/dev/null && printf alive || printf gone )" gone
@@ -229,13 +191,7 @@ rigHangUpAsserts(){
 	rigAssert "and its poster has ended as its run ended"    "$( [ -n "$hupPoster" ] && ! kill -0 "$hupPoster" 2>/dev/null && printf gone || printf 'still there, or never seen: %s' "${hupPoster:-none}" )" gone
 }
 
-## One spawn that does not wait, made by a caller that runs the spawner as a function in a
-## shell of its own, as an interactive console does and as a script handed to the tooling's
-## MCP server does: with job control on in that shell (main-on), or from a subshell of such
-## a shell, which carries the flag with job control off (sub-on). What that caller's job
-## control is after the call is measured, not read from its flags: a job it starts next
-## leads a group of its own only with job control on. The caller's stderr is a file, so its
-## job control has no terminal to hand over.
+## One spawn that does not wait, made by a caller that runs the spawner as a function in a shell of its own, as an interactive console does and as a script handed to the tooling's MCP server does: with job control on in that shell (main-on) or from a subshell of such a shell, which carries the flag with job control off (sub-on); that caller's job control after the call is measured, not read from its flags, since a job it starts next leads a group of its own only with job control on, and the caller's stderr is a file, so its job control has no terminal to hand over.
 rigSpawnAsFunction(){ ## scenario, parent session id or empty, main-on or sub-on
 	rigDir="$rigTmp/$1"
 	mkdir -p "$rigDir"
@@ -258,8 +214,7 @@ rigSpawnAsFunction(){ ## scenario, parent session id or empty, main-on or sub-on
 	rigWaitFor 30 test -s "$rigDir/console.pid" || rigRefuse "the fake console never started in scenario $1: $( grep -m1 ERROR "$rigDir/proxy.out" )"
 }
 
-## A whole session, started as "the pass" by --spawn-session: its first member inside a
-## command substitution, its second on a pipe. Then that group is ended: TERM, then KILL.
+## A whole session, started as "the pass" by --spawn-session: its first member inside a command substitution, its second on a pipe, then that group is ended: TERM, then KILL.
 rigSessionAndEndPass(){ ## scenario, parent session id or empty, console seconds, seconds a record's close is held (optional)
 	rigDir="$rigTmp/$1"
 	mkdir -p "$rigDir"
@@ -289,11 +244,7 @@ rigSessionAsserts(){
 	rigAssert "and each of the two leads a group of its own" "$( [ "$sessionGroupA" != "$sessionGroupB" ] && printf apart || printf 'both in group %s' "$sessionGroupA" )" apart
 	rigAssert "its first member survives its starter being ended"  "$( rigAlive rig-member-a )" alive
 	rigAssert "and so does its second"                       "$( rigAlive rig-member-b )" alive
-	## Released one after the other, the second once the first has closed its record. Two
-	## members of one --spawn-session call that close in the same moment write the
-	## header changes of that close through one temp file (AgentsToolsSpawnProxyCloseSandbox
-	## names it by `$$`, which is the starting call's pid in both), and one record can then
-	## stay as started. That is not what this check asks.
+	## Released one after the other, the second once the first has closed its record: two members of one --spawn-session call that close in the same moment write the header changes of that close through one temp file (AgentsToolsSpawnProxyCloseSandbox names it by `$$`, the starting call's pid in both) and one record can then stay as started, which is not what this check asks.
 	: > "$rigDir/rig-member-a/release"
 	rigWaitFor 15 test -f "$rigDir/rig-member-a/console.done" ; rigWaitFor 40 rigSessionClosedAre 1
 	: > "$rigDir/rig-member-b/release"
@@ -393,8 +344,7 @@ rigAssert "it dies with the pass, so the bound reaches it" "$( rigAlive )" gone
 rigAssert "and never reaches its own end"                "$( [ -f "$rigDir/console.done" ] && printf finished || printf no )" no
 
 echo "-- a run's helpers end once the shell that started them is gone: the poster of its feed, the follow of its output and the poller of its launch --"
-## A starter that starts each helper and is gone at once, as a spawn proxy ended by KILL leaves them. Each helper is
-## noted with when it began, read from the pids the starter printed, and ended by the one helper of sh-test at the end.
+## A starter that starts each helper and is gone at once, as a spawn proxy ended by KILL leaves them; each helper is noted with when it began, read from the pids the starter printed, and ended by the one helper of sh-test at the end.
 rigOrphanWs="$rigTmp/orphan-ws"
 mkdir -p "$rigOrphanWs/.local/agents/sessions/rig-orphan" && : > "$rigTmp/orphan.out"
 ## The starter lives three seconds after starting them, the time this check takes to see both running, and is then gone.

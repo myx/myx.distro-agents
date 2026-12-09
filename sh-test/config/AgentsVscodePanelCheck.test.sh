@@ -1,16 +1,6 @@
 #!/usr/bin/env bash
-## The Conclave panel, vscode/magic-team/: its manifest and its loader, extension.js, agree,
-## the view its panel.js renders is locked down, a click on a task button starts that task,
-## and the loader reads panel.js again from disk when that file changed. The always-on part
-## needs no JavaScript runtime: package.json is read through the package's own JSON field
-## reader, and the two scripts by grep. The JavaScript part, a syntax check, a headless render and
-## the clicks through a stub `vscode` module, runs on `node` when node is on PATH, else
-## on the stand-in beside this test, check-fixtures/vscode-panel-check.node.stub.sh:
-## macOS's own JavaScriptCore shell, put first on PATH as `node`. With neither, the rig
-## says so and passes on the rest. Which of the two ran is in the last line. A click
-## takes the road VS Code gives it: the link's command, the view's own enableCommandUris,
-## the registered command. It never runs VS Code itself. Temp tree only; no tooling op,
-## no team data.
+## The Conclave panel, vscode/magic-team/: its manifest and its loader, extension.js, agree; the view its panel.js renders is locked down; a click on a task button starts that task; and the loader reads panel.js again from disk when that file changed. A click takes the road VS Code gives it (the link's command, the view's own enableCommandUris, the registered command), and VS Code itself never runs: temp tree only, no tooling op, no team data.
+## The always-on part needs no JavaScript runtime: package.json is read through the package's own JSON field reader and the two scripts by grep. The JavaScript part (a syntax check, a headless render and the clicks through a stub `vscode` module) runs on `node` where it is on PATH, else on the stand-in beside this test (check-fixtures/vscode-panel-check.node.stub.sh, macOS's own JavaScriptCore shell, put first on PATH as `node`), else the rig says so and passes on the rest; the last line says which ran.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -24,7 +14,7 @@ rigRefuse(){
 for rigFile in "$rigPanel/package.json" "$rigPanel/extension.js" "$rigPanel/panel.js" "$rigPanel/instructions.md" "$rigField" "$rigStandIn" ; do
 	[ -f "$rigFile" ] || rigRefuse "missing: $rigFile"
 done
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsVscodePanelCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -55,7 +45,7 @@ rigView="$( rigJson "contributes.views.$rigContainer.0.id" )"
 rigAssert "one activity-bar container" "$( rigJson contributes.viewsContainers.activitybar.__count )" 1
 rigAssert "its views are listed under that container's id" "$( rigJson "contributes.views.$rigContainer.__count" )" 1
 rigAssert "the view is a webview" "$( rigJson "contributes.views.$rigContainer.0.type" )" webview
-rigAssert "the view id is in the container's namespace" "$( case "$rigView" in ("$rigContainer".?*) printf yes ;; (*) printf "no: $rigView" ;; esac )" yes
+rigAssert "the view id is in the container's namespace" "$( case "$rigView" in ("$rigContainer".?*) printf yes ;; (*) printf 'no: %s' "$rigView" ;; esac )" yes
 rigExtensionView="$( LC_ALL=C sed -n "s/.*registerWebviewViewProvider('\([^']*\)'.*/\1/p" "$rigPanel/extension.js" )"
 rigAssert "extension.js registers the manifest's view id" "$rigExtensionView" "$rigView"
 rigAssert "the only activation is onView of that id" "$( rigJson activationEvents.__count ) $( rigJson activationEvents.0 )" "1 onView:$rigExtensionView"
@@ -76,8 +66,7 @@ rigAssert "the loader is the loader only: no task, no text file, no link, no web
 	"$( LC_ALL=C grep -c -e 'fetchTasks' -e 'executeTask' -e 'instructions.md' -e 'href=' -e 'webview.options' "$rigPanel/extension.js" )" 0
 rigAssert "and it reads the panel from the one file beside it" "$( LC_ALL=C grep -c "path.join(__dirname, 'panel.js')" "$rigPanel/extension.js" )" 1
 
-## The JavaScript part: on node when node is on PATH, else on the stand-in, put first on
-## PATH as `node` for the drivers below.
+## The JavaScript part runs on node when node is on PATH, else on the stand-in, put first on PATH as `node` for the drivers below.
 rigRuntime=""
 if command -v node > /dev/null 2>&1 ; then
 	rigRuntime="node"
@@ -94,9 +83,7 @@ if [ -z "$rigRuntime" ] ; then
 else
 	rigAssert "extension.js and panel.js pass node --check" "$( node --check "$rigPanel/extension.js" 2>&1 && node --check "$rigPanel/panel.js" 2>&1 && printf ok )" ok
 
-	## A tree shaped as the extension expects: the panel two levels below the skillset.
-	## The identity file is a fixture with known text; the instructions are the real
-	## ones, and a second copy carries a planted heading and a planted <script>.
+	## A tree shaped as the extension expects, the panel two levels below the skillset: the identity file is a fixture with known text, the instructions are the real ones, and a second copy carries a planted heading and a planted <script>.
 	rigTree(){ ## name -> a fresh tree holding a full panel
 		local treeDir="$rigTmp/$1"
 		mkdir -p "$treeDir/vscode/magic-team" "$treeDir/skillset/magic-team/magic-team/resources"
@@ -174,13 +161,7 @@ const webview = { cspSource: 'rig-csp-source', asWebviewUri: (u) => ({ toString:
   process.stdout.write(webview.html);
 })();
 EOF
-	## One scenario on the Update Local Tools button, and what was seen of it, one `key=value`
-	## a line. A click goes as VS Code sends it: the link the view shows now, refused unless
-	## the view's enableCommandUris lets its command run, then the registered command with the
-	## link's own arguments. The timer the panel arms is held here and fires only when the
-	## scenario says so. A scenario that changes the panel file writes it itself, with a later
-	## change time, as the install does when it rewrites the copy: RIG-V2 in two of its texts,
-	## or a file that does not parse.
+	## One scenario on the Update Local Tools button, and what was seen of it, one `key=value` a line: a click goes as VS Code sends it (the link the view shows now, refused unless the view's enableCommandUris lets its command run, then the registered command with the link's own arguments), the timer the panel arms is held here and fires only when the scenario says so, and a scenario that changes the panel file writes it itself with a later change time, as the install does when it rewrites the copy (RIG-V2 in two of its texts, or a file that does not parse).
 	cat > "$rigTmp/click.js" <<'EOF'
 const fs = require('fs');
 const vscode = require('vscode');
@@ -442,8 +423,7 @@ EOF
 	rigAssert "installed layout: a missing mark names the flat path" \
 		"$( LC_ALL=C grep -c "<p class=\"missing\">$rigFlat/the-conclave.mark.svg could not be read: ENOENT</p>" "$rigTmp/flat-nomark.html" )" 1
 
-	## A copy made by an install that knows no panel.js: the old five files, under the new
-	## loader. The loader says so in its own one line, and does not fail.
+	## A copy made by an install that knows no panel.js, the old five files under the new loader: the loader says so in its own one line and does not fail.
 	rm -f "$rigFlat/panel.js"
 	rigRender "$rigFlat" "$rigTmp/flat-nopanel.html" || rigRefuse "the render of a copy without panel.js failed: $( head -3 "$rigTmp/flat-nopanel.html.err" )"
 	rigAssert "a copy installed without panel.js: the loader's own one line, and nothing of the panel" \

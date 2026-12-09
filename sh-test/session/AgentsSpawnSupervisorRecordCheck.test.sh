@@ -1,38 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on the supervising shell of a run as its spawn record names it, run rather than read, through
-## the real spawn proxy on a stand-in console. The shell that starts a run's console stays after the launch: it
-## waits on the run, resumes it once for a missing handback, posts the end and closes the record. The record names
-## that shell beside the run's own process, `supervisor-process: <pid> <start>` in the form of `run-process`,
-## written by the one writer of both (AgentsToolsSpawnProxyRunRecord, AgentsTools.SpawnSandbox.include), and one
-## function says whether it still lives (AgentsToolsRunRecordedSupervisor, run/AgentsTools.RunProcesses.include):
-## alive, gone or unknown, one word, rc 0 for each.
-## Held:
-##   1. A START THAT DOES NOT WAIT. The record names the process the proxy started for the run (PID= of its
-##      receipt), which started the run's own process, began when the record says and lives while the run lives. It
-##      is the process that closes the record. The header stands on the closed record, and the shell, once it has
-##      ended, reads gone, which is no error.
-##   2. A START ITS CALLER WAITS ON. The record names the process of the waiting call itself.
-##   3. THE HANDBACK RETRY. `run-process` then names the resumed process, `supervisor-process` is as it was, still
-##      that process, and it started the resumed one too.
-##   4. A RESTART BY THE RETURN OF A REVIEW. The new record names the supervising shell of the new run, and the old
-##      record keeps its own.
-##   5. THE FUNCTION, on records of the rig's own. The same pid begun at another time is another process, and one
-##      that has ended and is not yet collected is none. A record with no such header, written before it was kept,
-##      reads unknown and never gone, and so does one of another host, one cut short, one that names the shell in
-##      no form this reads, and no file at all.
-##   5b. THE WRITE OF A LAUNCH KEEPS WHAT ANOTHER WRITER CHANGED WHILE IT WROTE. A close put in place between the
-##      launch's read of the record and its rename stays: the record reads closed, with the launch's process named.
-##   6. --manager-session-read prints the header among the headers of a closed run.
-## Red before the header was kept: every assertion of 1 to 4 and of 6 that reads it, and all of 5. Red before the
-## launch compared the record before its rename: 5b, the record put back to spawn-started.
-## Offline: a fake `curl` first on PATH answers as Slack and opens no socket. A ps beside it answers the whole-host
-## listing from the rig's own list, which holds no line, so a run of this rig is the process its record names, and
-## hands every other call, when a process began and which process started which, to the real ps. The console is a
-## stand-in, never a real CLI. The board, the sandboxes and the workspace are this rig's own temp tree.
+## Behavioural check on the supervising shell of a run as its spawn record names it, run rather than read, through the real spawn proxy on a stand-in console: the shell that starts a run's console stays after the launch, waits on the run, resumes it once for a missing handback, posts the end and closes the record, and the record names it beside the run's own process as `supervisor-process: <pid> <start>` (the form of `run-process`, written by AgentsToolsSpawnProxyRunRecord), while AgentsToolsRunRecordedSupervisor says in one word, alive, gone or unknown, rc 0 for each, whether it still lives.
+## Held: a start that does not wait names the process the proxy started, which started the run's own process and closes the record, the header standing on the closed record; a start its caller waits on names the waiting call itself; the handback retry leaves `supervisor-process` as it was while `run-process` names the resumed process; a restart by the return of a review names the new run's shell and leaves the old record its own; the function reads another start time, an ended-uncollected process and a record of another host, cut short, with no header or in no readable form as gone or unknown, never wrongly gone; a launch's write keeps a close another writer put in place while it wrote; --manager-session-read prints the header among those of a closed run.
+## Offline: a fake `curl` first on PATH answers as Slack and opens no socket, a ps beside it answers the whole-host listing from the rig's own list (which holds no line) and hands every other call to the real ps, the console is a stand-in, and the board, the sandboxes and the workspace are this rig's own temp tree.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigLib="$rigPackage/sh-lib"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigFixture="$rigPackage/sh-test/check-fixtures/slack-send-identity-check.curl.stub.sh"
 rigHelper="$rigPackage/sh-test/check-fixtures/rig-processes.include.sh"
@@ -44,10 +16,9 @@ rigRefuse(){
 [ -f "$rigFixture" ] || rigRefuse "the fake curl fixture is missing: $rigFixture"
 ## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
 . "$rigHelper" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
-## A spawn of this rig that is not waited for starts the control thread of its session, a detached process that
-## outlives this check: the rig ends it, before its tree is removed (the guard is in AgentsSessionControlStartCheck).
+## A spawn of this rig that is not waited for starts the control thread of its session, a detached process that outlives this check: the rig ends it before its tree is removed (the guard is in AgentsSessionControlStartCheck).
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSpawnSupervisorRecordCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data"
@@ -56,8 +27,7 @@ mkdir -p "$rigTmp/bin" "$rigTmp/held" "$rigTmp/unit" "$rigWs/.local/.agents" "$r
 rigBoardStates "$rigData" running review
 rigHost="$( hostname -s 2> /dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
 rigKept=""
-## At the end every stand-in console still waiting is let go, with a handback, so that no supervising shell of
-## this rig resumes it once more; then what is left of this rig's own processes is ended.
+## At the end every stand-in console still waiting is let go, with a handback, so that no supervising shell of this rig resumes it once more; then what is left of this rig's own processes is ended.
 rigCleanup(){
 	local cleanDir
 	for cleanDir in "$rigTmp"/*/ ; do
@@ -70,9 +40,7 @@ rigCleanup(){
 }
 trap 'rigControlThreadsEnd "$rigTmp" ; rigCleanup' EXIT
 
-## THE RIG'S OWN PROCESS LIST. The ps first on PATH answers the whole-host listing from the rig's own list, beside
-## it, which holds no line: no process of the host is ever read as a run, and a run of this rig lives by the
-## process its record names. The listing of pid and ppid, and every other call, is handed to the real ps.
+## The rig's own process list: the ps first on PATH answers the whole-host listing from the rig's own list, which holds no line, so no process of the host is read as a run and a run of this rig lives by the process its record names; the pid and ppid listing and every other call go to the real ps.
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
 cat > "$rigTmp/bin/ps" <<'RIGPS'
@@ -90,10 +58,7 @@ esac
 exec "${0%/*}/ps.real" "$@"
 RIGPS
 cp "$rigFixture" "$rigTmp/bin/curl" || rigRefuse "could not install the fake curl"
-## WHO CLOSES A RECORD. The awk first on the PATH of a run of this rig goes straight to the real one, and for the
-## header change of a record's close (its temp file is named mdat-session-header-ops.*) first leaves, in the
-## scenario's folder, the process that called it and the one that started that: the closing shell itself, or a
-## command substitution of its own.
+## Who closes a record: the awk first on the PATH of a run of this rig goes straight to the real one, and for the header change of a record's close (its temp file is named mdat-session-header-ops.*) first leaves in the scenario's folder the process that called it and the one that started that, the closing shell itself or a command substitution of its own.
 rigRealAwk="$( command -v awk )" || rigRefuse "no awk on PATH"
 cat > "$rigTmp/held/awk" <<'RIGAWK'
 #!/bin/sh
@@ -117,10 +82,7 @@ for rigMember in rig-member-a magic-coordinator ; do
 	printf '# rig armed\n' > "$rigSkills/$rigMember/$rigMember.armed.md"
 done
 
-## The stand-in console of the proxy's own runs. A launch says which record it runs under and notes itself, its
-## pid and when it began: the first launch of a run as `first`, one that resumes (the handback retry) as `retry`.
-## It runs until its scenario lets that launch go (the file release-<launch>), and prints the line a handback
-## leaves only where its scenario says so (the file handback-<launch>).
+## The stand-in console of the proxy's own runs: a launch notes itself, its pid and when it began, the first as `first` and one that resumes (the handback retry) as `retry`, runs until its scenario lets that launch go (the file release-<launch>), and prints the line a handback leaves only where its scenario says so (the file handback-<launch>).
 printf '%s\n' '#!/usr/bin/env bash' \
 	'## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli) -- the stand-in of a console and its CLI' \
 	'cat > /dev/null' \
@@ -148,7 +110,7 @@ rigWaitFor(){ ## seconds, test command...
 	"$@"
 }
 rigBegan(){ ## pid -- when that process began, as one word, as a record keeps it; nothing when there is none
-	LC_ALL=C "$rigTmp/bin/ps.real" -o lstart= -p "$1" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }'
+	LC_ALL=C "$rigTmp/bin/ps.real" -o lstart= -p "$1" 2> /dev/null | LC_ALL=C awk 'NF && ! beganPrinted { $1 = $1 ; gsub( / /, "_" ) ; print ; beganPrinted = 1 ; }'
 }
 rigParent(){ ## pid -- the process that started it
 	[ -n "$1" ] || return 0
@@ -177,8 +139,7 @@ rigEnv(){ ## scenario folder, command...
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/held:$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" RIG_TMP="$rigTmp" RIG_SCENARIO="$envDir" RIG_REAL_AWK="$rigRealAwk" "$@"
 }
-## What the tooling says of the supervising shell of a record, and how the asking ended: `<word> rc=<status>`.
-## Whatever the asking wrote on stderr is kept, for the assertion that it wrote nothing.
+## What the tooling says of the supervising shell of a record, and how the asking ended: `<word> rc=<status>`; whatever the asking wrote on stderr is kept for the assertion that it wrote nothing.
 : > "$rigTmp/ask.err"
 rigAsk(){ ## record file
 	( cd "$rigWs" && rigEnv "$rigTmp" bash -c '
@@ -187,14 +148,12 @@ rigAsk(){ ## record file
 		printf "%s rc=%s" "$askWord" "$?"
 	' rig-ask "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" "$1" 2>> "$rigTmp/ask.err" )
 }
-rigAskErrors(){ LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/ask.err" ; }
 rigRunKept(){ [ -n "$( rigHeader "$rigRecord" run-process )" ] ; }
 rigRunNames(){ [ "$( rigHeader "$rigRecord" run-process )" = "$1" ] ; } ## `<pid> <start>`
 rigRecordClosed(){ case "$( rigHeader "$rigRecord" status )" in spawn-started|'') return 1 ;; esac ; }
-## Waits for the scenario's console and for its launch to be kept on its record; sets rigRecord, rigShell (what the
-## record names as its supervising shell), rigRunProc (as its run's process) and rigConsole (the console's own note).
+## Waits for the scenario's console and for its launch to be kept on its record; sets rigRecord, rigShell, rigRunProc (the run's process) and rigConsole (the console's own note).
 rigRunStarted(){ ## scenario
-	rigWaitFor 60 test -s "$rigDir/first.began" || rigRefuse "the stand-in console never started in scenario $1: $( LC_ALL=C grep -h -m1 ERROR "$rigDir"/*.out 2> /dev/null | head -1 )"
+	rigWaitFor 60 test -s "$rigDir/first.began" || rigRefuse "the stand-in console never started in scenario $1: $( LC_ALL=C grep -h ERROR "$rigDir"/*.out 2> /dev/null | LC_ALL=C sed -n 1p )"
 	rigRecord="$( head -1 "$rigDir/record" 2> /dev/null )"
 	[ -n "$rigRecord" ] && [ -f "$rigRecord" ] || rigRefuse "the run of scenario $1 has no record"
 	rigWaitFor 20 rigRunKept || rigRefuse "the proxy kept no process on the record of its run in scenario $1"
@@ -220,7 +179,7 @@ echo "-- 1. a start that does not wait --"
 rigStart nowait handback
 rigAssert "the record names its supervising shell, a pid and when it began, as it names the run's own process" \
 	"$( rigNames "$rigRecord" supervisor-process ):$( rigNames "$rigRecord" run-process )" "1:1"
-rigAssert "it is the process the proxy started for the run, PID= of its receipt" "${rigShell%% *}" "$( LC_ALL=C sed -n 's/^PID=//p' "$rigDir/proxy.out" | head -1 )"
+rigAssert "it is the process the proxy started for the run, PID= of its receipt" "${rigShell%% *}" "$( LC_ALL=C sed -n 's/^PID=//p' "$rigDir/proxy.out" | LC_ALL=C sed -n 1p )"
 rigAssert "which started the process run-process names, the console itself" "$( rigParent "${rigRunProc%% *}" ):$rigRunProc" "${rigShell%% *}:$rigConsole"
 rigAssert "it began when the record says, and lives while the run lives" \
 	"$( rigIsStill "$rigShell" && printf itself || printf "not the process of '%s'" "$rigShell" ):$( rigIsStill "$rigConsole" && printf run-alive || printf run-gone )" "itself:run-alive"
@@ -258,7 +217,7 @@ echo "-- 3. the handback retry --"
 rigStart retry ""
 [ -n "$( rigHeader "$rigRecord" session-thread )" ] || rigRefuse "the run of scenario retry has no session thread, so its end would start no handback retry"
 : > "$rigDir/release-first"
-rigWaitFor 90 test -s "$rigDir/retry.began" || rigRefuse "the handback retry never started its console: $( LC_ALL=C grep -h -m1 -e ERROR -e 'no handback retry' "$rigWs/.local/agents/sessions/$( basename "$rigRecord" .md )/session.log" 2> /dev/null | head -1 )"
+rigWaitFor 90 test -s "$rigDir/retry.began" || rigRefuse "the handback retry never started its console: $( LC_ALL=C grep -h -e ERROR -e 'no handback retry' "$rigWs/.local/agents/sessions/$( basename "$rigRecord" .md )/session.log" 2> /dev/null | LC_ALL=C sed -n 1p )"
 rigRetry="$( head -1 "$rigDir/retry.began" )"
 rigWaitFor 20 rigRunNames "$rigRetry"
 rigAssert "the run ended with no handback and was resumed once: run-process names the resumed process, another than the first" \
@@ -349,12 +308,10 @@ supervisor-process: $rigEnded $rigEndedBegan" )" )" "ended-uncollected:gone rc=0
 rigProcSignal KILL "$rigHolder" ; wait "$rigHolder" 2> /dev/null
 rigProcSignal KILL "$rigStandPid" ; wait "$rigStandPid" 2> /dev/null
 rigAssert "a process that is no more: gone" "$( rigAsk "$rigTmp/unit/live.spawn.md" )" "gone rc=0"
-rigAssert "none of these answers is an error: nothing was written on stderr, in this section or in the four before it" "$( rigAskErrors )" "0"
+rigAssert "none of these answers is an error: nothing was written on stderr, in this section or in the four before it" "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$rigTmp/ask.err" )" "0"
 
 echo "-- 5b. the write of a launch keeps what another writer changed while it wrote --"
-## Another writer closes the record while the launch writes it: here, as the launch's header writer (an awk given
-## its ops file) has just read the record, a stand-in that runs that awk and then puts a close in place, once, aside
-## and by one rename, as every writer of a record does. The process the launch keeps is this call's own shell.
+## Another writer closes the record while the launch writes it: as the launch's header writer (an awk given its ops file) has just read the record, a stand-in runs that awk and then puts a close in place, once, aside and by one rename; the process the launch keeps is this call's own shell.
 rigUnit raced "host: $rigHost" > /dev/null
 ( cd "$rigWs" && rigEnv "$rigTmp" bash -c '
 	. "$1" 2> /dev/null ; . "$2" 2> /dev/null
@@ -369,7 +326,7 @@ rigUnit raced "host: $rigHost" > /dev/null
 		return "$awkRc"
 	}
 	MDAT_SPAWN_SANDBOX_ROOT="$RIG_TMP/unit" MDAT_SPAWN_SESSION_ID=raced AgentsToolsSpawnProxyRunRecord "$$"
-' rig-raced "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include" "$rigLib/spawn/AgentsTools.SpawnSandbox.include" 2>> "$rigTmp/ask.err" )
+' rig-raced "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include" "$rigPackage/sh-lib/spawn/AgentsTools.SpawnSandbox.include" 2>> "$rigTmp/ask.err" )
 rigAssert "control: the close was put in place while the launch wrote, once" "$( [ -e "$rigTmp/unit/raced.once" ] && printf once || printf never )" "once"
 rigAssert "the record keeps that close, and names the process the launch kept" "$( rigHeader "$rigTmp/unit/raced.spawn.md" status ) $( rigNames "$rigTmp/unit/raced.spawn.md" run-process )" "spawn-ended-without-close 1"
 

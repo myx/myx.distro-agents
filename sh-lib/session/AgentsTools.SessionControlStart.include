@@ -2,60 +2,17 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.SessionControlStart.include -- how the control thread of a coworking session
-## (--intern-session-control, AgentsTools.InternSessionControl.include) is started, and
-## started again where it has died. Sourced, never run. Functions only.
-##
-## ONE FUNCTION STARTS A THREAD, AgentsToolsSessionControlStart, whoever asks: the console
-## (--manager-session-control-start), the advance lock take, the main loop, and the spawner
-## when it opens a session. It takes the id of the session and nothing of its caller. The
-## thread is started detached, as the spawner starts a run that is not waited for
-## (AgentsTools.InternOpAgentSpawnProxy.include): a process group of its own, a hangup
-## ignored, nothing its starter had open kept open, its input /dev/null and its output the
-## log of the thread, control/log of the session's folder; and nothing of a member's
-## session in its environment. The function does not wait for it. The lock of the thread is
-## the guard against a second one of the same session, so a start is safe to make at any
-## time: while a thread lives it starts nothing and answers `alive`, which is no error.
-##
-## WHICH SESSION NEEDS A THREAD: one that is not finished, by the rows the list of sessions
-## reads (AgentsToolsSessionControlJudged): a run of it is alive on this host, or the
-## record of a run of this host is still open. Not one that is finished. Not one whose open
-## records are all runs of another host, or name no host or no run: nothing here can
-## measure those, so a thread would watch them for good and learn nothing. And not one that
-## a start its caller waits on opened: that caller watches it for as long as it lasts
-## (AgentsToolsSessionControlWaited).
-##
-## THE CHECK NOW, AgentsToolsSessionControlCheck, is the same for the console's `--all`, the
-## advance lock take and each iteration of the main loop: of the measured rows it is
-## given, each session that needs a thread and has none alive gets one. It is cheap, and
-## may be called often: it reads the rows its caller measured, the pid file of each session
-## that needs a thread, the process list for those pids in one call, and it starts nothing
-## where a thread lives.
-## AND IT STARTS NO STORM. A thread whose shell ends within seconds of its start puts
-## itself back, five times in a row at most (AgentsToolsSessionControlAgain). A check that
-## started such a thread again at every call would multiply those five by every caller and
-## every call. So the check leaves a session alone for agentsSessionControlPauseSeconds
-## after the last line of the log of its thread was written. Every start writes a line
-## there, this file's own, and so does every put-back and every end of a thread. The three
-## callers read that one file, so together they start the thread of one session once in
-## that time at most. A start by name, the console's --session-id and the spawner's, is
-## made at once: it is one start for one act.
+## AgentsTools.SessionControlStart.include -- how the control thread of a coworking session (--intern-session-control, AgentsTools.InternSessionControl.include) is started, and started again where it has died. Sourced, never run. Functions only.
+## AgentsToolsSessionControlStart is the one function that starts a thread, whoever asks (the console, the advance lock take, the main loop, the spawner), given the id of the session and nothing of its caller: detached as the spawner starts a run that is not waited for (process group of its own, hangup ignored, inherited descriptors closed, input /dev/null, output the log of the thread, no member's session in the environment); the lock of the thread guards against a second one, so a start made while a thread lives starts nothing and answers `alive`.
+## A session needs a thread when it is not finished, by the rows of the list of sessions (AgentsToolsSessionControlJudged): a run of it is alive on this host or a record of a run of this host is still open; not one whose open records are all runs of another host or name no host or run, which nothing here can measure, and not one that a start its caller waits on opened (AgentsToolsSessionControlWaited).
+## AgentsToolsSessionControlCheck is the same for the console's `--all`, the advance lock take and each main-loop iteration: of the measured rows it is given, each session that needs a thread and has none alive gets one, cheaply (the rows, one pid file per such session, one process-list call). It starts no storm: a thread whose shell ends within seconds puts itself back five times at most (AgentsToolsSessionControlAgain), so the check leaves a session alone for agentsSessionControlPauseSeconds after the last line of the log of its thread, while a start by name (the console's --session-id, the spawner's) is made at once.
 ##
 
-## For how long the check now leaves a session alone after the last line of the log of its
-## thread, in seconds; and for how long the console asks whether a thread it started took
-## the lock of its session.
+## For how long the check now leaves a session alone after the last line of the log of its thread, and for how long the console asks whether a thread it started took the lock of its session, in seconds.
 agentsSessionControlPauseSeconds=300
 agentsSessionControlHoldSeconds=10
 
-## Which of the sessions given have a control thread that lives now, `<session id> <pid>` a
-## line. A thread keeps a pid file and a lock, a file of its own, in control/ of the
-## session's folder for as long as it lives, each naming it as `<pid> <start>`. It lives while the
-## process one of the two names is still that process: the same pid begun at another time is
-## another process, and a session with neither has no thread. It is the reading the list of
-## sessions shows a thread by (AgentsToolsManagerSessionControls,
-## AgentsTools.ManagerSession.include), so what the list calls alive is left alone here. The
-## files are read by the shell, and the process list is asked once for all of them.
+## Which of the sessions given have a control thread that lives now, `<session id> <pid>` a line: a thread keeps a pid file and a lock in control/ of the session's folder, each naming it as `<pid> <start>`, and it lives while the process one of them names is still that process (the reading AgentsToolsManagerSessionControls shows a thread by); the files are read by the shell and the process list is asked once for all.
 AgentsToolsSessionControlLive(){ ## -- stdin: session ids, a line each
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local liveSession liveLine livePid liveFrom liveSeen livePairs="" liveNow="" liveNl=$'\n'
@@ -76,7 +33,7 @@ AgentsToolsSessionControlLive(){ ## -- stdin: session ids, a line each
 			livePairs="$livePairs$liveSession $liveLine$liveNl"
 		done
 	done
-	livePairs="$( printf '%s' "$livePairs" | LC_ALL=C awk '!seen[$0]++' )"
+	livePairs="$( printf '%s' "$livePairs" | LC_ALL=C awk '!seenLine[$0]++' )"
 	[ -n "$livePairs" ] || return 0
 	liveNow="$( printf '%s' "$livePairs" | LC_ALL=C awk '{ print $2 ; }' | AgentsToolsRunProcessesBegan )" || :
 	## One number the system takes for no process id leaves that reading empty: then each by itself.
@@ -89,22 +46,11 @@ AgentsToolsSessionControlLive(){ ## -- stdin: session ids, a line each
 	while read -r liveSession liveLine ; do
 		[ -n "$liveSession" ] || continue
 		case "$liveNl$liveNow$liveNl" in *"$liveNl$liveLine$liveNl"*) printf '%s %s\n' "$liveSession" "${liveLine%% *}" ;; esac
-	done <<< "$livePairs" | LC_ALL=C awk '!seen[$1]++'
+	done <<< "$livePairs" | LC_ALL=C awk '!seenId[$1]++'
 	return 0
 }
 
-## WHAT A THREAD THAT DIED LEFT IN A SESSION THAT NEEDS NONE. A thread that ends in order
-## takes its pid file and its lock with it. One that was ended the hard way leaves both,
-## each naming a process that is no longer that process, and the list of sessions shows a
-## session by them as one whose thread is gone. Where the session needs a thread, the next
-## start takes the lock over and writes the pid file anew. Where it needs none, nothing
-## ever would: so the caller that answers that a session needs none removes them here, and
-## the session then reads as one that has no thread. Exactly those two files, and only
-## where neither names a thread that lives: each is read first, the process list is asked
-## after (AgentsToolsSessionControlLive), and a file is removed only while it still holds
-## what was read. A lock that is no link is no lock of a thread, and stays. Nothing else of
-## control/ is touched: the log of the thread and the state it kept stay as they are.
-## Prints nothing. rc 0 always: a file that cannot be removed stays, and reads as before.
+## What a thread that died left in a session that needs none: the pid file and the lock a thread ended the hard way leaves, each naming a process that is no longer that process, removed only where neither names a thread that lives and only while each still holds what was read (a lock that is no link stays); nothing else of control/ is touched; prints nothing, rc 0 always.
 AgentsToolsSessionControlLeftovers(){ ## session id
 	local leftSession="${1:-}" leftDir leftPid="" leftLock="" leftNow=""
 	case "$leftSession" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
@@ -125,18 +71,7 @@ AgentsToolsSessionControlLeftovers(){ ## session id
 	return 0
 }
 
-## What measured rows of the sessions registry say of each session, a line a session in the
-## order the sessions come: `<session id> <word> <hosts>`. `running`: a run of it is alive
-## on this host, whatever its record says. `open`: none is, and the record of a run of this
-## host is still open. `foreign`: neither, and a record still open is a run of another
-## host, whose names follow with a comma between them. `unmeasured`: none of these, and a
-## record still open names no host or no run, so that nothing can tell its run alive or
-## gone. `finished`: no run is alive and every record is closed. The thread reads its own
-## session so too (AgentsToolsSessionControlJudge), but for the fourth word: a record that
-## names no host or no run is open for it, since a thread that runs must not call such a
-## session finished. The rows are the thirteen words the render prints (measuredRows of
-## AgentsToolsRegistryMeasureRows), the last of them a state: any other line is no row, and
-## a row with no session id names no session.
+## What measured rows of the sessions registry say of each session, `<session id> <word> <hosts>` a line in the order they come: `running` (a run of it is alive on this host), `open` (none is, and a record of a run of this host is open), `foreign` (a record still open is a run of another host, whose names follow, comma-separated), `unmeasured` (a record still open names no host or run), `finished` (no run is alive and every record is closed); a row is the thirteen words the render prints (AgentsToolsRegistryMeasureRows), the last a state, and a row with no session id names no session; the thread's own reading (AgentsToolsSessionControlJudge) differs for `unmeasured`, which is open for it.
 AgentsToolsSessionControlJudged(){ ## -- stdin: measured rows
 	LC_ALL=C awk '
 		NF != 13 || $2 == "-" { next ; }
@@ -164,12 +99,7 @@ AgentsToolsSessionControlJudged(){ ## -- stdin: measured rows
 	'
 }
 
-## Whether the start that opened a session is one its caller waits on: rc 0 it is. Such a
-## start is told by the transcript of its run, the record of it in the team data, found
-## through the run's own store (sessions/<id>/transcript): its first line, START, names the
-## run and ends `wait=true` (AgentsTranscriptStart, as the spawner calls it). The run that
-## opened a session has the session's id as its own. The spawn record has no word for it,
-## and a session whose founder has no transcript is not known to be waited on.
+## Whether the start that opened a session is one its caller waits on (rc 0 it is): told by the transcript of its run, found through sessions/<id>/transcript, whose first line START names the run and ends `wait=true` (AgentsTranscriptStart); a session whose founder has no transcript is not known to be waited on.
 AgentsToolsSessionControlWaited(){ ## session id
 	local waitedPath="" waitedLine=""
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
@@ -180,33 +110,14 @@ AgentsToolsSessionControlWaited(){ ## session id
 	return 1
 }
 
-## When a file was last written, as seconds since 1970; nothing where that cannot be read.
-## date -r FILE reads the mtime on all three platforms, and only a number is an answer.
+## When a file was last written, as seconds since 1970 (date -r reads the mtime on all three platforms); nothing where that cannot be read.
 AgentsToolsSessionControlWritten(){ ## file
-	local writtenAt
-	writtenAt="$( date -r "$1" +%s 2> /dev/null )" || :
+	local writtenAt="$( date -r "$1" +%s 2> /dev/null )"
 	case "$writtenAt" in ''|*[!0123456789]*) return 0 ;; esac
 	printf '%s\n' "$writtenAt"
 }
 
-## STARTS THE CONTROL THREAD OF ONE SESSION, detached, and does not wait for it. Prints one
-## line, what it did:
-##   alive <pid>          a thread of that session lives: nothing was started. rc 0.
-##   started <pid>        a process was started to be the thread, which it becomes once it
-##                        holds the lock of its session, within a second or so. rc 0.
-##   failed - <reason>    no process was started. rc 1.
-## The process is started as the tooling script with the operation and the id of its session
-## as its arguments, which is what makes it no run of that session and shows it in the
-## process list (the thread refuses any other form). Its own process group, a hangup
-## ignored, the descriptors 3 to 63 closed, its input /dev/null, its output and its errors
-## appended to control/log, where the thread points them itself once it holds its lock. The
-## names that carry a member's session are taken out of its environment.
-## One line of that log is this function's: the start it made, with the process it started
-## and when that process began, as a pid file names a process. What the process says before
-## it holds the lock stands in that log too: a start that is refused says there why.
-## The folder control/ is made here where the session has a folder already. A session with
-## none gets one only where a record carries the id as its session-id, as the thread itself
-## asks: a folder made for an id that names nothing would be taken for a session.
+## Starts the control thread of one session, detached, without waiting, and prints one line: `alive <pid>` (a thread lives, nothing started), `started <pid>` (a process was started to be the thread, which it becomes once it holds the lock, within a second or so) or `failed - <reason>` (none started, rc 1); the process is the tooling script with the operation and the session id (which the thread requires and which shows it in the process list), in its own process group with hangup ignored, descriptors 3 to 63 closed, input /dev/null, output appended to control/log and no member's session names in its environment, and one log line is this function's, the start with the pid and when it began; control/ is made here only where the session has a folder or a record carries the id as its session-id.
 AgentsToolsSessionControlStart(){ ## session id
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local startSession="${1:-}" startStore startDir startLive startTool startMonitor startPid="" startBegan startDrop
@@ -276,15 +187,7 @@ AgentsToolsSessionControlStart(){ ## session id
 	return 0
 }
 
-## A START IN FLIGHT: the process that a start of the thread of this session made within the
-## last agentsSessionControlHoldSeconds, while it is still that process. It holds the lock of
-## its session in a moment, or is refused by it, and until then no pid file names it: so a
-## starter that comes right behind another, as the members of one session that are started
-## one after the other do, would start a second process for the lock to refuse. The spawner
-## asks this first and starts none while one is on its way. Read from the line every start
-## writes into the log of the thread, the last such line, with the time it carries; a
-## process that is still there after that time is no start in flight, and the next start is
-## made. Prints its pid; nothing where there is none. rc 0 always.
+## A start in flight: the process a start of this session made within the last agentsSessionControlHoldSeconds while it is still that process, read from the last start line in the log of the thread; it holds the lock in a moment or is refused by it, and until then no pid file names it, so the spawner asks this first and starts none while one is on its way; prints its pid, nothing where there is none, rc 0 always.
 AgentsToolsSessionControlStarting(){ ## session id
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local flightLog flightLine="" flightAt="" flightPid="" flightBegan="" flightSince=""
@@ -302,18 +205,7 @@ AgentsToolsSessionControlStarting(){ ## session id
 	return 0
 }
 
-## WHAT BECAME OF A START, for a caller that tells a person: the console alone asks. Waits
-## until the process that was started holds the session, or has ended, the seconds given at
-## most, and prints one line:
-##   started <pid>        that process is the thread of the session now. With words after
-##                        it: it was the thread and has ended since, or it has not taken
-##                        the lock within the time and is a process still.
-##   alive <pid>          another thread holds the session: the start was refused by the
-##                        lock, which is the lock's own rule.
-##   failed - <reason>    the process ended and was never the thread: the reason is what
-##                        it said in the log of the thread, its last error line since the
-##                        start.
-## rc 0 for the first two, rc 1 for the third. It signals nothing and ends nothing.
+## What became of a start, for the console alone: waits until the process that was started holds the session or has ended, the seconds given at most, and prints one line: `started <pid>` (the thread of the session now; words after it say it ended since or has not taken the lock within the time), `alive <pid>` (another thread holds the session, the lock's own rule) or `failed - <reason>` (it ended and was never the thread, with its last error line of the log); rc 0 for the first two, 1 for the third, and it signals nothing.
 AgentsToolsSessionControlStartOutcome(){ ## session id, pid of the process that was started, seconds to wait at most
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local outcomeSession="$1" outcomePid="$2" outcomeLeft=$(( ${3:-0} * 5 )) outcomeLive outcomeLog outcomeSince outcomeWhy
@@ -353,23 +245,12 @@ AgentsToolsSessionControlStartOutcome(){ ## session id, pid of the process that 
 	return 1
 }
 
-## THE CHECK NOW. Of the measured rows on its input, each session that needs a thread and
-## has none alive gets one, by AgentsToolsSessionControlStart. Prints a line for each such
-## session, and for no other:
-##   <session id> started <pid>
-##   <session id> alive <pid>          a thread came to live between the look and the start
-##   <session id> held - <reason>      left alone: the log of its thread was written less
-##                                     than agentsSessionControlPauseSeconds ago
-##   <session id> failed - <reason>    no process was started
-## A session that is finished, one whose open records nothing here can measure, one that a
-## start its caller waits on opened and one whose thread lives have no line. rc 1 only where
-## the rows could not be read; a start that fails is a line, never a failure of the check.
+## The check now: of the measured rows on its input, each session that needs a thread and has none alive gets one by AgentsToolsSessionControlStart, one line for each such session and no other: `<session id> started <pid>`, `alive <pid>`, `held - <reason>` (left alone, the log written less than agentsSessionControlPauseSeconds ago), `deferred - <reason>` or `failed - <reason>`; rc 1 only where the rows could not be read, and a failed start is a line, never a failure of the check.
 AgentsToolsSessionControlCheck(){ ## -- stdin: measured rows
 	local checkJudged checkWant="" checkLive checkSession checkWord checkHosts checkLog checkWritten checkNow="" checkAnswer checkNl=$'\n'
 	local checkStarted=0 checkMost="${MDAT_SESSION_CONTROL_START_MAX:-5}"
 	case "$checkMost" in ''|*[!0123456789]*|0) checkMost=5 ;; esac
-	## A SWITCH A PERSON FLIPS WHEN THE THREADS THEMSELVES ARE THE TROUBLE: with MDAT_SESSION_CONTROL_THREADS=off no check starts any, and the
-	## sessions' own runs carry on as they were. A person whose machine a pass leaves unusable sets it off and nothing of this is started.
+	## A switch a person flips when the threads themselves are the trouble: with MDAT_SESSION_CONTROL_THREADS=off no check starts any.
 	case "${MDAT_SESSION_CONTROL_THREADS:-on}" in off) return 0 ;; esac
 	checkJudged="$( AgentsToolsSessionControlJudged )" || return 1
 	while read -r checkSession checkWord checkHosts ; do
@@ -408,11 +289,7 @@ AgentsToolsSessionControlCheck(){ ## -- stdin: measured rows
 	return 0
 }
 
-## The same check for a caller that has measured nothing: the sessions registry of this
-## workspace is rebuilt, as a reader that passes by does, and its rows measured where a
-## row's live and state are derived (AgentsToolsRegistryMeasureRows). A workspace no session
-## ever ran in has nothing to check. rc 1, nothing started, where the registry cannot be
-## rebuilt.
+## The same check for a caller that has measured nothing: the sessions registry of this workspace is rebuilt and its rows measured (AgentsToolsRegistryMeasureRows); a workspace no session ever ran in has nothing to check; rc 1, nothing started, where the registry cannot be rebuilt.
 AgentsToolsSessionControlCheckWorkspace(){
 	type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 	local measuredRows="" measuredDated="" measuredAny="false"
@@ -443,7 +320,7 @@ AgentsSessionControlLogEpochInto(){ ## variable, session
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	AgentsSessionStoreDirInto controlStore "${MMDAPP:-}" || return 1
-	printf -v controlLog '%s/%s/control/log' "$controlStore" "$2"
+	controlLog="$controlStore/$2/control/log"
 	[ -f "$controlLog" ] || return 1
 	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	AgentsToolsFileMtimeInto controlAt "$controlLog" || controlAt=""
@@ -451,9 +328,7 @@ AgentsSessionControlLogEpochInto(){ ## variable, session
 	printf -v "$1" '%s' "$controlAt"
 }
 
-## Every session's control thread, into the named array: `<session><TAB><pid><TAB><start><TAB>alive|gone|unknown>` an element. The start is the
-## moment the file keeps beside the pid, and the verdict is the one liveness rule (AgentsToolsThreadLockHolderLives), so a number the system has
-## since given to another process reads gone. A file whose first word is no number names no row.
+## Every session's control thread, into the named array: `<session><TAB><pid><TAB><start><TAB>alive|gone|unknown>` an element, the start being the moment the file keeps beside the pid and the verdict the one liveness rule (AgentsToolsThreadLockHolderLives); a file whose first word is no number names no row.
 AgentsSessionControlRowsInto(){ ## array variable, workspace (default MMDAPP)
 	local controlVar="$1" controlWs="${2:-${MMDAPP:-}}" controlFile controlSession controlPid controlStart controlRc controlState controlLine
 	case "$controlVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac

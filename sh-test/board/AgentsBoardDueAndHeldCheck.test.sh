@@ -1,24 +1,8 @@
 #!/usr/bin/env bash
 ## ^^^ for syntax checking in the editor only
 ##
-## Behavioural check on S16 stage 2: a board item's due-ness, and the `held` line a scan prints
-## of it, are functions of the DOCUMENT and never of the run that asks.
-##   1. THE PREDICATE IS ONE FUNCTION, and the window it measures from is one constant in code.
-##   2. ITS THREE INPUTS: the folder is one of the five active states, `recheck-date` is absent
-##      or past, `last-round-at` is absent or older than the window. Each input is shown turning
-##      the answer, and the window's own edge is shown both sides.
-##   3. `last-round-at` HAS ONE WRITER, the round's own proof: `--advance-batch-outcome` stamps
-##      it with a date-time the one ISO reader takes; a same-state edit that is no round does not.
-##      Every outcome word the routines name is one the writer takes, and a round recorded for
-##      any of the five active states carries the field.
-##   4. `held` IS THE DOCUMENT'S: the scan prints the same holder for the holder's own run, for
-##      another member and for the coordinator. An item that names no session names the live run
-##      that holds it, for every asker alike.
-##   5. THE SCAN PRINTS THE PREDICATE'S INPUTS: every line of the due section carries the
-##      `recheck-date` and the `last-round-at` the answer came from.
-##   6. A DOCUMENT IT COULD NOT READ IS NAMED, never dropped: a fault is never an empty sweep.
-## Offline: a temp workspace, a data root, a HOME and a skillset of this check's own, a
-## Slack-shaped fake curl first on PATH, no git.
+## Behavioural check: a board item's due-ness, and the `held` line a scan prints of it, are functions of the DOCUMENT and never of the run that asks. The predicate is one function over one window constant, and each of its three inputs (the folder is one of the five active states, `recheck-date` absent or past, `last-round-at` absent or older than the window) turns the answer, the window's edge shown both sides. `last-round-at` has one writer, the round's own proof (`--advance-batch-outcome`), which every outcome word the routines name reaches for each active state; `held` is the document's, the same for every asker; the scan prints the predicate's inputs; and a document it could not read is named, never dropped.
+## Offline: a temp workspace, a data root, a HOME and a skillset of this check's own, a Slack-shaped fake curl first on PATH, no git.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -45,15 +29,13 @@ done
 cp "$rigTest/check-fixtures/work-duty.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nWAIT_COLLECT_SECONDS=1\n' > "$rigWs/.local/.agents/magic-team.agent.env"
-## The three detached threads a writer of the tooling can start, off, as the runner sets them for every test: a rig
-## that starts one leaves a process of the tooling running after it, and this check reports its own leftover processes
-## as a fault (runner-slot-keeper.py).
+## The three detached threads a writer of the tooling can start, off, as the runner sets them for every test: a rig that starts one leaves a process running after it, which the check reports as a fault (runner-slot-keeper.py).
 rigThreadsOff="MDAT_TEAM_DATA_COMMIT_THREAD=off MDAT_COMMS_READER=off MDAT_COLLECT_THREAD=off"
 
 rigPassCount=0
 rigFailCount=0
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigHome" rigOwnerSkills="$rigSkills"
 rigOwnerBoardReady
 rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then
@@ -63,8 +45,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## One board item of this rig: <state> <name> <frontmatter lines...>. The lines are the whole
-## frontmatter after `type:`, so an item states its own owner and never inherits a second one.
+## One board item of this rig: <state> <name> <frontmatter lines...>; the lines are the whole frontmatter after `type:`, so an item states its own owner and never inherits a second one.
 rigItem(){ ## state, name, frontmatter lines...
 	local itemState="$1" itemName="$2" ; shift 2
 	{ printf -- '---\ntype: task\n' ; printf '%s\n' "$@" ; printf -- '---\n\nrig item\n' ; } | rigOwnerBoardPut "$itemState" "$itemName"
@@ -74,9 +55,7 @@ rigStamp(){ ## seconds from now (may be negative)
 	date -u -r "$(( $( date +%s ) + $1 ))" +"%Y-%m-%d %H:%M +0000" 2> /dev/null \
 		|| date -u -d "@$(( $( date +%s ) + $1 ))" +"%Y-%m-%d %H:%M +0000"
 }
-## A spawn record of this rig: `spawn-started` with no `exit-code` where live, else ended.
-## Written by the session store's own record writer, which marks the store changed: the kept list of started records
-## (AgentsToolsSpawnedStartedRecords) is read again only after such a mark, so a record written by hand stays unseen.
+## A spawn record of this rig: `spawn-started` with no `exit-code` where live, else ended, written by the session store's own record writer, whose mark of the store as changed is what makes the kept list of started records be read again.
 rigRecord(){ ## spawn id, member, live|ended
 	{
 		printf -- '---\n'
@@ -127,11 +106,10 @@ rigOp(){ ## result file, session id, then the operation and its arguments
 }
 ## The scan of the rig board, in the sweep's own call shape, as one caller.
 rigScan(){ ## session id
-	local scanSess="$1"
 	# shellcheck disable=SC2086
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
 		MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigSkills" \
-		MDAT_WAIT_REMIND=off MDAT_SPAWN_SESSION_ID="$scanSess" $rigThreadsOff \
+		MDAT_WAIT_REMIND=off MDAT_SPAWN_SESSION_ID="$1" $rigThreadsOff \
 		bash "$rigFn" --intern-op-session-context-scan magic-coordinator \
 			--state pending --state running --state review --state blocked --state parked \
 			--all-types --no-inbox-inquiry --no-inbox-reflections --no-inbox-notes --no-slack --no-email --no-trello \
@@ -139,18 +117,15 @@ rigScan(){ ## session id
 }
 ## The `held` line under one item's heading of a scan's text, or nothing.
 rigHeldLine(){ ## scan text, item name
-	printf '%s\n' "$1" | LC_ALL=C awk -v want="$2" '/^## / { on = ( index($0, "/" want) > 0 ) ; next ; } on && /^held / { print ; exit ; }'
+	printf '%s\n' "$1" | LC_ALL=C awk -v wantItem="$2" '/^## / { inItem = ( index($0, "/" wantItem) > 0 ) ; next ; } inItem && /^held / && !heldDone { print ; heldDone = 1 ; }'
 }
-## The due section of the coordinator's scan, printed on its own: the section the work-duty scan prints,
-## called from the include that holds it, as sh-test/check-fixtures/board-round-scan.rig.sh calls the
-## board's other sections. No tool operation prints this section alone, and the whole work-duty scan
-## brings the inbox, the Slack collect and the registries, none of which this check is about.
+## The due section of the coordinator's scan, printed on its own, called from the include that holds it as sh-test/check-fixtures/board-round-scan.rig.sh calls the board's other sections: no tool operation prints it alone, and the whole work-duty scan brings the inbox, the Slack collect and the registries, none of which this check is about.
 rigDueSection(){
 	# shellcheck disable=SC2086
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
 		MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDAT_SKILLSET_ROOT="$rigSkills" $rigThreadsOff \
 		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardRoundScan.include" || exit 90 ; AgentsToolsBoardRecheckDueSection' rig \
-		| LC_ALL=C awk '/^## recheck dates due/ { on = 1 ; next ; } /^## / { on = 0 ; } on && NF'
+		| LC_ALL=C awk '/^## recheck dates due/ { inSection = 1 ; next ; } /^## / { inSection = 0 ; } inSection && NF'
 }
 
 rigWindowSeconds="$( rigWindow )"
@@ -198,11 +173,7 @@ rigAssert "an item with no live holder shows no held line, to another member and
 	"$( rigHeldLine "$rigScanAsOther" task-20261104T1021Z-rig-free.md ):$( rigHeldLine "$rigScanAsCoord" task-20261104T1021Z-rig-free.md )" ":"
 
 echo "-- 2c. an item that names no session: the line still names the holding run --"
-## The sweeper is itself a live magic-coordinator run, so an item the coordinator owns and no
-## session names is held by whichever coordinator run is live. That is the DOCUMENT's fact.
-## What the round's own rule does with it is a separate question, and the line gives the
-## spawn id that question needs (S16 stage 2 item 4's ruling).
-## `rigScanAsCoord` above is already that live run, so one more scan answers the other asker.
+## The sweeper is itself a live magic-coordinator run, so an item the coordinator owns and no session names is held by whichever coordinator run is live, the DOCUMENT's fact; the line gives the spawn id the round's own rule needs. `rigScanAsCoord` above is already that live run, so one more scan answers the other asker.
 rigRecord rig-sess-coord magic-coordinator live
 rigItem running task-20261104T1030Z-rig-own.md "owner: magic-coordinator"
 rigScanAsOtherCoord="$( rigScan rig-sess-other-coord )"
@@ -213,8 +184,7 @@ rigAssert "and the holding run itself reads the same line: the answer is the doc
 	"$( rigHeldLine "$rigScanAsHeldCoord" task-20261104T1030Z-rig-own.md )" "held (by magic-coordinator (rig-sess-coord))"
 
 echo "-- 3. last-round-at has one writer: the round's own proof --"
-## A round's own outcome is `advanced`. It is the one word that stamps the field, so the round's
-## proof and the field cannot drift apart.
+## A round's own outcome is `advanced`, the one word that stamps the field, so the round's proof and the field cannot drift apart.
 rigItem running task-20261104T1010Z-rig-proof.md "owner: keeper-rig"
 rigOp "$rigTmp/proof" rig-session --advance-batch-outcome --team-member magic-coordinator --items:task-20261104T1010Z-rig-proof.md:advanced:round-one
 rigAssert "the round's proof is recorded" "$( cat "$rigTmp/proof.rc" )" 0
@@ -229,10 +199,7 @@ rigAssert "and a write that is no round stamps no last-round-at" \
 	"$( LC_ALL=C grep -c '^last-round-at: ' "$rigData/board/running/task-20261104T1011Z-rig-edit.md" || : )" 0
 
 echo "-- 3b. every outcome word the routines name is one the writer takes --"
-## `magic-team.advance.routine.md:69` records a completed round as `advanced`, and
-## `magic-coordinator.work-duty.routine.md:141` names all seven. The gate that refuses one of
-## them stamps nothing at all, so the round's own proof never lands.
-## One running item per word, then the two states a round is also given to.
+## The routines record a completed round as `advanced` and name seven words in all; the gate that refuses one of them stamps nothing at all, so the round's own proof never lands. One running item per word, then the two states a round is also given to.
 rigItem running task-20261104T1040Z-rig-advanced.md "owner: keeper-rig"
 rigOp "$rigTmp/advanced" rig-session --advance-batch-outcome --team-member magic-coordinator --items:task-20261104T1040Z-rig-advanced.md:advanced:inline:round-two
 rigAssert "a completed round's own outcome, advanced, is recorded" "$( cat "$rigTmp/advanced.rc" )" 0
@@ -243,9 +210,7 @@ rigOp "$rigTmp/parkfail" rig-session --advance-batch-outcome --team-member magic
 rigAssert "the spawn-failure park outcome, parked-spawn-failed, is recorded too" "$( cat "$rigTmp/parkfail.rc" )" 0
 
 echo "-- 3c. a round in any state it is given to carries its proof --"
-## The epic gives a round to `running` and to `review` (the model, "Per state, a sweep gives").
-## A proof written for `running` alone leaves the review round with no visit, so the review
-## document is due on every sweep. `blocked` and `parked` get a recheck, which is no round.
+## A round is given to `running` and to `review`: a proof written for `running` alone leaves the review round with no visit, so the review document is due on every sweep. `blocked` and `parked` get a recheck, which is no round.
 rigItem review task-20261104T1050Z-rig-in-review.md "owner: keeper-rig"
 rigOp "$rigTmp/in-review" rig-session --advance-batch-outcome --team-member magic-coordinator \
 	--items:task-20261104T1050Z-rig-in-review.md:advanced:inline:review-round
@@ -254,8 +219,7 @@ rigAssert "and the review document carries last-round-at afterwards" \
 	"$( LC_ALL=C grep -c '^last-round-at: ' "$rigData/board/review/task-20261104T1050Z-rig-in-review.md" || : )" 1
 rigAssert "so the review document is no longer due inside the window" \
 	"$( rigDue "$rigData/board/review/task-20261104T1050Z-rig-in-review.md" )" not-due
-## The op writes where the document sits, whatever that is: a recheck's own record reaches
-## `blocked` and `parked` too, and neither refuses for want of a `running/` path.
+## The op writes where the document sits, whatever that is: a recheck's own record reaches `blocked` and `parked` too, and neither refuses for want of a `running/` path.
 for rigState in pending blocked parked ; do
 	rigItem "$rigState" "task-20261104T1055Z-rig-in-$rigState.md" "owner: keeper-rig"
 	rigOp "$rigTmp/in-$rigState" rig-session --advance-batch-outcome --team-member magic-coordinator \
@@ -276,11 +240,7 @@ rigAssert "and one item's state stops none of the batch behind it" \
 	"$( LC_ALL=C grep -c '^last-round-at: ' "$rigData/board/running/task-20261104T1053Z-rig-after.md" || : )" 1
 
 echo "-- 3d. a document gets its next round: the guard holds one window, not for ever --"
-## ONE WRITER IS FOR ONE ROUND (S26.4, re-scoped by S16 stage 2 item 1). Inside a window a
-## different value would overwrite what that window's round decided. Outside it the document
-## is due a new round, and the new round's proof must land, or the duty spends a round an hour
-## on that document for ever. A document already carrying an outcome, or moved on by a plain
-## move, is the case that matters, and 69 active documents carry one today.
+## ONE WRITER IS FOR ONE ROUND: inside a window a different value would overwrite what that window's round decided, and outside it the document is due a new round whose proof must land, or the duty spends a round an hour on that document for ever. A document already carrying an outcome, or moved on by a plain move, is the case that matters.
 rigItem running task-20261104T1070Z-rig-r1.md "owner: keeper-rig"
 rigOp "$rigTmp/r1" rig-session --advance-batch-outcome --team-member magic-coordinator --items:task-20261104T1070Z-rig-r1.md:advanced:inline:r1
 rigAssert "the first round's proof lands" "$( cat "$rigTmp/r1.rc" )" 0
@@ -308,8 +268,7 @@ rigOp "$rigTmp/moved3" rig-session --advance-batch-outcome --team-member magic-c
 rigAssert "inside the window the moved document is still held to its round" "$( cat "$rigTmp/moved3.rc" )" 1
 
 echo "-- 3e. only a round stamps last-round-at --"
-## The epic gives `blocked` and `parked` a recheck, "which is not a round", and gives the field the
-## meaning "when a round last visited". A recheck that stamped it would cost a full window.
+## `blocked` and `parked` get a recheck, which is not a round, and the field means when a round last visited: a recheck that stamped it would cost a full window.
 for rigPair in "advanced:1" "no-action:0" "parked-spawn-failed:0" "nudged:0" "flagged-once:0" ; do
 	rigOutcomeWord="${rigPair%:*}" rigWanted="${rigPair#*:}"
 	rigItem running "task-20261104T1080Z-rig-stamp-$rigOutcomeWord.md" "owner: keeper-rig"
@@ -325,8 +284,7 @@ rigAssert "a recheck on a blocked document leaves it due, since it was given no 
 	"$( rigDue "$rigData/board/blocked/task-20261104T1081Z-rig-recheck.md" )" due
 
 echo "-- 3f. only the five active states take a record --"
-## The model gives a round to the five active states. A write into `processed` or `backlog`
-## is no round, and the op refuses it rather than stamping a document nobody sweeps.
+## A round is given to the five active states: a write into `processed` or `backlog` is no round, and the op refuses it rather than stamping a document nobody sweeps.
 for rigState in processed backlog ; do
 	rigItem "$rigState" "task-20261104T1090Z-rig-out-$rigState.md" "owner: keeper-rig"
 	rigOp "$rigTmp/out-$rigState" rig-session --advance-batch-outcome --team-member magic-coordinator \
@@ -349,8 +307,7 @@ rigAssert "a document whose recheck-date is still ahead is not listed" \
 	"$( printf '%s\n' "$rigDueText" | LC_ALL=C grep -c -F 'rig-future.md' || : )" 0
 
 echo "-- 6. a document the section could not read is named, never silently dropped --"
-## An unreadable item among due ones made the section print `(none)`, and the duty reads the
-## section. A fault that reads as an empty sweep is the one failure the guarantee cannot have.
+## An unreadable item among due ones must not make the section print `(none)`, which the duty reads: a fault that reads as an empty sweep is the one failure the guarantee cannot have.
 rigItem running task-20261104T1060Z-rig-one.md "owner: keeper-rig" "recheck-date: $rigStampBehind"
 rigItem running task-20261104T1061Z-rig-blind.md "owner: keeper-rig"
 chmod 000 "$rigData/board/running/task-20261104T1061Z-rig-blind.md"

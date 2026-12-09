@@ -1,33 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on what the manager screen (sh-lib/manager/LocalManagerScreen.py) shows of the control thread of a
-## session, and on its key `c`, run rather than read. The screen's own code runs through the stand-in terminal of
-## the driver (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a
-## stand-in script (check-fixtures/manager-screen.tools.stub.sh), which notes each start, its arguments word for word
-## and what came on its standard input, and prints the fixture kept for those very arguments: rows in the forms
-## `--manager-session-list`, `--manager-session-read` and `--manager-session-control-start` print.
-## Held: the three fields at the end of a `session` row come with the rows the screen already asks for, and no call
-## more is made for them; in the list a session whose control thread reads `gone` carries the mark `x` ahead of its
-## state, and one whose thread reads `alive` or `none` carries none; the section says how many carry it; the left
-## pane of a session shows one line `control` under its state: whether the thread lives, and the state it stored
-## with when that was set, each as it is, also where the stored state and the derived one differ; once the read of
-## that one session has come, the pid of a thread that lives, and the stored state as that read has it; with a read
-## that prints no `control` row, what the list said; the status line names `c Control` under a session that is not
-## finished and whose thread does not live, and under no other, and the left pane has no `keys:` line of its own (F11.0); `c` on a session asks for no confirmation and calls
-## `--manager-session-control-start --session-id <id>` once, with the id of that session and nothing on its
-## standard input; the notice says the outcome in words from the row, started with its pid, alive already,
-## not needed and not started each with the reason the row gives, a TAB and a backslash of it read back; the same
-## words stand at the head of the left pane; then the list is read again, and the mark goes with the thread that
-## lives now; a start that fails after its row keeps the words of that row in the bottom line, with the error line
-## of the operation under them in the pane, and the row keeps its mark; one that fails with no row shows its error
-## line; a row that is no session, a section, the row that goes up, `Launchpad` and an agent of a session,
-## says that there is nothing to control, and nothing is called; `c` pressed again before the answer has come asks
-## nothing a second time; the key works with the focus on the left pane too; and rows of before, a `session` row of
-## eight fields and a read with no `control` row, still draw: no mark, `-` in the line `control`, and no error.
-## Reconciled for F11.0: the pane's `keys:` line is gone (its keys are read from the status line, rigKeysNamed), and
-## the spacer under `Launchpad` moves each session row of the list one line down; `a.rows` is taken to count
-## no spacer.
-## Offline: no operation of the real tooling is called, no process is started, and no session of this machine is read.
-## Reconciled for F11.5: the sessions are Active Sessions of Activity: the list that is entered holds `..` and then the sessions, with no Launch row and no spacer, so each case moves one row less and reads its rows two lines higher.
+## Behavioural check on what the manager screen (sh-lib/manager/LocalManagerScreen.py) shows of the control thread of a session and on its key `c`, run rather than read: the screen's own code runs through the stand-in terminal of check-fixtures/manager-screen.driver.py, and where it would call the dispatcher it calls check-fixtures/manager-screen.tools.stub.sh, which notes each start, its arguments and its standard input and prints the fixture kept for those arguments.
+## Held: the three control fields at the end of a `session` row come with the rows already asked for; a session whose thread reads `gone` carries the mark `x` ahead of its state and the section says how many do; the left pane shows one line `control` (alive or gone, the stored state and when it was set, the pid once the read of that session has come), and the status line names `c Control` only under a session that is not finished and whose thread does not live; `c` asks no confirmation and calls `--manager-session-control-start --session-id <id>` once with nothing on standard input, the notice and the pane head say the outcome in words from the row (started with its pid, alive already, not needed, not started, with the reason), and the list is read again; a failed start keeps the mark and shows its error; a row that is no session, a section, the row that goes up, `Launchpad` and an agent of a session say there is nothing to control and call nothing; `c` pressed again before the answer asks nothing a second time; the key works with the focus on the left pane; rows of before (a `session` row of eight fields, a read with no `control` row) still draw.
+## Offline: no operation of the real tooling is called, no process is started, and no session of this machine is read; the list that is entered holds `..` and then the sessions of Activity, so `a.rows` counts no spacer.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
@@ -40,12 +14,10 @@ rigRefuse(){
 [ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin: $rigScreen"
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
-rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-## This check names the operation that starts a control thread, and only its stand-in is ever called. It ends the
-## control threads of its rig all the same, as every check that names that operation does: the guard of
-## AgentsSessionControlStartCheck holds it to that, and none is found here.
+command -v python3 > /dev/null 2>&1 || rigRefuse "no python3 on PATH"
+## This check names the operation that starts a control thread, and only its stand-in is ever called; it ends the control threads of its rig all the same, as every check that names that operation does, and AgentsSessionControlStartCheck holds it to that.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the fixture that ends the control threads of a rig is missing: sh-test/check-fixtures/rig-control-threads.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenControlCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
@@ -65,19 +37,15 @@ rigRow(){ ## the fields of one row, joined by TAB
 	while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done
 	printf '%s\n' "$rowText"
 }
-## Five sessions, as the list prints them now, the three fields of the control thread at the end of each `session`
-## row. `daily of Monday` runs, and its thread is gone. `weekly review` runs, and its thread lives. One lone run
-## has ended in order: the state its thread stored is finished, and the thread left nothing. `far work` waits for
-## an answer and never had a thread. `broken one` is finished, and its thread died while it ran: the state it
-## stored is running still. Then the same five once the thread of the first was started.
-rigS1=11111111-0000-4000-8000-000000000001 ; rigR2=a2a2a2a2-0000-4000-8000-0000000000a2 ; rigR3=a3a3a3a3-0000-4000-8000-0000000000a3
+## Five sessions, the three fields of the control thread at the end of each `session` row: `daily of Monday` runs and its thread is gone; `weekly review` runs and its thread lives; one lone run ended in order, its stored state finished and no thread left; `far work` waits for an answer and never had a thread; `broken one` is finished, its thread died while it ran and the state it stored is running still; then the same five once the thread of the first was started.
+rigS1=11111111-0000-4000-8000-000000000001
 rigS2=22222222-0000-4000-8000-000000000002 ; rigS3=33333333-0000-4000-8000-000000000003
 rigS4=44444444-0000-4000-8000-000000000004 ; rigS5=55555555-0000-4000-8000-000000000005
 rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
 rigRunsS1(){
 	rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
-	rigRow run "$rigS1" "$rigR2" magic-tester spawn-started running running 2026-10-12_17:05_+0000 - rig-host ws-rig working
-	rigRow run "$rigS1" "$rigR3" keeper-myx spawn-succeeded no-process finished 2026-10-12_17:06_+0000 2026-10-12_18:00_+0000 rig-host ws-rig -
+	rigRow run "$rigS1" a2a2a2a2-0000-4000-8000-0000000000a2 magic-tester spawn-started running running 2026-10-12_17:05_+0000 - rig-host ws-rig working
+	rigRow run "$rigS1" a3a3a3a3-0000-4000-8000-0000000000a3 keeper-myx spawn-succeeded no-process finished 2026-10-12_17:06_+0000 2026-10-12_18:00_+0000 rig-host ws-rig -
 }
 rigRunS2(){ rigRow run "$rigS2" "$rigS2" magic-architect spawn-started running running 2026-10-12_15:00_+0000 - rig-host ws-rig working ; }
 rigOthers(){
@@ -95,8 +63,7 @@ rigOthers(){
 { rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 3 running=2,finished=1 running 2026-10-12_16:58_+0000 alive ; rigRunsS1 ; rigOthers ; } > "$rigF/after.rows"
 ## The rows of before: a `session` row of eight fields.
 { rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 3 running=2,finished=1 ; rigRunsS1 ; rigRow counters 1 0 1 1 3 0.42 ; } > "$rigF/old.rows"
-## The read of one session. Of the first it prints no `control` row, as a read of before. Of the second it prints
-## one, with the pid of the thread and a stored state that is newer than the one the list had.
+## The read of one session: of the first it prints no `control` row, as a read of before; of the second one, with the pid of the thread and a stored state newer than the list had.
 {
 	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 3 running=2,finished=1 - - - '' - - - active
 	rigRow dispatch "$rigS1" record magic-coordinator magic-coordinator.daily.routine.md dispatch-20261012T165700Z-daily-1 C0RIG:1791000000.000100 C0TRK:1791000000.000200 'The daily of Monday.'
@@ -128,16 +95,15 @@ rigCase(){ ## name
 rigScript(){ ## the commands of the driver on standard input, after the ones that name the stand-in, the time and the size; the reads of one item are taken out of the table, but for the facts of a session where rigReads says view; what it printed is kept in rigOut
 	local scriptView='table view:magic-team/activity/active-sessions:record none'
 	[ "${rigReads:-}" != view ] || scriptView='# the facts of a session are read'
-	rigOut="$( { printf 'tools bash %s\ntable list:pending none\n%s\ntable view:magic-team/activity/active-sessions/*:record none\nwall 2026-10-13 02:30 +0000\nsize 120 40\nroot active-sessions\n' "$rigTools" "$scriptView" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
+	rigOut="$( { printf 'tools bash %s\ntable list:pending none\n%s\ntable view:magic-team/activity/active-sessions/*:record none\nwall 2026-10-13 02:30 +0000\nsize 120 40\nroot active-sessions\n' "$rigTools" "$scriptView" ; cat ; } | python3 -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
-rigKeysNamed(){ ## cells name -- the row's own keys k and c as the status line names them, in the words the pane's
-	## `keys:` line had before F11.0 removed it; `PANE-KEYS-LINE` where the pane still has a line of its own
-	local namedSaid namedWords=""
-	if rigVal "$1" | LC_ALL=C grep -q '^keys:' ; then printf 'PANE-KEYS-LINE' ; return 0 ; fi
-	namedSaid="$( rigVal "${1}Status" ) "
+rigKeysNamed(){ ## cells name -- the row's own keys k and c as the status line names them, in the words the pane's `keys:` line had; `PANE-KEYS-LINE` where the pane still has a line of its own
+	local namedWords=""
+	if [ "$( rigVal "$1" | LC_ALL=C grep -c '^keys:' )" != 0 ] ; then printf 'PANE-KEYS-LINE' ; return 0 ; fi
+	local namedSaid="$( rigVal "${1}Status" ) "
 	case "$namedSaid" in *' k Kill '*) namedWords="k kill" ;; esac
 	case "$namedSaid" in *' c Control '*) namedWords="${namedWords:+$namedWords  }c control" ;; esac
 	[ -z "$namedWords" ] || printf 'keys: %s' "$namedWords"
@@ -157,12 +123,8 @@ rigCalled(){ ## the arguments of a start -- how many times the stand-in was star
 rigStarts(){ ## how many times the start of a control thread was called, whatever its arguments
 	LC_ALL=C grep -c -- '^--manager-session-control-start' "$MANAGER_SCREEN_RIG/calls" || :
 }
-rigStartWords(){ ## the arguments of every such call, each between brackets, a call a line
-	LC_ALL=C grep -F -- '[--manager-session-control-start]' "$MANAGER_SCREEN_RIG/words" || :
-}
-rigElse(){ ## how many starts were neither the list of the sessions, nor the read of one, nor the start of a control thread. The list of the locations, which every start of the screen reads, is not counted.
-	## the reads the screen keeps of its own - the count of the asks and the dashboard panel - are not operations of this key either
-	LC_ALL=C grep -c -v -e '^--manager-session-list' -e '^--manager-session-read' -e '^--manager-session-control-start' -e '^--manager-place-list$' -e '^--read-pending-reply' -e '^--manager-dashboard-read' -e '^--manager-routine-list' -e '^--manager-session-list' -e '^--manager-team-member-list' "$MANAGER_SCREEN_RIG/calls" || :
+rigElse(){ ## how many starts were neither the list of the sessions, nor the read of one, nor the start of a control thread; the reads the screen keeps of its own (the locations, the count of the asks, the dashboard panel) are not counted.
+	LC_ALL=C grep -c -v -e '^--manager-session-list' -e '^--manager-session-read' -e '^--manager-session-control-start' -e '^--manager-place-list$' -e '^--read-pending-reply' -e '^--manager-dashboard-read' -e '^--manager-routine-list' -e '^--manager-team-member-list' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigStored="stored running, set 2026-10-12 16:58 +0000 (9h ago)"
 
@@ -286,7 +248,7 @@ cells afterKeys 37 1 83
 cells afterKeysStatus 39 0 120
 RIGSCRIPT
 rigAssert "c opens no line to type in: the start is asked of the tooling at once" "[$( rigVal asked.dialog )] $( rigVal asked.reading ) [$( rigVal asked.notice )]" "[] action:control:$rigS1 [control thread asked of the tooling: the session daily of Monday]"
-rigAssert "the operation is called once, with the id of that session and nothing more" "$( rigStarts ) [$( rigStartWords )]" "1 [[--manager-session-control-start][--session-id][$rigS1]]"
+rigAssert "the operation is called once, with the id of that session and nothing more" "$( rigStarts ) [$( LC_ALL=C grep -F -- '[--manager-session-control-start]' "$MANAGER_SCREEN_RIG/words" || : )]" "1 [[--manager-session-control-start][--session-id][$rigS1]]"
 rigAssert "nothing goes to its standard input, and nothing else is called" "$( [ -e "$MANAGER_SCREEN_RIG/stdin.--manager-session-control-start" ] && printf input || printf none ) $( rigElse )" "none 0"
 rigAssert "the notice says the outcome in words: started, with the pid" "[$( rigVal answered.notice )]" "[control: started, pid 4321]"
 rigAssert "the same stands at the head of the left pane"             "[$( rigPane a 3 )][$( rigPane a 4 )][$( rigPane a 5 )] $( rigVal answered.answer )" "[ the control start, answered 02:30:00:][   started, pid 4321][] 2"

@@ -1,16 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on which organisation an operation of a client-* member reaches in the systems other than Slack
-## -- mail, Trello, Google, Jira and Confluence -- run rather than read, against a fixture machine built here in the
-## form of AgentsClientSidesCheck: one HOME, ws-here where everything is run from, ws-there where client-nrt is set
-## up. The rule held is that check's, for every system: THE PREFIX CHOOSES THE ORGANISATION, NEVER A CREDENTIAL. A
-## --member-* operation of a client-* member, and an operation with no marker, are our own organisation's side. What
-## such a member holds for a system is the other organisation's, so on our side it holds none: the operation says so
-## in one plain line that names the --client-* operation of the same name, and no call is made. A --client-*
-## operation reaches the other organisation with what the client itself holds, and with no fallback: not the team's
-## settings and not another member's. The coordinator acting as a client and a
-## client's own sweep stay on the client side, as they were. Offline: a fake `curl` and a fake `python3` first on
-## PATH log each call with whose settings it carried, and nothing else in the package opens a connection for these
-## systems. What the stubs cannot show: a real answer of any of the five systems, of either organisation.
+## Behavioural check on which organisation an operation of a client-* member reaches in the systems other than Slack (mail, Trello, Google, Jira, Confluence), run rather than read, against a fixture machine built as in AgentsClientSidesCheck: one HOME, ws-here where everything is run from, ws-there where client-nrt is set up. The prefix chooses the organisation, never a credential: a --member-* operation of a client-* member, and an operation with no marker, are our own side, where the member holds no settings for a system (what it holds is the other organisation's), so the operation says so in one plain line naming the --client-* operation of the same name and makes no call; a --client-* operation reaches the other organisation with what the client itself holds and no fallback, not the team's settings and not another member's; the coordinator acting as a client and a client's own sweep stay on the client side.
+## Offline: a fake `curl` and a fake `python3` first on PATH log each call with whose settings it carried, and nothing else in the package opens a connection for these systems; what the stubs cannot show is a real answer of any of the five systems, of either organisation.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -28,7 +18,7 @@ rigRefuse(){
 rigRealPython="$( command -v python3 )" || rigRefuse "no python3 on PATH to hand every other script to"
 ## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsClientSystemsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## A loop in the code under test must end the check rather than hang it: nothing here legitimately runs long.
@@ -59,9 +49,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 
 ## ---- the fixture machine ----
-## Every setting says whose it is. NRT is what client-nrt holds for the other organisation, in the workspace
-## everything is run from. KHERE is a member of our own team, TEAM our team's shared scope: a client's operation must
-## never fall back to either. Everything ending THERE is the other workspace's, and must never be seen in a call.
+## Every setting says whose it is: NRT is what client-nrt holds for the other organisation, in the workspace everything is run from; KHERE is a member of our own team and TEAM our team's shared scope, neither of which a client's operation may fall back to; everything ending THERE is the other workspace's and must never be seen in a call.
 rigMemberFiles(){ ## directory, member, where -- a member directory with the files a help or an operation reads
 	mkdir -p "$1"
 	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$1/$2.basic.md"
@@ -86,10 +74,7 @@ rigSystems(){ ## whose, mail domain -- what a member of our own team holds for a
 		"JIRA_SITE=jira-$2" "JIRA_USER=us@$2" "JIRA_API_TOKEN=rig-jira-secret-$1" \
 		"CONFLUENCE_SITE=confluence-$2" "CONFLUENCE_USER=us@$2" "CONFLUENCE_API_TOKEN=rig-confluence-secret-$1"
 }
-## What a client-* member holds for the other organisation: the same five systems under the
-## names the client side reads (AgentsToolsCommsClientKey). Mail and Trello hold their plain
-## names on that side too, so they are given here as they are; Google, Jira and Confluence
-## read the CLIENT_-prefixed name there, and only that one.
+## What a client-* member holds for the other organisation: the same five systems under the names the client side reads (AgentsToolsCommsClientKey): mail and Trello hold their plain names on that side too, Google, Jira and Confluence read the CLIENT_-prefixed name there, and only that one.
 rigSystemsClient(){ ## whose, mail domain
 	printf '%s\n' \
 		"EMAIL_IMAP_HOST=imap-$2" "EMAIL_SMTP_HOST=smtp-$2" 'EMAIL_SMTP_PORT=587' "EMAIL_USER=us@$2" "EMAIL_APP_PASSWORD=rig-mail-secret-$1" \
@@ -118,9 +103,8 @@ rigWorld(){ ## -- a fresh machine
 	: | rigScopeOf ws-here keeper-none
 	rigSystems TEAMTHERE team.THERE.invalid | rigScopeOf ws-there magic-team
 	rigSystemsClient NRTTHERE nrt.THERE.invalid | rigScopeOf ws-there client-nrt
-	## the client's own contacts: a mail into the other organisation passes the outbound contact gate
-	## (AgentsToolsContactAssertKnown) only for a recipient that is a coordinate of a contact it holds
-	. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
+	## the client's own contacts: a mail into the other organisation passes the outbound contact gate (AgentsToolsContactAssertKnown) only for a recipient that is a coordinate of a contact it holds
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
 	rigContactSeed "$rigWork/ws-here/.local/agents/team-data-root" client-nrt rig-nrt-person UNRTPERSON person@nrt.invalid
 	rigClean
 }
@@ -129,8 +113,7 @@ rigClean(){ ## -- the logs of the calls made so far, emptied
 }
 
 ## ---- running ----
-## No member set root is given to a call: each reads its own workspace's view, as a session started there does. rigPre
-## adds to a call's environment, the member a spawned session acts as among them.
+## No member set root is given to a call: each reads its own workspace's view, as a session started there does; rigPre adds to a call's environment, the member a spawned session acts as among them.
 rigPre=()
 rigRun(){ ## args... -- one dispatcher call from ws-here; stdout in out, stderr in err, rc in rigRc
 	rigClean
@@ -306,7 +289,7 @@ rigAssert "the Slack include asks the same two questions directly: no name of it
 rigAssert "a --member- operation of each of the five systems says our own side itself, once, whatever it was called under" "$( for rigFamily in Email Trello Google Jira Confluence ; do LC_ALL=C grep -c -F -e 'local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP=""' "$rigHere"/*/AgentsTools.MemberComms$rigFamily.include || : ; done | LC_ALL=C tr '\n' ' ' )" "1 1 1 1 1 "
 rigAssert "every file of the package that reads a member's own mail, Trello or Google secret by the member's name asks the side, or says it itself for a client" "$( for rigFile in "$rigHere"/*/*.include ; do LC_ALL=C grep -q -E -e 'AgentsToolsConfigOption "\$[A-Za-z]*" --select (EMAIL_APP_PASSWORD|TRELLO_TOKEN|GOOGLE_REFRESH_TOKEN)' "$rigFile" || continue ; LC_ALL=C grep -q -E -e 'AgentsToolsComms(OwnSideCheck|OwnSettingsApply)|:client-\*\) local -x MDAT_COMMS_SIDE=client' "$rigFile" || printf '%s ' "${rigFile##*/}" ; done )" ""
 rigAssert "control: the same search does find files that read them" "$( for rigFile in "$rigHere"/*/*.include ; do LC_ALL=C grep -q -E -e 'AgentsToolsConfigOption "\$[A-Za-z]*" --select (EMAIL_APP_PASSWORD|TRELLO_TOKEN|GOOGLE_REFRESH_TOKEN)' "$rigFile" && printf 'x' ; done | LC_ALL=C awk '{ print ( length( $0 ) >= 4 ) ? "found" : "blind" ; }' )" found
-rigAssert "the one reader of a member's Jira and Confluence settings asks it before it reads them" "$( LC_ALL=C awk '/AgentsToolsCommsOwnSettingsApply "\$actingMember"/ && ! asked { asked = NR ; } /--select "\$\{keyPrefix\}_SITE"/ && ! read { read = NR ; } END { print ( asked && read && asked < read ) ? "asked-first" : "not" ; }' "$rigHere/atlassian/AgentsTools.AtlassianRequest.include" )" asked-first
+rigAssert "the one reader of a member's Jira and Confluence settings asks it before it reads them" "$( LC_ALL=C awk '/AgentsToolsCommsOwnSettingsApply "\$actingMember"/ && ! askedAt { askedAt = NR ; } /--select "\$\{keyPrefix\}_SITE"/ && ! readAt { readAt = NR ; } END { print ( askedAt && readAt && askedAt < readAt ) ? "asked-first" : "not" ; }' "$rigHere/atlassian/AgentsTools.AtlassianRequest.include" )" asked-first
 rigAssert "a client's own document stays where its own settings name it: the publish says the client side itself, once" "$( LC_ALL=C grep -c -F -e 'client-*) local -x MDAT_COMMS_SIDE=client ;;' "$rigHere/common/AgentsTools.InternArtifact.include" || : )" 1
 rigAssert "a coordinator comms operation says our own side itself, once, whoever the member it is given is, and none says the client side" "$( LC_ALL=C grep -c -F -e 'local -x MDAT_COMMS_SIDE=client' "$rigHere/comms/AgentsTools.CoordinatorComms.include" || : ) $( LC_ALL=C grep -c -F -e '--*) local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP="$1" ;;' "$rigHere/comms/AgentsTools.CoordinatorComms.include" || : )" "0 1"
 if [ "$rigFails" -ne 0 ] ; then

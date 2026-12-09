@@ -1,45 +1,24 @@
 #!/usr/bin/env bash
-## Behavioural check on the changeable settings of the console, run rather than read: the lines of
-## --manager-config-digest --full that say a setting can be changed, and --manager-config-set <key> <value>, the
-## one operation that saves a declared setting. Against a rig workspace built here WITH ITS OWN USER SETTINGS AND
-## ITS OWN WORKSPACE SETTINGS: every call runs with MMDAPP at the rig, so what the user who runs this check and the
-## real workspace have saved is never read and never written, which the last section asserts.
-## Held: the declared few and no other line say `yes`, each with its kind, its scope, where its value comes from,
-## what it takes and the file it is saved in. A SETTING OF THE USER (the history type of a console) is read from
-## the user's own file ahead of the workspace's, is saved in the user's own file through the setting reader of the
-## local tools, and is then what a console's own reading of it gives. A SETTING OF THE WORKSPACE (the two bounds of
-## a control request, whole numbers) is saved in the settings of the team through the tooling's own operation,
-## --agents-config-option, where every other line of that file, a secret among them, and its mode stay as they
-## were, and is then what the tooling's own reading gives. A value outside the kind is refused: a word that is no
-## choice, a number below the smallest or above the largest, a number written otherwise. A key that is not declared
-## is refused, a real setting that is not mapped among them, and so is a wrong count of words. Nothing that was
-## given is repeated in a refusal. From inside a member's session it is refused, magic-coordinator's too. The
-## earlier name of the operation is gone. And the help pair. Offline; only the rig's own tree is written.
+## Behavioural check on the changeable settings of the console, run rather than read: the lines of --manager-config-digest --full that say a setting can be changed, and --manager-config-set <key> <value>, the one operation that saves a declared setting. Every call runs against a rig workspace with its own user and workspace settings, so what the real user and workspace have saved is never read or written (asserted last).
+## Held: only the declared settings say `yes`, each with its kind, scope, source, accepted values and file; a user setting is saved in the user's file, a workspace setting in the settings of the team with every other line and the mode kept, and each reads back as saved; a value outside its kind, an undeclared key, a wrong count of words, a call from inside a member's session and the earlier operation name are refused with nothing saved and nothing given repeated; the help pair. Offline; only the rig's own tree is written.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigPackage="${rigHere%/sh-lib}"
-rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
+rigTool="${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh"
 rigRead="--manager-config-digest"
 rigWrite="--manager-config-set"
-rigKeys="MDLT_MANAGER_STYLE, MDLT_MANAGER_MOUSE, MDLT_MANAGER_SPACERS, MDLT_CONSOLE_HISTORY, MDLT_CONSOLE_ORIGIN, MDLT_CONSOLE_DETAIL, SESSION_CONTROL_REQUEST_SECONDS, SESSION_CONTROL_KILL_SECONDS, ROOT_HARNESS_VERBOSITY"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerConfigSetCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills"
 mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigWs/.local/home/rig-other-user" "$rigHome" "$rigSkills"
-## THE WORKSPACES OF THE RIG, registered as places of this one: one that has the tool family in its source, one
-## that has it in its .local alone, one that has neither, and one whose folder is not there. A workspace has the
-
-## family where the three files stand that a console loads first from its origin. This workspace's own .local has
-
-## the settings reader alone, which a console needs to read its origin at all.
+## The workspaces of the rig, registered as places of this one: one with the tool family in its source, one with it in its .local alone, one with neither, one whose folder is not there.
 rigFamily(){ ## origin -- the three files of the tool family there, empty
 	mkdir -p "$1/myx/myx.distro-agents/sh-lib/harness" "$1/myx/myx.distro-.local/sh-lib" "$1/myx/myx.distro-system/sh-lib"
 	: > "$1/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include" ; : > "$1/myx/myx.distro-.local/sh-lib/LocalTools.Config.include" ; : > "$1/myx/myx.distro-system/sh-lib/SystemContext.include"
@@ -109,12 +88,11 @@ rigNow(){ ## key -- what that setting is now and where from, in a digest in full
 }
 rigRealBefore="$( rigSum "$rigRealUser" ) $( rigSum "$rigRealTeam" )"
 rigOtherBefore="$( rigSum "$rigOther" )"
-rigHistory="workspace-personal=Per_User_In_This_Workspace,workspace-separate=Per_User_And_Per_Console,workspace-shared=Shared_By_All_Users,local-machine-home=In_The_Home_Of_The_User,bash-default=The_File_Bash_Uses,user-default=As_The_User_Has_It"
 
 echo "-- 1. the lines that can be changed, with nothing saved by the user --"
 rigRun "$rigRead" --full
 rigAssert "the call ends 0, with no error and no warning" "$rigRc $( rigTroubles )" "0 0"
-rigAssert "the history type of a console: a choice, the user's own, now what the workspace's own file says, to be saved in the user's file" "$( rigLine MDLT_CONSOLE_HISTORY )" "line console history MDLT_CONSOLE_HISTORY set workspace-shared Console_History_Type yes choice user workspace $rigHistory $rigOwn settings"
+rigAssert "the history type of a console: a choice, the user's own, now what the workspace's own file says, to be saved in the user's file" "$( rigLine MDLT_CONSOLE_HISTORY )" "line console history MDLT_CONSOLE_HISTORY set workspace-shared Console_History_Type yes choice user workspace workspace-personal=Per_User_In_This_Workspace,workspace-separate=Per_User_And_Per_Console,workspace-shared=Shared_By_All_Users,local-machine-home=In_The_Home_Of_The_User,bash-default=The_File_Bash_Uses,user-default=As_The_User_Has_It $rigOwn settings"
 rigAssert "the origin of the tooling: a choice made at the call, the workspace's, now the default, since its own installed copy is no origin set: the default, then the source of each registered workspace that has the tool family there, then the .local of each that has it there; one with neither, one that is not there and a directory are not offered" "$( rigLine MDLT_CONSOLE_ORIGIN )" "line console origin MDLT_CONSOLE_ORIGIN set - Console_Tooling_Origin yes choice workspace default =<default>_(own_.local),$rigTmp/ws-src/source=ws-src_(source),$rigTmp/ws-loc/.local=ws-loc_(.local) $rigShared settings"
 rigAssert "the verbosity: a choice of three, the user's own, now the default" "$( rigLine MDLT_CONSOLE_DETAIL )" "line console detail MDLT_CONSOLE_DETAIL set - Console_Verbosity yes choice user default =<default>_(none),true=true_(track),full=full_(debug) $rigOwn settings"
 rigAssert "the two bounds of a control request: whole numbers with their smallest and largest, the workspace's, now their defaults, to be saved in the settings of the team" "$( rigLine SESSION_CONTROL_REQUEST_SECONDS ) / $( rigLine SESSION_CONTROL_KILL_SECONDS )" "line control request SESSION_CONTROL_REQUEST_SECONDS set 5 Control_Request_Seconds yes number workspace default 1..60 $rigTeam settings / line control kill SESSION_CONTROL_KILL_SECONDS set 30 Control_Kill_Seconds yes number workspace default 5..600 $rigTeam settings"
@@ -164,7 +142,6 @@ rigAssert "and what is no number counts as not saved: the default, as the toolin
 cp "$rigTmp/team.kept" "$rigTeam" ; chmod 660 "$rigTeam"
 
 echo "-- 3b. the origin of the tooling, the workspace's, and the verbosity, the user's --"
-rigOrigins="$rigTmp/ws-src/source, $rigTmp/ws-loc/.local"
 rigRun "$rigWrite" MDLT_CONSOLE_ORIGIN "$rigTmp/ws-src/source"
 rigAssert "an origin that is offered is saved in the workspace's own settings file, for everybody: one row; every other line of the file stays; the digest reads it back as the workspace's" "$rigRc [$( LC_ALL=C tr '\t' ' ' < "$rigTmp/out" )] $( LC_ALL=C tr '\n' '|' < "$rigShared" ) $( rigNow MDLT_CONSOLE_ORIGIN )" "0 [saved MDLT_CONSOLE_ORIGIN $rigTmp/ws-src/source workspace $rigShared] MDLT_CONSOLE_HISTORY=workspace-shared|MDLT_CONSOLE_ORIGIN=$rigTmp/ws-src/source| $rigTmp/ws-src/source workspace"
 rigRun "$rigWrite" MDLT_CONSOLE_ORIGIN ""
@@ -172,13 +149,10 @@ rigAssert "the default of the origin is the empty value: it takes the key out of
 rigBad=""
 for rigOne in "$rigTmp/ws-none/source" "$rigTmp/ws-gone/source" "$rigTmp/ws-loc/source" /etc source default "$rigSecret" ; do
 	rigRun "$rigWrite" MDLT_CONSOLE_ORIGIN "$rigOne"
-	[ "$( rigRefused "⛔ ERROR: DistroAgentsTools $rigWrite: the value given is none of the values of MDLT_CONSOLE_ORIGIN -- nothing was saved. Its values: $rigOrigins" )" = "1 0 1 1" ] && [ "$( LC_ALL=C tr '\n' '|' < "$rigShared" )" = "MDLT_CONSOLE_HISTORY=workspace-shared|" ] || rigBad="$rigBad [$rigOne]"
+	[ "$( rigRefused "⛔ ERROR: DistroAgentsTools $rigWrite: the value given is none of the values of MDLT_CONSOLE_ORIGIN -- nothing was saved. Its values: $rigTmp/ws-src/source, $rigTmp/ws-loc/.local" )" = "1 0 1 1" ] && [ "$( LC_ALL=C tr '\n' '|' < "$rigShared" )" = "MDLT_CONSOLE_HISTORY=workspace-shared|" ] || rigBad="$rigBad [$rigOne]"
 done
 rigAssert "a value that is not offered is refused, in one line that lists those that are, and the file is as it was: a workspace with no tool family, a place that is not there, the source of one that has it in .local alone, any path, a bare word" "${rigBad:- each refused}" " each refused"
-rigStart(){ ## -- the origin the context of the agents console takes at a console's start in the rig workspace, then how many warnings it gave
-	( cd "$rigWs" && env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" USER="$rigUser" RIG_INCLUDE="$rigHere/harness/AgentsContext.SetInputSpec.include" bash -c 'rigTake(){ . "$RIG_INCLUDE" --init-variables ; } ; rigTake ; printf "%s" "$MDLT_ORIGIN"' 2> "$rigTmp/start.err" ; printf ' %s' "$( LC_ALL=C grep -c -e 'WARNING' "$rigTmp/start.err" || : )" )
-}
-rigAssert "a console started with the key taken out runs from the workspace's own installed copy, with no warning" "$( rigStart )" "$rigWs/.local 0"
+rigAssert "a console started with the key taken out runs from the workspace's own installed copy, with no warning" "$( cd "$rigWs" && env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" USER="$rigUser" RIG_INCLUDE="$rigHere/harness/AgentsContext.SetInputSpec.include" bash -c 'rigTake(){ . "$RIG_INCLUDE" --init-variables ; } ; rigTake ; printf "%s" "$MDLT_ORIGIN"' 2> "$rigTmp/start.err" ; printf ' %s' "$( LC_ALL=C grep -c -e 'WARNING' "$rigTmp/start.err" || : )" )" "$rigWs/.local 0"
 printf 'MDLT_CONSOLE_HISTORY=workspace-shared\nMDLT_CONSOLE_ORIGIN=/rig/elsewhere\n' > "$rigShared"
 rigRun "$rigRead" --full console
 rigAssert "an origin set by hand that is none of those offered is shown as it is, and stands last among what the line lists, marked so" "$( LC_ALL=C awk -F'\t' '$4 == "MDLT_CONSOLE_ORIGIN" { print $6, $12, $13 ; }' "$rigTmp/out" )" "/rig/elsewhere workspace =<default>_(own_.local),$rigTmp/ws-src/source=ws-src_(source),$rigTmp/ws-loc/.local=ws-loc_(.local),/rig/elsewhere=/rig/elsewhere_(set_by_hand)"
@@ -202,18 +176,17 @@ rigRun "$rigWrite" SESSION_CONTROL_REQUEST_SECONDS 12 ; rigRun "$rigWrite" SESSI
 rigEmpty="$rigEmpty / $rigRc [$( LC_ALL=C tr '\t' ' ' < "$rigTmp/out" )] $( LC_ALL=C tr '\n' '|' < "$rigTeam" ) $( rigNow SESSION_CONTROL_REQUEST_SECONDS )"
 rigRun "$rigWrite" SESSION_CONTROL_REQUEST_SECONDS ""
 rigAssert "an empty value takes the key out by the operation that removes one, in the user's file and in the settings of the team alike: one row that says removed, with the default the setting is at now; every other line of the file stays; the digest shows the default; and taking out what is not there is no error" "$rigEmpty / $rigRc [$( LC_ALL=C tr '\t' ' ' < "$rigTmp/out" )]" "0 [removed MDLT_MANAGER_STYLE tv-system user $rigOwn] 0 tv-system default / 0 [removed SESSION_CONTROL_REQUEST_SECONDS 5 workspace $rigTeam] # a note of the owner|SLACK_BOT_TOKEN=$rigSecret|SPAWN_CLI_SERVICE=claude|SESSION_CONTROL_KILL_SECONDS=5| 5 default / 0 [removed SESSION_CONTROL_REQUEST_SECONDS 5 workspace $rigTeam]"
-rigAssert "no key with nothing after it was written by any call: not in the user's file, not in the workspace's, not in the settings of the team" "$( LC_ALL=C grep -c -e '=$' "$rigOwn" "$rigShared" "$rigTeam" | LC_ALL=C awk -F: '{ n += $2 ; } END { print n + 0 ; }' )" "0"
+rigAssert "no key with nothing after it was written by any call: not in the user's file, not in the workspace's, not in the settings of the team" "$( LC_ALL=C grep -c -e '=$' "$rigOwn" "$rigShared" "$rigTeam" | LC_ALL=C awk -F: '{ sumCount += $2 ; } END { print sumCount + 0 ; }' )" "0"
 rigRun "$rigWrite" MDLT_CONSOLE_DETAIL debug
 rigAssert "a word that is none of its three is refused" "$( rigRefused "⛔ ERROR: DistroAgentsTools $rigWrite: the value given is none of the values of MDLT_CONSOLE_DETAIL -- nothing was saved. Its values: true, full" )" "1 0 1 1"
-rigAssert "the rc of the agents console reads the key after its context is made, in the user's own scope, and exports what is chosen" "$( LC_ALL=C grep -c -F -e 'ReadConfig --custom-config-option --select MDLT_CONSOLE_DETAIL' "$rigHere/manager/console-agents-bashrc.rc" ) $( LC_ALL=C awk '/^DistroAgentsContext --distro-from-source/ { context = NR ; } /MDLT_CONSOLE_DETAIL 2>/ { key = NR ; } END { print ( context && key > context ) ? "after" : "not-after" ; }' "$rigHere/manager/console-agents-bashrc.rc" )" "1 after"
+rigAssert "the rc of the agents console reads the key after its context is made, in the user's own scope, and exports what is chosen" "$( LC_ALL=C grep -c -F -e 'ReadConfig --custom-config-option --select MDLT_CONSOLE_DETAIL' "$rigHere/manager/console-agents-bashrc.rc" ) $( LC_ALL=C awk '/^DistroAgentsContext --distro-from-source/ { contextAt = NR ; } /MDLT_CONSOLE_DETAIL 2>/ { keyAt = NR ; } END { print ( contextAt && keyAt > contextAt ) ? "after" : "not-after" ; }' "$rigHere/manager/console-agents-bashrc.rc" )" "1 after"
 
 echo "-- 4. what is refused --"
 rigOwnBefore="$( rigSum "$rigOwn" )" ; rigTeamBefore="$( rigSum "$rigTeam" )"
-rigNoKey="⛔ ERROR: DistroAgentsTools $rigWrite: the key given is none of the changeable settings -- nothing was saved. Its keys: $rigKeys"
 rigBad=""
 for rigOne in SPAWN_CLI_SERVICE SPAWN_HARNESS_TIER WAIT_ROUND_SECONDS MDSC_DETAIL MDLT_CONSOLE_SCRIPT SESSION_CONTROL_TICK_SECONDS SLACK_BOT_TOKEN history "" ; do
 	rigRun "$rigWrite" "$rigOne" "$rigSecret"
-	[ "$( rigRefused "$rigNoKey" )" = "1 0 1 1" ] || rigBad="$rigBad [$rigOne]"
+	[ "$( rigRefused "⛔ ERROR: DistroAgentsTools $rigWrite: the key given is none of the changeable settings -- nothing was saved. Its keys: MDLT_MANAGER_STYLE, MDLT_MANAGER_MOUSE, MDLT_MANAGER_SPACERS, MDLT_CONSOLE_HISTORY, MDLT_CONSOLE_ORIGIN, MDLT_CONSOLE_DETAIL, SESSION_CONTROL_REQUEST_SECONDS, SESSION_CONTROL_KILL_SECONDS, ROOT_HARNESS_VERBOSITY" )" = "1 0 1 1" ] || rigBad="$rigBad [$rigOne]"
 done
 rigAssert "a key that is none of the changeable settings is refused, rc 1, in one line that lists them: every key of the configuration, the CLI service, the tier, the wait round, the origin of the consoles, the debug output, the key of a secret; a tick no line shows; a short name; none" "${rigBad:- each refused}" " each refused"
 rigBad=""
@@ -222,10 +195,7 @@ rigRun "$rigWrite" MDLT_CONSOLE_HISTORY ; [ "$( rigRefused "⛔ ERROR: DistroAge
 rigRun "$rigWrite" MDLT_CONSOLE_HISTORY bash-default more ; [ "$( rigRefused "⛔ ERROR: DistroAgentsTools $rigWrite: syntax is $rigWrite <key> <value>, got 3 argument(s) -- nothing was saved" )" = "1 0 1 1" ] || rigBad="$rigBad three"
 rigAssert "no word, a key alone and a third word are refused with the syntax" "${rigBad:- each refused}" " each refused"
 rigCallerBad=""
-## magic-coordinator is not in this loop: the --manager-* gate exempts it on 
-
-## (AgentsTools.CallerCheck.include, AgentsToolsManagerCallerCheck), so its supervision runs can manage the runs
-## they watch. The exemption covers every --manager-* operation, this writer too; its acceptance is asserted below.
+## magic-coordinator is not in this loop: the --manager-* gate (AgentsToolsManagerCallerCheck) exempts it, this writer included; its acceptance is asserted below.
 for rigOne in keeper-rig ; do
 	rigPre=( "MDAT_SPAWN_AGENT=$rigOne" )
 	rigRun "$rigWrite" SESSION_CONTROL_REQUEST_SECONDS 7
@@ -247,11 +217,9 @@ echo "-- 5. the help pair, and what was never reached --"
 rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"
 rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigWrite <key> <value>"
-rigEntry(){ ## -- the writer's entry in the help.md, from under its heading to the next operation's
-	LC_ALL=C awk -v head="$( printf '\t\t%s <key> <value>' "$rigWrite" )" '$0 == head { on = 1 ; next ; } on && /^\t\t--/ { exit ; } on { print ; }' "$rigHelpMd"
-}
-rigAssert "the writer has its syntax echo, its syntax line and its entry, once each, and the earlier name stands nowhere in the help" "$( LC_ALL=C grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s <key> <value>' "$rigWrite" )" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -F -e 'manager-config-interface-set' "$rigHelpInclude" "$rigHelpMd" | LC_ALL=C awk -F: '{ n += $2 ; } END { print n + 0 ; }' )" "1 1 1 0"
-rigAssert "its entry names each key it takes, the two kinds and the two scopes" "$( for rigWord in MDLT_MANAGER_STYLE MDLT_CONSOLE_HISTORY SESSION_CONTROL_REQUEST_SECONDS SESSION_CONTROL_KILL_SECONDS choice number user workspace ; do rigEntry | LC_ALL=C grep -c -F -- "\`$rigWord\`" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "yyyyyyyy"
+rigEntryHead=$'\t\t'"$rigWrite <key> <value>"
+rigAssert "the writer has its syntax echo, its syntax line and its entry, once each, and the earlier name stands nowhere in the help" "$( LC_ALL=C grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -x -F -- "$rigEntryHead" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -F -e 'manager-config-interface-set' "$rigHelpInclude" "$rigHelpMd" | LC_ALL=C awk -F: '{ sumCount += $2 ; } END { print sumCount + 0 ; }' )" "1 1 1 0"
+rigAssert "its entry names each key it takes, the two kinds and the two scopes" "$( for rigWord in MDLT_MANAGER_STYLE MDLT_CONSOLE_HISTORY SESSION_CONTROL_REQUEST_SECONDS SESSION_CONTROL_KILL_SECONDS choice number user workspace ; do LC_ALL=C awk -v headLine="$rigEntryHead" '$0 == headLine { inEntry = 1 ; next ; } inEntry && /^\t\t--/ { exit ; } inEntry { print ; }' "$rigHelpMd" | LC_ALL=C grep -c -F -- "\`$rigWord\`" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "yyyyyyyy"
 rigAssert "what the user who runs this check and the real workspace have saved is as it was" "$( rigSum "$rigRealUser" ) $( rigSum "$rigRealTeam" )" "$rigRealBefore"
 rigAssert "no run of this check issued a request" "$( [ -s "$rigTmp/curl.calls" ] && echo requested || echo 0 )" "0"
 

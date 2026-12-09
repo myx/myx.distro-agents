@@ -1,21 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check: a task grant survives a restart (AgentsToolsPermissionItemRunsScan,
-## AgentsTools.PermissionHolds.include). An allow for the task, given on one refusal, is written
-## to the store of the run that was refused. A review return starts that run again under a new
-## spawn id, and what was allowed must hold for it: for every run of the same member on the same
-## board item in the same coworking session, the runs a session grant is shared by
-## (AgentsToolsGrantsItemRuns), for as long as the item the grant names is open, whatever became
-## of that session, and never for another member, another item or another session.
-## Proved through the real path: a served Write refused by the harness gate and recorded, the
-## grant opened on that refusal, the item returned by `--return-review`, the spawn proxy
-## starting the new run, and that run's served Write decided by the gate, by its grant read
-## (`--intern-op-permission-grant-read`) and by its session index (the native client's hook).
-## What the restarted run holds that way it may pass on, for that task only.
-## Red recipe: let AgentsToolsPermissionGrantScan skip a task grant in its item-runs mode again,
-## and section 2 fails on the restarted run's call.
-## Offline: a fake `curl` first on PATH logs each Slack call and opens no socket; a fake
-## DistroAgentsConsole.sh stands in for the CLI; the board, sandboxes and workspace are this
-## rig's own temp tree, guarded on every call. Never the live team data or .local/agents.
+## Behavioural check: a task grant survives a restart. An allow for the task, given on one refusal, is written to the store of the run that was refused; a review return starts that run again under a new spawn id, and what was allowed holds for every run of the same member on the same board item in the same coworking session (AgentsToolsGrantsItemRuns), for as long as the item the grant names is open, whatever became of that session, and never for another member, another item or another session.
+## Proved through the real path: a served Write refused by the harness gate, the grant opened on that refusal, the item returned by `--return-review`, the spawn proxy starting the new run, and that run's Write decided by the gate, by its grant read and by its session index (the native client's hook); what the restarted run holds it may pass on, for that task only.
+## Offline: a fake `curl` first on PATH logs each Slack call and opens no socket, a fake DistroAgentsConsole.sh stands in for the CLI, and the board, sandboxes and workspace are this rig's own temp tree, guarded on every call.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -31,11 +17,10 @@ rigRefuse(){
 [ -f "$rigHarness" ] || rigRefuse "harness not found: $rigHarness"
 [ -f "$rigHook" ] || rigRefuse "the native client's hook is missing: $rigHook"
 [ -f "$rigFixture" ] || rigRefuse "the fake curl fixture is missing: $rigFixture"
-## A spawn of this rig that is not waited for starts the control thread of its session, a detached process that
-## outlives this check: the rig ends it, before its tree is removed (the guard is in AgentsSessionControlStartCheck).
+## A spawn of this rig that is not waited for starts the control thread of its session, a detached process that outlives this check: the rig ends it before its tree is removed.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsTaskGrantRestartCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## The hold file keeps a restarted run alive; without it every fake console ends at once.
@@ -53,9 +38,7 @@ for rigMember in magic-coordinator keeper-myx magic-tester ; do
 	printf -- '---\nname: %s\ndescription: rig member\n---\n' "$rigMember" > "$rigWs/.local/agents/members/$rigMember/SKILL.md"
 	printf 'rig\n' > "$rigWs/.local/agents/members/$rigMember/$rigMember.basic.md"
 done
-## The fake console: the vintage strings the proxy greps for; its stdin kept per spawn; it runs
-## while the rig's hold file is there, so a restarted run can be asked as a running one.
-## The stand-in marks its launch as a console does once its CLI runs (MDAT_SPAWN_LAUNCH_MARKER), so a run held here is a started one.
+## The fake console: the vintage strings the proxy greps for, its stdin kept per spawn, running while the rig's hold file is there so a restarted run can be asked as a running one, and marking its launch (MDAT_SPAWN_LAUNCH_MARKER) as a console does once its CLI runs.
 printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat >> "$RIG_TMP/console-in.$MDAT_SPAWN_SESSION_ID"\n[ -z "${MDAT_SPAWN_LAUNCH_MARKER:-}" ] || echo rig-cli > "$MDAT_SPAWN_LAUNCH_MARKER"\necho rig-child-output\nwhile [ -e "$RIG_TMP/hold" ] ; do sleep 1 ; done\nexit 0\n' > "$rigWs/DistroAgentsConsole.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 rigHost="$( hostname -s 2> /dev/null )" || rigHost="unknown"
@@ -69,8 +52,7 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-## One command in the rig, guarded to its own trees, the fake curl first on PATH. Extra
-## environment as NAME=value words in rigEnv. Output into <result>, rc into <result>.rc.
+## One command in the rig, guarded to its own trees, the fake curl first on PATH; extra environment as NAME=value words in rigEnv; output into <result>, rc into <result>.rc.
 rigEnv=()
 rigRun(){ ## result file, command...
 	local runOut="$1" ; shift
@@ -88,10 +70,6 @@ rigRun(){ ## result file, command...
 rigOp(){ ## result file, DistroAgentsTools.fn.sh args...
 	local opOut="$1" ; shift
 	rigRun "$opOut" bash "$rigFn" "$@"
-}
-rigTool(){ ## result file, tool name, arguments JSON -- one served harness tool call
-	printf '%s\n' "$3" > "$rigTmp/tool.args"
-	rigRun "$1" bash -c 'exec bash "$0" --intern-tool "$1" < "$2"' "$rigHarness" "$2" "$rigTmp/tool.args"
 }
 rigItem(){ ## state, item stem, spawn-id
 	rigOwnerBoardWrite $1 "$2.md" -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-started\nspawn-id: %s\n---\n\n# rig dispatch\n' "$3"
@@ -116,15 +94,16 @@ rigWaitFor(){ ## seconds, test command...
 	local waitLeft="$1" ; shift
 	while ! "$@" && [ "$waitLeft" -gt 0 ] ; do sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
 }
-## A served Write as one member's run: prints `written` when the file then holds the content,
-## `refused <refusal id>` when the gate recorded a refusal, else `failed`.
+## A served Write as one member's run: prints `written` when the file then holds the content, `refused <refusal id>` when the gate recorded a refusal, else `failed`.
 rigWrite(){ ## member, session, path, content
+	local writeId
 	rigEnv=( MDAT_SPAWN_AGENT="$1" MDAT_SPAWN_SESSION_ID="$2" )
-	rigTool "$rigTmp/write.out" Write "{\"file_path\":\"$3\",\"content\":\"$4\"}"
+	printf '%s\n' "{\"file_path\":\"$3\",\"content\":\"$4\"}" > "$rigTmp/tool.args"
+	rigRun "$rigTmp/write.out" bash -c 'exec bash "$0" --intern-tool "$1" < "$2"' "$rigHarness" Write "$rigTmp/tool.args"
 	rigEnv=()
 	if [ -f "$3" ] && [ "$( cat "$3" )" = "$4" ] ; then printf 'written' ; return 0 ; fi
-	rigWriteId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/write.out" | head -1 )"
-	if [ -n "$rigWriteId" ] ; then printf 'refused %s' "$rigWriteId" ; else printf 'failed' ; fi
+	writeId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/write.out" | sed -n 1p )"
+	if [ -n "$writeId" ] ; then printf 'refused %s' "$writeId" ; else printf 'failed' ; fi
 }
 ## The refusal id of a served Write the gate refuses, or empty.
 rigRefusalOf(){ ## member, session, path
@@ -134,14 +113,13 @@ rigRefusalOf(){ ## member, session, path
 }
 rigGrantOpen(){ ## approver, session, refusal id, kind, task item (with kind task) -- prints the GRANT line's kind, or empty
 	rigOp "$rigTmp/open.out" --intern-op-permission-grant-open "$1" --session-id "$2" --refusal-id "$3" --kind "$4" ${5:+--task "$5"}
-	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigTmp/open.out" | head -1
+	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigTmp/open.out" | sed -n 1p
 }
 rigGrantRead(){ ## member, session, path -- prints the kind a Write there is granted by, or empty
 	rigOp "$rigTmp/read.out" --intern-op-permission-grant-read "$1" --session-id "$2" --tool Write --target "$3"
-	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigTmp/read.out" | head -1
+	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigTmp/read.out" | sed -n 1p
 }
-## The native client's PreToolUse hook asked about a Write, as one member's run. It decides by
-## the session index alone: `allow <what admitted it>`, `none` when no row does, else `deny`.
+## The native client's PreToolUse hook asked about a Write, as one member's run; it decides by the session index alone: `allow <what admitted it>`, `none` when no row does, else `deny`.
 rigHookWrite(){ ## member, session, path
 	local hookOut
 	printf '{"session_id":"%s","cwd":"%s","hook_event_name":"PreToolUse","tool_name":"Write","tool_input":{"file_path":"%s","content":"rig"}}' "$2" "$rigWs" "$3" > "$rigTmp/hook.in"
@@ -158,11 +136,11 @@ rigPassOn(){ ## kind, task item (with kind task)
 	rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID="$rigRun2" )
 	rigOp "$rigTmp/pass.out" --pass-permission keeper-myx --to magic-tester --tool Write --target "$rigFileA" --kind "$1" ${2:+--task "$2"}
 	rigEnv=()
-	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) pass-.*$/\1/p' "$rigTmp/pass.out" | head -1
+	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) pass-.*$/\1/p' "$rigTmp/pass.out" | sed -n 1p
 }
 ## How many rows of one kind a permission list holds for a Write that ends as said.
 rigListed(){ ## list file, kind, expiry text
-	LC_ALL=C awk -F'\t' -v kind="$2" -v ends="$3" '$1 == kind && $2 == "Write" && $6 == ends { hit++ ; } END { print hit + 0 ; }' "$1"
+	LC_ALL=C awk -F'\t' -v wantKind="$2" -v wantEnds="$3" '$1 == wantKind && $2 == "Write" && $6 == wantEnds { hitCount++ ; } END { print hitCount + 0 ; }' "$1"
 }
 ## The item returned from review by the coordinator: the run its return started, by its spawn id.
 rigReturn(){ ## item stem, sandbox folder, spawn ids known so far (space-separated)
@@ -228,7 +206,7 @@ rigAssert "and names the grant it was given"               "$( LC_ALL=C grep -c 
 rigAssert "its session index admits the call, for that task" "$( rigHookWrite keeper-myx "$rigRun2" "$rigFileA" )" "allow task $rigItemA"
 rigAssert "the restarted run's served Write goes through"  "$( rigWrite keeper-myx "$rigRun2" "$rigFileA" second-run )" written
 rigOp "$rigTmp/holds.out" --intern-op-permission-holds keeper-myx Write "$rigFileA" --session-id "$rigRun2"
-rigAssert "the member holds it in the restarted run"       "$( LC_ALL=C grep -E '^(HOLDS|NOT-HOLDS)' "$rigTmp/holds.out" | head -1 )" "HOLDS granted task $rigIdA"
+rigAssert "the member holds it in the restarted run"       "$( LC_ALL=C grep -E '^(HOLDS|NOT-HOLDS)' "$rigTmp/holds.out" | sed -n 1p )" "HOLDS granted task $rigIdA"
 rigOp "$rigTmp/list.out" --intern-op-permission-list keeper-myx --session-id "$rigRun2"
 rigAssert "its list shows the grant, and when it ends"     "$( rigListed "$rigTmp/list.out" task "while item $rigItemA is open" )" 1
 
@@ -281,14 +259,14 @@ rigAssert "the coworking session ended: the session grant is not let through" "$
 rigAssert "the task grant is, by the grant read and by the session index" "$( rigGrantRead keeper-myx "$rigRun3" "$rigFileA" ):$( rigHookWrite keeper-myx "$rigRun3" "$rigFileA" )" "task:allow task $rigItemA"
 rigAssert "and so is the served Write"                     "$( rigWrite keeper-myx "$rigRun3" "$rigFileA" after-session )" written
 rigOp "$rigTmp/list-ended.out" --intern-op-permission-list keeper-myx --session-id "$rigRun3"
-rigAssert "its list shows the two task grants, and no session grant" "$( rigListed "$rigTmp/list-ended.out" task "while item $rigItemA is open" ):$( LC_ALL=C awk -F'\t' '$1 == "session" { hit++ ; } END { print hit + 0 ; }' "$rigTmp/list-ended.out" )" 2:0
+rigAssert "its list shows the two task grants, and no session grant" "$( rigListed "$rigTmp/list-ended.out" task "while item $rigItemA is open" ):$( LC_ALL=C awk -F'\t' '$1 == "session" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/list-ended.out" )" 2:0
 rm -f "$rigSessions/rig-cow/ended"
 rigOwnerBoardReady || rigRefuse "the board could not be made ready to be written"
 mv "$rigData/board/running/$rigItemA.md" "$rigData/board/processed/$rigItemA.md"
 rigAssert "the item closed: not let through"               "$( rigGrantRead keeper-myx "$rigRun3" "$rigFileA" ):$( rigHookWrite keeper-myx "$rigRun3" "$rigFileA" )" ":none"
 rigAssert "nor is the served Write"                        "$( rigWrite keeper-myx "$rigRun3" "$rigFileA" after-close | LC_ALL=C sed 's/ .*//' ):$( cat "$rigFileA" )" refused:after-session
 rigOp "$rigTmp/list-closed.out" --intern-op-permission-list keeper-myx --session-id "$rigRun3"
-rigAssert "and its list no longer shows it"                "$( LC_ALL=C awk -F'\t' '$1 == "task" { hit++ ; } END { print hit + 0 ; }' "$rigTmp/list-closed.out" )" 0
+rigAssert "and its list no longer shows it"                "$( LC_ALL=C awk -F'\t' '$1 == "task" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/list-closed.out" )" 0
 rigOwnerBoardReady || rigRefuse "the board could not be made ready to be written"
 mv "$rigData/board/processed/$rigItemA.md" "$rigData/board/running/$rigItemA.md"
 rigAssert "control: the item open again, let through"      "$( rigGrantRead keeper-myx "$rigRun3" "$rigFileA" )" task

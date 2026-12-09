@@ -25,9 +25,9 @@ AgentsToolsCommsEmailMarkSeen(){ ## <team-member> <uid>
 		;;
 	esac
 	AgentsToolsCommsOwnSideCheck "$memberName" mail email-mark-seen || { set +e ; return 1 ; }
-	local uid="$1"
+	local mailUid="$1"
 	shift || :
-	if [ -z "$uid" ] ; then
+	if [ -z "$mailUid" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --email-mark-seen: <uid> missing" >&2
 		set +e ; return 1
 	fi
@@ -42,15 +42,13 @@ AgentsToolsCommsEmailMarkSeen(){ ## <team-member> <uid>
 		set +e ; return 1
 	fi
 
-	echo "# $MDSC_CMD --email-mark-seen: marking UID=$uid as \\Seen in ${memberName}'s INBOX" >&2
+	echo "# $MDSC_CMD --email-mark-seen: marking UID=$mailUid as \\Seen in ${memberName}'s INBOX" >&2
 	## Password on curl's stdin, never argv and never the disk.
-	local netrcLine=""
-	printf -v netrcLine 'machine %s login %s password %s' "$imapHost" "$imapUser" "$imapPass"
 	local storeRc=0
 	curl -sS --connect-timeout 10 --max-time 120 --url "imaps://${imapHost}/INBOX" --netrc-file /dev/fd/0 \
-		--request "UID STORE ${uid} +FLAGS (\Seen)" <<< "$netrcLine" || storeRc=$?
+		--request "UID STORE ${mailUid} +FLAGS (\Seen)" <<< "machine $imapHost login $imapUser password $imapPass" || storeRc=$?
 	if [ "$storeRc" -ne 0 ] ; then
-		echo "⛔ ERROR: $MDSC_CMD --email-mark-seen: IMAP UID STORE +FLAGS (\\Seen) failed for UID=$uid against imaps://${imapHost}/INBOX as $memberName (curl rc=$storeRc) -- the message is NOT marked seen; curl's own error is on the line above" >&2
+		echo "⛔ ERROR: $MDSC_CMD --email-mark-seen: IMAP UID STORE +FLAGS (\\Seen) failed for UID=$mailUid against imaps://${imapHost}/INBOX as $memberName (curl rc=$storeRc) -- the message is NOT marked seen; curl's own error is on the line above" >&2
 		set +e ; return "$storeRc"
 	fi
 	return 0
@@ -152,9 +150,9 @@ case "$1" in
 				;;
 			esac
 			AgentsToolsCommsOwnSideCheck "$memberName" mail email-read || { set +e ; return 1 ; }
-			local uid="$1"
+			local mailUid="$1"
 			shift || :
-			if [ -z "$uid" ] ; then
+			if [ -z "$mailUid" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --email-read: <uid> missing" >&2
 				set +e ; return 1
 			fi
@@ -187,16 +185,16 @@ case "$1" in
 			AgentsToolsCommsCacheDirInto emailCacheDir email "$imapUser-INBOX"
 			type AgentsToolsCommsEmailCacheMessage > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsTools.CommsEmail.include"
 			local readRc=0 readWork="" readFrom="" readSubject="" readDate="" readMonth=""
-			if AgentsToolsCommsEmailCacheMessage "$emailCacheDir" "$uid" ; then
-				echo "# $MDSC_CMD --email-read: UID=$uid served from the comms cache, nothing fetched" >&2
+			if AgentsToolsCommsEmailCacheMessage "$emailCacheDir" "$mailUid" ; then
+				echo "# $MDSC_CMD --email-read: UID=$mailUid served from the comms cache, nothing fetched" >&2
 			else
-			echo "# $MDSC_CMD --email-read: fetching full message UID=$uid (EXAMINE + BODY.PEEK -- \\Seen not set by this read)" >&2
+			echo "# $MDSC_CMD --email-read: fetching full message UID=$mailUid (EXAMINE + BODY.PEEK -- \\Seen not set by this read)" >&2
 			readWork="$( mktemp "$MMDAPP/.local/temp/mdat-email-read.XXXXXX" )" || { echo "⛔ ERROR: $MDSC_CMD --email-read: no work file" >&2 ; set +e ; return 1 ; }
 			AGENTS_IMAP_HOST="$imapHost" \
 			AGENTS_IMAP_USER="$imapUser" \
 			AGENTS_IMAP_PASS="$imapPass" \
 			AGENTS_IMAP_MAILBOX="INBOX" \
-			AGENTS_IMAP_UID="$uid" \
+			AGENTS_IMAP_UID="$mailUid" \
 				python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsImapFetchMessage.py" > "$readWork" || readRc=$?
 			if [ "$readRc" -ne 0 ] ; then rm -f "$readWork" ; fi
 			[ "$readRc" -ne 0 ] || cat "$readWork"
@@ -205,23 +203,23 @@ case "$1" in
 				readSubject="$( LC_ALL=C sed -n '/^Subject: /{ s/^Subject: //p; q; }' "$readWork" 2> /dev/null )"
 				readDate="$( python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsCollectMailDate.py" < "$readWork" 2> /dev/null )" || :
 				case "$readDate" in ????????T????Z) readMonth="${readDate:0:6}" ;; *) readMonth="$( date -u +%Y%m )" ;; esac
-				AgentsToolsCommsEmailCacheFile "$emailCacheDir" "$uid" "$readMonth" "${readFrom:-unknown}" "${readSubject:-no subject}" "$readWork" || \
-					echo "🙋 WARNING: $MDSC_CMD --email-read: the message was read, but UID=$uid was not filed in the comms cache -- the read output above is still valid" >&2
+				AgentsToolsCommsEmailCacheFile "$emailCacheDir" "$mailUid" "$readMonth" "${readFrom:-unknown}" "${readSubject:-no subject}" "$readWork" || \
+					echo "🙋 WARNING: $MDSC_CMD --email-read: the message was read, but UID=$mailUid was not filed in the comms cache -- the read output above is still valid" >&2
 				rm -f "$readWork"
 			fi
 			fi
 			if [ "$readRc" -eq 4 ] ; then
-				echo "⛔ ERROR: $MDSC_CMD --email-read: UID=$uid does not exist in INBOX on imaps://${imapHost} -- nothing was read and nothing was changed; the reason is on the line above" >&2
+				echo "⛔ ERROR: $MDSC_CMD --email-read: UID=$mailUid does not exist in INBOX on imaps://${imapHost} -- nothing was read and nothing was changed; the reason is on the line above" >&2
 				set +e ; return "$readRc"
 			fi
 			if [ "$readRc" -ne 0 ] ; then
-				echo "⛔ ERROR: $MDSC_CMD --email-read: fetch failed for UID=$uid against imaps://${imapHost}/INBOX (rc=$readRc) -- no message content was retrieved, this is NOT an empty message; \\Seen not touched; the underlying error is on the line above" >&2
+				echo "⛔ ERROR: $MDSC_CMD --email-read: fetch failed for UID=$mailUid against imaps://${imapHost}/INBOX (rc=$readRc) -- no message content was retrieved, this is NOT an empty message; \\Seen not touched; the underlying error is on the line above" >&2
 				set +e ; return "$readRc"
 			fi
 			## Mutation strictly after a successful read, so a failed read leaves the message as it was found.
 			if [ "$markSeen" = "true" ] ; then
-				AgentsToolsCommsEmailMarkSeen "$memberName" "$uid" || {
-					echo "⛔ ERROR: $MDSC_CMD --email-read: message was read, but --seen failed to mark UID=$uid -- the read output above is still valid" >&2
+				AgentsToolsCommsEmailMarkSeen "$memberName" "$mailUid" || {
+					echo "⛔ ERROR: $MDSC_CMD --email-read: message was read, but --seen failed to mark UID=$mailUid -- the read output above is still valid" >&2
 					set +e ; return 1
 				}
 			fi
@@ -245,7 +243,7 @@ case "$1" in
 				;;
 			esac
 			AgentsToolsCommsOwnSideCheck "$memberName" mail email-send || { set +e ; return 1 ; }
-			local recipients subject bodyLines state="recipients" ccRecipients="" bodyFromStdin="false" bodyFromFile="false" inReplyTo="" textGroup="" format="markdown"
+			local mailRecipients mailSubject bodyLines argState="recipients" ccRecipients="" bodyFromStdin="false" bodyFromFile="false" inReplyTo="" textGroup="" mailFormat="markdown"
 			local textPartBody="" htmlPartBody="" markdownAwk="" htmlRenderer=""
 			while [ $# -gt 0 ] ; do
 				case "$1" in
@@ -263,11 +261,11 @@ case "$1" in
 							echo "⛔ ERROR: $MDSC_CMD --email-send: --format value missing -- markdown or text, and markdown is what every send carries without it" >&2
 							set +e ; return 1
 						fi
-						format="$2" ; shift 2
+						mailFormat="$2" ; shift 2
 					;;
 					## A copy address goes into the Cc field and the envelope, never into To, named before the subject, each behind its own --cc.
 					--cc)
-						if [ "$state" != "recipients" ] ; then
+						if [ "$argState" != "recipients" ] ; then
 							echo "⛔ ERROR: $MDSC_CMD --email-send: --cc stands before the subject, beside the addresses" >&2
 							set +e ; return 1
 						fi
@@ -280,8 +278,8 @@ case "$1" in
 						ccRecipients="$ccRecipients $2" ; shift 2
 					;;
 					--)
-						if [ "$state" = "recipients" ] ; then state="subject"
-						elif [ "$state" = "subject" ] ; then state="body"
+						if [ "$argState" = "recipients" ] ; then argState="subject"
+						elif [ "$argState" = "subject" ] ; then argState="body"
 						fi
 						shift
 					;;
@@ -299,20 +297,20 @@ case "$1" in
 					;;
 					## --from-stdin and --from-file end the subject, as the second -- does.
 					--from-stdin)
-						[ "$state" != "subject" ] || state="body"
-						if [ "$state" = "body" ] ; then
+						[ "$argState" != "subject" ] || argState="body"
+						if [ "$argState" = "body" ] ; then
 							if [ "$bodyFromFile" = "true" ] ; then
 								echo "⛔ ERROR: $MDSC_CMD --email-send: --from-stdin given alongside --from-file -- use one or the other, not both" >&2
 								set +e ; return 1
 							fi
 							bodyFromStdin="true" ; shift
 						else
-							recipients="$recipients $1" ; shift
+							mailRecipients="$mailRecipients $1" ; shift
 						fi
 					;;
 					--from-file)
-						[ "$state" != "subject" ] || state="body"
-						if [ "$state" = "body" ] ; then
+						[ "$argState" != "subject" ] || argState="body"
+						if [ "$argState" = "body" ] ; then
 							if [ "$bodyFromStdin" = "true" ] ; then
 								echo "⛔ ERROR: $MDSC_CMD --email-send: --from-file given alongside --from-stdin -- use one or the other, not both" >&2
 								set +e ; return 1
@@ -333,13 +331,13 @@ case "$1" in
 							bodyFromFile="true"
 							shift 2
 						else
-							recipients="$recipients $1" ; shift
+							mailRecipients="$mailRecipients $1" ; shift
 						fi
 					;;
 					*)
-						case "$state" in
-							recipients) recipients="$recipients $1" ;;
-							subject) subject="$subject $1" ;;
+						case "$argState" in
+							recipients) mailRecipients="$mailRecipients $1" ;;
+							subject) mailSubject="$mailSubject $1" ;;
 							body)
 								if [ -z "$bodyLines" ] && [ "$bodyFromFile" != "true" ] ; then
 									case "$1" in
@@ -360,9 +358,9 @@ case "$1" in
 					;;
 				esac
 			done
-			recipients="${recipients# }"
+			mailRecipients="${mailRecipients# }"
 			ccRecipients="${ccRecipients# }"
-			subject="${subject# }"
+			mailSubject="${mailSubject# }"
 
 			if [ "$bodyFromStdin" = "true" ] ; then
 				if [ -n "$bodyLines" ] ; then
@@ -372,11 +370,11 @@ case "$1" in
 				bodyLines="$( cat )"
 			fi
 
-			if [ -z "$recipients" ] ; then
+			if [ -z "$mailRecipients" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --email-send: at least one <email@address> required" >&2
 				set +e ; return 1
 			fi
-			if [ -z "$subject" ] ; then
+			if [ -z "$mailSubject" ] ; then
 				echo "⛔ ERROR: $MDSC_CMD --email-send: <subject> missing" >&2
 				set +e ; return 1
 			fi
@@ -384,23 +382,23 @@ case "$1" in
 				echo "⛔ ERROR: $MDSC_CMD --email-send: the body is empty -- give it after the second --, with --from-stdin or --from-file" >&2
 				set +e ; return 1
 			fi
-			case "$format" in
+			case "$mailFormat" in
 				markdown|text) ;;
 				*)
-					echo "⛔ ERROR: $MDSC_CMD --email-send: unrecognized --format '$format' -- accepted: markdown|text" >&2
+					echo "⛔ ERROR: $MDSC_CMD --email-send: unrecognized --format '$mailFormat' -- accepted: markdown|text" >&2
 					set +e ; return 1
 				;;
 			esac
 
 			## Email carries the Slack floor: the subject is measured on its own, no Slack identity is resolved, sentence-cap is not passed (MAGIC.md).
 			type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
-			printf '%s' "$subject" | AgentsToolsOutputStyleRefusal "$memberName" "$textGroup" "$recipients (subject)" "" "word-cap semicolon paragraph-gate" || { local mailFloorRc=$? ; set +e ; return "$mailFloorRc" ; }
-			printf '%s' "$bodyLines" | AgentsToolsOutputStyleRefusal "$memberName" "$textGroup" "$recipients" "" "word-cap semicolon paragraph-gate" || { local mailFloorRc=$? ; set +e ; return "$mailFloorRc" ; }
+			printf '%s' "$mailSubject" | AgentsToolsOutputStyleRefusal "$memberName" "$textGroup" "$mailRecipients (subject)" "" "word-cap semicolon paragraph-gate" || { local mailFloorRc=$? ; set +e ; return "$mailFloorRc" ; }
+			printf '%s' "$bodyLines" | AgentsToolsOutputStyleRefusal "$memberName" "$textGroup" "$mailRecipients" "" "word-cap semicolon paragraph-gate" || { local mailFloorRc=$? ; set +e ; return "$mailFloorRc" ; }
 			## A relay that says a file was applied names its tree and reads it back, the gate the Slack send carries.
 			if [ "$textGroup" = "relay" ] ; then
 				type AgentsToolsApplyReportFaults > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ApplyReport.include"
 				local mailApplyFaults="" mailApplyRc=0
-				mailApplyFaults="$( printf '%s\n%s\n' "$subject" "$bodyLines" | AgentsToolsApplyReportFaults )" || mailApplyRc=$?
+				mailApplyFaults="$( printf '%s\n%s\n' "$mailSubject" "$bodyLines" | AgentsToolsApplyReportFaults )" || mailApplyRc=$?
 				if [ "$mailApplyRc" != 0 ] ; then
 					echo "⛔ ERROR: $MDSC_CMD --email-send: this relay says a file was applied, and it does not give that file its place path and its read-back. Nothing was sent. A line names the file as <place>:<path>, a registered place name, a colon and a path relative to that place, and a read-back (cmp against the staged file, or its hash). What is missing:" >&2
 					printf '%s\n' "$mailApplyFaults" >&2
@@ -411,10 +409,10 @@ case "$1" in
 			## Gate on outbound mail to unlisted people: email has no internal conversation, so every recipient address is checked.
 			local gateAddr
 			type AgentsToolsContactAssertKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.InternContact.include"
-			for gateAddr in $recipients $ccRecipients ; do
+			for gateAddr in $mailRecipients $ccRecipients ; do
 				AgentsToolsContactAssertKnown "$memberName" \
 					--tool email-send --target "$gateAddr" \
-					--message "$subject"$'\n'"$bodyLines" || { set +e ; return 1 ; }
+					--message "$mailSubject"$'\n'"$bodyLines" || { set +e ; return 1 ; }
 			done
 
 			local emailUser emailPass smtpHost smtpPort
@@ -430,8 +428,8 @@ case "$1" in
 			fi
 
 			## The message needs a file (curl --upload-file takes a path, stdin is spent on the password); the trap of its own subshell removes it on every way out.
-			echo "# $MDSC_CMD --email-send: sending via smtp://${smtpHost}:${smtpPort} to: $recipients${ccRecipients:+, cc: $ccRecipients}" >&2
-			local rc=0
+			echo "# $MDSC_CMD --email-send: sending via smtp://${smtpHost}:${smtpPort} to: $mailRecipients${ccRecipients:+, cc: $ccRecipients}" >&2
+			local sendRc=0
 			(
 				## The file comes from mktemp, never the pid: two sends from subshells of one shell share a pid and would meet on one name.
 				mkdir -p "$MMDAPP/.local/temp" && msgFile="$( mktemp "$MMDAPP/.local/temp/mdat-comms-email-message.XXXXXX" )" || exit 1
@@ -441,7 +439,7 @@ case "$1" in
 				## Both parts from one body and format: markdown via catMarkdown and LocalMarkdownHtmlDocument.awk, text via AgentsEmailHtmlBuild.awk; no network.
 				textPartBody="$bodyLines"
 				htmlPartBody=""
-				if [ "$format" = "markdown" ] ; then
+				if [ "$mailFormat" = "markdown" ] ; then
 					## The renderer the family resolves the same way its every --help does.
 					if [ -n "${MYXROOT:-}" ] && [ -f "$MYXROOT/include/data/catMarkdown.awk" ] ; then
 						markdownAwk="$MYXROOT/include/data/catMarkdown.awk"
@@ -457,21 +455,20 @@ case "$1" in
 					fi
 					## Best effort: with no document renderer the mail is still sent, its html part escaped and linkified by AgentsEmailHtmlBuild.awk as for --format text.
 					htmlRenderer="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/markdown/LocalMarkdownHtmlDocument.awk"
-					htmlPartBody=""
 					[ ! -f "$htmlRenderer" ] || htmlPartBody="$( printf '%s' "$bodyLines" | LC_ALL=C awk -f "$htmlRenderer" 2> /dev/null )" || :
 					if [ -z "$htmlPartBody" ] ; then
 						echo "# $MDSC_CMD --email-send: no document renderer answered on this machine, so the html part is escaped and linkified only" >&2
 						htmlPartBody="$( printf '%s' "$bodyLines" | LC_ALL=C awk -v format=text -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsEmailHtmlBuild.awk" )" || exit 1
 					fi
 				else
-					htmlPartBody="$( printf '%s' "$bodyLines" | LC_ALL=C awk -v format="$format" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsEmailHtmlBuild.awk" )" || exit 1
+					htmlPartBody="$( printf '%s' "$bodyLines" | LC_ALL=C awk -v format="$mailFormat" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/email/AgentsEmailHtmlBuild.awk" )" || exit 1
 				fi
 				mimeBoundary="mdat-comms-email-boundary-$$-$RANDOM"
 				{
 					printf 'From: %s\n' "$emailUser"
-					printf 'To: %s\n' "${recipients// /,}"
+					printf 'To: %s\n' "${mailRecipients// /,}"
 					[ -z "$ccRecipients" ] || printf 'Cc: %s\n' "${ccRecipients// /,}"
-					printf 'Subject: %s\n' "$subject"
+					printf 'Subject: %s\n' "$mailSubject"
 					if [ -n "$inReplyTo" ] ; then
 						printf 'In-Reply-To: %s\n' "$inReplyTo"
 						printf 'References: %s\n' "$inReplyTo"
@@ -503,27 +500,24 @@ case "$1" in
 				fi
 
 				## Password on curl's stdin, never argv and never the disk.
-				netrcLine=""
-				printf -v netrcLine 'machine %s login %s password %s' "$smtpHost" "$emailUser" "$emailPass"
-
 				rcptArgs=()
-				for addr in $recipients $ccRecipients ; do
-					rcptArgs+=( --mail-rcpt "$addr" )
+				for rcptAddr in $mailRecipients $ccRecipients ; do
+					rcptArgs+=( --mail-rcpt "$rcptAddr" )
 				done
 
 				## --max-time 300, not the 120 an API call here gets: this one uploads the whole message.
 				curl -sS --connect-timeout 10 --max-time 300 --url "smtp://${smtpHost}:${smtpPort}" --ssl-reqd \
 					--netrc-file /dev/fd/0 \
 					--mail-from "$emailUser" ${rcptArgs[@]+"${rcptArgs[@]}"} \
-					--upload-file "$msgFile" <<< "$netrcLine"
-			) || rc=$?
+					--upload-file "$msgFile" <<< "machine $smtpHost login $emailUser password $emailPass"
+			) || sendRc=$?
 
-			if [ "$rc" -eq 0 ] ; then
-				echo "# $MDSC_CMD --email-send: sent to $recipients${ccRecipients:+, cc: $ccRecipients}" >&2
+			if [ "$sendRc" -eq 0 ] ; then
+				echo "# $MDSC_CMD --email-send: sent to $mailRecipients${ccRecipients:+, cc: $ccRecipients}" >&2
 			else
-				echo "⛔ $MDSC_CMD --email-send: FAILED (curl exit $rc)" >&2
+				echo "⛔ $MDSC_CMD --email-send: FAILED (curl exit $sendRc)" >&2
 			fi
-			return "$rc"
+			return "$sendRc"
 		;;
 
 		## An operation this file does not implement, the retired --intern-op-comms-email-mark-seen included, is reported, never swallowed.

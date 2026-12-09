@@ -6,22 +6,18 @@
 
 ## ---- the checks of the installation: `Config Checker` ----
 
-## The fields of a `check` row of `--manager-check-run`, after its first, and those of its
-## last row, `summary`. The reason has `_` for a blank; the remedy is a command, printed
-## with its blanks, and is shown as it is; an absent one is `-`.
+## The fields of a `check` row of `--manager-check-run`, after its first, and of its last row, `summary`; the reason has `_` for a blank, the remedy is a command shown as printed, an absent one is `-`.
 CHECK_FIELDS = ("domain", "section", "key", "label", "state", "reason", "remedy")
 CHECK_SUMMARY = ("checks", "ok", "warn", "fail", "skipped", "seconds")
-## The look of the row of a check, by its state as the operation prints it, which stands
-## at the end of the row. A state that is not listed here is drawn plain.
+## The look of the row of a check, by its state, which stands at the end of the row; a state not listed is drawn plain.
 CHECK_LOOKS = {"ok": PLAIN, "warn": BOLD, "fail": BOLD, "skipped": DIM}
 ## What the folder says of the checks under their counts.
 CHECKS_SAY = ("It is the read-only diagnosis of each part of the installation: it changes nothing, "
               "it takes up to a minute, and some of it asks outside this machine.")
 
 
-## What `--manager-check-run` printed, as rows, in the order they come: a check by its
-## label, its state at the end of its row. Each keeps the counts of the row `summary`.
-def parseCheckRows(text):
+## What `--manager-check-run` printed, as rows in the order they come: a check by its label, its state at the end of its row, each keeping the counts of the row `summary`.
+def parseCheckRows(readKey, level, text):
     rows = []
     summary = {}
     for printed in text.split("\n"):
@@ -37,12 +33,10 @@ def parseCheckRows(text):
             summary.update(zip(CHECK_SUMMARY, fields[1:]))
     for row in rows:
         row["checked"] = summary
-    return rows
+    return {level: rows}
 
 
-## The selected check for the left pane: its state first, then why, in the words of the
-## check, then the command that mends it, as it is printed, and where the check is from.
-## The screen runs no remedy.
+## The selected check for the left pane: its state, why in the words of the check, the command that mends it as printed, and where the check is from; the screen runs no remedy.
 def checkLines(check, width):
     lines = factLines([("state", check["state"], stateLook(check["state"]))], width)
     reason = unspaced(check["reason"]).strip()
@@ -57,12 +51,7 @@ def checkLines(check, width):
     return lines
 
 
-## What `Config Checker` holds, for the left pane while its row or the row that goes up
-## inside it is selected: as its caption that the checks were not run yet, or how many
-## there are by their states, how long the run took and when it answered; while they run,
-## that they do, and before a first run the key that runs them, dim. Then every check of the
-## last run as a table (tableSummaryLines), the worst first: its label, its state in its
-## colour, its domain and why. The focus alone never runs them (READS, "demand").
+## What `Config Checker` holds, for the left pane: a caption that the checks were not run yet or are running, or their counts by state with the run's duration and time, then every check of the last run as a table (tableSummaryLines), the worst first; the focus alone never runs them (READS, "demand").
 def checksSummary(state, path, row, form):
     shown = listReadOf(path)
     rows = state.rows.get(levelKey(path))
@@ -82,14 +71,7 @@ def checksSummary(state, path, row, form):
 
 ## ---- the public keys of this server: `Server Keys` ----
 
-## The fields of a `key` row of `--manager-keys-list`, after its first; a row that has one
-## more ends with the whole public line of the key, as it is pasted, `_` for a blank. A
-## public key is shown whole wherever the screen shows one, and its <short> is never
-## shown: only a secret is ever hidden or shortened. And the fields of a `group` row,
-## which stands ahead of the keys of its group: how many keys, its label, and a note,
-## why none of its keys can be read, or `-`. The groups stand in the order of the
-## operation, and the screen knows none by its name. And the state of a key whose public
-## file can be read.
+## The fields of a `key` row of `--manager-keys-list`, after its first (a row with one more ends with the whole public line, `_` for a blank), and of a `group` row ahead of its keys: how many keys, its label, and a note why none can be read, or `-`; a public key is shown whole, never shortened, and the groups stand in the order of the operation.
 KEY_FIELDS = ("key", "label", "group", "purpose", "type", "fingerprint", "short", "file", "state")
 GROUP_FIELDS = ("group", "keys", "label", "note")
 KEY_PRESENT = "present"
@@ -104,18 +86,8 @@ KEY_SAYS = {
 }
 
 
-## What a group shows as where no row of the operation names it: its word, the dashes as
-## blanks, capitalised.
-def keyGroupLabel(group):
-    return group.replace("-", " ").capitalize()
-
-
-## What `--manager-keys-list` printed, as rows: group after group in the order the
-## operation gives them, by its `group` rows, and a group that only a key names where it
-## first stands. A group is a row of its own, by its label, and under it stand its keys, a
-## key by its label; one whose public file cannot be read has its state at the end of its
-## row, and one that can is read whole by its name (READS, "each").
-def parseKeyRows(text):
+## What `--manager-keys-list` printed, as rows: group after group in the order of the operation, by its `group` rows, and a group that only a key names where it first stands; a key by its label, with its state at the end of its row where its public file cannot be read, and read whole by its name where it can (READS, "each").
+def parseKeyRows(readKey, level, text):
     groups = []
     byGroup = {}
 
@@ -135,12 +107,11 @@ def parseKeyRows(text):
         elif fields[0] == "key" and len(fields) > len(KEY_FIELDS):
             held = dict(zip(KEY_FIELDS, fields[1:]))
             held["line"] = unspaced(fields[len(KEY_FIELDS) + 1]) if len(fields) > len(KEY_FIELDS) + 1 else ""
-            ## a key stands in the group its own word names where a row has named it; else under the group row ahead of it (F11.7: `ours`
-            ## holds keys of several kinds, each of which says what it is for), else in the group its word makes
+            ## a key stands in the group its own word names where a row has named it, else under the group row ahead of it, else in the group its word makes
             (groupOf(held["group"]) if held["group"] in byGroup or standing is None else standing)["keys"].append(held)
     grouped = []
     for group in groups:
-        group["label"] = group["label"] or keyGroupLabel(group["key"])
+        group["label"] = group["label"] or group["key"].replace("-", " ").capitalize()
         head = newRow("group " + group["key"], group["label"], "group")
         head["keyGroup"] = group
         members = []
@@ -155,16 +126,14 @@ def parseKeyRows(text):
                 row["look"] = DIM
             members.append(row)
         grouped.append((head, members))
-    return groupedRows(grouped)
+    return {level: groupedRows(grouped)}
 
 
-## What `--manager-keys-read <key>` printed: the line to paste, with its blanks as they
-## are printed, and the repositories the key is to be registered on, each a project and
-## its address.
+## What `--manager-keys-read <key>` printed: the line to paste with its blanks as printed, and the repositories the key is to be registered on, each a project and its address.
 def parseKeyRead(text):
     read = {"paste": "", "registers": []}
     for printed in text.split("\n"):
-        name, tab, rest = printed.partition("\t")
+        name, _, rest = printed.partition("\t")
         if name == "paste":
             read["paste"] = rest
         elif name == "register" and rest:
@@ -176,10 +145,7 @@ def parseKeyRead(text):
 PLAN_FORMS["key-read"] = formRow("key-read", parseKeyRead, "always")
 
 
-## The whole public line of a key, where it is to be registered, and what stands for the
-## line while there is none: the line as the read of that one key gives it, with its
-## blanks as they are, once that has come, and until then from its row of the list where
-## that carries it; the read also gives where the key is registered.
+## The whole public line of a key, where it is to be registered, and what stands for the line while there is none: the line from the read of that one key, else from its row of the list.
 def keyWholeOf(state, path, held):
     plan = state.plans.get("each:%s|%s" % (levelPattern(path), held["key"]))
     read = plan["rows"] if plan and not plan["error"] else None
@@ -195,17 +161,13 @@ def keyWholeOf(state, path, held):
     return line, (read["registers"] if read else []), note
 
 
-## A text whole in lines of the pane, set in by that much: broken between its words, a
-## word longer than a line where the line ends, and what goes on stands further in under
-## the first line. Nothing of it is cut.
+## A text whole in lines of the pane, set in by that much: broken between its words, a word longer than a line where the line ends, nothing cut.
 def wholeLines(text, width, indent):
     parts = wrapToCells(text, max(10, width - len(indent) - 5))
     return [indent + parts[0]] + [indent + "    " + part for part in parts[1:]]
 
 
-## Groups of keys for the left pane as one table (paneTable), each group under its label,
-## its note first, dim, where its row gives one: every key by its label, its type, and its
-## whole public line, never cut, or why none can be read, its state in its colour.
+## Groups of keys for the left pane as one table (paneTable), each under its label and its note, dim, where its row gives one: every key by its label, its type and its whole public line, or why none can be read.
 def keyGroupLines(state, path, groups):
     rows = []
     looks = []
@@ -219,7 +181,7 @@ def keyGroupLines(state, path, groups):
             if held["state"] != KEY_PRESENT:
                 line, look = "%s: %s" % (held["state"], absent(held["file"])), stateLook(held["state"]) or LEVEL_WARN
             else:
-                line, registers, note = keyWholeOf(state, path, held)
+                line, _, note = keyWholeOf(state, path, held)
                 line, look = line or note, None
             rows.append([unspaced(held["label"]) or held["key"], absent(held["type"]) or "-", line])
             looks.append([None, None, look])
@@ -227,10 +189,7 @@ def keyGroupLines(state, path, groups):
     return tableSummaryLines(state, ("KEY", "TYPE", "PUBLIC LINE"), rows, ("text", "enum", "whole"), looks=looks)
 
 
-## The selected key for the left pane: what it is for; its type, its fingerprint, its
-## public file, its group, its name and its state; its whole public line, as it is
-## pasted; where it is to be registered; and the key that shows it alone in a box. One
-## whose public file cannot be read says so in place of a line.
+## The selected key for the left pane: what it is for; its type, fingerprint, public file, group, name and state; its whole public line as pasted; where it is to be registered; and the key that shows it alone in a box.
 def serverKeyLines(state, path, held, width):
     lines = []
     purpose = unspaced(held["purpose"]).strip()
@@ -250,9 +209,7 @@ def serverKeyLines(state, path, held, width):
     return lines
 
 
-## What `Server Keys` holds, for the left pane while its row or the row that goes up
-## inside it is selected: its groups in the order of the operation, each key with its
-## fingerprint and its whole public line. None until its read has answered.
+## What `Server Keys` holds, for the left pane: its groups in the order of the operation, each key with its fingerprint and whole public line; None until its read has answered.
 def serverKeysSummary(state, path, row, form):
     rows = state.rows.get(levelKey(path))
     if rows is None:
@@ -268,8 +225,7 @@ def keyLineFits(state, row):
     return bool(row and row.get("serverKey")) and row["serverKey"]["state"] == KEY_PRESENT
 
 
-## The whole public line of the selected key alone, in a box to copy: it is read anew
-## for the box, by the name of the key, and the box says so until it has come (fillKeyLine).
+## The whole public line of the selected key alone, in a box to copy: read anew for the box by the key's name, and the box says so until it has come (fillKeyLine).
 def askKeyLine(state, row):
     if not keyLineFits(state, row):
         return ""
@@ -282,9 +238,7 @@ def askKeyLine(state, row):
     return ""
 
 
-## The box of a key as it stands now, at every turn while it is open: that its line is
-## being read, that it could not be, or the line whole, set out so that it is broken only
-## where the box is full, and under it where the key is to be registered.
+## The box of a key as it stands now, at every turn while it is open: that its line is being read, that it could not be, or the line whole, set out so that it is broken only where the box is full, and where the key is to be registered.
 def fillKeyLine(state, dialog):
     held = dialog["about"]["serverKey"]
     target = dialog["about"]["target"]
@@ -317,23 +271,18 @@ DIALOG_FILLS["keyline"] = fillKeyLine
 COMMAND_FOLDER = "sh-scripts"
 
 
-## What `--manager-command-list` printed, as rows, in the order they come: a command a
-## line, by its name as it is typed, and after a TAB the file it resolves to, `-` for none.
-## Each is an entry of the help: what the left pane shows of it is its help (MARKDOWN_HELP).
-def parseCommandRows(text):
+## What `--manager-command-list` printed, as rows in the order they come: a command by its name as typed, and after a TAB the file it resolves to, `-` for none; each is an entry of the help (MARKDOWN_HELP).
+def parseCommandRows(readKey, level, text):
     rows = []
     for line in text.split("\n"):
-        name, tab, path = line.partition("\t")
+        name, _, path = line.partition("\t")
         if name.strip():
             rows.append(newRow(name, name, "help-entry"))
             rows[-1]["path"] = path.strip() or "-"
-    return rows
+    return {level: rows}
 
 
-## Where a project lies, from its folder: as `<workspace>:<project path>` where it lies in the
-## folder of the projects of a workspace the locations know, the longest winning (the owner:
-## "Just a workspace:project_path"); else that folder by the rule of the locations where the
-## view takes it, or as it is; `-` for none.
+## Where a project lies, from its folder: `<workspace>:<project path>` where it lies in the projects folder of a workspace the locations know, the longest winning; else that folder by the rule of the locations where the view takes it, or as it is; `-` for none.
 def projectPlace(state, folder, placing):
     if folder == "-":
         return folder
@@ -348,8 +297,7 @@ def projectPlace(state, folder, placing):
     return placedLine(state, folder)[0] if placing else folder
 
 
-## Where a tooling command is located, from the file it resolves to: the project whose
-## COMMAND_FOLDER holds it (projectPlace); `-` where it resolves to none.
+## Where a tooling command is located, from the file it resolves to: the project whose COMMAND_FOLDER holds it (projectPlace); `-` where it resolves to none.
 def commandPlace(state, file, placing):
     if file == "-":
         return file
@@ -359,11 +307,7 @@ def commandPlace(state, file, placing):
     return projectPlace(state, folder, placing)
 
 
-## What `Tooling Commands` holds, for the left pane while its row or the row that goes up
-## inside it is selected: how many as its caption, then every command as the operation
-## names it, in its order, as a table (tableSummaryLines): its name and where it is located
-## (commandPlace), set out before the table so it is broken to the pane as it shows. None
-## until its read has answered.
+## What `Tooling Commands` holds, for the left pane: how many as its caption, then every command as the operation names it, in order, as a table (tableSummaryLines) of its name and where it is located (commandPlace); None until its read has answered.
 def commandsSummary(state, path, row, form):
     rows = state.rows.get(levelKey(path))
     if rows is None:
@@ -429,23 +373,14 @@ registerPlugin({
         ## The settings and the configuration come from the one read of the settings.
         "list:configuration": {"from": "list:@settings"},
         "list:configuration/*": {"from": "list:@settings"},
-        ## The checks of the installation, by the owner's own read-only diagnosis of each part
-        ## of it: a row a check, with its state, why, and the command that mends it. It takes
-        ## up to a minute and some of it asks outside this machine, so it is made on demand
-        ## alone, and as a kind of its own, beside the lists.
+        ## The checks of the installation: a read-only diagnosis of each part, a row a check with its state, why, and the command that mends it; it takes up to a minute and some of it asks outside this machine, so it is made on demand alone, as a kind of its own.
         "list:configuration/checker": {"operation": ["--manager-check-run"], "rows": "checks", "kind": "check", "demand": True,
                                        "said": "it takes up to a minute"},
-        ## The public keys of this server, those to add to git and those to trust when
-        ## connecting, each with its fingerprint and its key shortened. Read on entering and
-        ## when it is asked for, not on the period.
+        ## The public keys of this server, those to add to git and those to trust when connecting, each with its fingerprint: read on entering and when asked for, not on the period.
         "list:configuration/keys": {"operation": ["--manager-keys-list"], "rows": "keys", "once": True},
-        ## One of those keys whole: the line to paste, and where the deploy key is registered.
-        ## Read when its box opens, by the name of the key, and never before (askKeyLine).
+        ## One of those keys whole: the line to paste, and where the deploy key is registered; read when its box opens, by the name of the key (askKeyLine).
         "full:key": {"operation": ["--manager-keys-read", "{id}"], "rows": "key-read", "kind": "plan", "once": True},
-        ## The same read for each key of the list whose public file can be read, by its name:
-        ## once when the folder is opened and when it is asked for, never on the period. It
-        ## gives the whole line of a key where its row of the list does not carry it, and
-        ## where the key is to be registered.
+        ## The same read for each key of the list whose public file can be read: once when the folder is opened and when asked for, never on the period; it gives the whole line and where the key is to be registered.
         "each:configuration/keys": {"operation": ["--manager-keys-read", "{id}"], "rows": "key-read", "kind": "plan", "once": True, "needs": "readable"},
     },
     "commands": (
@@ -462,8 +397,7 @@ registerPlugin({
 
 ## ---- what the tooling sees: `Diagnostics` ----
 
-## Read-only views of what the tooling sees, in the Configuration: the resolved tooling context, as `--intern-context-show` prints it, a line each, `<name>: <value>`, a credential
-## in the one form of a credential by the operation itself. The screen shows what it printed, a row each, and changes nothing.
+## Read-only views of what the tooling sees, in the Configuration: the resolved tooling context as `--intern-context-show` prints it, a line each `<name>: <value>`, a credential in the one form the operation gives; the screen shows a row each and changes nothing.
 def parseContextLevels(readKey, level, text):
     rows = []
     for printed in text.split("\n"):
@@ -499,10 +433,7 @@ def contextFocus(state, row):
 
 ## ---- the team-data checkout repair, diagnosed under `Diagnostics` ----
 
-## What `--repair-team-data-checkout` with no mode printed, a line each, shown as it is:
-## the checkout's divergence, its local-only commits and the remote's, the trial merge in a
-## throwaway copy, and the two ways offered. The screen shows what it printed and changes
-## nothing -- the repair itself runs next to Team Data Sync, under Team Data > Operations.
+## What `--repair-team-data-checkout` with no mode printed, a line each, shown as it is: the divergence, the local-only and remote commits, the trial merge in a throwaway copy and the two ways offered; the repair itself runs under Team Data > Operations.
 def parseCheckoutRows(readKey, level, text):
     rows = []
     for printed in text.split("\n"):
@@ -535,8 +466,7 @@ def checkoutFocus(state, row):
     return checkoutSummary(state, state.path, row, None) if row["kind"] == "checkout-run" else None
 
 
-## The row `Run The Checkout Diagnosis...` of the folder asks for the read on demand, as the Config Checker's run row does:
-## it fetches origin and trial-merges, so it is not read on the period.
+## The row `Run The Checkout Diagnosis...` asks for the read on demand, as the Config Checker's run row does: it fetches origin and trial-merges, so it is not read on the period.
 def askCheckoutRun(state, row):
     shown = demandRead(state)
     if not shown:
@@ -579,25 +509,7 @@ def registerDiagnostics():
     })
 
 
-## The levels of the `checks` read: registered with the list, so the list asks the read’s form rather than naming this parser.
-def checksLevels(readKey, level, text):
-    return {level: parseCheckRows(text)}
-
-
-ROW_FORMS["checks"] = {"parse": checksLevels}
-
-
-## The levels of the `keys` read: registered with the list, so the list asks the form rather than naming this parser.
-def keysLevels(readKey, level, text):
-    return {level: parseKeyRows(text)}
-
-
-ROW_FORMS["keys"] = {"parse": keysLevels}
-
-
-## The levels of the `commands` read: registered with the list, so the list asks the form rather than naming this parser.
-def commandsLevels(readKey, level, text):
-    return {level: parseCommandRows(text)}
-
-
-ROW_FORMS["commands"] = {"parse": commandsLevels}
+## The `checks`, `keys` and `commands` reads are registered with the list, so the list asks the read's form rather than naming a parser.
+ROW_FORMS["checks"] = {"parse": parseCheckRows}
+ROW_FORMS["keys"] = {"parse": parseKeyRows}
+ROW_FORMS["commands"] = {"parse": parseCommandRows}

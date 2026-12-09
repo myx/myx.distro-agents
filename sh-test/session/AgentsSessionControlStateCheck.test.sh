@@ -1,38 +1,11 @@
 #!/usr/bin/env bash
-## Behavioural check on the state the control thread of a session keeps (--intern-session-control), run rather
-## than read, against a rig workspace built here: spawn records, session stores and a process list of the rig's
-## own. A ps first on PATH lists the rig's runs only, stand-in processes under their own pids, never a real CLI,
-## and counts what a thread asks of it: its ticks, and the whole-host listings among them; a curl beside it only
-## logs, and nothing may call it.
-## Held:
-##   1. THE STATE FILE. control/state of the session's folder is three lines: `state`, the word; `state-at`, when
-##      it was set, as a record writes a date; `reason`. A session with a live run reads `running`, whichever way
-##      the run is told alive: its own word on its command line, or the process its record names while that is
-##      still the same process.
-##   2. WRITTEN ONLY WHEN THE WORD CHANGES. A second tick with nothing new writes no file of the session's folder:
-##      the state keeps its inode, its bytes and its time. Ten ticks make no request over the network.
-##   3. FINISHED, AND THE END OF THE THREAD. A session whose records were all closed is marked at the first tick,
-##      and a thread started for it ends by itself. A thread that watches a live session leaves the state alone
-##      while a run of it lives, and when the last record closes it writes `finished`, by one rename, ends with
-##      status 0, and leaves its state and its log: no pid file, no lock, no temp file.
-##   4. THE PERIOD OF THE TICK is the setting SESSION_CONTROL_TICK_SECONDS, 5 where it is not set. And a tick is
-##      cheap while nothing changes: over a running session it asks whether the processes of its runs are still
-##      themselves, and does not read the whole process list again.
-##   5. WHAT IS NOT CALLED FINISHED, AND IS NOT WRITTEN. An open record of another host: said, no state, and the
-##      thread stays. No run alive and a record of this host still open that is no death yet, one that names no
-##      supervising shell, within its closing time (AgentsSessionControlDeathCheck holds what a death is): no
-##      state where there was none, the old state untouched where there was one, never another word, the moment
-##      its process was first seen gone noted once, and the thread stays and writes nothing at any later tick.
-##      A folder of a session with no record: nothing to watch.
-##   6. A SESSION THAT IS STARTED AGAIN reads `running` again; and a session a client founded, which has no record
-##      under its own id, is read by the records of its members.
-## Red before the operation existed: every assertion but the controls. Offline: only the rig's own tree is read or
-## written, and every thread and stand-in this check starts is ended by it, through the rig's process helper.
+## Behavioural check on the state the control thread of a session keeps (--intern-session-control), run against a rig workspace of spawn records, session stores and a process list of the rig's own. A ps first on PATH lists the rig's runs only and counts the ticks and whole-host listings asked of it; a curl beside it only logs, and nothing may call it.
+## Held: the state file (three lines, `running` for a live run however it is told alive); written only when the word changes, with no request over the network; `finished` and the end of the thread; the tick period from SESSION_CONTROL_TICK_SECONDS (5 unset) and a tick cheap while nothing changes; what is not called finished (another host's open record, a record of this host that is no death yet); a session started again and a client-founded session.
+## Offline: only the rig's own tree is read or written, and every thread and stand-in it starts is ended by it.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigPackage="${rigHere%/sh-lib}"
-rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
+: "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
+rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigOp="--intern-session-control"
 
 rigRefuse(){
@@ -40,10 +13,10 @@ rigRefuse(){
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 ## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
-. "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 ## And every thread a scene of this rig starts, by its log or its lock, ended before the rig goes.
-. "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends threads is missing from the package"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends threads is missing from the package"
 rigTmp="$( rigTempDir AgentsSessionControlStateCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## Every thread and every stand-in of this check: at its end each is ended, with what it started, while it is still itself.
@@ -51,8 +24,7 @@ rigStarted=""
 trap 'rigProcSignalWithChildren KILL $rigStarted ; rigControlThreadsEnd "$rigTmp" ; chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills"
-rigAgents="$rigWs/.local/agents"
-rigSp="$rigAgents/spawned" ; rigStores="$rigAgents/sessions"
+rigSp="$rigWs/.local/agents/spawned" ; rigStores="$rigWs/.local/agents/sessions"
 mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigSp" "$rigStores" "$rigHome" "$rigSkills"
 rigHost="$( hostname -s 2> /dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
 rigTickSet(){ ## seconds, or nothing for no setting
@@ -60,10 +32,7 @@ rigTickSet(){ ## seconds, or nothing for no setting
 }
 rigTickSet 1
 
-## THE RIG'S OWN PROCESS LIST, as AgentsRunRuleReadersCheck keeps it: the ps first on PATH answers the whole-host
-## listing from the rig's own list, one `<pid> <command line>` line a process, each listed only while it lives, and
-## hands every other call to the real ps. A thread over a running session asks once at every tick whether the
-## processes of its runs are still themselves (`-o pid= -o stat= -o lstart=`): each such call is counted, one a tick.
+## The rig's own process list, as AgentsRunRuleReadersCheck keeps it: the ps first on PATH answers the whole-host listing from it, and counts each tick call (`-o pid= -o stat= -o lstart=`, one a tick over a running session).
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list" ; : > "$rigTmp/ps.calls" ; : > "$rigTmp/ps.lists"
 cat > "$rigTmp/bin/ps" <<'RIGPS'
@@ -108,8 +77,7 @@ rigRec(){ ## sandbox, record name, session id, spawn id, host, status, more fron
 }
 rigClosed='resolved-at: 2026-10-13 09:30 +0300
 '
-## A stand-in process under its own pid that only waits; with a spawn id given it stands in the rig's process list
-## as the run of that spawn, by its own --session-id word. Sets rigStandPid.
+## A stand-in process under its own pid that only waits; with a spawn id it stands in the rig's process list as that spawn's run, by its own --session-id word. Sets rigStandPid.
 rigStandPid=""
 rigStand(){ ## spawn id (may be empty)
 	sleep 600 > /dev/null 2>&1 < /dev/null &
@@ -119,8 +87,7 @@ rigStand(){ ## spawn id (may be empty)
 	[ -z "${1:-}" ] || printf '%s claude --verbose --session-id %s --agent rig-member the brief\n' "$rigStandPid" "$1" >> "$rigTmp/ps.list"
 }
 rigUnlist(){ ## spawn id -- its run ends: the stand-in that ran as it, and its line of the rig's process list
-	local unlistPids
-	unlistPids="$( LC_ALL=C awk -v wantId="$1" '$2 == "claude" { for ( wordAt = 3 ; wordAt < NF ; wordAt++ ) { if ( $wordAt == "--session-id" && $( wordAt + 1 ) == wantId ) { print $1 ; } ; } ; }' "$rigTmp/ps.list" )"
+	local unlistPids="$( LC_ALL=C awk -v wantId="$1" '$2 == "claude" { for ( wordAt = 3 ; wordAt < NF ; wordAt++ ) { if ( $wordAt == "--session-id" && $( wordAt + 1 ) == wantId ) { print $1 ; } ; } ; }' "$rigTmp/ps.list" )"
 	[ -z "$unlistPids" ] || rigProcSignal TERM $unlistPids
 	LC_ALL=C grep -v -F -- " --session-id $1 " "$rigTmp/ps.list" > "$rigTmp/ps.list.new" ; mv -f "$rigTmp/ps.list.new" "$rigTmp/ps.list"
 }
@@ -182,7 +149,7 @@ rigSaid(){ ## fixed text -- how many lines of the last stderr hold it
 }
 rigPrint(){ ## file -- its inode, the sum of its bytes and its time; no-file where there is none
 	[ -f "$1" ] || { printf 'no-file\n' ; return 0 ; }
-	printf '%s:%s:%s\n' "$( ls -i "$1" | LC_ALL=C awk '{ print $1 ; exit ; }' )" "$( cksum < "$1" | LC_ALL=C tr -s ' \t' '-' )" "$( ls -l -T "$1" 2> /dev/null | LC_ALL=C awk '{ print $6 $7 $8 $9 ; }' || ls -l --full-time "$1" | LC_ALL=C awk '{ print $6 $7 ; }' )"
+	printf '%s:%s:%s\n' "$( ls -i "$1" | LC_ALL=C awk '{ print $1 ; }' )" "$( cksum < "$1" | LC_ALL=C tr -s ' \t' '-' )" "$( { ls -l -T "$1" 2> /dev/null || ls -l --full-time "$1" ; } | LC_ALL=C awk '{ print $6 $7 $8 $9 ; }' )"
 }
 rigControl(){ ## session id -- the names in its control folder, a space between them
 	( cd "$rigStores/$1/control" 2> /dev/null && ls -A | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )
@@ -190,29 +157,19 @@ rigControl(){ ## session id -- the names in its control folder, a space between 
 rigNewer(){ ## session id, marker file -- how many files of the session's folder were written after the marker
 	find "$rigStores/$1" -type f -newer "$2" 2> /dev/null | LC_ALL=C grep -c . || :
 }
-rigReads(){ ## -- how many times the rig's ps was asked whether processes are still themselves, so far
-	wc -l < "$rigTmp/ps.calls" | LC_ALL=C tr -d ' '
-}
-rigLists(){ ## -- how many whole-host listings were asked of the rig's ps so far
-	wc -l < "$rigTmp/ps.lists" 2> /dev/null | LC_ALL=C tr -d ' '
-}
-rigNow(){ ## -- this minute, as a record writes a date
-	date +"%Y-%m-%d %H:%M %z"
-}
 
 echo "-- 1. the state file: a session with a live run reads running --"
 ## Two records: the process of one runs, the other is closed.
 rigRec s-run s-run s-run s-run "$rigHost" spawn-started ''
 rigRec run-done run-done s-run run-done "$rigHost" spawn-succeeded "$rigClosed"
-rigStand s-run ; rigRunPid="$rigStandPid"
-rigBefore="$( rigNow )"
+rigStand s-run
+rigBefore="$( date +"%Y-%m-%d %H:%M %z" )"
 rigOne s-run
-rigAfter="$( rigNow )"
-rigStateFile="$rigStores/s-run/control/state"
+rigAfter="$( date +"%Y-%m-%d %H:%M %z" )"
 rigAssert "one tick over a session with a live run and a closed record: status 0, and the state file holds running" "$rigRc:$( rigErrorCount ):$( rigState s-run )" "0:0:running"
-rigAt="$( LC_ALL=C sed -n 's/^state-at: //p' "$rigStateFile" 2> /dev/null )"
+rigAt="$( LC_ALL=C sed -n 's/^state-at: //p' "$rigStores/s-run/control/state" 2> /dev/null )"
 rigAssert "the state file is three lines: the word, the date-time of the tick as a record writes a date, and the reason" \
-	"$( wc -l < "$rigStateFile" 2> /dev/null | LC_ALL=C tr -d ' ' ):$( LC_ALL=C sed -n '1p' "$rigStateFile" 2> /dev/null ):$( [ "$rigAt" = "$rigBefore" ] || [ "$rigAt" = "$rigAfter" ] ; echo "$?" ):$( LC_ALL=C sed -n '2p' "$rigStateFile" 2> /dev/null | LC_ALL=C grep -c -E '^state-at: [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} [+-][0-9]{4}$' ):$( LC_ALL=C sed -n '3p' "$rigStateFile" 2> /dev/null )" \
+	"$( wc -l < "$rigStores/s-run/control/state" 2> /dev/null | LC_ALL=C tr -d ' ' ):$( LC_ALL=C sed -n '1p' "$rigStores/s-run/control/state" 2> /dev/null ):$( [ "$rigAt" = "$rigBefore" ] || [ "$rigAt" = "$rigAfter" ] ; echo "$?" ):$( LC_ALL=C sed -n '2p' "$rigStores/s-run/control/state" 2> /dev/null | LC_ALL=C grep -c -E '^state-at: [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} [+-][0-9]{4}$' ):$( LC_ALL=C sed -n '3p' "$rigStores/s-run/control/state" 2> /dev/null )" \
 	"3:state: running:0:1:reason: a run of the session is alive on this host"
 rigAssert "the tick left no pid file and no lock, and one line of the log, with its moment, for the state it set" \
 	"$( rigControl s-run ):$( wc -l < "$rigStores/s-run/control/log" 2> /dev/null | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -c -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z session s-run: running: a run of the session is alive on this host$' "$rigStores/s-run/control/log" 2> /dev/null )" "log state:1:1"
@@ -229,16 +186,16 @@ rigOne s-rec2
 rigAssert "control: the same pid begun at another time than the record says is another process: no run, and no state is set" "$rigRc:[$( rigState s-rec2 )]:$( rigSaid 'no run of it is alive on this host and 1 record(s) are still open' )" "0:[]:1"
 
 echo "-- 2. written only when the word changes; no request over the network --"
-rigPrintBefore="$( rigPrint "$rigStateFile" )"
+rigPrintBefore="$( rigPrint "$rigStores/s-run/control/state" )"
 sleep 1 ; : > "$rigTmp/marker" ; sleep 1
 rigOne s-run
 rigAssert "a second tick that finds nothing new writes no file of the session's folder: the state has its inode, its bytes and its time, and the log its one line" \
-	"$rigRc:$( rigPrint "$rigStateFile" ):$( rigNewer s-run "$rigTmp/marker" ):$( wc -l < "$rigStores/s-run/control/log" | LC_ALL=C tr -d ' ' ):$( rigControl s-run )" "0:$rigPrintBefore:0:1:log state"
+	"$rigRc:$( rigPrint "$rigStores/s-run/control/state" ):$( rigNewer s-run "$rigTmp/marker" ):$( wc -l < "$rigStores/s-run/control/log" | LC_ALL=C tr -d ' ' ):$( rigControl s-run )" "0:$rigPrintBefore:0:1:log state"
 rigAssert "and says so to who asked" "$( rigSaid "session s-run: running, as recorded $rigAt -- nothing is written" )" "1"
 rigTen=0
 while [ "$rigTen" -lt 10 ] ; do rigOne s-run ; rigTen=$(( rigTen + 1 )) ; done
 rigAssert "ten more ticks over a session with a live run: no request was made, and still nothing was written" \
-	"$( [ -e "$rigTmp/curl.calls" ] && echo called || echo none ):$( rigPrint "$rigStateFile" ):$( rigNewer s-run "$rigTmp/marker" )" "none:$rigPrintBefore:0"
+	"$( [ -e "$rigTmp/curl.calls" ] && echo called || echo none ):$( rigPrint "$rigStores/s-run/control/state" ):$( rigNewer s-run "$rigTmp/marker" )" "none:$rigPrintBefore:0"
 
 echo "-- 3. finished, and the end of the thread --"
 rigRec s-done s-done s-done s-done "$rigHost" spawn-succeeded "$rigClosed"
@@ -259,19 +216,18 @@ rigStand s-live ; rigStand live-b
 rigThread live s-live ; rigLive="$rigThreadPid"
 rigWaitFor 20 rigHolds s-live "$rigLive" || rigRefuse "the thread of s-live did not start, so nothing below would be measured: $( LC_ALL=C tr '\n' ' ' < "$rigTmp/live.err" | cut -c1-600 )"
 rigWaitFor 10 rigStateIs s-live running
-rigLiveState="$rigStores/s-live/control/state"
-rigLivePrint="$( rigPrint "$rigLiveState" )"
+rigLivePrint="$( rigPrint "$rigStores/s-live/control/state" )"
 rigAssert "a thread over a session of two live runs sets running, and says what it takes of the console" "$( rigLives "$rigLive" ):$( rigState s-live ):$( rigControl s-live ):$( cat "$rigStores/s-live/control/takes" 2> /dev/null )" "1:running:lock log pid state takes:kill"
 rigRec live-b live-b s-live live-b "$rigHost" spawn-succeeded "$rigClosed"
 rigUnlist live-b
 sleep 3
-rigAssert "one of the two runs closes its record: the session still reads running, and the state file is not written again" "$( rigLives "$rigLive" ):$( rigPrint "$rigLiveState" )" "1:$rigLivePrint"
+rigAssert "one of the two runs closes its record: the session still reads running, and the state file is not written again" "$( rigLives "$rigLive" ):$( rigPrint "$rigStores/s-live/control/state" )" "1:$rigLivePrint"
 rigRec s-live s-live s-live s-live "$rigHost" spawn-succeeded "$rigClosed"
 rigUnlist s-live
 rigStatusOf "$rigLive"
 rigAssert "the last run closes its record: at the next tick the state reads finished, and the thread has ended with status 0" "$rigGot:$( rigState s-live )" "0:finished"
 rigAssert "the change left the state whole, put in place by a rename, and no pid file, no lock and no temp file beside it" \
-	"$( wc -l < "$rigLiveState" | LC_ALL=C tr -d ' ' ):$( [ "$( ls -i "$rigLiveState" | LC_ALL=C awk '{ print $1 ; exit ; }' )" != "${rigLivePrint%%:*}" ] && echo another-inode || echo same-inode ):$( rigControl s-live )" "3:another-inode:log state"
+	"$( wc -l < "$rigStores/s-live/control/state" | LC_ALL=C tr -d ' ' ):$( [ "$( ls -i "$rigStores/s-live/control/state" | LC_ALL=C awk '{ print $1 ; }' )" != "${rigLivePrint%%:*}" ] && echo another-inode || echo same-inode ):$( rigControl s-live )" "3:another-inode:log state"
 
 echo "-- 4. the period of the tick is the setting --"
 ## No other thread of this check runs now: every such question to the rig's ps is a tick of this one thread.
@@ -280,15 +236,15 @@ rigStand s-tick
 rigThread tick s-tick ; rigTick="$rigThreadPid"
 rigWaitFor 20 rigHolds s-tick "$rigTick" || rigRefuse "the thread of s-tick did not start: $( LC_ALL=C tr '\n' ' ' < "$rigTmp/tick.err" | cut -c1-600 )"
 rigWaitFor 10 rigStateIs s-tick running
-rigReadsFrom="$( rigReads )" ; rigListsFrom="$( rigLists )" ; sleep 9
-rigReadsOne=$(( $( rigReads ) - rigReadsFrom )) ; rigListsOne=$(( $( rigLists ) - rigListsFrom ))
+rigReadsFrom="$( wc -l < "$rigTmp/ps.calls" )" ; rigListsFrom="$( wc -l < "$rigTmp/ps.lists" )" ; sleep 9
+rigReadsOne=$(( $( wc -l < "$rigTmp/ps.calls" ) - rigReadsFrom )) ; rigListsOne=$(( $( wc -l < "$rigTmp/ps.lists" ) - rigListsFrom ))
 rigProcSignal TERM "$rigTick" ; rigStatusOf "$rigTick"
 rigAssert "control: that thread ended in order" "$rigGot" "0"
 rigTickSet ''
 rigThread tick5 s-tick ; rigTick5="$rigThreadPid"
 rigWaitFor 20 rigHolds s-tick "$rigTick5" || rigRefuse "the second thread of s-tick did not start: $( LC_ALL=C tr '\n' ' ' < "$rigTmp/tick5.err" | cut -c1-600 )"
-rigReadsFrom="$( rigReads )" ; sleep 9
-rigReadsFive=$(( $( rigReads ) - rigReadsFrom ))
+rigReadsFrom="$( wc -l < "$rigTmp/ps.calls" )" ; sleep 9
+rigReadsFive=$(( $( wc -l < "$rigTmp/ps.calls" ) - rigReadsFrom ))
 rigAssert "with SESSION_CONTROL_TICK_SECONDS set to 1 the thread ticks every second: at least four times in nine seconds" "$( [ "$rigReadsOne" -ge 4 ] && echo often || echo "$rigReadsOne" )" "often"
 rigAssert "and a tick is cheap while nothing changes: in those nine seconds the whole process list was read at most twice, not once a tick" "$( [ "$rigListsOne" -le 2 ] && echo seldom || echo "$rigListsOne" )" "seldom"
 rigAssert "with no setting it ticks every five seconds: at most three times in nine seconds, and its log says five" \
@@ -325,7 +281,7 @@ rigAssert "control: while its run lives that session reads running" "$( rigState
 rigProcSignal TERM "$rigDeadRun" ; rigWaitFor 10 rigEnded "$rigDeadRun"
 rigOne s-dead
 rigAssert "its process gone and its record still open: the state is left as it was, word and date, and no word of a death is written" \
-	"$rigRc:$( rigPrint "$rigStores/s-dead/control/state" ):$( rigSaid 'the state is left as it is, running' ):$( LC_ALL=C grep -c -F -- 'member-dead' "$rigStores/s-dead/control/state" "$rigStores/s-dead/control/log" | LC_ALL=C awk -F: '{ total += $NF ; } END { print total + 0 ; }' )" "0:$rigDeadPrint:1:0"
+	"$rigRc:$( rigPrint "$rigStores/s-dead/control/state" ):$( rigSaid 'the state is left as it is, running' ):$( LC_ALL=C grep -c -F -- 'member-dead' "$rigStores/s-dead/control/state" "$rigStores/s-dead/control/log" | LC_ALL=C awk -F: '{ totalCount += $NF ; } END { print totalCount + 0 ; }' )" "0:$rigDeadPrint:1:0"
 rigThread dead s-dead ; rigDead="$rigThreadPid"
 rigWaitFor 20 rigHolds s-dead "$rigDead" || rigRefuse "the thread of s-dead did not start: $( LC_ALL=C tr '\n' ' ' < "$rigTmp/dead.err" | cut -c1-600 )"
 rigWaitFor 10 rigLogSays s-dead 'record(s) are still open'
@@ -342,7 +298,7 @@ rigAssert "a folder of a session that no record carries the id of: there is noth
 
 echo "-- 6. a session that is started again; a session a client founded --"
 rigRec done-c done-c s-done done-c "$rigHost" spawn-started ''
-rigStand done-c ; rigDoneRun="$rigStandPid"
+rigStand done-c
 rigDonePrint="$( rigPrint "$rigStores/s-done/control/state" )"
 rigOne s-done
 rigAssert "a finished session that a run joins again reads running again: the word changed, so the state is written" \

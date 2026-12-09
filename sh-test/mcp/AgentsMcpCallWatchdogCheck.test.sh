@@ -1,58 +1,16 @@
 #!/usr/bin/env bash
-## Behavioural check on the signals one request of the myx.distro MCP server sends
-## (sh-lib/mcp/AgentsTools.InternMcpRequest.include), each run rather than read: the watchdog of a call that is waited
-## for, a served harness tool or a script of `execute` (AgentsMcpCallWatch), and the kill action of a background
-## job. Each ends a process group by its number, `kill -- -<pid>`, and a pid is a number the system gives again:
-## the watchdog wakes at its bound, up to hours after it was started, and where its handler was ended hard nobody
-## stops it before; the kill action reads its pid from a file of any age. As a group the number is every process
-## of whoever leads a group of that number then.
-## Drives a real `--intern-mcp-server --run` over stdio on a copy of the origin whose harness is a stand-in that
-## stays as the scenario says, with the rig's own process list for the one reading a process is kept by (its pid,
-## its state, when it began) and the rig's own clock (the 3600 seconds of a served call pass in three, the five
-## between the polite end and the hard one in three). Held here:
-##   1. THE GROUP OF A KEPT PROCESS (myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include), on stand-in groups of this check's
-##      own: AgentsToolsRunGroupBegan gives the members of a group only while its leader is still the process
-##      that was kept, and nothing for the same number begun at another time or kept with no start;
-##      AgentsToolsRunGroupLeft gives, once the leader has ended, the kept members that are still themselves
-##      and what those started since, and nothing of a kept pid another process has taken.
-##   2. THE WATCHDOG. A call that comes back is answered as before. A call that hangs is ended at its bound and its
-##      caller told that it timed out, served and `execute` alike. THE NUMBER TAKEN BY ANOTHER PROCESS IS NOT
-##      SIGNALLED: where the process list says at the bound that the pid began at another time than the call did,
-##      nothing is signalled, no timeout is said, and the process that has the number runs to its own end (in the
-##      rig it is the call itself, so that a watchdog that did signal it ends nothing of anyone's). A call that
-##      ignores the polite end is ended by the hard one, as a group, while its leader is still itself. A watchdog
-##      whose handler was ended hard still ends its call; a member of the group that ignored the polite end, the
-##      leader gone, is ended by the hard one, by its own pid. THE GROUP'S NUMBER TAKEN BETWEEN THE TWO ENDS IS NOT
-##      SIGNALLED: neither as a group nor any kept member that began at another time.
-##      ONCE A WATCHDOG HAS FIRED IT IS LEFT TO FINISH, its handler alive: the handler collects the leader the
-##      polite end ended and answers at once, with what is known then (the call was asked to end, and whatever of
-##      it is left is killed five seconds after); a member of the group that ignored the polite end, and the
-##      leader's own child that did, still run when the answer is out, and are ended by the hard one, by their own
-##      pids. A WATCHDOG THAT HAS NOT FIRED IS ENDED WITH ITS CALL: when a call that came back in time is answered,
-##      nothing of its watchdog is left.
-##      THE QUESTION WHETHER CHECKLIST IS OFFERED used to be asked of the harness before the floor, and
-##      is no longer: the floor is static and CheckList is always listed (F1.2). That scenario and its
-##      ten-second watchdog were removed with the ask; the watchdog scenarios below are the ones left.
-##   3. THE KILL ACTION OF A JOB. The pid file of a job holds `<pid> <start>`. A running job is polled, and
-##      killed as a group. A job whose number another process has taken reads as finished and nothing is
-##      signalled. A pid file with no start, as jobs were kept before, is not signalled by the number alone: the
-##      caller is told so, as an error.
-## Red: with the watchdog and the kill action as they were (a probe of the number, then the group signalled), the
-## taken numbers of 2 and 3 are signalled: the processes that have them are ended, and a timeout is said. With a
-## handler that ends its watchdog whether that has fired or not, what ignored the polite end runs to its own end
-## while its caller is told that it was killed.
-## Offline: one mktemp tree, the watched processes lines of shell that wait, no endpoint and no console started.
+## The signals one request of the myx.distro MCP server sends, on a real server with a stand-in harness, process list and clock.
+## Offline.
 set -u
-## This check holds the numbered-job path of a server that has no session to own a task (epic S20: with a session, execute is a task underneath, held by
-## AgentsMcpToolTaskCheck). The session of the machine running the check must not reach the server.
+## The numbered-job path of a server with no session: the host's session must not reach it.
 export MDAT_TOOL_TASK_OFF=yes
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigSource="${MDLT_ORIGIN:=$MMDAPP/.local}"
 rigPackage="$rigSource/myx/myx.distro-agents"
-rigInclude="$rigPackage/sh-lib/mcp/AgentsTools.InternMcpRequest.include"
-rigExecute="$rigPackage/sh-lib/mcp/AgentsTools.InternMcpRequestExecute.include"
-rigSecondary="$rigPackage/sh-lib/mcp/AgentsTools.InternMcpRequestSecondary.include"
-rigRegistries="$rigPackage/sh-lib/run/AgentsTools.RunProcesses.include"
+rigInclude="$( printf '%s' "$rigPackage"/sh-lib/*/AgentsTools.InternMcpRequest.include )"
+rigExecute="$( printf '%s' "$rigPackage"/sh-lib/*/AgentsTools.InternMcpRequestExecute.include )"
+rigSecondary="$( printf '%s' "$rigPackage"/sh-lib/*/AgentsTools.InternMcpRequestSecondary.include )"
+rigRegistries="$( printf '%s' "$rigPackage"/sh-lib/*/AgentsTools.RunProcesses.include )"
 rigHelper="$rigPackage/sh-test/check-fixtures/rig-processes.include.sh"
 
 rigRefuse(){
@@ -67,8 +25,7 @@ rigRealPs="$( command -v ps )" || rigRefuse "no ps on PATH to hand the other cal
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsMcpCallWatchdogCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-## Every stand-in this check started itself is ended at its end, only while it is still itself. The stand-ins the
-## servers of the rig start end by themselves, within the seconds their scenario gives them.
+## Own stand-ins are ended only while still themselves; those the rig's servers start end by themselves.
 rigStandIns=""
 trap 'rigProcSignal KILL $rigStandIns ; [ -n "${RIG_KEEP:-}" ] || rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/home" "$rigTmp/skills/magic-coordinator" "$rigTmp/origin/myx/myx.distro-agents"
@@ -90,10 +47,7 @@ for rigEntry in "$rigPackage"/* ; do
 done
 rigTool="$rigTmp/origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 
-## THE STAND-IN FOR THE HARNESS: one served call. It names itself and the handler that started it (the process
-## above the shell it runs under), stays for the seconds given, says that it came to its own end, and answers.
-## With RIG_CALL=deaf-member it first leaves a member of its group that ignores the polite end; with
-## RIG_CALL=deaf-harness it ignores the polite end itself, the leader's own child, and so does what it starts.
+## Stand-in harness: one served call that stays as told; RIG_CALL deaf-member or deaf-harness ignores the polite end.
 cat > "$rigTmp/origin/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" <<'RIGHARNESS'
 #!/usr/bin/env bash
 [ "${RIG_CALL:-}" != deaf-harness ] || trap '' TERM
@@ -111,10 +65,7 @@ wait "$!"
 : > "$RIG_DIR/watched.ended"
 echo "RIG-TOOL-OUTPUT"
 RIGHARNESS
-## THE RIG'S CLOCK: the bound of a served call passes in RIG_WATCH_SECONDS, the five seconds before a hard end in
-## RIG_GRACE_SECONDS; every other wait is the host's. The two waits of a watchdog say which processes they are:
-## the one for its bound (3600 seconds, or RIG_WATCH_VALUE, the timeout of the scenario's script) in watch.pid,
-## the one before its hard end in grace.pid.
+## The rig's clock: a served call's bound and the grace before a hard end pass quickly; the watchdog's waits name their pids.
 cat > "$rigTmp/bin/sleep" <<'RIGSLEEP'
 #!/bin/sh
 [ "${1:-}" != "${RIG_WATCH_VALUE:-3600}" ] || echo "$$" > "$RIG_DIR/watch.pid"
@@ -123,14 +74,7 @@ cat > "$rigTmp/bin/sleep" <<'RIGSLEEP'
 [ "${1:-}" != 5 ] || exec "$RIG_REAL_SLEEP" "$RIG_GRACE_SECONDS"
 exec "$RIG_REAL_SLEEP" "$@"
 RIGSLEEP
-## THE RIG'S OWN PROCESS LIST, for the one reading a process is kept by. Each such reading of a scenario is
-## counted: the first two lstart readings while a server of the rig runs are the server's own records of the two
-## request handlers it starts, the initialize and the call (S12.3, `inflight/<seq>`); every later one is one of its
-## watchdogs', the ask that used to come before the floor being gone (F1.2). RIG_PS=taken: the first three are the
-## host's own (the two records and the watchdog's start), and every later one says that the same pids began at
-## another time, as they read once their numbers have been given to other processes; RIG_PS=taken-late: the first
-## four are the host's own. The same from the moment the scenario's folder holds
-## ps.lie. Every other call, and every reading with RIG_PS=host and no such file, is the host's ps.
+## RIG_PS=taken: after three lstart readings every pid reads as begun at another time; taken-late: after four; ps.lie: from then.
 cat > "$rigTmp/bin/ps" <<'RIGPS'
 #!/bin/sh
 case "$*" in
@@ -161,13 +105,12 @@ rigWaitFile(){ ## file -- waits, ten seconds at most, for it to hold something
 	while [ ! -s "$1" ] && [ "$fileTurns" -gt 0 ] ; do "$rigRealSleep" 0.2 ; fileTurns=$(( fileTurns - 1 )) ; done
 	[ -s "$1" ]
 }
-## What became of a watched process of a scenario, once it is settled: it came to its own end (its mark is
-## there), or it is no process any more without that mark. Waits for either, forty seconds at most.
+## Waits, forty seconds at most, for a watched process to end by itself or to be gone without its mark.
 rigBecame(){ ## scenario, name of the process (watched, deaf, job)
 	local becameTurns=200 becamePid=""
 	while [ "$becameTurns" -gt 0 ] ; do
 		[ ! -e "$rigTmp/$1/$2.ended" ] || { printf 'ended-by-itself' ; return 0 ; }
-		[ -n "$becamePid" ] || becamePid="$( cat "$rigTmp/$1/$2.pid" 2> /dev/null )"
+		[ -n "$becamePid" ] || { IFS= read -r becamePid < "$rigTmp/$1/$2.pid" ; } 2> /dev/null
 		if [ -n "$becamePid" ] && ! kill -0 "$becamePid" 2> /dev/null ; then
 			"$rigRealSleep" 0.3
 			[ ! -e "$rigTmp/$1/$2.ended" ] || { printf 'ended-by-itself' ; return 0 ; }
@@ -178,7 +121,7 @@ rigBecame(){ ## scenario, name of the process (watched, deaf, job)
 	[ -n "$becamePid" ] && printf 'still-there' || printf 'never-began'
 }
 rigReply(){ ## scenario, request id -- the line of the wire that answers it
-	LC_ALL=C grep "\"id\":$2," "$rigTmp/$1/wire" 2> /dev/null | head -1
+	LC_ALL=C grep "\"id\":$2," "$rigTmp/$1/wire" 2> /dev/null | LC_ALL=C sed -n 1p
 }
 rigSaid(){ ## scenario, request id, fixed text -- how many times its answer holds it
 	rigReply "$1" "$2" | LC_ALL=C grep -c -F -- "$3" || :
@@ -191,8 +134,7 @@ rigReadings(){ ## scenario -- how many times the process list was asked when a p
 }
 
 echo "-- 1. the group of a kept process: its members while the leader is itself, what is left once it has ended --"
-## A group of this check's own: its leader waits, one member sleeps, one waits on a pipe and starts a process of
-## its own once the pipe is written to.
+## Its own group: a leader that waits, a sleeping member, and one that starts a process once the pipe is written.
 mkfifo "$rigTmp/group.pipe" || rigRefuse "no pipe for the stand-in group"
 set -m
 bash -c 'sleep 300 & bash -c "read rigLine < \"\$1\" ; sleep 300 ; :" rig-member "$1" & wait' rig-leader "$rigTmp/group.pipe" > /dev/null 2>&1 < /dev/null &
@@ -252,28 +194,27 @@ rigInit(){
 rigFeedOne(){ ## scenario folder, the request
 	rigInit ; printf '%s\n' "$2"
 }
-## One request, and at the moment its answer is on the wire, which processes of the scenario still run: the member
-## that ignores the polite end, the harness, the watched process, and the two waits of the watchdog.
+## One request; when its answer is on the wire, notes which of the scenario's processes still run.
 rigFeedAnswer(){ ## scenario folder, the request
 	local answerTurns=250 answerName answerPid
 	rigInit ; printf '%s\n' "$2"
 	while ! LC_ALL=C grep -q '"id":2,' "$1/wire" 2> /dev/null && [ "$answerTurns" -gt 0 ] ; do "$rigRealSleep" 0.2 ; answerTurns=$(( answerTurns - 1 )) ; done
 	LC_ALL=C grep -q '"id":2,' "$1/wire" 2> /dev/null || return 0
 	for answerName in deaf harness watched watch grace ; do
-		answerPid="$( cat "$1/$answerName.pid" 2> /dev/null )"
+		answerPid="" ; { IFS= read -r answerPid < "$1/$answerName.pid" ; } 2> /dev/null
 		if [ -z "$answerPid" ] ; then echo none ; elif kill -0 "$answerPid" 2> /dev/null ; then echo runs ; else echo gone ; fi > "$1/$answerName.at-answer"
 	done
 }
 ## One request, and its handler ended hard once the call runs: the watchdog is then alone with a number.
 rigFeedOrphan(){ ## scenario folder, the request
+	local orphanPid=""
 	rigInit ; printf '%s\n' "$2"
 	rigWaitFile "$1/handler.pid" || return 0
-	rigProcNote "$( cat "$1/handler.pid" )" > /dev/null 2>&1
-	rigProcSignal KILL "$( cat "$1/handler.pid" )" > /dev/null 2>&1 && : > "$1/handler.ended-hard"
+	IFS= read -r orphanPid < "$1/handler.pid"
+	rigProcNote "$orphanPid" > /dev/null 2>&1
+	rigProcSignal KILL "$orphanPid" > /dev/null 2>&1 && : > "$1/handler.ended-hard"
 }
-## A background job started, polled, and killed; before the kill its pid file is left as it was kept, or its
-## number is taken (the process list says from then that it began at another time), or the file is made to hold
-## the pid alone, as jobs were kept before start times were.
+## A background job started, polled and killed; before the kill its pid file is kept, taken, or cut to the pid alone.
 rigFeedJob(){ ## scenario folder, kept or taken or bare
 	local jobFile="" jobTurns=50
 	rigInit

@@ -1,19 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on the permission gate of the harness, run through --intern-tool, the path the
-## myx.distro MCP stub uses: a refused write or read is a recorded fact with an id, posted to the session's
-## event-track thread and never a verdict; a grant the holder opens admits only its exact call; a planned
-## allow, the PermissionRequest hook's key and the outbound contact gate. Escalations and their answers are
-## in AgentsHarnessPermissionVerdictCheck and AgentsHarnessPermissionCheck beside it. Offline: a Slack-shaped
-## fake curl is first on PATH, a ps that lists the rig's own runs only is beside it, and every scenario runs
-## in its own workspace under this check's temp tree.
+## The harness permission gate through --intern-tool: refusals, grants, planned allows, the hook's key, the contact gate. Offline.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 . "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/harness-permission.rig.include.sh" AgentsHarnessPermissionGateCheck || exit 1
 
-## THE TWO WAYS A REFUSAL POST LEAVES (AgentsTools.InternOpEventTrackPost.include), each from a job of its own after the
-## call returns: a root post, whose ts opens the session's thread, is sent; a post into that thread is queued in the
-## thread's comms-cache outbox, one line a post, for the comms loop to push. The rig runs no comms loop, so a post in
-## the thread is read where it is queued.
+## A root post is sent; a post into its thread is queued in the outbox, and no comms loop runs here.
 rigOutboxLines(){
 	cat "$rigScenarioDir"/ws/.local/cache/comms/slack/*/outbox.messages.txt 2> /dev/null || :
 }
@@ -26,11 +17,6 @@ rigPostsLanded(){ ## post count, guard seconds
 	while [ "$( rigAllPosts )" -lt "$1" ] && [ "$landedLeft" -gt 0 ] ; do sleep 1 ; landedLeft=$(( landedLeft - 1 )) ; done
 }
 
-## ---------------------------------------------------------------------------
-## 1. A refused Write with no event-track configured: the original ERROR stands,
-##    a refusal is recorded locally with its tool and resolved target, and the
-##    result names its id. Nothing is posted.
-## ---------------------------------------------------------------------------
 rigStart local-only no
 rigTool rig-session Write "{\"path\":\"$rigScenarioDir/ws/OUT/x.txt\",\"content\":\"x\"}"
 rigId="$( rigRefusalId )"
@@ -42,8 +28,7 @@ rigAssert "it carries the resolved target"                 "$( rigRecordField "$
 rigAssert "it carries the session"                         "$( rigRecordField "$rigId" session-id )" rig-session
 rigAssert "the result says it is not a verdict"            "$( rigHolds "$rigScenarioDir/out" 'This is a refusal, not a verdict' )" yes
 rigAssert "the result names how to ask"                    "$( rigHolds "$rigScenarioDir/out" "RequestPermission refusal_id=$rigId" )" yes
-## A Write refused before it named a path (no path key at all)
-## is still recorded, with an id to escalate by, never "REFUSAL-ID: none".
+## A Write with no path key at all still gets an id to escalate by.
 rigTool rig-session Write '{"content":"x"}'
 rigId="$( rigRefusalId )"
 rigAssert "a refusal with no path still gets an id"        "$( [ -n "$rigId" ] && printf yes || printf no )" yes
@@ -52,10 +37,6 @@ rigAssert "nothing was written outside"                    "$( [ -e "$rigScenari
 rigAssert "nothing was posted"                             "$( rigCalls chat.postMessage )" 0
 rigVerdict "a refusal with no event-track -- recorded locally, id returned, nothing posted"
 
-## ---------------------------------------------------------------------------
-## 2. With event-track configured: the first refusal opens the session's thread
-##    and names its id, the second threads into it. Edit is refused the same way.
-## ---------------------------------------------------------------------------
 rigStart event-track yes
 rigTool rig-session Write "{\"path\":\"$rigScenarioDir/ws/OUT/a.txt\",\"content\":\"x\"}"
 rigIdA="$( rigRefusalId )"
@@ -75,9 +56,6 @@ rigAssert "and the outside file is unchanged"              "$( cat "$rigScenario
 rigAssert "two records"                                    "$( rigRecordCount )" 2
 rigVerdict "event-track -- the first refusal opens the session thread, the next one threads into it"
 
-## ---------------------------------------------------------------------------
-## 3. No session id at all: still a refusal, stated as unrecorded, with no id.
-## ---------------------------------------------------------------------------
 rigStart no-session no
 rigTool "" Write "{\"path\":\"$rigScenarioDir/ws/OUT/x.txt\",\"content\":\"x\"}"
 rigAssert "the original ERROR line opens the result"      "$( rigFirstLine "$rigScenarioDir/out" )" "ERROR: path not in the allowed write-root set -- it may still be readable: $rigScenarioDir/ws/OUT/x.txt"
@@ -85,10 +63,6 @@ rigAssert "it says no id exists"                           "$( rigHolds "$rigSce
 rigAssert "no record was written"                          "$( rigRecordCount )" 0
 rigVerdict "no session id -- refused, stated as unrecorded, no id issued"
 
-## ---------------------------------------------------------------------------
-## 4. The record cannot be written: still a refusal, and no id is issued for a
-##    record that does not exist.
-## ---------------------------------------------------------------------------
 rigStart store-unwritable no
 mkdir -p "$rigScenarioDir/ws/.local/agents/sessions"
 chmod 500 "$rigScenarioDir/ws/.local/agents/sessions"
@@ -99,10 +73,6 @@ rigAssert "it says recording failed and no id exists"      "$( rigHolds "$rigSce
 rigAssert "no record was written"                          "$( rigRecordCount )" 0
 rigVerdict "an unwritable store -- refused, and no id is issued"
 
-## ---------------------------------------------------------------------------
-## 5. A path always refused (relative) is recorded as given; an allowed write is
-##    not a refusal and records nothing (the control).
-## ---------------------------------------------------------------------------
 rigStart relative-and-control no
 rigTool rig-session Write '{"path":"OUT/x.txt","content":"x"}'
 rigIdR="$( rigRefusalId )"
@@ -113,9 +83,6 @@ rigAssert "and names no refusal"                           "$( rigHolds "$rigSce
 rigAssert "one record only, the relative one"              "$( rigRecordCount )" 1
 rigVerdict "a relative path is recorded as given, and an allowed write records nothing"
 
-## ---------------------------------------------------------------------------
-## 6. Deny writes nothing: the retry is refused again, under a new refusal id.
-## ---------------------------------------------------------------------------
 rigStart deny no
 rigTarget="$rigScenarioDir/ws/OUT/d.txt"
 rigWriteCall rig-session "$rigTarget" > /dev/null
@@ -125,9 +92,6 @@ rigAssert "under a new refusal id"                         "$( rigIdNew="$( rigR
 rigAssert "and no grants file exists"                      "$( [ -e "$rigScenarioDir/ws/.local/agents/sessions/rig-session/grants" ] && printf yes || printf no )" no
 rigVerdict "deny -- nothing is written, and a retry is a new refusal"
 
-## ---------------------------------------------------------------------------
-## 7. Allow once: the exact retry is admitted once, the next one is refused anew.
-## ---------------------------------------------------------------------------
 rigStart allow-once no
 rigTarget="$rigScenarioDir/ws/OUT/o.txt"
 rigWriteCall rig-session "$rigTarget" > /dev/null
@@ -141,9 +105,6 @@ rigAssert "the next identical call is refused"             "$( rigWriteCall rig-
 rigAssert "under a new refusal id"                         "$( rigIdNext="$( rigRefusalId )" ; [ -n "$rigIdNext" ] && [ "$rigIdNext" != "$rigIdOnce" ] && printf yes || printf no )" yes
 rigVerdict "allow once -- admitted exactly once, only in its session, only for its tool"
 
-## ---------------------------------------------------------------------------
-## 8. An Allow once that cannot be used up is not used at all.
-## ---------------------------------------------------------------------------
 rigStart once-unconsumable no
 rigTarget="$rigScenarioDir/ws/OUT/u.txt"
 rigWriteCall rig-session "$rigTarget" > /dev/null
@@ -156,9 +117,6 @@ rigAssert "and nothing was written"                        "$( [ -e "$rigTarget"
 rigAssert "control: once consumable, the same retry passes" "$( rigWriteCall rig-session "$rigTarget" )" "$( rigOkLine "$rigTarget" )"
 rigVerdict "allow once fails closed when it cannot be used up"
 
-## ---------------------------------------------------------------------------
-## 9. Allow in this session: every exact retry in the session, and nothing wider.
-## ---------------------------------------------------------------------------
 rigStart allow-session no
 rigTarget="$rigScenarioDir/ws/OUT/foo"
 rigWriteCall rig-session "$rigTarget" > /dev/null
@@ -177,9 +135,6 @@ rigAssert "the granted path swapped for a link out is not admitted" "$( rigWrite
 rigAssert "and the link's target is unchanged"             "$( cat "$rigScenarioDir/ws/ELSEWHERE/z" )" orig
 rigVerdict "allow in this session -- exact target, this session only, never wider"
 
-## ---------------------------------------------------------------------------
-## 10. Nobody grants to itself, and a grant is only ever for a recorded refusal.
-## ---------------------------------------------------------------------------
 rigStart self-grant no
 rigTarget="$rigScenarioDir/ws/OUT/s.txt"
 rigWriteCall rig-session "$rigTarget" > /dev/null
@@ -191,9 +146,6 @@ printf 'session:Write:%s::20260101T0000Z:%s\n' "$rigTarget" "$rigIdSelf" >> "$ri
 rigAssert "a hand-written self-grant and an unsigned one admit nothing" "$( rigWriteCall rig-session "$rigTarget" )" "ERROR: path not in the allowed write-root set -- it may still be readable: $rigTarget"
 rigVerdict "no self-grant, and no grant without a recorded refusal"
 
-## ---------------------------------------------------------------------------
-## 11. A grant never reaches into a team store an unattended session is kept out of.
-## ---------------------------------------------------------------------------
 rigStart grant-vs-store no
 mkdir -p "$rigScenarioDir/ws/DATA/board"
 RIG_DATA_ROOT="$rigScenarioDir/ws/DATA"
@@ -205,9 +157,6 @@ rigAssert "and nothing was written"                        "$( [ -e "$rigTarget"
 RIG_DATA_ROOT=""
 rigVerdict "a grant does not override the team-store rule"
 
-## ---------------------------------------------------------------------------
-## 11a. A session's own output/ is its sandbox: written there, and nowhere else in the sessions store.
-## ---------------------------------------------------------------------------
 rigStart own-output no
 rigOwnOut="$rigScenarioDir/ws/.local/agents/sessions/rig-session/output"
 mkdir -p "$rigOwnOut" "$rigScenarioDir/ws/.local/agents/sessions/rig-other/output" "$rigScenarioDir/OUTSIDE"
@@ -228,12 +177,7 @@ rigAssert "an output/ that is a link is no sandbox"           "$( rigWsWrite rig
 rigAssert "and nothing reached the link's far end"            "$( [ -e "$rigScenarioDir/OUTSIDE/g.txt" ] && printf yes || printf no )" no
 rigVerdict "a session's own output/ is its sandbox, and only that"
 
-## ---------------------------------------------------------------------------
-## 21. Planned allows: written on the session's dispatch item, or on the one item it
-##     tracks, at planning time; honoured with no refusal and no escalation.
-## ---------------------------------------------------------------------------
 rigStart planned no
-:  ## the store folders are made by the write that fills them
 rigPlanA="$rigScenarioDir/ws/OUT/planned-a.txt"
 rigPlanB="$rigScenarioDir/ws/OUT/planned-b.txt"
 rigPlanSelf="$rigScenarioDir/ws/OUT/planned-self.txt"
@@ -258,13 +202,9 @@ RIG_DATA_ROOT=""
 rigVerdict "planned allows -- dispatch and tracked item, session-wide, signed by a holder, never self-planned"
 
 ## The native PermissionRequest hook, read beside the harness gate for the target it keys a call to.
-rigHook="$rigHere/client-hooks/permission-request-escalation.sh"
+rigHook="$( printf '%s' "$rigHere"/*/permission-request-escalation.sh )"
 [ -f "$rigHook" ] || rigRefuse "the PermissionRequest hook is missing from the package: $rigHook"
 
-## ---------------------------------------------------------------------------
-## 23. Harness and hook key the same call to the same target: a plain path, a
-##     symlinked parent, a missing parent.
-## ---------------------------------------------------------------------------
 rigStart equivalence no
 mkdir -p "$rigScenarioDir/ws/REAL"
 ln -s "$rigScenarioDir/ws/REAL" "$rigScenarioDir/ws/LINKED"
@@ -282,12 +222,6 @@ rigAssert "the symlinked parent was resolved"              "$rigEqLinked" "$rigS
 rigAssert "a missing parent is compared as given"          "$rigEqHarness" "$rigScenarioDir/ws/NOPE/missing.txt"
 rigVerdict "the harness gate and the hook resolve one call to one target"
 
-## ---------------------------------------------------------------------------
-## 24. The outbound contact gate knows the team's own configured addresses: the
-##     human-owner's EMAIL_USER in any case, and a member's own EMAIL_USER for a
-##     member the member index lists. An unknown address is still refused, and its
-##     record and event-track post say the host and the workspace by name, no path.
-## ---------------------------------------------------------------------------
 rigStart contact-gate yes
 printf 'EMAIL_USER=Owner@Rig.Example\n' > "$rigScenarioDir/ws/.local/.agents/human-owner.agent.env"
 printf 'EMAIL_USER=keeper@rig.example\n' > "$rigScenarioDir/ws/.local/.agents/keeper-myx.agent.env"
@@ -322,11 +256,6 @@ rigAssert "the post has host and workspace after the id"   "$( rigHolds "$rigSce
 rigAssert "the post carries no path of this check"         "$( rigHolds "$rigScenarioDir/post.1" "${rigTmp##*/}" )" no
 rigVerdict "the contact gate -- own configured addresses known, a refusal says where by name"
 
-## ---------------------------------------------------------------------------
-## 25. Reads are gated as writes are: a read outside the read roots is refused and
-##     recorded with an id, a Grep and a Glob over that root the same way; an
-##     allow-once admits its exact retry once, and one left unused lapses after its TTL.
-## ---------------------------------------------------------------------------
 rigStart read-gate no
 mkdir -p "$rigScenarioDir/outside"
 printf 'rig-read-seed\n' > "$rigScenarioDir/outside/r.txt"
@@ -367,8 +296,7 @@ unset MDAT_PERMISSION_ONCE_TTL
 rigVerdict "the read gate -- refused and recorded like a write, allow-once used once, an unused one lapses"
 
 
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
-rigAssert "no request went anywhere but a Slack method"    "$rigUnknown" 0
+rigAssert "no request went anywhere but a Slack method"    "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 rigVerdict "offline -- every request was answered by the fake"
 
 if [ "$rigFailCount" -ne 0 ] ; then

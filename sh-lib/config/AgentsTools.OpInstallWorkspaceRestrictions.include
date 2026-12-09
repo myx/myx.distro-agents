@@ -169,6 +169,7 @@
 					}
 					echo "# $MDSC_CMD --install-workspace-restrictions: removed: $nsLink" >&2
 				fi
+				type AgentsToolsLinkMake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.include"
 				AgentsToolsLinkMake ../../.claude "$nsLink" || {
 					echo "⛔ ERROR: $MDSC_CMD --install-workspace-restrictions: failed to create symlink: $nsLink -> ../../.claude" >&2
 					hooksFailed=1

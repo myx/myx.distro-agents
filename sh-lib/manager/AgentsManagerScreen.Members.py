@@ -6,10 +6,7 @@
 
 ## ---- a team member as a folder: its grants, its files, its sessions, its help ----
 
-## The columns of the table of a member's grants, grouped by their kind, and what of a
-## grant stands in each: what it covers by the rule of its location, its access, where it
-## comes from, when it ends. The first is cut at that many cells; the grant selected
-## shows whole in the left window.
+## The columns of the table of a member's grants, grouped by their kind: what it covers by the rule of its location, its access, where it comes from, when it ends; the first is cut at GRANT_COVERS_CELLS cells and the grant selected shows whole in the left window.
 GRANT_COLUMNS = (
     ("COVERS", lambda grant: grant["place"] or grant["target"], "key"),
     ("ACCESS", lambda grant: grant["access"], "enum"),
@@ -19,27 +16,21 @@ GRANT_COLUMNS = (
 GRANT_COVERS_CELLS = 40
 
 
-
-
 def parseGrants(text):
     return parseMemberRead(text)["grants"]
 
 
-## The grants as `--list-permissions` prints them, a TAB-separated line each (kind, access, target, place, origin, ends), as the member read
-## has them: a space in a field is an underscore there, an empty field a `-`.
+## The grants as `--list-permissions` prints them, a TAB-separated line each (kind, access, target, place, origin, ends), as the member read has them: a space in a field is an underscore, an empty field a `-`.
 def parsePermissionList(text):
     lines = ["grant\t" + "\t".join(field.replace(" ", "_") or "-" for field in line.split("\t")) for line in text.splitlines() if line.strip()]
     return parseGrants("\n".join(lines))
 
 
-## The words in the end of a grant of a session that name the session: `until session <id> ends`, and for one that holds while a
-## board item is open `... and session <id> runs`.
+## The words in the end of a grant that name its session: `until session <id> ends`, and `... and session <id> runs` for one held while a board item is open.
 GRANT_SESSION = re.compile(r"session (\S+) (?:ends|runs)")
 
 
-## A grant as it is shown: one of a session shows in the place where it ends the status of its session, active by the phase
-## the list gave it, else finished, and not its condition; the session is found among the sessions the list read gave. A grant of any other
-## kind is as it was read, and so is one whose session that list does not hold.
+## A grant as it is shown: one of a session shows, where it ends, the status of its session (active by the phase the list gave it, else finished) found among the sessions the list read gave; any other grant is as it was read.
 def grantShown(state, grant):
     ## A GRANT OF A SESSION CARRIES ITS SESSION'S STATE FROM THE READ THAT PRINTED IT, where that read named the session.
     if grant.get("sessionState"):
@@ -51,16 +42,13 @@ def grantShown(state, grant):
     return dict(grant, ends="active" if held["session"]["phase"] == "active" else "finished")
 
 
-## The rows of `Permissions`, a member's or a participant's: its grants as read, each shown as grantShown has it, under a heading
-## for each kind (grantRows). None until they were read.
+## The rows of `Permissions`, a member's or a participant's: its grants as read, each shown as grantShown has it, under a heading for each kind (grantRows); None until they were read.
 def memberGrantRows(state, path):
     grants = state.rows.get(GRANTS_OF + levelKey(path))
     return None if grants is None else grantRows([grantShown(state, grant) for grant in grants])
 
 
-## A member's grants as rows: under a heading for each kind, in the order they come, its
-## grants as one table, drawn by listTableLines, its first column cut at that many cells (None:
-## at TABLE_CAP).
+## A member's grants as rows: under a heading for each kind, in the order they come, its grants as one table drawn by listTableLines, its first column cut at that many cells (None: at TABLE_CAP).
 def grantRows(grants, coversCells=GRANT_COVERS_CELLS):
     kinds = []
     seen = set()
@@ -86,17 +74,7 @@ def grantRows(grants, coversCells=GRANT_COVERS_CELLS):
     return groupedRows(groups)
 
 
-## A member's grants for the left pane, lines of that many cells: the table `Permissions`
-## holds, in its order and under its headings (grantRows), drawn by the table of the left
-## pane (paneTable): what a grant covers, the key, has its room first.
-def grantTableLines(state, grants):
-    return tableSummaryLines(state, [column[0] for column in GRANT_COLUMNS], [
-        row["label"] if row["kind"] == "grant-kind" else [column[1](row["grant"]) or "-" for column in GRANT_COLUMNS]
-        for row in grantRows(grants, None)], [column[2] for column in GRANT_COLUMNS])
-
-
-## One grant, whole: its kind, its access, what it covers as a path and by the rule of its
-## location, where it comes from and when it ends.
+## One grant, whole: its kind, its access, what it covers as a path and by the rule of its location, where it comes from and when it ends.
 def grantLines(grant, width):
     return fieldLines([("kind", grant["kind"]), ("access", grant["access"]), ("covers", grant["target"]),
                        ("rule", grant["place"]), ("from", grant["origin"]), ("ends", grant["ends"])], width)
@@ -111,8 +89,7 @@ def grantKindLines(state, row, width):
     return lines
 
 
-## The summary of `Permissions`: how many grants, by kind, as the caption of the table of
-## them, fitted to the pane (grantTableLines).
+## The summary of `Permissions`: its grants as one table for the left pane, what a grant covers having its room first (paneTable), under its headings (grantRows).
 def grantsSummary(state, path, row, form):
     rows = listedRows(state, path)
     if rows is None:
@@ -120,12 +97,13 @@ def grantsSummary(state, path, row, form):
     grants = [held["grant"] for held in rows if held.get("grant")]
     if not grants:
         return ["No grants."]
-    return grantTableLines(state, grants)
+    return tableSummaryLines(state, [column[0] for column in GRANT_COLUMNS], [
+        row["label"] if row["kind"] == "grant-kind" else [column[1](row["grant"]) or "-" for column in GRANT_COLUMNS]
+        for row in grantRows(grants, None)], [column[2] for column in GRANT_COLUMNS])
 
 
-## What `--manager-team-member-files` printed: a file a row, by its path in the member's
-## skillset folder, its size at the end of its line; one that is no text is dimmed and not read.
-def parseFileRows(text):
+## What `--manager-team-member-files` printed: a file a row, by its path in the member's skillset folder, its size at the end of its line; one that is no text is dimmed and not read.
+def parseFileRows(readKey, level, text):
     rows = []
     for line in text.splitlines():
         fields = line.split("\t")
@@ -137,12 +115,10 @@ def parseFileRows(text):
             if not row["text"]:
                 row["look"] = DIM
             rows.append(row)
-    return rows
+    return {level: rows}
 
 
-## The summary of `Skillset Files`: how many files and how much, then the files as a table
-## (paneTable): each by its path in the folder, its size and whether it is text, as many as
-## the pane shows, or every row while `e` shows them all.
+## The summary of `Skillset Files`: how many files and how much, then the files as a table (paneTable): each by its path, its size and whether it is text, as many as the pane shows, or every row while `e` shows them all.
 def filesSummary(state, path, row, form):
     rows = state.rows.get(levelKey(path))
     if rows is None:
@@ -156,9 +132,7 @@ def filesSummary(state, path, row, form):
 
 ## ---- the settings of a member: `Member Settings` ----
 
-## The settings of a member, as the rows of a list, each by its key: the lines of the subject `scopes` of the digest of the settings
-## whose group is the member, the scope that holds the key. They are lines as the digest gives them, so they are changed as any
-## setting is, by the forms of Settings (askSetting, askCredential). None until the digest has been read.
+## The settings of a member as the rows of a list, each by its key: the lines of the subject `scopes` of the digest of the settings whose group is the member, changed as any setting is, by the forms of Settings (askSetting, askCredential); None until the digest has been read.
 def memberSettingRows(state, path):
     roots = [level for level in (pluginLevel("settings"), pluginLevel("configuration")) if level]
     if not any(root in state.rows for root in roots):
@@ -185,16 +159,13 @@ def memberSettingsSummary(state, path, row, form):
 
 ## ---- the team members: `Team Members` ----
 
-## The status of a member that is started from here, as its row of the list gives it. Any
-## other word there, whatever it is, says that nobody is started as that member.
+## The status of a member that is started from here, as its row of the list gives it: any other word there says that nobody is started as that member.
 MEMBER_STARTS = "active"
-## What a status shows as in the column of the members' table, where the word is longer
-## than the column should be. The left window shows the word whole.
+## What a status shows as in the column of the members' table where the word is longer than the column should be; the left window shows the word whole.
 MEMBER_STATUS_SHORT = {"reference-only": "ref-only"}
 
 
-## Why a member is not started from here, in words, or nothing where it can be: one whose
-## status is not the one of a member that is started, and one whose workspace cannot be reached.
+## Why a member is not started from here, in words, or nothing where it can be: one whose status is not the one of a member that is started, and one whose workspace cannot be reached.
 def memberRefusal(member):
     if member["setUp"] == "not-present":
         return "its workspace cannot be reached from this machine"
@@ -203,11 +174,7 @@ def memberRefusal(member):
     return ""
 
 
-## The columns of the members' table after the icon, named in the installer's manner, and
-## what of a member stands in each. The name always shows. Those after it show in this
-## order while the pane has room, so whether a member runs is the last of them to be lost.
-## WHERE is the project its skillset lies in (projectPlace), from its own folder: the
-## folder above its `skillset/`, or the folder itself where it lies in none.
+## The columns of the members' table after the icon, named in the installer's manner: the name always shows, the others in this order while the pane has room, so whether a member runs is the last to be lost; WHERE is the project its skillset lies in (projectPlace), from the folder above its `skillset/`, or its own folder where it lies in none.
 MEMBER_COLUMNS = (
     ("MEMBER", lambda state, member: member["name"], "key"),
     ("RUN", lambda state, member: "running" if member["live"] == "running" else "", "enum"),
@@ -218,35 +185,14 @@ MEMBER_COLUMNS = (
 )
 
 
-## The members as one table, like the member table of the installer, for the left pane, in
-## lines of the pane: under a header, each member's icon, its name, whether it runs
-## now, its status, its kind and the project its skillset lies in, in columns as wide as
-## their widest word, an absent one `-`. The icon is the one the operation gave, and no icon is named
-## here. It is measured in cells as every text of the screen is, so a wide one, and one an
-## emoji selector makes wide, take two; a member with none keeps that place empty.
+## The members as one table, like the member table of the installer, for the left pane: under a header, each member's icon, name, whether it runs now, status, kind and the project its skillset lies in, in columns as wide as their widest word, an absent one `-`; the icon is the one the operation gave, measured in cells like every text of the screen, and a member with none keeps that place empty.
 def memberTableLines(state, members):
     return tableSummaryLines(state, [column[0] for column in MEMBER_COLUMNS], [[column[1](state, member) or "-" for column in MEMBER_COLUMNS] for member in members],
                              [column[2] for column in MEMBER_COLUMNS], icons=[member["icon"] for member in members], numbered=True)
 
 
-## The rows of the members as a list, as every list is: each member's icon ahead of its
-## name, the icons in a place as wide as the widest of them, so that every name starts at
-## the same cell; a member with none keeps that place empty.
-def memberLeads(rows):
-    iconWidth = max([textWidth(row["member"]["icon"]) for row in rows] + [0])
-    for row in rows:
-        row["lead"] = cutToCells(row["member"]["icon"], iconWidth) + " " if iconWidth else ""
-
-
-## What `--manager-team-member-list` printed, as rows: `member` rows of TAB-separated
-## fields, in the order they come, this workspace's own members first. The members show
-## as a list, each by its icon and its name (memberLeads), and as a table in the left pane
-## (memberTableLines). One with a live run stands out. One that is not started from
-## here, whose status is `reference-only` or whose workspace is `not-present`, shows
-## plainer: dimmed. The last two fields are the member's icon and its own folder: a row
-## without them, as the operation printed a row before it gave them, is a member with no
-## icon and no folder.
-def parseMemberRows(text):
+## What `--manager-team-member-list` printed, as rows: `member` rows of TAB-separated fields in the order they come, this workspace's own members first, each by its icon and its name in a place as wide as the widest icon, and as a table in the left pane (memberTableLines); one with a live run stands out, one not started from here (status `reference-only` or workspace `not-present`) is dimmed; a row without the last two fields, the icon and the member's folder, is a member with none.
+def parseMemberRows(readKey, level, text):
     rows = []
     for line in text.splitlines():
         fields = line.split("\t")
@@ -256,8 +202,7 @@ def parseMemberRows(text):
                   "family": unspaced(fields[4]), "alias": unspaced(fields[5]), "kind": absent(fields[6]),
                   "workspace": absent(fields[7]), "setUp": fields[8], "status": absent(fields[9]), "live": fields[10],
                   "icon": absent(fields[11]) if len(fields) > 11 else "", "folder": absent(fields[12]) if len(fields) > 12 else ""}
-        ## a member is a folder of its own, but one whose workspace cannot be reached, whose
-        ## nothing is read, and the row of the team itself, which is no member
+        ## a member is a folder of its own, except one whose workspace cannot be reached and the row of the team itself, which is no member
         row = newRow(fields[1], fields[1], "record", member["setUp"] != "not-present" and member["kind"] != MEMBER_TEAM_KIND, fields)
         row["member"] = member
         if member["live"] == "running":
@@ -265,13 +210,13 @@ def parseMemberRows(text):
         if memberRefusal(member):
             row["look"] = DIM
         rows.append(row)
-    memberLeads(rows)
-    return rows
+    iconWidth = max([textWidth(row["member"]["icon"]) for row in rows] + [0])
+    for row in rows:
+        row["lead"] = cutToCells(row["member"]["icon"], iconWidth) + " " if iconWidth else ""
+    return {level: rows}
 
 
-## What `--manager-team-member-read` printed of one member: its own `member` row, `info`
-## rows, the `bullet` rows of its basic.md, each `session` row with the member's own `run`
-## rows in it, `grant` rows and `setting` rows.
+## What `--manager-team-member-read` printed of one member: its own `member` row, `info` rows, the `bullet` rows of its basic.md, each `session` row with the member's own `run` rows in it, `grant` rows and `setting` rows.
 def parseMemberRead(text):
     info = {"name": "", "info": [], "bullets": [], "sessions": [], "grants": [], "settings": []}
     for line in text.split("\n"):
@@ -305,9 +250,7 @@ def parseMemberRead(text):
     return info
 
 
-## One line of a list in the left pane, set in by two cells, as it is where it fits; where
-## it is longer than the pane it is broken between its words and goes on under itself, set
-## in further.
+## One line of a list in the left pane, set in by two cells where it fits; longer than the pane it is broken between its words and goes on under itself, set in further.
 def hangLines(text, width):
     if textWidth(text) <= width - 3:
         return ["  " + text]
@@ -315,8 +258,7 @@ def hangLines(text, width):
     return ["  " + parts[0]] + ["      " + part for part in parts[1:]]
 
 
-## What a setting reads as: its value where it is set and no secret, and for a secret only
-## whether it is configured, never anything of its value.
+## What a setting reads as: its value where it is set and no secret, and for a secret only whether it is configured, never anything of its value.
 def settingWords(settingState, value):
     if settingState == "secret-set":
         return "configured"
@@ -329,11 +271,7 @@ def settingWords(settingState, value):
     return settingState + (" " + value if value else "")
 
 
-## The selected member for the left pane, its basic information alone. From its row of the
-## list: its mark and names, its kind, its status, whether a run of it is alive, the
-## workspace it is set up in, and whether `n` starts it, or why not. Once the read of that
-## one member has come (info): what it is for, and its information, the bullets of its
-## basic.md. Its sessions, its grants and its skillset are folders of its own (MEMBER_FOLDERS).
+## The selected member for the left pane, its basic information alone: from its row of the list its mark and names, kind, status, whether a run of it is alive, the workspace it is set up in, and whether `n` starts it or why not; once the read of that one member has come (info), what it is for and its information, the bullets of its basic.md.
 def memberLines(member, width, info=None):
     names = " ".join(word for word in (member["first"], member["family"]) if word)
     refusal = memberRefusal(member)
@@ -361,9 +299,7 @@ def memberLines(member, width, info=None):
     return lines
 
 
-## What `Team Members` holds, for the left pane while the section itself or the row that
-## goes up is selected: the members as a table, numbered (memberTableLines), and nothing
-## else. None until its read has answered.
+## What `Team Members` holds, for the left pane while the section itself or the row that goes up is selected: the members as a numbered table (memberTableLines), None until its read has answered.
 def membersSummary(state, path, row, form):
     rows = state.rows.get(levelKey(path))
     if rows is None:
@@ -379,9 +315,7 @@ def memberFits(state, row):
     return bool(row and row.get("member") and not memberRefusal(row["member"]))
 
 
-## `n`: starts the selected team member with a prompt: the dialog of a prompt opens, its
-## list on that member. On a row that is no member, and on a member that is not started,
-## the key says its line in the status line and this is not reached.
+## `n`: starts the selected team member with a prompt: the dialog of a prompt opens, its list on that member; on a row that is no member or a member that is not started the key says its line in the status line and this is not reached.
 def askStart(state, row):
     member = row.get("member") if row else None
     if member is None or memberRefusal(member):
@@ -389,9 +323,7 @@ def askStart(state, row):
     return openPrompt(state, member["name"], "Start the member %s" % member["name"])
 
 
-## What `--manager-spawn-member` printed: one `spawn` row, with the id of the new session,
-## the member, the name of the session as its record keeps it, and the dispatch item the
-## start made. Given back: the lines for the left pane, and one line for the bottom line.
+## What `--manager-spawn-member` printed: one `spawn` row with the id of the new session, the member, the name of the session as its record keeps it and the dispatch item the start made; given back as the lines for the left pane and one line for the bottom line.
 def spawnAnswer(text, width):
     for line in text.splitlines():
         fields = line.split("\t")
@@ -411,8 +343,7 @@ ACTION_FITS["start"] = memberFits
 ACTION_REFUSALS["start"] = lambda state, row: "%s is not started: %s" % (row["member"]["name"], memberRefusal(row["member"])) if row and row.get("member") else ""
 
 
-## What the left pane shows of the row selected among the members: the member, set out again only when it, what was read of it, the width or the minute
-## has changed.
+## What the left pane shows of the row selected among the members: the member, set out again only when it, what was read of it, the width or the minute has changed.
 def teamFocus(state, row):
     if not row.get("member"):
         return None
@@ -446,9 +377,7 @@ def helpFocus(state, row):
 
 ## ---- the plugin: `Team Members` ----
 
-## A participant of a session opened under a member's `Sessions` folder holds the same folder as one opened under a session of
-## `Activity`: its `CheckList`, `Transcript` and `Permissions`. Its level is that member folder's, taken from MEMBER_FOLDERS, and
-## its rows, reads and summary come from the one function that makes them, so the folder is named once.
+## A participant of a session opened under a member's `Sessions` folder holds the same folder as one opened under a session of `Activity`: its `CheckList`, `Transcript` and `Permissions`; its level is that member folder's, from MEMBER_FOLDERS, and its rows, reads and summary come from the one function that makes them.
 MEMBER_PARTICIPANT_TREE = {"participants": [], "folders": [], "rows": {}, "focus": {}, "summaries": {}, "derived": {}, "reads": {}, "markdown": []}
 activityParticipants(MEMBER_PARTICIPANT_TREE, "@team/" + memberFolderLevel("member-sessions", "*"))
 ## The agents of one of those sessions: the session's own runs, as the Activity lists give them.
@@ -481,9 +410,7 @@ registerPlugin({
         "list:team": {"operation": ["--manager-team-member-list"], "rows": "members"},
         ## One member, whole: its information, the sessions it is in, its grants and its settings.
         "view:team:record": {"operation": ["--manager-team-member-read", "--full", "{id}"], "rows": "member-read", "needs": "member"},
-        ## The folders of a member: its grants and its sessions from the read of the member, the
-        ## files of its skillset folder and one of them whole, and its help as the tooling gives
-        ## a member its help, read when it is opened and when it is asked for.
+        ## The folders of a member: its grants and its sessions from the read of the member, the files of its skillset folder and one of them whole, and its help as the tooling gives a member its help, read when opened and when asked for.
         "list:team/*/permissions": {"operation": ["--manager-team-member-read", "--full", "{parent}"], "rows": "member-grants"},
         "list:team/*/files": {"operation": ["--manager-team-member-files", "{parent}"], "rows": "member-files"},
         "view:team/*/files:file": {"operation": ["--manager-team-member-files", "{parent}", "{id}"], "needs": "text", "once": True},
@@ -493,8 +420,7 @@ registerPlugin({
         ## The settings of a member are lines of the digest of the settings, which the root `Settings` reads: the same read fills them.
         "list:team/*/settings": {"from": "list:@settings"},
         "list:team/*/help": {"operation": ["--member-help", "--team-member", "{parent}"], "rows": "member-help", "once": True, "also": ("list:help",)},
-        ## The chapters of the help of this tool, which a member's `Member Help` shows around its own
-        ## syntax lines. It is no level of the list: a read of its own, made beside that folder.
+        ## The chapters of the help of this tool, which a member's `Member Help` shows around its own syntax lines: no level of the list, a read of its own made beside that folder.
         "list:help": {"operation": ["--manager-help-read"], "rows": "chapters", "once": True},
     }),
     "commands": (
@@ -512,12 +438,7 @@ registerPlugin({
 })
 
 
-## The levels of the `members` read: registered with the list, so the list asks the read’s form rather than naming this parser.
-def membersLevels(readKey, level, text):
-    return {level: parseMemberRows(text)}
-
-
-ROW_FORMS["members"] = {"parse": membersLevels}
+ROW_FORMS["members"] = {"parse": parseMemberRows}
 
 
 ## The levels of the `member-grants` read: registered with the list, so the list asks the form rather than naming this parser.
@@ -536,12 +457,7 @@ def sessionGrantsLevels(readKey, level, text):
 ROW_FORMS["session-grants"] = {"parse": sessionGrantsLevels}
 
 
-## The levels of the `member-files` read: registered with the list, so the list asks the form rather than naming this parser.
-def memberFilesLevels(readKey, level, text):
-    return {level: parseFileRows(text)}
-
-
-ROW_FORMS["member-files"] = {"parse": memberFilesLevels}
+ROW_FORMS["member-files"] = {"parse": parseFileRows}
 
 
 ## The levels of the `member-sessions` read: registered with the list, so the list asks the form rather than naming this parser.

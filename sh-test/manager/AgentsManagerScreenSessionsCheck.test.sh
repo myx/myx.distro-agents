@@ -1,38 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on the section `Sessions (Activity)` of the manager screen (sh-lib/manager/LocalManagerScreen.py), run
-## rather than read. The screen's own code runs through the stand-in terminal of the driver
-## (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a stand-in script
-## (check-fixtures/manager-screen.tools.stub.sh), which notes each start and prints the case's fixture: rows in the
-## form `--manager-session-list` prints, TAB between the fields, a `session` row, its `run` rows, and one last
-## `counters` row. Held: `Launchpad` is the first row under the row that goes up, also when there is no
-## session; then comes every session the operation gives, in its order, the newest first, each by its name with the
-## spaces the registry wrote as `_`, or by its id where it has none, with its state at the end of its row; a session
-## that is one lone run with no name shows plainer: dimmed, by the member that ran and the head of its id; `a` asks
-## the operation again with `--active` and shows what that gives, and `a` again all of them; Enter dives into a
-## session and lists its agents under the row that goes up, each by its member with its state and, where it is
-## alive, its activity, and Backspace returns onto that session; the left pane shows the selected session from the same
-## rows: its state, when it started and ended, how many agents and in which states, and each agent; and the
-## selected agent: its state, status, process, dates, host, workspace and ids; a list read again keeps the selection
-## on the same session; a session that is gone from the list takes its level with it; and with five hundred
-## sessions PageDown reaches the last one, a drawing writes no more rows than with five, and four hundred keys are
-## taken in a few seconds; and inside a session `a` throws nobody out: the level of that session is read without
-## the filter and keeps its agents, whatever its state, while the list above it shows the active ones.
-## And a `session` row of the eight fields alone still draws: the pane of its session says `-` of the control
-## thread. With the three more fields at its end -- the state the control thread of a session stored, its date, and
-## whether that thread lives -- the list marks the one session whose thread is gone and the pane of a session says
-## what they tell; everything else, the left pane of an agent and the level of a session among it, is drawn cell
-## for cell as from rows without them. AgentsManagerScreenControlCheck holds what is shown of the control thread.
-## The reads of one selected session or agent are taken out of the table here: AgentsManagerScreenPaneCheck holds them.
-## Offline: no operation of the real tooling is called, and no session of this machine is read.
-## Reconciled for F11.0: `Launch / Spawn` is named `Launchpad`, `Consoles (Tools)` `Consoles`; the spacer under
-## `Launchpad` moves each session row of the list one line down.
-## Reconciled for F11.0, the table lines: two spaces between the columns, an empty line between the rows of the sessions' table, and the columns reassessed for the fewest lines.
-## Reconciled for F11.5: the body of the case is rewritten: the sessions are Active Sessions, Closed Sessions and Top Tokens of Activity, the agents Active, Waiting and Closed Agents; a session opens to its participants.
+## The manager screen's session lists, run on the stand-in terminal and a stand-in dispatcher. Offline.
 set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
+rigScreen="$( printf '%s' "$MDLT_ORIGIN"/myx/myx.distro-.local/sh-lib/*/LocalManagerScreen.py )"
 rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
 rigDriver="$rigFixtures/manager-screen.driver.py"
 rigTools="$rigFixtures/manager-screen.tools.stub.sh"
@@ -64,9 +36,7 @@ rigRow(){ ## the fields of one row, joined by TAB
 }
 rigS1=11111111-0000-4000-8000-000000000001 ; rigS2=22222222-0000-4000-8000-000000000002 ; rigS3=33333333-0000-4000-8000-000000000003
 rigS4=44444444-0000-4000-8000-000000000004 ; rigS5=55555555-0000-4000-8000-000000000005
-## Five sessions, the newest first: a named one that runs, with three agents (one waits, one works, one has ended);
-## one with no name and two agents, waiting; one lone run with no name, finished; one of another host; one lone
-## run with no name whose record is still open. Then the row of counters.
+## Five sessions, newest first: running, waiting, a finished lone run, another host's, an unclosed lone run; then counters.
 {
 	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0300 - 3 running=2,finished=1 - - - '' - - - active
 	rigRow run "$rigS1" a1a1a1a1-0000-4000-8000-0000000000a1 magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0300 - rig-host ws-rig waiting
@@ -95,10 +65,8 @@ rigCase(){ ## name, the fixture of every start, then the fixtures of the starts 
 	: > "$MANAGER_SCREEN_RIG/calls"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 	cp "$rigTmp/$2" "$MANAGER_SCREEN_RIG/rows"
-	## the closed window of the same store: a fixture of the whole list stands for it too
-	[ -f "$rigTmp/rows.--manager-session-list" ] && cp "$rigTmp/rows.--manager-session-list" "$MANAGER_SCREEN_RIG/rows.--manager-session-closed-list"
 	shift 2
-	local caseStart=0
+	local caseStart=0 caseRows
 	for caseRows in "$@" ; do
 		caseStart=$(( caseStart + 1 ))
 		cp "$rigTmp/$caseRows" "$MANAGER_SCREEN_RIG/rows.$caseStart"
@@ -152,8 +120,7 @@ cells crow2 3 85 119
 cells crow3 4 85 119
 looks cl
 RIGSCRIPT
-## EACH LIST IS READ ON THE PAGE THAT SHOWS IT, and the second page is answered from the copy the operation keeps (39-50 ms): the count is the pages, not
-## one read for every section of the screen.
+## Each list is read on the page that shows it, not once for every section.
 rigAssert "the live list is read once, and the closed lists read the closed window of the same store"  "[$( rigCall 1 )] $( rigCalls )" "[--manager-session-list] 2"
 rigAssert "Active Sessions holds the sessions that are not closed, the row that goes up first, in the order of the operation" "[$( rigVal row1 )] $( rigVal a.rows )" "[>..] 5"
 rigAssert "a session with a name shows its name, with its spaces, and its state" "[$( rigVal row2 )]" "[ daily of Monday         running ►]"
@@ -181,8 +148,6 @@ cells row1 2 85 119
 cells row2 3 85 119
 cells line1 2 1 83
 RIGSCRIPT
-## R3 (sketch, `Magic-Team` -> `Reorder`): Launchpad is Magic-Team's own third section now, not
-## a row of Activity -- so Activity holds its session lists alone.
 rigAssert "Activity holds its session lists alone, also when there is no session"  "$( rigVal act.rows ) [$( rigVal actRow2 )][$( rigVal actRow3 )]" "7 [>Active Sessions                 ►][ Closed Sessions                 ►]"
 rigAssert "the list shows the row that goes up and nothing more"     "$( rigVal a.rows ) [$( rigVal row1 )][$( rigVal row2 )]" "1 [>..][]"
 rigAssert "and the left pane says that there is none"                "[$( rigVal line1 )]" "[No sessions.]"
@@ -314,8 +279,7 @@ get few
 RIGSCRIPT
 rigPutsFew="$( rigVal few.puts )"
 rigCase many many.rows
-## the time is the processor time the run took (its children's, from `times`, which only the shell itself can ask: not in a substitution), not the wall clock: a machine that is
-## busy with other work takes the same run longer on the clock and no longer on the processor
+## Processor time from `times`, which only the shell itself can ask, so a busy machine does not fail the bound.
 rigCpuMark(){ times > "$rigTmp/cpu.$1" ; }
 rigCpuMark before
 rigScript <<RIGSCRIPT
@@ -335,7 +299,7 @@ keys LEFT$( rigKeys PGUP 20 )
 get first
 RIGSCRIPT
 rigCpuMark after
-rigSecondsTaken="$( LC_ALL=C awk 'function sec( word,   part ) { split( word, part, /[ms]/ ) ; return part[1] * 60 + part[2] ; } FNR == 2 { total[ FILENAME ] = sec( $1 ) + sec( $2 ) ; } END { print int( total[ ARGV[ 2 ] ] - total[ ARGV[ 1 ] ] ) ; }' "$rigTmp/cpu.before" "$rigTmp/cpu.after" )"
+rigSecondsTaken="$( LC_ALL=C awk 'function secondsOf( timeText,   timeParts ) { split( timeText, timeParts, /[ms]/ ) ; return timeParts[1] * 60 + timeParts[2] ; } FNR == 2 { cpuTotal[ FILENAME ] = secondsOf( $1 ) + secondsOf( $2 ) ; } END { print int( cpuTotal[ ARGV[ 2 ] ] - cpuTotal[ ARGV[ 1 ] ] ) ; }' "$rigTmp/cpu.before" "$rigTmp/cpu.after" )"
 rigAssert "the pane has thirty lines, and the level five hundred sessions under its first row" "$( rigVal a.listHeight ) $( rigVal a.rows )" "29 501"
 rigAssert "four hundred times Down moves the selection four hundred rows, with its row in view" "$( rigVal moved.index ) $( rigVal moved.top ) [$( rigVal movedRow )]" "400 372 [>session 101            finished ►]"
 rigAssert "PageDown reaches the last one"                            "$( rigVal last.index ) $( rigVal last.top ) [$( rigVal lastRow )]" "500 472 [>session 001            finished ►]"
@@ -345,17 +309,15 @@ rigAssert "a drawing writes no more than with five sessions, but for the mark of
 rigAssert "all those keys were taken in a few seconds"               "$( [ "$rigSecondsTaken" -lt 15 ] && printf yes || printf 'no (%s processor seconds)' "$rigSecondsTaken" )" yes
 
 echo "-- a session row of eight fields still draws, and the three more fields change nothing else that is drawn --"
-## The same five sessions, each `session` row with three more fields after its eight, as the operation prints them
-## now: one with a stored state and a live control thread, one whose thread is gone, one that ended in order, and
-## two that never had one. The `run` rows and the row of counters are as they were.
+## Each session row gets the three control fields: alive, gone, ended in order, and two with none.
 LC_ALL=C awk -F'\t' 'BEGIN { OFS = "\t" ; }
 	$1 != "session" { print ; next ; }
-	{ sessionNo++ ; three = ( sessionNo == 1 ? "running\t2026-10-12_16:58_+0300\talive" : sessionNo == 2 ? "member-dead\t2026-10-12_09:40_+0300\tgone" : sessionNo == 3 ? "finished\t2026-10-11_14:51_+0300\tnone" : "-\t-\tnone" )
-	  for ( keep = 1 ; keep <= 8 ; keep++ ) printIt = printIt ( keep == 1 ? "" : OFS ) $keep
-	  for ( keep = NF - 4 ; keep <= NF ; keep++ ) tailPart = tailPart ( keep == NF - 4 ? "" : OFS ) $keep
-	  print printIt OFS three OFS tailPart ; printIt = "" ; tailPart = "" ; }
+	{ sessionNo++ ; threeFields = ( sessionNo == 1 ? "running\t2026-10-12_16:58_+0300\talive" : sessionNo == 2 ? "member-dead\t2026-10-12_09:40_+0300\tgone" : sessionNo == 3 ? "finished\t2026-10-11_14:51_+0300\tnone" : "-\t-\tnone" )
+	  for ( fieldAt = 1 ; fieldAt <= 8 ; fieldAt++ ) printIt = printIt ( fieldAt == 1 ? "" : OFS ) $fieldAt
+	  for ( fieldAt = NF - 4 ; fieldAt <= NF ; fieldAt++ ) tailPart = tailPart ( fieldAt == NF - 4 ? "" : OFS ) $fieldAt
+	  print printIt OFS threeFields OFS tailPart ; printIt = "" ; tailPart = "" ; }
 ' "$rigTmp/five.rows" > "$rigTmp/wide.rows"
-rigAssert "control: each of the five session rows of the fixture has the three appended fields now, and every other row is as it was" "$( LC_ALL=C awk -F'\t' '$1 == "session" { rows++ ; if ( NF == 16 ) wide++ ; } END { print rows + 0 ":" wide + 0 ; }' "$rigTmp/wide.rows" ) $( LC_ALL=C grep -v '^session' "$rigTmp/wide.rows" | cmp -s - <( LC_ALL=C grep -v '^session' "$rigTmp/five.rows" ) && echo same )" "5:5 same"
+rigAssert "control: each of the five session rows of the fixture has the three appended fields now, and every other row is as it was" "$( LC_ALL=C awk -F'\t' '$1 == "session" { sessionRows++ ; if ( NF == 16 ) wideRows++ ; } END { print sessionRows + 0 ":" wideRows + 0 ; }' "$rigTmp/wide.rows" ) $( LC_ALL=C grep -v '^session' "$rigTmp/wide.rows" | cmp -s - <( LC_ALL=C grep -v '^session' "$rigTmp/five.rows" ) && echo same )" "5:5 same"
 rigWideDrawn(){ ## the fixture -- what the screen draws of it: the list, the left pane of a session, its level, the left pane of an agent, and of a closed session
 	rigCase "wide-$1" "$1"
 	rigScript <<'RIGSCRIPT'
@@ -391,7 +353,7 @@ rigDrawnEight="$( rigWideDrawn five.rows )"
 rigDrawnEleven="$( rigWideDrawn wide.rows )"
 rigAssert "control: the screen was driven through the list, a session, its level and an agent, and drew each" "$( printf '%s\n' "$rigDrawnEight" | LC_ALL=C grep -c -e '^l|' -e '^s|' -e '^i|' -e '^t|' -e '^u|' | LC_ALL=C awk '{ print ( $1 >= 200 ) ? "drawn" : "not drawn: " $1 ; }' ) $( printf '%s\n' "$rigDrawnEight" | LC_ALL=C sed -n 's/^a\.rows=//p' ) $( printf '%s\n' "$rigDrawnEight" | LC_ALL=C sed -n 's/^in\.path=//p' ) $( printf '%s\n' "$rigDrawnEight" | LC_ALL=C grep -c 'DRIVER-FAILED' )" "drawn 5 magic-team/activity/active-sessions/$rigS1 0"
 rigLeftOf(){ ## a drawing -- its lines as they are, but of each line of a screen the left pane alone, without the spaces at its end, and of that nothing where it speaks of a control thread, nor anything of the left pane of the list (l), whose table of the sessions marks a thread that is gone; how many lines the pane holds is left out, and how many writes a drawing took, since the line of a control thread is drawn in the colour of its state, and how many times the screen was drawn, which is as many as the turns it waited for a call, by the clock of the host
-	printf '%s\n' "$1" | LC_ALL=C grep -v -e '\.viewLines=' -e '\.frames=' -e '\.puts=' | LC_ALL=C awk '{ rest = substr( $0, 6 ) ; cutAt = index( rest, "│" ) ; if ( substr( $0, 2, 1 ) != "|" || substr( $0, 3, 3 ) != "│" || ! cutAt ) { print ; next ; } leftText = substr( $0, 1, 5 ) substr( rest, 1, cutAt - 1 ) ; sub( / +$/, "", leftText ) ; if ( leftText ~ /control/ || substr( $0, 1, 1 ) == "l" ) leftText = substr( $0, 1, 5 ) ; print leftText ; }'
+	printf '%s\n' "$1" | LC_ALL=C grep -v -e '\.viewLines=' -e '\.frames=' -e '\.puts=' | LC_ALL=C awk '{ lineRest = substr( $0, 6 ) ; cutAt = index( lineRest, "│" ) ; if ( substr( $0, 2, 1 ) != "|" || substr( $0, 3, 3 ) != "│" || ! cutAt ) { print ; next ; } leftText = substr( $0, 1, 5 ) substr( lineRest, 1, cutAt - 1 ) ; sub( / +$/, "", leftText ) ; if ( leftText ~ /control/ || substr( $0, 1, 1 ) == "l" ) leftText = substr( $0, 1, 5 ) ; print leftText ; }'
 }
 rigListOf(){ ## a drawing -- of each line of a screen the list alone, after the tag of its screen, without the spaces at its end
 	printf '%s\n' "$1" | LC_ALL=C grep '^[a-z]|.*│║' | LC_ALL=C sed -e 's/^\(..\).*│║/\1/' -e 's/ *║|$//'
@@ -399,17 +361,15 @@ rigListOf(){ ## a drawing -- of each line of a screen the list alone, after the 
 rigAssert "from the eight fields the pane of a session says - of its control thread, and no row of the list carries a mark" "$( printf '%s\n' "$rigDrawnEight" | LC_ALL=C grep -c -e '^s|│ control  -  ' -e '^u|│ control  -  ' ) $( rigListOf "$rigDrawnEight" | LC_ALL=C grep -c -e ' x [a-z-]*$' )" "2 0"
 rigAssert "with the three more fields it says what they tell: a thread that lives, one that ended in order, and what each stored" "$( printf '%s\n' "$rigDrawnEleven" | LC_ALL=C grep -c -F -e 's|│ control  alive; stored running, set 2026-10-12 16:58 +0300 (9h ago)  ' ) $( printf '%s\n' "$rigDrawnEleven" | LC_ALL=C grep -c -F -e 'u|│ control  none; stored finished, set 2026-10-11 14:51 +0300 (35h ago)  ' )" "1 1"
 rigAssert "the list marks the one session whose thread is gone, on each of the two screens that show the list of the sessions, and no other row differs; the table of the sessions in the left pane marks it too" "$( diff <( rigListOf "$rigDrawnEight" ) <( rigListOf "$rigDrawnEleven" ) | LC_ALL=C grep -c '^> ' ) $( diff <( rigListOf "$rigDrawnEight" ) <( rigListOf "$rigDrawnEleven" ) | LC_ALL=C grep -c -F -e '| 22222222-0000-4000-…... x waiting' ) $( printf '%s\n' "$rigDrawnEleven" | LC_ALL=C grep -c -E -e '^l\|│ 22222222-0000-4000-[0-9-]* +x waiting ' )" "2 0 1"
-rigAssert "everything else is read by position as before: but for what it says of the control thread, the screen draws and reports cell for cell what it draws from the eight" "$( [ "$( rigLeftOf "$rigDrawnEleven" )" = "$( rigLeftOf "$rigDrawnEight" )" ] && echo same || { echo differs ; diff <( rigLeftOf "$rigDrawnEight" ) <( rigLeftOf "$rigDrawnEleven" ) | head -6 ; } )" "same"
+rigAssert "everything else is read by position as before: but for what it says of the control thread, the screen draws and reports cell for cell what it draws from the eight" "$( [ "$( rigLeftOf "$rigDrawnEleven" )" = "$( rigLeftOf "$rigDrawnEight" )" ] && echo same || { echo differs ; diff <( rigLeftOf "$rigDrawnEight" ) <( rigLeftOf "$rigDrawnEleven" ) | sed -n 1,6p ; } )" "same"
 
 echo "-- a session one of whose runs the provider refused for its usage limit --"
-## The same five sessions, each `session` row carrying the two fields after the control thread that
-## the operation prints now: its tokens, and the usage-limit flag -- the one wording with the date
-## it reopens, on the session of the waiting run, `-` on every other. The `run` rows are as they were.
+## The waiting session's row gets its tokens and the usage-limit wording; every other row gets `-`.
 LC_ALL=C awk -F'\t' 'BEGIN { OFS = "\t" ; }
 	$1 != "session" { print ; next ; }
 	{ sessionNo++ ; $12 = ( sessionNo == 2 ? "100" : "-" ) ; $13 = ( sessionNo == 2 ? "stopped on the provider usage limit: reopens 2026-11-01 00:00 UTC" : "-" ) ; print ; }
 ' "$rigTmp/wide.rows" > "$rigTmp/limit.rows"
-rigAssert "control: the one flagged session row carries its tokens and its usage-limit flag, and every other row is as it was" "$( LC_ALL=C awk -F'\t' '$1 == "session" { rows++ ; if ( NF == 16 && $13 != "-" ) flagged++ ; } END { print rows + 0 ":" flagged + 0 ; }' "$rigTmp/limit.rows" ) $( LC_ALL=C grep -v '^session' "$rigTmp/limit.rows" | cmp -s - <( LC_ALL=C grep -v '^session' "$rigTmp/wide.rows" ) && echo same )" "5:1 same"
+rigAssert "control: the one flagged session row carries its tokens and its usage-limit flag, and every other row is as it was" "$( LC_ALL=C awk -F'\t' '$1 == "session" { sessionRows++ ; if ( NF == 16 && $13 != "-" ) flaggedRows++ ; } END { print sessionRows + 0 ":" flaggedRows + 0 ; }' "$rigTmp/limit.rows" ) $( LC_ALL=C grep -v '^session' "$rigTmp/limit.rows" | cmp -s - <( LC_ALL=C grep -v '^session' "$rigTmp/wide.rows" ) && echo same )" "5:1 same"
 rigCase limit limit.rows
 rigScript <<'RIGSCRIPT'
 size 120 40
@@ -432,8 +392,7 @@ rigAssert "and the left pane says the two facts with the date, the one wording o
 	"$( printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -e 'stopped on the provider usage limit: reopens 2026-11-01 00:00 UTC' )" "1"
 
 echo "-- a partitioned spawn: the parent row and its member rows carry one identifying part and one short id --"
-## S7: two rows of one member told apart, and a non-agent parent row naming what its session does. The names
-## below are the ones the spawner writes (MagicSpawnSession, SpawnSandbox), and the list draws them as they are.
+## Names as the spawner writes them; the list draws them as they are.
 rigQ1=66666666-0000-4000-8000-000000000006 ; rigQ2=77777777-0000-4000-8000-000000000007 ; rigQ3=88888888-0000-4000-8000-000000000008
 {
 	rigRow session "$rigQ1" "non-agent_parent_of_magic-team.verify.routine.md_(66666666):_task-20261113T1219Z-spawn-rewrites-live-input.md" running 2026-10-13_09:00_+0300 - 2 running=2 - - - '' - - - active

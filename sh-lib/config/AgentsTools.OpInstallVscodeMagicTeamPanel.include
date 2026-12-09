@@ -79,6 +79,7 @@
 		elif [ -e "$panelHomeSlot" ] || [ -L "$panelHomeSlot" ] ; then
 			echo "🙋 WARNING: $MDSC_CMD --install-vscode-magic-team-panel: real content at $panelHomeSlot, left untouched (outside the workspace)" >&2
 		else
+			type AgentsToolsLinkMake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SandboxLinks.include"
 			AgentsToolsLinkMake "$panelHome" "$panelHomeSlot" || {
 				echo "⛔ ERROR: $MDSC_CMD --install-vscode-magic-team-panel: failed to create symlink: $panelHomeSlot" >&2
 				set +e ; return 1

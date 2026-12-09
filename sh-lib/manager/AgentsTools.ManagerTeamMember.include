@@ -143,7 +143,7 @@ AgentsToolsManagerTeamMemberStatus(){ ## member set root, member
 ## field is the icon the member table of the installer shows it with, by its name alone:
 ## the default of its prefix group, from the one list of them
 ## (AgentsToolsTeamMemberKindIcon), which that table reads through
-## AgentsToolsInstallReportIcon and is given no mark for.
+## the installer and is given no mark for.
 AgentsToolsManagerTeamMemberRow(){ ## member, set-up, member set root, workspace root, the members with a live run between newlines
 	type AgentsToolsTeamMemberKindIcon > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 	local rowKind="${1%%-*}" rowWorkspace="-" rowLive="no-process" namesRow="" statusWord="-" rowFolder="-"

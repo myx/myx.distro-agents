@@ -1,23 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on --manager-routine-list, the operation of the console's own family --manager-* that lists the
-## routines the members carry, run rather than read, against a rig machine built here: a workspace with its own member
-## folders, a second workspace whose one member the machine's members index names, and routine files of every kind
-## among them. Held: the whole output, byte for byte -- one `routine` row a routine file of every member's folder, a
-## member of another workspace of the machine among them, with its selector, its owner, whether it can be started,
-## its executors, whether it is coworking-like, the place of its arguments, its title, the reason where it cannot
-## be started, and last what a start of it needs where that is all it lacks; the rows by owner, then by selector. THE
-## RULE IT PRINTS IS THE SESSION SPAWNER'S: a routine reads startable exactly where --spawn-session, given its
-## file name and no member, starts it -- asked of the spawner itself, row by row, with a stand-in console; and one
-## whose row says that it needs members is started by that operation with two members named, in one session, while
-## a wrong name among them starts nobody. A plain comma-separated list of existing members is startable, inner
-## whitespace and a member of another workspace included; `magic-team`, `*`, prose, a name no workspace holds and a
-## list with an empty place are not, each with its reason and the name in it; a file with no frontmatter block, or
-## with no executors or no maintainers, is listed as broken and never left out; a file whose name is part of another
-## routine file's name cannot be selected by it. The folder `trash`, a folder named like a routine file and a file
-## that is no routine are no rows. The call reads only: no file of the machine changes. The caller rule of the family
-## holds for it, its place in the family is one arm and one include, and its help pair gives the form the output is
-## checked against. A fake `curl` first on PATH logs each request: the list makes none. Offline; only the rig's own
-## tree is read or written, and no real CLI is started.
+## --manager-routine-list run against a rig machine built here. Offline; no real CLI and no request.
+## What it holds: MAGIC.md, "What AgentsManagerRoutineListCheck holds".
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -30,10 +13,10 @@ rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
-## A spawn of this rig that is not waited for starts the control thread of its session, a detached process that
-## outlives this check: the rig ends it, before its tree is removed (the guard is in AgentsSessionControlStartCheck).
+## A spawn not waited for leaves a control thread running: the rig ends it before removing its tree.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerRoutineListCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp" 2> /dev/null || { sleep 3 ; rm -rf -- "$rigTmp" 2> /dev/null ; }' EXIT
@@ -58,8 +41,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 
-## THE RIG MACHINE. ws-here is the workspace the console is in: its member set view holds its own members as folders.
-## ws-far holds keeper-far, which the machine's members index names, and which ws-here's view does not hold.
+## ws-here holds its own members; ws-far holds keeper-far, which only the machine's members index names.
 rigMember(){ ## folder -- the files a start of that member reads; the folder's name is the member's
 	mkdir -p "$1"
 	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$1/${1##*/}.basic.md"
@@ -141,8 +123,7 @@ rigMachine(){ ## -- every file of the rig machine but the Dispatcher's derived i
 	( cd "$rigTmp" && find ws-here ws-far home data -type f ! -path '*/.local/agents/stats/*' | LC_ALL=C sort | while IFS= read -r machineFile ; do printf '%s %s\n' "$machineFile" "$( cksum < "$machineFile" )" ; done ) | cksum
 }
 rigWantRow(){ ## selector, owner, start, executors, session, title, reason, what a start of it needs where it needs anything, the first fault of the validator -- a row as the operation prints it
-	## stage two (F11.11): none of the rig's routines declares an autorun; none has a `type: routine`, which the validator asks first, so each is invalid by it; and a start now would be
-	## accepted exactly where the spawner would start it (the rig's routines ask nothing of a fresh spawn), else for the reason the row gives
+	## No rig routine declares an autorun or a `type: routine`; a start now would be accepted exactly where the spawner starts it.
 	local wantWould="yes"
 	[ "$3" = "startable" ] || wantWould="no:$7"
 	printf 'routine\t%s\t%s\t%s\t%s\t%s\t-\t%s\t%s\t%s\tnever\t-\tno\t-\t-\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5" "$6" "$7" "${8:--}" "${9:-no:type:_routine_is_required,_found_'<absent>'}" "$wantWould"
@@ -199,18 +180,18 @@ rigAssert "a file that names no executors, and one that names no maintainers, re
 rigAssert "a file whose name is part of another routine file's name cannot be selected by it, and the longer name can" \
 	"$( rigRowOf alpha.routine.md | LC_ALL=C awk '{ print $4 ; }' ) $( rigRowOf keeper-rig.alpha.routine.md | LC_ALL=C awk '{ print $4 ; }' )" "not-startable startable"
 rigAssert "the rows come by the name of the member, then by the name of the file: four owners, and the seven files of one in order" \
-	"$( LC_ALL=C awk -F'\t' '$3 != last { printf "%s ", $3 ; last = $3 ; }' "$rigTmp/out" )/ $( LC_ALL=C awk -F'\t' '$3 == "keeper-rig" { printf "%s ", $2 ; }' "$rigTmp/out" )" \
+	"$( LC_ALL=C awk -F'\t' '$3 != lastOwner { printf "%s ", $3 ; lastOwner = $3 ; }' "$rigTmp/out" )/ $( LC_ALL=C awk -F'\t' '$3 == "keeper-rig" { printf "%s ", $2 ; }' "$rigTmp/out" )" \
 	"keeper-far keeper-rig magic-coordinator magic-team / keeper-rig.alpha.routine.md keeper-rig.far.routine.md keeper-rig.ghost.routine.md keeper-rig.owner.routine.md keeper-rig.pair.routine.md keeper-rig.wild.routine.md x.routine.md "
 rigAssert "the rows are sorted as sort(1) sorts them by owner, then by selector, and every row has seventeen fields" \
-	"$( LC_ALL=C sort -c -t "$rigTab" -k3,3 -k2,2 "$rigTmp/out" 2> /dev/null && echo sorted || echo unsorted ) $( LC_ALL=C awk -F'\t' 'NF != 17 || $1 != "routine" { bad++ ; } END { print NR ":" bad + 0 ; }' "$rigTmp/out" )" "sorted 16:0"
+	"$( LC_ALL=C sort -c -t "$rigTab" -k3,3 -k2,2 "$rigTmp/out" 2> /dev/null && echo sorted || echo unsorted ) $( LC_ALL=C awk -F'\t' 'NF != 17 || $1 != "routine" { badRows++ ; } END { print NR ":" badRows + 0 ; }' "$rigTmp/out" )" "sorted 16:0"
 rigAssert "the last field says what a start of the routine needs: members, for one whose executors is any member, and nothing for every other, one that is not startable for another reason too" \
-	"$( LC_ALL=C awk -F'\t' '$10 == "members" { printf "%s ", $2 ; }' "$rigTmp/out" )/ $( LC_ALL=C awk -F'\t' '$10 != "members" && $10 != "-" { n++ ; } END { print n + 0 ; }' "$rigTmp/out" ) $( rigRowOf keeper-rig.ghost.routine.md | LC_ALL=C awk '{ print $4, $10 ; }' ) $( rigRowOf keeper-rig.alpha.routine.md | LC_ALL=C awk '{ print $4, $10 ; }' )" \
+	"$( LC_ALL=C awk -F'\t' '$10 == "members" { printf "%s ", $2 ; }' "$rigTmp/out" )/ $( LC_ALL=C awk -F'\t' '$10 != "members" && $10 != "-" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/out" ) $( rigRowOf keeper-rig.ghost.routine.md | LC_ALL=C awk '{ print $4, $10 ; }' ) $( rigRowOf keeper-rig.alpha.routine.md | LC_ALL=C awk '{ print $4, $10 ; }' )" \
 	"keeper-rig.wild.routine.md magic-coordinator.star.routine.md / 0 not-startable - startable -"
 rigAssert "a coworking-like routine says so, and no other does" \
-	"$( LC_ALL=C awk -F'\t' '$6 == "coworking" { printf "%s ", $2 ; }' "$rigTmp/out" )/ $( LC_ALL=C awk -F'\t' '$6 != "coworking" && $6 != "-" { n++ ; } END { print n + 0 ; }' "$rigTmp/out" )" \
+	"$( LC_ALL=C awk -F'\t' '$6 == "coworking" { printf "%s ", $2 ; }' "$rigTmp/out" )/ $( LC_ALL=C awk -F'\t' '$6 != "coworking" && $6 != "-" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/out" )" \
 	"keeper-rig.pair.routine.md magic-coordinator.daily.routine.md magic-team.coworking.routine.md / 0"
 rigAssert "the title is the file's own title line, and a file with none shows -" "$( rigRowOf keeper-rig.alpha.routine.md | LC_ALL=C awk '{ print $8 ; }' ) $( rigRowOf alpha.routine.md | LC_ALL=C awk '{ print $8 ; }' )" "keeper-rig.alpha.routine_—_the_actual_procedure -"
-rigAssert "the place of the arguments is there, and reads - for every routine: no file of the rig says it takes any" "$( LC_ALL=C awk -F'\t' '$7 != "-" { n++ ; } END { print n + 0 ; }' "$rigTmp/out" )" "0"
+rigAssert "the place of the arguments is there, and reads - for every routine: no file of the rig says it takes any" "$( LC_ALL=C awk -F'\t' '$7 != "-" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/out" )" "0"
 rigAssert "the folder trash, a folder named like a routine file and a file that is no routine are no rows" \
 	"$( LC_ALL=C grep -c -e 'trash' -e 'folder\.routine' -e 'routine\.notes' "$rigTmp/out" || : ) $( [ -f "$rigSkills/trash/trash.old.routine.md" ] && [ -d "$rigSkills/keeper-rig/folder.routine.md" ] && echo there )" "0 there"
 
@@ -243,14 +224,13 @@ while IFS="$rigTab" read -r rigKind rigName rigOwner rigStartWord rigRest ; do
 	esac
 done < "$rigTmp/list.kept"
 rigAssert "every row that reads startable is started by the spawner, given its selector and no member, and every other row is refused by it for its file" "${rigParityBad:-each as the spawner does}" "each as the spawner does"
-rigAssert "six routines were started and ten refused, as the rows say" "$rigStartedRows $rigRefusedRows $( LC_ALL=C awk -F'\t' '$4 == "startable" { n++ ; } END { print n + 0 ; }' "$rigTmp/list.kept" )" "6 10 6"
+rigAssert "six routines were started and ten refused, as the rows say" "$rigStartedRows $rigRefusedRows $( LC_ALL=C awk -F'\t' '$4 == "startable" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/list.kept" )" "6 10 6"
 ## Each start runs its console apart from this check: waited for, so the members started can be counted.
 rigLeft=60
 while [ "$( LC_ALL=C grep -c . "$rigTmp/started" 2> /dev/null || : )" -lt 7 ] && [ "$rigLeft" -gt 0 ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done
 rigAssert "the members started are the executors the rows name: seven consoles, the member of the other workspace twice" \
 	"$( LC_ALL=C sort "$rigTmp/started" 2> /dev/null | LC_ALL=C uniq -c | LC_ALL=C awk '{ printf "%s=%s ", $2, $1 ; }' )" "keeper-far=2 keeper-rig=2 magic-coordinator=3 "
-## What the last field promises: a routine that needs members is started by the same operation once they are named,
-## and every name is checked before anyone is started.
+## A routine that needs members starts once they are named, and every name is checked before anyone is started.
 rigStartedBefore="$( LC_ALL=C grep -c . "$rigTmp/started" 2> /dev/null || : )"
 rigNeedy="$( LC_ALL=C awk -F'\t' '$10 == "members" { print $2 ; exit ; }' "$rigTmp/list.kept" )"
 rigStart "${rigNeedy:-no-row-says-members}" keeper-rig keeper-gone
@@ -264,7 +244,7 @@ while [ "$( LC_ALL=C grep -c . "$rigTmp/started" 2> /dev/null || : )" -lt $(( ri
 rigAssert "and each of the two ran its console, and nobody else" \
 	"$( LC_ALL=C sort "$rigTmp/started" 2> /dev/null | LC_ALL=C uniq -c | LC_ALL=C awk '{ printf "%s=%s ", $2, $1 ; }' )" "keeper-far=3 keeper-rig=3 magic-coordinator=3 "
 rigAssert "the rule is one function, which the spawner starts by and the list prints: defined once, and called by both" \
-	"$( cat "$rigHere"/*/*.include | LC_ALL=C grep -c -E '^AgentsToolsSpawnRoutineExecutorsRoster\(\)\{' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/spawn/AgentsTools.SpawnSession.include" | LC_ALL=C grep -c -e 'AgentsToolsSpawnRoutineExecutorsRoster "' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerRoutine.include" 2> /dev/null | LC_ALL=C grep -c -e 'AgentsToolsSpawnRoutineExecutorsRoster "' || : )" "1 1 1"
+	"$( cat "$rigHere"/*/*.include | LC_ALL=C grep -c -E '^AgentsToolsSpawnRoutineExecutorsRoster\(\)\{' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.SpawnSession.include | LC_ALL=C grep -c -e 'AgentsToolsSpawnRoutineExecutorsRoster "' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerRoutine.include 2> /dev/null | LC_ALL=C grep -c -e 'AgentsToolsSpawnRoutineExecutorsRoster "' || : )" "1 1 1"
 
 echo "-- 4. the caller rule, and the place in the family --"
 rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" )
@@ -278,19 +258,19 @@ rigAssert "an argument is refused, rc 1, nothing on stdout, in one line with its
 rigRun --manager-routine-no-such
 rigAssert "an operation its subject does not have is refused by name, rc 1" "$rigRc $( rigWhole "$rigTmp/err" "DistroAgentsTools: ⛔ ERROR: invalid option: --manager-routine-no-such" )" "1 1"
 rigAssert "the family has one arm for the routines, which sources their include, and that include asks nobody who calls" \
-	"$( LC_ALL=C grep -c -x -e '	--manager-routine-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerRoutine.include"' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerRoutine.include" 2> /dev/null | LC_ALL=C grep -c -e 'AgentsToolsManagerCallerCheck' -e 'AgentsToolsActingMember' || : )" "1 1 0"
+	"$( LC_ALL=C grep -c -x -e '	--manager-routine-\*)' "$rigHere"/*/AgentsTools.Manager.include || : ) $( LC_ALL=C grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerRoutine.include"' "$rigHere"/*/AgentsTools.Manager.include || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerRoutine.include 2> /dev/null | LC_ALL=C grep -c -e 'AgentsToolsManagerCallerCheck' -e 'AgentsToolsActingMember' || : )" "1 1 0"
 
 echo "-- 5. the help pair --"
-rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"
-rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
+rigHelpInclude="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.include )"
+rigHelpMd="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.help.md )"
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp"
 rigEntry(){ ## -- the operation's entry in the help.md, from under its heading to the next operation's
-	LC_ALL=C awk -v head="$( printf '\t\t%s' "$rigOp" )" '$0 == head { on = 1 ; next ; } on && /^\t\t--/ { exit ; } on { print ; }' "$rigHelpMd"
+	LC_ALL=C awk -v headLine="$( printf '\t\t%s' "$rigOp" )" '$0 == headLine { inEntry = 1 ; next ; } inEntry && /^\t\t--/ { inEntry = 0 ; } inEntry { print ; }' "$rigHelpMd"
 }
 rigAssert "the operation has its syntax echo, its syntax line and its entry, once each, and in no other form" "$( LC_ALL=C grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s' "$rigOp" )" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpMd" || : )" "1 1 1 1 1"
 rigForm="$( rigEntry | LC_ALL=C sed -n -e 's/^[[:space:]]*`\(routine <.*>\)`$/\1/p' )"
 rigAssert "its entry gives the form of a row" "$rigForm" "routine <selector> <owner> <start> <executors> <session> <arguments> <title> <reason> <needs> <state> <last-run> <auto> <runs-at> <runs-after> <valid> <would>"
-rigAssert "and every row printed has exactly the fields that form names" "$( LC_ALL=C awk -F'\t' -v wantFields="$( printf '%s\n' "$rigForm" | LC_ALL=C awk '{ print NF ; }' )" '{ rows++ ; if ( NF != wantFields ) bad++ ; } END { printf "%s:%s", ( rows > 0 ? "rows" : "none" ), bad + 0 ; }' "$rigTmp/list.kept" )" "rows:0"
+rigAssert "and every row printed has exactly the fields that form names" "$( LC_ALL=C awk -F'\t' -v wantFields="$( printf '%s\n' "$rigForm" | LC_ALL=C awk '{ print NF ; }' )" '{ rowCount++ ; if ( NF != wantFields ) badRows++ ; } END { printf "%s:%s", ( rowCount > 0 ? "rows" : "none" ), badRows + 0 ; }' "$rigTmp/list.kept" )" "rows:0"
 rigAssert "the entry names the three words of <start>, the word of <session>, the operation that takes the selector, and the word of <needs>" "$( for rigWord in startable not-startable broken coworking '--spawn-session --routine <selector>' members ; do rigEntry | LC_ALL=C grep -c -F -- "\`$rigWord\`" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "yyyyyy"
 rigAssert "control: the entry was cut up to the next operation's heading, and holds its own text" "$( rigEntry | LC_ALL=C grep -c -F -- 'TAB-separated' || : ) $( rigEntry | LC_ALL=C awk 'END { print ( NR > 0 && NR < 90 ) ? "cut" : "not cut: " NR " lines" ; }' )" "1 cut"
 rigRun --help-syntax
@@ -298,12 +278,11 @@ rigAssert "--help-syntax prints its line, once" "$rigRc $( LC_ALL=C grep -c -x -
 
 echo "-- the state and the last run of a routine are the Dispatcher's own rows of its runs, joined to it --"
 rigRunRecord(){ ## session, run, routine, status, started -- the record of a run of a routine, as the Dispatcher reads the runs
-	mkdir -p "$rigWs/.local/agents/spawned/$1"
 	{
 		printf -- '---\nsession-id: %s\nspawn-id: %s\nstart-context: spawned\nworkspace: ws-rig\nexecuting-workspace: ws-rig\npaying-workspace: ws-rig\nowner: keeper-rig\nroutine: %s\nstatus: %s\nstarted-at: %s +0300\n' "$1" "$2" "$3" "$4" "$5"
 		[ "$4" = "spawn-started" ] || printf 'resolved-at: %s +0300\nexit-code: 0\n' "$5"
 		printf -- '---\n\n# Spawn session: %s\n' "$2"
-	} > "$rigWs/.local/agents/spawned/$1/$2.spawn.md"
+	} | rigOwnerSpawnPut "$2" || rigRefuse "the run record $2 could not be written"
 }
 rigRunRecord rt-a1 rt-a1 keeper-rig.alpha.routine.md spawn-succeeded "2027-01-01 09:00"
 rigRunRecord rt-a2 rt-a2 keeper-rig.alpha.routine.md spawn-failed "2027-01-02 09:00"
@@ -313,8 +292,8 @@ rigRun "$rigOp"
 rigAssert "state and last run: how the last run ended and when it started; a run that runs reads running; a routine with no run reads never and -" \
 	"$( rigRowOf keeper-rig.alpha.routine.md | LC_ALL=C awk '{ print $11, $12 ; }' ) | $( rigRowOf keeper-rig.far.routine.md | LC_ALL=C awk '{ print $11, $12 ; }' ) | $( rigRowOf magic-coordinator.daily.routine.md | LC_ALL=C awk '{ print $11, $12 ; }' ) | $( rigRowOf keeper-rig.ghost.routine.md | LC_ALL=C awk '{ print $11, $12 ; }' )" \
 	"failed 2027-01-02_09:00 | running 2027-01-03_11:00 | succeeded 2027-01-03_10:00 | never -"
-rigAssert "every row still has its seventeen fields, the first twelve as they were" "$( LC_ALL=C awk -F'\t' 'NF != 17 { bad++ ; } END { printf "%s:%s", NR, bad + 0 ; }' "$rigTmp/out" )" "16:0"
-rigAssert "the Dispatcher's own reader is what is called, once: this operation holds no copy of the rows of the runs" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerRoutine.include" | LC_ALL=C grep -c -e 'DistroAgentsDispatcher.fn.sh\" --routine-stats' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerRoutine.include" | LC_ALL=C grep -c -e 'routines.index' -e 'spawned/' || : )" "1 0"
+rigAssert "every row still has its seventeen fields, the first twelve as they were" "$( LC_ALL=C awk -F'\t' 'NF != 17 { badRows++ ; } END { printf "%s:%s", NR, badRows + 0 ; }' "$rigTmp/out" )" "16:0"
+rigAssert "the Dispatcher's own reader is what is called, once: this operation holds no copy of the rows of the runs" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerRoutine.include | LC_ALL=C grep -c -e 'DistroAgentsDispatcher.fn.sh\" --routine-stats' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerRoutine.include | LC_ALL=C grep -c -e 'routines.index' -e 'spawned/' || : )" "1 0"
 
 ## The runs section 3 started close their records apart from this check: waited for, so none writes into a tree that is gone.
 rigLeft=90

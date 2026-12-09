@@ -2,23 +2,10 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.Testbed.include -- the testbed of the testing system (F7.6, DistroAgentsTesting.fn.sh): the project metadata of the tests, kept in
-## $MMDAPP/.local/agents/testing/tests/<test-id>.md, one file a registered test, and the operations over it that the tester, a console user and the
-## console app call. Sourced by DistroAgentsTesting.fn.sh and by the retest queue, for its functions only.
+## AgentsTools.Testbed.include -- the testbed of the testing system (DistroAgentsTesting.fn.sh): the project metadata of the tests, kept in $MMDAPP/.local/agents/testing/tests/<test-id>.md, one file a registered test, and the operations over it that the tester, a console user and the console app call; sourced by DistroAgentsTesting.fn.sh and by the retest queue, for its functions only.
+## A test is known by its id, for the tests of a package the runner's own name for it (sh-test/<id>.test.sh); the metadata says its `project`, `script`, `functionality`, `keywords`, the `rig`, `documents` and `resources` it needs, whether it is eligible for the nightly regressions (`nightly: yes|no`), and when it was registered, updated and invalidated, the lists comma-separated; the nightly and the oldest untested are of the eligible tests alone, those whose script is below a sh-test folder a testing directive of the workspace names (AgentsToolsTestbedEligibleIds).
+## Nothing is stored twice: whether a test has passed and its runs are the test runner's (AgentsRunTests.sh --passed, its pass record in $HOME/.agents/magic-team/suite-results, the receipts of its run folders) and the testbed reads them; an invalidation drops the pass record so that the next batch runs the test; running is the retest queue's, the one queue of the machine (AgentsTools.RetestQueue.include).
 ##
-## A TEST IS KNOWN BY ITS ID, which for the tests of a package is the runner's own name for it (sh-test/<id>.test.sh). The metadata says what the
-## test is about so that a batch and a nightly run can choose: its `project` (a project of the source, such as myx/myx.distro-agents), its `script`,
-## the `functionality` and the `keywords` it is about, the `rig`, `documents` and `resources` it needs, whether it is eligible for the nightly
-## regressions (`nightly: yes|no`), and when it was registered, updated and invalidated. The lists are comma-separated. The nightly and the oldest untested
-## are of the eligible tests alone: those whose script is below a sh-test folder a testing directive of the workspace names (AgentsToolsTestbedEligibleIds).
-## NOTHING IS STORED TWICE: whether a test has passed, and its runs, are the test runner's (AgentsRunTests.sh --passed, its pass record in
-## $HOME/.agents/magic-team/suite-results, and the receipts of its run folders): the testbed reads them. An invalidation drops the pass record of
-## the test, so that the next batch runs it. Running is the retest queue's, the one queue of the machine (AgentsTools.RetestQueue.include): the
-## operations that run tests put them in it.
-##
-
-agentsTestbedKeys="project script functionality keywords rig documents resources nightly"
-
 
 ## One key of a registered test; nothing for a key it lacks.
 AgentsToolsTestbedGet(){ ## test id, key
@@ -39,8 +26,7 @@ AgentsToolsTestbedWrite(){ ## test id, key, value, key, value...
 	} > "$writeTemp" && mv -f "$writeTemp" "$writeDir/$writeId.md" || { rm -f "$writeTemp" ; return 1 ; }
 }
 
-## The options of a registration or an update, read into the variables of the caller (testbedValues, a `key<TAB>value` line each, and
-## testbedFrom for --from-folder). The lists (--keyword, --document, --resource) are collected; a key given again is refused.
+## The options of a registration or an update, read into the variables of the caller (testbedValues, a `key<TAB>value` line each, and testbedFrom for --from-folder); the lists (--keyword, --document, --resource) are collected, and a key given twice keeps its first value.
 AgentsToolsTestbedOptions(){ ## the operation, its arguments after the test id...
 	local optOp="$1" optKeywords="" optDocuments="" optResources="" optValue
 	shift
@@ -49,11 +35,11 @@ AgentsToolsTestbedOptions(){ ## the operation, its arguments after the test id..
 		[ -n "${2:-}" ] || { echo "⛔ ERROR: $MDSC_CMD $optOp: $1 takes a value" >&2 ; return 1 ; }
 		optValue="$2"
 		case "$1" in
-			--project) case "$optValue" in ''|*[!A-Za-z0-9._/-]*|[!A-Za-z0-9]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a project of the source (such as myx/myx.distro-agents): $optValue" >&2 ; return 1 ;; esac ; testbedValues="${testbedValues}project	$optValue"$'\n' ;;
+			--project) case "$optValue" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._/-]*|[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a project of the source (such as myx/myx.distro-agents): $optValue" >&2 ; return 1 ;; esac ; testbedValues="${testbedValues}project	$optValue"$'\n' ;;
 			--script) case "$optValue" in ''|*,*|*[[:cntrl:]]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a path (no comma, no control character) for script: $optValue" >&2 ; return 1 ;; esac ; testbedValues="${testbedValues}script	$optValue"$'\n' ;;
-			--functionality) case "$optValue" in ''|*[!A-Za-z0-9._-]*|[!A-Za-z0-9]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a single word of letters, digits, dot, dash and underscore for functionality: $optValue" >&2 ; return 1 ;; esac ; testbedValues="${testbedValues}functionality	$optValue"$'\n' ;;
+			--functionality) case "$optValue" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*|[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a single word of letters, digits, dot, dash and underscore for functionality: $optValue" >&2 ; return 1 ;; esac ; testbedValues="${testbedValues}functionality	$optValue"$'\n' ;;
 			--rig) case "$optValue" in ''|*,*|*[[:cntrl:]]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a path (no comma, no control character) for rig: $optValue" >&2 ; return 1 ;; esac ; testbedValues="${testbedValues}rig	$optValue"$'\n' ;;
-			--keyword) case "$optValue" in ''|*[!A-Za-z0-9._-]*|[!A-Za-z0-9]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a single word of letters, digits, dot, dash and underscore for keyword: $optValue" >&2 ; return 1 ;; esac ; optKeywords="$optKeywords${optKeywords:+,}$optValue" ;;
+			--keyword) case "$optValue" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*|[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a single word of letters, digits, dot, dash and underscore for keyword: $optValue" >&2 ; return 1 ;; esac ; optKeywords="$optKeywords${optKeywords:+,}$optValue" ;;
 			--document) case "$optValue" in ''|*,*|*[[:cntrl:]]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a path (no comma, no control character) for document: $optValue" >&2 ; return 1 ;; esac ; optDocuments="$optDocuments${optDocuments:+,}$optValue" ;;
 			--resource) case "$optValue" in ''|*,*|*[[:cntrl:]]*) echo "⛔ ERROR: $MDSC_CMD $optOp: not a path (no comma, no control character) for resource: $optValue" >&2 ; return 1 ;; esac ; optResources="$optResources${optResources:+,}$optValue" ;;
 			--nightly)
@@ -71,8 +57,7 @@ AgentsToolsTestbedOptions(){ ## the operation, its arguments after the test id..
 	return 0
 }
 
-## One value of the parsed options: nothing for a key not given. Read by expansion, since a
-## registration asks for every key and each ask was a process.
+## One value of the parsed options, read by expansion since a registration asks for every key: nothing for a key not given.
 AgentsToolsTestbedValue(){ ## key
 	local valAll=$'\n'"$testbedValues" valRest=""
 	case "$valAll" in
@@ -93,10 +78,7 @@ AgentsToolsTestbedScriptFile(){ ## project, script
 	return 1
 }
 
-## THE ELIGIBLE TESTS: those whose script is below a sh-test folder that a testing directive names (`magic-team:testing:<project-glob>:<sh-test-path>:<host-glob>`
-## in a project.inf of the workspace), which the grants read for magic-tester's write by the one reader this uses (AgentsToolsTestingFolders). A folder no
-## directive names is not eligible, and where none is named no test is. The test ids on stdin, one a line; the eligible ones on stdout. rc 1, said, where the
-## directives could not be read.
+## The eligible tests: those whose script is below a sh-test folder that a testing directive names (`magic-team:testing:<project-glob>:<sh-test-path>:<host-glob>` in a project.inf of the workspace), read by AgentsToolsTestingFolders; a folder no directive names is not eligible, and where none is named no test is; the test ids on stdin, the eligible ones on stdout, rc 1, said, where the directives could not be read.
 AgentsToolsTestbedEligibleIds(){ ## the operation
 	local eligFolders eligRc=0 eligId eligFile eligFolder
 	type AgentsToolsTestingFolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.Declared.include" || return 1
@@ -112,9 +94,7 @@ AgentsToolsTestbedEligibleIds(){ ## the operation
 	done
 }
 
-## --test-register <test-id> --project <p> --script <path> [options], or --test-register --from-folder <dir> --project <p> [options]: the test is
-## registered with its metadata; --from-folder registers every *.test.sh of the folder and of the folders one level below it, each by the name of
-## its file. A test registered already is refused (--test-update); in a folder, left as it is and said.
+## --test-register <test-id> --project <p> --script <path> [options], or --from-folder <dir> --project <p> [options]: the test is registered with its metadata, --from-folder registering every *.test.sh of the folder and of the folders one level below it by the name of its file; one registered already is refused (--test-update), in a folder left as it is and said.
 AgentsToolsTestbedRegister(){ ## the operation, its arguments...
 	local regOp="$1" regId="" regProject regScript regFrom regNow regCount=0 regSkipped=0 regFile regName regIds=""
 	shift
@@ -130,7 +110,7 @@ AgentsToolsTestbedRegister(){ ## the operation, its arguments...
 		for regFile in "$regFrom"/*.test.sh "$regFrom"/*/*.test.sh ; do
 			[ -f "$regFile" ] || continue
 			regName="${regFile##*/}" ; regName="${regName%.test.sh}"
-			case "$regName" in ''|*[!A-Za-z0-9._-]*|[!A-Za-z0-9]*) continue ;; esac
+			case "$regName" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*|[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]*) continue ;; esac
 			if [ -f "$MMDAPP/.local/agents/testing/tests/$regName.md" ] ; then regSkipped=$(( regSkipped + 1 )) ; echo "skipped: $regName is registered already" ; continue ; fi
 			AgentsToolsTestbedPut "$regName" "$regProject" "${regFile#"${MMDAPP%/}"/}" "$regNow" || return 1
 			regCount=$(( regCount + 1 )) ; regIds="$regIds $regName"
@@ -140,7 +120,7 @@ AgentsToolsTestbedRegister(){ ## the operation, its arguments...
 		return 0
 	fi
 	[ -n "$regId" ] && [ -n "$regScript" ] || { echo "⛔ ERROR: $MDSC_CMD $regOp: syntax is <test-id> --project <p> --script <path> [options], or --from-folder <dir> --project <p> -- ${regId:+the --script is needed}${regId:-the test id and the --script are needed}" >&2 ; return 1 ; }
-	case "$regId" in ''|*[!A-Za-z0-9._-]*|[!A-Za-z0-9]*) echo "⛔ ERROR: $MDSC_CMD $regOp: not the id of a test (letters, digits, dot, dash, underscore): $regId" >&2 ; return 1 ;; esac
+	case "$regId" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*|[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]*) echo "⛔ ERROR: $MDSC_CMD $regOp: not the id of a test (letters, digits, dot, dash, underscore): $regId" >&2 ; return 1 ;; esac
 	[ ! -f "$MMDAPP/.local/agents/testing/tests/$regId.md" ] || { echo "⛔ ERROR: $MDSC_CMD $regOp: $regId is registered already -- change it with --test-update" >&2 ; return 1 ; }
 	AgentsToolsTestbedScriptFile "$regProject" "$regScript" > /dev/null || { echo "⛔ ERROR: $MDSC_CMD $regOp: no such script: $regScript (as given, below the source of $regProject, or below the workspace)" >&2 ; return 1 ; }
 	AgentsToolsTestbedPut "$regId" "$regProject" "$regScript" "$regNow" || return 1
@@ -148,9 +128,7 @@ AgentsToolsTestbedRegister(){ ## the operation, its arguments...
 	AgentsToolsTestbedSayNotEligible "$regOp" "$regId"
 }
 
-## Said on stderr, once for each folder, after a registration whose tests stand in a folder that no testing directive names: the registration stands,
-## and the system's runs leave those tests out (AgentsToolsTestbedEligibleIds). Never a fault of the registration; where the directives could not be read
-## that is said by the reader and nothing more.
+## Said on stderr, once for each folder, after a registration whose tests stand in a folder that no testing directive names: the registration stands and the system's runs leave those tests out (AgentsToolsTestbedEligibleIds); where the directives could not be read the reader says that and nothing more.
 AgentsToolsTestbedSayNotEligible(){ ## the operation, test id...
 	local sayEligible sayId sayFile sayFolder
 	sayEligible="$( printf '%s\n' "${@:2}" | AgentsToolsTestbedEligibleIds "$1" )" || return 0
@@ -205,14 +183,13 @@ AgentsToolsTestbedUnregister(){ ## the operation, test id
 	## A member the common options placed (agentsCommonPlaced) stands before the operation's own words: that word alone is shifted.
 	[ "${agentsCommonPlaced:-}" != yes ] || shift
 	[ $# -eq 1 ] && [ -n "$1" ] || { echo "⛔ ERROR: $MDSC_CMD $unrOp: syntax is <test-id>" >&2 ; return 1 ; }
-	case "$1" in ''|*[!A-Za-z0-9._-]*|[!A-Za-z0-9]*) echo "⛔ ERROR: $MDSC_CMD $unrOp: not the id of a test (letters, digits, dot, dash, underscore): $1" >&2 ; return 1 ;; esac
+	case "$1" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*|[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]*) echo "⛔ ERROR: $MDSC_CMD $unrOp: not the id of a test (letters, digits, dot, dash, underscore): $1" >&2 ; return 1 ;; esac
 	[ -f "$MMDAPP/.local/agents/testing/tests/$1.md" ] || { echo "⛔ ERROR: $MDSC_CMD $unrOp: $1 is not registered" >&2 ; return 1 ; }
 	rm -f "$MMDAPP/.local/agents/testing/tests/$1.md" || return 1
 	echo "unregistered: $1"
 }
 
-## --test-invalidate <test-id>: the pass record of the test is dropped (the runner's record, $HOME/.agents/magic-team/suite-results/<test-id>), so the
-## next batch runs it whatever state it passed on; the metadata keeps when.
+## --test-invalidate <test-id>: the pass record of the test (the runner's, $HOME/.agents/magic-team/suite-results/<test-id>) is dropped so that the next batch runs it whatever state it passed on; the metadata keeps when.
 AgentsToolsTestbedInvalidate(){ ## the operation, test id
 	local invOp="$1" invId="" invPairs=() invKey
 	shift
@@ -221,7 +198,7 @@ AgentsToolsTestbedInvalidate(){ ## the operation, test id
 	invId="${1:-}"
 	[ $# -eq 1 ] && [ -n "$invId" ] || { echo "⛔ ERROR: $invOp: syntax is <test-id>" >&2 ; return 1 ; }
 	[ -f "$MMDAPP/.local/agents/testing/tests/$invId.md" ] || { echo "⛔ ERROR: $MDSC_CMD $invOp: $invId is not registered" >&2 ; return 1 ; }
-	case "$invId" in ''|*[!A-Za-z0-9._-]*|[!A-Za-z0-9]*) return 1 ;; esac
+	case "$invId" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*|[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]*) return 1 ;; esac
 	rm -rf "${HOME:-/nonexistent}/.agents/magic-team/suite-results/$invId" 2> /dev/null
 	for invKey in project script functionality keywords rig documents resources nightly registered-at updated-at ; do invPairs+=( "$invKey" "$( AgentsToolsTestbedGet "$invId" "$invKey" )" ) ; done
 	AgentsToolsTestbedWrite "$invId" ${invPairs[@]+"${invPairs[@]}"} invalidated-at "$( date +"%Y-%m-%d %H:%M %z" )" || return 1
@@ -242,14 +219,12 @@ AgentsToolsTestbedSelect(){ ## project (may be empty), namespace (may be empty),
 	done
 }
 
-## The tests of a project, one id a line; the retest queue's --project. A row whose script is not
-## there any more is named once on stderr and left out: the row cannot be run, and one stale row
-## would otherwise refuse every request that names the project.
+## The tests of a project, one id a line, for the retest queue's --project; a row whose script is not there any more is named once on stderr and left out, since one stale row would otherwise refuse every request that names the project.
 AgentsToolsTestbedProjectTests(){ ## project
-	local projectTest projectFile projectGone=""
+	local projectTest projectGone=""
 	while IFS= read -r projectTest ; do
 		[ -n "$projectTest" ] || continue
-		projectFile="$( AgentsToolsTestbedScriptFile "$1" "$( AgentsToolsTestbedGet "$projectTest" script )" )" || {
+		AgentsToolsTestbedScriptFile "$1" "$( AgentsToolsTestbedGet "$projectTest" script )" > /dev/null || {
 			projectGone="$projectGone"$'\n'"$projectTest" ; continue ; }
 		printf '%s\n' "$projectTest"
 	done <<< "$( AgentsToolsTestbedSelect "$1" "" "" | LC_ALL=C cut -f1 | LC_ALL=C sort )"
@@ -264,7 +239,7 @@ AgentsToolsTestbedPassed(){ ## test id...
 	local passedRunner="${MDLT_ORIGIN:-}/myx/myx.distro-agents/sh-test/AgentsRunTests.sh"
 	[ $# -gt 0 ] || return 0
 	if [ -f "$passedRunner" ] ; then
-		( cd "${passedRunner%/*}/.." && "$BASH" "$passedRunner" --passed "$@" 2> /dev/null ) | LC_ALL=C awk -v ids=" $* " 'index( ids, " " $1 " " ) > 0'
+		( cd "${passedRunner%/*}/.." && "$BASH" "$passedRunner" --passed "$@" 2> /dev/null ) | LC_ALL=C awk -v idList=" $* " 'index( idList, " " $1 " " ) > 0'
 	else
 		printf '%s -\n' "$@"
 	fi
@@ -273,24 +248,21 @@ AgentsToolsTestbedPassed(){ ## test id...
 ## The runs of the tests in the last run folders of the runner: `<id><TAB><run folder><TAB><rc><TAB><seconds>`, the newest run first.
 AgentsToolsTestbedRuns(){ ## the number of run folders to look at
 	local runsDir runsFound
-	## A run a session started stands in that session's own sandbox; the workspace's folder holds every other one.
-	## The newest by the run folder's own stamp, never by its path: two roots' paths sort apart from their stamps.
+	## A run a session started stands in that session's own sandbox and the workspace's folder holds every other one; the newest is by the run folder's own stamp, never by its path, since two roots' paths sort apart from their stamps.
 	runsFound="$( { ls -d "$MMDAPP/.local/temp/mdat-tests"/2*/ 2> /dev/null
 		[ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || ls -d "$MDAT_SPAWN_SANDBOX_ROOT/output/mdat-tests"/2*/ 2> /dev/null ; } \
-		| LC_ALL=C awk '{ n = $0 ; sub( /\/$/, "", n ) ; sub( /^.*\//, "", n ) ; print n "\t" $0 ; }' | LC_ALL=C sort -r | head -"$1" | LC_ALL=C cut -f2 )"
+		| LC_ALL=C awk '{ dirName = $0 ; sub( /\/$/, "", dirName ) ; sub( /^.*\//, "", dirName ) ; print dirName "\t" $0 ; }' | LC_ALL=C sort -r | LC_ALL=C sed -n "1,${1}p" | LC_ALL=C cut -f2 )"
 	[ -n "$runsFound" ] || return 0
 	for runsDir in $runsFound ; do
 		LC_ALL=C grep -H -e '^rc=' -e '^seconds=' "$runsDir"*.receipt 2> /dev/null
 	done | LC_ALL=C awk -F: '
-		{ file = $1 ; key = $2 ; sub( /^.*\//, "", file ) ; name = file ; sub( /\.receipt$/, "", name ) ; run = $1 ; sub( /\/[^\/]*$/, "", run ) ; sub( /^.*\//, "", run ) ; val = $0 ; sub( /^[^=]*=/, "", val ) ;
-		  if ( $2 ~ /^rc=/ ) rcOf[name SUBSEP run] = val ; else if ( $2 ~ /^seconds=/ ) secOf[name SUBSEP run] = val ;
-		  seen[name SUBSEP run] = 1 ; }
-		END { for ( k in seen ) { split( k, p, SUBSEP ) ; print p[1] "\t" p[2] "\t" ( k in rcOf ? rcOf[k] : "-" ) "\t" ( k in secOf ? secOf[k] : "-" ) ; } ; }' | LC_ALL=C sort -t $'\t' -k1,1 -k2,2r
+		{ fileName = $1 ; sub( /^.*\//, "", fileName ) ; testName = fileName ; sub( /\.receipt$/, "", testName ) ; runName = $1 ; sub( /\/[^\/]*$/, "", runName ) ; sub( /^.*\//, "", runName ) ; valText = $0 ; sub( /^[^=]*=/, "", valText ) ;
+		  if ( $2 ~ /^rc=/ ) rcOf[testName SUBSEP runName] = valText ; else if ( $2 ~ /^seconds=/ ) secOf[testName SUBSEP runName] = valText ;
+		  seenKey[testName SUBSEP runName] = 1 ; }
+		END { for ( keyAt in seenKey ) { split( keyAt, partList, SUBSEP ) ; print partList[1] "\t" partList[2] "\t" ( keyAt in rcOf ? rcOf[keyAt] : "-" ) "\t" ( keyAt in secOf ? secOf[keyAt] : "-" ) ; } ; }' | LC_ALL=C sort -t $'\t' -k1,1 -k2,2r
 }
 
-## --test-list [--project <p>] [--namespace <n>] [--keyword <k>]: the registered tests that answer, with their stats and a short run history, as rows:
-## `test<TAB>id<TAB>project<TAB>functionality<TAB>keywords<TAB>nightly<TAB>passed-on-this-state<TAB>invalidated-at<TAB>runs<TAB>passes<TAB>fails`, after each
-## its last runs `run<TAB>id<TAB>run folder<TAB>PASS|FAIL<TAB>seconds` (the last three of the last forty run folders), and a last row `tests<TAB>n<TAB>passed<TAB>not passed`.
+## --test-list [--project <p>] [--namespace <n>] [--keyword <k>]: the registered tests that answer, with their stats and a short run history, as rows `test<TAB>id<TAB>project<TAB>functionality<TAB>keywords<TAB>nightly<TAB>passed-on-this-state<TAB>invalidated-at<TAB>runs<TAB>passes<TAB>fails`, after each its last three runs from the last forty run folders as `run<TAB>id<TAB>run folder<TAB>PASS|FAIL<TAB>seconds`, and a last row `tests<TAB>n<TAB>passed<TAB>not passed`.
 AgentsToolsTestbedList(){ ## the operation, its arguments...
 	local listOp="$1" listProject="" listNamespace="" listKeyword="" listIds listRows listPassed listRuns listTotal=0 listPassedCount=0 listLine listId
 	shift
@@ -307,7 +279,7 @@ AgentsToolsTestbedList(){ ## the operation, its arguments...
 		shift 2
 	done
 	listRows="$( AgentsToolsTestbedSelect "$listProject" "$listNamespace" "$listKeyword" | LC_ALL=C sort )"
-	listIds="$( printf '%s\n' "$listRows" | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (n++ ? " " : ""), $1 }' )"
+	listIds="$( printf '%s\n' "$listRows" | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (idCount++ ? " " : ""), $1 ; }' )"
 	if [ -n "$listIds" ] ; then
 		listPassed="$( AgentsToolsTestbedPassed $listIds )"
 		listRuns="$( AgentsToolsTestbedRuns 40 )"
@@ -315,20 +287,19 @@ AgentsToolsTestbedList(){ ## the operation, its arguments...
 		listPassed="" listRuns=""
 	fi
 	for listId in $listIds ; do
-		listLine="$( printf '%s\n' "$listPassed" | LC_ALL=C awk -v id="$listId" '$1 == id { print $2 ; exit ; }' )"
+		listLine="$( printf '%s\n' "$listPassed" | LC_ALL=C awk -v wantId="$listId" '$1 == wantId && ! idFound { print $2 ; idFound = 1 ; }' )"
 		listTotal=$(( listTotal + 1 )) ; [ -z "$listLine" ] || [ "$listLine" = "-" ] || listPassedCount=$(( listPassedCount + 1 ))
 		printf 'test\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t' "$listId" "$( AgentsToolsTestbedGet "$listId" project )" "$( AgentsToolsTestbedGet "$listId" functionality )" "$( AgentsToolsTestbedGet "$listId" keywords )" \
 			"$( AgentsToolsTestbedGet "$listId" nightly )" "${listLine:--}" "$( AgentsToolsTestbedGet "$listId" invalidated-at )"
-		printf '%s\n' "$listRuns" | LC_ALL=C awk -F'\t' -v id="$listId" '$1 == id { runs++ ; if ( $3 == "0" ) passes++ ; else fails++ ; } END { printf "%d\t%d\t%d\n", runs, passes, fails ; }'
-		printf '%s\n' "$listRuns" | LC_ALL=C awk -F'\t' -v id="$listId" '$1 == id && shown < 3 { shown++ ; printf "run\t%s\t%s\t%s\t%s\n", $1, $2, ( $3 == "0" ? "PASS" : "FAIL" ), $4 ; }'
+		printf '%s\n' "$listRuns" | LC_ALL=C awk -F'\t' -v wantId="$listId" '$1 == wantId { runCount++ ; if ( $3 == "0" ) passCount++ ; else failCount++ ; } END { printf "%d\t%d\t%d\n", runCount, passCount, failCount ; }'
+		printf '%s\n' "$listRuns" | LC_ALL=C awk -F'\t' -v wantId="$listId" '$1 == wantId && shownCount < 3 { shownCount++ ; printf "run\t%s\t%s\t%s\t%s\n", $1, $2, ( $3 == "0" ? "PASS" : "FAIL" ), $4 ; }'
 	done
 	printf 'tests\t%s\t%s\t%s\n' "$listTotal" "$listPassedCount" "$(( listTotal - listPassedCount ))"
 	## A zero with no registry counts the registry, not the tests on disk: said apart, on stderr, so the table stays as it is.
 	[ -d "$MMDAPP/.local/agents/testing/tests" ] || echo "# $MDSC_CMD $listOp: this workspace has no testbed registry ($MMDAPP/.local/agents/testing/tests does not exist), so 0 counts the registry, not the checks on disk -- register them with --test-register --from-folder <sh-test folder> --project <p>" >&2
 }
 
-## Tests put into the one retest queue of the machine (AgentsTools.RetestQueue.include), as the queue is called: the queue is the only one, and a
-## request is about this copy of the package. Prints what the queue prints (the request id); with --wait, the outcome.
+## Tests put into the one retest queue of the machine (AgentsTools.RetestQueue.include), a request being about this copy of the package: prints what the queue prints (the request id), and with --wait the outcome.
 AgentsToolsTestbedEnqueue(){ ## the operation, why, wait flag (wait|no-wait), test id...
 	local enqueueOp="$1" enqueueWhy="$2" enqueueWait="$3" enqueueRc=0 enqueueBy=""
 	shift 3
@@ -341,11 +312,9 @@ AgentsToolsTestbedEnqueue(){ ## the operation, why, wait flag (wait|no-wait), te
 	return "$enqueueRc"
 }
 
-## --run-oldest-untested [--wait|--no-wait] and --run-all-nightly-regressions [--wait|--no-wait]: tests of the testbed put into the retest queue.
-## The oldest untested is the registered test, of those that have not passed on the state they would run on now, registered first (its id breaking a tie);
-## the nightly regressions are all that are registered `nightly: yes`. Both are of the eligible tests alone (AgentsToolsTestbedEligibleIds).
+## --run-oldest-untested and --run-all-nightly-regressions, each [--wait|--no-wait]: tests of the testbed put into the retest queue, the oldest untested being the registered test not passed on the state it would run on now that was registered first (its id breaking a tie) and the nightly regressions all that are registered `nightly: yes`, both of the eligible tests alone (AgentsToolsTestbedEligibleIds).
 AgentsToolsTestbedRun(){ ## the operation, its arguments...
-	local runOp="$1" runWait="no-wait" runRows runEligible runIds runPassed runPick="" runWhy
+	local runOp="$1" runWait="no-wait" runRows runEligible runPassed runPick="" runWhy
 	shift
 	## A member the common options placed (agentsCommonPlaced) stands before the operation's own words: that word alone is shifted.
 	[ "${agentsCommonPlaced:-}" != yes ] || shift
@@ -362,7 +331,7 @@ AgentsToolsTestbedRun(){ ## the operation, its arguments...
 	## Only the eligible tests are run: those below a sh-test folder a testing directive names.
 	runEligible="$( printf '%s\n' "$runRows" | LC_ALL=C cut -f1 | AgentsToolsTestbedEligibleIds "$runOp" )" || return 1
 	runRows="$( printf '%s\n' "$runRows" | AGENTS_TESTBED_ELIGIBLE="$runEligible" LC_ALL=C awk -F'\t' '
-		BEGIN { n = split( ENVIRON["AGENTS_TESTBED_ELIGIBLE"], eligibleLines, "\n" ) ; for ( i = 1; i <= n; i++ ) if ( eligibleLines[i] != "" ) eligible[eligibleLines[i]] = 1 ; }
+		BEGIN { lineCount = split( ENVIRON["AGENTS_TESTBED_ELIGIBLE"], eligibleLines, "\n" ) ; for ( lineNo = 1; lineNo <= lineCount; lineNo++ ) if ( eligibleLines[lineNo] != "" ) eligible[eligibleLines[lineNo]] = 1 ; }
 		$1 in eligible' )"
 	if [ -z "$runRows" ] ; then
 		echo "# $MDSC_CMD $runOp: no registered test is in a sh-test folder that a testing directive names (the project declare magic-team:testing:<project-glob>:<sh-test-path>:<host-glob>) -- nothing is put in the queue" >&2
@@ -370,10 +339,9 @@ AgentsToolsTestbedRun(){ ## the operation, its arguments...
 	fi
 	case "$runOp" in
 		--run-oldest-untested)
-			runIds="$( printf '%s\n' "$runRows" | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (n++ ? " " : ""), $1 }' )"
-			runPassed="$( AgentsToolsTestbedPassed $runIds )"
+			runPassed="$( AgentsToolsTestbedPassed $( printf '%s\n' "$runRows" | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (idCount++ ? " " : ""), $1 ; }' ) )"
 			runPick="$( printf '%s\n' "$runRows" | AGENTS_TESTBED_PASSED="$runPassed" LC_ALL=C awk -F'\t' '
-				BEGIN { n = split( ENVIRON["AGENTS_TESTBED_PASSED"], passedLines, "\n" ) ; for ( i = 1; i <= n; i++ ) { split( passedLines[i], word, " " ) ; if ( word[1] != "" && word[2] != "" && word[2] != "-" ) passedOn[word[1]] = 1 ; } ; }
+				BEGIN { lineCount = split( ENVIRON["AGENTS_TESTBED_PASSED"], passedLines, "\n" ) ; for ( lineNo = 1; lineNo <= lineCount; lineNo++ ) { split( passedLines[lineNo], wordList, " " ) ; if ( wordList[1] != "" && wordList[2] != "" && wordList[2] != "-" ) passedOn[wordList[1]] = 1 ; } ; }
 				$1 != "" && !( $1 in passedOn ) { print $2 "\t" $1 ; }' | LC_ALL=C sort | LC_ALL=C sed -n 1p | LC_ALL=C cut -f2 )"
 			if [ -z "$runPick" ] ; then
 				echo "# $MDSC_CMD $runOp: every registered test has passed on the state it would run on now -- nothing is put in the queue" >&2
