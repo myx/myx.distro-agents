@@ -1,25 +1,7 @@
 #!/usr/bin/env bash
-## Behavioural check on --manager-spawn-member, the operation of the console's own family --manager-* that starts one
-## member with a prompt, run rather than read, against a rig machine built here: a workspace with its own members, a
-## second workspace whose members the machine's members index names, a stand-in console that records the brief it is
-## given, where it was started and as whom, and a fake `curl` that answers Slack. No real CLI is started. Held: the
-## member named gets the prompt as its brief, behind the spawn brief block of the standing default routine, in a new
-## coworking session of its own -- the id printed is the session's and the run's own; a prompt with a quote, a `%`, a
-## backslash and a first line that starts with `-` arrives byte for byte, from standard input and from a file, and no
-## word of it is ever an argument; the name or comment given is on the record, and so is the description; the start
-## makes a dispatch item, and prints one `spawn` row and nothing else. Refused, each in one error line, with nothing
-## started -- no sandbox, no record, no item, no console: an empty prompt, a name that is no member, a member whose
-## SKILL.md says `status: reference-only`, human-owner among them, and that member alone, by that line alone. The
-## member is resolved as every operation that names one resolves it where it is dispatched: one set up only in
-## another workspace of the machine is started here, on its skillset from there, a reference-only one of that
-## workspace is refused by its SKILL.md there, and one the index knows in no known workspace is refused in the
-## resolution's own words, by the spawn proxy: the operation brings no member itself. A member started with no session id in the caller's environment outlives its starter: it
-## leads a process group of its own, runs to its own end and records its close. The caller rule of the family holds,
-## the operation's place in the family is one arm and one include, it starts through the spawn proxy and by no way
-## of its own, and its help pair gives the form the row is checked against. The kinds of start the console's Launchpad offers (--kind coworking
-## with --also, standalone, work-duty, free, and --goal) are held in section 9b: the routine each runs under, a member that is none among
-## several starting nobody, and a work-duty refused while that member's duty runs. Offline; only the rig's own tree is read
-## or written.
+## Behavioural check on --manager-spawn-member against a rig machine: the member gets its prompt whole in a session of its own,
+## what is refused with nothing started, resolution across workspaces, the kinds of start, the caller rule, outliving the starter.
+## A stand-in console records what it is given and a fake curl answers Slack; no real CLI is started; rig tree only.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -35,14 +17,12 @@ rigRefuse(){
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 ## A process this rig starts and signals later is noted with when it began, and is signalled only while its pid is still that process.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
-## A spawn of this rig that is not waited for starts the control thread of its session, a detached process that
-## outlives this check: the rig ends it, before its tree is removed (the guard is in AgentsSessionControlStartCheck).
+## A start not waited for leaves a detached control thread: the rig ends it before removing its tree.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerSpawnMemberCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-## THE OTHER WORKSPACE OF THE RIG MACHINE stands in a folder of its own outside the rig's: no folder under .local/agents/scratch/,
-## where every rig lives, is a workspace of a machine (LocalToolsPlacesWorkspaceRoots), so a member set up there would be set up nowhere.
+## The other workspace stands outside .local/agents/scratch/, where no folder counts as a workspace of the machine.
 mkdir -p "$MMDAPP/.local/temp" || rigRefuse "the workspace has no .local/temp for the other workspace of the rig"
 rigMachine="$( mktemp -d "$MMDAPP/.local/temp/AgentsManagerSpawnMemberCheck.XXXXXXXX" )" || rigRefuse "no folder could be made for the other workspace of the rig"
 rigMachine="$( cd "$rigMachine" && pwd -P )" || exit 1
@@ -106,9 +86,7 @@ rigMember "$rigThereSkills" keeper-thereref reference-only
 } > "$rigHome/.agents/magic-team/members.registry"
 printf 'ws-here\t%s\nws-there\t%s\n' "$rigWs" "$rigThere" > "$rigHome/.agents/magic-team/directories.registry"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
-## The console a start runs. It keeps, under the id of its run: the brief it was given, where it was started, as
-## whom and in which session, its own process and process group. It hands back, so no retry follows, and with
-## RIG_RUN it stays for that many seconds, or until the file `release`.
+## The console a start runs: keeps its brief, place, identity and process by run id, hands back, and stays RIG_RUN s or until `release`.
 rigConsoleWrite(){
 	printf '%s\n' '#!/usr/bin/env bash' \
 		'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records what it was given.' \
@@ -166,15 +144,15 @@ rigRecord(){ ## run id -- the spawn record of that run
 	printf '%s\n' "$rigWs/.local/agents/spawned/$1/$1.spawn.md"
 }
 rigHeader(){ ## run id, header -- that header of the run's record
-	LC_ALL=C awk -v wantHeader="$2" '$0 == "---" { if ( ++fm > 1 ) exit ; next ; } fm == 1 && index( $0, wantHeader ": " ) == 1 { print substr( $0, length( wantHeader ) + 3 ) ; exit ; }' "$( rigRecord "$1" )" 2> /dev/null
+	LC_ALL=C awk -v wantHeader="$2" '$0 == "---" { if ( ++dashCount > 1 ) exit ; next ; } dashCount == 1 && index( $0, wantHeader ": " ) == 1 { print substr( $0, length( wantHeader ) + 3 ) ; exit ; }' "$( rigRecord "$1" )" 2> /dev/null
 }
 rigPromptOf(){ ## brief file -- the prompt in it: what stands between the spawn brief block and the sandbox lines
 	LC_ALL=C awk '
-		! past && $0 == "When done, hand back and Wait until dismissed." { past = 1 ; first = 1 ; next ; }
-		past && first { first = 0 ; if ( $0 == "" ) next ; }
-		past && $0 == "## Your sandbox" { exit ; }
-		past { held[++n] = $0 ; }
-		END { if ( n > 0 && held[n] == "" ) n-- ; for ( i = 1 ; i <= n ; i++ ) print held[i] ; }
+		! pastBrief && $0 == "When done, hand back and Wait until dismissed." { pastBrief = 1 ; firstLine = 1 ; next ; }
+		pastBrief && firstLine { firstLine = 0 ; if ( $0 == "" ) next ; }
+		pastBrief && $0 == "## Your sandbox" { exit ; }
+		pastBrief { heldLine[++heldCount] = $0 ; }
+		END { if ( heldCount > 0 && heldLine[heldCount] == "" ) heldCount-- ; for ( lineAt = 1 ; lineAt <= heldCount ; lineAt++ ) print heldLine[lineAt] ; }
 	' "$1"
 }
 rigItemNamed(){ ## item name -- whether it is named as a dispatch item of the spawn proxy
@@ -224,8 +202,7 @@ rigAssert "the spawn record of the run holds that text, with its short id, and t
 rigAssert "it is another session than the first: each start is a session of its own" "$( [ -n "$rigNamed" ] && [ "$rigNamed" != "$rigFirst" ] && echo another ) $( rigHeader "$rigNamed" session-id | LC_ALL=C grep -c -x -F -- "$rigNamed" )" "another 1"
 rigWaitFor 30 test -s "$rigSc/done.$rigNamed"
 
-## S7: two sessions carrying one name tell apart by the short id that name ends with. The second start below
-## is given the very name of the first, so a list of them shows two rows and neither reads as the other.
+## Two sessions given one name are told apart by the short id the name ends with.
 rigRun "$rigTmp/prompt.two" "$rigOp" keeper-myx --session-name-or-comment "coworking"
 rigSame="$rigId"
 rigAssert "the two sessions share the name they were given, and each carries its own short id" \
@@ -271,7 +248,7 @@ rigAssert "human-owner, whose SKILL.md says status: reference-only: rc 1, nothin
 rigRun "$rigTmp/prompt.two" "$rigOp" keeper-ref
 rigAssert "any member whose SKILL.md says so is refused the same, by that line and not by its name" "$rigRc $( rigRefusedLine keeper-ref ) [$( rigMade )]" "1 1 [$rigMadeBefore]"
 rigAssert "the refusal is the one check every start makes, asked here once: the operation reads no SKILL.md itself and writes no line of its own for it (AgentsSpawnReferenceOnlyCheck holds the check)" \
-	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawn.include" 2> /dev/null | LC_ALL=C grep -c -e 'AgentsToolsTeamMemberStartCheck "' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawn.include" 2> /dev/null | LC_ALL=C grep -c -e 'reference-only' -e 'SKILL\.md' -e 'identity record' || : )" "1 0"
+	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerSpawn.include 2> /dev/null | LC_ALL=C grep -c -e 'AgentsToolsTeamMemberStartCheck "' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerSpawn.include 2> /dev/null | LC_ALL=C grep -c -e 'reference-only' -e 'SKILL\.md' -e 'identity record' || : )" "1 0"
 printf -- '---\nname: keeper-ref\nstatus: active\n---\n\n# keeper-ref\n' > "$rigSkills/keeper-ref/SKILL.md"
 rigRun "$rigTmp/prompt.two" "$rigOp" keeper-ref
 rigAssert "control: the same member with status: active is started" "$rigRc $( LC_ALL=C awk -F'\t' '{ print $1, $3 ; }' "$rigTmp/out" )" "0 spawn keeper-ref"
@@ -307,9 +284,9 @@ rigRun "$rigTmp/prompt.two" "$rigOp" keeper-lost
 rigAssert "a member the machine's index knows in no workspace the machine knows is refused by the spawn proxy, in the words of the one resolution, and nothing is started" \
 	"$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "⛔ ERROR: DistroAgentsTools --intern-op-agent-spawn-proxy: member 'keeper-lost' is in the team members index but is present in no tracked workspace -- nothing was done." "$rigTmp/err" || : ) $( rigErrors ) [$( rigMade )]" "1 0 1 1 [$rigMadeBefore]"
 rigAssert "the operation brings no member itself, a rule AgentsMemberWorkspaceCheck holds for the whole package: the bring is not named in its include at all, and it resolves no workspace" \
-	"$( LC_ALL=C grep -c -e 'AgentsToolsMemberSkillsetBring "' "$rigHere/manager/AgentsTools.ManagerSpawn.include" 2> /dev/null || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawn.include" 2> /dev/null | LC_ALL=C grep -c -e 'AgentsToolsMemberSkillsetBring' -e 'AgentsToolsMemberWorkspaceResolve' -e 'AgentsToolsMemberInvited' -e 'members\.registry' || : )" "0 0"
+	"$( LC_ALL=C grep -c -e 'AgentsToolsMemberSkillsetBring "' "$rigHere"/*/AgentsTools.ManagerSpawn.include 2> /dev/null || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerSpawn.include 2> /dev/null | LC_ALL=C grep -c -e 'AgentsToolsMemberSkillsetBring' -e 'AgentsToolsMemberWorkspaceResolve' -e 'AgentsToolsMemberInvited' -e 'members\.registry' || : )" "0 0"
 rigAssert "it finds a member read only, by the two functions of the machine's directory of members, once each: the folder of one, and whether a name is in it" \
-	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawn.include" 2> /dev/null | LC_ALL=C grep -c -e 'AgentsToolsTeamMemberDirectory "' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawn.include" 2> /dev/null | LC_ALL=C grep -c -e 'AgentsToolsTeamMemberDirectoryText ' || : ) $( cat "$rigHere"/*/*.include | LC_ALL=C grep -c -E '^AgentsToolsTeamMemberDirectory(Text)?\(\)\{' || : )" "1 1 2"
+	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerSpawn.include 2> /dev/null | LC_ALL=C grep -c -e 'AgentsToolsTeamMemberDirectory "' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerSpawn.include 2> /dev/null | LC_ALL=C grep -c -e 'AgentsToolsTeamMemberDirectoryText ' || : ) $( cat "$rigHere"/*/*.include | LC_ALL=C grep -c -E '^AgentsToolsTeamMemberDirectory(Text)?\(\)\{' || : )" "1 1 2"
 
 echo "-- 8. a failed start says so, and prints no row --"
 chmod -x "$rigWs/DistroAgentsConsole.sh"
@@ -390,14 +367,12 @@ rigRun /dev/null "$rigOp" keeper-myx --kind work-duty --goal "the scope: the boa
 rigAssert "control: once that duty ended, a new one starts, with the goal as its comments or scope" "$rigRc $( LC_ALL=C awk -F'\t' '{ print $1, $3 ; }' "$rigTmp/out" )" "0 spawn keeper-myx"
 [ -z "$rigId" ] || rigWaitFor 30 test -s "$rigSc/done.$rigId"
 rigAssert "the start of a work-duty is the proxy's, as every start: the operation names no routine file but the standalone routine, and asks the duty routine of the scheduler's own function" \
-	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawn.include" | LC_ALL=C grep -c -e 'AgentsToolsScheduleDutyRoutine ' -e 'AgentsToolsScheduleWorkDutyRecord ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawn.include" | LC_ALL=C grep -c -e 'work-duty.routine.md' || : )" "3 0"
+	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerSpawn.include | LC_ALL=C grep -c -e 'AgentsToolsScheduleDutyRoutine ' -e 'AgentsToolsScheduleWorkDutyRecord ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerSpawn.include | LC_ALL=C grep -c -e 'work-duty.routine.md' || : )" "3 0"
 rm -f "$rigSc/release"
 
 echo "-- 10. the caller rule, and the place in the family --"
 rigMadeBefore="$( rigMadeSettled )"
-## Any member but magic-coordinator: the coordinator manages runs from its own sessions (AgentsToolsManagerCallerCheck).
-## A real member session carries its session id, and the refusal is recorded in that session's own store, so the
-## refusal adds no store of its own: the duty run above stands in for it.
+## Any member but magic-coordinator; the refusal is recorded in the duty run's own session store, so it adds none.
 rigPre=( "MDAT_SPAWN_AGENT=magic-developer" "MDAT_SPAWN_SESSION_ID=$rigDuty" )
 rigRun "$rigTmp/prompt.two" "$rigOp" keeper-myx
 rigPre=()
@@ -406,9 +381,9 @@ rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout
 rigRun /dev/null --manager-spawn-no-such
 rigAssert "an operation its subject does not have is refused by name, rc 1" "$rigRc $( rigWhole "$rigTmp/err" "DistroAgentsTools: ⛔ ERROR: invalid option: --manager-spawn-no-such" )" "1 1"
 rigAssert "the family has one arm for the starts, which sources their include, and that include asks nobody who calls" \
-	"$( LC_ALL=C grep -c -x -e '	--manager-spawn-\*)' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSpawn.include"' "$rigHere/manager/AgentsTools.Manager.include" || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawn.include" 2> /dev/null | LC_ALL=C grep -c -e 'AgentsToolsManagerCallerCheck' -e 'AgentsToolsActingMember' || : )" "1 1 0"
+	"$( LC_ALL=C grep -c -x -e '	--manager-spawn-\*)' "$rigHere"/*/AgentsTools.Manager.include || : ) $( LC_ALL=C grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSpawn.include"' "$rigHere"/*/AgentsTools.Manager.include || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerSpawn.include 2> /dev/null | LC_ALL=C grep -c -e 'AgentsToolsManagerCallerCheck' -e 'AgentsToolsActingMember' || : )" "1 1 0"
 rigAssert "it starts through the spawn proxy, in one call, and by no way of its own: it names no console and starts no process itself" \
-	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawn.include" 2> /dev/null | LC_ALL=C grep -c -e 'DistroAgentsTools --intern-op-agent-spawn-proxy ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSpawn.include" 2> /dev/null | LC_ALL=C grep -c -e 'DistroAgentsConsole' -e 'uuidgen' -e '[)] *&$' || : )" "1 0"
+	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerSpawn.include 2> /dev/null | LC_ALL=C grep -c -e 'DistroAgentsTools --intern-op-agent-spawn-proxy ' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.ManagerSpawn.include 2> /dev/null | LC_ALL=C grep -c -e 'DistroAgentsConsole' -e 'uuidgen' -e '[)] *&$' || : )" "1 0"
 
 echo "-- 11. a member started from a bare console outlives its starter --"
 rm -f "$rigSc/release"
@@ -439,23 +414,23 @@ rigWaitFor 60 rigClosed "$rigLone"
 rigAssert "and records its own close after its starter ended" "$( rigClosed "$rigLone" && printf yes || printf no )" yes
 
 echo "-- 12. the help pair --"
-rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"
-rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
+rigHelpInclude="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.include )"
+rigHelpMd="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.help.md )"
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp $rigSyntaxWords"
 rigEntry(){ ## -- the operation's entry in the help.md, from under its heading to the next operation's
-	LC_ALL=C awk -v head="$( printf '\t\t%s %s' "$rigOp" "$rigSyntaxWords" )" '$0 == head { on = 1 ; next ; } on && /^\t\t--/ { exit ; } on { print ; }' "$rigHelpMd"
+	LC_ALL=C awk -v headText="$( printf '\t\t%s %s' "$rigOp" "$rigSyntaxWords" )" '$0 == headText { inEntry = 1 ; next ; } inEntry && /^\t\t--/ { exit ; } inEntry { print ; }' "$rigHelpMd"
 }
 rigAssert "the operation has its syntax echo, its syntax line and its entry, once each, and in no other form" "$( LC_ALL=C grep -c -x -F -- "echo \"$rigSyntax\" >&2" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -x -F -- "$rigSyntax" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -x -F -- "$( printf '\t\t%s %s' "$rigOp" "$rigSyntaxWords" )" "$rigHelpMd" || : ) $( LC_ALL=C grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpInclude" || : ) $( LC_ALL=C grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpMd" || : )" "1 1 1 1 1"
 rigForm="$( rigEntry | LC_ALL=C sed -n -e 's/^[[:space:]]*`\(spawn <.*>\)`$/\1/p' )"
 rigAssert "its entry gives the form of the row" "$rigForm" "spawn <session-id> <member> <name> <dispatch-item>"
-rigAssert "and the row a start printed has exactly the fields that form names" "$( LC_ALL=C awk -F'\t' -v wantFields="$( printf '%s\n' "$rigForm" | LC_ALL=C awk '{ print NF ; }' )" '{ rows++ ; if ( NF != wantFields ) bad++ ; } END { printf "%s:%s", ( rows > 0 ? "rows" : "none" ), bad + 0 ; }' "$rigTmp/pass.out" )" "rows:0"
+rigAssert "and the row a start printed has exactly the fields that form names" "$( LC_ALL=C awk -F'\t' -v wantFields="$( printf '%s\n' "$rigForm" | LC_ALL=C awk '{ print NF ; }' )" '{ rowCount++ ; if ( NF != wantFields ) badCount++ ; } END { printf "%s:%s", ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp/pass.out" )" "rows:0"
 rigAssert "the entry names the status that refuses a member, the member it gives as one, and the operation whose brief block the member gets" "$( for rigWord in 'status: reference-only' human-owner '--spawn-session --routine-default' ; do rigEntry | LC_ALL=C grep -c -F -- "\`$rigWord\`" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "yyy"
 rigAssert "control: the entry was cut up to the next operation's heading, and holds its own text" "$( rigEntry | LC_ALL=C grep -c -F -- 'TAB-separated' || : ) $( rigEntry | LC_ALL=C awk 'END { print ( NR > 0 && NR < 60 ) ? "cut" : "not cut: " NR " lines" ; }' )" "1 cut"
 rigRun /dev/null --help-syntax
 rigAssert "--help-syntax prints its line, once" "$rigRc $( LC_ALL=C grep -c -x -F -- "$rigSyntax" "$rigTmp/err" || : )" "0 1"
 
 echo "-- 13. nothing but the rig's own Slack was asked --"
-rigAssert "every request of this check went to the fake curl, and each was a Slack method" "$( [ -s "$rigSc/calls" ] && echo asked ) $( LC_ALL=C awk '$1 == "" { bad++ ; } END { print bad + 0 ; }' "$rigSc/calls" 2> /dev/null )" "asked 0"
+rigAssert "every request of this check went to the fake curl, and each was a Slack method" "$( [ -s "$rigSc/calls" ] && echo asked ) $( LC_ALL=C awk '$1 == "" { badCount++ ; } END { print badCount + 0 ; }' "$rigSc/calls" 2> /dev/null )" "asked 0"
 
 ## The runs started here close their records apart from this check: waited for, so none writes into a tree that is gone.
 rigLeft=90

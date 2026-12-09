@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.OpManagerConfigDigest.include -- the operation `--manager-config-digest`, sourced by AgentsTools.ManagerConfig.include with the operation's arguments.
-## The settings of this workspace as they are, by subject: TAB-separated rows a screen
-## reads. Their form is the help entry's.
+## `--manager-config-digest`, sourced by AgentsTools.ManagerConfig.include with the arguments: the settings as they
+## are, by subject, in the TAB-separated rows of the help entry. It writes nothing (MAGIC.md, ManagerSettings).
 		local digestOp="$1" digestName digestKnown digestFound digestWanted=" " digestLines digestLine digestCount digestFull=""
 		shift
+		type AgentsToolsManagerConfigLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSettings.include"
 		## Each line in full, where that is asked ahead of every name.
 		if [ "${1:-}" = "--full" ] ; then
 			digestFull="full"
@@ -25,23 +25,226 @@
 		[ $# -gt 0 ] || digestWanted=" $agentsManagerConfigSubjects "
 		for digestName in $agentsManagerConfigSubjects ; do
 			case "$digestWanted" in *" $digestName "*) ;; *) continue ;; esac
-			case "$digestName" in
-				workspace) digestLines="$( AgentsToolsManagerConfigWorkspace )" || : ;;
-				cli) digestLines="$( AgentsToolsManagerConfigCli )" || : ;;
-				systems) digestLines="$( AgentsToolsManagerConfigSystems )" || : ;;
-				loop) digestLines="$( AgentsToolsManagerConfigLoop )" || : ; [ -n "$digestLines" ] || continue ;;
-				scopes) digestLines="$( AgentsToolsManagerConfigScopes )" || : ;;
-				interface|console|control) digestLines="$( AgentsToolsManagerConfigDeclared "$digestName" )" || : ;;
-			esac
-			digestCount=0
-			if [ -n "$digestLines" ] ; then
-				while IFS= read -r digestLine ; do
-					digestCount=$(( digestCount + 1 ))
-				done <<< "$digestLines"
-			fi
+			## `|| :` keeps a failing line of a subject from ending it.
 			{
-				printf 'subject\t%s\t%s\n' "$digestName" "$digestCount"
-				[ -z "$digestLines" ] || printf '%s\n' "$digestLines"
-			} | AgentsToolsManagerConfigLabelled "$digestFull"
+				case "$digestName" in
+					workspace)
+						type AgentsSettingsScopeFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
+						type LocalToolsPlacesListText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include"
+						local placeName placeKind placeCeiling placePath placeState modeValue modeSource modeFull
+						AgentsToolsManagerConfigPathLine workspace paths workspace-root "${MMDAPP%/}"
+						AgentsToolsManagerConfigPathLine workspace paths tooling-origin "${MDLT_ORIGIN%/}"
+						AgentsToolsManagerConfigPathLine workspace paths team-data-root "${MDAT_DATA_ROOT:-}"
+						AgentsToolsManagerConfigPathLine workspace paths session-records "${MMDAPP%/}/.local/agents/spawned"
+						AgentsToolsManagerConfigPathLine workspace paths session-stores "${MMDAPP%/}/.local/agents/sessions"
+						AgentsToolsManagerConfigPathLine workspace paths settings "$( AgentsSettingsStoreDir "${MMDAPP%/}" )"
+						## The mode line carries the fields of a changeable one, and belongs to the configuration all the same.
+						read -r modeValue modeSource modeFull <<< "$( AgentsToolsManagerConfigMode )" || :
+						AgentsToolsManagerConfigLine workspace mode "$agentsManagerConfigModeKey" set "${modeValue:-just-agents}" "${modeSource:-default}" "$agentsManagerConfigModeTakes" choice workspace "$( AgentsSettingsScopeFile "${MMDAPP%/}" magic-team )"
+						if [ "$modeFull" = "yes" ] ; then
+							AgentsToolsManagerConfigLine workspace mode full-team-rig set yes
+						else
+							AgentsToolsManagerConfigLine workspace mode full-team-rig missing no
+						fi
+						while IFS='	' read -r placeName placeKind placeCeiling placePath placeState ; do
+							[ -n "$placeName" ] || continue
+							[ "$placePath" != "-" ] || placePath=""
+							if [ "$placeState" = "present" ] ; then
+								AgentsToolsManagerConfigLine workspace places "$placeName" set "$placePath"
+							else
+								AgentsToolsManagerConfigLine workspace places "$placeName" missing "$placePath"
+							fi
+						done <<< "$( LocalToolsPlacesListText "${MMDAPP%/}" )"
+					;;
+					cli) AgentsToolsManagerConfigCli ;;
+					systems)
+						type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include"
+						type AgentsSettingsScopes > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
+						type AgentsToolsCredentialShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.include"
+						local sysRow sysKind sysGroup sysScope sysCatalogue="" sysHeld="" sysKey sysSpec sysLacking sysValue sysState sysShown sysFile=""
+						## The systems are a list kept in AgentsTools.MemberWorkspace.include, none of whose functions this one calls: that file is loaded for the list alone.
+						[ -n "${agentsMemberSettingSystems:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
+						while IFS= read -r sysKey ; do
+							[ -n "$sysKey" ] || continue
+							sysSpec="$( AgentsToolsOwnerSetupOptionSpec "$sysKey" )" || :
+							## An entry of scope `-` belongs to no one scope: it is no key the team's scope lacks.
+							[ -z "$sysSpec" ] || [ "${sysSpec%%|*}" = "-" ] || sysCatalogue="${sysCatalogue}named"$'\t'"$sysKey"$'\t'"${sysSpec%%|*}"$'\n'
+						done <<< "$( LC_ALL=C sed -n 's/^		\([A-Z][A-Z0-9_]*\))$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include" )"
+						## Process substitution throughout: the values hold credentials, and a here-string is a file on disk.
+						while IFS= read -r sysScope ; do
+							[ -n "$sysScope" ] || continue
+							while IFS= read -r sysValue ; do
+								sysHeld="${sysHeld}held"$'\t'"$sysScope"$'\t'"$sysValue"$'\n'
+							done < <( AgentsSettingsScopeValues "${MMDAPP%/}" "$sysScope" "" )
+						done <<< "$( AgentsSettingsScopes "${MMDAPP%/}" )"
+						## A `scope` row a system and scope in the order first met, then a `key` row for each key it holds; `none` where no scope.
+						while IFS= read -r sysRow ; do
+							case "$sysRow" in
+								none$'\t'*) AgentsToolsManagerConfigLine systems "${sysRow#*$'\t'}" "" missing "" ;;
+								scope$'\t'*)
+									IFS=$'\t' read -r sysKind sysGroup sysScope sysState sysLacking <<< "$sysRow"
+									sysFile="$( AgentsSettingsScopeFile "${MMDAPP%/}" "$sysScope" )"
+									AgentsToolsManagerConfigLine systems "$sysGroup" "$sysScope" "$sysState" "$sysLacking"
+								;;
+								key$'\t'*)
+									sysKey="${sysRow#*$'\t'}" ; sysValue="${sysKey#*$'\t'}" ; sysKey="${sysKey%%$'\t'*}"
+									## The key's own line: a credential in its one form, in full a URL password masked alone.
+									sysState="set" ; sysShown="$sysValue"
+									if AgentsToolsManagerConfigKeySecret "$sysKey" ; then
+										sysState="secret-set" ; sysShown="$( AgentsToolsCredentialShown "$sysValue" )"
+									elif [ -n "$digestFull" ] && sysShown="$( AgentsToolsCredentialUrlShown "$sysValue" )" ; then
+										sysState="secret-set"
+									else
+										sysShown="$sysValue"
+									fi
+									AgentsToolsManagerConfigLine systems "$sysGroup" "$sysKey" "$sysState" "$sysShown" "$sysScope" - - - "$sysFile"
+								;;
+							esac
+						done < <( printf '%s' "$sysCatalogue$sysHeld" | LC_ALL=C awk -v systemNames="$agentsMemberSettingSystems" '
+							BEGIN { FS = "\t" ; systemCount = split( systemNames, systemList, " " ) ; }
+							{
+								if ( $1 == "named" ) { keyName = $2 ; scopeName = $3 ; }
+								else {
+									scopeName = $2 ; keyName = substr( $0, length( $2 ) + 7 ) ;
+									valueAt = index( keyName, "=" ) ;
+									heldValue[scopeName, substr( keyName, 1, valueAt - 1 )] = substr( keyName, valueAt + 1 ) ;
+									keyName = substr( keyName, 1, valueAt - 1 ) ;
+								}
+								for ( systemAt = 1 ; systemAt <= systemCount ; systemAt++ ) {
+									if ( index( keyName, systemList[systemAt] "_" ) != 1 ) continue ;
+									if ( !( ( systemAt, scopeName ) in scopeSeen ) ) { scopeSeen[systemAt, scopeName] = 1 ; scopeList[systemAt, ++scopeCount[systemAt]] = scopeName ; }
+									if ( keyName !~ /^[A-Z][A-Z0-9_]*$/ || ( systemAt, scopeName, keyName ) in keySeen ) continue ;
+									keySeen[systemAt, scopeName, keyName] = 1 ;
+									keyList[systemAt, scopeName] = keyList[systemAt, scopeName] " " keyName ;
+								}
+							}
+							END {
+								for ( systemAt = 1 ; systemAt <= systemCount ; systemAt++ ) {
+									groupName = tolower( systemList[systemAt] ) ;
+									if ( !scopeCount[systemAt] ) print "none\t" groupName ;
+									for ( scopeAt = 1 ; scopeAt <= scopeCount[systemAt] ; scopeAt++ ) {
+										scopeName = scopeList[systemAt, scopeAt] ;
+										keyCount = split( keyList[systemAt, scopeName], keyNames, " " ) ;
+										scopeState = "missing" ; lackingKeys = "" ; heldRows = "" ;
+										for ( keyAt = 1 ; keyAt <= keyCount ; keyAt++ ) {
+											keyName = keyNames[keyAt] ;
+											if ( heldValue[scopeName, keyName] == "" ) { lackingKeys = lackingKeys ( lackingKeys == "" ? "" : "," ) keyName ; continue ; }
+											scopeState = "set" ;
+											heldRows = heldRows "key\t" keyName "\t" heldValue[scopeName, keyName] "\n" ;
+										}
+										printf "scope\t%s\t%s\t%s\t%s\n%s", groupName, scopeName, scopeState, lackingKeys, heldRows ;
+									}
+								}
+							}' )
+					;;
+					loop) AgentsToolsManagerConfigLoop ;;
+					scopes)
+						type AgentsSettingsScopes > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
+						type AgentsToolsCredentialShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.CredentialDisplay.include"
+						local scopesName scopesRow scopesKey scopesValue scopesShown
+						while IFS= read -r scopesName ; do
+							[ -n "$scopesName" ] || continue
+							if ! AgentsSettingsScopeHas "${MMDAPP%/}" "$scopesName" ; then
+								echo "# $MDSC_CMD --manager-config-digest: the scope '$scopesName' cannot be read, so its keys are not listed" >&2
+								continue
+							fi
+							while IFS= read -r scopesRow ; do
+								scopesKey="${scopesRow%%$'\t'*}" ; scopesValue="${scopesRow#*$'\t'}"
+								## A credential as set or not, in its one form; in full a URL password under any other key masked alone.
+								if AgentsToolsManagerConfigKeySecret "$scopesKey" ; then
+									if [ -n "$scopesValue" ] ; then
+										AgentsToolsManagerConfigLine scopes "$scopesName" "$scopesKey" secret-set "$( AgentsToolsCredentialShown "$scopesValue" )"
+									else
+										AgentsToolsManagerConfigLine scopes "$scopesName" "$scopesKey" secret-missing ""
+									fi
+								elif [ -z "$scopesValue" ] ; then
+									AgentsToolsManagerConfigLine scopes "$scopesName" "$scopesKey" missing ""
+								elif [ -n "$digestFull" ] && scopesShown="$( AgentsToolsCredentialUrlShown "$scopesValue" )" ; then
+									AgentsToolsManagerConfigLine scopes "$scopesName" "$scopesKey" secret-set "$scopesShown"
+								else
+									AgentsToolsManagerConfigLine scopes "$scopesName" "$scopesKey" set "$scopesValue"
+								fi
+							done < <( AgentsSettingsScopeValues "${MMDAPP%/}" "$scopesName" "" | digestScope="$scopesName" LC_ALL=C awk -v commandName="$MDSC_CMD" '
+								{
+									valueAt = index( $0, "=" ) ;
+									keyName = substr( $0, 1, valueAt - 1 ) ;
+									if ( keyName == "" ) next ;
+									if ( !( keyName in keyValue ) ) keyList[++keyCount] = keyName ;
+									keyValue[keyName] = substr( $0, valueAt + 1 ) ;
+								}
+								END {
+									for ( keyAt = 1 ; keyAt <= keyCount ; keyAt++ ) {
+										if ( keyList[keyAt] !~ /^[A-Z][A-Z0-9_]*$/ ) { oddCount++ ; continue ; }
+										print keyList[keyAt] "\t" keyValue[keyList[keyAt]] ;
+									}
+									if ( oddCount ) printf "# %s --manager-config-digest: the scope \047%s\047 holds %d line(s) whose name is not a setting\047s -- capital letters, digits and _ -- so they are not listed\n", commandName, ENVIRON["digestScope"], oddCount > "/dev/stderr" ;
+								}' )
+						done <<< "$( AgentsSettingsScopes "${MMDAPP%/}" )"
+					;;
+					interface|console|control)
+						local declaredSubject declaredGroup declaredKey declaredKind declaredPlaces declaredDefault declaredTakes declaredSave declaredValue declaredFrom declaredScope declaredFile declaredOffers nowPlace nowValue nowSource nowFormer
+						while IFS='|' read -r declaredSubject declaredGroup declaredKey declaredKind declaredPlaces declaredDefault declaredTakes declaredSave ; do
+							[ "$declaredSubject" = "$digestName" ] && [ -n "$declaredKey" ] || continue
+							declaredOffers="$( AgentsToolsManagerConfigSettingOffers "$declaredTakes" )" || :
+							if [ "$declaredTakes" = "@origins" ] ; then
+								## As a console reads the origin: the user's, else the workspace's; its own installed copy is no value.
+								declaredFrom="user"
+								declaredValue="$( AgentsToolsManagerConfigUserValue MDLT_CONSOLE_ORIGIN )" || :
+								case "$declaredValue" in ''|"''"|'""') declaredFrom="workspace" ; declaredValue="$( AgentsToolsManagerConfigSystemValue MDLT_CONSOLE_ORIGIN )" || : ;; esac
+								declaredValue="${declaredValue#"${MMDAPP%/}/"}"
+								case "$declaredValue" in
+									''|"''"|'""'|.local) declaredValue="" ; declaredFrom="default" ;;
+									source) declaredValue="${MMDAPP%/}/source" ;;
+								esac
+								case "$declaredValue" in *[[:space:]]*|*,*|*=*|*'|'*) declaredValue="" ; declaredFrom="default" ;; esac
+								## An origin set by hand is one more of what the line offers, marked so.
+								[ -z "$declaredValue" ] || AgentsToolsManagerConfigSettingTakes choice "$declaredOffers" "$declaredValue" read || declaredOffers="$declaredOffers,$declaredValue=$declaredValue (set by hand)"
+							else
+								## The first place of its row that holds a value it takes, else the default.
+								declaredValue="$declaredDefault" ; declaredFrom="default"
+								for nowPlace in $declaredPlaces ; do
+									case "$nowPlace" in
+										environment) nowValue="${!declaredKey:-}" ; nowSource="environment" ;;
+										user)
+											nowValue="$( AgentsToolsManagerConfigUserValue "$declaredKey" )" || :
+											## A value saved under the key the setting had before (`<was>=<now>` pairs) is still the user's.
+											nowFormer=",$agentsManagerConfigFormerKeys,"
+											if [ -z "$nowValue" ] && [ "${nowFormer%%"=$declaredKey,"*}" != "$nowFormer" ] ; then
+												nowFormer="${nowFormer%%"=$declaredKey,"*}"
+												nowValue="$( AgentsToolsManagerConfigUserValue "${nowFormer##*,}" )" || :
+											fi
+											nowSource="user"
+										;;
+										system) nowValue="$( AgentsToolsManagerConfigSystemValue "$declaredKey" )" || : ; nowSource="workspace" ;;
+										team) nowValue="$( AgentsToolsManagerConfigTeamValue "$declaredKey" )" || : ; nowSource="workspace" ;;
+										*) continue ;;
+									esac
+									nowValue="$( AgentsToolsManagerConfigSettingFormer "$declaredKey" "$nowValue" )" || :
+									if AgentsToolsManagerConfigSettingTakes "$declaredKind" "$declaredOffers" "$nowValue" read ; then
+										declaredValue="$nowValue" ; declaredFrom="$nowSource"
+										break
+									fi
+								done
+							fi
+							IFS=$'\t' read -r declaredScope declaredFile <<< "$( AgentsToolsManagerConfigSettingPlace "$declaredPlaces" "${declaredSave:-}" )"
+							AgentsToolsManagerConfigLine "$digestName" "$declaredGroup" "$declaredKey" set "$declaredValue" "$declaredFrom" "$declaredOffers" "$declaredKind" "$declaredScope" "$declaredFile"
+						done <<< "$agentsManagerConfigSettings"
+					;;
+				esac || :
+			} | {
+				digestLines="" ; digestCount=0
+				while IFS= read -r digestLine ; do
+					digestCount=$(( digestCount + 1 )) ; digestLines="$digestLines$digestLine"$'\n'
+				done
+				## Only a team rig has a main loop: with no line the subject is left out.
+				[ "$digestName" != "loop" ] || [ "$digestCount" -gt 0 ] || exit 0
+				## Every row gets its label here, from the declaration ahead of the separator (AgentsManagerConfigLabels.awk).
+				{
+					printf '%s\n' "$agentsManagerConfigLabels"
+					printf '\034\n'
+					printf 'subject\t%s\t%s\n' "$digestName" "$digestCount"
+					printf '%s' "$digestLines"
+				} | LC_ALL=C awk -v capitals="$agentsManagerConfigLabelCapitals" -v full="${digestFull:+1}" -v earlier="$agentsManagerConfigEarlierForm" -v deployed="$agentsManagerConfigDeployed" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerConfigLabels.awk"
+			}
 		done
 		return 0

@@ -1,37 +1,8 @@
 #!/usr/bin/env bash
-## Behavioural check on `Launchpad` of the manager screen (sh-lib/manager/LocalManagerScreen.py), run rather than read.
-## The screen's own code runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py),
-## and where it would call the dispatcher it calls a stand-in script (check-fixtures/manager-screen.tools.stub.sh),
-## which notes each start, its arguments word for word and what came on its standard input, and prints the fixture
-## kept for that operation: rows in the form `--manager-routine-list` prints, and the three lines
-## `--spawn-session` prints. Held: entering `Launchpad` asks `--manager-routine-list --facts-only` once; its first row
-## under the row that goes up is `Free prompt`, then comes every routine in the order of the operation, each by its
-## selector without `.routine.md`; one that is not startable shows plainer, dimmed, with what the operation says of
-## it at the end of its row; the left pane shows the selected routine, its owner, its title, its executors, the kind
-## of its session and the name its session takes, and for one that is not startable the reason; it names `Enter
-## start` on a routine that can be started and on the free prompt, and nothing on one that cannot; Enter on a
-## routine opens the line to type in with the session's name, the selector without its owner and without
-## `.routine.md`, and Enter again calls `--spawn-session --routine <selector> --session-name-or-comment
-## <name>` once; a name typed over the default is the one passed, as one word; an emptied name passes none; Esc
-## starts nothing; Enter on a routine that cannot be started calls nothing and says why; Enter on the free prompt
-## takes one line, then a name that may be left empty, and calls `--spawn-session --routine-default` once with
-## the line on its standard input and no word of it among its arguments, whatever characters it holds; an empty line
-## is refused by the screen and starts nothing; Esc at either step starts nothing; what the operation printed, the
-## session id and the members, is shown, and the list is read again and holds the new session; and an error of the
-## start is shown, with no new session in the list.
-## Offline: no operation of the real tooling is called, no CLI is started, and no session of this machine is read.
-## Reconciled for F11.0: `Launch / Spawn` is named `Launchpad`, `Consoles (Tools)` `Consoles`; the spacer under
-## `Launchpad` moves each session row of the list one line down, and the spacer under `Free prompt` each routine;
-## the left pane has no `keys:` line any more, so the keys of a row are read from the status line (rigKeysNamed);
-## every dialog has bigger margins inside its frame (two empty lines under its top, one more under its buttons, three
-## blank cells at each side), so its box is four cells wider and two lines taller and what it holds stands where it
-## stood.
-## Reconciled for F11.5: `Launchpad` is a section of Magic-Team of its own, after Activity (`at magic-team`, two
-## steps down into it, with no pending question in the rig), and the new session is among the rows of Active Sessions,
-## the third and fourth lines of the list.
+## Check of `Launchpad` of the manager screen, on stand-in terminal and dispatcher. See MAGIC.md.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
+rigScreen=( "$MDLT_ORIGIN"/myx/myx.distro-.local/sh-lib/*/LocalManagerScreen.py )
 rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
 rigDriver="$rigFixtures/manager-screen.driver.py"
 rigTools="$rigFixtures/manager-screen.tools.stub.sh"
@@ -42,8 +13,7 @@ rigRefuse(){
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-## A spawn of this rig that is not waited for starts the control thread of its session, a detached process that
-## outlives this check: the rig ends it, before its tree is removed (the guard is in AgentsSessionControlStartCheck).
+## A spawn not waited for leaves a detached control thread, which the rig ends before its tree is removed.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenLaunchCheck )" || exit 1
@@ -65,12 +35,10 @@ rigRow(){ ## the fields of one row, joined by TAB
 	while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done
 	printf '%s\n' "$rowText"
 }
-## Five routines, by owner and then by selector: three that can be started, one of them with two executors; one
-## whose executors are any member; and a file that fails the routine contract, in a folder whose name its own does
-## not begin with. One session runs. Then the list of the sessions as it reads once a start has made a new one.
+## Routines that can be started, one that needs members, one broken file; then the sessions before and after a start.
 rigDaily=magic-coordinator.daily.routine.md
-rigS1=11111111-0000-4000-8000-000000000001 ; rigNew=99999999-0000-4000-8000-000000000009
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigOldSession=11111111-0000-4000-8000-000000000001 ; rigNew=99999999-0000-4000-8000-000000000009
+rigFixtureRows="$rigTmp/fixture" ; mkdir -p "$rigFixtureRows"
 rigWhy='its_executors,_magic-team,_is_any_member:_the_session_spawner_starts_it_only_with_members_named'
 {
 	rigRow routine keeper-myx.spec-conformance.routine.md keeper-myx startable keeper-myx - - keeper-myx.spec-conformance.routine_—_the_check -
@@ -78,28 +46,28 @@ rigWhy='its_executors,_magic-team,_is_any_member:_the_session_spawner_starts_it_
 	rigRow routine magic-coordinator.retro.routine.md magic-coordinator startable magic-coordinator,_magic-librarian coworking - The_retro -
 	rigRow routine magic-team.discuss.routine.md magic-team not-startable magic-team coworking - magic-team.discuss.routine_—_a_discussion "$rigWhy"
 	rigRow routine odd.routine.md rig-member broken - - - - the_file_does_not_open_with_a_frontmatter_block
-} > "$rigF/rows.--manager-routine-list"
+} > "$rigFixtureRows/rows.--manager-routine-list"
 rigOld(){
-	rigRow session "$rigS1" - running 2026-10-12_16:57_+0000 - 1 running=1 - - - '' - - - active
-	rigRow run "$rigS1" "$rigS1" keeper-myx spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig working
+	rigRow session "$rigOldSession" - running 2026-10-12_16:57_+0000 - 1 running=1 - - - '' - - - active
+	rigRow run "$rigOldSession" "$rigOldSession" keeper-myx spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig working
 }
-{ rigOld ; rigRow counters 1 0 1 0 3 0.42 ; } > "$rigF/rows"
+{ rigOld ; rigRow counters 1 0 1 0 3 0.42 ; } > "$rigFixtureRows/rows"
 {
 	rigRow session "$rigNew" daily running 2026-10-13_02:30_+0000 - 2 running=2 - - - '' - - - active
 	rigRow run "$rigNew" "$rigNew" magic-coordinator spawn-started running running 2026-10-13_02:30_+0000 - rig-host ws-rig working
 	rigRow run "$rigNew" 98989898-0000-4000-8000-000000000098 magic-librarian spawn-started running running 2026-10-13_02:30_+0000 - rig-host ws-rig working
 	rigOld
 	rigRow counters 2 0 3 0 3 0.42
-} > "$rigF/after.rows"
+} > "$rigFixtureRows/after.rows"
 {
 	printf '%s\n' "spawn-session: added magic-librarian: the rig says so"
 	printf '%s\n' "SESSION_ID=$rigNew" "ROUTINE=$rigDaily" "MEMBERS=magic-coordinator magic-librarian"
-} > "$rigF/rows.--spawn-session"
+} > "$rigFixtureRows/rows.--spawn-session"
 ## A fresh rig for one case: a copy of the fixtures, no call noted yet.
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureRows"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	: > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
@@ -110,16 +78,9 @@ rigScript(){ ## the commands of the driver on standard input, after the ones tha
 rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
-rigKeysNamed(){ ## cells name -- the row's own keys as the status line names them, in the words the pane's `keys:` line
-	## had before F11.0 removed it; `PANE-KEYS-LINE` where the pane still has a line of its own
-	local namedSaid namedWords="" namedPair namedKey namedWord
-	if rigVal "$1" | LC_ALL=C grep -q '^keys:' ; then printf 'PANE-KEYS-LINE' ; return 0 ; fi
-	namedSaid="$( rigVal "${1}Status" ) "
-	for namedPair in ENTER:Start ; do
-		namedKey="${namedPair%%:*}" ; namedWord="${namedPair#*:}"
-		case "$namedSaid" in *" $namedKey $namedWord "*) namedWords="${namedWords:+$namedWords  }$namedKey $( printf '%s' "$namedWord" | LC_ALL=C tr 'A-Z' 'a-z' )" ;; esac
-	done
-	[ -z "$namedWords" ] || printf 'keys: %s' "$namedWords"
+rigKeysNamed(){ ## cells name -- `keys: ENTER start` where the status line names it; `PANE-KEYS-LINE` where the pane has its own
+	case "$( rigVal "$1" )" in keys:*) printf 'PANE-KEYS-LINE' ; return 0 ;; esac
+	case "$( rigVal "${1}Status" ) " in *" ENTER Start "*) printf 'keys: ENTER start' ;; esac
 }
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
@@ -139,7 +100,7 @@ rigStarts(){ ## how many times the operation that starts a session was started, 
 rigStartWords(){ ## number -- the arguments of that start of the operation that starts a session, each between brackets
 	LC_ALL=C grep -F -- '[--spawn-session]' "$MANAGER_SCREEN_RIG/words" | LC_ALL=C sed -n "${1}p"
 }
-rigOthers(){ ## how many starts were none of the five operations this screen may call here (the slots of a routine are asked before its form): the list of the team is read while a dialog that offers members is open. The list of the locations, which every start of the screen reads, is not counted.
+rigOthers(){ ## how many starts were none of the operations this screen may call here (the slots of a routine are asked before its form): the list of the team is read while a dialog that offers members is open. The list of the locations, which every start of the screen reads, is not counted.
 	LC_ALL=C grep -c -v -e '^--manager-session-list' -e '^--manager-routine-list --facts-only$' -e '^--spawn-session' -e '^--manager-routine-slots ' -e '^--manager-team-member-list$' -e '^--manager-place-list$' "$MANAGER_SCREEN_RIG/calls" || :
 }
 rigType(){ ## text -- the keys that type it, one a character
@@ -161,8 +122,7 @@ rigInput(){ ## what the operation that starts a session got on its standard inpu
 echo "-- Launchpad lists the free prompt, then every routine --"
 rigCase list
 rigScript <<'RIGSCRIPT'
-## Launchpad is a section of Magic-Team of its own, after Activity: with no pending
-## question the rig's rows are `..`, Activity, then Launch -- two steps down
+## with no pending question the rows are `..`, Activity, Launchpad: two steps down
 turn
 keys DOWN DOWN
 turn
@@ -191,7 +151,7 @@ looks k
 RIGSCRIPT
 rigAssert "until it is entered the routines are not read"            "$( rigVal on.selected ) $( rigCalled '--manager-routine-list --facts-only' )" "launch 1"
 rigAssert "entering it asks the fast listing of the routines, once" "$( rigVal asked.path ) $( rigVal asked.reading ) $( rigCalled '--manager-routine-list --facts-only' ) $( rigOthers )" "magic-team/launch list:magic-team/launch 1 0"
-rigAssert "the rows under the row that goes up are the five starts of the Launchpad, one for each kind, in the order of the sketch (routine before free prompt)" "[$( rigVal title )] [$( rigVal row1 )][$( rigVal row2 )][$( rigVal row3 )][$( rigVal row4 )][$( rigVal row5 )][$( rigVal row6 )] $( rigVal in.rows )" "[Launchpad] [>..][ Start Coworking Session...][ Start Standalone Session...][ Start Work-Duty Session...][ Start Routine Session...][ Free Prompt...] 11"
+rigAssert "the rows under the row that goes up are the five starts of the Launchpad, one for each kind, routine before free prompt" "[$( rigVal title )] [$( rigVal row1 )][$( rigVal row2 )][$( rigVal row3 )][$( rigVal row4 )][$( rigVal row5 )][$( rigVal row6 )] $( rigVal in.rows )" "[Launchpad] [>..][ Start Coworking Session...][ Start Standalone Session...][ Start Work-Duty Session...][ Start Routine Session...][ Free Prompt...] 11"
 rigAssert "then every routine, in the order of the operation, by its selector without .routine.md" "[$( rigVal row8 )][$( rigVal row9 )][$( rigVal row10 )]" "[ keeper-myx.spec-conformance][ magic-coordinator.daily][ magic-coordinator.retro]"
 rigAssert "one that cannot be started carries what the operation says of it" "[$( rigVal row11 )][$( rigVal row12 )][$( rigVal row13 )]" "[ magic-team.discuss  not-startable][ odd                        broken][]"
 rigAssert "and shows plainer than the ones that can"                 "$( rigLooks k 10 86 86 )$( rigLooks k 11 86 86 )$( rigLooks k 12 86 86 )$( rigLooks k 13 86 86 )$( rigLooks k 14 86 86 )" "...DD"
@@ -200,9 +160,7 @@ rigAssert "on the row that goes up the left pane is the level's table, nothing a
 echo "-- the left pane shows the selected routine, and the keys that act on it --"
 rigCase pane
 rigScript <<'RIGSCRIPT'
-## R3: the list is opened at Magic-Team and stepped into Launch; inside it the rows are
-## `..`, the free prompt, then every routine -- so one step from the top reaches the free
-## prompt and one more reaches the first routine
+## inside Launchpad the rows are `..`, the starts, then every routine
 keys DOWN DOWN ENTER
 wait list 30
 keys DOWN DOWN DOWN DOWN DOWN
@@ -211,8 +169,7 @@ get free
 show f
 cells freeKeys 37 1 83
 cells freeKeysStatus 39 0 120
-## the rows are the operation's order: from the free prompt one step reaches
-## spec-conformance, and one more the daily meeting
+## one step from the free prompt reaches spec-conformance, one more the daily meeting
 keys DOWN
 turn
 keys DOWN
@@ -285,8 +242,7 @@ rigAssert "Enter on a routine opens its dialog, the keys on what the session is 
 rigAssert "the dialog says what will be started, and as whom"        "$( rigBoxHas d "║   routine   $rigDaily " ) $( rigBoxHas d '║   executors magic-coordinator: it runs as its executors, whoever is ' )" "1 1"
 rigAssert "its fields are what the session is to work on and its name, over Start and Cancel" "$( rigBoxHas d '║   Comments/Scope ' ) $( rigBoxHas d '║   Name of the session, or none ' ) $( rigBoxHas d ' »Start« ▅   Cancel  ▅' ) $( rigBoxHas d 'With no name the session shows by its id.' )" "1 1 1 1"
 rigAssert "until Enter is pressed again nothing is started"          "[$( rigVal waiting.dialog )] $( rigVal waiting.calls ) [$( rigVal waiting.reading )]" "[routine:task|] 0 []"
-## The bottom line is the COMMAND LINE: the keys that act now take it, and what the screen last
-## said stands at its right, cut to what is left -- so the notice is checked by its beginning.
+## The bottom line is the command line, with the last notice cut at its right, so a notice is checked by its start.
 rigAssert "Enter again starts it, beside the screen"                 "[$( rigVal started.dialog )] $( rigVal started.reading ) $( [ "$( printf '%s' "$( rigVal started.notice )" | LC_ALL=C grep -c 'start asked of the tool' )" -gt 0 ] && printf 1 || printf 0 )" "[] action:launch:$rigDaily 1"
 rigAssert "the operation is called once, with that routine and the name daily" "$( rigStarts ) [$( rigStartWords 1 )]" "1 [[--spawn-session][--routine][$rigDaily][--session-name-or-comment][daily]]"
 rigAssert "nothing goes to its standard input, and nothing else is called" "$( rigInput '' ) $( rigOthers )" "none 0"
@@ -416,7 +372,7 @@ echo "-- a routine that any member executes: its members are chosen in a dialog,
 rigMembersCase(){ ## name -- a fresh rig in which the list says of the discussion that it needs members, and the team has three members that can be started, one that is never started and one whose workspace is not here
 	rigCase "$1"
 	{
-		LC_ALL=C grep -v 'magic-team.discuss' "$rigF/rows.--manager-routine-list"
+		LC_ALL=C grep -v 'magic-team.discuss' "$rigFixtureRows/rows.--manager-routine-list"
 		rigRow routine magic-team.discuss.routine.md magic-team not-startable magic-team coworking - magic-team.discuss.routine_—_a_discussion "$rigWhy" members
 	} > "$MANAGER_SCREEN_RIG/rows.--manager-routine-list"
 	{
@@ -599,7 +555,7 @@ rigPadStart padDutyEmpty "DOWN DOWN DOWN" none
 rigAssert "work-duty with nothing typed: no --goal at all" "[$( rigPadWords )]" "[[--manager-spawn-member][magic-coordinator][--kind][work-duty]]"
 rigPadStart padDuty "DOWN DOWN DOWN" 'review the week'
 rigAssert "work-duty with comments: they go as --goal" "[$( rigPadWords )]" "[[--manager-spawn-member][magic-coordinator][--kind][work-duty][--goal][review the week]]"
-## the list of a free prompt opens on "none" (sketch 14.5: member or none); a member is one step down from it
+## the member list of a free prompt opens on "none"; a member is one step down from it
 rigMembersCase padFree
 rigScript <<RIGSCRIPT
 keys DOWN DOWN ENTER
@@ -679,7 +635,7 @@ RIGSCRIPT
 rigAssert "Enter reads the slots of the routine from the tooling, once, before any form opens" "$( rigCalled '--manager-routine-slots magic-team.gap.routine.md' )" "1"
 rigAssert "the form has a select for each entry that asks which member, and the read-only members of an entry that takes all" "[$( rigVal form.dialog )] $( rigBoxHas f 'keeper-?: choose one' ) $( rigBoxHas f 'partner-?: choose one' ) $( rigBoxHas f 'magic-x, magic-y' ) $( rigBoxHas f 'choose one' )" "[routine-slots:choose0|] 1 1 1 6"
 rigAssert "a participants entry that asks which member is a required select too, the other participants stay read-only, and nothing says it is left to the session" "$( rigBoxHas f 'participants magic-?: choose one' ) $( rigBoxHas f 'chosen in the session' ) $( rigBoxHas f 'participants magic-* (all)' )" "1 0 1"
-rigAssert "page two of a routine session has the Comments/Scope box (sketch 14.5), and no prompt" "$( rigBoxHas f '║   Comments/Scope ' ) $( rigBoxHas f 'What the session is to work on' )" "1 0"
+rigAssert "page two of a routine session has the Comments/Scope box, and no prompt" "$( rigBoxHas f '║   Comments/Scope ' ) $( rigBoxHas f 'What the session is to work on' )" "1 0"
 rigAssert "Start with nothing chosen starts nothing: the form says which entry asks, and the operation is not called" "[$( rigVal none.dialogSays )] $( rigStarts )" "[nothing is started: executors keeper-? asks which member, and none is chosen] 0"
 rigAssert "one chosen is not enough: the entry that has a single candidate is chosen too" "[$( rigVal one.dialogSays )] $( rigStarts )" "[nothing is started: executors partner-? asks which member, and none is chosen] 0"
 rigSlotsCase slotsrun

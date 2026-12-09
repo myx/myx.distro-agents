@@ -167,9 +167,8 @@ AgentsToolsRoutineStackFrameClosed(){ ## session id, the item whose accept close
 	' )" || return 1
 	closedLive="$( printf '%s\n' "$closedNew" | LC_ALL=C awk '/:(current|open)$/ { n++ ; } END { print n + 0 ; }' )"
 	if [ "$closedLive" != 0 ] ; then
-		type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-		AgentsToolsLocalLockTake "routine-stack-$closedSession" 30 "the routine stack of $closedSession" || return 1
-		closedLock="$agentsLocalLockPath"
+		type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+		AgentsToolsLocalLockTakeInto closedLock "routine-stack-$closedSession" 30 "the routine stack of $closedSession" || return 1
 		type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 		closedText="$( STACK_FRAMES_NEW="$closedNew" STACK_MOVE_LINE="" AgentsToolsRoutineStackRecordText < "$closedRecord" 2> /dev/null )" || :
 		type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
@@ -345,12 +344,11 @@ AgentsToolsRoutineStackMove(){ ## the verb, the routine file a push, replace or 
 	}
 	moveTopName="${moveNew##*$'\n'}" ; moveTopName="${moveTopName%:*}"
 	moveLine="routine-stack-${moveVerb%%-to}: $moveTopName at: $( date '+%Y-%m-%d %H:%M %z' ) by: $moveBy reason: ${moveReason:--}"
-	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-	AgentsToolsLocalLockTake "routine-stack-$moveSession" 30 "the routine stack of $moveSession" || {
+	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	AgentsToolsLocalLockTakeInto moveLock "routine-stack-$moveSession" 30 "the routine stack of $moveSession" || {
 		echo "$MDSC_CMD: ⛔ ERROR: --routine-stack $moveVerb: another move of session $moveSession holds its stack. Nothing was done." >&2
 		return 1
 	}
-	moveLock="$agentsLocalLockPath"
 	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 	moveText="$( STACK_FRAMES_NEW="$moveNew" STACK_MOVE_LINE="$moveLine" AgentsToolsRoutineStackRecordText < "$moveRecord" 2> /dev/null )" || :
 	case $'\n'"$moveText"$'\n' in *$'\n'"$moveLine"$'\n'*) ;; *) moveText="" ;; esac

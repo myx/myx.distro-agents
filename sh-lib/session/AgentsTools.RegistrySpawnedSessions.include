@@ -128,10 +128,9 @@ AgentsToolsRegistrySpawnedSessionsRebuild(){
 	local rebuildStamp="" rebuildDate="" rebuildNow="" rebuildOwn="" rebuildLock="" rebuildStatus=0 rebuildRecords="" rebuildRows=""
 	type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 	type AgentsSpawnedStoreStampInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 	AgentsToolsRegistryHousekeepingDue
-	AgentsToolsLocalLockTake registry-spawned-sessions 30 "the spawned-sessions registry" || return 1
-	rebuildLock="$agentsLocalLockPath"
+	AgentsToolsLocalLockTakeInto rebuildLock registry-spawned-sessions 30 "the spawned-sessions registry" || return 1
 	## The clock is read before the stamp, so a stamp older than it was read in a second already gone.
 	rebuildNow="$( date +%s )" || :
 	AgentsSpawnedStoreStampInto rebuildStamp "$MMDAPP"
@@ -461,7 +460,7 @@ $( LC_ALL=C awk '$2 ~ /\\/ { print $2 ; }' "$measuredFile" 2> /dev/null | LC_ALL
 AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may stand, then the render's own filters
 	## THE CACHE IS PER QUESTION: view, both filters and the live form (the fifth argument) shape the text, and one file for all of them served a wrong answer that looked fresh.
 	local keptName="${3:-all}.${4:-all}${5:+.$5}"
-	case "$keptName" in *[!A-Za-z0-9._-]*) keptName="unfiltered" ;; esac
+	case "$keptName" in *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) keptName="unfiltered" ;; esac
 	local keptFile="$MMDAPP/.local/agents/spawned-sessions.render.${1:-agents}.$keptName" keptAt keptNow keptTtl keptTemp keptStale keptRefresh
 	local keptStamp="" keptStampFile=""
 	## THE STAMP IS THE COPY'S OWN: one shared stamp let a filtered view's rebuild vouch for another view's older copy, and the
@@ -533,7 +532,7 @@ AgentsToolsRegistryRenderSpawnedSessions(){ ## view, session-id filter, state fi
 	local viewWanted="${1:-agents}" filterSession="${2:-}" filterState="${3:-}"
 	local measureFile="$MMDAPP/.local/agents/spawned-sessions.registry"
 	local registryFile thisHost thisWorkspace rowState rowLive
-	local extendedRows="" registryRow sawRow="false" sawAny="false" measuredRows="" measuredDated="" measuredAny="false" liveIds liveId liveKind livePath livePrepared liveUnprepared liveRowsFile
+	local extendedRows="" registryRow sawRow="false" sawAny="false" measuredRows="" measuredDated="" measuredAny="false" liveIds liveId liveKind livePath livePrepared=() liveUnprepared liveRowsFile
 	registryFile="$MMDAPP/.local/agents/spawned-sessions.registry"
 	printf '%s\n\n' "## spawned sessions"
 	if [ ! -d "$MMDAPP/.local/agents/spawned" ] ; then
@@ -563,12 +562,12 @@ AgentsToolsRegistryRenderSpawnedSessions(){ ## view, session-id filter, state fi
 			liveIds="$( AgentsToolsSessionLiveIds 2> /dev/null )"
 			[ -n "$liveIds" ] || return 0
 			## The prepared rows, in one cat: a session writes its own where its state is written.
-			livePrepared="" liveUnprepared=""
+			livePrepared=() liveUnprepared=""
 			for liveId in $liveIds ; do
 				liveRowsFile="${MMDAPP:-/nonexistent}/.local/agents/sessions/$liveId/control/live.rows"
-				if [ -s "$liveRowsFile" ] ; then livePrepared="$livePrepared $liveRowsFile" ; else liveUnprepared="$liveUnprepared $liveId" ; fi
+				if [ -s "$liveRowsFile" ] ; then livePrepared+=( "$liveRowsFile" ) ; else liveUnprepared="$liveUnprepared $liveId" ; fi
 			done
-			[ -z "$livePrepared" ] || cat $livePrepared 2> /dev/null || :
+			[ "${#livePrepared[@]}" -eq 0 ] || cat "${livePrepared[@]}" 2> /dev/null || :
 			[ -n "$liveUnprepared" ] || return 0
 			{
 				for liveId in $liveUnprepared ; do

@@ -6308,6 +6308,7 @@ Nothing is printed for a run whose record is not there.
 
 ## sh-lib/team-data/AgentsTools.TeamDataCommit.include
 
+
 AgentsTools.TeamDataCommit.include -- the commit step of every writer into the team-data
 store, and the push. Sourced, never run. Functions only.
 
@@ -6552,6 +6553,13 @@ is ahead of origin. Never fails and never changes anything: a silent dirty or
 unpushed store is what this exists to prevent.
 ~~~
 
+
+- `core.quotePath`/`-z` matter: a quoted path read as words is refused by the commit step as not under the store.
+- A writer that deletes what it has just written sets `MDAT_TEAM_DATA_COMMIT_WAIT=yes`: the history of a file is made before the file goes.
+- A path that is gone and that git never knew would fail `git add -A` for the whole commit and be owed for good; a deletion already staged skips the add and is committed. The audit log family is ignored by the store, so it is skipped and said, never owed.
+- One `ls-files`/`ls-tree` per folder and one awk pass keep a GC's thousands of deletions to a few git calls under the lock.
+- The owed push is the store being ahead: a failed or impossible push records it too, so the next call waits the lock out.
+
 ## sh-lib/member/AgentsTools.MemberWorkspace.include
 
 
@@ -6722,6 +6730,7 @@ collect: it is a question, read whenever one is.
 
 ## sh-lib/grants/AgentsTools.Grants.include
 
+
 AgentsTools.Grants.include -- the grants: declared, unrolled, and per session.
 
 Three files, each built from the one before, never edited at runtime:
@@ -6794,7 +6803,7 @@ The standing write of magic-librarian on the team members' skills this machine h
 (`approve:`): each change is held for the human-owner and applied when he approves. Rows
 of this workspace's own index only, never of a registry, which every workspace reads.
 Their kind is `skillset`, and they come before every other grant: a call on such a file
-is decided by its row here, whatever else would admit it too (AgentsToolsGrantsCheckSkillset).
+is decided by its row here, whatever else would admit it too (its row’s origin ends `:skillset`).
 Rebuilds the index the way the sibling myx.distro-* indices are rebuilt
 (IndexCacheMissDistro.include): the generator in a tested subshell into a temp file
 beside it, then mv -f. The temp is this write's own, by mktemp and never by $$, with
@@ -12513,3 +12522,712 @@ ThisSession's operations act on the session of the call and take no session, thr
 **Idle wait.** It waits on the floor, the routine's `input-scan-def:` scans as `scan:` sources, its `wait-sources:`, and the run's own wake marker. It returns to a checkpoint only for a single-participant routine or a run with no routine. Others keep their conversation. It marks the run idle. Open CheckList work is given back instead, except the wait-for-more item. A work duty holding a checkpoint may declare the count of its pending items and carry them across.
 
 **Topic and chapter.** The executor sets them. Anyone else escalates to the executor and up. The topic is `session-comment` on every record, and the thread root post is edited to match where the bot posted it.
+
+## sh-lib/manager/AgentsTools.ManagerSettings.include
+
+- Credentials: printed in one form only (`AgentsToolsCredentialShown`): the first quarter, then `*`. A password inside a URL is masked alone (`AgentsToolsCredentialUrlShown`), in the digest in full only. Which key is a credential is decided in `AgentsToolsManagerConfigKeySecret` alone: what the owner setup catalogue marks secret, and what a harness leg declares.
+- `.local` calls those three functions by name through the `secret` row of `sh-lib/config/scope-settings.list`, after sourcing the include that row names. That include must load all three: where one is missing, `.local` prints the value as it is.
+- The library loads each other include where its function calls it. The subject readers only the digest uses are the case arms of `AgentsTools.OpManagerConfigDigest.include`; the CLI and main loop readers stay functions, the dashboard reading them too.
+- Labels (`agentsManagerConfigLabels`): a row with no group and no key names the subject; with a group and no key, the group. `*` stands for any, a word ending in `*` for every word beginning so. The first row that fits wins, so a row of one key stands ahead of a row for any. A label is capitalised words, more than one; `{words}` is the key's words, `{name}` the key or group as written. `belongs` is `settings` (a user changes it, read at its next use, a row of the changeable settings) or `configuration` (deployed or measured). A description never holds a value, a digit, a path or an assignment. Every key this code prints under its own name has its own row.
+- Changeable settings (`agentsManagerConfigSettings`): `read from` lists `environment`, `user`, `system` (the workspace settings file), `team` in reading order; it is saved in the first of `user` and `team`, or in the file its last field names. `takes` is `<value>=<label>,...` or `<smallest>..<largest>`; no value or label holds `,`, `=` or `|`. A setting is here only where the tooling reads it at its next use, a wrong value cannot be saved and no running session breaks. No secret is kept here. An empty value removes the key.
+- Not changeable here: the CLI service, the harness tier and the wait round (a round longer than a CLI allows ends the waits of running sessions), and the other seconds of a control thread.
+
+## AgentsSessionControlStartCheck
+
+- By name: a session with a live run and a dead thread gets one again (`control` row, `started`, own process group, hangup ignored, the dead lock taken over); a living thread is left alone (`alive`).
+- `--all`: a row only for a session that needs a thread and has none alive. A session needs one while it is not finished. Not a finished one, one of another host alone, one whose open record names no run, or one opened by a waited start (`wait=true` on its transcript's START line).
+- No storm: the check leaves a session alone for five minutes after the last line of its thread's log; a start by name is immediate.
+- By name with no thread owed: finished and waited sessions are `not-needed` and lose a dead thread's pid file and lock; another host or no run is status 1; an unknown id is one error line. A run's own id names its session.
+- Two calls at once leave one thread. A thread that cannot start is `not-started` with the reason.
+- The one function (`AgentsToolsSessionControlStart`) answers at once; what it starts reads /dev/null, writes control/log, holds no descriptor of its starter and no name of a member's session.
+- The guard over `sh-test`: a check naming an operation that starts a detached thread sources `check-fixtures/rig-control-threads.include.sh` and ends them in its EXIT trap.
+- Listed as naming a spawn and starting no thread: AgentsThisSessionCheck (its one spawn is waited), AgentsHandbackNextCheck, AgentsHarnessSpawnToolCheck, AgentsDutyKillRestartCheck and AgentsHelpFormsCheck (their lines search or read text).
+
+## AgentsSessionControlDeathAnswerCheck
+
+- The review limit is held while a question about a death stands open in the session of a run waiting for review (`AgentsReviewWaitLeft`); not for another session or a death not asked yet; after the close the limit counts from it.
+- The answer is read from the question's record at a tick: a closed record with an option is kept on the death's line and carried out once; a withdrawn question settles the death. The thread is read by a call apart, on its period, and a hanging read holds no tick.
+- `fresh` and `resume` close the dead run as ended without close and start the member again in the same session, sandbox and item; a run that cannot resume starts as a new process and says so. Nothing starts while a process still runs as that run. `close` closes and processes the item; `kill` ends every live run. An item left in running, processed or another state still takes the verdict.
+- An answer that could not be carried out stays the reviewer's: asked again once per failure, with the reason; the same failure three times is said in the fourth question's first line. Nothing is retried by the tooling.
+- A true resume starts from the context the dead run kept, else from its brief with the reason.
+
+## sh-lib/manager/AgentsTools.ManagerScopeAgents.include
+
+- The functions are called by name from `sh-lib/config/scope-settings.list`. `.local` sources this file for the `secret` row, so the credential and settings loads stay at its top.
+- A key row's kind is `choice`, `number`, `text`, `tier` or `locked`. What it takes is `<value>=<label>,...`, `<smallest>..<largest>`, `-`, or the reason. No value holds a blank, `,`, `=` or `|`.
+- A preset takes the preset parameters, with the lists the preset include holds. The team and a member take the tiers, each `<preset>[:<effort>]`.
+- The efforts offered are `agentsPresetEfforts` in its order. A value already held is shown as it is, an older name included.
+- A preset that extends inherits the endpoint, and a service with its own endpoint offers none: both rows are locked and edited by hand.
+- `HUMAN_OWNER_CONSOLE_ACCOUNT` is the account whose console answers are the human-owner's. The owners role rows name authenticated accounts only, never a console account.
+
+## sh-lib/member/AgentsTools.LibrarianWork.include
+
+- The queue is magic-librarian's inbox, with no store of its own. A request is an `inquiry-*` carrying `update-kind` (document, knowledge or skill), `update-target` and `update-form` (message, text or edit).
+- The tooling records `update-target-date` and `update-target-checksum`; a requester never gives them. A request closes into `processed/` with `update-outcome` and `update-result`.
+- A text is the whole new skill file and an edit is an old and a new string, each between marker lines of the body. The librarian applies, refuses or closes. A note goes back only where the request asked with `--reply`.
+- A skillset write goes to the skill's source copy found through the member registry, never to an install or the HOME skills folder. Only magic-librarian calls it, only while learning is on, and it asks no permission.
+- `--doc-drift` compares each doc with the package's newest code file.
+- `--queue-ask` opens one pending question whose requester is the librarian: allow runs `--queue-done --apply` from the action kept beside it, deny leaves the request waiting, and an answer to a closed request does nothing.
+
+## AgentsManagerSessionReadCheck
+
+- For a session id: the `session` row and each `run` row as the list prints them, one `dispatch` row from the founder's record (`no-record` where a client founded it), one `control` row, then each run's record headers and one `store` row, `-` for what a run with no store cannot have. For a run's own id, that run alone under the session's rows.
+- A free text is exact: a TAB written `\t`, a backslash `\\`. An id that names nothing is one error line and status 1.
+- The registries are read as they lie while they hold the store as it is now. One is rebuilt where it is missing, lacks a sandbox folder or a record of one, lacks the id, lacks an ask, or says another status of an ask of the session. No time is compared.
+- Nothing else of the workspace is written. The registry's housekeeping thread is held off with `AGENTS_REGISTRY_HOUSEKEEPING`; another session's unreadable record or store changes nothing.
+
+## sh-lib/mcp/AgentsTools.InternMcpRequest.include
+
+- Scratch lives under the server's root, `agent-mcp.<server pid>`, in the calling session's output folder where it has one, else `.local/temp`.
+- Pace lines go to `schedule/pace.mcp`; the file is counted on a server's first request and every hundredth. The execute tool is left out, its time being the command's.
+- The wire lock is never taken from a live holder: the writer may be blocked on a pipe the host stopped draining, so a timeout drops the response.
+- Watchdog: it keeps when the call began and signals the group by number only while the leader is still that process. After the TERM it ends what is left one pid at a time. One whose handler was killed hard wakes later with a number that may be another process.
+- The root session RootSession keeps becomes `MDAT_SPAWN_SESSION_ID` and its member is read from its own folder. A store-less server sets none of it. The token is not read: serving a session proves nothing about adopting it. A pending mint is waited for up to a minute, then the call is refused.
+- Wait and asks: the bound is `MDAT_MCP_WAIT_BOUND` (1700 s, under a client's idle cutoff of about 1800 s). With a progress token a frame goes every `MDAT_MCP_PROGRESS_SECONDS` (60) and the bound is `MDAT_MCP_WAIT_BOUND_PROGRESS` (14400).
+- A path tool's request and result summary come back through the `.head` file as their own content part.
+
+## AgentsSpawnEndNoticeCheck
+
+- One tooling message for the end of a run, a fact and no question, its words a `# Session` block of `tooling-note.post.format.md`, posted after the record and item are closed.
+- A joined run with no handback is told in the parent's session thread. A run in its own session is told in the requesting session's thread, and a refused post does not stop its close.
+- A run whose handback stands in that thread gets no second message; one that handed back elsewhere is told as ended. The run's transcript is believed over its output.
+- A run no session requested and with no reviewer is told to the human-owner as a plain message.
+- A killed run is told as killed and by whom: the console's user, a member's TaskStop, or the tooling at its bound.
+- A dead run the advance pass closes is told once, not one whose supervising shell lives. A return starts an ended run again in the same session, sandbox and item.
+
+## sh-lib/spawn/AgentsTools.SpawnProxyClose.include
+
+- A dismissal is the run's own `dismissed` mark in the session store, which its harness reads first, and a `DISMISSED` block in the session chat with ts `-`, which a waiting run reads at its tick. A restart takes a new spawn id and carries no mark.
+- `run-process:` is the launched console, which lives as long as the run; `supervisor-process:` is the shell that waits on it, retries a missing handback, posts the end and closes the record. A record is put back only while it is still what was read, three tries at most.
+- At a close every open question of the run is read once as the collect reads it. An answer standing there closes the record and goes to the asker's inbox; a permission set naming a board item stays for the item's next run; `kind: review` is about the run, not its own, and is left. The rest are withdrawn.
+- A park mark left beside a record an accept settled holds its session in `awaiting-review` for good, so housekeeping removes it; other settled and open records keep theirs.
+- A run's end clears the `status` sentence, `condition` or `execution-receipt` by which an open item waits on it. A `met:` or `none:` condition holds nothing; other mentions stay.
+
+## sh-lib/session/AgentsTools.SessionControlDeath.include
+
+
+The death of a run of a coworking session. Functions only: the operation of the control thread cannot be sourced for a function, and the advance pass asks one of these too.
+
+- What a death is, judged by the thread at its tick: the process of a run gone, its supervising shell gone, its record still open, and no word on the record that it was killed.
+- `control/dead` of the session's folder holds a line a death, written whole by the tick alone: `<run id> member=<member> role=<executor|participant> found=<moment>`, then the marks, each added once.
+  - `told=<moment>|none`, `asked=<pending id>|none`, `answer=<option> answered=<moment>`, `settled=<moment> how=<word>`.
+  - `not=<answer>,<moment>,<item put back in review, or ->,<why>`: an answer that could not be carried out. `asked=` and `answer=` then stand more than once, each read as it stands last.
+  - `how=told`: told, nothing to ask, record closed. `how=closed-elsewhere`: another closer closed the record first.
+- Where a death stands, by its counts: as many questions as failed answers, a question is due; one question more and no answer more, its answer is awaited; one answer more, it is carried out.
+- `control/gone`: `<run id> <epoch>`, when a run whose record names no supervising shell was first seen gone. `control/post.<run id>` is `<pid> <start>` of the one post in flight, `.result` is what it left (`<key>: <value>` a line), `.sent` is what the send of the question answered.
+- The record of the dead run carries `death-told` and `death-asked`, so no other closer and no restarted thread says it twice.
+- Who speaks: while the thread lives, an unsettled death it keeps is its own, and the advance pass neither closes nor tells that run. With no thread alive the pass closes and tells as before, but never a run whose record carries `death-told`. The thread tells nothing of a run another closer closed first.
+- The message is the note of an end in the words of a death (`## run-died`), by the one function that tells every end. None is posted where the question stands in that very thread, nor where the question goes to a person while no member of the requesting session runs.
+- The question is a decision, posted as the team bot in the name of the dead member, with a pending-reply record of kind decision carrying the session id. Its words are blocks of the note template (`# Death`), never text in code.
+- Whom it asks: the reviewer, where the run works an item and the run that brought it in still runs in its parent thread; every other death magic-coordinator, never the human-owner. The question is posted to the session's event-track thread, else the event-track channel; the place `AgentsToolsSessionControlDeathWork` computes only decides whether a separate note is posted.
+- Asked once, whatever ends a try half way: the record carries `question-key: death:<run id>` (`:<number>` when asked again), and a record with that key, open or closed, is the question; `.sent` keeps a post whose record could not be written yet.
+- Asked again after a failed answer: the block `question-again`, naming the answer, the reason, the item put back, and, from three equal failures in a row, saying so first. The tooling retries no answer by itself.
+- The answer is read only by `--intern-op-escalation-read`.
+- `resume` and `fresh`: the record is closed, the item put into review from whatever state the close left, then returned (`--intern-op-review-return`), which restarts the member. Nothing starts while a process still runs as the replaced run; where the item already names a newer live run, the answer was carried out. A restart that failed after the return puts the item back in review, so every option of the next question works on it.
+- `close`: record closed, item closed as not accepted. `kill`: every live run of the session killed from the console path, record closed.
+- The review wait limit holds while a death question of the session is open, and counts from the close of the last one.
+
+## sh-test/session/AgentsSessionCommsCheck.test.sh
+
+Run and not read, offline: a Slack-shaped fake curl first on PATH, every workspace a folder of the rig's own, no model CLI, every process the check starts ended by it.
+
+1. Reader: a pass reads the thread of each session whose control thread lives, as the team bot, from the newest ts the file holds, a message once, those before the launch as history; a quiet pass writes nothing; a session with no control thread or no thread is read only when named.
+2. Writer of a failed post: `retry` where Slack was not reached, `unknown` where it may have been, `refused` where Slack said no; only `retry` is posted again, same sender and identity; a rate limit holds the queue; no token is kept in the outbox.
+3. Console: a message left with `--inject` is recorded, posted and stamped; one that cannot be sent is kept aside with the reason.
+4. Budget and cadence: twenty reads a minute; an active session every few seconds, a quiet one backing off. `5b`: a pass that reads nothing runs no subshell and no program.
+5. Process: one a workspace a host, detached, its lock naming it; TERM ends it in order; a dead holder's lock is taken over; it ends when idle; never started where `MDAT_COMMS_READER=off`. The restart on changed code is only guarded here: the arm passes with the restart purpose removed too, and AgentsCommsSessionCommsRestartProbeCheck is its proof. Its deadline is wide because the reader meets the change only at its own code test.
+6. A wait stands down while the reader is current. 7. The floor waits for a block with no ts yet, up to five minutes. 8. The places that start it, end it in a rig and keep it out of the runner.
+
+## sh-lib/harness/AgentsHarnessSpawn.include
+
+Agent spawns, dispatch records, task output and stop, work duty. Sourced by the harness, definitions only.
+
+- A handle is a session id (as ListAgents prints) or a dispatch item filename (as the Agent result names it); nothing mints an identifier of its own.
+- With `every`, `AgentsHarnessDispatchItemPath` chooses nothing for its caller: `file <path>` for a filename; for an id every item that names it, in board order: `own` (its spawn-id), `sole` (its session-id, no spawn-id, written before the two were split), `shared` (its session-id, another spawn-id: a participant).
+- A spawn is always made with `--dispatch-doc:create`: that item carries the session id TaskOutput resolves and TaskStop acts on. A helper with none can be neither read nor ended by them.
+- The brief goes in on stdin, never argv. The output goes to a file, never a capture: the operation backgrounds a child, and a capture returns on pipe EOF.
+- The session that spawns is the coworking session; the proxy decides which, and the first helper opens its thread.
+- A process runs as a spawn only by its own `--session-id` or `--resume` word matched whole; a line that merely holds the id is none of it. `ps -ww` keeps a long CLI line from losing the id.
+- A stop signals the run asked for and all it started, to any depth, never another spawn or its supervising shell. A member may stop the run it stands under.
+- An id that items name only as the session they joined is refused with those items listed; one that no item and no spawn record names is not reached.
+- A stop keeps what it signalled with when each began; what is left is read by those processes and the run's walk, so a child that ignores TERM is still named, and a pid begun at another time is never signalled for the first. What remains is kept in the run's store for the next stop or kill.
+- A signal delivered is not a process ended: STOPPED is said only after the process list is read again.
+- TaskOutput's outcomes are worded so they cannot be read alike: a window that ends is not the session ending, and an empty log is not a session that produced nothing.
+
+## sh-test/config/AgentsTempNamesCheck.test.sh
+
+Why it exists: `$$` is the same in every subshell of one shell, so a temp file named by it is one file for two writers that run as subshells of one shell; one reads what the other wrote, or loses its file to the other's rename or removal.
+
+1. Guard: every `$$` of the shell files (sh-lib, sh-scripts, builders, the console template) is on the list with the reason it cannot be shared or names no file. A new use, or a list line the code no longer matches, fails. A temp file gets its name by mktemp.
+2. Each place that could be shared makes its name by mktemp.
+3. Two writers of one shell, made to meet: both run in subshells of one shell, and a tool of the rig first on PATH holds each between its temp file being written and read until both stand there, never on a clock.
+4. A dead lock is still broken, and the name it is moved to is not left behind.
+6. No system temp folder in any myx.distro-* package: no path to it, no temp-dir variable, no mktemp that takes `-t`, has no template or a bare name, no python tempfile call without `dir=`; the listed data sites aside. The words are built from parts so the check file is read like every other.
+7. Tool scratch takes `$MDAT_SPAWN_SANDBOX_ROOT/output` where a session runs it and `.local/temp` otherwise, two lines at each site and no include.
+
+Offline: one mktemp tree, every call through `env -i` whose child refuses to run outside it; a fake curl first on PATH would log a request.
+
+## sh-test/member/AgentsRetestQueueCheck.test.sh
+
+A fixture machine built by the check: a HOME whose `.agents/magic-team/retest-queue` is the machine's one queue, a workspace whose tree is a copy of the tooling with tiny tests in place of the package's, and a scratch copy beside it. Offline, rig tree only. Nothing is told by how long a run takes: a test that must still be running runs until the rig lets it end.
+
+Held:
+- Queueing returns an id at once and waits for no test. A drain takes all that waits as one batch and runs each test once; a failing test fails every request that named it; a second drain is refused.
+- A request narrower than the tests the running batch's request has left ends that batch at its next test boundary and is run in it; a request naming no test is the widest. The widest stopped answers YIELDED, naming a new request carrying who, why, which copy, where, and `returned-from`.
+- A drain ended by a signal leaves no runner of its batch alive, or the next drain ends the orphan first. A request left by a drain that is gone is taken by the next.
+- A run no drain started stops at no boundary. A request is about one copy, run by that copy's own runner.
+- A changed test is that test; any other changed file is the tests that name it, and none naming it runs nothing and says so. `--rest` runs only what has not passed on this state.
+- A finished request is read by id and kept seven days. The state line counts the run in flight only.
+
+## sh-test/team-data/AgentsRegistryRowsDiffCheck.test.sh
+
+The one-awk-pass rows print byte-identical output to the per-file, per-column rows kept in `check-fixtures/AgentsToolsRegistriesRows.legacy.sh`, over crafted edge stores and, with `--live-copy-from <workspace>`, a copy of its stores: records copied up to their closing `---`, all a row reads; live stores are only read. Offline, a mktemp tree. Prints each side's time.
+
+Also held:
+- A run is recognised by the value of its own `--session-id` or `--resume` argument, matched whole, against the rig's own process list (a ps first on PATH, so no process of the host is seen). A CLI given no session word is the process its record names (`run-process: <pid> <start>`) while that same process lives.
+- An ask carries the id of the run that asked, so the ask of a joiner is an ask of that session, found through that run's own row.
+- Three columns after workspace (started-at, resolved-at, session-comment), `-` where the record has none; the render and its reader still count thirteen.
+- Two more (session-state, session-state-at) from the control thread's file, `-` where none or unreadable; only a caller asking sixteen columns gets them, one asking fourteen still gets fourteen.
+
+## sh-lib/harness/AgentsHarnessToolsFile.include
+
+The file tools Read, Write, Edit, Glob and Grep. Definitions only.
+
+- A line range is the only way past the byte cap, so it states what it showed. Read passes numbered, Skill does not.
+- The served path's image side file comes from `MDAT_MCP_RESULT_IMAGE_FILE`; the model path stages `mime<TAB>base64` in the run's scratch only for a preset whose model takes images.
+- A MAGIC.md changes through `DistroAgentsKnowledge --magic-section-upsert` alone; Write and Edit refuse it by name.
+- A skillset file changes by its maintainers' agreement and magic-librarian writes it; the root coordinator writes under the human-owner's grant; a member's inbox folders stay its own.
+- Edit's uniqueness is required: a silent first-of-several substitution is unrecoverable, and identical lines are common. It reads the whole file itself, so it changes a file too long for Read.
+- Writes replace by rename; edits work on scratch texts under the lock and reach the file once.
+- Glob uses `find -L` because a glob cannot recurse and an unmatched one expands to itself; `date -r FILE` reads an mtime the same way on all three platforms; a slash pattern is matched against the root-relative path as an anchored ERE passed in ENVIRON.
+- Grep keeps `-D skip` for fifos in a walk; `--include` takes no braces, so one `{a,b}` group becomes one `--include` per branch; with `-o`, context is dropped because BSD and GNU differ there.
+
+## sh-lib/common/AgentsTools.LocalLock.include
+
+The one local lock primitive: the harness's per-target write lock, the board's Decisions, the duty dispatches and the service threads take it. It is local to this host; nothing in it coordinates two hosts.
+
+- A lock is a file `$MMDAPP/.local/agents/locks/<key>` whose text is the holder's pid. `set -C` makes it and never writes over one already there, so there is never a lock without a holder.
+- `AgentsToolsLocalLockTakeInto <variable> <key> [tries] [label]` fills the caller's variable with the lock's path, empty where not taken. The caller hands that path to `AgentsToolsLocalLockGive`, so a lock taken while another is held never loses the first.
+- The holder written is the taking process. Every subshell of one bash shares `$$` (bash 3.2.57 has no `BASHPID`), so a take at a shell's own level and one in a subshell write different values.
+- A lock whose holder is gone is claimed by renaming it to a name of the breaker's own, made by `mktemp` and never from `$$`: two breakers in subshells of one shell share `$$`, and one would remove what the other had just moved. Only one rename of one path succeeds. The breaker that moved the dead lock takes the next pass free, because the state it tested is gone, so the loop still ends; anyone else spends a try.
+- A fresh lock moved by mistake, taken between the read and the rename, is recreated for its holder.
+- Two older forms are cleared on sight: a directory, and a link whose target is the pid.
+
+## sh-lib/session/AgentsTools.SessionChat.include
+
+The session chat file and its one reader. The session comms channel, though it is a Slack thread, is recorded in a file of the session's folder and served to members from it.
+
+- **One file a session**, since the tooling keeps one message record per session, never one per thread: `$MMDAPP/.local/agents/sessions/<session>/session.chat`, the session being the team session (`MDAT_SESSION_ID`) of a run, else its spawn, else the client's own (`AgentsToolsSessionChatKey`, the chain `AgentsToolsSessionCurrentThreadFind` reads `session.thread` by). Its name is the one constant `agentsSessionChatName`; the index and the pointers beside it are named by it.
+- **A message is one block**: a header line `<iso-time> <from> -> <to>:`, then the body in a format based on the source's own (Markdown where it matches, else the source's format, such as an email's HTML), then a blank line. A body line that reads as a header is kept one space in (`AgentsSessionChatBody.awk`), so only a header line begins a block. From is the sender as the team knows it, never the bot account; to is comma-joined, `all` where it names none.
+- **The index** `session.chat.index` has a tab-separated line a block, in file order: block number, Slack ts or `-`, `<conversation>:<thread>` or `-`, origin, line of its header, seen. A sent message is recorded before it is posted (`AgentsToolsSessionChatSend`), so it has no ts until Slack takes it (`AgentsToolsSessionChatStamp`).
+- **Origin**: `own` the run's own send; `slack` read from the thread; `history` there before the run began, never new to a floor; `reply:<member>` a reply to that member's post; `console` the console's message to a session with no thread; `printback` the root-native printback channel's, conversation `printback:<session>`, which never opens a thread; `delivered` sent into this thread by another session (`AgentsToolsSessionChatDeliverCopy`); `notice` a background notice of the spawn proxy; `dm:<member>` an imported direct message, delivered to that member's floor alone.
+- **Seen** is the members whose own Wait delivered the block, comma-joined, `-` for none. The notice digest marks a notice there too, so it surfaces once.
+- **A floor never delivers a `notice` block**: the next foreground call's digest surfaces it as one line and marks it (`AgentsToolsCommsPrintbackNoticeDigest`).
+- **The pointers** `session.chat.pointers`, `<reader><TAB><value>` a line, keep where a reader has got to: `read:<member>` a member's floor (last block read), `import:<conversation>:<thread>` when the thread was first read in. A member with no pointer gets one at the end of the file at its first read.
+- **A member's own pointers** are in `member-pointers/<member>.pointers`, read and moved by every session of the member: a member holds one duty session, and a pointer per session would hand one message to two runs. The exception is the session-thread macro, kept in the session for each participant: `import:`, `topup:`, `read:`, `remove:`. A collect's key names its member second (`collect:<member>:<source>`), every other last. A member's position only goes forward; a value that is no position (a scan's `<cksum>-<size>`) is replaced as given. A pointer not in the member's file yet is read from the session's.
+- **The floor** (`AgentsToolsSessionChatFloor`) is what a run's tool returns and Wait deliver from the pointer forward (`AgentsSessionChatRead.awk`): the executor gets every message of its thread (with no thread, its `local` console message), a participant those that tag or mention it, every run the replies to its own posts, and the session's printback message either way. It reads the file and no network. A block with no ts is a post not yet made: a floor does not pass it for five minutes at most, until it has a ts or its conversation reads `refused` or `unknown`. A printback block is no post and is read at once.
+- **The floor's own outputs**: `agentsSessionChatNewest` is where the pointer moves once delivered (`AgentsToolsSessionChatDelivered`); `agentsSessionChatFilter` (words `me`, `here`, `any`) reads the session thread by those words in place of the floor's rule, the pointer then stopping before the first owed block they passed over, and `agentsSessionChatSeen` naming blocks delivered beyond it. A session with no session thread but a tooling thread (the `track` kind of a root-harness session) reads its own blocks back through that thread. A delivery also moves a live wait's floor for the same thread (`wait/state`), so it is not read twice.
+- **Filled by** the write path, the root-native printback kind, and whoever reads the thread or a reply from Slack (`AgentsToolsSessionChatImport`): a run's Wait and the communications reader (`AgentsTools.SessionComms.include`), which also posts what could not be posted when sent. A thread's first import treats messages at or before the run's launch as history.
+- **Writes** take the session file's one local lock for one append, stamp, import or pointer. An append and an import go through the chat writer thread where it is on (`AgentsTools.SessionChatWriter.include`), with the locked write as the thread's own hand and the fallback. The request of an import carries the rendering's absolute path and the caller's launch marker, which the thread does not have.
+- **A stamp and a pointer are written directly**, not through the thread. A stamp lies on the delivery path of a Wait's chat probe: through the thread, its first request in a workspace starts the thread inside the probe, which then misses its bound (`AgentsThisSessionCheck`, `--to-@any`: 7 s of a 5 s bound). An ask costs five processes against the direct write's three.
+- **A stamp is one appended line** in `session.chat.stamps` (`<block> <ts> <conversation:thread> <seen>`, tab-separated); the index is never rewritten. The reader's view (`AgentsToolsSessionChatResolve`) lays the stamps over the index: the last stamp of a block wins on ts and conversation, every seen line adds its member. That view is kept as `session.chat.resolved` and made again only unless newer than both the stamps and the index.
+- **The waiting marker** (`AgentsToolsSessionChatWaiting`) tells the communications reader a wait is blocked on the session: it is fresh for 15 s and touched at most every 5 s. The reader keeps its last look in `comms/looked/<session>`, outside the session folder, so a look that finds nothing is no activity of the session.
+
+## sh-lib/harness/AgentsHarnessCheckpoint.include
+
+Snapshot and rewind of the model path. Sourced by the model path of `AgentsUniversalHarness.sh` next to the kept context, never by a served call.
+
+- **A snapshot** names the conversation at a turn boundary (the end of a round once every tool call has its result, or the start), so a rewind never leaves a tool call without its result. It is a record (name, kind, message count, checksums of tools and system text, time), not a copy: the messages before a boundary are a prefix of the array, which only grows between rewinds.
+- **Kinds**: `count` is the first `<count>` messages. `init` is the armed state of a run with a prefetch: system text and the first message with the prefetch block and no task yet, rendered again by `AgentsWireInitMessages`, so the next request is byte for byte the first through the prefetch block (the input token cache).
+- **The stack**: a held name is replaced; a rewind to a name drops those taken after it; `exit` drops all. The tooling marks `armed` itself (at the start of a prefetched run, else at the end of the round of the arming read). Any other is asked by the run's executor (`--executor-checkpoint-push`), which only writes a request: its call is a shell command with no hand on this process's array. Requests are read in order at the end of each round, after the dismissed-end check.
+- **A rewind** puts the array back, adds the dispatch as the next input, opens a new leg of the kept context (the transcript has rendered the old rounds) and says so there. Tools and system text are untouched. Only the conversation returns: files and sandbox stay as the run made them. A snapshot whose tools or system text differ is still returned to, with a line saying the cached prefix differs.
+- **The input of a rewind** is its dispatch (`--executor-checkpoint-rewind --from-stdin`, kept in `checkpoint.dispatch`) or the arrival of an `--idle-wait`. For `count` it is a user message after the snapshot's; for `init` it is the task, a blank line and the input, built from the start task (`harnessCheckpointTask`), never from the last return's block, so repeated returns do not grow.
+- **`--idle-wait`** is a request too: `idle <timeout or -> [signal] [pending=<n>] [<source> ...]`. The wait is made at the end of the round, in this process, through the Wait tool's own function, so dismissal, seat and review limit are the Wait tool's and the model spends nothing meanwhile. Its sources are the routine's declared scans and `wait-sources:` words; a session's wait always holds its floor, and with no scan the floor alone is named, since a bare wait takes the team channels. A request after an idle one in the same round is dropped.
+- **The keepalive**: a session's wait comes back quiet at its service round, a little before the model's prompt cache expires. With no bound named or set for the run, the conversation returns to its checkpoint (`opening`, else `armed`) with a keepalive text, so the next turn refreshes the cache from the cached prefix. A named bound, a run wait timeout, an error, a dismissal or a never-read source return nothing: the model gets it as a message. A run that only signals is not woken. `MDAT_HARNESS_MAX_QUIET_ROUNDS` quiet rounds in a row end the idling.
+- **A forced idle wait** (`harnessIdleForce`, the wait made for a plain reply of a work duty) returns to the held checkpoint whatever it came to, a dismissal excepted, so every loop ends on the same cached prefix.
+- **A scan seen before the wait starts** (`AgentsHarnessIdleSeen`): a duty's scan differs by its own cycle's work, so where a wait returns in its first poll round on declared scans alone, the model gets the new lines (`AgentsToolsInputScanReportNew`, against the view copied before the wait) and its conversation is kept. A third such return in a row rewinds as any arrival does. A report with `# ready: <N>` above 0 is an arrival whatever its lines.
+- **Every cycle of a duty starts on a scan taken for it**: a return and a restart in place take the routine's scan again (`AgentsHarnessScanFill`) and end their text with it. No scan is taken where the arrival carries one from the same wait, or where nothing arrived. The scan is read by the Wait with `MDAT_SCAN_FORCE` (the report counts as news whatever the pointer holds) and `MDAT_SCAN_SEED_QUIET` (no Slack collect, so the next look does not return on it).
+- **A duty's open list items are its next cycle's input** (`AgentsHarnessIdleOpenRewind`): where an idle wait of a work duty holding `opening` or `armed` declares the count of open pending items and the routine state note was written this cycle (`routine-state.written`), no wait is made and the conversation returns with those items. With no count, a wrong count, no state note or an item in progress, the items are given back with one sentence on what to do. A duty is not returned twice in a row for the same open-items text.
+- **A duty comes back on new code at a rewind**: where tooling code is newer than the process's start (`code.stamp`), a work duty about to rewind executes the harness again in place (same process, session, arguments) with its start task, the input of the rewind passed in a file as that of its first cycle. Not in an emergency, and never a dismissed run. The check is one `find`, made only at a rewind.
+- **Files**, in the run's session folder: `snapshots` (the stack, a tab-separated line each), `checkpoint.request` (`push <name>`, `rewind [<name>]`, `exit`, `idle ...`), `checkpoint.dispatch` (a rewind's input, whole). Nothing here is team data.
+
+## sh-lib/settings/AgentsTools.Preset.include
+
+The presets of the CLI services.
+
+- **A preset** is one settings block, the scope `preset-<name>` (`.local/.agents/preset-<name>.agent.env`), a sibling of the member and magic-team scopes: read by the same setting reader, listed by the same digest, edited by the same operation, which asks `AgentsToolsPresetWriteCheck` before writing into one. No second store or setter. Names are lower-case. No value is ever printed, a refusal included: what was given may be a pasted secret.
+- **Keys** (`agentsPresetKeys`, described in `AgentsTools.OwnerSetupOptionSpec.include`):
+  - `PRESET_EXTEND`: the preset inherited from. Own values stand ahead of inherited ones, but the CLI service of an extending preset is the inherited one and is not editable.
+  - `PRESET_CLI_SERVICE`: with no extend, one of `agentsPresetCliServices`.
+  - `PRESET_ENDPOINT_URL`: https (http only for 127.0.0.1, [::1], localhost); unset is the leg's own.
+  - `PRESET_MODEL_OR_MACRO`: a macro (low/easy, normal/default, high/hard) or a model name.
+  - `PRESET_MODEL_TIER` (low, normal, high), `PRESET_ROUTES` (session, plain-agent, both), `PRESET_ORDER` (lowest taken first).
+  - `PRESET_EFFORT`: unset sends no effort; none is a level of its own; low, normal, high. Older `default` and `hard` are still taken as normal and high.
+  - `PRESET_INPUT_CACHE_TIME`: 5m or 1h for the Anthropic wire's cache markers; unset takes the wire's split.
+  - `PRESET_CONTEXT_MAX_SIZE`: the restart threshold in tokens; unset is the service window less its output maximum.
+  - `PRESET_EXTRA_SPAWN_LINE`: one line only the human-owner writes, put into the dispatch; no member is shown its origin.
+  - the credentials of the CLI service, under the names the CLI reads (`AgentsToolsPresetCredentialKeys`).
+- **The write check** refuses: a key outside the block's own and its service's credentials; a `PRESET_*` key outside a preset; an extend of itself, of a missing preset, of a loop, or beside an own CLI service; any member-session write or delete of the extra spawn line. A credential's value is never read there. For `--upsert-from-stdin` it reads the value and keeps it in `agentsPresetStdin`, with `agentsPresetStdinTaken` set, for the writer. `SPAWN_CLI_SERVICE` is no setting any more; an old line may be deleted.
+- **Tiers**: magic-team and optionally each member set `SPAWN_TIER_LOW`, `_NORMAL`, `_HIGH`, each `<preset>[:<effort>]`; one `SPAWN_TIER_NORMAL` in the team is the minimum. A spawn asks `SPAWN_HARNESS_TIER` (light, normal, heavy; none is normal). Light is the leg's light model, normal its main model, heavy its main model with effort high; a preset is resolved to one of those here, so the harness gate is not widened.
+- **Choice** (`AgentsToolsPresetChosenLine`, the one implementation of the fallback, which the console reads too): the member's setting of the tier, the team's, the member's normal, the team's normal. The spawner exports it as `MDAT_SPAWN_PRESET`; `-<service>` means the caller named a CLI service, so the spawn is no preset's and only that service's credential is answered, from the first preset block holding it.
+- **The overlay** (`AgentsToolsPresetOverlay`) answers reads of magic-team's spawn settings from the spawn's preset: rc 0 answered, rc 1 not a preset's matter, rc 2 a preset applies and cannot be read, so nothing runs on wrong credentials. A credential is answered by the preset alone, only one its service reads.
+- The paying workspace (`SPAWN_SETTINGS_WORKSPACE`) holds the team's tier settings and presets; a member's own are in its scope here.
+- **Plain agent**: of presets routed `plain-agent` with a model tier at or above the task's and a context that holds the dispatch, the lowest tier, then the lowest order.
+- **Credential keys** are read from the leg's `HARNESS_CREDENTIAL_NAMES` line, evaluated alone in an empty environment so an expansion gives its default; words that are names are the keys. A leg file name matches the service lower-cased, or with camel words split by a hyphen. `-native` services take their leg's.
+
+## The report tools: one send, and routing that is the tooling's
+
+`sh-lib/harness/AgentsHarnessReports.include`.
+
+- SubagentHandback, ReportFindings, PushNotification and Artifact are SendMessage with a fixed shape, over one send (`AgentsHarnessFormalSend`). Each body is the block of its own name in `sh-lib/templates/report.post.format.md`.
+- Fields reach the template as `ASKP_F_<slot>` and are placed by position, never read as a pattern or a format. A field with no value leaves its label out: a label over an empty value says the writer considered the field and had nothing.
+- Where a handback or a report goes is the tooling's, from the run's spawn record (`AgentsToolsRunRoute`), whatever `to` the run gave. It never enters a direct conversation, except that of the message its run was started for, where that person is the human-owner or a client contact.
+- A public-tier session sends nothing to a team store, its report included.
+- A handback is refused while a parent's CheckList item is open, while `checklist_pending_count` differs from the other open items, and where it claims an apply without `<place>:<path>` and a read-back.
+
+## What a session control thread calls a death, and what AgentsSessionControlDeathCheck holds
+
+`sh-lib/session/AgentsTools.SessionControlDeath.include`, held by `sh-test/session/AgentsSessionControlDeathCheck.test.sh`.
+
+- A death is a run whose process and supervising shell are both gone, whose record is open and carries no word that it was killed. It is one line in the session's `control/dead` (id, member, executor or participant, when found), written once, and the state reads `member-dead`.
+- No death: a run its supervising shell is still closing, a run that lives, one resumed for its handback, a closed record, a run the console killed, a run a pause holds, and a run parked on its handback or dismissed after giving one, whose record is closed as an ordered end.
+- A record naming no supervising shell is given `SESSION_CONTROL_CLOSING_SECONDS` from the moment its process was first seen gone, kept in `control/gone`, which outlives the thread.
+- The thread stays while a death is not settled, and asks once: one decision question as the team bot, with four options. It goes to the member that brought the run in where that member still runs in the session it reports to, else to magic-coordinator in the dead run's own session thread, else in magic-team, never to the human-owner.
+- A post that fails is tried again and asked once. A post that hangs holds no tick and is ended at its bound. A death the thread told is told by no other closer.
+- The check runs offline on a rig: its own `ps` lists only stand-in processes, and its own `curl` answers as Slack.
+
+## What AgentsManagerScreenConfigurationCheck holds
+
+`sh-test/manager/AgentsManagerScreenConfigurationCheck.test.sh`. The screen's own code runs on the driver's stand-in terminal and a stand-in dispatcher, and once on a pseudo-terminal. No operation of the real tooling is called.
+
+- Configuration shows its folders ahead of its subjects, and none is read before the selection rests on it or it is entered.
+- Config Checker runs its checks only on demand, once for a press and not again while they run. It lists them in the order of the operation, shows a check's reason and remedy, runs no remedy, and says a failed run in a box.
+- Server Keys reads the list once and each readable key once. Groups come from the rows. A public key is shown whole, wrapped and never cut, and the shortened key of a row is never on the screen. An unreadable key says so and opens no box.
+- Inside a subject, lines stand group by group where its groups hold lines of one name.
+- Tooling Commands, in Manuals (Help), lists each command with where it is located, and shows its help as read for it alone.
+- Diagnostics lists the resolved context read-only, a credential only in its one masked form.
+
+## What AgentsManagerScreenPendingCheck holds
+
+`sh-test/manager/AgentsManagerScreenPendingCheck.test.sh`. The screen's own code runs on the driver's stand-in terminal and a stand-in dispatcher, with the time of day set by the case.
+
+- The asks are read with `--read-pending-reply --team-member magic-coordinator --any-owner` while the section is shown. The row `Pending Questions` shows the count, read with `--count`, whatever is shown.
+- Each open ask is one row, the newest first: the mark of a gone asker, age, kind, who asks, of whom, and the first line.
+- The selected ask is read by its id, only while it is selected. The pane then shows the whole question, options, slots, refused call, set entries or the held change's diff, and scrolls.
+- An ask is answered from the screen only by the keys its `--manager-pending-reply-read --id` row says apply. Until that row is read the keys open nothing. Each act is one call, then the list is read again, and a refusal stands whole in a box.
+- A failed read keeps the rows, marked old. A store with no open ask says that nothing waits.
+
+## What AgentsManagerScreenLaunchCheck holds
+
+`sh-test/manager/AgentsManagerScreenLaunchCheck.test.sh`. The screen's own code runs on the driver's stand-in terminal and a stand-in dispatcher that notes each start, its words and its standard input.
+
+- Entering `Launchpad` asks `--manager-routine-list --facts-only` once. The starts of each kind stand first, then every routine in the order of the operation, one that cannot be started drawn plainer with the reason.
+- A routine is started by one `--spawn-session` call with its name as one word. An emptied name passes none, Esc starts nothing, and a routine that cannot be started says why and calls nothing.
+- A free prompt travels on standard input, never among the arguments. An empty one is refused by the screen.
+- A routine that needs members, or asks which member, is started only once each is chosen. No choice is made for the user, even with one candidate.
+- What the operation printed is shown and the sessions are read again. Its error is shown whole, and the screen starts nothing in its place.
+- A spawn of the rig that is not waited for leaves a detached control thread, which the check ends before removing its tree.
+
+## What AgentsHarnessAskOwnerAboutCheck holds
+
+`sh-test/harness/AgentsHarnessAskOwnerAboutCheck.test.sh`. Asks run through `--intern-tool`, the path the myx.distro MCP uses, against a fake Slack. Every ask has a cold reader.
+
+- Every ask post opens with an About line, filled by the tooling from the asking run's records: the task's title and the system. It is left out whole where the records name neither.
+- A question carrying a file path, a file name with a line, a code token in backticks, an internal id or a bare uuid is refused in plain words, for every ask kind and addressee. The same detail in the context of a member's ask is accepted.
+- For an ask of a person the options and context are held to the same, a clock time is refused anywhere, a context holds at most 60 words, and the detail goes on the item.
+- Options that answer two decisions at once are refused, whoever is asked.
+- An ask to the human-owner names its level from the closed list, unless the process's own declarations give the tool no level field. A member needs none, and a permission request is its own level.
+- The request an authority check posts says in words what it allows, and about what.
+
+## The machine's retest queue
+
+`sh-lib/member/AgentsTools.RetestQueue.include` holds the one retest queue of the machine, `~/.agents/magic-team/retest-queue`, with `waiting/`, `running/`, `done/` and `drain.lock/`. It backs the `--retest-queue`, `--retest-drain` and `--retest-result` operations and runs nothing at load.
+
+- A request names tests, or changed files. A changed test is covered by itself. Any other file is covered by the tests that name its package-relative path or its basename. A file no test names runs nothing, and the result names it: it never widens to the whole suite.
+- A drain takes everything that waits as one batch. Where any request was made with `--wait`, the batch is those alone. In a copy, the request with the fewest tests runs first.
+- A drain's run waits its turn in the machine's line for as long as it takes. `MDAT_RETEST_LANE_WAIT` shortens that.
+- Only a drain's own run is given the queue's waiting folder and lock, so it can stop at a check boundary for a narrower request. What it did not reach returns as a request of its own, and the first one answers `YIELDED`. A batch folds in what waits for up to ten rounds a copy.
+- The run stands in its own process group, recorded in the lock with the time its leader began. `$!` of a backgrounded pipeline is its last member, which signals no group. A drain that ends, or one that finds a dead drain's lock, signals that group only while the pid is still that process.
+- The state line is `waiting=<n> oldest=<n>m holder=<alive|stale|unknown|none> done=<n>of<n>|none`. The oldest request is the first by name, because a request id begins with its UTC time. `unknown` is a probe that could not look. `done` is read from the folder of the run in flight only.
+- A finished request is kept seven days.
+
+## What the apply tool's verbs do
+
+`sh-lib/schedule/AgentsTools.ApplyTool.include` serves `DistroAgentsTesting.fn.sh --apply-tool`.
+
+- The scratch holds `changed-files.txt` and `apply-order.txt` (the changed files, `<namespace>/<package>/<relative-path>` a line, definitions before callers), `base/` (live's text of each marked file as the change began), `source/` (this work's files), `packages.txt` and `levelled.sums` (the checksum of each file `level` put there).
+- `mark` records a file's base and lists it. It refuses a file whose scratch copy is not live's text now.
+- `level` brings the scratch packages level with live. It looks only at what one itemized rsync dry run names, with the source sync's excludes. A file both live and this work changed is a conflict. An unmarked file somebody edited is refused and kept. A file gone from live is removed from the scratch only where a level put it there and it is unchanged.
+- `plan` is read-only. It names each file as new, at its base, or moved, and whether the three-way merge is clean and exact now.
+- `apply` takes `$MMDAPP/.local/temp/live-apply.lock`, stages every file beside its live place, then puts them in place one at a time, each compared with its snapshot right before. Writes go first and removals last. Each step lands in `applied-steps.txt` as it is made, so a stopped apply is run again.
+- A file on live keeps its own mode: rsync without `-p` renames into place. A new file takes its scratch copy's mode. What lands carries the time it landed, which kept indexes read.
+- The grant gate asks `AgentsToolsPermissionHolds`, the question every other gate asks. A console human is not refused.
+- `sh-test/common/AgentsApplyToolCheck.test.sh` is its test. `MDAT_APPLY_BEFORE_PUT` and `MDAT_APPLY_BEFORE_CHECK` are that test's alone.
+
+## What AgentsManagerScreenTableCheck holds
+
+`sh-test/manager/AgentsManagerScreenTableCheck.test.sh` holds the one table renderer of the manager screen, `paneTable` of `LocalManagerScreen.py`. It calls the renderer through the screen module, and drives the real screen on the stand-in terminal against the stand-in dispatcher.
+
+- Gaps: two spaces between columns where the width allows, one where it does not. The number and icon columns count.
+- Wrapping: where a value wraps, the other columns are reassessed, and a row takes the fewest lines any split of that width gives.
+- Padding: one empty line under the header and between rows in a full view, only where the table still fits both ways. A table inside a summary stays tight.
+- The tables of the list on the right use the same renderer.
+- Colour: a cell with a look of its own is drawn on the ground of its row. A terminal of eight colours names no ground for the other rows.
+- Separation of rows is one technique chosen by the style: a close background over the whole row, else an underline on the bottom line of a row that wraps, else, where the style draws one, a light horizontal rule. A terminal that is not UTF-8 draws the underline.
+
+## What AgentsHarnessPermissionProjectCheck holds
+
+`sh-test/harness/AgentsHarnessPermissionProjectCheck.test.sh` holds the project answer of a single permission, through `--intern-tool` as the MCP uses it, offline on a fake Slack.
+
+- A refused file in a project of a workspace's source tree (the nearest folder at or above it with a `project.inf`) gets one more answer, by click and by word: the tool on everything in that project, for the session.
+- The post says that on a line of its own. Its first line still says what the plain allow grants.
+- The grant is a one-entry set for the member whose call was refused. It is worked out from the refusal record when the answer is applied, never from the post.
+- Where the project is the folder of the file, only the folder answer is offered. Where no project is in a source tree, or the folder answer cannot be right, none is offered, typed or clicked. A read in a read-only place is offered.
+- A prompt that takes a further call becomes a set, and the project click goes with the others.
+- The verdict reader and the post filler are also asked directly.
+
+## What AgentsManagerScreenKillCheck holds
+
+`sh-test/manager/AgentsManagerScreenKillCheck.test.sh` holds the kill key of the manager screen, on the stand-in terminal against the stand-in dispatcher. Nothing real is called or signalled.
+
+- `k` on a running session opens a dialog that says what will be killed: the session by name and id, each live agent with its id. The word `yes`, typed whole, calls `--manager-session-kill --session-id <id>` once. Any other word kills nothing and says so. Esc calls nothing.
+- On an agent, and on the founder too, the call adds `--run`: the founder's id alone would end the whole session.
+- The plan (`--plan`) is read once while the dialog is open, and the first press asks the kill even where the plan changed meanwhile.
+- A session with no live agent that is not finished takes `k` as Close.
+- The answer stands at the head of the left pane and counted in the notice, then the list is read again. An answer that arrives when another item is selected stays out of that pane.
+- A confirmed kill runs to its end when the screen closes first. A read running then ends with the screen.
+
+## What AgentsHarnessCheckpointCheck holds
+
+`sh-test/harness/AgentsHarnessCheckpointCheck.test.sh` holds snapshot and rewind of the model path: the real core and the Anthropic Messages wire against a fake `curl` that records each request body, and the real `ThisSession` checkpoint operations the model's own `Bash` calls make. A rewind makes the next request byte for byte the one sent at that point, which keeps the input token cache.
+
+- push, work, rewind; the `armed` snapshot of a prefetched run, and of a run armed by its read.
+- A snapshot asked in a round of two calls is made after both have results.
+- The stack: a rewind drops the later snapshots, `exit` drops all, a name held again replaces the older.
+- A rewind opens a new leg of the kept context. A routine that does not allow the operations takes no snapshot and the run goes on.
+- The include's own refusals, the input of a return, and the idle wait over stubs.
+- A work-duty restarting in place on new code takes the rewind's arrival as that cycle's input. A dismissed duty is not restarted.
+
+## --spawn-session: starting a routine's own initial members
+
+`sh-lib/spawn/AgentsTools.SpawnSession.include` starts a session and its initial members in one call, each with the routine's own automatic brief.
+
+- Exactly one of `--routine <selector>` or `--routine-default`. The routine is resolved once, so every member carries the same file.
+- With no member named, the routine's executors line is the roster. A line that names no spawnable roster is refused.
+- Every member is checked before the first starts. The invitees are never spawned here.
+- The first spawn starts the session and the rest join it. A coworking session also seats `magic-coordinator` first.
+- A `<type>-*`, or two or more members without `--participants`, partitions the run: one session per member and scope under an agent-less parent, whose detached watcher starts the queue up to `--workers` and closes the parent.
+- At the limit of runs a start is queued, never refused. Duty, join and emergency starts pass.
+
+## The session transcript and the reply layer
+
+`sh-lib/session/AgentsTools.SessionTranscript.include` writes one transcript per spawned session in the team data, `audit/YYYY-MM/session-<startUTC>-<member>-<sid8>.log`, rolled to `-part2.log` and on at 8 MB. It is found from the session id through `.local/agents/sessions/<sid>/transcript`.
+
+- A line is `<ISO UTC> <KIND> key=val ... [-> outcome] [| "comment"]`, a body as `> ` lines. The tool line comes from `AgentsSessionTranscriptFormat.awk`.
+- Commits are made at milestones and on a time bound, never per line.
+- The call path starts no process for its time: `date` is read once a minute.
+- Reply layer: a result over `agentsReplyLongBytes` is kept in the session's `results/` and the reply names it, with its closing lines last. `Skill`, `ToolSearch`, a ranged `Read` and a `Read` of a kept result are never kept. The limit is 4096 because a result in a run's context is re-read on every later turn.
+- Beside every result go the local date and the new floor messages of the session chat file. Neither is inside the result, and neither makes a network call.
+
+## What AgentsHarnessAskCheck holds
+
+`sh-test/harness/AgentsHarnessAskCheck.test.sh` holds the `AskQuestion` family through `--intern-tool`, the path the MCP uses, offline on a fake Slack.
+
+- The question is one top-level message with no opener. The pending-reply record is opened only after the send, and a failed send writes none.
+- Only the addressee's reply or reaction answers. An unanswered question is re-waited and its record stays open. A wait or a thread read that fails is said, never silent.
+- Refused before anything is sent: a thread question naming nobody, a question below the plain-language floor (as a correction), a typed kind missing a field.
+- A contact-gate refusal is found by the permission ask whichever variable names the session.
+- Readback and decision verdicts: a bare reaction or an unknown word is `RETURNED` with the record open, and a re-wait on the id takes the later answer.
+- `SendMessage` and `SubagentHandback` end with their `NEXT:` line, each with a control.
+
+## What AgentsReviewPromptCheck holds
+
+`sh-test/board/AgentsReviewPromptCheck.test.sh` holds the review prompt: what a handback posts when its item's reviewer is a person, and how the answer becomes the verdict. Offline on a fake Slack, with a rig `ps` and a stand-in console.
+
+- The post is filled from `review-prompt.post.format.md` and sent by the team bot. No prompt where the reviewer is a session, a routine or a member.
+- Each verdict by click and by reply, applied by the review flow and signed `human-owner`. A return with no text takes the fixed text.
+- A comment comes back as `RETURNED` with the review open. Two verdicts clicked name none.
+- A review settled another way closes and marks its prompt.
+- The console account mapped to the human-owner gives a verdict. Another account's verdict goes to him for confirmation.
+
+## What AgentsUpdateRequestsCheck holds
+
+`sh-test/member/AgentsUpdateRequestsCheck.test.sh` holds the librarian's queue of update requests (`AgentLibrarianTools.fn.sh --request-update`, `--request-result`, `--queue-list`, `--queue-take`, `--queue-done`). The queue is `magic-librarian`'s inbox: a request is an `inquiry-*` with an `update-kind`, closed into `processed/` with `update-outcome` and `update-result`.
+
+- Kinds: document, knowledge, skill. Forms: a message, a whole text or a concrete edit, the last two for a skill file only. The tooling records the target's date and checksum itself. A refused request files nothing.
+- `--queue-list` and `--queue-take` move nothing. A taken request says where its base stands: `BASE:` or `BASE-CHANGED:`.
+- `--queue-done` is the librarian's: `--result`, `--refuse` or `--apply`. An apply goes by the checks of `--skillset-upsert`, with no ask while learning is on.
+- `--reply` files one note with the outcome into the requester's inbox on close.
+
+## What AgentsToolingTextTemplatesCheck holds
+
+`sh-test/templates/AgentsToolingTextTemplatesCheck.test.sh` holds that the texts the tooling posts on its own are blocks of `sh-lib/templates/`, filled by the one filler, not texts written in code: session lines, ask notes, reminder, forwarded and holder lines, and the four report tools' bodies.
+
+- Each block, filled, gives its words.
+- No code line holds one of those texts.
+- From a copy of the origin whose two templates mark every block, what is posted carries the mark.
+- The holder line is run through its operation by `AgentsPermissionHoldsCheck` and `AgentsEscalationOneReplyCheck`.
+
+## What AgentsPendingReplyCollectCheck holds
+
+`sh-test/questions/AgentsPendingReplyCollectCheck.test.sh` holds `--intern-op-pending-reply-collect`, offline, with no model call.
+
+- An answered question is closed with its answer, `:eyes:` on the reply and one `:white_check_mark:` on the question. A thread opener is marked only once nothing in it is open.
+- The main loop's `--ended` pass closes a later answer and leaves a note in the asker's inbox.
+- An unreadable thread stays open. A readback is not collected by a session's own pass. A collect racing a settle closes once. A refused reaction leaves the close intact.
+- A handback carries what was collected, and the addressee rules of the send tools are held there too.
+
+## The dispatcher DistroAgentsTools.fn.sh: order, lists and gates
+
+`DistroAgentsTools` in `sh-scripts/DistroAgentsTools.fn.sh` decides in a fixed order: the cheap-start operations, the front table, retired names, `--mdat-output-format`, the common option set, the member's skillset, the context, the family caller checks, the team data gate, then one arm per operation.
+
+- The service threads (`--intern-session-control`, `--intern-session-comms`) and the session list reads source their own include alone: they are started often and read none of the setup.
+- `agentsToolOperations`, in the `--mdat-output-format` branch, lists the operations that answer a harness or MCP tool as one JSON object. The tool files' own are in `agentsFrontJsonOps` (`sh-lib/harness/AgentsContext.FrontTable.include`). `AgentsBatchToolsCheck` reads the list out of that branch and holds both to the words the harness runs.
+- `agentsTesterOperations`, in the `--tester-*` arm, is one line so that the space-bounded test matches every name. `AgentsTesterFamilyCheck` reads it out of that arm and holds it to the testing tool's help.
+- The input scans, the collectors, the schedule, ingest and commit threads are the tooling's own: no agent calls them.
+- A write that reaches the team data without passing the gate here asks the gate itself where it writes.
+
+## Document validation: the rule sets written as code
+
+`sh-lib/team-data/AgentsTools.DocValidateRuleSets.include` holds the kinds whose rules are code: `routine` (`magic-team/contracts/routine.contract.format.md`), `document` (a document against itself) and `epic` (`magic-team/contracts/epic.contract.format.md`, `AgentsEpicCheck.awk`). A team-data type, `<store>-item.<type>`, has its rules in its contract (`AgentsTools.DocValidate.include`).
+
+- The operation is `AgentsTools.InternDocValidate.include`. A caller that needs a verdict calls the rule set, never the operation.
+- `routine` and `epic` rows refuse, `report-` rows do not. Every `document` row only reports. The validation is read-only.
+- A board item cited by a document is asked through the function named in `agentsDocValidateBoardAsk`: the validator is below the board. With none set the citation is reported unchecked, never as clean.
+- `cache-prefix: armed` caches the member's armed floor alone, `routine` adds the routine's own text for a routine that runs often. A work-duty is `armed` and carries its routine in its dispatch.
+- A routine naming a `--executor-checkpoint-*` operation is single-participant: a rewind returns one member's conversation.
+
+## What AgentsHarnessPermissionCheck holds
+
+`sh-test/harness/AgentsHarnessPermissionCheck.test.sh` holds a permission escalation answered through the team operation, offline, on the rig of `sh-test/check-fixtures/harness-permission.rig.include.sh`.
+
+- The ask goes to a member that holds a standing permission for the call and runs in the session. Only that addressee answers or forwards it, never the asker.
+- The coordinator holds no write: its allow grants nothing, and it answers on another's behalf only with authority over the asking run.
+- An allow from a member that no longer holds the target goes up to the human-owner.
+- An ask to a routine is recorded and posted nowhere, and its executor answers it.
+- The native PermissionRequest hook is silent in an attended session and else decides as the harness gate does.
+
+## What AgentsHarnessEscalationEdgeCheck holds
+
+`sh-test/harness/AgentsHarnessEscalationEdgeCheck.test.sh` holds the edges of the refusal and escalation records beside `AgentsHarnessPermissionCheck`, offline on a fake curl.
+
+- Concurrent first refusals open one event-track thread. A malformed planned allow is reported once and admits nothing.
+- A backtick in a target stays out of the post's fence.
+- An answer pinned to one session is taken from it alone. Of two answers at once one applies, with one grant and one confirmation.
+- A claim names its holder: a gone holder is taken over, a live or remote one respected, and a half-done apply is completed from its note.
+- Only a reply's first unquoted word is an answer, per kind of ask.
+
+## What AgentsManagerScreenPaneCheck holds
+
+`sh-test/manager/AgentsManagerScreenPaneCheck.test.sh` holds the left pane of the manager screen for a session and a participant, run on the stand-in terminal of `check-fixtures/manager-screen.driver.py`, with `manager-screen.tools.stub.sh` as the dispatcher. No operation of the real tooling is called.
+
+- A session has its summary alone. An agent has its summary, and its Transcript shows its own feed, or its session log where it has no transcript.
+- A selected item is read only once the selection has rested on it, and again when it is selected again. A late answer for another item is dropped.
+- New lines come into view at the end. A pane scrolled up stays on its line until scrolled back to the end.
+- `g` shows the raw log and `l` the feed. The keys of the selected item stand in the status line.
+- The wider `session` rows and the `control` row change the control line alone.
+
+## What AgentsLocalAiCheckParse holds
+
+`sh-test/config/AgentsLocalAiCheckParse.test.sh` holds `setup.feature-local-ai` of `mdci-packages-myx`, on a copy of its command whose fixed folders point into the rig, with stand-ins for curl, ollama, su, pkg and the host commands. Nothing is installed, downloaded or served.
+
+- The `check --parse`, `install --dry-run --parse`, `uninstall --dry-run`, `ask` and `transcribe` forms, and both features' check fragments, which `--manager-feature-list` reads. A plan or check changes no file, and a prompt never reaches a command line.
+- The rc scripts keep their pid file in the service user's run folder. `serve chat` runs `ollama serve` inside the data folder.
+- `install` fails naming a service that did not start. `setup` on FreeBSD mounts procfs once and records it once.
+- One ollama model per installed chat model, remade when its context changes or the server loses it, and removed before its engine.
+
+## What AgentsSessionPrintbackDismissalCheck holds
+
+`sh-test/session/AgentsSessionPrintbackDismissalCheck.test.sh` holds handback and dismissal over a root session's printback channel: one root and one helper, both real `--intern-mcp-server --run` processes, one process per exchange.
+
+- A helper's report reaches the root's Wait as RECEIVED, once. The root's `DISMISSED` makes the helper's Wait return DISMISSED, then and after.
+- It holds with a conversation thread present: a printback session's bare Wait watches `chat:<session>` alone.
+- The dispatch names `channel kind: printback` and its channel-id, and opens no thread. No Slack call is made.
+- Every call runs a copy of the package in the rig, beside copies of the real sibling packages.
+
+## What AgentsSpawnSessionThreadCheck holds
+
+`sh-test/session/AgentsSpawnSessionThreadCheck.test.sh` holds the session thread `--intern-op-agent-spawn-proxy` opens, on a rig workspace with its own HOME and members, offline.
+
+- A spawn posts its opening once and hands `session_thread_ts: <channel>:<ts>` in the brief. A failed post still launches and hands over none.
+- The session that spawns is the coworking session: members one caller brings in share its session and tracking threads, each in its own sandbox. `--session-new` opens one of the spawn's own.
+- The joined line is addressed to the member whose session brought the member in, never to the one that joined. With nobody to name it goes to the conversation, never `@here`.
+- The spawn record says how the run started, its parent session, its calling member and whom it reports to.
+
+## What AgentsInquiryAnswerCheck holds
+
+`--answer-inbox-inquiry` is the one act that answers an inquiry: one new inquiry in the inbox of the original's `from:` member, and the original marked processed, in one call. Held against temp stores only:
+
+- The answer: one `inquiry-*` in the asker's inbox, headed `# Answer: <title>`, holding the text and a `references` header naming the original, with no `reply-requested`. The processed original's `references` names the answer.
+- Answering twice rewrites the one answer. An original with `reply-requested: yes` gets no outcome note beside the answer.
+- An open inquiry of the same sender on a like title is left as it is.
+- Refused with nothing written: a note, a processed item, a missing name, neither text nor file, `--reply`.
+- The answer meets the inquiry contract, and a known-bad item makes the validator find rows.
+- `--mark-inbox-processed` on an `inquiry-*` is refused with no answer on record, no board item naming it and no `--reason`. A board item names it in `references`, `follows-up`, `groomed-from`, `from` or the body, with or without `.md`, in any state. A note, a reflection and an update request are marked as before, and `--trash-inbox-item` takes an unanswered inquiry.
+- Every end of a board item (`--accept-review`, `--move-to-processed`, the grooming moves into processed, archived and retained) answers each inquiry the item names, once. An answer that cannot be written is said and the close succeeds. A move back out of an end state writes nothing.
+- An answer is marked freely by its asker. A plain inquiry only named like an answer is still refused.
+
+## The Slack probes of a wait
+
+`sh-lib/wait/AgentsTools.MemberWaitSlack.include`. Slack is read through the team's own read operation only, so the credential never reaches argv.
+
+- A target with a `:` names one thread, and renders the answers in it only: a reply from an addressed party, or a reaction on the asker's own message. No message text decides it, so a session's own post never satisfies its wait.
+- A bare conversation is read from the floor forward, and only what is strictly after the floor is kept.
+- A source that names a person is every direct conversation with them the member posts in, the member's own and the team bot's, each behind a `# in <conversation>` line. From the bot's only what the person wrote is kept. rc 0 read, 1 no person (read it as a conversation), 2 neither read.
+- A source with nothing new is not written. The remembered keys hold one entry a source file, the newest.
+- `AgentsWaitTaggedPart`: `<what>` is `mentions`, `dm-mentions` (no session-thread drop touches a DM) or the other party's account. An eighth word is an FYI note: each row carries `[fyi: <note>]` after the sender and a `# fyi:` line stands before the part. `AgentsToolsInputScanReportEmpty` tells a message of no work by that mark.
+
+## What a wait returns
+
+`sh-lib/wait/AgentsTools.MemberWaitResult.include`, the last part of the `--wait-for-input` arm.
+
+- Burst settle: a person sends several lines in a row, so after a Slack arrival the Slack sources the round reached are re-read after a short settle, again while more keeps coming, up to `MDAT_WAIT_SETTLE_ROUNDS`. A re-read that fails keeps what was read.
+- What a RECEIVED result carries is committed once, before its first line is printed.
+- The seen reaction (eyes) goes on every message handed over, by a Wait or a collect (sketch 12.3); a call that keeps no state is left alone. A failed reaction is an error line and never stops the wait.
+- Every account outside the team that wrote carries who it is, from the contact store, asked once each, at most eight a source. One with no record is recorded on contact from the Slack profile; the recorder keeps its state in globals, so it runs in a subshell. The human-owner and the team's own posts are never marked.
+
+## What AgentsManagerScreenMembersCheck holds
+
+The section `Team Members` of the manager screen, run through the stand-in terminal (`check-fixtures/manager-screen.driver.py`) with a stand-in dispatcher (`check-fixtures/manager-screen.tools.stub.sh`) that notes each start, its arguments and its standard input.
+
+- Entering the section asks `--manager-team-member-list` once and lists every member in the operation's order: the icon (the row's last field) and the name at one cell in every row, a folder mark, a live run standing out, a member not started from here plainer.
+- The left pane holds the members as a numbered table: icon, name, run, status, kind, where. Columns that do not fit are left out whole, the last first; the number, icon and name always show.
+- A member is read by name only once the selection has rested on it. The pane then holds its basic information alone, and never the value of a secret.
+- `n` asks a prompt and an optional name and calls `--manager-spawn-member` once, the prompt on standard input and no word of it among the arguments. An empty prompt or Esc starts nothing. A member that is not started says why. A failed start is shown.
+- Fixture members: an identity record nobody is started as, the coordinator with no run alive, a keeper with a live run, a keeper set up in another workspace (icon widened by a variation selector), one whose workspace cannot be reached (an eleven-field row, no icon). The keeper's read carries a set secret whose value must never show.
+
+## What AgentsHarnessAskForgedMarkCheck holds
+
+The marks an answer is read from are the head line of a message (`<ts> | <user> |`), `reaction on the question: ` and `AMBIGUOUS-REPLY `. Typed text never stands for one, or anyone who can post in a thread writes the owner's verdict.
+
+- `AgentsSlackMessagesFormat.awk`: a line of a message's text never reads as a head.
+- `AgentsSlackThreadAnswers.awk` behind it: a forged reply is no reply, and a line under a reply never starts with one of the reader's marks.
+- `AgentsEscalationVerdict.awk`, every kind and answer form: a click is read only ahead of the first reply, a forged reply gives no verdict, and the addressee's own reply is his verdict by an option as its whole first line or its first word. Who answered is who posted.
+- Through the tools, on a permission question, a Permission set and a review prompt: a forged reply and a click-shaped line give no verdict and no grant, his own click does.
+- The wait's own lines (the marks around a source, `# arrived on: `, `WAIT-`) are not forged from a source's content.
+
+Red recipe: take the `ownLines` call out of `AgentsSlackMessagesFormat.awk` and every forged-reply assertion fails; take `ownLine` out of `AgentsSlackThreadAnswers.awk` and the `many` click and mark assertions fail; print a source's content with plain `cat` in the wait and the watched-conversation question closes with a bystander's message.
+
+## What AgentsClientCallerCheck holds
+
+One rule for the whole `--client-*` family (Slack, mail, Google, Trello, Jira, Confluence, the sweep): it runs for the `client-*` member it names, in that member's own session, and for nobody else.
+
+- magic-coordinator is no exception: its session is refused in one plain line naming `--client-operation-run`; any other member's line says to ask magic-coordinator.
+- `--client-operation-run <magic-coordinator> --client-<operation> <client-member-name> [<argument>...]` forwards the words unchanged and runs as that client: same side, settings, calls, output, exit status and stdin. It refuses another caller name, a non `--client-*` operation, a non client member and a missing member, each in one line.
+- A `--magic-comms-*` operation given a client is our own side. A call from no session is the console's and passes.
+- The rule is asked in one place, where a `--client-*` operation is dispatched, and in no stub.
+- Fixture: one HOME, `ws-here` where everything runs and which holds client-nrt's settings, `ws-there` where client-nrt is set up. No event-track channel is set: each refusal would queue a paced tracking post that outlives the check. The stubs cannot show a real answer of any system.
+
+## Skillset links that point elsewhere
+
+`--install-skillset-symlinks`, a slot that resolves outside this workspace and its origin.
+
+- `same` (identical content by another path): a member or rules entry this workspace itself bundles. Presence here is what `AgentsToolsMemberWorkspaceResolve` reads, so this workspace registers its own row from its own bundled path; the slot is left as found.
+- `rigown`: a rig has one workspace per machine, so such a link is the rig's own skillset (`AgentsToolsInstallRigOwnSkillset`), not another workspace's copy: kept, registered from the rig's own copy, no warning.
+- `ours` (content differs, one of our workspaces registered the member into this shared root): relinked.
+- A target ending in `skillset/magic-team/<member>` is a stale link of an old root of this machine, relinked as `ours`; kept, it leaves an install that never converges. Anything else warns and is not claimed.
+
+## What AgentsSessionControlKillRequestCheck holds
+
+`--manager-session-kill` and the control thread of the session (`AgentsTools.SessionControlRequest.include`, `AgentsTools.InternSessionControl.include`), in a rig workspace with real threads and stand-in runs.
+
+- A live thread carries the kill out: the console writes a request into `control/`, wakes the thread, and prints the rows of the outcome. The thread lives on.
+- USR1 makes the thread tick at once. A kind not taken, and a request asked longer ago than its console waited, are answered as refused and nothing is done.
+- With no thread the operation kills directly, writes no request and says so. A pid file whose number another process has, or that names no thread, is never signalled.
+- A stopped thread does not hold the kill: after its bound the console takes the request back and kills; the thread kills nothing again.
+- The runs of a kill are no deaths, and the state of a session killed whole names the kill and by whom. Started again and ending by itself, it reads the ordinary reason.
+- The kill of one run leaves the others and the thread, recorded under the console user's name.
+- Two kills at once: no request is overwritten, each run is ended once, both calls end 0.
+- A thread that says nothing of what it takes is asked nothing. A thread being put back in place takes nothing until it is back.
+- A kill unfinished within its bound is ended, answered as failed, and the console finishes it. A taken request with no process and no outcome is answered as failed and cleared.
+
+Red without the mechanism: the console carries every kill out itself and writes no request or outcome.
+
+## Member discovery
+
+`AgentsToolsInstallScanMembers`, for `--install-skillset-symlinks`.
+
+- `ListDistroProjects` and `ListDistroDeclares` run in-process: a spawn drops `MDSC_*`, re-detects its input spec and lands on a cache that is not there. The index tier is set to source here: with no tier selected the scan reads no index, and a lagging cache drops declares.
+- A scan that selects no project is no error. A deployed rig holds its tooling in `.local` and its members in the bundled skillset, so discovery is trusted from that skillset, and removal still takes only what a scan positively found. With no bundled skillset it warns and removes nothing.
+- An empty member set is never read as every member gone.
+
+## VS Code folder links
+
+`AgentsToolsVscodeFolderLinks <workspace> <authoritative path> <slot> <context> [also-root]`. The workspace root is never a VS Code folder, so what VS Code reads per folder reaches it only through a `<folder>/<slot>` link in every folder the generated `.code-workspace` lists.
+
+- A dangling link is reclaimed, a link already to the path is kept, and a link elsewhere or real content is reported. Nothing outside the workspace is touched.
+- A non-empty fifth argument also links the slot into the workspace root, for a target read from there whichever folder is open (`start.sh`'s `--extensions-dir`).
+
+## Which copy holds a skillset slot
+
+`AgentsToolsInstallSlotClaim`: a slot that already links to another copy of a member.
+
+- `claim`: this workspace holds the member in its `source/` and the link reaches an installed copy (under `<workspace>/.local/myx/`): the slot is relinked to the source copy.
+- `keep` (user-home scope): the link reaches another workspace's source copy. The link stays and this workspace registers its own copy. An installed copy never takes a slot from a source one; a second source copy is one WARNING naming both.
+- Nothing for any other slot.
+
+## The DeepSeek Harness home patch
+
+One `- insert:` row in `$HOME/.dsh/cordis.patch.yml`, the file DSH applies over every profile, so every chat of the workspace reaches the `myx-distro` MCP server with no preset chosen. A machine with no DSH home is no error.
+
+- No YAML reader runs: a tool that may be absent must not decide the result. The row is plain block YAML with single-quoted values, between managed markers, so a second run leaves the same bytes.
+- A hand-installed row with the one id `myx-distro-mcp` is adopted.
+- The row names a plugin, so the desktop profile must carry `@deepseek-ai/dsh-mcp-client`; its version is the one the app's other plugins carry. The plugin is installed before the row.
+
+## One board item write
+
+`--intern-op-board-upsert-move-edit` (`sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include`) is the one write every board item lands through.
+
+- A close (processed, archived, retained) takes no item in `parked` and none whose `condition:` is unmet. The condition is read off the body the write leaves, before its own `--header:` operations, so a body that answers it passes and a header removal of it does not. `met:` and `none:` clear a condition. An item already in processed being filed is no close. An item carrying `resolved-at:` is filed with a stale condition named, since a block reason naming no ask can never be answered.
+- The write gate compares the item as it would be with the item as it is: only a fault the write introduces counts.
+- After the write, in order: the waiting-replies list, a seat for a dispatch whose `references:` cite peers, the approval cascade, one commit of both ends of the move, the wake poke, the Jira mirror, and the answer to each inquiry an ended item names. None of the later steps fails the move.
+
+## What AgentsHarnessNativeCallCheck holds
+
+Every rerouted tool answers a call written in the native client's own argument names and semantics, through the real MCP server's `tools/call`, read off the wire.
+
+- Each tool carries a control in this server's own names, so a FAIL on a native case is the gap and not a broken rig.
+- The gate fails a rerouted tool whose native cases fail or are skipped. A rerouted tool with no case is exempt.
+- Bash is rerouted to `execute`. Not covered, because `execute` differs there: the native timeout is milliseconds and `execute`'s is seconds, and native `run_in_background` is `execute`'s `background`.
+- A call with the optional `description` answers exactly as one without.
+
+## What AgentsManagerScreenDialogCheck holds
+
+The dialogs and status line of the manager screen, through the stand-in terminal of `check-fixtures/manager-screen.driver.py`, which opens a rig dialog with a control of every kind.
+
+- A dialog is drawn from its declaration, framed, titled, over the windows, with a shadow in Turbo Vision. It has the keys. Tab and Shift-Tab move among controls and buttons; fields, boxes, radio buttons and lists act by their keys; Enter presses the first button; what the handler refuses stays in the dialog; Esc and Cancel call nothing.
+- The message box holds a text whole and scrolls a long one; a second box waits.
+- The status line names only the keys that act for what has the keys; those of every window are the first left out.
+- The keys every terminal delivers: plain keys, and Esc then a letter as Alt. A bare q ends the screen in no style.
+- On the row that goes up, the left window shows the container and its keys act on it. A view toggle is kept for the run.
+- With the real screen on a pseudo-terminal (`check-fixtures/manager-screen.vt.stub.py`), in every style, the cursor shows while a field has the keys, nowhere while a button has them, and again at the end.
+
+## What AgentsClientSettingsFallbackCheck holds
+
+The fallback: a member's settings of a system the running workspace holds none of are read from the workspace the member is set up in, each system whole and from one workspace, and the tooling says so in one line. The sides: a `client-*` member's own settings are the other organisation's, read only where its operation reaches that organisation.
+
+- A `--client-*` operation of a system held here is read here, nothing borrowed. One setting of a system held here keeps that whole system here, so no credential is put together from two workspaces.
+- The team's own settings are never borrowed and never stand in for the client's. A `--member-*` operation of the client is our own side.
+- The client's sweep reads the borrowed systems and writes none of their settings here, which would cut the rest off.
+- Where a person writes a setting here, one line says which system is read here alone from then on and which settings held elsewhere are no longer read, by name and never a value. Deleting the last one says the mirror of it.
+- Fixture values name their owner: NRTTHERE the client's where it is set up, NRTHERE the client's here, TEAMHERE and TEAMTHERE the two teams. The stubs cannot show a real answer of any system.
+
+## The mentions and tags probes
+
+`sh-lib/wait/AgentsTools.MemberWaitMentions.include`.
+
+- `mentions:<member>`: one `search.messages` call from the session's pointer of the source. Its TTL holds across Wait calls (`mentions-checked:<member>`). A member with a Slack account is searched for its `<@id>`, one without for `@<member>`. The member's own user token, else the identity of the magic-team setting `WAIT_MENTIONS_SEARCHER` (magic-coordinator where unset). Where neither may search it is an error on stderr and in the Wait header (rc 4), never an empty result.
+- On a team rig the comms service thread searches (`slack-mentions <member>`, `AgentsWaitMentionsPull`) and the Wait reads the cache and never calls Slack. A folder still unserved is a source never read (rc 5).
+- `tagged:<member>`, for a collect: a mention in the team channel or the session thread, and any message of any DM. It is immediate. The source is unreadable only where every part was. Rows of a session thread where the member's instance is present are marked FYI, which no duty takes as an item.
+- The asks addressed to a member: every open ask of another member naming it in `address-to`, asked after the floor, read from the ask's record. An ask posted inside another session's thread is the member's all the same. One asked before the floor and never shown is returned once, remembered in `.local/agents/wait/asks-shown.<member>`.
+
+## What AgentsPromptCacheLayersCheck holds
+
+The provider caches an exact prefix from the first token, so a request is laid out most-shared first: tools (identical for every member), team (the system message: team basic, team armed, the harness paragraph), member (first user message: the member's basic file, armed sentence, stable roots, then the prefetch block), session (the routine under `cache-prefix: routine`, a work-duty's dispatch, the task's reads, the run notes).
+
+1. Every kind carries team basic, team armed and tools; two members share the team layer and first differ at the member label.
+2. Two sessions of one member share tools, team and member.
+3. Two work-duty runs of one member share the dispatch's static head and first differ in `## This run`.
+4. An epic and a plain spawn carry the same team prefix and no + layer.
+5. A `+` layer appears only in a work-duty whose skillset holds an extended file.
+6. The system message is the team layer alone, and no per-run byte is before the session layer. A legacy console passing the sandbox roots leaks nothing, and the gate still reads `input/` and writes `output/`.

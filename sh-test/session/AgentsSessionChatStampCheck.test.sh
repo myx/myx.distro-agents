@@ -76,7 +76,6 @@ rigFloor="$( LC_ALL=C awk -v after=1 -v session="$rigSess" -v member=magic-devel
 	-v covered="" -v pendingBefore="" -v replySource="replies:$rigSess" -v side="$rigTmp/side" -v filter="" -v memberId="" \
 	-f "$rigOrigin/myx/myx.distro-agents/sh-lib/session/AgentsSessionChatRead.awk" \
 	"${rigReadPath:-/nonexistent}" "$rigDir/session.chat" 2> /dev/null )"
-AgentsToolsSessionChatReadPathDone
 rigAssert "the stamped block is the floor's" "$( printf '%s\n' "$rigFloor" | LC_ALL=C grep -c 'the second message' )" 1
 
 echo "-- 6. the resolved index carries each block once, with the stamp's fields over the index's --"
@@ -99,7 +98,6 @@ rigInode(){ ## file -- its inode, which a rebuild changes where mtime may not
 rigKept=""
 AgentsToolsSessionChatReadPath "$rigSess" && rigKept="${agentsSessionChatReadPath:-}"
 rigAssert "a render was made" "$( [ -n "$rigKept" ] && echo yes || echo no )" yes
-AgentsToolsSessionChatReadPathDone
 rigAssert "the render is one kept file a session" "${rigKept##*/}" "session.chat.resolved"
 ## THE TIE PROPERTY: an append inside the render's own whole second must force a rebuild. The index grows, and the
 ## guard cannot tell that from the same-second case, so it rebuilds. Inode, not mtime: a rebuild inside one second keeps it.
@@ -107,19 +105,17 @@ rigTieInode="$( rigInode "$rigKept" )"
 printf 'a third message\n' | AgentsToolsSessionChatAppend "$rigSess" keeper-rig all 1794900100.000400 "C0RIG:1794900100.000400" own > /dev/null
 rigTie=""
 AgentsToolsSessionChatReadPath "$rigSess" && rigTie="${agentsSessionChatReadPath:-}"
-AgentsToolsSessionChatReadPathDone
 rigAssert "an append in the render own second forces a rebuild" "$( [ "$( rigInode "$rigKept" )" != "$rigTieInode" ] && echo rebuilt || echo kept )" rebuilt
 rigAssert "and the render then holds a row for the appended block" "$( { wc -l < "$rigTie" ; } 2> /dev/null | LC_ALL=C tr -d ' ' )" "$( { wc -l < "$rigDir/session.chat.index" ; } 2> /dev/null | LC_ALL=C tr -d ' ' )"
 ## THE SETTLE PROPERTY: once a read has settled the render a whole second newer than its inputs, further quiet reads
 ## leave it alone. Two of them, so one lucky pass is not the evidence.
 sleep 1
-AgentsToolsSessionChatReadPath "$rigSess" > /dev/null && AgentsToolsSessionChatReadPathDone
+AgentsToolsSessionChatReadPath "$rigSess" > /dev/null
 rigSettledInode="$( rigInode "$rigKept" )"
 sleep 1
 for rigQuietRound in 1 2 ; do
 	rigQuiet=""
 	AgentsToolsSessionChatReadPath "$rigSess" && rigQuiet="${agentsSessionChatReadPath:-}"
-	AgentsToolsSessionChatReadPathDone
 	rigAssert "quiet read $rigQuietRound takes the settled render" "$rigQuiet" "$rigKept"
 	rigAssert "and writes it not at all, by inode" "$( rigInode "$rigKept" )" "$rigSettledInode"
 done

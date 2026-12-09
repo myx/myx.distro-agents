@@ -1,19 +1,8 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.ManagerConfig.include -- the --manager-config-* operations: the console's own
-## view of the settings of this workspace, as they are. Sourced from the `--manager-config-*)`
-## arm of AgentsTools.Manager.include; who may call was asked where the family is dispatched.
-##
-## FOR VIEWING, but for one operation. The digest writes nothing: no setting, no registry,
-## no file. --manager-config-set saves one changeable setting, a declared one, and nothing
-## else. The declarations, the readers and the writers the two operations share are
-## AgentsTools.ManagerSettings.include, loaded here before the arm runs.
-##
-
-
-type AgentsToolsManagerConfigKeySecret > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSettings.include"
+## AgentsTools.ManagerConfig.include -- the --manager-config-* operations, sourced from the `--manager-config-*)` arm of
+## AgentsTools.Manager.include, where who may call was asked. The digest writes nothing; the set saves one declared setting.
 
 case "$1" in
 

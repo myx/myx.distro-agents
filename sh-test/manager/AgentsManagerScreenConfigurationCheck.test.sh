@@ -1,39 +1,8 @@
 #!/usr/bin/env bash
-## Behavioural check on the two folders of the root `Configuration` of the manager screen (sh-lib/manager/LocalManagerScreen.py),
-## `Config Checker` and `Server Keys`, run rather than read. The screen's own code runs through the stand-in terminal
-## of the driver (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a
-## stand-in script (check-fixtures/manager-screen.tools.stub.sh), which notes each start and prints the fixture: rows
-## in the forms `--manager-check-run`, `--manager-keys-list` and `--manager-keys-read <key>` print.
-## Held: the two folders stand in `Configuration` ahead of its subjects, and neither is read before it is entered;
-## the checks are run on demand alone, by the key the status line names, never on entering, never on the period and
-## not by the key that reads now, once for a press and not again while they run; they are listed in the order of
-## the operation, each with its state at the end of its row; the folder counts them as their summary row has them;
-## a check selected shows its state, why, and its remedy as it is printed, and the screen runs no remedy; a run that
-## fails says so in a box; the keys are read once on entering, the list and then each key that can be read by its
-## name; the groups come from the rows, each by the label its row gives and in the order of the operation, in the
-## list and in the left window alike, and where no row names a group it shows by its word; a public key is shown
-## WHOLE wherever one is shown, in the folder and in the view of a key, wrapped and never cut, from its row of the
-## list where that carries it and else from the read of that key, and the shortened key of a row is never on the
-## screen; a key selected shows what it is for, its type, fingerprint, file, its whole line and where it is to be
-## registered; its key shows it alone in a box, read anew, broken only where the box is full; a key that cannot
-## be read says so and opens no box; `Tooling Commands`, which F11.9 moved to `Manuals (Help)`, has its left window a table of the commands as
-## `--manager-command-list` prints them, by the names a user types, each with where it is located, its project as
-## workspace:project path, else its folder by the rule of the locations, read once the selection rests on it, and
-## inside each is a row; a command
-## selected shows its help as `--manager-help-read <name>` gives it, read for it alone, rendered as the help is, raw
-## by `g` and cut by `w`, and one whose read gives nothing says it has no help file; and the real screen, on a
-## pseudo-terminal, starts,
-## shows the folders and ends on Ctrl-X with the terminal given back.
-## Offline: no operation of the real tooling is called, no check is run and no key of this machine is read.
-## Reconciled for F11.0: a spacer stands between the folders of Configuration and its subjects; every dialog has
-## bigger margins inside its frame (two empty lines under its top, one more under its buttons, three blank cells at
-## each side), so its box is four cells wider and two lines taller and what it holds stands where it stood.
-## Reconciled for F11.0, the table lines: two spaces between the columns, an empty line between two rows of a full table, and the columns of a wrapped table reassessed for the fewest lines.
-## Reconciled for F11.7: Configuration holds `Git Settings` and `Installed Subsystems` among its folders, behind the keys; `Scope Settings` is a folder of Settings; a credential shows in its one form with `configured` beside it.
-## Reconciled for F11.5: the list of the sessions is Active Sessions of Activity (`root active-sessions`), and Configuration is the seventh root, key 7.
+## Check of the folders of `Configuration` of the manager screen, on stand-in terminal and dispatcher. See MAGIC.md.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
+rigScreen=( "$MDLT_ORIGIN"/myx/myx.distro-.local/sh-lib/*/LocalManagerScreen.py )
 rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
 rigDriver="$rigFixtures/manager-screen.driver.py"
 rigTools="$rigFixtures/manager-screen.tools.stub.sh"
@@ -64,29 +33,26 @@ rigRow(){ ## the fields of one row, joined by TAB
 	while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done
 	printf '%s\n' "$rowText"
 }
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
-## A digest of one subject of the configuration, so that the root has a subject under its two folders. Four checks
-## as `--manager-check-run` prints them, one of them under a section, and their summary. The keys stand below.
+rigFixtureRows="$rigTmp/fixture" ; mkdir -p "$rigFixtureRows"
+## Fixture rows: one subject of the configuration, and the checks with their summary as `--manager-check-run` prints them.
 rigFull='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123 mdci@rig-host'
 {
 	rigRow subject workspace 1 Workspace_Paths
 	rigRow line workspace paths workspace-root set /rig/ws_rig Workspace_Root - 'no:set_at_deployment:_a_wizard_will_change_it' - - - - - configuration
-} > "$rigF/rows.--manager-config-digest"
+} > "$rigFixtureRows/rows.--manager-config-digest"
 {
 	rigRow check copilot - COPILOT_HARNESS_INSTALLED Copilot_Harness_Installed ok - -
 	rigRow check grok - GROK_CREDENTIAL Grok_Credential fail 'XAI_API_KEY_is_not_set,_and_it_is_required' '/rig/ws_rig/DistroAgentsTools.fn.sh --owner-setup-grok --apply'
 	rigRow check slack workspace_rig SLACK_TOKEN Slack_Token warn the_token_is_old -
 	rigRow check scaleway - - Scaleway_Check skipped the_check_did_not_end_within_40_seconds -
 	rigRow summary 4 1 1 1 1 42
-} > "$rigF/rows.--manager-check-run"
+} > "$rigFixtureRows/rows.--manager-check-run"
 rigHostFull='rig-host ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIhostHOSThostHOSThostHOSThostHOSThostHOSThostHOSThost'
 rigOursFull='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIoursOURSoursOURSoursOURSoursOURSoursOURSoursOURSours mdci@rig-host'
 rigKeyRow(){ ## key, label, group, purpose, type, fingerprint, file, state, the whole line or nothing -- a `key` row, the line with `_` for a blank; its <short> is a text the screen must never show
 	if [ $# -ge 9 ] ; then rigRow key "$1" "$2" "$3" "$4" "$5" "$6" SHORT-never-shown "$7" "$8" "${9// /_}" ; else rigRow key "$1" "$2" "$3" "$4" "$5" "$6" SHORT-never-shown "$7" "$8" ; fi
 }
-## The keys as the list prints them since it names its groups and carries the whole line: four groups, each by a row
-## of its own ahead of its keys, with how many, its label and a note, in an order that is not the alphabet's, one of
-## them a group the screen was never told of, whose one key cannot be read, with why in its note; five keys in all.
+## The keys list: four named groups out of alphabetic order, one unknown to the screen, whose key cannot be read.
 {
 	rigRow group trust-on-connect 1 Keys_To_Trust_When_Connecting -
 	rigRow group add-to-git 2 Keys_To_Add_To_Git -
@@ -97,7 +63,7 @@ rigKeyRow(){ ## key, label, group, purpose, type, fingerprint, file, state, the 
 	rigKeyRow host-ed25519 Host_Key_ED25519 trust-on-connect 'an_ssh_host_key_of_this_server,_for_the_known_hosts_of_those_who_connect_to_it' ssh-ed25519 SHA256:ZYXWVUTSRQPONMLKJIHGFEDCBAzyxwvutsrqponmlkj /rig/etc/ssh/ssh_host_ed25519_key.pub present "$rigHostFull"
 	rigKeyRow generated Generated_Key add-to-git 'the_key_made_for_this_server' - - /rig/mdci/.ssh/id_ed25519.pub absent -
 	rigKeyRow ours Our_Key add-to-authorized-keys 'our_own_key,_for_the_authorized_keys_of_a_target_that_welcomes_us' ssh-ed25519 SHA256:oursOURSoursOURSoursOURSoursOURSoursOURSour /rig/mdci/.ssh/ours.pub present "$rigOursFull"
-} > "$rigF/rows.--manager-keys-list"
+} > "$rigFixtureRows/rows.--manager-keys-list"
 ## The same keys as an older tooling lists them: no row of a group, and no whole line at the end of a row.
 {
 	rigKeyRow deploy Deploy_Key add-to-git 'the_deploy_key_of_this_server' ssh-ed25519 SHA256:abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ /rig/mdci/deploy-keys/mdci.pub present
@@ -108,26 +74,24 @@ rigKeyRow(){ ## key, label, group, purpose, type, fingerprint, file, state, the 
 	rigRow paste "$rigFull"
 	rigRow register myx/myx.common git@github.com:myx/myx.common.git
 	rigRow register myx/myx.distro-agents git@github.com:myx/myx.distro-agents.git
-} > "$rigF/rows.--manager-keys-read deploy"
-rigRow paste "$rigHostFull" > "$rigF/rows.--manager-keys-read host-ed25519"
-rigRow paste "$rigOursFull" > "$rigF/rows.--manager-keys-read ours"
-## The tooling commands as `--manager-command-list` prints them: one base name a line, as a user types it, a TAB,
-## and the file it resolves to: one of a project of a workspace, one in no location, one that resolves to no file,
-## and one of a folder in a location that is no workspace.
+} > "$rigFixtureRows/rows.--manager-keys-read deploy"
+rigRow paste "$rigHostFull" > "$rigFixtureRows/rows.--manager-keys-read host-ed25519"
+rigRow paste "$rigOursFull" > "$rigFixtureRows/rows.--manager-keys-read ours"
+## `--manager-command-list` rows: in a workspace project, in no location, resolving to no file, in a plain folder.
 printf '%s\t%s\n' DistroAgentsTools.fn.sh /rig/Workspaces/ws-one/source/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh \
-	JumpRig.fn.sh /rig/elsewhere/sh-scripts/JumpRig.fn.sh ScreenTo.fn.sh - PlaceRig.fn.sh /rig/tools/pkg/sh-scripts/PlaceRig.fn.sh > "$rigF/rows.--manager-command-list"
-rigRow counters 0 0 0 0 0 0.42 > "$rigF/rows"
+	JumpRig.fn.sh /rig/elsewhere/sh-scripts/JumpRig.fn.sh ScreenTo.fn.sh - PlaceRig.fn.sh /rig/tools/pkg/sh-scripts/PlaceRig.fn.sh > "$rigFixtureRows/rows.--manager-command-list"
+rigRow counters 0 0 0 0 0 0.42 > "$rigFixtureRows/rows"
 ## A fresh rig for one case: a copy of the fixtures, no call noted yet.
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureRows"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	: > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 }
 rigScript(){ ## the commands of the driver on standard input, after the ones that name the stand-in, the time and the size; what it printed is kept in rigOut
-	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot active-sessions\n' "$rigTools" "${rigSize:-120 40}" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
+	rigOut="$( { printf 'tools bash %s\ntable list:pending none\nwall 2026-10-13 02:30 +0000\nsize %s\nroot active-sessions\n' "$rigTools" '120 40' ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
@@ -141,9 +105,6 @@ rigPaneHolds(){ ## tag, text -- how many lines of the left pane of that screen a
 rigScreenHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
 }
-rigBoxHolds(){ ## tag, text -- how many lines of that box hold the text
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
-}
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
 	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
 }
@@ -153,12 +114,12 @@ rigJoined(){ ## tag -- the left pane of that screen as one text with no blank in
 rigColumnJoined(){ ## tag, the head of a column -- that column of the table of the left pane as one text with no blank in it: its cells one after another, so a text holds whatever the wrap
 	printf '%s\n' "$rigOut" | "$rigPython" -I -B -c '
 import sys
-tag, head = sys.argv[1:3]
-lines = [line[len(tag) + 1:] for line in sys.stdin.read().split("\n") if line.startswith(tag + "|")]
-lines = [line[1:line.find("│", 1)] if "│" in line[1:] else line[1:] for line in lines]
-at = [line.find(head) for line in lines]
-start = [number for number, place in enumerate(at) if place >= 0]
-print("".join(line[at[start[0]]:].replace(" ", "") for line in lines[start[0] + 1:]) if start else "")
+tagName, headText = sys.argv[1:3]
+paneLines = [shownLine[len(tagName) + 1:] for shownLine in sys.stdin.read().split("\n") if shownLine.startswith(tagName + "|")]
+paneLines = [paneLine[1:paneLine.find("│", 1)] if "│" in paneLine[1:] else paneLine[1:] for paneLine in paneLines]
+headAt = [paneLine.find(headText) for paneLine in paneLines]
+headRows = [rowNumber for rowNumber, headPlace in enumerate(headAt) if headPlace >= 0]
+print("".join(paneLine[headAt[headRows[0]]:].replace(" ", "") for paneLine in paneLines[headRows[0] + 1:]) if headRows else "")
 ' "$1" "$2"
 }
 rigSqHolds(){ ## tag, text -- how many lines of that screen hold the text, every run of blanks in them as one
@@ -166,22 +127,6 @@ rigSqHolds(){ ## tag, text -- how many lines of that screen hold the text, every
 }
 rigCell(){ ## name -- the cells of that name, without the spaces at their end and with every run of spaces as one
 	rigVal "$1" | LC_ALL=C sed -e 's/  *$//' -e 's/   */ ~ /g'
-}
-rigLookOf(){ ## show tag, roles tag, text -- the letters of the looks (roles) of the cells under the text, on the first line that holds it
-	printf '%s\n' "$rigOut" | "$rigPython" -I -c '
-import sys
-shown, roles, text = sys.argv[1:4]
-lines = sys.stdin.read().split("\n")
-texts = [line[len(shown) + 1:] for line in lines if line.startswith(shown + "|")]
-letters = [line[len(roles) + 1:] for line in lines if line.startswith(roles + "|")]
-for number, line in enumerate(texts):
-    if text in line and number < len(letters):
-        at = line.index(text)
-        print(letters[number][at:at + len(text)])
-        break
-else:
-    print("none")
-' "$1" "$2" "$3"
 }
 
 echo "-- Configuration holds its two folders ahead of its subjects --"
@@ -265,7 +210,7 @@ advance 11
 turn 3
 get back
 RIGSCRIPT
-rigAssert "entering it runs nothing, nor does time, nor does the key that reads now: the list holds the row that goes up and the row that runs the checks (F11.7), nothing is populating, and the status line names the key that runs them" "$( rigVal in.path ) $( rigVal in.rows ) $( rigVal in.reading | LC_ALL=C grep -c -F checker ) $( rigScreenHolds in 'Populating' ) [$( rigCell inRun )] [$( rigVal inStatus | sed 's/  *$//' )]" "configuration/checker 2 0 0 [ Run Config Checker...] [ ENTER Open  BSP Up  a Active  u Read  m Menu  ^X Exit  r Run  TAB Window  ? Help  w Cut]"
+rigAssert "entering it runs nothing, nor does time, nor does the key that reads now: the list holds the row that goes up and the row that runs the checks, nothing is populating, and the status line names the key that runs them" "$( rigVal in.path ) $( rigVal in.rows ) $( rigVal in.reading | LC_ALL=C grep -c -F checker ) $( rigScreenHolds in 'Populating' ) [$( rigCell inRun )] [$( rigVal inStatus | sed 's/  *$//' )]" "configuration/checker 2 0 0 [ Run Config Checker...] [ ENTER Open  BSP Up  a Active  u Read  m Menu  ^X Exit  r Run  TAB Window  ? Help  w Cut]"
 rigAssert "r asks for the run, and the status line says so"          "[$( rigVal asked.notice )] $( rigVal asked.reading | LC_ALL=C grep -c -F 'list:configuration/checker' )" "[Run the checks: asked of the tooling, it takes up to a minute] 1"
 rigAssert "r while it runs asks for no second run"                   "[$( rigVal twice.notice )]" "[Run the checks: it is running]"
 rigAssert "when it has answered the checks are listed in the order of the operation, each with its state at the end of its row" "$( rigVal done.rows ) [$( rigVal done.notice )] [$( rigCell row2 )][$( rigCell row4 )][$( rigCell row5 )][$( rigCell row6 )][$( rigCell row7 )]" "6 [] [ Run Config Checker...][ Copilot Harness Installed ~ ok][ Grok Credential ~ fail][ Slack Token ~ warn][ Scaleway Check ~ skipped]"
@@ -359,8 +304,8 @@ rigAssert "where it is to be registered; no sentence names the key that shows it
 rigAssert "it is whole in Basic B/W and in Magic too"                "$( rigJoined dbw | LC_ALL=C grep -c -F 'ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123mdci@rig-host' ) $( rigJoined dmagic | LC_ALL=C grep -c -F 'ssh-ed25519AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123mdci@rig-host' )" "1 1"
 rigAssert "the shortened key of a row is nowhere on the screen, and no line of the left window is cut" "$( rigScreenHolds u 'SHORT-never' ) $( rigScreenHolds g 'SHORT-never' ) $( rigScreenHolds d 'SHORT-never' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep -e '^u|' -e '^d|' | LC_ALL=C sed -e 's/│║.*$//' | LC_ALL=C grep -c -F '…' )" "0 0 0 0"
 rigAssert "f opens the box of that key alone, which says that its line is being read" "[$( rigVal asked.dialog )] [$( rigVal asked.dialogTitle )] [$( rigVal asked.dialogHolds )]" "[keyline:ok|] [Deploy Key] [Its public line is being read.]"
-rigAssert "it is read anew for the box, by the name of the key, and stands whole there, broken only where the box is full" "$( rigCalled '--manager-keys-read deploy' ) $( rigBoxHolds b '║    ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJ   ║' ) $( rigBoxHolds b '║   KLMNOPQRSTUVWXYZ0123 mdci@rig-host' ) $( rigBoxHolds b ' »OK« ▅' )" "2 1 1 1"
-rigAssert "with its group, its type and its fingerprint, and where it is to be registered" "$( rigBoxHolds b 'group     Keys To Add To Git' ) $( rigBoxHolds b 'type      ssh-ed25519' ) $( rigBoxHolds b 'fingerprint SHA256:abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ' ) $( rigBoxHolds b '  myx/myx.common  git@github.com:myx/myx.common.git' ) $( rigBoxHolds b '  myx/myx.distro-agents  git@github.com:myx/myx.distro-agents.git' )" "1 1 1 1 1"
+rigAssert "it is read anew for the box, by the name of the key, and stands whole there, broken only where the box is full" "$( rigCalled '--manager-keys-read deploy' ) $( rigScreenHolds b '║    ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIabcdefghijklmnopqrstuvwxyzABCDEFGHIJ   ║' ) $( rigScreenHolds b '║   KLMNOPQRSTUVWXYZ0123 mdci@rig-host' ) $( rigScreenHolds b ' »OK« ▅' )" "2 1 1 1"
+rigAssert "with its group, its type and its fingerprint, and where it is to be registered" "$( rigScreenHolds b 'group     Keys To Add To Git' ) $( rigScreenHolds b 'type      ssh-ed25519' ) $( rigScreenHolds b 'fingerprint SHA256:abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ' ) $( rigScreenHolds b '  myx/myx.common  git@github.com:myx/myx.common.git' ) $( rigScreenHolds b '  myx/myx.distro-agents  git@github.com:myx/myx.distro-agents.git' )" "1 1 1 1 1"
 rigAssert "Enter closes the box"                                     "[$( rigVal closed.dialog )]" "[]"
 rigAssert "a key that cannot be read says so, and f opens no box and reads nothing" "$( rigPaneHolds a ' No public key can be read at its file.' ) $( rigPaneHolds a '  state  absent' ) [$( rigVal absent.dialog )] [$( rigVal absent.notice )] $( LC_ALL=C grep -c -e '--manager-keys-read' "$MANAGER_SCREEN_RIG/calls" )" "1 1 [] [Full public line: no public key can be read there] 4"
 
@@ -549,15 +494,14 @@ rigTrim(){ ## name -- the cells of that name without the spaces at their end
 }
 rigAssert "a subject with groups of lines of one name: a heading for each group, and each line under its own, set in by two" "$( rigVal in.path ) $( rigVal in.rows ) [$( rigTrim r1 )][$( rigTrim r2 )][$( rigTrim r3 )][$( rigTrim r4 )][$( rigTrim r5 )][$( rigTrim r6 )][$( rigTrim r7 )][$( rigTrim r8 )][$( rigTrim r9 )][$( rigTrim r10 )]" "configuration/cli 13 [ Workspace Defaults][   Spawn CLI Service][ claude][   CLI Usable][   CLI Key...][ grok][   CLI Usable][ copilot][   CLI Usable][ claude-native]"
 rigAssert "a heading is the label the row of its group gives, and a line under it is titled with that label; a group whose row gives none, and one that has no row, as a digest of before prints it, keep their own word" "[$( rigTrim r1 )] [$( rigVal wtitle )] [$( rigTrim r3 )] [$( rigTrim r6 )] [$( rigTrim r8 )]" "[ Workspace Defaults] [Workspace Defaults: Spawn CLI Service [wrap]] [ claude] [ grok] [ copilot]"
-rigAssert "a heading selected: the left window shows that group alone, a table CLI KEY VALUE (the owner: \"Make MEMBER KEY VALUE\", and the CLI view the same), each line by its CLI and its key with what it reads as, of a secret only its state" "[$( rigVal head.selected )] [$( rigPane hc 2 )][$( rigPane hc 3 | LC_ALL=C tr -s ' ' )][$( rigPane hc 4 | LC_ALL=C tr -s ' ' )][$( rigPane hc 5 | LC_ALL=C tr -s ' ' )][$( rigPane hc 6 | LC_ALL=C tr -s ' ' )][$( rigPane hc 7 | LC_ALL=C tr -s ' ' )] $( rigScreenHolds hc sk-never-shown ) $( rigScreenHolds hc SETTING )" "[group claude] [ claude [wrap]][ KEY VALUE][][ usable yes][][ RIG_CLI_KEY sk-n**********] 0 0"
+rigAssert "a heading selected: the left window shows that group alone, a table CLI KEY VALUE, each line by its CLI and its key with what it reads as, of a secret only its state" "[$( rigVal head.selected )] [$( rigPane hc 2 )][$( rigPane hc 3 | LC_ALL=C tr -s ' ' )][$( rigPane hc 4 | LC_ALL=C tr -s ' ' )][$( rigPane hc 5 | LC_ALL=C tr -s ' ' )][$( rigPane hc 6 | LC_ALL=C tr -s ' ' )][$( rigPane hc 7 | LC_ALL=C tr -s ' ' )] $( rigScreenHolds hc sk-never-shown ) $( rigScreenHolds hc SETTING )" "[group claude] [ claude [wrap]][ KEY VALUE][][ usable yes][][ RIG_CLI_KEY sk-n**********] 0 0"
 rigAssert "Enter on a heading does nothing: the status line says that the row has nothing to open" "[$( rigVal entered.path )] [$( rigVal entered.selected )] [$( rigVal entered.notice )] [$( rigVal entered.dialog )]" "[configuration/cli] [group claude] [Open: this row has nothing to open] []"
 rigAssert "a line selected: its window is titled with its group ahead of its label, a missing one is read as it is, and its facts name the group" "[$( rigVal line.selected )] [$( rigVal title )] $( rigPaneHolds u '  group   grok' ) $( rigPaneHolds u '  key     usable' )" "[grok usable] [grok: CLI Usable [wrap]] 1 1"
 rigAssert "a subject with one group shows no heading: its lines alone, as they come" "$( rigVal one.path ) $( rigVal one.rows ) [$( rigTrim o1 )][$( rigTrim o2 )][$( rigTrim o3 )]" "configuration/loop 3 [ Running][ Recheck][]"
 
 echo "-- Tooling Commands, in Manuals (Help): the commands the completion gathers, by the names a user types, each with its file, and the help of each --"
 rigCase commands
-## a location, so that a path inside it shows by its key; the help of one command as --manager-help-read gives it,
-## the help of another empty: no help file stands beside it
+## One command's help stands, another's is empty; a place makes a path show by its key.
 printf 'place\tws-one\tWs_One\tworkspace\tread-write\t/rig/Workspaces/ws-one\tpresent\tyes\t2\nplace\ttools-dir\tTools_Dir\tdirectory\tread-only\t/rig/tools\tpresent\tno\t-\n' > "$MANAGER_SCREEN_RIG/rows.--manager-place-list"
 printf '📘 syntax: DistroAgentsTools.fn.sh --only-in-the-include\n📘 syntax: DistroAgentsTools.fn.sh <rig-arg>\n\n##  Summary:\n\n\t\tDoes the rig thing, `with_code` and **strong**.\n\n##  Options:\n\n\t\t--rig-option <value>\n\t\t\tWhat the option does, a long sentence that goes on and on, so that it is broken across the width of the left window, and ENDWORD.\n' > "$MANAGER_SCREEN_RIG/rows.--manager-help-read DistroAgentsTools.fn.sh"
 : > "$MANAGER_SCREEN_RIG/rows.--manager-help-read JumpRig.fn.sh"
@@ -599,15 +543,28 @@ get none
 show n
 RIGSCRIPT
 rigAssert "on its row the left window is a table of each name and where it is, nothing above it, how many in the frame, once the selection has rested there" "$( rigVal on.selectedLabel ) [$( rigPane t 2 )][$( rigPane t 3 )] $( rigScreenHolds t '4 commands' ) $( rigScreenHolds t ' 4 rows ' )" "Tooling Commands [ Tooling Commands [wrap]][  NAME                     PATH] 0 1"
-rigAssert "PATH is where the command is located, its project as workspace:project path, under the source folder of the workspace, no file name, no sh-scripts, no source (the owner: \"no command name inclided in path - it is where the command located at!\", \"Even sh-scripts is not needed\", \"Just a workspace:project_path\"); a folder in no workspace's source by the place: form, in no location as it is, and a dash where nothing resolves, in the order the operation gives" "$( rigColumnJoined t PATH | head -c 56 ) $( rigColumnJoined t PATH | LC_ALL=C grep -c -F -e '.fn.sh' -e 'sh-scripts' -e 'source/' )" "ws-one:myx/myx.distro-agents/rig/elsewhere-tools-dir:pkg 0"
+rigAssert "PATH is where the command is located, its project as workspace:project path, under the source folder of the workspace, no file name, no sh-scripts, no source; a folder in no workspace's source by the place: form, in no location as it is, and a dash where nothing resolves, in the order the operation gives" "$( rigColumnJoined t PATH | LC_ALL=C cut -c1-56 ) $( rigColumnJoined t PATH | LC_ALL=C grep -c -F -e '.fn.sh' -e 'sh-scripts' -e 'source/' )" "ws-one:myx/myx.distro-agents/rig/elsewhere-tools-dir:pkg 0"
 rigAssert "it is read by the one operation, with no argument, once" "$( rigCalled --manager-command-list ) $( LC_ALL=C grep -c -e '--manager-command-list' "$MANAGER_SCREEN_RIG/calls" )" "1 1"
 rigAssert "inside, each command is a row of its own, by its name" "$( rigVal in.path ) $( rigVal in.rows ) [$( rigCell row2 )][$( rigCell row3 )][$( rigCell row4 )]" "manuals/commands 5 [ DistroAgentsTools.fn.sh][ JumpRig.fn.sh][ ScreenTo.fn.sh]"
 rigAssert "a command selected: its help is read by the help read with its name, once, and the left window shows it rendered, its title says so" "$( rigVal help.selected ) $( rigCalled '--manager-help-read DistroAgentsTools.fn.sh' ) [$( rigPane h 2 )] $( rigPaneHolds h ' 📘 syntax: DistroAgentsTools.fn.sh --only-in-the-include' ) $( rigPaneHolds h '  Summary:' ) $( rigScreenHolds h '##' ) $( rigScreenHolds h '**' ) $( rigScreenHolds h '`' )" "DistroAgentsTools.fn.sh 1 [ DistroAgentsTools.fn.sh [markdown] [wrap]] 1 1 0 0 0"
-rigAssert "its option heads its text, set in as the help sets it, plain as --help prints it, and a long sentence is broken to the window" "$( rigPaneHolds h '         --rig-option <value>' ) $( rigLookOf h hr '--rig-option <value>' ) $( rigScreenHolds h 'ENDWORD' ) $( rigScreenHolds h 'What the option does, a long sentence that goes on and on, so that it is broken across the width of the left window, and ENDWORD.' )" "1 .................... 1 0"
+rigAssert "its option heads its text, set in as the help sets it, plain as --help prints it, and a long sentence is broken to the window" "$( rigPaneHolds h '         --rig-option <value>' ) $( printf '%s\n' "$rigOut" | "$rigPython" -I -c '
+import sys
+shownTag, rolesTag, wantText = sys.argv[1:4]
+allLines = sys.stdin.read().split("\n")
+textLines = [oneLine[len(shownTag) + 1:] for oneLine in allLines if oneLine.startswith(shownTag + "|")]
+letterLines = [oneLine[len(rolesTag) + 1:] for oneLine in allLines if oneLine.startswith(rolesTag + "|")]
+for rowNumber, textLine in enumerate(textLines):
+    if wantText in textLine and rowNumber < len(letterLines):
+        textAt = textLine.index(wantText)
+        print(letterLines[rowNumber][textAt:textAt + len(wantText)])
+        break
+else:
+    print("none")
+' h hr '--rig-option <value>' ) $( rigScreenHolds h 'ENDWORD' ) $( rigScreenHolds h 'What the option does, a long sentence that goes on and on, so that it is broken across the width of the left window, and ENDWORD.' )" "1 .................... 1 0"
 rigAssert "g shows it as it is, b renders it again, and w cuts each line instead of breaking it" "$( rigVal raw.textMode ) $( rigPaneHolds r ' ##  Summary:' ) $( rigVal cut.textMode ) $( rigScreenHolds c 'What the option does, a long sentence that goes on and on, so that' ) $( rigScreenHolds c 'ENDWORD' ) $( rigScreenHolds c '[cut]' )" "raw 1 summary 1 0 1"
 rigAssert "a command whose help read gives nothing says plainly that it has no help file, and only the selected commands were read" "$( rigVal none.selected ) $( rigPaneHolds n ' JumpRig.fn.sh has no help file beside it.' ) $( LC_ALL=C grep -c -e '^--manager-help-read' "$MANAGER_SCREEN_RIG/calls" ) $( rigCalled '--manager-help-read ScreenTo.fn.sh' )" "JumpRig.fn.sh 1 2 0"
 
-echo "-- Diagnostics: the resolved context of the tooling, read-only, a name and a value, and the team-data checkout diagnosis (F11.7) --"
+echo "-- Diagnostics: the resolved context of the tooling, read-only, a name and a value, and the team-data checkout diagnosis --"
 rigCase diag
 printf 'team-member: user-rig\nsession-id: \nselect-workspace: /rig/ws_rig\nMDAT_SLACK_BOT_TOKEN: xoxb-12**********\nMDAT_DATA_ROOT: /rig/ws_rig/.local/team-data\n' > "$MANAGER_SCREEN_RIG/rows.--intern-context-show"
 printf 'TEAM-DATA-CHECKOUT: /rig/ws/team-data branch main is 3 local commit(s) ahead of origin/main and 1 behind it\nTEAM-DATA-LOCAL-COMMIT: 1a88232 local one\nTEAM-DATA-REMOTE-COMMIT: 9dd65d9 elsewhere\nTEAM-DATA-TRIAL-MERGE: clean\nTEAM-DATA-REPAIR-OFFER: to keep the local commits merged: DistroAgentsItems.fn.sh --repair-team-data-checkout --team-member magic-coordinator --keep-merged\nTEAM-DATA-REPAIR-OFFER: to set the local commits aside and take the remote: DistroAgentsItems.fn.sh --repair-team-data-checkout --team-member magic-coordinator --take-remote\n' > "$MANAGER_SCREEN_RIG/rows.--repair-team-data-checkout --team-member magic-coordinator"

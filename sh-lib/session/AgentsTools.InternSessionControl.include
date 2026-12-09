@@ -126,10 +126,7 @@ AgentsToolsSessionControlLockTake(){
 		[ "$takeHolder" != "$controlMe" ] || return 0
 		controlHolderTold=0 ; AgentsToolsSessionControlHolderLives "$takeHolder" || controlHolderTold=$?
 		[ "$controlHolderTold" = 1 ] || { controlHolder="$takeHolder" ; return 1 ; }
-		## Claimed by rename, so of two breakers only one moves it, to a name of its own by
-		## mktemp (AgentsToolsLocalLockTake). The one that moved the dead lock takes the next
-		## pass; a fresh lock moved by mistake, taken between the read and the rename, is put
-		## back for its holder.
+		## Claimed by rename, as AgentsTools.LocalLock.include breaks a dead lock.
 		takeStale="$( mktemp "$controlLock.stale.XXXXXX" 2> /dev/null )" || continue
 		if mv -f "$controlLock" "$takeStale" 2> /dev/null ; then
 			takeMoved="$( AgentsToolsSessionControlLockHolder "$takeStale" )" || :
@@ -561,7 +558,7 @@ AgentsToolsSessionControlDeathStep(){
 						AgentsToolsPendingRecordPathInto stepAskRecord "$stepAsked" || stepAskRecord=""
 						stepAnswer="$( AgentsToolsFrontmatterKey "$stepAskRecord" verdict )"
 						stepAnswer="${stepAnswer%%[!abcdefghijklmnopqrstuvwxyz]*}"
-						if AgentsToolsSessionControlDeathOption "$stepAnswer" ; then
+						if [ -n "$stepAnswer" ] && [[ $'\n'"$( AgentsToolsSessionControlDeathText options )" = *$'\n'"$stepAnswer:"* ]] ; then
 							deathsLine="$deathsLine answer=$stepAnswer answered=$stepStamp"
 							AgentsToolsSessionControlSay event "session $controlSession: the death of run $stepRun: its question is answered: $stepAnswer"
 						else

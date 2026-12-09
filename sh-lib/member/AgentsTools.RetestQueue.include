@@ -1,12 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.RetestQueue.include -- the one retest queue of the machine, and nothing else: the
-## functions of the --retest-* operations of DistroAgentsTesting.fn.sh, moved here so a caller
-## that only needs the functions can source a pure library that runs nothing at load. Sourced,
-## never run. Functions and one shared global only.
-##
+## AgentsTools.RetestQueue.include -- the one retest queue of the machine: a library, sourced and never run. See MAGIC.md.
 
 ## The one folder of the machine's queue, shared by every function here and every copy.
 retestStore="${HOME:-}/.agents/magic-team/retest-queue"
@@ -15,13 +10,11 @@ AgentsToolsRetestOneLine(){ ## text -- the text on one line
 }
 ## A request id: this moment in UTC, and eight letters of a uuid, or this shell's own pid and a random number where the machine has no uuidgen.
 AgentsToolsRetestId(){ ## -- an id no request of this machine has
-	local idSuffix
-	idSuffix="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' | LC_ALL=C cut -c1-8 )"
+	local idSuffix="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' | LC_ALL=C cut -c1-8 )"
 	printf 'retest-%s-%s\n' "$( date -u +%Y%m%dT%H%M%SZ )" "${idSuffix:-$$-$RANDOM}"
 }
 AgentsToolsRetestCopyName(){ ## source root -- what a request calls that copy: `live`, or the folder under the workspace's temp that a scratch copy is in
-	local nameTemp
-	nameTemp="$( cd "${MMDAPP%/}/.local/temp" 2> /dev/null && pwd -P )"
+	local nameTemp="$( cd "${MMDAPP%/}/.local/temp" 2> /dev/null && pwd -P )"
 	case "${nameTemp:+$1}" in
 		"$nameTemp"/*) nameTemp="${1#"$nameTemp"/}" ; printf '%s' "${nameTemp%%/*}" ;;
 		*) printf 'live' ;;
@@ -40,8 +33,7 @@ AgentsToolsRetestCopyRoot(){ ## operation, scratch folder or nothing -- the sour
 	}
 	( cd "$rootOf" && pwd -P )
 }
-## Whether the sh-test folder of a copy holds a test of that name: in sh-test itself, or in a subfolder of it one
-## level down, where its runner finds tests (sh-test/AgentsRunTests.sh). rc 0 where it does.
+## A test is held in sh-test itself or one folder down, where the runner finds tests.
 AgentsToolsRetestTestHeld(){ ## sh-test folder of a copy, test name
 	local heldFile
 	for heldFile in "$1/$2.test.sh" "$1"/*/"$2.test.sh" ; do
@@ -51,13 +43,7 @@ AgentsToolsRetestTestHeld(){ ## sh-test folder of a copy, test name
 }
 AgentsToolsRetestRunner(){ ## source root of a copy, runner arguments... -- that copy's own runner, on that copy
 	local runnerRoot="$1" ; shift
-	## A DRAIN WAITS ITS TURN, however long the machine's line is: the runner's own 900s bound would answer every request
-	## `NOT RUN` on a busy machine, which is a queue drained in name only. A run whose caller wants a shorter wait sets
-	## MDAT_RETEST_LANE_WAIT, and a check of this does.
-	## A DRAIN'S OWN RUN IS TOLD WHERE THE QUEUE'S WAITING FOLDER IS, so that it can stop at a check boundary for a narrower
-	## request, and where the queue's lock is, so that it names its own run folder there the moment it has one: a reader of
-	## the queue then counts the run in flight, never the copy that ran before it and has ended. A run started by anything
-	## else names neither and reads none.
+	## A drain waits its turn (MDAT_RETEST_LANE_WAIT), and only its own run is told the queue's waiting folder and lock.
 	if [ "$runnerRoot" = "$( cd "$MDLT_ORIGIN" 2> /dev/null && pwd -P )" ] ; then
 		( cd "$runnerRoot/myx/myx.distro-agents" && exec env MDAT_RETEST_YIELD_DIR="$retestStore/waiting" MDAT_RETEST_LOCK="$retestStore/drain.lock" MDAT_SUITE_QUEUE_LIMIT="${MDAT_RETEST_LANE_WAIT:-86400}" "$BASH" sh-test/AgentsRunTests.sh --wait "$@" )
 	else
@@ -67,35 +53,17 @@ AgentsToolsRetestRunner(){ ## source root of a copy, runner arguments... -- that
 AgentsToolsRetestProcess(){ ## pid -- when that process was started, as the system tells it: empty where no such process is
 	ps -o lstart= -p "$1" 2> /dev/null | LC_ALL=C sed -e 's/^ *//' -e 's/ *$//'
 }
-## THE RUN'S RECORD NAMES ITS PROCESS GROUP: `$!` of a backgrounded pipeline is its last member, and a second process
-## cannot signal a group by that number. The group's own id is what the end path signals, with when its leader began.
+## The record names the process group: `$!` of a backgrounded pipeline is its last member, which signals no group.
 AgentsToolsRetestRunRecord(){ ## pid of any member of the run's pipeline -- the two lines the drain's lock keeps for its run
-	local recordGroup=""
-	recordGroup="$( ps -o pgid= -p "$1" 2> /dev/null )" ; recordGroup="${recordGroup// /}"
+	local recordGroup="$( ps -o pgid= -p "$1" 2> /dev/null )" ; recordGroup="${recordGroup// /}"
 	[ -n "$recordGroup" ] || recordGroup="$1"
 	printf 'pid: %s\nstarted: %s\n' "$recordGroup" "$( AgentsToolsRetestProcess "$recordGroup" )"
-}
-
-## THE TESTS THAT NAME ONE CHANGED FILE: the covering relation the tree itself carries, read once an ask. A test stands
-## in sh-test itself or one level down, and it names what it exercises -- the file's package-relative path, or its
-## basename. Nothing else in the tree says what covers a file, and a request for three files no longer puts every test
-## of the copy in the machine's line for hours. Prints one test name a line, in the tree's order.
-AgentsToolsRetestFileCoveringTests(){ ## the copy's sh-test folder, the package-relative file
-	local coverDir="$1" coverFile="$2" coverHit
-	[ -d "$coverDir" ] || return 0
-	for coverHit in "$coverDir"/*.test.sh "$coverDir"/*/*.test.sh ; do
-		[ -f "$coverHit" ] || continue
-		LC_ALL=C grep -q -F -e "$coverFile" -e "${coverFile##*/}" -- "$coverHit" 2> /dev/null || continue
-		coverHit="${coverHit##*/}"
-		printf '%s\n' "${coverHit%.test.sh}"
-	done
-	return 0
 }
 
 AgentsToolsRetestQueue(){ ## operation, its arguments... -- one request into the queue; its id on stdout
 	local queueOp="$1" ; shift
 	local queueSyntax="⛔ ERROR: $MDSC_CMD $queueOp: syntax is [--by <who>] [--about <scratch-folder>] --why <text> [--project <p>] [--file <changed-file>]... [--wait|--no-wait] [<test>...]"
-	local queueProject="" queueWait="no-wait" queueBy="${MDAT_SPAWN_AGENT:-}" queueAbout="" queueWhy="" queueGiven=() queueTests="" queueFiles="" queueNoCover="" queueCoverFound="" queueRoot queueDir queueName queueFile queueId queueTestCount=0 queueFileCount=0
+	local queueProject="" queueWait="no-wait" queueBy="${MDAT_SPAWN_AGENT:-}" queueAbout="" queueWhy="" queueGiven=() queueTests="" queueFiles="" queueNoCover="" queueCoverFound="" queueRoot queueDir queueName queueFile queueId queueTestCount queueFileCount
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--by|--about|--why|--file|--project)
@@ -136,24 +104,20 @@ AgentsToolsRetestQueue(){ ## operation, its arguments... -- one request into the
 				## below the package a file is named from there, whichever copy's path it was given by
 				queueFile="${queueName#file:}"
 				case "$queueFile" in *myx/myx.distro-agents/*) queueFile="${queueFile##*myx/myx.distro-agents/}" ;; esac
-				## a changed test is covered by itself; any other file is covered by the tests that name it, below.
-				## A test stands in sh-test itself or in a subfolder of it, one level down, and nothing but a test ends
-				## in .test.sh there: a file further down is no test, and the runner would find none by it.
+				## a changed test is covered by itself; any other file by the tests that name its path or basename
 				queueName="${queueFile#sh-test/}" ; queueName="${queueName%.test.sh}"
 				if [ "sh-test/$queueName.test.sh" != "$queueFile" ] || [ "${queueName#*/*/}" != "$queueName" ] || [ ! -f "$queueDir/$queueName.test.sh" ] ; then
-					case $'\n'"$queueFiles" in *$'\n'"$queueFile"$'\n'*) ;; *) queueFiles="$queueFiles$queueFile"$'\n' ; queueFileCount=$(( queueFileCount + 1 )) ;; esac
-					## THE TESTS THAT NAME IT are what this file is asked for, stored with it as the request's own tests
-					## (AgentsToolsRetestFileCoveringTests): a file no test names stays the request's file alone, and the
-					## batch says so instead of running the copy's whole suite.
+					queueFiles+="$queueFile"$'\n'
 					queueCoverFound=""
-					while IFS= read -r queueName ; do
-						[ -n "$queueName" ] || continue
-						AgentsToolsRetestTestHeld "$queueDir" "$queueName" || continue
+					for queueName in "$queueDir"/*.test.sh "$queueDir"/*/*.test.sh ; do
+						[ -f "$queueName" ] || continue
+						LC_ALL=C grep -q -F -e "$queueFile" -e "${queueFile##*/}" -- "$queueName" 2> /dev/null || continue
+						queueName="${queueName##*/}"
+						queueTests+="${queueName%.test.sh}"$'\n'
 						queueCoverFound="true"
-						case $'\n'"$queueTests" in *$'\n'"$queueName"$'\n'*) ;; *) queueTests="$queueTests$queueName"$'\n' ; queueTestCount=$(( queueTestCount + 1 )) ;; esac
-					done <<< "$( AgentsToolsRetestFileCoveringTests "$queueDir" "$queueFile" )"
-					## A FILE NO TEST NAMES is kept as that, so the result can say which file gave the batch no test
-					[ -n "$queueCoverFound" ] || queueNoCover="$queueNoCover$queueFile"$'\n'
+					done
+					## a file no test names is kept as that, so the result can say which file gave no test
+					[ -n "$queueCoverFound" ] || queueNoCover+="$queueFile"$'\n'
 					continue
 				fi
 				queueName="${queueName##*/}"
@@ -168,16 +132,21 @@ AgentsToolsRetestQueue(){ ## operation, its arguments... -- one request into the
 				}
 			;;
 		esac
-		case $'\n'"$queueTests" in *$'\n'"$queueName"$'\n'*) ;; *) queueTests="$queueTests$queueName"$'\n' ; queueTestCount=$(( queueTestCount + 1 )) ;; esac
+		queueTests+="$queueName"$'\n'
 	done
+	## each test and file once, however often it was named
+	queueTests="$( printf '%s' "$queueTests" | LC_ALL=C awk '! isSeen[$0]++' )"
+	queueFiles="$( printf '%s' "$queueFiles" | LC_ALL=C awk '! isSeen[$0]++' )"
+	queueTestCount="$( printf '%s' "$queueTests" | LC_ALL=C grep -c . || : )"
+	queueFileCount="$( printf '%s' "$queueFiles" | LC_ALL=C grep -c . || : )"
 	mkdir -p "$retestStore/waiting" 2> /dev/null && [ -w "$retestStore/waiting" ] || {
 		echo "⛔ ERROR: $MDSC_CMD $queueOp: cannot use the machine's retest queue: $retestStore -- nothing was queued" >&2 ; return 1
 	}
 	queueId="$( AgentsToolsRetestId )"
 	{
 		printf 'id: %s\nasked: %s\npriority: %s\nby: %s\nwhy: %s\nabout: %s\norigin: %s\nworkspace: %s\n' "$queueId" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$queueWait" "$queueBy" "$queueWhy" "$( AgentsToolsRetestCopyName "$queueRoot" )" "$queueRoot" "${MMDAPP%/}"
-		[ -z "$queueTests" ] || printf '%s' "$queueTests" | LC_ALL=C sed 's/^/test: /'
-		[ -z "$queueFiles" ] || printf '%s' "$queueFiles" | LC_ALL=C sed 's/^/file: /'
+		[ -z "$queueTests" ] || printf '%s\n' "$queueTests" | LC_ALL=C sed 's/^/test: /'
+		[ -z "$queueFiles" ] || printf '%s\n' "$queueFiles" | LC_ALL=C sed 's/^/file: /'
 		[ -z "$queueNoCover" ] || printf '%s' "$queueNoCover" | LC_ALL=C sed 's/^/no-cover: /'
 	} > "$retestStore/waiting/.$queueId.request" 2> /dev/null && mv -f "$retestStore/waiting/.$queueId.request" "$retestStore/waiting/$queueId.request" 2> /dev/null || {
 		rm -f "$retestStore/waiting/.$queueId.request" 2> /dev/null
@@ -195,7 +164,7 @@ AgentsToolsRetestQueue(){ ## operation, its arguments... -- one request into the
 		while [ ! -f "$retestStore/done/$queueId.result" ] && [ "$queueLeft" -gt 0 ] ; do sleep 2 ; queueLeft=$(( queueLeft - 1 )) ; done
 		if [ -f "$retestStore/done/$queueId.result" ] ; then
 			LC_ALL=C sed -n "s/^line: //p" "$retestStore/done/$queueId.result" 2> /dev/null
-			case "$( LC_ALL=C sed -n "s/^line: //p" "$retestStore/done/$queueId.result" 2> /dev/null )" in "RETEST $queueId PASS"*) ;; *) return 1 ;; esac
+			LC_ALL=C grep -q "^line: RETEST $queueId PASS" "$retestStore/done/$queueId.result" 2> /dev/null || return 1
 		else
 			AgentsToolsRetestResult "$queueOp" "$queueId"
 			return 1
@@ -205,13 +174,11 @@ AgentsToolsRetestQueue(){ ## operation, its arguments... -- one request into the
 }
 
 AgentsToolsRetestFinish(){ ## batch folder, request file, batch id, and the id a wider request yielded its remainder to or nothing -- that request's result into `done`, from what the batch found for its copy; then out of `running`, and its line on stdout
-	local finishWork="$1" finishRequest="$2" finishBatch="$3" finishYield="${4:-}" finishId finishCopy finishTest finishHow finishFile finishAll="" finishLine
+	local finishWork="$1" finishRequest="$2" finishBatch="$3" finishYield="${4:-}" finishId finishCopy finishTest finishHow finishFile finishLine
 	local finishPassed=0 finishBefore=0 finishFailed="" finishNot="" finishVerdict=PASS
 	finishId="$( LC_ALL=C sed -n "/^id: /{ s/^id: //p; q; }" "$finishRequest" 2> /dev/null )"
 	finishCopy="$( LC_ALL=C grep -n -x -F -- "$( LC_ALL=C sed -n "/^origin: /{ s/^origin: //p; q; }" "$finishRequest" 2> /dev/null )" "$finishWork/copies" | LC_ALL=C sed -n '1s/:.*//p' )"
-	## what it asked for: its tests by name, which a changed file brings as the tests that name it; a file no test names
-	## is the request's own file, said as that below, and never the copy's whole suite (W2).
-	finishAll="$( LC_ALL=C sed -n "s/^test: //p" "$finishRequest" 2> /dev/null )"
+	## a file no test names is answered below as that file, never as the whole suite of the copy
 	{
 		cat "$finishRequest"
 		printf 'batch: %s\nfinished: %s\nrun: %s\n' "$finishBatch" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$( cat "$finishWork/$finishCopy.folder" 2> /dev/null )"
@@ -224,9 +191,7 @@ AgentsToolsRetestFinish(){ ## batch folder, request file, batch id, and the id a
 				failed\ *) finishFailed="$finishFailed $finishTest" ; printf 'failed: %s %s\n' "$finishTest" "${finishHow#failed }" ;;
 				*) finishNot="$finishNot $finishTest" ; printf 'not-run: %s %s\n' "$finishTest" "${finishHow:-the batch has no outcome for it}" ;;
 			esac
-		done <<< "$finishAll"
-		## A FILE NO TEST NAMES is answered as that file: the result says which file gave the batch no test, and the
-		## request is not PASS for tests it never asked for.
+		done <<< "$( LC_ALL=C sed -n "s/^test: //p" "$finishRequest" 2> /dev/null )"
 		while IFS= read -r finishFile ; do
 			[ -n "$finishFile" ] || continue
 			finishNot="$finishNot $finishFile" ; printf 'not-run: %s no test of the copy names it\n' "$finishFile"
@@ -252,31 +217,24 @@ AgentsToolsRetestFinish(){ ## batch folder, request file, batch id, and the id a
 	LC_ALL=C sed -n "s/^line: //p" "$retestStore/done/$finishId.result" 2> /dev/null
 }
 AgentsToolsRetestLists(){ ## batch folder, number of the copy, its source root -- the copy's every test in <number>.every, and those that passed on its state in <number>.passed
-	local listsWork="$1" listsNo="$2" listsRoot="$3" listsDir listsTest listsWhen
-	listsDir="$listsRoot/myx/myx.distro-agents/sh-test"
+	local listsWork="$1" listsNo="$2" listsRoot="$3" listsTest listsWhen
 	: > "$listsWork/$listsNo.every" ; : > "$listsWork/$listsNo.passed"
 	while read -r listsTest listsWhen ; do
 		[ -n "$listsTest" ] || continue
 		printf '%s\n' "$listsTest" >> "$listsWork/$listsNo.every"
 		[ "${listsWhen:--}" = - ] || printf '%s %s\n' "$listsTest" "$listsWhen" >> "$listsWork/$listsNo.passed"
 	done <<< "$( AgentsToolsRetestRunner "$listsRoot" --passed 2> /dev/null )"
-	[ -s "$listsWork/$listsNo.every" ] || ( cd "$listsDir" 2> /dev/null && for listsTest in *.test.sh */*.test.sh ; do [ -f "$listsTest" ] && { listsTest="${listsTest##*/}" ; printf '%s\n' "${listsTest%.test.sh}" ; } ; done ) > "$listsWork/$listsNo.every"
+	[ -s "$listsWork/$listsNo.every" ] || ( cd "$listsRoot/myx/myx.distro-agents/sh-test" 2> /dev/null && for listsTest in *.test.sh */*.test.sh ; do [ -f "$listsTest" ] && { listsTest="${listsTest##*/}" ; printf '%s\n' "${listsTest%.test.sh}" ; } ; done ) > "$listsWork/$listsNo.every"
 	## read once a copy: the lists do not change under a batch, and a second read would restate what a request already said
 	printf 'listed\n' > "$listsWork/$listsNo.listed"
 	return 0
 }
 AgentsToolsRetestRunTests(){ ## batch folder, number of the copy, its source root, the tests file -- runs them on that copy's own runner, each once, appends what each did to <number>.outcome and what it ran to <number>.ran, and leaves the tests a stopped run did not reach in <number>.stopped
-	local runWork="$1" runNo="$2" runRoot="$3" runFile="$4" runDir runTest runRc runFolder runCount runEvery runStopped runGroup
-	runDir="$runRoot/myx/myx.distro-agents/sh-test"
+	local runWork="$1" runNo="$2" runRoot="$3" runFile="$4" runTest runRc runFolder runCount runEvery runStopped runGroup
 	runCount="$( LC_ALL=C grep -c . "$runFile" )"
-	runEvery="$( cd "$runDir" 2> /dev/null && ls *.test.sh */*.test.sh 2> /dev/null | LC_ALL=C grep -c . )"
+	runEvery="$( cd "$runRoot/myx/myx.distro-agents/sh-test" 2> /dev/null && ls *.test.sh */*.test.sh 2> /dev/null | LC_ALL=C grep -c . )"
 	echo "# retest: about $( AgentsToolsRetestCopyName "$runRoot" ) ($runRoot): $runCount test(s), each once" >&2
-	## Every test of the copy is its whole suite, and is run as one, so it waits its turn in the machine's line for those.
-	## THE RUN STANDS IN A PROCESS GROUP OF ITS OWN: a drain that is ended ends its whole runner tree with it, and a drain that
-	## finds a dead batch's lock ends the runner that batch left before it starts its own. The group's pid and when it began go
-	## into the drain's lock, so the next drain can tell that same process from a number another process has taken over.
-	## NO FOLDER UNTIL THIS RUN HAS ONE: the field is emptied before this copy's run starts, so a reader never counts the
-	## copy that ran before it and has ended
+	## The run has its own process group, kept in the lock with its start, and no run folder is named until it has one.
 	: > "$retestStore/drain.lock/folder" 2> /dev/null || :
 	set -m
 	if [ "$runCount" = "$runEvery" ] ; then
@@ -291,8 +249,7 @@ AgentsToolsRetestRunTests(){ ## batch folder, number of the copy, its source roo
 	rm -f "$retestStore/drain.lock/run" 2> /dev/null || :
 	runFolder="$( LC_ALL=C sed -n 's/^# AgentsRunTests\.sh: .* run folder: //p' "$runWork/$runNo.out" | LC_ALL=C tail -n 1 )"
 	printf '%s\n' "$runFolder" > "$runWork/$runNo.folder"
-	## A RUN THE DRAIN STOPPED AT ITS BOUNDARY reached only the tests before the boundary: the rest come back to the queue
-	## with their request, and are counted as run for nobody.
+	## what a run stopped at its boundary did not reach goes back to the queue, run for nobody
 	runStopped=""
 	[ -z "$runFolder" ] || [ ! -f "$runFolder/retest-yield.txt" ] || runStopped=1
 	: > "$runWork/$runNo.stopped"
@@ -309,39 +266,7 @@ AgentsToolsRetestRunTests(){ ## batch folder, number of the copy, its source roo
 		esac
 	done < "$runFile" >> "$runWork/$runNo.outcome"
 }
-AgentsToolsRetestCopy(){ ## batch folder, number of the copy, its source root, 1 where every test not yet passed is asked for -- runs that copy's part of a rest, each test once; what each did in <number>.outcome
-	local copyWork="$1" copyNo="$2" copyRoot="$3" copyRest="$4" copyDir copyTest copyWhen copyCount
-	copyDir="$copyRoot/myx/myx.distro-agents/sh-test"
-	: > "$copyWork/$copyNo.outcome" ; : > "$copyWork/$copyNo.run" ; : > "$copyWork/$copyNo.every" ; : > "$copyWork/$copyNo.out"
-	if [ ! -f "$copyDir/AgentsRunTests.sh" ] ; then
-		LC_ALL=C sed 's/$/ the copy it was asked about is no longer there/' "$copyWork/$copyNo.tests" > "$copyWork/$copyNo.outcome"
-		echo "# retest: about $( AgentsToolsRetestCopyName "$copyRoot" ): no copy of the package with its test runner is at $copyRoot any more; nothing is run for it" >&2
-		return 0
-	fi
-	if [ -n "$copyRest" ] ; then
-		AgentsToolsRetestLists "$copyWork" "$copyNo" "$copyRoot"
-		## every test of the copy, and of each whether it has passed on the state the copy is in now
-		while read -r copyTest copyWhen ; do
-			[ -n "$copyTest" ] || continue
-			printf '%s before %s\n' "$copyTest" "$copyWhen" >> "$copyWork/$copyNo.outcome"
-		done < "$copyWork/$copyNo.passed"
-		LC_ALL=C awk -v skipFile="$copyWork/$copyNo.passed" 'BEGIN { while ( ( getline oneLine < skipFile ) > 0 ) { split( oneLine, oneWord, " " ) ; skip[oneWord[1]] = 1 ; } ; } !($0 in skip)' "$copyWork/$copyNo.every" >> "$copyWork/$copyNo.tests"
-	fi
-	## each test once, and only the tests the copy holds
-	LC_ALL=C sort -u "$copyWork/$copyNo.tests" | while IFS= read -r copyTest ; do
-		[ -n "$copyTest" ] || continue
-		if AgentsToolsRetestTestHeld "$copyDir" "$copyTest" ; then printf '%s\n' "$copyTest" ; else printf '%s the copy holds no test of that name any more\n' "$copyTest" >> "$copyWork/$copyNo.outcome" ; fi
-	done > "$copyWork/$copyNo.run"
-	copyCount="$( LC_ALL=C grep -c . "$copyWork/$copyNo.run" )"
-	if [ "$copyCount" = 0 ] ; then
-		echo "# retest: about $( AgentsToolsRetestCopyName "$copyRoot" ): nothing to run: every test asked for has passed on the state that copy is in" >&2
-		return 0
-	fi
-	AgentsToolsRetestRunTests "$copyWork" "$copyNo" "$copyRoot" "$copyWork/$copyNo.run"
-}
-## A DRAIN'S OWN RUN STANDS IN THE LOCK, as a process group, with when it began: ending the drain ends the whole runner tree it
-## started, and so does a drain that finds this record left by one that no longer exists. The signal goes out only while the
-## system still knows that pid as that very process, so a number another process has taken is never signalled.
+## Ends the runner tree the lock records, and signals it only while that pid is still the process that began then.
 AgentsToolsRetestDrainEnd(){ ## -- the runner tree this lock's drain started, ended; the record and the lock given back
 	local endRunPid="" endRunThen=""
 	if [ -f "$retestStore/drain.lock/run" ] ; then
@@ -355,7 +280,7 @@ AgentsToolsRetestDrainEnd(){ ## -- the runner tree this lock's drain started, en
 		while kill -0 -- "-$endRunPid" 2> /dev/null && [ "$endTries" -lt 50 ] ; do sleep 0.2 ; endTries=$(( endTries + 1 )) ; done
 	fi
 	rm -f "$retestStore/drain.lock/run" "$retestStore/drain.lock/holder" "$retestStore/drain.lock/folder" 2> /dev/null
-	rmdir "$retestStore/drain.lock" 2> /dev/null
+	rmdir "$retestStore/drain.lock" 2> /dev/null || :
 }
 
 AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that waits, as one batch; a line on stdout for each request it finishes
@@ -390,8 +315,7 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 		## a holder not written yet is a drain that is taking the lock this very moment
 		drainTries=$(( drainTries + 1 ))
 		if [ -z "$drainHolder" ] && [ "$drainTries" -lt 10 ] ; then sleep 0.2 ; continue ; fi
-		## A LOCK A DRAIN NO LONGER EXISTS LEFT: its runner tree is ended before this drain starts one of its own, so the
-		## machine is never holding two runner trees from one queue.
+		## the runner tree a dead drain left is ended before this drain starts its own
 		AgentsToolsRetestDrainEnd
 		[ "$drainTries" -lt 20 ] || { echo "⛔ ERROR: $MDSC_CMD $drainOp: cannot take $drainLock -- nothing was run" >&2 ; return 1 ; }
 	done
@@ -401,13 +325,11 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 	trap 'exit 143' TERM INT HUP
 	printf 'since: %s\nstarted: %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$( AgentsToolsRetestProcess "$drainPid" )" >> "$drainLock/holder"
 
-	local drainWork="$retestStore/running/.batch" drainBatch drainRequest drainRoot drainDir drainNo drainAsks drainName drainTest drainWhen drainCount=0 drainLeft drainFails=0
+	local drainWork="$retestStore/running/.batch" drainBatch drainRequest drainRoot drainNo drainAsks drainName drainTest drainWhen drainCount=0 drainLeft drainFails=0
 	local drainWait drainRound drainStopped drainNewId drainCap=""
 	drainBatch="batch-$( date -u +%Y%m%dT%H%M%SZ )-$drainPid"
 	rm -rf "$drainWork" ; mkdir -p "$drainWork" || { echo "⛔ ERROR: $MDSC_CMD $drainOp: cannot write under $retestStore/running -- nothing was run" >&2 ; return 1 ; }
-	: > "$drainWork/copies"
-	## Everything that waits now is this batch, and with it what a drain that no longer exists left unfinished. But for the requests that were made
-	## with --wait, someone waits for them: where any waits, the batch is those alone, and the rest is the next batch.
+	## the batch is everything that waits; where any request was made with --wait, those alone
 	local drainPriority=""
 	for drainRequest in "$retestStore/waiting"/*.request ; do
 		[ -f "$drainRequest" ] || continue
@@ -422,8 +344,9 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 		[ -f "$drainRequest" ] || continue
 		drainCount=$(( drainCount + 1 ))
 		drainRoot="$( LC_ALL=C sed -n "/^origin: /{ s/^origin: //p; q; }" "$drainRequest" 2> /dev/null )"
-		LC_ALL=C grep -q -x -F -- "$drainRoot" "$drainWork/copies" || printf '%s\n' "$drainRoot" >> "$drainWork/copies"
+		printf '%s\n' "$drainRoot" >> "$drainWork/copies.named"
 	done
+	[ "$drainCount" = 0 ] || LC_ALL=C awk '! isSeen[$0]++' "$drainWork/copies.named" > "$drainWork/copies"
 	if [ "$drainCount" = 0 ] ; then
 		echo "# retest: nothing waits" >&2
 	else
@@ -431,7 +354,6 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 		drainNo=0
 		while IFS= read -r drainRoot ; do
 			drainNo=$(( drainNo + 1 ))
-			drainDir="$drainRoot/myx/myx.distro-agents/sh-test"
 			: > "$drainWork/$drainNo.outcome" ; : > "$drainWork/$drainNo.out" ; : > "$drainWork/$drainNo.ran" ; : > "$drainWork/$drainNo.order"
 			## ONE PASS OF THIS COPY, AND ANOTHER WHEN A RUN STOPPED FOR A NARROWER REQUEST: what then waited is this batch's too.
 			for drainRound in 1 2 3 4 5 6 7 8 9 10 ; do
@@ -441,8 +363,7 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 			for drainRequest in "$retestStore/running"/*.request ; do
 				[ -f "$drainRequest" ] || continue
 				[ "$( LC_ALL=C sed -n "/^origin: /{ s/^origin: //p; q; }" "$drainRequest" 2> /dev/null )" = "$drainRoot" ] || continue
-				drainAsks="$( LC_ALL=C sed -n "s/^test: //p" "$drainRequest" 2> /dev/null | LC_ALL=C grep -c . )"
-				[ -n "$( LC_ALL=C sed -n "s/^test: //p" "$drainRequest" 2> /dev/null )" ] || [ -z "$( LC_ALL=C sed -n "s/^file: //p" "$drainRequest" 2> /dev/null )" ] || drainAsks=999999
+				drainAsks="$( LC_ALL=C awk '/^test: ./ { testCount++ ; } /^file: ./ { hasFile = 1 ; } END { print testCount ? testCount : ( hasFile ? 999999 : 0 ) ; }' "$drainRequest" 2> /dev/null )"
 				printf '%s %s\n' "$drainAsks" "${drainRequest##*/}" >> "$drainWork/$drainNo.order"
 			done
 			LC_ALL=C sort -s -n -k1,1 "$drainWork/$drainNo.order" > "$drainWork/$drainNo.sorted"
@@ -450,7 +371,7 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 				[ -n "$drainName" ] || continue
 				drainRequest="$retestStore/running/$drainName"
 				[ -f "$drainRequest" ] || continue
-				if [ ! -f "$drainDir/AgentsRunTests.sh" ] ; then
+				if [ ! -f "$drainRoot/myx/myx.distro-agents/sh-test/AgentsRunTests.sh" ] ; then
 					LC_ALL=C sed -n "s/^test: //p" "$drainRequest" 2> /dev/null | LC_ALL=C sed 's/$/ the copy it was asked about is no longer there/' >> "$drainWork/$drainNo.outcome"
 					echo "# retest: about $( AgentsToolsRetestCopyName "$drainRoot" ): no copy of the package with its test runner is at $drainRoot any more; nothing is run for it" >&2
 					AgentsToolsRetestFinish "$drainWork" "$drainRequest" "$drainBatch" || drainFails=$(( drainFails + 1 ))
@@ -459,17 +380,12 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 				[ -f "$drainWork/$drainNo.listed" ] || AgentsToolsRetestLists "$drainWork" "$drainNo" "$drainRoot"
 				## the tests this request still needs: those it names, or for one that names none, every test not passed on this state
 				: > "$drainWork/$drainNo.want"
-				if [ "$drainAsks" = 999999 ] ; then
-					## A FILE NO TEST NAMES IS NO REQUEST FOR EVERY TEST OF THE COPY (W2). The request runs nothing, and its result
-					## names the file that gave it no test.
-					: > "$drainWork/$drainNo.want"
-					else
-					LC_ALL=C sed -n "s/^test: //p" "$drainRequest" 2> /dev/null | LC_ALL=C awk -v ranFile="$drainWork/$drainNo.ran" 'BEGIN { while ( ( getline oneLine < ranFile ) > 0 ) ran[oneLine] = 1 ; } !($0 in ran)' | LC_ALL=C sort -u > "$drainWork/$drainNo.want"
-				fi
+				## a file no test names runs nothing, and its result names the file
+				[ "$drainAsks" = 999999 ] || LC_ALL=C sed -n "s/^test: //p" "$drainRequest" 2> /dev/null | LC_ALL=C awk -v ranFile="$drainWork/$drainNo.ran" 'BEGIN { while ( ( getline oneLine < ranFile ) > 0 ) hasRun[oneLine] = 1 ; } !($0 in hasRun)' | LC_ALL=C sort -u > "$drainWork/$drainNo.want"
 				: > "$drainWork/$drainNo.run"
 				while IFS= read -r drainTest ; do
 					[ -n "$drainTest" ] || continue
-					if AgentsToolsRetestTestHeld "$drainDir" "$drainTest" ; then printf '%s\n' "$drainTest" >> "$drainWork/$drainNo.run"
+					if AgentsToolsRetestTestHeld "$drainRoot/myx/myx.distro-agents/sh-test" "$drainTest" ; then printf '%s\n' "$drainTest" >> "$drainWork/$drainNo.run"
 					else printf '%s the copy holds no test of that name any more\n' "$drainTest" >> "$drainWork/$drainNo.outcome" ; fi
 				done < "$drainWork/$drainNo.want"
 				if [ -s "$drainWork/$drainNo.run" ] ; then
@@ -480,9 +396,7 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 					AgentsToolsRetestFinish "$drainWork" "$drainRequest" "$drainBatch" || drainFails=$(( drainFails + 1 ))
 					continue
 				fi
-				## THE RUN STOPPED AT A CHECK BOUNDARY FOR A NARROWER REQUEST. What it did not reach returns as a request of its
-				## own, carrying this one's fields and the id it came from, and this one answers YIELDED naming it. What waits for
-				## this copy is then folded into this same batch, so the narrow request runs before the batch ends.
+				## what the stopped run did not reach returns as a request of its own, and this one answers YIELDED naming it
 				drainNewId="$( AgentsToolsRetestId )"
 				{
 					printf 'id: %s\nasked: %s\npriority: no-wait\n' "$drainNewId" "$( date -u +%Y-%m-%dT%H:%M:%SZ )"
@@ -492,8 +406,7 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 				} > "$retestStore/waiting/.$drainNewId.request" 2> /dev/null && mv -f "$retestStore/waiting/.$drainNewId.request" "$retestStore/waiting/$drainNewId.request" 2> /dev/null || drainNewId=""
 				AgentsToolsRetestFinish "$drainWork" "$drainRequest" "$drainBatch" "$drainNewId" || drainFails=$(( drainFails + 1 ))
 				: > "$drainWork/$drainNo.stopped"
-				## WHAT WAITS FOR THIS COPY IS FOLDED IN, while another round is there to run it: at the cap it stays waiting, and
-				## the next drain answers it, so no request is ever dropped to save a round.
+				## what waits for this copy joins the batch while a round is left; at the cap it stays waiting
 				if [ "$drainRound" -lt 10 ] ; then
 					for drainWait in "$retestStore/waiting"/*.request ; do
 						[ -f "$drainWait" ] || continue
@@ -517,8 +430,7 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 			AgentsToolsRetestFinish "$drainWork" "$drainRequest" "$drainBatch" || drainFails=$(( drainFails + 1 ))
 		done
 	fi
-	## A BATCH THAT STOPPED TEN TIMES RUNS NO MORE OF THIS ONE: what it never reached goes back to wait, so the next drain
-	## answers it with its own tests, never as a request failed for work nobody gave it.
+	## at the cap of rounds, what was never reached goes back to wait
 	if [ -n "$drainCap" ] ; then
 		for drainRequest in "$retestStore/running"/*.request ; do
 			[ -f "$drainRequest" ] || continue
@@ -528,12 +440,27 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 	fi
 	## With nothing waiting, what is left: every test of the one copy that has not passed on the state it is in.
 	if [ -n "$drainRest" ] ; then
-		drainLeft="$( ls "$retestStore/waiting" 2> /dev/null | LC_ALL=C grep -c '\.request$' )"
+		drainLeft="$( ls "$retestStore/waiting" 2> /dev/null | LC_ALL=C grep -c '\.request$' || : )"
 		if [ "$drainLeft" != 0 ] ; then
 			echo "# retest: $drainLeft request(s) came in while the batch ran, and they come first: the rest is left until nothing waits. Drain again" >&2
 		else
-			rm -rf "$drainWork" ; mkdir -p "$drainWork" ; : > "$drainWork/1.tests"
-			AgentsToolsRetestCopy "$drainWork" 1 "$drainOwn" 1
+			rm -rf "$drainWork" ; mkdir -p "$drainWork"
+			[ -f "$drainOwn/myx/myx.distro-agents/sh-test/AgentsRunTests.sh" ] || {
+				rm -rf "$drainWork"
+				echo "⛔ ERROR: $MDSC_CMD $drainOp: no copy of the package with its test runner is at $drainOwn any more -- the rest was not run" >&2 ; return 1
+			}
+			: > "$drainWork/1.outcome" ; : > "$drainWork/1.out"
+			AgentsToolsRetestLists "$drainWork" 1 "$drainOwn"
+			while read -r drainTest drainWhen ; do
+				[ -n "$drainTest" ] || continue
+				printf '%s before %s\n' "$drainTest" "$drainWhen" >> "$drainWork/1.outcome"
+			done < "$drainWork/1.passed"
+			LC_ALL=C awk -v skipFile="$drainWork/1.passed" 'BEGIN { while ( ( getline oneLine < skipFile ) > 0 ) { split( oneLine, oneWord, " " ) ; isSkipped[oneWord[1]] = 1 ; } ; } !($0 in isSkipped)' "$drainWork/1.every" | LC_ALL=C sort -u > "$drainWork/1.run"
+			if [ -s "$drainWork/1.run" ] ; then
+				AgentsToolsRetestRunTests "$drainWork" 1 "$drainOwn" "$drainWork/1.run"
+			else
+				echo "# retest: about $( AgentsToolsRetestCopyName "$drainOwn" ): nothing to run: every test asked for has passed on the state that copy is in" >&2
+			fi
 			printf 'RETEST rest %s -- about %s: %s passed, %s passed on this very state before and not run again%s\n' \
 				"$( LC_ALL=C grep -q -v -e ' passed$' -e ' before ' "$drainWork/1.outcome" && printf FAIL || printf PASS )" "$( AgentsToolsRetestCopyName "$drainOwn" )" \
 				"$( LC_ALL=C grep -c ' passed$' "$drainWork/1.outcome" )" "$( LC_ALL=C grep -c ' before ' "$drainWork/1.outcome" )" \
@@ -564,7 +491,7 @@ AgentsToolsRetestResult(){ ## operation, request id... -- where each request sta
 			printf 'RETEST %s RUNNING -- asked by %s about %s: it is in the batch being run -- %s\n' "$resultId" "$( LC_ALL=C sed -n "/^by: /{ s/^by: //p; q; }" "$resultFile" 2> /dev/null )" "$( LC_ALL=C sed -n "/^about: /{ s/^about: //p; q; }" "$resultFile" 2> /dev/null )" "$( LC_ALL=C sed -n "/^why: /{ s/^why: //p; q; }" "$resultFile" 2> /dev/null )"
 		elif [ -f "$retestStore/waiting/$resultId.request" ] ; then
 			resultFile="$retestStore/waiting/$resultId.request"
-			resultAhead="$( ls "$retestStore/waiting" 2> /dev/null | LC_ALL=C grep '\.request$' | LC_ALL=C awk -v own="$resultId.request" '$0 < own { n++ ; } END { print n + 0 ; }' )"
+			resultAhead="$( ls "$retestStore/waiting" 2> /dev/null | LC_ALL=C grep '\.request$' | LC_ALL=C awk -v ownName="$resultId.request" '$0 < ownName { aheadCount++ ; } END { print aheadCount + 0 ; }' )"
 			printf 'RETEST %s WAITING -- asked by %s about %s: the next batch takes it, with %s request(s) that came before it -- %s\n' "$resultId" "$( LC_ALL=C sed -n "/^by: /{ s/^by: //p; q; }" "$resultFile" 2> /dev/null )" "$( LC_ALL=C sed -n "/^about: /{ s/^about: //p; q; }" "$resultFile" 2> /dev/null )" "$resultAhead" "$( LC_ALL=C sed -n "/^why: /{ s/^why: //p; q; }" "$resultFile" 2> /dev/null )"
 		else
 			printf 'RETEST %s UNKNOWN -- no request of that id is in the queue of this machine (%s); a finished one is kept seven days\n' "$resultId" "$retestStore"
@@ -574,29 +501,24 @@ AgentsToolsRetestResult(){ ## operation, request id... -- where each request sta
 	return "$resultRc"
 }
 
-## The queue as one line, for a reader that asks once: `waiting=<n> oldest=<n>m holder=<alive|stale|unknown|none> done=<n>of<n>|none`,
-## the age counted from the oldest request's own `asked:` stamp. Nothing printed where nothing waits and no drain lock stands, so a
-## caller may print its line only where this one is not empty. The oldest is the first by name, and a request is named by the moment
-## it was asked in UTC, so the name order is the age order. `unknown` is a probe that could not look at the pid, and it never reads
-## as a drain that ended. `done` counts the run in flight's own folder, and reads `none` where no batch is in flight.
+## The queue as one line, `waiting= oldest= holder= done=`; nothing where nothing waits and no lock stands. See MAGIC.md.
 AgentsToolsRetestQueueState(){
-	local stateCount=0 stateAsked="" stateAge=0 stateHolder=none stateFile statePid stateProbe stateProbeRc stateEpoch stateNow stateDone="" stateFolder="" stateTotal=0 stateAnswered=0
+	local stateCount=0 stateAsked="" stateAge=0 stateHolder=none stateFile statePid stateProbeRc stateEpoch stateDone="" stateFolder="" stateTotal=0 stateAnswered=0
 	for stateFile in "$retestStore"/waiting/*.request ; do
 		[ -f "$stateFile" ] || continue
 		stateCount=$(( stateCount + 1 ))
 		[ -n "$stateAsked" ] || stateAsked="$( LC_ALL=C sed -n '/^asked: /{ s/^asked: //p; q; }' "$stateFile" 2> /dev/null )"
 	done
 	if [ -n "$stateAsked" ] ; then
-		stateNow="$( date +%s )"
 		stateEpoch="$( printf '%s\n' "$stateAsked" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
-		case "$stateEpoch" in ''|*[!0123456789]*) ;; *) stateAge=$(( ( stateNow - stateEpoch ) / 60 )) ;; esac
+		case "$stateEpoch" in ''|*[!0123456789]*) ;; *) stateAge=$(( ( $( date +%s ) - stateEpoch ) / 60 )) ;; esac
 	fi
 	if [ -d "$retestStore/drain.lock" ] ; then
 		stateHolder=stale
 		statePid="$( LC_ALL=C sed -n '/^pid: /{ s/^pid: //p; q; }' "$retestStore/drain.lock/holder" 2> /dev/null  )"
 		if [ -n "$statePid" ] ; then
 			## ps answers 1 for a pid that is not there, and above 1 where it could not look: a probe that never looked is no proof the drain ended.
-			stateProbe="$( LC_ALL=C ps -o lstart= -p "$statePid" 2> /dev/null )" ; stateProbeRc=$?
+			stateProbeRc=0 ; LC_ALL=C ps -o lstart= -p "$statePid" > /dev/null 2>&1 || stateProbeRc=$?
 			case "$stateProbeRc" in
 				0) stateHolder=alive ;;
 				1) ;;
@@ -605,16 +527,13 @@ AgentsToolsRetestQueueState(){
 		fi
 	fi
 	[ "$stateCount" -gt 0 ] || [ "$stateHolder" != none ] || return 0
-	## WHAT THE RUN IN FLIGHT HAS DONE, from the run folder it names itself: the tests it has answered, of the ones it took.
-	## A run writes that folder when it begins, and the drain takes its run record away when that run ends, so a folder is
-	## counted only while its own run stands, and a folder left by a batch that has ended is never read. `done=none` says
-	## plainly that no batch is in flight.
+	## `done` is read from the folder of the run in flight only, and is `none` where no run stands
 	stateDone=" done=none" stateFolder=""
 	if [ "$stateHolder" = alive ] && [ -f "$retestStore/drain.lock/run" ] ; then
-		{ IFS= read -r stateFolder < "$retestStore/drain.lock/folder" ; } 2> /dev/null
+		{ IFS= read -r stateFolder < "$retestStore/drain.lock/folder" ; } 2> /dev/null || :
 	fi
 	if [ -n "$stateFolder" ] && [ -f "$stateFolder/tests.list" ] ; then
-		stateTotal="$( LC_ALL=C grep -c . "$stateFolder/tests.list" 2> /dev/null )" ; stateTotal="${stateTotal:-0}"
+		stateTotal="$( LC_ALL=C grep -c . "$stateFolder/tests.list" 2> /dev/null || : )" ; stateTotal="${stateTotal:-0}"
 		stateAnswered=0
 		[ ! -f "$stateFolder/progress.txt" ] || stateAnswered="$( LC_ALL=C grep -c -e '^PASS' -e '^FAIL' "$stateFolder/progress.txt" 2> /dev/null || : )"
 		stateDone=" done=${stateAnswered:-0}of${stateTotal}"

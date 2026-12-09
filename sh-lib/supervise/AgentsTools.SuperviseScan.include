@@ -1,100 +1,21 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.SuperviseScan.include -- the supervisor's scan (next epic S13): what needs a coordinator's hand on the rigs,
-## read only, one line a finding. Sourced, never run; functions only.
-##
-
-## --supervise-scan [--workspace <path>]...: one line a finding, `<kind> <workspace> <id> <detail>`, for each workspace named, else
-## every rig the team runs (AgentsTools.SuperviseRigs.include). A rig is the workspace that runs the team's duties, which is the mode
-## `team-rig` of its own settings; a --workspace that is no rig is refused, naming why, so a scan never reads a workspace the team does
-## not run.
-## Kinds: `ask` an open question to magic-coordinator or the human-owner; `ask-clarified` such a question that already holds a reply
-## kept as a clarification, with the newest one, to be closed with those words; `unposted` an open question whose post never landed;
-## `orphan-ask` an open question to another member that has no live run to answer it; `msg` a post addressed to magic-coordinator in
-## any session chat since --since <epoch>; `dead` a record still started whose run has no process, and is neither parked nor dismissed;
-## `run` where each live run stands, `<ws> <id> <member> <active|waiting|stuck|dismissed-silent> tool=<name> age=<n>m paused=<yes|no> asks=<n> msg <who>: <text> plan: <text>`;
-## `frame` where each live run's routine stack stands, `<ws> <id> <member> <routine> age=<n>m open=<n> repeat=<n>`: its frame in force,
-## how long it has held, the frames still open below it, and how often it has been pushed or rewound;
-## `frame-stall` a live run whose frame in force has not moved inside the frame bound of 3600 s, `<ws> <id> <member> <routine> stalled=<n>m open=<n>`;
-## `frame-repeat` a live run whose frame in force was pushed or rewound more than once, `<ws> <id> <member> <routine> repeat=<n>`;
-## `idle-done` a live run that handed back and has nothing pending; `no-plan` a live run older than ten minutes with no CheckList of its own;
-## `stale-plan` a run active in the last ten minutes whose CheckList is unchanged for an hour; `owner-owed` a message of the
-## human-owner no other account answered in its own thread, `<ws> <conversation>:<ts> age=<n>m <first words>`, read from the
-## comms cache and never by a Slack call of the scan's own; `control-stuck` a control thread
-## whose session has no record left open at all and whose log has not been written for SESSION_CONTROL_NO_RUN_END_SECONDS plus five
-## minutes, which is a thread that should have ended itself and did not; `rig-orphan` a control thread inside a run's output folder,
-## a test rig, alive after that run's record closed; `start-failing` a session with two or more failed starts in the
-## last hour and none started since, `<ws> <session> <member> failed=<n> last=<n>m why=<its log's first error line>`
-## (AgentsTools.SuperviseStartFailing.include); `duty-down` a member whose kept duty session has no duty open, `<ws> <member>
-## newest=<status> age=<n>m`, and `duty-detached` one whose duty runs in another session, `<ws> <member> kept=<id> live=<id>`
-## (AgentsTools.SuperviseDutyDown.include); `track` an event of a run's
-## event-track thread since --since: a failed or refused tool call, an ask, an answer, a handback, a final answer, a model change.
-## Then each workspace's board (AgentsTools.SuperviseBoard.include): `epic` every active epic's movement, `still` where nothing moves;
-## `pending-skipped` approved work the schedule passes over in silence; `accepted-unlanded` an accept whose change never reached live;
-## `leftover` a run still open a day after it started.
-## Last, `checklist`, `checklist-doing` and `checklist-open`: the calling supervisor's own CheckList as a digest, once a scan.
-##
-## WHAT THE SUPERVISOR MUST ACT ON EACH TICK, each read through its store's own owner function:
-##   `owner-ask` an open question to the human-owner, with how long it has stood and how often it was reminded:
-##           `<ws> <id> age=<n>m reminders=<n>`. The plain `ask` line stays beside it.
-##   `ask-thread-noise` an open question whose thread another open question also names, so a reply in it can answer the wrong
-##           one: `<ws> <id> thread <ts>`.
-##   `gate-as-message` a live run whose latest post opens a gate (`gate: <feature-id>`) with no ask behind it:
-##           `<ws> <id> <member> <feature-id>`.
-##   `review-waiting` a board item in review with no verdict, its age there and its reviewer's rung:
-##           `<ws> <item> age=<n>m rung=<duty|owner|none|member>`. `duty` is magic-coordinator, `owner` the human-owner,
-##           `none` nobody named, else the member that reviews it.
-##   `review-limit-near` such an item whose run still lives and whose review-wait limit is close: `<ws> <item> left=<n>s rung=<...>`.
-##   `ended-open` a session whose control thread lives while every run of it has ended: `<ws> <session> control=<pid>`.
-##   `leftover-group` a process group of an ended run, still holding a process: `<ws> <id> pid=<n> age=<n>m`.
-##   `retest-queue` the machine's retest queue, once a scan: `<ws> waiting=<n> oldest=<n>m holder=<alive|stale|none>`, and while a batch
-##           runs, ` done=<n>of<n>` of the tests it has answered (its run folder's own progress, named in the lock).
-##   `solid-delta` the live SOLID gate's kept reading: `<ws> total=<n> at=<n>m zero=<n>m files=<n>`, and a second line naming up
-##           to five of the files changed since it last read 0 (AgentsTools.SuperviseSolidDelta.include).
-## A `run` line reads no file's date: its age is the run's own activity mark, else the stamp of its own transcript. The transcript is
-## read for a name alone between tools, since a long call leaves no line there until it returns, and every part of it is read.
-## Liveness is the process and the record's own `run-process`, never the status word, which answers one question only: whether the
-## record is open. A record closed while its run lives still gets its line, and a closed record with no process gets none.
-type AgentsSessionSandboxChecklist > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
-type AgentsSessionControlPidRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include"
-type AgentsToolsSessionChatMessagesToSince > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
-##
-## STALLS, the readings a waiting run never answers by itself, since `stuck` leaves every run in a Wait alone:
-##   `stall` a live run silent past the stall bound, still counting as not working, with items pending on its own CheckList:
-##           `<ws> <id> <member> age=<n>m pending=<n> plan: <text>`;
-##   `parent-ask` an open question to the human-owner whose asking run's parent session is a live magic-coordinator's, so the
-##           parent can settle it: `<ws> <id> <to> by <member> parent <id> <member>`. The plain `ask` line stays beside it,
-##           since the question is open either way.
-##   `frame-stall` a live run whose frame in force has not moved inside the stall bound: `<ws> <id> <member> <routine>
-##           stalled=<n>m open=<n>`. The remedy differs from `stale-plan`'s: a stalled plan asks the chair to close a step, and a
-##           stalled frame asks whether it should be replaced or skipped. Its window is the frame's last move line
-##           (`routine-stack-<verb>: <routine> at: <date-time>`, AgentsTools.RoutineStack.include), since nothing else in the record
-##           carries an instant and a move's event-track post would walk a second store on every scan. A frame held on an awaited
-##           contribution is HELD and never stalled, so a run whose whole CheckList is awaited items is left alone. A base
-##           frame, with no live frame below it (`open=0`), is never `frame-stall`: nothing can move it while its session lives.
-##   `frame-repeat` a live run whose frame in force has been pushed or rewound more than once: `<ws> <id> <member> <routine>
-##           repeat=<n>`. A loop is a real path, and this is what keeps it visible.
-## The bound of a run's own readings is MDAT_SUPERVISE_STALL_SECONDS (600 where unset, the same one the `stuck` verdict reads).
-## A frame's bound is the constant 3600 s, written at its one site.
-## A frame's age and a run's silence are two measures, and one threshold cannot serve both.
-## `dismissed-silent` is a run told DISMISSED after its last round, with no round for MDAT_SUPERVISE_DISMISSED_SILENT_SECONDS (600) since.
-## Every reading of the session store is its owner's (sh-lib/session/): the record rows, the marks, the logs, the chats, the feeds,
-## the CheckLists and the control threads come back as data, and nothing here names a file of that store.
+## AgentsTools.SuperviseScan.include -- the supervisor's scan: what needs a coordinator's hand on the rigs, read only, one
+## line a finding. Sourced, never run; functions only. The line kinds and their bounds: MAGIC.md, the section of this file.
 
 AgentsToolsSuperviseScan(){
 	local scanWorkspaces=() scanWs scanAgents scanFile scanSpid scanSid scanMember scanPs scanSince="" scanTo scanTs
 	local scanCtlRow scanCtlPid scanCtlSid scanCtlAt scanCtlBeganAt scanCtlPath scanNoRunMin scanOpen scanCtlOpen scanSinceIso
 	local scanNow scanStoreId scanMarkName scanMarked scanMarkEpoch scanMarkWord scanAgeSec scanAgeText scanTool scanStamp scanName scanEpoch
 	local scanLine scanRuns scanAsk scanAskSid scanAsks scanMsg scanPlan scanWord scanVerdict scanPaused scanSetAside
-	local scanRow scanTable scanStatus scanRunNamed scanBegan scanLive scanAskSet scanTab scanSandbox scanRecordAt scanRecordAge scanAgentLess
-	local scanList scanListKept scanListAt scanListAny scanLogAt scanClar scanCtlRows scanCtlLive
+	local scanRow scanTable scanStatus scanRunNamed scanBegan scanLive scanAskSet scanSandbox scanRecordAt scanRecordAge scanAgentLess
+	local scanList scanListKept scanListAt scanListAny scanLogAt scanClar scanCtlRows scanCtlLive scanOpenRows scanFrameAge scanKind scanOwner scanAskedAt
 	local scanStallSec scanPending scanAskParent scanAskFound scanAskParentMember scanRecordName scanRecordPath scanFrame scanFrameName scanFrameAt scanFrameOpen scanFrameRepeat
 	local scanRigRoot scanRigOwner scanDismissSec scanDismissAt scanDismissEpoch
 	local scanAskFiles scanNoiseThreads scanThreadTs scanOwnerAge scanReminders scanOrphanRc scanId
 	local scanRevItems scanRevItem scanRevName scanRevSince scanRevRung scanRevSpawn scanRevLeft scanRevLimit
-	local scanGroupPs scanGroupPids scanGroupIds scanParentSid scanQueueState scanBoardRoot scanMsgTail
+	local scanGroupPs scanQueueState scanBoardRoot scanMsgTail
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--since) [ $# -ge 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: --since requires an epoch" >&2 ; return 1 ; } ; scanSince="$2" ; shift 2 ;;
@@ -102,8 +23,7 @@ AgentsToolsSuperviseScan(){
 			*) echo "$MDSC_CMD: ⛔ ERROR: --supervise-scan: invalid option: $1" >&2 ; return 1 ;;
 		esac
 	done
-	## THE RIGS THE TEAM RUNS, read once, for the pass with no --workspace. A named --workspace is held to the same test, one at a
-	## time. The test is the workspace's own mode, never a list kept here, so a rig that starts or stops is read as it stands.
+	## The rigs the team runs, read once; a named --workspace is held to the same test, its own settings' mode.
 	type AgentsToolsSuperviseRigs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseRigs.include"
 	if [ ${#scanWorkspaces[@]} -eq 0 ] ; then
 		while IFS=$'\t' read -r scanRigRoot scanRigOwner ; do
@@ -113,8 +33,7 @@ AgentsToolsSuperviseScan(){
 		## A SCAN THAT REACHED NO RIG SAYS SO, never a blank that reads as a clean pass.
 		[ ${#scanWorkspaces[@]} -gt 0 ] || { printf 'error - - no rig: no workspace of this machine is a team rig running the team duties\n' ; return 1 ; }
 	else
-		## A WORKSPACE THE TEAM DOES NOT RUN IS REFUSED. A path recalled rather than read is how a scan read a workspace that is no
-		## rig, and the rigs it should have read went unsupervised.
+		## A workspace the team does not run is refused: a scan of one leaves the rigs it should read unsupervised.
 		for scanWs in ${scanWorkspaces[@]+"${scanWorkspaces[@]}"} ; do
 			AgentsToolsSuperviseRigIs "$scanWs" && continue
 			echo "$MDSC_CMD: ⛔ ERROR: --supervise-scan: $scanWs is no rig -- a rig is a workspace whose own settings make it a team rig and run the team duties -- nothing was done" >&2
@@ -126,16 +45,11 @@ AgentsToolsSuperviseScan(){
 	scanDismissSec="${MDAT_SUPERVISE_DISMISSED_SILENT_SECONDS:-600}"
 	case "$scanDismissSec" in ''|*[!0123456789]*|0) scanDismissSec=600 ;; esac
 	scanNow="$( date -u +%s )"
-	scanTab=$'\t'
-	## A CONTROL THREAD IS NO RUN, and it is left out here rather than trusted to the run-word reader alone: a thread started through a
-	## wrapper carries the wrapper's words before the tooling script's, and the reader then answers that session id as a live run.
+	## A control thread is no run: left out here, since one started through a wrapper reads as a live run of its session id.
 	scanPs="$( ps -A -ww -o pid= -o args= 2> /dev/null | LC_ALL=C grep -v -- '--intern-session-control' )"
-	## A REFUSED PROCESS TABLE NAMES NO RUN DEAD: an empty one is the instrument's own failure, and it is reported, never read as a quiet machine.
-	## The one reading of liveness the tooling keeps (AgentsToolsLivenessOf, S23.6): a process of this host runs as the spawn, or the
-	## process its record names as its launch still lives. Neither reading is the record's status.
+	## An empty process table is the instrument's failure, said as ps-refused, never a quiet machine.
 	type AgentsToolsRunWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
-	## THE PROCESS LIST IS ANSWERED FOR EVERY RECORD AT ONCE, never once a record: `scanLive` the ids a process answers for, and
-	## `scanBegan` every process with the moment it began, the form a record's `run-process:` is kept in.
+	## Every record is answered from one list: scanLive the ids a process runs as, scanBegan each process and when it began.
 	scanLive="$( printf '%s\n' "$scanPs" | AgentsToolsRunWords )" || :
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	scanBegan="$( printf '%s\n' "$scanPs" | LC_ALL=C awk 'NF { print $1 ; }' | AgentsToolsRunProcessesBegan )" || :
@@ -144,8 +58,7 @@ AgentsToolsSuperviseScan(){
 		scanAgents="$scanWs/.local/agents"
 		[ -d "$scanAgents" ] || { printf 'error %s - no .local/agents here\n' "${scanWs##*/}" ; continue ; }
 		[ -n "$scanPs" ] || printf 'ps-refused %s\n' "${scanWs##*/}"
-		## EVERY RECORD'S FIELDS IN ONE READ OF THEM ALL, before any question is read, since the asks below answer from it:
-		## `<sandbox> <name> <written> <spawn-id> <session-id> <owner> <status> <run-process> <parent-session-id> <agent-less>`, TAB-separated.
+		## Every record's fields in one read: sandbox name written spawn-id session-id owner status run-process parent agent-less routine.
 		type AgentsToolsSpawnedRecordRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 		scanTable="$( MDAT_RECORD_ROWS_MAX_AGE_SECONDS="${MDAT_SCAN_RECORD_MAX_AGE_SECONDS:-172800}" AgentsToolsSpawnedRecordRows "$scanWs" spawn-id session-id owner status run-process parent-session-id agent-less routine 2> /dev/null )" || :
 		## A SESSION WHOSE STARTS KEEP FAILING, from the same table: it reads as starting while every start fails.
@@ -154,19 +67,18 @@ AgentsToolsSuperviseScan(){
 		## A MEMBER'S DUTY THAT IS NOT RUNNING, or runs in a session the schedule does not keep, from the same table.
 		type AgentsToolsSuperviseDutyDown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseDutyDown.include"
 		AgentsToolsSuperviseDutyDown "$scanWs" "$scanNow" "$scanTable"
-		## AN OPEN ASK WHOSE THREAD ANOTHER OPEN ASK ALSO NAMES, counted in one pass over the open records before the loop below reads
-		## them: the records of this workspace whose status is open, from the kept keys of its store, read once for every loop below.
+		## Threads that two open questions name, counted in one pass over the open records, which every loop below reuses.
 		type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 		scanAskFiles=()
 		while IFS= read -r scanFile ; do scanAskFiles+=( "$scanFile" ) ; done < <( MMDAPP="$scanWs" AgentsToolsPendingKeys files 'status: reply-pending' )
 		scanNoiseThreads=""
 		if [ "${#scanAskFiles[@]}" -gt 0 ] ; then
 			scanNoiseThreads="$( LC_ALL=C awk -v statusKey="status: " -v threadKey="thread-ts: " '
-				FNR == 1 { fence = 0 ; status = "" ; threadTs = "" ; }
-				$0 == "---" { fence++ ; if ( fence == 2 && status == "reply-pending" && threadTs != "" ) count[ threadTs ]++ ; next ; }
-				fence == 1 && index( $0, statusKey ) == 1 { status = substr( $0, length( statusKey ) + 1 ) ; next ; }
-				fence == 1 && index( $0, threadKey ) == 1 { threadTs = substr( $0, length( threadKey ) + 1 ) ; next ; }
-				END { for ( oneTs in count ) if ( count[ oneTs ] > 1 ) print oneTs ; }
+				FNR == 1 { fenceCount = 0 ; askStatus = "" ; threadTs = "" ; }
+				$0 == "---" { fenceCount++ ; if ( fenceCount == 2 && askStatus == "reply-pending" && threadTs != "" ) threadUses[ threadTs ]++ ; next ; }
+				fenceCount == 1 && index( $0, statusKey ) == 1 { askStatus = substr( $0, length( statusKey ) + 1 ) ; next ; }
+				fenceCount == 1 && index( $0, threadKey ) == 1 { threadTs = substr( $0, length( threadKey ) + 1 ) ; next ; }
+				END { for ( oneTs in threadUses ) if ( threadUses[ oneTs ] > 1 ) print oneTs ; }
 			' "${scanAskFiles[@]}" 2> /dev/null )" || scanNoiseThreads=""
 		fi
 		type AgentsToolsPendingReplyFieldInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include" || return 1
@@ -174,128 +86,121 @@ AgentsToolsSuperviseScan(){
 		for scanFile in ${scanAskFiles[@]+"${scanAskFiles[@]}"} ; do
 			[ -f "$scanFile" ] || continue
 			scanId="${scanFile##*/}" ; scanId="${scanId%.md}" ; scanId="${scanId:0:8}"
-			LC_ALL=C grep -q -x 'status: reply-pending' "$scanFile" || continue
-			scanTo="$( LC_ALL=C sed -n '/^address-to: /{ s/^address-to: //p; q; }' "$scanFile" )"
-			scanTs="$( LC_ALL=C sed -n '/^question-ts: /{ s/^question-ts: //p; q; }' "$scanFile" )"
+			AgentsToolsPendingReplyFieldInto scanStatus "$scanFile" status
+			[ "$scanStatus" = reply-pending ] || continue
+			AgentsToolsPendingReplyFieldInto scanTo "$scanFile" address-to
+			AgentsToolsPendingReplyFieldInto scanTs "$scanFile" question-ts
+			AgentsToolsPendingReplyFieldInto scanKind "$scanFile" kind
+			AgentsToolsPendingReplyFieldInto scanOwner "$scanFile" owner
+			AgentsToolsPendingReplyFieldInto scanAskedAt "$scanFile" asked-at
+			AgentsToolsPendingReplyFieldInto scanThreadTs "$scanFile" thread-ts
+			AgentsToolsPendingReplyFieldInto scanAskSid "$scanFile" session-id
 			if [ -z "$scanTs" ] ; then
-				printf 'unposted %s %s %s by %s to %s\n' "${scanWs##*/}" "$scanId" \
-					"$( LC_ALL=C sed -n '/^kind: /{ s/^kind: //p; q; }' "$scanFile" )" "$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$scanFile" )" "$scanTo"
+				printf 'unposted %s %s %s by %s to %s\n' "${scanWs##*/}" "$scanId" "$scanKind" "$scanOwner" "$scanTo"
 				continue
 			fi
-			## THE ORPHAN ASK, by the one test the coordinator duty section shares (AgentsToolsOrphanAskTest): rc 0 an orphan, rc 1 an ask
-			## to a member a process runs as, rc 2 an ask to no member, which the lines below read.
+			## The one orphan test of the coordinator duty section: rc 0 orphan, 1 a member with a live run, 2 no member.
 			scanOrphanRc=0
 			AgentsToolsOrphanAskTest "$scanTo" "$scanTs" "$scanPs" || scanOrphanRc=$?
 			case "$scanOrphanRc" in
-				0) printf 'orphan-ask %s %s to %s by %s\n' "${scanWs##*/}" "$scanId" "$scanTo" "$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$scanFile" )" ; continue ;;
+				0) printf 'orphan-ask %s %s to %s by %s\n' "${scanWs##*/}" "$scanId" "$scanTo" "$scanOwner" ; continue ;;
 				1) continue ;;
 			esac
-			printf 'ask %s %s %s by %s at %s\n' "${scanWs##*/}" "$scanId" \
-				"$( LC_ALL=C sed -n '/^kind: /{ s/^kind: //p; q; }' "$scanFile" )" "$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$scanFile" )" \
-				"$( LC_ALL=C sed -n '/^asked-at: /{ s/^asked-at: //p; q; }' "$scanFile" )"
+			printf 'ask %s %s %s by %s at %s\n' "${scanWs##*/}" "$scanId" "$scanKind" "$scanOwner" "$scanAskedAt"
 			## THE THREAD HOLDS ANOTHER QUESTION, so a reply in it can answer the wrong one.
-			scanThreadTs="$( LC_ALL=C sed -n '/^thread-ts: /{ s/^thread-ts: //p; q; }' "$scanFile" )"
 			case "$scanThreadTs" in
 				'') ;;
 				*) case $'\n'"$scanNoiseThreads"$'\n' in
 					*$'\n'"$scanThreadTs"$'\n'*) printf 'ask-thread-noise %s %s thread %s\n' "${scanWs##*/}" "$scanId" "$scanThreadTs" ;;
 				esac ;;
 			esac
-			## AN OPEN ASK SOMEONE HAS ALREADY ANSWERED IN WORDS: a reply that does not start with an option is kept as a clarification
-			## and the ask stays open, so the answer waits unread. Its line carries the newest of them, for the coordinator to close the
-			## ask with those words where they settle it.
-			scanClar="$( LC_ALL=C awk '/^## Clarifications/ { on = 1 ; next ; } /^## / { on = 0 ; } on && /^- / { last = $0 ; } END { print last ; }' "$scanFile" )"
-			[ -z "$scanClar" ] || printf 'ask-clarified %s %s %s\n' "${scanWs##*/}" "$scanId" "$( printf '%s' "${scanClar#- }" | cut -c1-160 )"
-			## AN ASK TO THE OWNER THAT ITS OWN PARENT CAN SETTLE. The asking run's record names the session that
-			## started it; where that parent is a live magic-coordinator's, the question never needed the owner. Every other
-			## ask keeps its one line. Liveness is the tooling's one reading of it, so an unknown parent is never a live one.
+			## A reply that starts with no option is kept as a clarification and the ask stays open: the newest one is shown.
+			scanClar="$( LC_ALL=C awk '/^## Clarifications/ { inClar = 1 ; next ; } /^## / { inClar = 0 ; } inClar && /^- / { lastClar = $0 ; } END { print lastClar ; }' "$scanFile" )"
+			scanClar="${scanClar#- }"
+			[ -z "$scanClar" ] || printf 'ask-clarified %s %s %s\n' "${scanWs##*/}" "$scanId" "${scanClar:0:160}"
+			## An owner ask its own parent can settle: the asking run's parent session is a live magic-coordinator's.
 			case "$scanTo" in
 				*human-owner*|U0*) ;;
 				*) continue ;;
 			esac
 			## WHAT THE OWNER STILL HOLDS: how long it has stood, and how often it was reminded, from its own record.
 			scanOwnerAge="-"
-			scanEpoch="$( LC_ALL=C sed -n '/^asked-at: /{ s/^asked-at: //p; q; }' "$scanFile"  \
-				| LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || scanEpoch=""
+			scanEpoch="$( printf '%s\n' "$scanAskedAt" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || scanEpoch=""
 			case "$scanEpoch" in ''|*[!0123456789]*) ;; *) scanOwnerAge="$(( ( scanNow - scanEpoch ) / 60 ))m" ;; esac
 			AgentsToolsPendingReplyFieldInto scanReminders "$scanFile" reminders
 			case "$scanReminders" in ''|*[!0123456789]*) scanReminders=0 ;; esac
 			printf 'owner-ask %s %s age=%s reminders=%s\n' "${scanWs##*/}" "$scanId" "$scanOwnerAge" "$scanReminders"
-			## BOTH ANSWERS COME FROM THE RECORD TABLE READ ONCE ABOVE: the asking run's parent and that parent's member, in
-			## one lookup. A scan's cost is then the records' own, however many questions the owner holds.
-			scanAskSid="$( LC_ALL=C sed -n '/^session-id: /{ s/^session-id: //p; q; }' "$scanFile" )"
-			scanAskFound="$( printf '%s\n' "$scanTable" | LC_ALL=C awk -F'\t' -v one="$scanAskSid" '
+			## The parent and its member in one lookup of the record table read above.
+			scanAskFound="$( printf '%s\n' "$scanTable" | LC_ALL=C awk -F'\t' -v askSid="$scanAskSid" '
 				$4 != "" { parentOf[ $4 ] = $9 ; ownerOf[ $4 ] = $6 ; }
 				END {
-					parentSid = parentOf[ one ]
-					if ( parentSid == "" || !( parentSid in ownerOf ) ) exit
-					print parentSid "\t" ownerOf[ parentSid ]
+					parentSid = parentOf[ askSid ] ;
+					if ( parentSid == "" || !( parentSid in ownerOf ) ) exit ;
+					print parentSid "\t" ownerOf[ parentSid ] ;
 				}' )" || scanAskFound=""
 			[ -n "$scanAskFound" ] || continue
-			scanAskParent="${scanAskFound%%"$scanTab"*}" ; scanAskParentMember="${scanAskFound#*"$scanTab"}"
+			scanAskParent="${scanAskFound%%$'\t'*}" ; scanAskParentMember="${scanAskFound#*$'\t'}"
 			case "$scanAskParent" in ''|-|*/*|.|..) continue ;; esac
 			[ "$scanAskParentMember" = magic-coordinator ] || continue
 			[ "$( MMDAPP="$scanWs" AgentsToolsLivenessOf "$scanAskParent" "" 2> /dev/null )" = alive ] || continue
 			printf 'parent-ask %s %s %s by %s parent %s %s\n' "${scanWs##*/}" "$scanId" "$scanTo" \
-				"$( LC_ALL=C sed -n '/^owner: /{ s/^owner: //p; q; }' "$scanFile" )" "${scanAskParent:0:8}" "$scanAskParentMember"
+				"$scanOwner" "${scanAskParent:0:8}" "$scanAskParentMember"
 		done
 		if [ -n "$scanSince" ] ; then
-			## The since moment is rendered once per scan, the session names by parameter expansion: no date, basename, dirname or cut
-			## process per session.
-			scanSinceIso="$( date -u -r "$scanSince" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null )"
+			## The since moment is rendered once a scan.
+			scanSinceIso="$( date -u -r "$scanSince" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || date -u -d "@$scanSince" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null )"
 			## One post shows once: each participant's chat holds its own copy of it.
-			MMDAPP="$scanWs" AgentsToolsSessionChatMessagesToSince magic-coordinator "$scanSince" "$scanSinceIso" | LC_ALL=C awk -F'\t' -v ws="${scanWs##*/}" '
+			type AgentsToolsSessionChatMessagesToSince > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+			type AgentsSessionFeedLinesSince > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+			MMDAPP="$scanWs" AgentsToolsSessionChatMessagesToSince magic-coordinator "$scanSince" "$scanSinceIso" | LC_ALL=C awk -F'\t' -v rigName="${scanWs##*/}" '
 				$3 ~ /^Process process-[0-9]+ ended with exit status/ { next ; }
-				{ key = "from " $2 ": " substr( $3, 1, 160 ) ; if ( !seen[key]++ ) print "msg " ws " " substr( $1, 1, 8 ) " " key ; }
+				{ postKey = "from " $2 ": " substr( $3, 1, 160 ) ; if ( !seenPost[postKey]++ ) print "msg " rigName " " substr( $1, 1, 8 ) " " postKey ; }
 			'
-			## The event-track thread of each run, from its local copy: what needs a look, never the routine rounds, waits or good tool calls.
-			## One event shows once: the same post lands in several runs' copies, and repeats within one.
-			MMDAPP="$scanWs" AgentsSessionFeedLinesSince "$scanSince" "$scanSinceIso" | LC_ALL=C awk -v ws="${scanWs##*/}" '
+			## Event-track lines from the local copies: only what needs a look, each event once.
+			MMDAPP="$scanWs" AgentsSessionFeedLinesSince "$scanSince" "$scanSinceIso" | LC_ALL=C awk -v rigName="${scanWs##*/}" '
 				{
 					feedSession = $0 ; sub( /\t.*/, "", feedSession ) ; feedLine = $0 ; sub( /^[^\t]*\t/, "", feedLine )
 					feedMember = feedLine ; sub( /\t.*/, "", feedMember ) ; sub( /^[^\t]*\t/, "", feedLine )
 					split( feedLine, feedWord, " " )
 					if ( feedWord[2] == "TOOL" && feedLine !~ / -> (error|refused)/ ) next
 					if ( feedWord[2] != "TOOL" && feedWord[2] != "ASK" && feedWord[2] != "ANSWER" && feedWord[2] != "HANDBACK" && feedWord[2] != "FINAL" && feedWord[2] != "MODEL" ) next
-					key = substr( feedLine, 1, 220 )
-					if ( !seen[key]++ ) print "track " ws " " substr( feedSession, 1, 8 ) " " feedMember ": " key
+					eventKey = substr( feedLine, 1, 220 ) ;
+					if ( !seenEvent[eventKey]++ ) print "track " rigName " " substr( feedSession, 1, 8 ) " " feedMember ": " eventKey ;
 				}'
 		fi
 		## EVERY OPEN QUESTION READ ONCE, with the session it asks for, so a run's ask count is one pass over that list.
 		scanAskSet=""
 		for scanAsk in ${scanAskFiles[@]+"${scanAskFiles[@]}"} ; do
 			[ -f "$scanAsk" ] || continue
-			LC_ALL=C grep -q -x 'status: reply-pending' "$scanAsk" || continue
-			scanAskSid="$( LC_ALL=C sed -n '/^session-id: /{ s/^session-id: //p; q; }' "$scanAsk" )"
+			AgentsToolsPendingReplyFieldInto scanStatus "$scanAsk" status
+			[ "$scanStatus" = reply-pending ] || continue
+			AgentsToolsPendingReplyFieldInto scanAskSid "$scanAsk" session-id
 			[ -n "$scanAskSid" ] || continue
 			scanAskSet="$scanAskSet$scanAskSid"$'\n'
 		done
-		## ONLY THE ROWS A FINDING OR A LIVE RUN CAN COME FROM: every record passes one awk, and the loop below reads the live
-		## and the open ones alone. On MDV 2026-11-25 the store held 1,171 rows and twelve were worth a look, and the bash loop
-		## over all of them was most of the scan's 25 s.
+		## Only rows a finding or a live run can come from: a bash loop over every record was most of the scan's time.
 		scanOpenRows="$( printf '%s\n' "$scanTable" | scanLive="$scanLive" scanBegan="$scanBegan" LC_ALL=C awk -F'\t' '
-			$4 == "" { next }
-			{ live = ENVIRON["scanLive"] ; began = ENVIRON["scanBegan"]
-			  if ( $7 == "spawn-started" || index( "\n" live "\n", "\n" $4 "\n" ) > 0 || ( $8 != "" && index( "\n" began "\n", "\n" $8 "\n" ) > 0 ) ) print
-			}' )"
+			BEGIN { liveIds = "\n" ENVIRON["scanLive"] "\n" ; beganRows = "\n" ENVIRON["scanBegan"] "\n" ; }
+			$4 == "" { next ; }
+			$7 == "spawn-started" || index( liveIds, "\n" $4 "\n" ) > 0 || ( $8 != "" && index( beganRows, "\n" $8 "\n" ) > 0 )
+		' )"
 		while IFS= read -r scanRow ; do
 			[ -n "$scanRow" ] || continue
-			scanSandbox="${scanRow%%"$scanTab"*}" ; scanRow="${scanRow#*"$scanTab"}"
-			scanRecordName="${scanRow%%"$scanTab"*}" ; scanRow="${scanRow#*"$scanTab"}"
-			scanRecordAt="${scanRow%%"$scanTab"*}" ; scanRow="${scanRow#*"$scanTab"}"
-			scanSpid="${scanRow%%"$scanTab"*}" ; scanRow="${scanRow#*"$scanTab"}"
-			scanSid="${scanRow%%"$scanTab"*}" ; scanRow="${scanRow#*"$scanTab"}"
-			scanMember="${scanRow%%"$scanTab"*}" ; scanRow="${scanRow#*"$scanTab"}"
-			scanStatus="${scanRow%%"$scanTab"*}" ; scanRow="${scanRow#*"$scanTab"}"
-			scanRunNamed="${scanRow%%"$scanTab"*}" ; scanRow="${scanRow#*"$scanTab"}"
-			scanAgentLess="${scanRow#*"$scanTab"}"
+			scanSandbox="${scanRow%%$'\t'*}" ; scanRow="${scanRow#*$'\t'}"
+			scanRecordName="${scanRow%%$'\t'*}" ; scanRow="${scanRow#*$'\t'}"
+			scanRecordAt="${scanRow%%$'\t'*}" ; scanRow="${scanRow#*$'\t'}"
+			scanSpid="${scanRow%%$'\t'*}" ; scanRow="${scanRow#*$'\t'}"
+			scanSid="${scanRow%%$'\t'*}" ; scanRow="${scanRow#*$'\t'}"
+			scanMember="${scanRow%%$'\t'*}" ; scanRow="${scanRow#*$'\t'}"
+			scanStatus="${scanRow%%$'\t'*}" ; scanRow="${scanRow#*$'\t'}"
+			scanRunNamed="${scanRow%%$'\t'*}" ; scanRow="${scanRow#*$'\t'}"
+			scanAgentLess="${scanRow#*$'\t'}"
 			[ -n "$scanSpid" ] || continue
 			scanRecordAge=""
 			case "$scanRecordAt" in ''|*[!0123456789]*) ;; *) scanRecordAge=$(( scanNow - scanRecordAt )) ;; esac
 			scanOpen=no
 			[ "$scanStatus" != spawn-started ] || scanOpen=yes
-			## LIVENESS FIRST, from the two tables already read: an id a process of this host answers for, or the pid and start
-			## its record names, still that same process. A run neither answers for is finished and costs no more than this.
+			## Liveness first, from the two lists above: a finished run costs no more than this.
 			scanRuns=""
 			case $'\n'"$scanLive"$'\n' in *$'\n'"$scanSpid"$'\n'*) scanRuns=yes ;; esac
 			if [ -z "$scanRuns" ] && [ -n "$scanRunNamed" ] ; then
@@ -307,6 +212,7 @@ AgentsToolsSuperviseScan(){
 				[ -n "$scanRecordAge" ] && [ "$scanRecordAge" -gt 300 ] || continue
 			fi
 			## A run parked or dismissed on its handback waits for its verdict: no dead line, and no verdict of its own.
+			type AgentsSessionRunStoreIdInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 			MMDAPP="$scanWs" AgentsSessionRunStoreIdInto scanStoreId "$scanSpid" "$scanSid"
 			scanSetAside=no
 			for scanMarkName in parked dismissed ; do
@@ -318,8 +224,7 @@ AgentsToolsSuperviseScan(){
 				continue
 			fi
 			scanPaused=no
-			## What a run held on a pause obeys: the flag the pause operation writes (AgentsTools.SessionPause.include), under the
-			## run's own id or under its session's, the same two the park mark is looked for at.
+			## The pause flag, under the run's id or its session's.
 			type AgentsToolsSessionPauseHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 			AgentsToolsSessionPauseHeld "$scanSpid" "${scanSid:-$scanSpid}" && scanPaused=yes
 			## The run's own mark: `<round> <epoch> <word>`, written by the run as it works, never a file's date.
@@ -335,8 +240,7 @@ AgentsToolsSuperviseScan(){
 				tool\ *) scanTool="${scanMarkWord#tool }" ;;
 				*) scanTool="" ;;
 			esac
-			## The mark names a tool only while the run is inside one. Between tools the transcript's last tool line names it,
-			## and its stamp is the age for a run that left no mark at all: a native client writes none.
+			## The mark names a tool only inside one; else the transcript's last tool, whose stamp ages a run with no mark.
 			if [ -z "$scanTool" ] || [ -z "$scanAgeSec" ] ; then
 				## A transcript rolls at its size into `-part2`, `-part3` and on, and its owner reads every part in order.
 				type AgentsTranscriptLastTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptRead.include"
@@ -349,11 +253,12 @@ AgentsToolsSuperviseScan(){
 				fi
 			fi
 			## The run's own CheckList in its sandbox, read once: kept, written at, open items, an open item on any list there, the item in progress.
+			type AgentsSessionSandboxChecklist > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
 			scanList="$( MMDAPP="$scanWs" AgentsSessionSandboxChecklist "$scanSandbox" "$scanMember" )"
-			scanListKept="${scanList%%"$scanTab"*}" ; scanList="${scanList#*"$scanTab"}"
-			scanListAt="${scanList%%"$scanTab"*}" ; scanList="${scanList#*"$scanTab"}"
-			scanPending="${scanList%%"$scanTab"*}" ; scanList="${scanList#*"$scanTab"}"
-			scanListAny="${scanList%%"$scanTab"*}" ; scanPlan="${scanList#*"$scanTab"}"
+			scanListKept="${scanList%%$'\t'*}" ; scanList="${scanList#*$'\t'}"
+			scanListAt="${scanList%%$'\t'*}" ; scanList="${scanList#*$'\t'}"
+			scanPending="${scanList%%$'\t'*}" ; scanList="${scanList#*$'\t'}"
+			scanListAny="${scanList%%$'\t'*}" ; scanPlan="${scanList#*$'\t'}"
 			case "$scanListAt" in ''|*[!0123456789]*) scanListAt="" ;; esac
 			case "$scanPending" in ''|*[!0123456789]*) scanPending=0 ;; esac
 			## The three findings of before read a run whose record is open, as they always did.
@@ -372,28 +277,24 @@ AgentsToolsSuperviseScan(){
 			## Where the run stands: its tool and its age, its latest message, its item in progress, its pause, its open asks.
 			scanAsks=0
 			if [ -n "$scanAskSet" ] ; then
-				scanAsks="$( printf '%s' "$scanAskSet" | LC_ALL=C awk -v one="$scanSpid" -v two="$scanSid" '$0 == one || ( two != "" && $0 == two ) { n++ ; } END { print n + 0 ; }' )" || scanAsks=0
+				scanAsks="$( printf '%s' "$scanAskSet" | LC_ALL=C awk -v askSpawn="$scanSpid" -v askSession="$scanSid" '$0 == askSpawn || ( askSession != "" && $0 == askSession ) { askCount++ ; } END { print askCount + 0 ; }' )" || scanAsks=0
 			fi
 			## A chat holds every message in full, so its owner reads its tail and never the file.
+			type AgentsToolsSessionChatLastMessage > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 			scanMsg="$( MMDAPP="$scanWs" AgentsToolsSessionChatLastMessage "$scanStoreId" )" || :
-			scanMsg="$( printf '%s' "${scanMsg:-none}" | cut -c1-140 )"
+			scanMsg="${scanMsg:-none}" ; scanMsg="${scanMsg:0:140}"
 			scanPlan="${scanPlan:-none}"
-			## The word the verdict reads: the mark's own where the run left one, else its transcript's last tool, since a native
-			## client writes no mark and a Wait of its own would otherwise read as ten minutes of silence.
+			## The mark's word, else the transcript's last tool: a native client writes no mark.
 			scanWord="$scanMarkWord"
 			if [ "$scanMarked" = no ] && [ -n "$scanTool" ] ; then scanWord="tool $scanTool" ; fi
-			## Waiting is where the run's own word holds it: a Wait, an ask it is inside, an idle wait, or a pause on its session.
-			## An open ask is counted and never a verdict of its own, since a run works on with a question standing.
-			## Stuck is the stall bound without a tool call and no other reading. A run that left no mark and no transcript
-			## has shown no evidence either way, and is taken as starting, never as stuck.
+			## Waiting is the run's own word or a pause, never an open ask; stuck is the stall bound with no tool call.
 			scanVerdict=active
 			case "$scanWord" in
 				"tool Wait"|"tool AskQuestion"|"tool ConfirmReadback"|"tool EscalateDecision"|"tool RequestPermission"|"tool ProposeApprove"|idle) scanVerdict=waiting ;;
 			esac
 			[ "$scanPaused" = no ] || scanVerdict=waiting
 			[ "$scanVerdict" = waiting ] || [ -z "$scanAgeSec" ] || [ "$scanAgeSec" -lt "$scanStallSec" ] || scanVerdict=stuck
-			## DISMISSED AND SILENT: its session's chat told the member to go after the run's last round, and no round came within the
-			## bound. A run in its Wait reads a dismissal within its tick, so this one never came back to read it. Nothing is ended here.
+			## Dismissed and silent: told to go after its last round, with no round within the bound since. Nothing is ended.
 			if [ "$scanPaused" = no ] && [ -n "$scanAgeSec" ] && [ "$scanAgeSec" -ge "$scanDismissSec" ] ; then
 				type AgentsToolsSessionChatDismissedAtInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 				MMDAPP="$scanWs" AgentsToolsSessionChatDismissedAtInto scanDismissAt "${scanSid:-$scanSpid}" "$scanMember"
@@ -417,24 +318,17 @@ AgentsToolsSuperviseScan(){
 			case "$scanMsgTail" in
 				'gate: '*) [ "$scanAsks" -gt 0 ] || printf 'gate-as-message %s %s %s %s\n' "${scanWs##*/}" "${scanSpid:0:8}" "$scanMember" "${scanMsgTail#gate: }" ;;
 			esac
-			## THE RUN'S FRAME IN FORCE: the two readings and the one kind the design names, and none of them is
-			## `stale-plan`. `frame` is where every live run with a stack stands: its routine on top, how long that frame has held,
-			## how many frames stay open below it, and how often it has been pushed or rewound. `frame-repeat` marks a frame pushed
-			## or rewound more than once, since a loop is allowed and must be visible. `frame-stall` marks a frame that has not moved
-			## inside the frame bound: the remedy is to replace or skip the frame, where a stalled plan asks the chair to close a step. A
-			## frame held on an unmet contribution is held and never stalled, so a run whose own list holds an `awaited:` item is left
-			## alone, and a paused run is left alone as it is everywhere. A record with no frame prints none of the three.
-			## A base frame (`open=0`) is never `frame-stall`: no move advances it while its session lives, and `stall` covers a stuck run.
+			## The frame in force: where it stands, a repeat, a stall. A base frame, or a list with an awaited item, never stalls.
 			type AgentsToolsRoutineStackFrameRow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineStack.include"
 			type AgentsSessionSandboxRecordPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
 			scanRecordPath="$( MMDAPP="$scanWs" AgentsSessionSandboxRecordPath "$scanSandbox" "$scanRecordName" )" || :
 			scanFrame=""
 			[ -z "$scanRecordPath" ] || scanFrame="$( AgentsToolsRoutineStackFrameRow "$scanRecordPath" 2> /dev/null )" || :
-			scanFrameName="$( printf '%s\n' "$scanFrame" | LC_ALL=C cut -f1 )"
+			scanFrameName="${scanFrame%%$'\t'*}"
 			if [ -n "$scanFrameName" ] && [ "$scanFrameName" != "-" ] ; then
-				scanFrameAt="$( printf '%s\n' "$scanFrame" | LC_ALL=C cut -f2 )"
-				scanFrameOpen="$( printf '%s\n' "$scanFrame" | LC_ALL=C cut -f3 )"
-				scanFrameRepeat="$( printf '%s\n' "$scanFrame" | LC_ALL=C cut -f4 )"
+				scanFrame="${scanFrame#*$'\t'}" ; scanFrameAt="${scanFrame%%$'\t'*}"
+				scanFrame="${scanFrame#*$'\t'}" ; scanFrameOpen="${scanFrame%%$'\t'*}"
+				scanFrame="${scanFrame#*$'\t'}" ; scanFrameRepeat="${scanFrame%%$'\t'*}"
 				case "$scanFrameRepeat" in ''|*[!0123456789]*) scanFrameRepeat=0 ;; esac
 				scanFrameAge="-"
 				case "$scanFrameAt" in ''|-) ;; *) scanFrameAge="$(( ( scanNow - scanFrameAt ) / 60 ))m" ;; esac
@@ -443,16 +337,16 @@ AgentsToolsSuperviseScan(){
 				case "$scanFrameAt" in
 					''|-) ;;
 					*)
-						if [ $(( scanNow - scanFrameAt )) -ge 3600 ] && [ "$scanPaused" = no ] && [ "${scanFrameOpen:-0}" -gt 0 ] 2> /dev/null \
-							&& ! MMDAPP="$scanWs" AgentsSessionSandboxChecklistLines "$scanSandbox" "$scanMember" 2> /dev/null | LC_ALL=C grep -q -F -- '- [ ] awaited: ' ; then
-							printf 'frame-stall %s %s %s %s stalled=%s open=%s\n' "${scanWs##*/}" "${scanSpid:0:8}" "$scanMember" "$scanFrameName" "$scanFrameAge" "$scanFrameOpen"
+						if [ $(( scanNow - scanFrameAt )) -ge 3600 ] && [ "$scanPaused" = no ] && [ "${scanFrameOpen:-0}" -gt 0 ] 2> /dev/null ; then
+							case "$( MMDAPP="$scanWs" AgentsSessionSandboxChecklistLines "$scanSandbox" "$scanMember" 2> /dev/null )" in
+								*'- [ ] awaited: '*) ;;
+								*) printf 'frame-stall %s %s %s %s stalled=%s open=%s\n' "${scanWs##*/}" "${scanSpid:0:8}" "$scanMember" "$scanFrameName" "$scanFrameAge" "$scanFrameOpen" ;;
+							esac
 						fi
 					;;
 				esac
 			fi
-			## A STALL: NOTHING IS COMING TO A RUN THAT STILL HAS WORK. It is not working, it has been silent past the
-			## bound, and its own list still holds items, so it is neither a run resting on a wait it asked for nor a run that
-			## finished. A pause is the owner's own hold and never a stall, and a run with no list is never one either.
+			## A stall: not working past the bound with items still pending; a pause or an empty list is never one.
 			[ "$scanVerdict" != waiting ] && [ "$scanVerdict" != stuck ] && continue
 			[ "$scanPaused" = no ] || continue
 			[ -n "$scanAgeSec" ] && [ "$scanAgeSec" -ge "$scanStallSec" ] || continue
@@ -460,27 +354,19 @@ AgentsToolsSuperviseScan(){
 			printf 'stall %s %s %s age=%s pending=%s plan: %s\n' "${scanWs##*/}" "${scanSpid:0:8}" \
 				"$scanMember" "$scanAgeText" "$scanPending" "$scanPlan"
 		done <<< "$scanOpenRows"
-		## A CONTROL THREAD THAT SHOULD HAVE ENDED ITSELF (S5.6, item 6). It ends by itself when no run of its session has been alive
-		## for SESSION_CONTROL_NO_RUN_END_SECONDS; one that has not ended has kept a process for hours. Read over the sessions of this
-		## workspace, which is what a scan is for: a thread whose pid still lives, whose log has said nothing for that limit and five
-		## minutes more, and whose session has no record left open at all, so nothing it watches can come back.
+		## A control thread that should have ended itself: alive, quiet past its own end bound, with no record left open.
 		scanNoRunMin=$(( ( ${SESSION_CONTROL_NO_RUN_END_SECONDS:-3600} + 300 ) / 60 ))
-		## Alive as the list of sessions reads it (AgentsToolsSessionControlLive): the pid the file names, begun when the file says.
-		## A bare pid test took a later process that reused the number for a thread that died days before. Asked ONCE for every
-		## session, so the process list is read once a workspace, never once a thread (it was 70 reads on SOU, most of the scan).
+		## Alive by pid and begin moment, since a pid is reused, and asked once for every session of the workspace.
 		type AgentsToolsSessionControlLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include"
 		scanCtlRows="$( MMDAPP="$scanWs" AgentsSessionControlPidRows )"
 		scanCtlLive=$'\n'"$( printf '%s\n' "$scanCtlRows" | LC_ALL=C cut -f1 | MMDAPP="$scanWs" AgentsToolsSessionControlLive 2> /dev/null | LC_ALL=C awk '{ print $1 ; }' )"$'\n'
-		## The sessions that own a record still open, from the table read once above, never a read of each session's records.
-		## A record is open until the writer names it closed: a record with no status, or a word the writer gives no closed run, is kept.
+		## A record is open until the writer names it closed.
 		scanCtlOpen=$'\n'"$( printf '%s\n' "$scanTable" | LC_ALL=C awk -F'\t' '$5 != "" && $7 != "spawn-succeeded" && $7 != "spawn-failed" && $7 != "spawn-ended-without-close" { print $5 ; }' )"$'\n'
-		while IFS="$scanTab" read -r scanCtlSid scanCtlPid ; do
+		while IFS=$'\t' read -r scanCtlSid scanCtlPid ; do
 			[ -n "$scanCtlSid" ] || continue
 			case "$scanCtlLive" in *$'\n'"$scanCtlSid"$'\n'*) ;; *) continue ;; esac
 			MMDAPP="$scanWs" AgentsSessionControlLogEpochInto scanCtlAt "$scanCtlSid" || continue
-			## A THREAD THAT HAS OUTLIVED A CLOSE: past the closing window, its session has no record left open, so every run of
-			## it has ended. Inside SESSION_CONTROL_NO_RUN_END_SECONDS the thread is still within its own end, so the session is
-			## merely still open; past it the thread should have ended itself and has not.
+			## No open record past the closing window: ended-open inside the thread's own end bound, control-stuck past it.
 			[ $(( scanNow - scanCtlAt )) -gt "${SESSION_CONTROL_CLOSING_SECONDS:-300}" ] || continue
 			case "$scanCtlOpen" in *$'\n'"$scanCtlSid"$'\n'*) continue ;; esac
 			if [ $(( scanNow - scanCtlAt )) -le $(( scanNoRunMin * 60 )) ] ; then
@@ -490,29 +376,28 @@ AgentsToolsSuperviseScan(){
 			printf 'control-stuck %s %s %s pid=%s quiet-over=%sm no-record-open\n' "${scanWs##*/}" \
 				"${scanCtlSid:0:8}" "$scanCtlSid" "$scanCtlPid" "$scanNoRunMin"
 		done <<< "$scanCtlRows"
+		type AgentsSessionRigControlRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
 		## A TEST RIG LEFT RUNNING: a control thread started inside a run's own output folder, alive after that run's record closed.
 		while IFS= read -r scanCtlRow ; do
 			[ -n "$scanCtlRow" ] || continue
-			scanSpid="${scanCtlRow%%"$scanTab"*}" ; scanCtlRow="${scanCtlRow#*"$scanTab"}"
-			scanCtlPid="${scanCtlRow%%"$scanTab"*}" ; scanCtlRow="${scanCtlRow#*"$scanTab"}"
-			scanCtlBeganAt="${scanCtlRow%%"$scanTab"*}" ; scanCtlPath="${scanCtlRow#*"$scanTab"}"
+			scanSpid="${scanCtlRow%%$'\t'*}" ; scanCtlRow="${scanCtlRow#*$'\t'}"
+			scanCtlPid="${scanCtlRow%%$'\t'*}" ; scanCtlRow="${scanCtlRow#*$'\t'}"
+			scanCtlBeganAt="${scanCtlRow%%$'\t'*}" ; scanCtlPath="${scanCtlRow#*$'\t'}"
 			kill -0 "$scanCtlPid" 2> /dev/null || continue
-			## A file that names a began moment names a thread only while its pid is still the process that began then, as the close reads it:
-			## the same list of every process and its start, read once above for every record.
+			## A kept begin moment names the thread only while its pid is still that process.
 			if [ -n "$scanCtlBeganAt" ] ; then
 				case $'\n'"$scanBegan"$'\n' in *$'\n'"$scanCtlPid $scanCtlBeganAt"$'\n'*) ;; *) continue ;; esac
 			fi
+			type AgentsSessionRunHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 			MMDAPP="$scanWs" AgentsSessionRunHeadersInto "$scanSpid" scanStatus=status || scanStatus=""
 			## An orphan only under a status the record writer names closed; a missing record or status, or another word, is none.
 			case "$scanStatus" in spawn-succeeded|spawn-failed|spawn-ended-without-close) ;; *) continue ;; esac
 			printf 'rig-orphan %s %s pid=%s %s\n' "${scanWs##*/}" "${scanSpid:0:8}" "$scanCtlPid" "$scanCtlPath"
 		done <<< "$( MMDAPP="$scanWs" AgentsSessionRigControlRows )"
-		## WHAT THE OWNER IS OWED: every message of his that no other account answered in its own thread, read from the comms
-		## cache the single ingest keeps, so the scan reaches no service itself.
+		## `owner-owed`: the owner's messages nobody answered, read from the comms cache, never from the service.
 		type AgentsToolsSuperviseOwnerOwed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseOwnerOwed.include"
 		AgentsToolsSuperviseOwnerOwed "$scanWs" "$scanNow" "$scanRigOwner"
-		## THE BOARD OF THIS WORKSPACE: every epic's movement, approved work the schedule passes over in silence, accepted work not
-		## landed, and runs still open a day on (AgentsTools.SuperviseBoard.include).
+		## The board: epic movement, approved work passed over, accepts not landed, runs open a day on.
 		type AgentsToolsSuperviseBoard > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/supervise/AgentsTools.SuperviseBoard.include"
 		AgentsToolsSuperviseBoard "$scanWs" "$scanNow"
 		## THE LIVE SOLID GATE'S KEPT READING, once a workspace and never a gate run of the scan's own.
@@ -545,44 +430,36 @@ AgentsToolsSuperviseScan(){
 				[ "$scanRevLeft" -ge 600 ] || printf 'review-limit-near %s %s left=%ss rung=%s\n' "${scanWs##*/}" "$scanRevName" "$scanRevLeft" "$scanRevRung"
 			done
 		fi
-		## A PROCESS GROUP OF AN ENDED RUN: the leader its record kept is gone, and the group's number still holds a process.
-		## One awk over the record table and two sets read once, never a process a record: `scanGroupPids` every process id,
-		## `scanGroupIds` every group id. A leader pid still among the living is another group's now, so it is no finding.
+		## A process group of an ended run: its kept leader is gone and the group number still holds a process.
 		scanGroupPs="$( ps -A -o pid= -o pgid= 2> /dev/null )" || :
-		scanGroupPids=$'\n'"$( printf '%s\n' "$scanGroupPs" | LC_ALL=C awk 'NF { print $1 ; }' )"$'\n'
-		scanGroupIds=$'\n'"$( printf '%s\n' "$scanGroupPs" | LC_ALL=C awk 'NF { print $2 ; }' )"$'\n'
-		printf '%s\n' "$scanTable" | MDAT_SCAN_LIVE="$scanLive" MDAT_SCAN_PIDS="$scanGroupPids" MDAT_SCAN_GROUPS="$scanGroupIds" \
-			LC_ALL=C awk -F'\t' -v ws="${scanWs##*/}" -v now="$scanNow" '
+		printf '%s\n' "$scanTable" | MDAT_SCAN_LIVE="$scanLive" MDAT_SCAN_PS="$scanGroupPs" LC_ALL=C awk -F'\t' -v rigName="${scanWs##*/}" -v scanEpochNow="$scanNow" '
 			BEGIN {
-				liveSet = "\n" ENVIRON["MDAT_SCAN_LIVE"] "\n" ; pidSet = ENVIRON["MDAT_SCAN_PIDS"] ; groupSet = ENVIRON["MDAT_SCAN_GROUPS"]
+				liveSet = "\n" ENVIRON["MDAT_SCAN_LIVE"] "\n" ; psCount = split( ENVIRON["MDAT_SCAN_PS"], psRow, "\n" ) ;
+				for ( psAt = 1 ; psAt <= psCount ; psAt++ ) { split( psRow[psAt], psWord, " " ) ; pidSet[psWord[1]] = 1 ; groupSet[psWord[2]] = 1 ; }
 			}
 			{
-				spawnId = $4 ; keptRun = $8 ; writtenAt = $3
-				split( keptRun, keptWord, " " ) ; leader = keptWord[1]
-				if ( leader !~ /^[0-9]+$/ ) next
-				if ( index( liveSet, "\n" spawnId "\n" ) ) next
-				if ( index( pidSet, "\n" leader "\n" ) ) next
-				if ( ! index( groupSet, "\n" leader "\n" ) ) next
-				if ( writtenAt !~ /^[0-9]+$/ ) writtenAt = now
-				printf "leftover-group %s %s pid=%s age=%dm\n", ws, substr( spawnId, 1, 8 ), leader, int( ( now - writtenAt ) / 60 )
+				split( $8, keptWord, " " ) ; leaderPid = keptWord[1] ;
+				if ( leaderPid !~ /^[0-9]+$/ || index( liveSet, "\n" $4 "\n" ) || ( leaderPid in pidSet ) || !( leaderPid in groupSet ) ) next ;
+				writtenAt = ( $3 ~ /^[0-9]+$/ ) ? $3 : scanEpochNow ;
+				printf "leftover-group %s %s pid=%s age=%dm\n", rigName, substr( $4, 1, 8 ), leaderPid, int( ( scanEpochNow - writtenAt ) / 60 ) ;
 			}'
 	done
 	## THE MACHINE'S RETEST QUEUE, once a scan and not once a workspace, through its store's own owner.
 	type AgentsToolsRetestQueueState > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RetestQueue.include"
 	scanQueueState="$( AgentsToolsRetestQueueState )" || :
 	[ -z "$scanQueueState" ] || printf 'retest-queue %s %s\n' "${scanWorkspaces[0]##*/}" "$scanQueueState"
-	## The calling supervisor's own CheckList, as a digest, so every supervisor loop reports it beside its findings:
-	## `checklist <member> done=<n> in-progress=<n> open=<n>`, then one `checklist-doing` or `checklist-open` line an item.
+	## The caller's own CheckList as a digest, beside the findings.
+	type AgentsSessionOwnChecklistLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
 	MMDAPP="${MDAT_CALLER_WORKSPACE:-$MMDAPP}" AgentsSessionOwnChecklistLines "${CLAUDE_CODE_SESSION_ID:-}" "${MDAT_SPAWN_SESSION_ID:-}" | LC_ALL=C awk '
-		NR == 1 { who = $0 ; next ; }
-		/^- \[x\] / { done++ ; next ; }
-		/^- \[~\] / { item = substr( $0, 7 ) ; sub( / \(in progress: .*\)$/, "", item ) ; doing[++doingN] = substr( item, 1, 140 ) ; next ; }
-		/^- \[ \] / { open[++openN] = substr( $0, 7, 140 ) ; next ; }
+		NR == 1 { whoName = $0 ; next ; }
+		/^- \[x\] / { doneCount++ ; next ; }
+		/^- \[~\] / { itemText = substr( $0, 7 ) ; sub( / \(in progress: .*\)$/, "", itemText ) ; doingItem[++doingCount] = substr( itemText, 1, 140 ) ; next ; }
+		/^- \[ \] / { openItem[++openCount] = substr( $0, 7, 140 ) ; next ; }
 		END {
-			if ( NR == 0 ) exit
-			printf "checklist %s done=%d in-progress=%d open=%d\n", who, done, doingN, openN
-			for ( i = 1 ; i <= doingN ; i++ ) printf "checklist-doing %s\n", doing[i]
-			for ( i = 1 ; i <= openN ; i++ ) printf "checklist-open %s\n", open[i]
+			if ( NR == 0 ) exit ;
+			printf "checklist %s done=%d in-progress=%d open=%d\n", whoName, doneCount, doingCount, openCount ;
+			for ( itemAt = 1 ; itemAt <= doingCount ; itemAt++ ) printf "checklist-doing %s\n", doingItem[itemAt] ;
+			for ( itemAt = 1 ; itemAt <= openCount ; itemAt++ ) printf "checklist-open %s\n", openItem[itemAt] ;
 		}
 	'
 	return 0

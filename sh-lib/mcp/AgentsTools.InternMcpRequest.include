@@ -1,31 +1,12 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## One `myx.distro` MCP request, in a process of its own. Sourced from
-## DistroAgentsTools.fn.sh's `--intern-mcp-request` arm, which the server in
-## AgentsTools.InternMcpServer.include starts once per message it reads.
-## The message is on stdin; the JSON-RPC wire is fd 3, and stdout is stderr,
-## so nothing but a response frame ever reaches the wire.
-## Everything this answers with is read HERE, on every request -- the tool floor,
-## the identity, the access roots, the workspace context -- so an edit applies on
-## the next call and nothing depends on when the server started.
-## Scratch lives under the SERVER's scratch root, `agent-mcp.<server pid>` in the calling session's
-## output folder where it has one, else the workspace's .local/temp, written out in full at each use.
-## set -e rules and design notes: see MAGIC.md.
-##
+## One `myx.distro` MCP request in a process of its own, from the `--intern-mcp-request` arm: the message on stdin, the wire on fd 3,
+## stdout as stderr. All it answers with is read on every request, so an edit applies on the next call. Notes: MAGIC.md.
 
-## Bounded, and never reclaims: the holder writes to a pipe the MCP host may stop
-## draining, so a timeout cannot mean it is gone. The caller drops its response.
-## THE MEASURE IS THE WALL TIME OF A TOOL CALL: a CheckList call that takes three minutes measures three
-## minutes, whatever the CPU did. Every served and secondary tool call of this server leaves one line, `<epoch> <ms> <tool>`, in
-## schedule/pace.mcp of the workspace, and the pace measure (AgentsToolsSchedulePaceText) reads the lines of its window beside the
-## harness runs' own call records. Seconds from the request's own epoch, taken once at its start (mcpRequestEpoch, with
-## mcpRequestSeconds), so a call starts no process for its time; date only where a caller has none. The resolution is a second.
-## The file is counted on a server's first request and on every hundredth, and cut to its last thousand lines once it passes
-## two thousand. The execute tool is left out: its time is the command's, as a Bash child's run is left out there.
+## One line `<epoch> <ms> <tool>` a served call, cut to the last thousand past two thousand; no process for the time.
 AgentsMcpPaceRecord(){ ## tool name, start epoch
-	local paceFile="${MMDAPP:-}/.local/agents/schedule/pace.mcp" paceNow paceLines=0 paceSeq="${AGENTS_MCP_REQ_SEQ:-1}"
+	local paceFile="${MMDAPP:-}/.local/agents/schedule/pace.mcp" paceNow paceTemp paceLines=0 paceSeq="${AGENTS_MCP_REQ_SEQ:-1}"
 	[ -n "${MMDAPP:-}" ] && [ -n "${2:-}" ] || return 0
 	case "$2" in *[!0123456789]*) return 0 ;; esac
 	case "${mcpRequestEpoch:-}${mcpRequestSeconds:-x}" in
@@ -37,18 +18,18 @@ AgentsMcpPaceRecord(){ ## tool name, start epoch
 	case "$paceSeq" in *[!0123456789]*|'') return 0 ;; esac
 	[ "$(( paceSeq % 100 ))" -eq 1 ] || return 0
 	if [ -f "$paceFile" ] ; then
-		paceLines="$( LC_ALL=C awk 'END { print NR + 0 }' "$paceFile" 2> /dev/null )"
+		paceLines="$( LC_ALL=C awk 'END { print NR + 0 ; }' "$paceFile" 2> /dev/null )"
 		case "$paceLines" in *[!0123456789]*|'') paceLines=0 ;; esac
 		if [ "$paceLines" -gt 2000 ] ; then
-			LC_ALL=C tail -n 1000 "$paceFile" > "$paceFile.tmp" 2> /dev/null && mv -f "$paceFile.tmp" "$paceFile" 2> /dev/null || rm -f "$paceFile.tmp" 2> /dev/null
+			if paceTemp="$( mktemp "$paceFile.XXXXXX" 2> /dev/null )" ; then
+				LC_ALL=C tail -n 1000 "$paceFile" > "$paceTemp" 2> /dev/null && mv -f "$paceTemp" "$paceFile" 2> /dev/null || rm -f "$paceTemp" 2> /dev/null
+			fi
 		fi
 	fi
 	return 0
 }
 
-## A SPIN THAT STARTS NO PROCESS. A fifo beside the wire lock, held open at both ends by every request
-## of this server, is the wait: a lock given back writes a line into it, and each waiting request wakes
-## on the shell's own timed read. Made on the first wait; where it cannot be made, the timer stands.
+## A wait with no process: a fifo beside the wire lock, written when the lock is taken; a timer where no fifo can be made.
 AgentsMcpShortWait(){ ## seconds
 	local mcpSpinLine=""
 	if [ -z "${mcpSpinFifoOpen:-}" ] ; then
@@ -79,13 +60,10 @@ AgentsMcpSpinPoke(){ ## -- wakes the requests waiting on this server's fifo, now
 AgentsMcpWireLockAcquire(){
 	local mcpLockWaited=0 mcpLockHolder="" mcpLockSeen=""
 	while ! mkdir "$mcpScratchRoot/wire.lock" 2>/dev/null ; do
-		## THE SPIN COSTS NO FORK, AND NO BUSY LOOP. A request waits on the server's own fifo, and the
-		## request that gives the lock back wakes it, so the wait ends in milliseconds without a retry
-		## storm. The bound stays 30 s, one wait a second, the shell's own timed read.
+		## No fork and no busy loop: one timed read of the fifo a second, 30 s in all.
 		AgentsMcpShortWait 1
 		mcpLockWaited=$(( mcpLockWaited + 1 ))
-		## A holder keeps the wire for one printf, so a lock whose recorded holder is gone on two looks in a row was left by a handler
-		## that was killed: it is taken over, and a live holder is still waited for. No record at all reads as a gone holder.
+		## A holder keeps the wire for one printf: a lock whose holder is gone on two looks was left by a killed handler.
 		if [ "$mcpLockWaited" -ge 2 ] ; then
 			mcpLockHolder=""
 			IFS= read -r mcpLockHolder < "$mcpScratchRoot/wire.holder" 2> /dev/null || :
@@ -172,29 +150,26 @@ AgentsMcpBatchServes(){ ## tool name
 
 ## The tools this server lists, one a line, for the refusal of a name BatchTools does not serve.
 AgentsMcpBatchServedNames(){
-	local namesKey='{"name":"' namesRest namesName namesSeen=$'\n'execute$'\n'
-	printf '%s\n' execute
-	[ -n "$mcpToolsDir" ] || return 0
-	[ -n "${mcpToolsText:-}" ] || AgentsMcpToolsRead
-	namesRest="$mcpToolsText"
-	while : ; do
-		case "$namesRest" in *"$namesKey"*) ;; *) break ;; esac
-		namesRest="${namesRest#*"$namesKey"}"
-		namesName="${namesRest%%\"*}"
-		case "$namesSeen" in *$'\n'"$namesName"$'\n'*) ;; *) namesSeen="$namesSeen$namesName"$'\n' ; printf '%s\n' "$namesName" ;; esac
-	done
+	local namesKey='{"name":"' namesRest
+	[ -z "$mcpToolsDir" ] || [ -n "${mcpToolsText:-}" ] || AgentsMcpToolsRead
+	namesRest="${mcpToolsText:-}"
+	[ -n "$mcpToolsDir" ] || namesRest=""
+	{
+		printf '%s\n' execute
+		while : ; do
+			case "$namesRest" in *"$namesKey"*) ;; *) break ;; esac
+			namesRest="${namesRest#*"$namesKey"}"
+			printf '%s\n' "${namesRest%%\"*}"
+		done
+	} | LC_ALL=C awk '!nameSeen[$0]++'
 }
 
-## One call of a batch: a request of its own, exactly as this server makes one, its sequence number its own
-## (a million to each request, then the call), its reply's own result text on stdout, rc 1 where the reply
-## marks an error.
+## One call of a batch as a request of its own: its result text on stdout, rc 1 where the reply marks an error.
 AgentsMcpBatchCall(){ ## tool name, arguments file, call number
 	local callWire="$2.wire" callCount callText="" callReply callRest callIsError callField="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
 	printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"%s","arguments":%s}}\n' "$3" "$1" "$( < "$2" )" \
 		| "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-request "$mcpServerPid" "$(( AGENTS_MCP_REQ_SEQ * 1000000 + $3 ))" 3> "$callWire" > /dev/null 2>&1
-	## ONE READ OF THE REPLY: the count, the isError word and the last text part -- a path tool's
-	## head part goes first -- or the error message, out of one awk over the wire (AgentsMcpBatchReply.awk on the field
-	## reader's library), where four to six field reads stood. The trailing newlines of the text go as a substitution took them.
+	## One awk reads the count, isError and the last text part or the error message.
 	callReply="$( LC_ALL=C awk -f "$callField" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpBatchReply.awk" "$callWire" 2> /dev/null ; printf x )"
 	callReply="${callReply%x}"
 	callCount="${callReply%%$'\n'*}"
@@ -213,10 +188,7 @@ AgentsMcpBatchCall(){ ## tool name, arguments file, call number
 	return 0
 }
 
-## The text of this server's own tool result -- execute, a job's poll or kill -- as a JSON
-## string, finished first by the one reply layer (AgentsTranscriptReplyFinish, the session transcript
-## include tools/call sources): a long result is kept in the session's folder before it is encoded, so
-## the JSON carries only the reference. A harness tool is finished by the harness and never here.
+## This server's own result as a JSON string, first cut by the reply layer so a long one is kept, not sent.
 AgentsMcpReplyText(){ ## tool name, result
 	local replyText="$2"
 	type AgentsTranscriptReplyFinish > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
@@ -224,12 +196,7 @@ AgentsMcpReplyText(){ ## tool name, result
 	printf '%s' "$replyText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk"
 }
 
-## THE NOTICES THIS SESSION'S NEXT FOREGROUND CALL SURFACES: one line per notice the spawn proxy
-## recorded on the session's printback channel and the digest has not surfaced yet
-## (AgentsToolsCommsPrintbackNoticeDigest, AgentsTools.CommsPrintback.include), as a content part of its
-## own beside the result -- never inside the tool's output, which stays exactly what the tool printed.
-## The digest marks each notice as delivered before this prints it, so a second call carries none. A
-## server that carries no session, and a call of a batch, carries none: the batch's reply has the one.
+## Undelivered printback notices as a content part of their own; the digest marks them delivered before this prints.
 AgentsMcpReplyNoticePart(){
 	[ -z "${MDAT_REPLY_IN_BATCH:-}" ] || return 0
 	[ -n "${mcpRootSessionId:-}" ] || return 0
@@ -239,10 +206,7 @@ AgentsMcpReplyNoticePart(){
 	[ -z "$noticePart" ] || printf ',{"type":"text","text":"%s"}' "$( printf '%s' "$noticePart" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 }
 
-## What a result carries beside its own output, each as a text item of its own: the date (AgentsTranscriptReplyDate,
-## the one reply layer) and the floor it prints, then the notices (AgentsMcpReplyNoticePart). Printed with their
-## leading commas, for every result this server sends, a harness tool's included. A call of a batch carries none:
-## the batch's reply has the one.
+## The date, the floor and the notices, each a text part with its leading comma; a call of a batch carries none.
 AgentsMcpReplyBesidePart(){
 	[ -z "${MDAT_REPLY_IN_BATCH:-}" ] || return 0
 	type AgentsTranscriptReplyBeside > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
@@ -250,11 +214,7 @@ AgentsMcpReplyBesidePart(){
 	AgentsMcpReplyNoticePart
 }
 
-## One notifications/progress line for a call still running. The token is the raw JSON value the
-## client sent (string or number). Written under the wire lock like every frame, so it is one
-## whole line, and never once the stop file exists: the call's result is then about to go out,
-## and no progress may follow it.
-## rc 1 only when the write itself failed: the client end of the wire is gone.
+## One progress frame under the wire lock, never past the stop file; rc 1 only where the client end is gone.
 AgentsMcpSendProgress(){ ## raw token, progress, stop file
 	local progressRc=0
 	AgentsMcpWireLockAcquire || return 0
@@ -263,11 +223,7 @@ AgentsMcpSendProgress(){ ## raw token, progress, stop file
 	return "$progressRc"
 }
 
-## The heartbeat of one long tools/call: a progress frame every <seconds> while <pid> runs,
-## until the stop file appears. TERM only cuts its sleep short. The caller removes the stop
-## file, and only after this has exited, so no frame can follow the result. A frame that
-## cannot be written means the client is gone, so the call it watches is ended too, rather
-## than left polling for the rest of its long bound (pid leads its own process group).
+## A frame every <seconds> while <pid> runs; TERM cuts the sleep. A frame that fails ends the call, its client gone.
 AgentsMcpProgressBeat(){ ## raw token, seconds, pid, stop file
 	local beatCount=0 beatSleep=""
 	trap '' PIPE
@@ -294,41 +250,20 @@ AgentsMcpTaskUsable(){
 	[ "${MDAT_TOOL_TASK_OFF:-}" != yes ] && [ -n "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" ]
 }
 
-## The pid a job's pid file names: its first word. The file holds one line, `<pid> <start>`, the
-## leader of the job's process group and when it began, as AgentsToolsRunProcessesBegan read it
-## when the job was started, put in place together by one rename. A file written before start times
-## were kept, or for a job that had ended before its start could be read, holds the pid alone.
+## The first word of the job's pid file, `<pid> <start>`, or a pid alone.
 AgentsMcpJobPid(){ ## job directory
 	local jobKept=""
 	[ ! -f "$1/pid" ] || IFS= read -r jobKept < "$1/pid" || :
 	printf '%s\n' "${jobKept%% *}"
 }
 
-## The watchdog of one call that is waited for, a served harness tool or a script of execute: a call
-## that does not come back is ended at its bound, so a wedged one cannot hold its handler for the
-## process's whole life. The call leads a process group of its own (set -m) and the whole group is
-## ended: TERM first, for a script with traps of its own, KILL five seconds later for what ignores
-## it. The kill file is written before the first signal, and only where one is sent, so the handler
-## tells a timeout from the call's own exit. ITS HANDLER ENDS IT ONLY WHILE IT HAS NOT FIRED: with the call
-## that came back in time. Once the kill file is there it is left to finish, whether or not the handler has
-## collected the leader, so what ignored the polite end is still ended by the hard one.
-## A WATCHDOG WHOSE HANDLER WAS ENDED HARD LIVES ON, and wakes at its bound, up to hours later, with
-## a number: by then the pid may be another process, and as a group it is every process of a
-## stranger's group. So it keeps when the call began, read as the watchdog starts by the one reading
-## a process is kept by (AgentsToolsRunProcessesBegan, loaded in the watchdog's own shell), and
-## signals the group by its number only while its leader is still that process: at the bound, where
-## the members are read too (AgentsToolsRunGroupBegan), and again before the KILL. Once the
-## TERM has ended the leader the number is no longer the call's, and what is left is ended one
-## process at a time: those members that are still the processes they were, and what they started
-## since (AgentsToolsRunGroupLeft). Where no start can be read, nothing is signalled by the
-## number alone.
+## Ends a call's process group at its bound (TERM, KILL 5 s on) only while its leader is still that process (MAGIC.md).
 AgentsMcpCallWatch(){ ## seconds, pid of the call (the leader of its process group), kill file
 	local watchBegan watchMembers watchLeft
 	type AgentsToolsRunGroupLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" || return 1
 	watchBegan="$( printf '%s\n' "$2" | AgentsToolsRunProcessesBegan 2> /dev/null )"
-	## Each sleep is a child of this watch: the TERM that ends the watch once the call returned must end the
-	## sleep too, else one `sleep <seconds>` outlives every call under launchd. A TERM ends the watch at once.
+	## Each sleep is a child of the watch, ended with it, else a `sleep` outlives every call.
 	local watchSleep=""
 	trap '[ -z "$watchSleep" ] || kill "$watchSleep" 2>/dev/null ; exit 0' TERM
 	sleep "$1" & watchSleep=$!
@@ -344,9 +279,7 @@ AgentsMcpCallWatch(){ ## seconds, pid of the call (the leader of its process gro
 	return 0
 }
 
-## One argument of the request, taken from its field by the shell, by name, into its variable: no process per argument.
-## The trailing newlines go, as a command substitution of cat took them, and the lines inside a script stay. A field that is
-## not there reads as empty.
+## One argument into its variable, trailing newlines dropped; a missing field reads empty.
 AgentsMcpArgRead(){ ## variable name, field variable (mcpReq_<field>)
 	local argRead="${!2:-}"
 	while [ "${argRead%$'\n'}" != "$argRead" ] ; do argRead="${argRead%$'\n'}" ; done
@@ -358,8 +291,7 @@ case "$1" in
 	--intern-mcp-request)
 		shift
 
-		## Started by the server, never by hand: the server's pid names the scratch
-		## root and the wire lock, and the sequence number names this request's files.
+		## The server's pid names the scratch root and wire lock, the sequence number this request's files.
 		if [ 2 -ne $# ] ; then
 			printf '%s\n' "$MDSC_CMD: mcp-request: ⛔ ERROR: takes exactly <server pid> <sequence>, started by --intern-mcp-server --run only: $*" >&2
 			set +e ; return 1
@@ -379,8 +311,7 @@ case "$1" in
 
 		set +e
 
-		## The server's scratch root, by the rule the server made it with: the calling session's output folder
-		## where it has one, the workspace's .local/temp otherwise.
+		## The server's scratch root, by the server's own rule: the session's output folder, else .local/temp.
 		mcpScratchBase="$MMDAPP/.local/temp"
 		[ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || mcpScratchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"
 		mcpScratchRoot="$mcpScratchBase/agent-mcp.$mcpServerPid"
@@ -389,21 +320,9 @@ case "$1" in
 			printf '%s\n' "$MDSC_CMD: mcp-request: ⛔ ERROR: no server scratch root at $mcpScratchRoot -- this request has no server to answer through" >&2
 			return 1
 		fi
-		## THE IN-FLIGHT RECORD GOES WITH THE REQUEST: the server kept this handler under inflight/<seq> at its start, so a
-		## server that ends can end it; a handler that ends takes the record with it, as the myx.common handler does, and the end
-		## then reads live handlers alone.
+		## The handler takes its inflight/<seq> record with it, so a server's end reads live handlers alone.
 		trap 'rm -f "$mcpScratchRoot/inflight/$AGENTS_MCP_REQ_SEQ" 2> /dev/null' EXIT
-		## THE SESSION THIS SERVER CARRIES, when it carries one. RootSession keeps it in
-		## this server's scratch root, one line: its id, a space, its token
-		## (AgentsTools.RootSession.include). Every request is a
-		## process of its own, so the harness can only be told from here: AgentsHarnessSessionKey
-		## reads MDAT_SPAWN_SESSION_ID first, else the client's CLAUDE_CODE_SESSION_ID, and the
-		## member is resolved on the call as a spawn's is (MDAT_SPAWN_AGENT, else the root
-		## session's magic-coordinator). NOTHING IS SET WHEN THERE IS NO STORE: a server that
-		## carries no session sets none of this. The id is
-		## held to a bare name, the gate every session folder is chosen by; the token is not
-		## read, since serving that session proves nothing about adopting it.
-		## A mint still pending is waited for, up to a minute, so its profile binds this call too; one that has not ended by then leaves the call refused, never run ungated.
+		## The root session RootSession keeps here becomes MDAT_SPAWN_SESSION_ID; the id is held to a bare name (MAGIC.md).
 		mcpMintStuck=''
 		mcpMintLeft=300
 		while [ "$mcpMintLeft" -gt 0 ] && AgentsMcpMintPending ; do
@@ -419,9 +338,7 @@ case "$1" in
 			esac
 			[ -z "$mcpRootSessionId" ] || export MDAT_SPAWN_SESSION_ID="$mcpRootSessionId"
 		fi
-		## THE ROOT SESSION'S OWN SANDBOX, as a spawn's is handed in: the session's folder of the spawned store, which holds its run record,
-		## with the input/ and output/ a mint or an adopt made there (AgentsToolsRootSessionRecord). The harness reads it as it reads a
-		## spawn's, so the session's Edit and Write reach its output/ with no grant. Set only where none is set and both folders are real.
+		## The root session's sandbox is handed in as a spawn's is, where none is set and both folders are real.
 		if [ -n "$mcpRootSessionId" ] && [ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] ; then
 			type AgentsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 			AgentsSpawnedStoreDirInto mcpRootSandbox "${MMDAPP:-}" || mcpRootSandbox=""
@@ -442,9 +359,7 @@ case "$1" in
 				case "$mcpRootSessionMember" in *[!abcdefghijklmnopqrstuvwxyz0123456789-]*) mcpRootSessionMember='' ;; esac
 			fi
 		fi
-		## THE SESSION THE CLIENT NAMED AT ITS HANDSHAKE: kept in this server's own scratch root, so a
-		## tool served here records what it does in that run's store as the harness's own loop does. A root session's own
-		## store stands above it, and a server whose client named none sets none of this.
+		## The session the client named at its handshake; a root session stands above it.
 		mcpClientSession=''
 		## Set from the handshake below, and empty where the client named none: a value inherited from a parent session is never this one's.
 		export MDAT_CLIENT_SESSION_ID=""
@@ -462,15 +377,14 @@ case "$1" in
 		## The message, read by the shell whole, its trailing newlines dropped as a command substitution of cat dropped them: no process a call.
 		mcpLine="" ; IFS= read -r -d '' mcpLine || :
 		while [ "${mcpLine%$'\n'}" != "$mcpLine" ] ; do mcpLine="${mcpLine%$'\n'}" ; done
-		## THE FIELDS, one `<field><TAB><value>` line each, decoded into mcpReq_<field> by the shell: no folder and no file a request.
-		## An empty value is never decoded, since printf -v leaves an empty result unassigned in bash 3.2; a name that is no variable name is passed over.
+		## Fields into mcpReq_<field>; an empty one is not decoded, as printf -v leaves it unassigned in bash 3.2.
 		while IFS=$'\t' read -r mcpFieldName mcpFieldValue ; do
 			case "$mcpFieldName" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*) continue ;; esac
 			[ -z "$mcpFieldValue" ] || printf -v mcpFieldValue '%b' "$mcpFieldValue"
 			eval "mcpReq_$mcpFieldName=\"\$mcpFieldValue\""
 		done < <( printf '%s\n' "$mcpLine" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonParseRequest.awk" )
 
-		mcpMethod='' ; mcpId='' ; mcpToolName=''
+		mcpId=''
 		mcpMethod="${mcpReq_method:-}" ; mcpMethod="${mcpMethod%%$'\n'*}"
 		mcpToolName="${mcpReq_tool_name:-}" ; mcpToolName="${mcpToolName%%$'\n'*}"
 		[ -z "${mcpReq_has_id:-}" ] || { mcpId="${mcpReq_id:-}" ; mcpId="${mcpId%%$'\n'*}" ; }
@@ -484,22 +398,18 @@ case "$1" in
 		AgentsMcpArgRead mcpAction mcpReq_arg_action
 		AgentsMcpArgRead mcpMergeStderr mcpReq_arg_merge_stderr
 		AgentsMcpArgRead mcpTimeoutAction mcpReq_arg_timeout_action
-		## The own arguments of RootSession: the operation, and for adopt the id and the token mint printed.
-		AgentsMcpArgRead mcpRootSessionOp mcpReq_arg_operation
+		## RootSession's own arguments beside the operation: for adopt the id and the token mint printed.
 		AgentsMcpArgRead mcpRootSessionGiven mcpReq_arg_session
 		AgentsMcpArgRead mcpRootSessionToken mcpReq_arg_token
 		## Its own name: mcpRootSessionMember is the member the session recorded, which the gate below decides for.
 		AgentsMcpArgRead mcpRootSessionMemberArg mcpReq_arg_member
-		## Out of the same parse, read here before the request folder goes (below): the tool arguments as the request's own bytes,
-		## for a served tool or a batch that takes them whole, and the progress token of a Wait or an ask.
+		## The tool arguments as the request's own bytes, and the progress token of a Wait or an ask.
 		AgentsMcpArgRead mcpToolArgs mcpReq_arguments_raw
-		mcpProgressToken=''
 		mcpProgressToken="${mcpReq_progress_token:-}" ; mcpProgressToken="${mcpProgressToken%%$'\n'*}"
 		## Where a script's stderr goes: 1 is the result (the default), 4 is the daemon side. Only an explicit false moves it.
 		mcpStderrFd=1
 		[ "false" != "$mcpMergeStderr" ] || mcpStderrFd=4
-		## A secondary tool call: the operation, and its own positional args, parsed into fields
-		## by AgentsMcpJsonParseRequest.awk (arg_operation, arg_args_<n>).
+		## A secondary tool call: the operation and its positional args.
 		AgentsMcpArgRead mcpSecondaryOp mcpReq_arg_operation
 		AgentsMcpArgRead mcpSecondaryArgsCount mcpReq_arg_args_count
 		case "$mcpSecondaryArgsCount" in ''|*[!0123456789]*) mcpSecondaryArgsCount=0 ;; esac
@@ -511,9 +421,7 @@ case "$1" in
 			mcpSecondaryAt=$(( mcpSecondaryAt + 1 ))
 		done
 
-		## The tool list is the run's, rendered once when the server started (AgentsTools.McpToolList.include) into tools.d: tools/list reads it whole, and
-		## a call tests its name against the served piece, so a call reads none of the list. A server reached through another one serves `execute` only.
-		## Bash and WorkspaceContextExecute are listed but not served: tools/call names what to use instead.
+		## The tool list is rendered once into tools.d; through another server `execute` alone is served.
 		mcpToolsDir="$mcpScratchRoot/tools.d"
 		[ -f "$mcpToolsDir/ready" ] || { type AgentsToolsMcpToolListRender > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.McpToolList.include" ; AgentsToolsMcpToolListRender "$mcpToolsDir" || mcpToolsDir="" ; }
 		[ -z "${MDAT_MCP_SERVED_MARKER:-}" ] || mcpToolsDir=""
@@ -533,18 +441,14 @@ case "$1" in
 			tools/list)
 				mcpToolsListPieces=""
 				[ -z "$mcpToolsDir" ] || { [ -n "${mcpToolsText:-}" ] || AgentsMcpToolsRead ; mcpToolsListPieces="$mcpToolsText" ; }
-				## The server's own RootSession tool, beside execute: the one root-harness session this
-				## server instance carries (AgentsTools.RootSession.include). Like the secondary tools it
-				## is withheld through another server, so a nested enumeration still sees execute alone.
+				## RootSession is listed beside execute, and withheld through another server.
 				[ -n "${MDAT_MCP_SERVED_MARKER:-}" ] || mcpToolsListPieces="$mcpToolsListPieces"'{"name":"RootSession","description":"Mint, adopt or read the root-harness session this server instance carries. operation=mint mints one and returns its id, the token that proves it and where to use it; operation=adopt adopts an id with the token mint printed; operation=info returns the session this server already carries. Results name this server, never a path. Pass description to give a short description of why.","inputSchema":{"type":"object","properties":{"operation":{"type":"string","description":"Required. mint, adopt or info: mint a new session, adopt one with its id and token, or read the session this server carries."},"session":{"type":"string","description":"Optional, adopt only. The session id mint printed."},"token":{"type":"string","description":"Optional, adopt only. The token mint printed with that id; an id without its token is refused."},"member":{"type":"string","description":"Optional, mint only. The member whose root-harness session this is: magic-coordinator only where it is left out. Another member keeps no root-harness profile, so its own grants govern, and its ordinary duty is its behaviour. Every later call of the session resolves the member from the session, never from the server environment."},"description":{"type":"string","description":"Optional. One short sentence: why this call is made, what you expect from it. Recorded as your stated intent in the transcript and the tracking feed; it does not change what the tool does."}},"required":["operation"]}},'
 				AgentsMcpSendResult "$mcpId" '{"tools":['"$mcpToolsListPieces"'{"name":"execute","description":"Run a shell script with the myx.distro workspace environment already set up, and return its combined stdout and stderr and its exit status. A post goes through ThisSession post, a question or a wait through AskQuestion or Wait, never through this tool. MMDAPP is the workspace root and MDLT_ORIGIN the tooling tree, which may differ. A tooling command is called as a command, by its name: <Tool>.fn.sh --<operation> [words...], such as DistroAgentsItems.fn.sh --help-syntax or DeployRouting.fn.sh --help. Every command of the family and every project command the prepared index of the workspace names is on PATH, so no path is written by hand and no command is called as a function. DistroAgentsTools.fn.sh --commands-list prints every such command with its path. The variables you already set are kept. The default input tier of the workspace is selected, the one its tools pick when run directly there, so a script needing another, such as source, selects it itself. Pass description to give a short description of why.","inputSchema":{"type":"object","properties":{"command":{"type":"string","description":"The shell script to run. May span multiple lines. Leave it out, and give job, to poll a background job."},"workspace":{"type":"string","description":"Optional. Absolute path of another myx.distro workspace, one with its own .local, to run this one call against. MMDAPP moves to it and MDLT_ORIGIN stays unchanged. Default: the workspace this server runs for."},"timeout":{"type":"integer","description":"Optional. Seconds after which the call returns early as a task, or is ended with timeout_action kill. With none, a call that runs 300 seconds returns early. A task still running after 3600 seconds is ended."},"timeout_action":{"type":"string","enum":["return","kill"],"description":"Optional. What happens at timeout: return (the default) hands back TASK-ID=process-N and the script goes on, kill ends it and returns what it wrote."},"background":{"type":"boolean","description":"Optional. true starts the script and returns at once with TASK-ID=process-N. Use it for anything long, such as a build, deploy or sync. Wait sources=process:process-N returns on its output and its end, TaskOutput handle=process-N reads it and TaskStop handle=process-N cancels it."},"job":{"oneOf":[{"type":"integer"},{"type":"string"}],"description":"Optional. A job id an earlier background start returned (a task id process-N is read with TaskOutput). Give it without command to read the output since your last poll, and whether the job is still running or its exit code."},"action":{"type":"string","description":"Optional, only with job. kill stops the job. Leave it out to poll."},"merge_stderr":{"type":"boolean","description":"Optional. Default true: the script stderr is part of the result. false: it goes to the daemon log instead, so a command that needs both streams merges them itself with 2>&1."},"description":{"type":"string","description":"Optional. One short sentence: why this call is made, what you expect from it. Recorded as your stated intent in the transcript and the tracking feed; it does not change what the tool does."}},"required":[]}}]}'
 			;;
 			tools/call)
 				mcpJobsDir="$mcpScratchRoot/jobs"
-				## The session transcript hooks (AgentsTools.SessionTranscript.include): each call's
-				## tool line goes to the session's transcript and, with its session, to the daemon log.
+				## Each call's tool line goes to the session transcript and the daemon log.
 				mcpCallError='' ; mcpTranscript=''
-				## Loaded at each request on purpose: the load resets the transcript's per-call state.
 				type AgentsTranscriptMcpCallDone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 				mcpTranscript=1
 				mcpRequestEpoch="$( date '+%s %z' )" ; mcpRequestSeconds="$SECONDS"
@@ -552,12 +456,7 @@ case "$1" in
 				agentsTranscriptClockEpoch="$mcpRequestEpoch" ; agentsTranscriptClockSeconds="$mcpRequestSeconds"
 				agentsTranscriptT0="${mcpRequestEpoch}000"
 
-				## Membership in the floor rendered above, and only for a name that is
-				## actually there. The name is matched as a whole quoted JSON value in the
-				## entry's own `{"name":` envelope, and quoted in the pattern, so no
-				## character a caller puts in it acts as a glob. The name arrives decoded,
-				## so one carrying a quote or a backslash could end inside a later field
-				## of an entry; such a name is never a tool and is never matched.
+				## The whole quoted name against the served piece; a name holding a quote or a backslash is never a tool.
 				mcpIsHarnessTool=''
 				case "$mcpToolName" in
 					''|*'"'*|*'\'*) ;;
@@ -566,18 +465,14 @@ case "$1" in
 						[ -z "$mcpToolsDir" ] || case "${mcpToolsServed:-}" in *"{\"name\":\"$mcpToolName\","*) mcpIsHarnessTool=1 ;; esac
 					;;
 				esac
-				## A tool that asks is known by its table (AgentsTools.AskPost.include): each blocks
-				## on its answer as Wait does, and a second name of them, listed nowhere, is still
-				## taken wherever the floor is served.
+				## A tool that asks blocks on its answer as Wait does; its unlisted second name is taken too.
 				mcpIsAskTool=''
 				type AgentsToolsAskToolRow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 				if [ -n "$mcpToolsDir" ] && AgentsToolsAskToolRow "$mcpToolName" ; then
 					mcpIsAskTool=1 ; mcpIsHarnessTool=1
 				fi
 
-				## A secondary tool: one per served tool file (agentsFrontSecondary), the operation
-				## passed as an argument. Not a harness tool; withheld through another server by the
-				## branch below, so membership alone says this name is a secondary tool.
+				## A secondary tool is one per served tool file; its list is in the front table's help include.
 				mcpIsSecondaryTool=''
 				## The list of the secondary tools is defined in the front table's help include, so it is loaded before the list is read.
 				type AgentsToolsFrontSyntaxLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.include"
@@ -592,10 +487,7 @@ case "$1" in
 				## The gates below ask the front table for a secondary tool's rows, on the served path and the secondary arm alike.
 				[ -z "$mcpIsSecondaryTool" ] || type AgentsToolsFrontKnows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
 
-				## Bash is listed, described as harness-only, but not served: a call that
-				## names it is told where to run commands instead of being refused with
-				## nothing to go on.
-				## The deny rows of the routine the session runs refuse a tool at call time, with the hint that names the owner and how to ask; the list itself is the same for everyone.
+				## The deny rows of the session's routine refuse a tool at call time, naming the owner and how to ask.
 				mcpRootRefusal=''
 				mcpGateMember="${mcpRootSessionMember:-${MDAT_SPAWN_AGENT:-}}" ; mcpGateSession="${mcpRootSessionId:-${MDAT_SPAWN_SESSION_ID:-}}"
 				[ -z "${mcpRootSessionId:-}" ] || [ -n "$mcpGateMember" ] || mcpGateMember="magic-coordinator"
@@ -618,8 +510,7 @@ case "$1" in
 				elif [ "Bash" = "$mcpToolName" ] ; then
 					AgentsMcpSendError "$mcpId" -32602 "Bash is not served by this server. Use your own client's shell tool; where that is refused, use this server's own 'execute', which evaluates a shell script with the myx.distro workspace context already established."
 
-				## BatchTools, by the one engine (AgentsTools.BatchTools.include): each call a request of its own, as
-				## this server serves it alone, so a call is any tool this server lists. Its own line goes to the transcript.
+				## BatchTools: each call a request of its own, so a call is any tool this server lists.
 				elif [ "BatchTools" = "$mcpToolName" ] && [ -z "${MDAT_MCP_SERVED_MARKER:-}" ] ; then
 					mcpIsHarnessTool=''
 					[ -n "$mcpToolArgs" ] || mcpToolArgs='{}'
@@ -629,21 +520,13 @@ case "$1" in
 					case "$mcpOutput" in ERROR:*) mcpIsError='true' ;; esac
 					AgentsMcpSendResult "$mcpId" "$( printf '{"content":[{"type":"text","text":"%s"}%s],"isError":%s}' "$( AgentsMcpReplyText "$mcpToolName" "$mcpOutput" )" "$( AgentsMcpReplyBesidePart )" "$mcpIsError" )"
 
-				## Any other tool the floor rendered: run exactly that one tool in the
-				## harness and return its output. The harness may leave a background
-				## child, and a $( ) capture waits on the pipe's writers rather than on
-				## the process -- so the output goes to a file and the pid is waited on,
-				## the same shape the execute path below already uses for the same reason.
-				## A secondary tool the floor also serves passes the secondary gate first: a tool a member holds never reaches
-				## another file's operation, nor an option inside a line, through the harness arm below.
+				## Output to a file and the pid waited on: a $( ) capture would wait on a child the harness leaves.
 				elif [ -n "$mcpIsSecondaryTool" ] && [ -n "$mcpIsHarnessTool" ] && [ -n "$mcpSecondaryOp" ] \
 					&& ! AgentsToolsFrontKnows "$mcpToolName" "$mcpSecondaryOp" && [ -z "$( AgentsToolsFrontSyntaxLines "$mcpToolName" "$mcpSecondaryOp" operation-word )" ] ; then
 					AgentsMcpSendError "$mcpId" -32602 "$mcpToolName: not an operation of that tool file, or not one: $mcpSecondaryOp"
 
 				elif [ -n "$mcpIsHarnessTool" ] ; then
-					## Lifted RAW out of the request and handed over unchanged: these
-					## bytes are already escaped for JSON, and escaping them again
-					## corrupts every value that carried an escape.
+					## Raw bytes of the request, already escaped for JSON.
 					[ -n "$mcpToolArgs" ] || mcpToolArgs='{}'
 
 					mcpOutFile="$mcpScratchRoot/tool.$AGENTS_MCP_REQ_SEQ"
@@ -651,34 +534,11 @@ case "$1" in
 					[ ! -e "$mcpKillFile" ] || rm -f "$mcpKillFile"
 					mcpCallStart="$(( mcpRequestEpoch + SECONDS - mcpRequestSeconds ))"
 
-					## STDOUT ONLY is the result. The harness announces the call and
-					## names its hook source on stderr, and folding that in would put
-					## those lines inside the file a Read returned. A path tool's request
-					## and result summary come back through the .head file instead, and
-					## go out as their own content part. A refusal is already
-					## on stdout, as `ERROR: ...`, so nothing a caller needs is lost.
-					## The bound is this server's cap rather than its default, and no
-					## caller argument sets it: `timeout` belongs to Wait and to
-					## the tools that ask themselves. They block by design and carry their
-					## own inner bound, every other tool is quick, and each request
-					## already runs in its own job -- so a long call holds its own
-					## handler and never this server. The watchdog exists only so a
-					## wedged call cannot hold that handler for the process's whole life.
-					## WAIT ON THIS PATH. A Wait with no timeout of its own returns by a bound the
-					## harness takes from MDAT_MCP_WAIT_SERVED_BOUND: MDAT_MCP_WAIT_BOUND (default
-					## 1700), safely under a native client idle cutoff of about 1800s. When the call
-					## carries params._meta.progressToken, a notifications/progress frame goes out
-					## every MDAT_MCP_PROGRESS_SECONDS (default 60) while it runs, and the bound is
-					## MDAT_MCP_WAIT_BOUND_PROGRESS (default 14400): Claude Code resets its idle
-					## cutoff on each progress frame. No token, no frame, and the safe bound holds.
-					## A tool that asks gets the same: it blocks on the answer through the same
-					## served wait bound, in rounds that can outlast the cutoff together.
-					## The progress token was read with the arguments above, out of the one parse: it is kept here, not reset.
+					## Stdout alone is the result, the harness's notes go to stderr. Bounds and progress frames of Wait and asks: MAGIC.md.
 					mcpWaitBound='' ; mcpToolWatch=3600
 					if [ "Wait" = "$mcpToolName" ] || [ -n "$mcpIsAskTool" ] ; then
 						mcpWaitBound="${MDAT_MCP_WAIT_BOUND:-1700}"
 						case "$mcpWaitBound" in ''|*[!0123456789]*) mcpWaitBound=1700 ;; esac
-						## The token was read out of the one parse of the request above (`progress_token`, raw): no second awk over the line per call.
 						## A JSON string or an integer only, as the protocol allows.
 						case "$mcpProgressToken" in
 							'"'*'"') ;;
@@ -710,11 +570,7 @@ case "$1" in
 					fi
 
 					wait "$mcpCmdPid" || mcpExitCode=$?
-					## The watchdog is ended with a call that came back in time. One that has fired, its
-					## kill file written, is left to finish: the leader it asked to end is collected here at
-					## once, and what ignored that is ended five seconds on. The answer does not wait for it.
-					## One ended here as it was about to fire may have left its kill file: it finishes
-					## nothing, so no timeout is said for it.
+					## A watchdog that has fired is left to finish; one that has not is ended with the call.
 					if [ ! -f "$mcpKillFile" ] ; then
 						kill -TERM -- "-$mcpWatchPid" 2>/dev/null
 						wait "$mcpWatchPid" 2>/dev/null
@@ -733,22 +589,17 @@ case "$1" in
 					mcpIsError='false'
 					if [ -f "$mcpKillFile" ] ; then
 						mcpIsError='true'
-						## What is known as the answer goes out: the watchdog asked the call's group to end, and
-						## ends what is left of it five seconds after it asked.
+						## What is known goes out as the answer.
 						mcpOutput="$mcpOutput"$'\n'"[$mcpToolName timed out after ${mcpToolWatch}s and was asked to end; whatever of it is left is killed five seconds after that; partial output above is kept at: $mcpOutFile]"
 						rm -f "$mcpKillFile"
 					elif [ 0 -ne "$mcpExitCode" ] ; then
-						## The harness exits non-zero on its own ERROR result, which is
-						## already the text above -- so this marks it rather than
-						## restating it, and names a crash where there is no text at all.
 						mcpIsError='true'
 						[ -n "$mcpOutput" ] || mcpOutput="[$mcpToolName produced no output and exited $mcpExitCode -- the harness's own diagnostics are on this server's stderr]"
 						rm -f "$mcpOutFile"
 					else
 						rm -f "$mcpOutFile"
 					fi
-					## Every harness tool prints its own result line, so nothing at all with a
-					## clean exit is a broken contract, never a quiet success.
+					## No output with a clean exit is a broken contract, never a quiet success.
 					if [ -z "$mcpOutput" ] ; then
 						mcpIsError='true'
 						mcpOutput="ERROR: $mcpToolName returned nothing and exited $mcpExitCode, so whether it ran, and what it changed, is unknown. Check its effect before relying on it, then retry."
@@ -764,24 +615,20 @@ case "$1" in
 						rm -f "$mcpBeatStop"
 					fi
 
-				## A secondary tool: run the operation it names in the tool file that is the tool, never through
-				## DistroAgentsTools, which serves a file's other operations nowhere but its own. The operation may
-				## fork a service client, so its output goes to a file and the pid is waited on, never a $( ) capture.
+				## A secondary tool runs its operation in its own tool file, output to a file as above.
 				elif [ -n "$mcpIsSecondaryTool" ] ; then
 					type AgentsMcpSecondaryRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpRequestSecondary.include"
 				elif [ "RootSession" = "$mcpToolName" ] && [ -z "${MDAT_MCP_SERVED_MARKER:-}" ] ; then
 					type AgentsToolsRootSessionServe > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.RootSession.include"
 					mcpRootSessionRc=0
-					mcpOutput="$( AgentsToolsRootSessionServe "$mcpScratchRoot" "$mcpServerPid" "$mcpRootSessionOp" "$mcpRootSessionGiven" "$mcpRootSessionToken" "$mcpRootSessionMemberArg" )" || mcpRootSessionRc=$?
+					mcpOutput="$( AgentsToolsRootSessionServe "$mcpScratchRoot" "$mcpServerPid" "$mcpSecondaryOp" "$mcpRootSessionGiven" "$mcpRootSessionToken" "$mcpRootSessionMemberArg" )" || mcpRootSessionRc=$?
 					rm -f "$mcpScratchRoot/mint-pending.$AGENTS_MCP_REQ_SEQ"
 					mcpIsError='false'
 					[ 0 -eq "$mcpRootSessionRc" ] || mcpIsError='true'
 					[ -n "$mcpOutput" ] || mcpOutput='ERROR: RootSession returned nothing, so whether the session was made is unknown.'
 					AgentsMcpSendResult "$mcpId" "$( printf '{"content":[{"type":"text","text":"%s"}%s],"isError":%s}' "$( AgentsMcpReplyText "$mcpToolName" "$mcpOutput" )" "$( AgentsMcpReplyBesidePart )" "$mcpIsError" )"
 
-				## Reached through another server: say which bound refused this, because
-				## the same name works on the server the host registered directly, and
-				## `unknown tool` would send a caller looking for a fault that is not there.
+				## Say which bound refused it: the same name works on the server the host registered.
 				elif [ -n "${MDAT_MCP_SERVED_MARKER:-}" ] && [ "execute" != "$mcpToolName" ] ; then
 					AgentsMcpSendError "$mcpId" -32602 "This server was reached through another MCP server, so it serves 'execute' only and declines every harness tool -- otherwise an enumeration could descend through copies of this server without end. Call '$mcpToolName' on the myx.distro server your host registered directly."
 
@@ -792,8 +639,7 @@ case "$1" in
 				else
 					type AgentsMcpExecuteRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpRequestExecute.include"
 				fi
-				## After the response: the tool line of every call but a harness tool, whose
-				## served harness writes its own -- execute, and every refusal here.
+				## After the response, the tool line of every call but a harness tool, which writes its own.
 				[ -z "$mcpTranscript" ] || [ -n "$mcpIsHarnessTool" ] \
 					|| AgentsTranscriptMcpCallDone "$mcpToolName" "$mcpLine" "${mcpOutput:-}" "${mcpIsError:-false}" "$mcpCallError" >&2 || :
 			;;

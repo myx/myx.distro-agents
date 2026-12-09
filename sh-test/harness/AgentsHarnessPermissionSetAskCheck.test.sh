@@ -1,31 +1,16 @@
 #!/usr/bin/env bash
-## Behavioural check on a member asking for what its task needs in one ask, run through
-## --intern-tool, the path the myx.distro MCP uses. Covers: RequestPermission with entries is
-## a Permission set for the asking member and its task -- one post to the human-owner by the
-## team bot, each place once and by the name it was asked by, a built-in place among them,
-## with its tools, a tool asked with no place as such, what a place is for under it and what
-## the whole access is for once, all in the member's words; one click grants every entry and
-## nothing else, confirmed once; entries that do not cover the refused call are a correction
-## and nothing is posted; the set is for the task where its task_ref names a board item, else
-## for the session; a set never counts as a single request; an open set is not asked twice,
-## and is withdrawn as a set is; the second single request of one session for one task that
-## would reach the human-owner is a correction and nothing is posted, while a set after it is
-## posted; what counts as such a request, read by the operation itself, and the one number it
-## is held to; and the hint of a refused call, which carries the practice the RequestPermission
-## declaration carries, word for word.
-## Offline: a Slack-shaped fake curl is first on PATH, a ps that lists nothing of the host is
-## beside it, and every scenario runs in its own workspace under this check's temp tree, in
-## $MMDAPP/.local/temp.
+## Behavioural check on asking for what a task needs in one Permission set, through --intern-tool as the MCP does: one post,
+## one click, corrections, task or session scope, the stop on repeated single asks, and the hint of a refused call.
+## Offline: a Slack-shaped fake curl and an empty ps are first on PATH; every scenario has its own workspace.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
+rigHarness="$( printf '%s' "$rigHere"/*/AgentsUniversalHarness.sh )"
 rigTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigMember="magic-tester"
 
-## The one store-write helper is sourced at the top level: a source inside rigRefuse runs only when that function runs,
-## and the checks below use the helper whether or not setup ever refused.
+## The store-write helper is sourced at the top: the checks use it whether or not setup ever refused.
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -40,11 +25,7 @@ trap 'chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/tmp"
 cp "$rigTest/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl.fixture" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl.fixture"
-## THE OWNER ANSWERS LATER. The curl first on PATH is the fixture with one thing ahead of it: a
-## scenario can keep the thread the owner has answered in aside (replies.later.json), and name
-## a file (replies.later.when, a glob). From the first call made once that file exists, the
-## thread served is the later one. So an answer arrives at one known point of a call, never by
-## a clock: once the set is written beside its record.
+## The owner answers later: once the file replies.later.when names exists, the thread kept aside is served. Never by a clock.
 RIG_CURL_FIXTURE="$rigTmp/bin/curl.fixture"
 export RIG_CURL_FIXTURE
 cat > "$rigTmp/bin/curl" <<'RIGCURL'
@@ -59,9 +40,7 @@ fi
 exec "$RIG_CURL_FIXTURE" "$@"
 RIGCURL
 chmod +x "$rigTmp/bin/curl"
-## THE RIG'S OWN PROCESS LIST: empty. The ps first on PATH answers the whole-host listing with
-## nothing, so no process of this host is taken for a run of the rig, and hands every other
-## call to the real ps.
+## The rig's ps answers the whole-host listing with nothing, so no process of this host is taken for a run of the rig.
 RIG_PS_REAL="$( command -v ps )" || rigRefuse "no ps on PATH to hand the other calls to"
 export RIG_PS_REAL
 cat > "$rigTmp/bin/ps" <<'RIGPS'
@@ -110,7 +89,7 @@ rigStarts(){ ## file, line start
 	LC_ALL=C awk -v wantHead="$2" 'index( $0, wantHead ) == 1 { hitCount++ ; } END { print hitCount + 0 ; }' "$1" 2>/dev/null || printf 'no-such-file'
 }
 rigVerdictLine(){
-	LC_ALL=C awk '/^VERDICT: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	LC_ALL=C awk '/^VERDICT: / { print ; hasVerdict = 1 ; exit ; } END { if ( ! hasVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 rigRefusal(){ ## output file -> the refusal id it printed
 	LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$1" | sed -n 1p
@@ -130,7 +109,7 @@ rigRecordFile(){ ## which, counting from 1
 	rigRecordFiles | LC_ALL=C sed -n "${1:-1}p"
 }
 rigRecordField(){ ## field, which record (default the first)
-	LC_ALL=C awk -v key="$1" '$0 == "---" { if ( ++dashes == 2 ) { exit ; } next ; } dashes == 1 && index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$( rigRecordFile "${2:-1}" )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, wantKey ": " ) == 1 { print substr( $0, length( wantKey ) + 3 ) ; hasKey = 1 ; exit ; } END { if ( ! hasKey ) { print "none" ; } ; }' "$( rigRecordFile "${2:-1}" )" 2>/dev/null || printf 'no-record'
 }
 rigRecordId(){ ## which record (default the first)
 	local recordId
@@ -156,7 +135,7 @@ rigTextLine(){ ## body file, line
 }
 ## How often that text holds one piece of text.
 rigTextCount(){ ## body file, text
-	rigTextOf "$1" | LC_ALL=C awk -v want="$2" '{ rest = $0 ; while ( ( at = index( rest, want ) ) > 0 ) { hitCount++ ; rest = substr( rest, at + length( want ) ) ; } ; } END { print hitCount + 0 ; }'
+	rigTextOf "$1" | LC_ALL=C awk -v wantText="$2" '{ restText = $0 ; while ( ( hitAt = index( restText, wantText ) ) > 0 ) { hitCount++ ; restText = substr( restText, hitAt + length( wantText ) ) ; } ; } END { print hitCount + 0 ; }'
 }
 
 rigBotToken="rig-bot-token-TEAM"
@@ -164,8 +143,7 @@ rigOwnToken="rig-user-token-TESTER"
 rigScenarioDir=""
 rigSession=""
 rigWs=""
-## Where the refused calls point: under no folder of this machine, so nothing any member holds
-## reaches them, and nothing is ever written.
+## Where the refused calls point: under no folder of this machine, so no grant reaches them and nothing is written.
 rigOut="/dev/null/rig-setask/out"
 rigFar="/dev/null/rig-setask/far"
 ## The task of the scenarios that have one: an item of the board, named as the tooling names one.
@@ -198,8 +176,7 @@ rigStart(){ ## scenario directory name, optional `task`: the board holds the ite
 rigPostTs(){ ## n
 	printf '1700000001.000%s01' "$1"
 }
-## The thread of one post as conversations.replies returns it, with what the owner has put on
-## it: nothing, or his click.
+## The thread of one post as conversations.replies returns it, with the owner's click or nothing.
 rigThreadJson(){ ## which post, the owner's reaction name or empty
 	printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGSELF1","text":"first"%s}],"has_more":false}\n' "$( rigPostTs "$1" )" \
 		"${2:+,\"reactions\":[{\"name\":\"$2\",\"count\":2,\"users\":[\"URIGSELF1\",\"URIGOWNER\"]}]}"
@@ -218,14 +195,7 @@ rigThreadLater(){ ## which post, the owner's reaction name, the file (a glob) hi
 rigWrites(){
 	LC_ALL=C awk '$0 == "chat.postMessage" || $0 == "chat.update" || $0 == "reactions.add" || $0 == "reactions.remove" { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null
 }
-## One served call of a tool, as the rig's member in the session rigSession. A question nobody
-## answers is re-waited without end by design, so the guard is the scenario's: a killed run is
-## reported as such, never as a result. With settle the guard is a quiet time: it counts from
-## the first thread read this call makes, and starts again at every post, edit or emoji, so the
-## call is ended only once it does nothing but wait, however long its work took before that.
-## The ts this rig's fake Slack gives are years old, so every reminder of an ask would be due
-## at once, one post more than a scenario counts: MDAT_WAIT_REMIND=off sends none, as the test
-## runner sets it for every test (AgentsRunTests.sh).
+## One served call; an unanswered ask is re-waited without end, so a guard ends it: with settle, a quiet time after its last write.
 rigKilled=""
 rigCall(){ ## guard seconds, tool, argument object, optional settle
 	local callPid callLeft callStartLeft=120 callReads callWrites callNow
@@ -261,16 +231,13 @@ rigCall(){ ## guard seconds, tool, argument object, optional settle
 		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "-$callPid" ; wait "$callPid" ; } 2>/dev/null
 	fi
 	wait "$callPid" 2>/dev/null || :
-	## Whether the call was still waiting, read from what it said and never from a clock: one that
-	## returned says so, with ASK-RESULT or CORRECTION, and one still waiting has said neither. A
-	## guard counted in seconds made the same run pass or fail with the machine's load.
+	## Still waiting is read from what it said, never from a clock: a returned call says ASK-RESULT or CORRECTION.
 	case "$( cat "$rigScenarioDir/out" 2> /dev/null )" in
 		*'ASK-RESULT:'*|*'CORRECTION:'*) rigKilled="no" ;;
 		*) rigKilled="yes" ;;
 	esac
 }
-## One team operation in the scenario's workspace, as no session of its own; out and err kept
-## as op.out and op.err, its rc as rigOpRc.
+## One team operation in the scenario's workspace, as no session; out and err in op.out and op.err, rc in rigOpRc.
 rigOpRc=0
 rigOp(){ ## operation and its arguments
 	rigOpRc=0
@@ -283,8 +250,7 @@ rigRefused(){ ## path
 	cp "$rigScenarioDir/out" "$rigScenarioDir/refused.out"
 	rigRefusal "$rigScenarioDir/out"
 }
-## What the task needs, asked in one ask: the refusal it starts from and the entries, a JSON
-## list. With a quiet time it is a call nobody answers, ended by the rig once it only waits.
+## One ask with entries (a JSON list); with a quiet time nobody answers and the rig ends it once it only waits.
 rigAskSet(){ ## refusal id, the entries as a JSON value, optional quiet seconds
 	if [ -n "${3:-}" ] ; then
 		rigCall "$3" RequestPermission "{\"refusal_id\":\"$1\",\"reason\":\"$rigReason\",\"task_ref\":\"$rigTaskRef\",\"entries\":$2}" settle
@@ -303,16 +269,16 @@ rigAskOne(){ ## refusal id, optional quiet seconds
 ## Whether the session holds a grant for one call: the first word after GRANT:, or none.
 rigGranted(){ ## tool, path
 	rigOp --intern-op-permission-grant-read "$rigMember" --session-id "$rigSession" --tool "$1" --target "$2"
-	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p | LC_ALL=C awk '{ print ; found = 1 ; } END { if ( ! found ) { print "none" ; } ; }'
+	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigScenarioDir/op.out" | sed -n 1p | LC_ALL=C awk '{ print ; hasGrant = 1 ; } END { if ( ! hasGrant ) { print "none" ; } ; }'
 }
 ## The emoji of the tooling's own on one post: "<placed, in order>|<taken off, in order>".
 rigEmoji(){ ## which post
-	printf '%s|%s' "$( LC_ALL=C awk -v want="$( rigPostTs "$1" )" '$1 == want { out = out ( out == "" ? "" : " " ) $2 ; } END { print out ; }' "$rigScenarioDir/reactions" 2>/dev/null )" \
-		"$( LC_ALL=C awk -v want="$( rigPostTs "$1" )" '$1 == want { out = out ( out == "" ? "" : " " ) $2 ; } END { print out ; }' "$rigScenarioDir/reactions.removed" 2>/dev/null )"
+	printf '%s|%s' "$( LC_ALL=C awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigScenarioDir/reactions" 2>/dev/null )" \
+		"$( LC_ALL=C awk -v wantTs="$( rigPostTs "$1" )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigScenarioDir/reactions.removed" 2>/dev/null )"
 }
 
 ## The one number a stream of single requests is held to, from the model's own home.
-rigLimit="$( MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include" ; printf "%s" "${agentsPermissionSingleAsks:-}"' 2>/dev/null )"
+rigLimit="$( MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PermissionHolds.include ; printf "%s" "${agentsPermissionSingleAsks:-}"' 2>/dev/null )"
 rigAssert "the number of single requests the human-owner answers for one session and one task is one number, held in one place" \
 	"$rigLimit:$( LC_ALL=C grep -c '^agentsPermissionSingleAsks=' "$rigHere"/*/*.include "$rigHere"/*/*.sh 2>/dev/null | LC_ALL=C awk -F: '{ total += $NF ; } END { print total + 0 ; }' )" "1:1"
 
@@ -425,8 +391,7 @@ rigAssert "withdrawn by its asker: closed with no verdict, nothing granted, its 
 	"$rigKilled:$( rigFirstLine "$rigScenarioDir/out" ):$( rigRecordField status ):$( rigRecordField verdict ):$( rigGranted Write "$rigOut/reports/one.txt" ):$( cat "$rigScenarioDir/deleted" 2>/dev/null | LC_ALL=C tr '\n' ' ' ):$( [ -e "$rigScenarioDir/edited" ] && printf edited || printf not-edited )" \
 	"no:ASK-RESULT: WITHDRAWN:withdrawn:none:none:$( rigPostTs 1 ) :not-edited"
 
-## A RUN OF THE ITEM, AS THE SPAWN STORE HOLDS IT, AND ITS END. The record is the run's own (`spawns:` names the item the
-## run works, as the gate reads it), and ending it is the spawn proxy's own close of what the run asked and still waits for.
+## A run of the item as the spawn store holds it; `spawns:` names the item, and its end is the spawn proxy's own close of its asks.
 rigRunRecord(){ ## run, optional item the run works
 	local runSpawns=""
 	[ -z "${2:-}" ] || runSpawns="spawns: $2"$'\n'
@@ -436,7 +401,7 @@ rigRunRecord(){ ## run, optional item the run works
 }
 rigEndRun(){ ## run
 	( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID MDAT_DATA_ROOT="$rigScenarioDir/data" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigWs" MDAT_SPAWN_AGENT="$rigMember" \
-		bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include" ; AgentsSessionRunRecordInto endRecord "$1" && AgentsToolsSpawnProxyWithdrawAsks "$endRecord"' _ "$1" ) > "$rigScenarioDir/end.out" 2> "$rigScenarioDir/end.err" || :
+		bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionStore.include ; . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnProxyClose.include ; AgentsSessionRunRecordInto endRecord "$1" && AgentsToolsSpawnProxyWithdrawAsks "$endRecord"' _ "$1" ) > "$rigScenarioDir/end.out" 2> "$rigScenarioDir/end.err" || :
 }
 ## A refusal of the run's own, made by the refusal record's own operation, as a refused call of a later run would make it: prints its id.
 rigRefusedOp(){ ## path
@@ -600,7 +565,7 @@ rigAssert "the line after the refusal id says it is no verdict, and names the to
 	"$( LC_ALL=C awk 'seenId { print substr( $0, 1, 33 ) ; exit ; } /^REFUSAL-ID: / { seenId = 1 ; }' "$rigHint" ):$( rigHolds "$rigHint" "ask for it with RequestPermission refusal_id=$rigFirst, a reason and a task_ref." )" \
 	"This is a refusal, not a verdict.:yes"
 ## The practice as the declaration carries it: from its first numbered line to the sentence that ends it.
-rigPractice="$( LC_ALL=C awk 'index( $0, "\"name\":\"RequestPermission\"" ) { from = index( $0, "How to ask: (1) " ) ; upTo = index( $0, " The details follow." ) ; if ( from && upTo > from ) { text = substr( $0, from + 12, upTo - from - 12 ) ; for ( lineNo = 2 ; lineNo <= 9 ; lineNo++ ) { gsub( " \\(" lineNo "\\) ", "\n(" lineNo ") ", text ) ; } print text ; } exit ; }' "$rigHere/harness/AgentsOpenAiChatWire.sh" )"
+rigPractice="$( LC_ALL=C awk 'index( $0, "\"name\":\"RequestPermission\"" ) { from = index( $0, "How to ask: (1) " ) ; upTo = index( $0, " The details follow." ) ; if ( from && upTo > from ) { text = substr( $0, from + 12, upTo - from - 12 ) ; for ( lineNo = 2 ; lineNo <= 9 ; lineNo++ ) { gsub( " \\(" lineNo "\\) ", "\n(" lineNo ") ", text ) ; } print text ; } exit ; }' "$rigHere"/*/AgentsOpenAiChatWire.sh )"
 rigPracticeLines="$( printf '%s\n' "$rigPractice" | LC_ALL=C grep -c . )"
 rigAssert "the declaration carries the practice, in at most five lines, each numbered" \
 	"$( [ "$rigPracticeLines" -ge 3 ] && [ "$rigPracticeLines" -le 5 ] && printf in-five || printf "$rigPracticeLines" ):$( printf '%s\n' "$rigPractice" | LC_ALL=C grep -c -v '^([1-5]) ' )" "in-five:0"
@@ -622,7 +587,7 @@ rigAssert "the practice says each thing the task is asked by: what the task need
 rigOp --intern-op-permission-refusal-log "$rigMember" --session-id "$rigSession" --tool Read --target /nowhere/rig/hint --reason 'a read the rig made up'
 rigAssert "the refusal record's own operation gives the hint, so a native client's refusal says the same" \
 	"$( rigStarts "$rigScenarioDir/op.out" 'refusal-' ):$( rigStarts "$rigScenarioDir/op.out" 'HINT: This is a refusal, not a verdict.' ):$( rigStarts "$rigScenarioDir/op.out" 'HINT: (1) ' )" "1:1:1"
-rigDeclared="$( LC_ALL=C grep -F '"name":"RequestPermission"' "$rigHere/harness/AgentsOpenAiChatWire.sh" )"
+rigDeclared="$( LC_ALL=C grep -F '"name":"RequestPermission"' "$rigHere"/*/AgentsOpenAiChatWire.sh )"
 rigAssert "the declaration takes entries, a list, and holds no apostrophe" \
 	"$( rigSaid "$rigDeclared" '"entries":{"type":"array","items":{"type":"string"}' ):$(( $( printf '%s' "$rigDeclared" | LC_ALL=C tr -c -d "'" | LC_ALL=C wc -c ) ))" "y:0"
 

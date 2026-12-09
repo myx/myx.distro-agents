@@ -138,9 +138,8 @@ AgentsToolsContactsWriteFile(){ ## operation, target file, function that prints 
 ## The store lock, so that two members' collects do not write over one another. The lock is released by AgentsToolsContactsUnlock.
 contactsLockPath=""
 AgentsToolsContactsLock(){ ## operation
-	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-	AgentsToolsLocalLockTake contacts-store 60 "the contacts store" || { echo "$MDSC_CMD: ⛔ ERROR: $1: the contacts store is being changed by another call, and stayed so -- nothing was written" >&2 ; return 1 ; }
-	contactsLockPath="$agentsLocalLockPath"
+	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	AgentsToolsLocalLockTakeInto contactsLockPath contacts-store 60 "the contacts store" || { echo "$MDSC_CMD: ⛔ ERROR: $1: the contacts store is being changed by another call, and stayed so -- nothing was written" >&2 ; return 1 ; }
 }
 
 AgentsToolsContactsUnlock(){

@@ -24,7 +24,7 @@
 ##
 
 type AgentsToolsSourceTtlOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.include"
-type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 
 ## What the last call of AgentsToolsCollectOne and of the two collectors left: the line it prints, how many notes it made, and why
 ## it failed.
@@ -352,11 +352,10 @@ AgentsToolsCollectOne(){ ## kind, member, force (yes|no), since (dd-Mon-yyyy, or
 		4) agentsCollectLine="collect: $oneSource: not configured" ; return 4 ;;
 		5) agentsCollectLine="collect: $oneSource: skipped -- the $oneKind of a client-* member is the other organisation's, read on its own side" ; return 5 ;;
 	esac
-	if ! AgentsToolsLocalLockTake "collect.$oneKind.$oneMember" "${MDAT_COLLECT_LOCK_TRIES:-20}" "the collection of $oneSource" ; then
+	if ! AgentsToolsLocalLockTakeInto oneLockPath "collect.$oneKind.$oneMember" "${MDAT_COLLECT_LOCK_TRIES:-20}" "the collection of $oneSource" ; then
 		agentsCollectLine="collect: $oneSource: busy -- another collection holds it"
 		return 0
 	fi
-	oneLockPath="$agentsLocalLockPath"
 	oneTtl="$( AgentsToolsSourceTtlOf "$oneKind:$oneMember" )"
 	oneChecked="$( AgentsToolsCollectStateGet "$oneKind" "$oneMember" checked-at )"
 	case "$oneChecked" in ''|*[!0123456789]*) oneChecked=0 ;; esac

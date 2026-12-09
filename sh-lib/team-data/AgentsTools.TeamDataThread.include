@@ -210,8 +210,8 @@ AgentsToolsTeamDataThreadPassLocked(){
 	if [ -z "$teamPassDir" ] ; then
 		type AgentsToolsTeamDataThreadDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 		teamPassDir="$( AgentsToolsTeamDataThreadDir )" || { printf 'no store\n' >&3 ; return 0 ; }
-		teamPassOwedFile="$( AgentsToolsTeamDataCommitOwedPath )" || :
-		teamPassPushOwed="$( AgentsToolsTeamDataPushOwedPath )" || :
+		teamPassOwedFile="${MMDAPP:+${MMDAPP%/}/.local/agents/team-data-commit.owed}"
+		teamPassPushOwed="${MMDAPP:+${MMDAPP%/}/.local/agents/team-data-push.owed}"
 	fi
 	for passEntry in "$teamPassDir"/*.entry ; do
 		[ -f "$passEntry" ] && { passAny="yes" ; break ; }

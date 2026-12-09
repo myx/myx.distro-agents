@@ -32,7 +32,7 @@ AgentsToolsSessionRulesCut(){ ## reason, member (harness runs), prefetch reads, 
 	AgentsToolsSessionRulesKeyInto cutKey
 	AgentsSessionMarkerFileInto cutFile "$cutKey" rules.cut && AgentsSessionMarkerFileInto cutServed "$cutKey" rules.served || return 1
 	cutWantedFile="${cutFile%/*}/rules.wanted"
-	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 	type AgentsTranscriptNowInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
 	## The run's set (a rewind keeps the one it has): the team's armed file and the references of the routine its spawn record names, read before the lock is taken.
 	if [ -z "${4:-}" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
@@ -43,7 +43,8 @@ AgentsToolsSessionRulesCut(){ ## reason, member (harness runs), prefetch reads, 
 		fi
 	fi
 	[ -d "${cutFile%/*}" ] || mkdir -p "${cutFile%/*}" 2> /dev/null
-	AgentsToolsLocalLockTake "rules-$cutKey" 10 || return 1
+	local cutLock
+	AgentsToolsLocalLockTakeInto cutLock "rules-$cutKey" 10 || return 1
 	{ IFS=' ' read -r cutCount cutRest < "$cutFile" ; } 2> /dev/null || :
 	case "$cutCount" in ''|*[!0123456789]*) cutCount=0 ;; esac
 	cutCount=$(( cutCount + 1 ))
@@ -63,7 +64,7 @@ AgentsToolsSessionRulesCut(){ ## reason, member (harness runs), prefetch reads, 
 	AgentsTranscriptNowInto cutEpoch
 	AgentsTranscriptUtcInto cutStamp "$cutEpoch"
 	{ printf '%s' "$cutText" >| "$cutServed" && { [ -n "${4:-}" ] || printf '%s\n' $cutWanted >| "$cutWantedFile" ; } && printf '%s %s %s\n' "$cutCount" "$cutStamp" "$1" >| "$cutFile" ; } 2> /dev/null || cutFailed=1
-	AgentsToolsLocalLockGive "$agentsLocalLockPath"
+	AgentsToolsLocalLockGive "$cutLock"
 	return "$cutFailed"
 }
 
@@ -85,8 +86,9 @@ AgentsToolsSessionRulesServe(){ ## file, the text the read returned, also
 	case "$serveCount" in ''|*[!0123456789]*) return 0 ;; esac
 	{ while IFS= read -r serveName ; do serveWanted="$serveWanted $serveName" ; done ; } 2> /dev/null < "${serveCutFile%/*}/rules.wanted" || :
 	case "$1" in bundle/*) ;; *) case " ${serveWanted:-$agentsRulesKeys} $serveMember/$serveMember.armed.md " in *" $1 "*) ;; *) return 0 ;; esac ;; esac
-	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-	AgentsToolsLocalLockTake "rules-$serveKey" 10 || return 0
+	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	local serveLock
+	AgentsToolsLocalLockTakeInto serveLock "rules-$serveKey" 10 || return 0
 	serveOut="$( LC_ALL=C awk -v cutCount="$serveCount" -v readKey="$1" -v readFirst="$serveFirst" -v readLast="$(( serveFirst + serveShown - 1 ))" -v readTotal="$serveTotal" -v alsoText="${3:-}" '
 		BEGIN { reachLine = 0 ; alsoCount = split( alsoText, alsoKey, " " ) ; for ( alsoAt = 1 ; alsoAt <= alsoCount ; alsoAt++ ) alsoSet[alsoKey[alsoAt]] = 1 ; }
 		$1 != cutCount { next ; }
@@ -100,7 +102,7 @@ AgentsToolsSessionRulesServe(){ ## file, the text the read returned, also
 			if ( whole ) for ( alsoAt = 1 ; alsoAt <= alsoCount ; alsoAt++ ) print cutCount, alsoKey[alsoAt], 1, 1 ;
 		}
 	' "$serveFile" )" && printf '%s\n' "$serveOut" > "$serveFile.new" && mv -f "$serveFile.new" "$serveFile"
-	AgentsToolsLocalLockGive "$agentsLocalLockPath"
+	AgentsToolsLocalLockGive "$serveLock"
 	return 0
 }
 
@@ -111,10 +113,11 @@ AgentsToolsSessionRulesKeep(){ ## snapshot name
 	AgentsToolsSessionRulesKeyInto keepKey
 	AgentsSessionMarkerFileInto keepFile "$keepKey" rules.served || return 0
 	[ -f "$keepFile" ] || return 0
-	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-	AgentsToolsLocalLockTake "rules-$keepKey" 10 || return 0
+	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	local keepLock
+	AgentsToolsLocalLockTakeInto keepLock "rules-$keepKey" 10 || return 0
 	cp -p "$keepFile" "$keepFile-at-$1" 2> /dev/null || :
-	AgentsToolsLocalLockGive "$agentsLocalLockPath"
+	AgentsToolsLocalLockGive "$keepLock"
 	return 0
 }
 

@@ -70,26 +70,6 @@ if ! type AgentsToolsEventTrackSendDir > /dev/null 2>&1 ; then
 		printf '%s' "$MMDAPP/.local/agents/event-track-send/$sendChannel${sendThread:+.$sendThread}"
 	}
 
-	AgentsToolsEventTrackSendLockLib(){
-		type AgentsToolsLocalLockTake > /dev/null 2>&1 && return 0
-		type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include" || return 1
-	}
-
-	## The append lock, held for as long as it takes to number one record and write it.
-	AgentsToolsEventTrackSendAppendLockTake(){ ## outbox, what it is
-		local sendLockOut="$1" sendLockWhat="${2:-$1}"
-		AgentsToolsEventTrackSendLockLib || return 1
-		AgentsToolsLocalLockTake "event-track-send-append-${sendLockOut##*/}" 30 "the event-track outbox of $sendLockWhat"
-	}
-
-	## The send lock, held by the one sender of that outbox: the window's wait, the group and
-	## the send, so two senders never post into one channel at once.
-	AgentsToolsEventTrackSendSendLockTake(){ ## outbox, what it is
-		local sendLockOut="$1" sendLockWhat="${2:-$1}"
-		AgentsToolsEventTrackSendLockLib || return 1
-		AgentsToolsLocalLockTake "event-track-send-${sendLockOut##*/}" 30 "the event-track outbox of $sendLockWhat"
-	}
-
 	## The oldest record of the outbox, or nothing; the one named is skipped, so a drain can
 	## walk past the group it is building. `done` and anything not numbered is never a record.
 	AgentsToolsEventTrackSendOldest(){ ## outbox, record to skip (its directory or its name)
@@ -113,11 +93,12 @@ if ! type AgentsToolsEventTrackSendDir > /dev/null 2>&1 ; then
 		local sendRc=0 sendSeq=0 sendTry=0 sendName="" sendTmp="" sendLock=""
 		[ -n "$sendOut" ] || return 1
 		mkdir -p "$sendOut/done" 2>/dev/null || return 1
-		AgentsToolsEventTrackSendAppendLockTake "$sendOut" "$sendChannel" || {
+		type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include" || return 1
+		## The append lock, held for as long as it takes to number one record and write it.
+		AgentsToolsLocalLockTakeInto sendLock "event-track-send-append-${sendOut##*/}" 30 "the event-track outbox of ${sendChannel:-$sendOut}" || {
 			echo "⚠️ WARNING: ${MDSC_CMD:-event-track}: the event-track outbox of $sendChannel is busy, so this post could not be queued" >&2
 			return 1
 		}
-		sendLock="$agentsLocalLockPath"
 		sendSeq="$( cat "$sendOut/next" 2>/dev/null )" || sendSeq=0
 		case "$sendSeq" in ''|*[!0123456789]*) sendSeq=0 ;; esac
 		sendTmp="$( mktemp -d "$sendOut/.queued.XXXXXX" 2>/dev/null )" || sendRc=1
@@ -292,11 +273,12 @@ if ! type AgentsToolsEventTrackSendDir > /dev/null 2>&1 ; then
 		local drainTail="" drainCount=1 drainOut="$1" drainSender="$2" drainRc=0 drainLock="" drainLead="" drainNext="" drainMerged="" drainSeq="" drainGroup="" drainDone="" drainOne=""
 		local drainFeedOf="" drainMember="" drainKind="" drainSession="" drainRest=""
 		[ -n "$drainOut" ] && [ -d "$drainOut" ] && [ -n "$drainSender" ] || return 0
-		AgentsToolsEventTrackSendSendLockTake "$drainOut" "${drainOut##*/}" || {
+		type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include" || return 1
+		## The send lock, held by the one sender of that outbox, so two senders never post into one channel at once.
+		AgentsToolsLocalLockTakeInto drainLock "event-track-send-${drainOut##*/}" 30 "the event-track outbox of ${drainOut##*/}" || {
 			echo "⚠️ WARNING: ${MDSC_CMD:-event-track}: the event-track outbox of ${drainOut##*/} is sending, so this drain left its posts to that sender" >&2
 			return 1
 		}
-		drainLock="$agentsLocalLockPath"
 		agentsEventTrackSendQueue="$drainOut"
 		while : ; do
 			## A drain never outlives its outbox: one that is gone ends it, whatever is left.

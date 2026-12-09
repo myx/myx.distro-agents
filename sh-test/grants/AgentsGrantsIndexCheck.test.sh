@@ -303,7 +303,7 @@ sleep 1 ; : > "$rigTmp/marker" ; sleep 1
 rigAssert "reused, with no rebuild"                             "$( rigRead magic-tester s-life "$rigProj/README.md" ):$( [ "$rigSessionIndex" -nt "$rigTmp/marker" ] && printf rebuilt || printf reused )" "read:reused"
 rigTarget="$rigProj/x.sh"
 rigRead magic-tester s-life "$rigTarget" > /dev/null
-rigId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/call.out" | head -1 )"
+rigId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/call.out" | LC_ALL=C sed -n 1p )"
 [ -n "$rigId" ] || { cat "$rigTmp/call.out" "$rigTmp/call.err" | tail -20 ; rigRefuse "the refused read recorded no refusal, so no grant could be opened" ; }
 sleep 1 ; : > "$rigTmp/marker" ; sleep 1
 rigRun ws-main --intern-op-permission-grant-open human-owner --session-id s-life --refusal-id "$rigId" --kind session
@@ -320,18 +320,18 @@ rigAssert "a grants index change rebuilds both, and admits it"  "$( rigRead magi
 rigOnceTarget="$rigMain/later2/once.txt"
 mkdir -p "${rigOnceTarget%/*}"
 rigWrite magic-tester s-life "$rigOnceTarget" > /dev/null
-rigId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/call.out" | head -1 )"
+rigId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/call.out" | LC_ALL=C sed -n 1p )"
 rigRun ws-main --intern-op-permission-grant-open human-owner --session-id s-life --refusal-id "$rigId" --kind once
 rigAssert "an Allow once admits the retry once"                 "$( rigWrite magic-tester s-life "$rigOnceTarget" ):$( rigWrite magic-tester s-life "$rigOnceTarget" )" "wrote:refused"
 rigAssert "used up through its store's marker"                  "$( [ -d "$rigMain/.local/agents/sessions/s-life/consumed/$rigId" ] && printf used || printf unused )" used
 rigWrite magic-tester s-life "$rigOnceTarget.2" > /dev/null
-rigId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/call.out" | head -1 )"
+rigId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/call.out" | LC_ALL=C sed -n 1p )"
 rigRun ws-main --intern-op-permission-grant-open human-owner --session-id s-life --refusal-id "$rigId" --kind once
 sleep 2
 rigAssert "an Allow once lapses past its TTL"                   "$( rigWrite magic-tester s-life "$rigOnceTarget.2" MDAT_PERMISSION_ONCE_TTL=1 )" refused
 rigTaskTarget="$rigMain/later2/task.txt"
 rigWrite magic-tester s-life "$rigTaskTarget" > /dev/null
-rigId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/call.out" | head -1 )"
+rigId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/call.out" | LC_ALL=C sed -n 1p )"
 rigRun ws-main --intern-op-permission-grant-open human-owner --session-id s-life --refusal-id "$rigId" --kind task --task task-rig
 rigAssert "a task grant admits while its item is open"          "$( rigWrite magic-tester s-life "$rigTaskTarget" )" wrote
 rigOwnerWs="$rigTmp/ws-main" rigOwnerData="$rigData" rigOwnerHome="$rigHome" rigOwnerSkills="$rigSkills" rigOwnerOrigin="$MDLT_ORIGIN" \

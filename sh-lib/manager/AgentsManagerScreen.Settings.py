@@ -16,7 +16,7 @@ DIGEST_FIELDS = ("subject", "group", "key", "state", "value", "label", "descript
 ## The subjects of the digest that no root lists as a folder of its own, since a feature of their own shows them.
 DIGEST_LEVEL_ONLY = ("scopes",)
 ## The subject of the digest whose lines are the keys that a scope holds: a key of it is changed by the operations of the scope (`--manager-scope-set`), whatever the
-## digest says of the line, as in `Scope Settings` (F11.7: every setting is editable, with Enter).
+## digest says of the line, as in `Scope Settings`: every setting is editable, with Enter.
 SCOPE_SUBJECT = "scopes"
 ## The lines of the digest that declare what a key takes, its choices or its range, by the key, from every digest the screen has read: what the form of a key held by a
 ## scope offers, wherever that key is held (declaredLine).
@@ -95,6 +95,7 @@ def parseDigestLevels(readKey, text):
     labels = {}
     subjectFields = {}
     held = {}
+    usedIds = {}
     ## what each group of a subject shows as, from its `group` row, which stands ahead of
     ## its lines: `group <subject> <group> <lines> <label>`. A digest of before prints none
     groupLabels = {}
@@ -137,8 +138,10 @@ def parseDigestLevels(readKey, text):
             ## magic-team and under magic-coordinator) is one row for each, and the selection is kept by the id: the later rows of a key take the scope
             ## that holds them after it, and the first keeps the id it always had.
             lineId = setting["group"] + " " + setting["key"]
-            while lineId in [one["id"] for one in levels[root + "/" + name]]:
+            levelIds = usedIds.setdefault((root, name), set())
+            while lineId in levelIds:
                 lineId += " " + (line["source"] or line["scope"] or "again")
+            levelIds.add(lineId)
             lineRow = newRow(lineId, line["label"] or line["key"] or line["group"] or "-", "record")
             lineRow["line"] = line
             levels[root + "/" + name].append(lineRow)
@@ -152,12 +155,10 @@ def parseDigestLevels(readKey, text):
     ## groups hold one line each, no two of them of one label: a heading over every line
     ## would tell nothing apart there.
     for (root, name), row in held.items():
-        groups = []
+        groupMembers = {}
         for lineRow in levels[root + "/" + name]:
-            word = lineRow["line"]["group"]
-            if word not in [group for group, members in groups]:
-                groups.append((word, []))
-            [members for group, members in groups if group == word][0].append(lineRow)
+            groupMembers.setdefault(lineRow["line"]["group"], []).append(lineRow)
+        groups = list(groupMembers.items())
         labels = [member["label"] for group, members in groups for member in members]
         if len(groups) > 1 and (any(len(members) > 1 for group, members in groups) or len(set(labels)) < len(labels)):
             grouped = []
@@ -188,7 +189,7 @@ def changeRefusal(line):
 
 
 ## What one line of the digest reads as. ALL VALUES ARE SHOWN, also where an assessment is given: a credential that is set reads as its
-## one form, as the operation printed it (F11.8: its first quarter, then * for the rest), and nothing beside it; one that is not, as not
+## one form, as the operation printed it (its first quarter, then * for the rest), and nothing beside it; one that is not, as not
 ## configured. A line that offers choices reads as the label of
 ## the one it is set to. A scope of an outside system reads as set, with the keys it
 ## lacks, or as missing them, and a key it holds as its value; a CLI is usable or not;

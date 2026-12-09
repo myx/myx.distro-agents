@@ -147,13 +147,15 @@ def wantedReads(state, focus=True):
         if row.get(each["needs"]):
             wanted.append((each.get("kind", "list"), "each:%s|%s" % (pattern, row["id"]),
                            readWords(each, state, {"id": row["id"]}, False)))
-    ## what the open dialog offers is read while it is open
+    ## what the open dialog offers, and the folder the selection stands on, each key once: kept as a set, never re-scanned
+    askedKeys = set(wantedKey for kind, wantedKey, words in wanted)
     for key, values in dialogReads(state):
-        if key not in [wantedKey for kind, wantedKey, words in wanted]:
+        if key not in askedKeys:
+            askedKeys.add(key)
             wanted.append((READS[key].get("kind", "list"), key, readWords(READS[key], state, values, False)))
-    ## the folder the selection stands on is read as it would be on entering it
     for read in focusReads(state) if focus else ():
-        if read[1] not in [wantedKey for kind, wantedKey, words in wanted]:
+        if read[1] not in askedKeys:
+            askedKeys.add(read[1])
             wanted.append(read)
     return wanted
 
@@ -189,7 +191,7 @@ def focusReads(state):
 ## The keys of the reads that are wanted for the focus alone: those wait until the
 ## selection has rested on its row (restLeft).
 def focusOnly(state):
-    return (set(key for kind, key, words in wantedReads(state))
+    return (set(key for kind, key, words in focusReads(state))
             - set(key for kind, key, words in wantedReads(state, False)))
 
 
@@ -308,7 +310,7 @@ def keyWait(state, now):
         return min(TURN_SECONDS, left + 0.005)
     if state.reading or state.calls:
         return WAITING_TURN_SECONDS
-    if not state.reading and not state.calls and now - state.movedAt >= IDLE_QUIET_SECONDS:
+    if now - state.movedAt >= IDLE_QUIET_SECONDS:
         return IDLE_TURN_SECONDS
     return TURN_SECONDS
 
@@ -442,10 +444,10 @@ def applyResult(state, result):
     if (READS.get(key) or {}).get("demand"):
         ## when what is read on demand alone last answered: its folder says it
         state.ran[key] = state.clock
-    if (READS.get(key) or {}).get("demand") and state.noticeOf == key:
-        ## what was asked for on demand has answered: the status line no longer says it was asked
-        state.notice = ""
-        state.noticeOf = None
+        if state.noticeOf == key:
+            ## what was asked for on demand has answered: the status line no longer says it was asked
+            state.notice = ""
+            state.noticeOf = None
     if readEntry(key).get("rows") == "credential-read":
         ## a credential whole is its form's own: held while that form is open, and dropped where it is not
         if state.dialog is not None and state.dialog["name"] == CREDENTIAL_DIALOG:

@@ -42,6 +42,7 @@ case "$1" in
 				set +e ; return 1
 			;;
 		esac
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$itemName" "<item-filename>" board-upsert-move-edit || { set +e ; return 1 ; }
 		## AN ITEM IS NAMED AS ITS CALLER NAMES IT: a name without `.md` is written without one, and the readers that ask the board for
 		## an item by name find it as it stands.
@@ -493,8 +494,8 @@ case "$1" in
 		handlerNew="$( printf '%s\n' "$body" | LC_ALL=C awk 'NR == 1 { if ($0 != "---") exit ; next ; } $0 == "---" { exit ; } index($0, "handler-routine: ") == 1 { print substr($0, 18) ; exit ; }' )"
 		if [ "$isCreate" != "true" ] ; then handlerOld="$( AgentsToolsBoardItemKey "$sourcePath" handler-routine )" ; fi
 		if [ "$handlerNew" != "$handlerOld" ] ; then
-			type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-			if AgentsToolsLocalLockTake "handler-${itemName%.md}" 30 "the handler-routine of $itemName" ; then handlerLock="$agentsLocalLockPath" ; fi
+			type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+			AgentsToolsLocalLockTakeInto handlerLock "handler-${itemName%.md}" 30 "the handler-routine of $itemName" || :
 			if [ "$isCreate" != "true" ] ; then handlerOld="$( AgentsToolsBoardItemKey "$sourcePath" handler-routine )" ; fi
 			if [ "$handlerNew" != "$handlerOld" ] ; then
 				if ! handlerWhy="$( AgentsToolsBoardHandlerSetMay )" ; then

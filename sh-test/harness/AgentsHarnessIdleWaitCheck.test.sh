@@ -435,13 +435,13 @@ rigSeenUnit(){ ## poll round, sources arrived on (space-separated), returns in a
 		printf 'NEXT: go on\n'
 	} > "$unitDir/result.txt"
 	( export MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="$rigSpawn"
-		harnessScratch="$unitDir" harnessSeenText=""
+		harnessScratch="$unitDir" unitSeen=""
 		. "$rigHere"/*/AgentsTools.InputScanDef.include
 		. "$rigHere"/*/AgentsHarnessCheckpoint.include
 		AgentsHarnessReply(){ harnessReply="$2" ; }
 		unitRc=0
-		AgentsHarnessIdleSeen "$( < "$unitDir/result.txt" )" "$3" > /dev/null 2>&1 || unitRc=$?
-		printf '%s:%s' "$unitRc" "$( printf '%s' "$harnessSeenText" | head -n 1 | cut -c1-30 )" )
+		AgentsHarnessIdleSeen unitSeen "$( < "$unitDir/result.txt" )" "$3" > /dev/null 2>&1 || unitRc=$?
+		printf '%s:%s' "$unitRc" "$( printf '%s' "$unitSeen" | sed -n 1p | cut -c1-30 )" )
 }
 rigAssert "the scan alone, the first round, a view held, none before: seen before the wait starts"   "$( rigSeenUnit 1 scan:grooming 0 yes )" "0:$rigNoticeText"
 rigAssert "the same as the second such return in a row"                                           "$( rigSeenUnit 1 scan:grooming 1 yes )" "0:$rigNoticeText"

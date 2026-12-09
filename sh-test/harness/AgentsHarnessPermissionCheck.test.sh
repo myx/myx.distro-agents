@@ -1,11 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on a permission escalation answered through the team operation: it goes to the
-## member that holds a standing permission for the refused call and runs in the session, and that holder
-## answers, forwards it to the human-owner, or its allow goes up where it no longer holds the call; the
-## coordinator holds no write and grants none. Also the native PermissionRequest hook. Run through
-## --intern-tool, the path the myx.distro MCP stub uses. Offline: a Slack-shaped fake curl is first on PATH,
-## a ps that lists the rig's own runs only is beside it, and every scenario runs in its own workspace under
-## this check's temp tree.
+## Check of a permission escalation answered through the team operation, and of the PermissionRequest hook, offline. See MAGIC.md.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 . "${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/harness-permission.rig.include.sh" AgentsHarnessPermissionCheck || exit 1
@@ -15,8 +9,8 @@ rigAskFinish(){ ## guard seconds; prints yes when the ask ended on its own
 	local finishLeft="$1"
 	while kill -0 "$rigAskPid" 2>/dev/null && [ "$finishLeft" -gt 0 ] ; do sleep 1 ; finishLeft=$(( finishLeft - 1 )) ; done
 	if kill -0 "$rigAskPid" 2>/dev/null ; then
-		## Its whole tree first, read at once: the tool body and its wait run in subshells of the ask, which a TERM to the ask alone leaves running.
-		{ rigProcSignalWithChildren KILL "$rigAskPid" ; kill -TERM -- "-$rigAskPid" ; sleep 1 ; kill -KILL -- "-$rigAskPid" ; wait "$rigAskPid" ; } 2>/dev/null
+		## the whole tree: the tool body and its wait run in subshells that a TERM to the ask alone leaves running
+		{ rigProcSignalWithChildren KILL "$rigAskPid" || : ; kill -TERM -- "-$rigAskPid" || : ; sleep 1 ; kill -KILL -- "-$rigAskPid" || : ; wait "$rigAskPid" || : ; } 2>/dev/null
 		printf 'no'
 		return 0
 	fi
@@ -25,7 +19,7 @@ rigAskFinish(){ ## guard seconds; prints yes when the ask ended on its own
 }
 
 rigLineOf(){ ## prefix
-	LC_ALL=C awk -v wantPrefix="$1" 'index( $0, wantPrefix ) == 1 { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-" wantPrefix "line" ; } ; }' "$rigScenarioDir/out"
+	LC_ALL=C awk -v wantPrefix="$1" 'index( $0, wantPrefix ) == 1 { print ; hasLine = 1 ; exit ; } END { if ( ! hasLine ) { print "no-" wantPrefix "line" ; } ; }' "$rigScenarioDir/out"
 }
 
 ## One team operation, run as a given member in the scenario workspace.
@@ -45,9 +39,7 @@ rigPendingId(){
 		return 0
 	done
 }
-## A permission escalation addressed to a member with no Slack account, left waiting
-## in the background; it can only end through the team operation.
-rigAskPid=""
+## an escalation to a member with no Slack account, left waiting: only the team operation can end it
 rigAskMember(){ ## session id, refusal id, addressee member
 	rm -f "$rigScenarioDir/posts"
 	set -m
@@ -56,13 +48,11 @@ rigAskMember(){ ## session id, refusal id, addressee member
 	rigProcNote "$rigAskPid"
 	rigAskAll="$rigAskAll $rigAskPid"
 	set +m
-	## A bound on a loaded machine, left the moment the record is there.
+	## a bound for a loaded machine, left the moment the record is there
 	local waitLeft=120
 	while [ -z "$( rigPendingId )" ] && [ "$waitLeft" -gt 0 ] ; do sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
 }
-## The holder with a live run in the asking session: one spawn of rig-session it owns, written by the
-## spawn store's own writer, and a line of the rig's process list that runs as that spawn's id. The route
-## leaves a question with a member only where it holds the refused call and runs in the session.
+## the holder's live run in rig-session: a spawn it owns and a line of the rig's process list under that spawn id
 rigHolderLive(){
 	printf -- '---\nsession-id: rig-session\nspawn-id: rig-live-holder\nhost: %s\nowner: %s\nstatus: spawn-started\n---\n\n# Spawn session\n' \
 		"$( hostname -s 2>/dev/null || echo unknown )" "$rigGranter" | rigOwnerWs="$rigScenarioDir/ws" rigOwnerSpawnPut rig-live-holder \
@@ -70,12 +60,7 @@ rigHolderLive(){
 	LC_ALL=C grep -q -F -e '--session-id rig-live-holder' "$rigTmp/ps.list" || printf '900002 rig-run --session-id rig-live-holder\n' >> "$rigTmp/ps.list"
 }
 
-## ---------------------------------------------------------------------------
-## 17. SYNC: an escalation goes to the member that holds a standing permission for the call and runs in
-##     the session. Asked of the coordinator, which holds no write, it goes to that holder. The call
-##     waits until the holder answers through the team operation; that same session resumes and the
-##     grant is used.
-## ---------------------------------------------------------------------------
+## 17. an escalation goes to the holder of the call who runs in the session, waits for its answer, then uses the grant
 rigStart answer-by-holder no
 rigHolderLive
 rigTarget="$rigScenarioDir/ws/OUT/c.txt"
@@ -102,13 +87,12 @@ RIG_OP_AGENT=magic-tester ; rigOp --answer-escalation --team-member "$rigGranter
 rigAssert "another member's session answering as the holder is refused" "$( rigHolds "$rigScenarioDir/op.err" "this session acts as magic-tester, so it cannot act as $rigGranter" )" yes
 rigAssert "the record is still open"                       "$( LC_ALL=C awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" )" reply-pending
 rigOp --answer-escalation --team-member "$rigGranter" "$rigPending" allow-once
-## An answered record is retired to pending/closed/ (retention), so the answered one is read where it now stands.
+## an answered record moves to pending/closed/
 rigAssert "the answering session is recorded"      "$( LC_ALL=C awk -F': ' '$1 == "answered-session" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/closed/$rigPending.md" "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" 2> /dev/null )" rig-holder-session
 rigAssert "the holder's answer is applied"                 "$( rigHolds "$rigScenarioDir/op.out" "ESCALATION: $rigPending answered" )" yes
 rigAssert "and the grant is written from the record"       "$( rigHolds "$rigScenarioDir/op.out" "GRANT: once $rigIdC" )" yes
 rigAssert "the waiting call ended on the answer"           "$( rigAskFinish 90 )" yes
-## This scenario gives the question no thread to read, so what ended the call is the record
-## the team operation closed, and nothing a thread held.
+## no thread to read here: what ended the call is the record the operation closed
 rigAssert "with its thread unreadable all along: the answer came by the record alone" "$( rigHolds "$rigScenarioDir/err" 'rig_no_replies' )" yes
 rigAssert "it returned RECEIVED"                           "$( rigFirstLine "$rigScenarioDir/out" )" "ASK-RESULT: RECEIVED"
 rigAssert "with the verdict"                               "$( rigLineOf 'VERDICT: ' )" "VERDICT: allow-once"
@@ -121,19 +105,13 @@ rigOp --read-escalation --team-member magic-tester "$rigPending"
 rigAssert "read returns the recorded verdict"              "$( rigHolds "$rigScenarioDir/op.out" 'VERDICT: allow-once' )" yes
 rigVerdict "sync escalation -- it goes to the holder, waits for its answer, resumes the same session, uses the grant"
 
-## ---------------------------------------------------------------------------
-## 17b. The same with the question's thread readable and quiet. The member's name among the
-##      addressees has the thread read for its own reply; the answer given through the team
-##      operation is in no thread, and still ends the waiting call when it is given: within
-##      the call's round, a minute long, never at the end of it.
-## ---------------------------------------------------------------------------
+## 17b. the thread readable and quiet: the operation's answer still ends the call within its round
 rigStart answer-by-holder-thread no
 rigHolderLive
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"question"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
 rigTarget="$rigScenarioDir/ws/OUT/t.txt"
 rigWriteCall rig-session "$rigTarget" > /dev/null
-rigIdT="$( rigRefusalId )"
-rigAskMember rig-session "$rigIdT" "$rigGranter"
+rigAskMember rig-session "$( rigRefusalId )" "$rigGranter"
 rigPending="$( rigPendingId )"
 sleep 3
 rigAssert "control: the call waits, and its record names the member among its addressees" \
@@ -147,13 +125,11 @@ rigAssert "it returned RECEIVED, with the verdict and who gave it" "$( rigFirstL
 rigAssert "the same session's exact retry passes"          "$( rigWriteCall rig-session "$rigTarget" )" "$( rigOkLine "$rigTarget" )"
 rigVerdict "sync escalation, its thread readable -- the holder's answer through the operation ends the waiting call within its round"
 
-## 17c. An asking call cut short leaves its ask open; answered through the team operation
-##      after that, the answer is returned to the requester by a later Wait on the ask.
+## 17c. a call cut short leaves its ask open, and a later Wait returns the answer
 rigStart answer-later-wait no
 rigHolderLive
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"question"}],"has_more":false}\n' > "$rigScenarioDir/replies.json"
-rigTarget="$rigScenarioDir/ws/OUT/l.txt"
-rigWriteCall rig-session "$rigTarget" > /dev/null
+rigWriteCall rig-session "$rigScenarioDir/ws/OUT/l.txt" > /dev/null
 rigAskMember rig-session "$( rigRefusalId )" "$rigGranter"
 rigPending="$( rigPendingId )"
 sleep 3
@@ -166,16 +142,11 @@ rigTool rig-session Wait "{\"sources\":\"ask:$rigPending\",\"timeout\":\"30\"}"
 rigAssert "a later Wait returns the answer to the requester" "$( rigFirstLine "$rigScenarioDir/out" ):$( rigHolds "$rigScenarioDir/out" 'ASK-RESULT: RECEIVED' ):$( rigLineOf 'VERDICT: ' )" "WAIT-RESULT: RECEIVED:yes:VERDICT: allow-session"
 rigVerdict "a call cut short -- a later Wait returns the holder's answer given through the operation"
 
-## ---------------------------------------------------------------------------
-## 18. The asking member cannot answer its own escalation through the operation.
-## ---------------------------------------------------------------------------
+## 18. the asking member cannot answer its own escalation through the operation
 rigStart answer-by-asker no
 rigHolderLive
-rigTarget="$rigScenarioDir/ws/OUT/a.txt"
-rigWriteCall rig-session "$rigTarget" > /dev/null
-## A question is never left with its own asker when it is asked: the route sends it to one who
-## holds the refused call. So it is asked of the holder, and its record is then addressed to the
-## asker itself, as a record from before the route may be.
+rigWriteCall rig-session "$rigScenarioDir/ws/OUT/a.txt" > /dev/null
+## the route never leaves an ask with its asker, so the record is re-addressed to the asker by hand
 rigAskMember rig-session "$( rigRefusalId )" "$rigGranter"
 rigPending="$( rigPendingId )"
 LC_ALL=C sed "s/^address-to: .*\$/address-to: $rigMember/" "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" > "$rigScenarioDir/record.rig" \
@@ -187,38 +158,31 @@ rigAssert "the call is still waiting"                      "$( kill -0 "$rigAskP
 rigAskFinish 0 > /dev/null
 rigVerdict "no self-answer through the operation"
 
-## ---------------------------------------------------------------------------
-## 18b. The coordinator answers a question addressed to another member, on its behalf, with
-##      --answer-escalation, only where it holds the authority over the run that asked. It holds
-##      no write, so its allow grants nothing: the call waits on.
-## ---------------------------------------------------------------------------
+## 18b. the coordinator answers on a member's behalf only with authority over the asking run, and its allow grants nothing
 rigStart answer-on-behalf no
-## The route leaves a question with a member only where it holds the refused call and has a
-## live run in the asker's session: the developer holds the rig workspace by a standing row,
-## and one spawn of the asking session is its run, a line of the rig's process list that runs as its id.
+## the developer holds the rig workspace by a standing row, and runs in the asking session
 printf 'magic-developer:ws:workspace:Edit(/%s/**)\n' "$rigScenarioDir/ws" >> "$rigScenarioDir/ws/.local/agents/permissions.registry"
 rigLiveSpawn="rig-live-developer-$$"
-mkdir -p "$rigScenarioDir/ws/.local/agents/spawned/rig-session"
 printf -- '---\nsession-id: rig-session\nspawn-id: %s\nhost: %s\nowner: magic-developer\nstatus: spawn-started\n---\n\n# Spawn session\n' \
-	"$rigLiveSpawn" "$( hostname -s 2>/dev/null || echo unknown )" > "$rigScenarioDir/ws/.local/agents/spawned/rig-session/$rigLiveSpawn.spawn.md"
+	"$rigLiveSpawn" "$( hostname -s 2>/dev/null || echo unknown )" | rigOwnerWs="$rigScenarioDir/ws" rigOwnerSpawnPut "$rigLiveSpawn" \
+	|| rigRefuse "the developer's live spawn could not be written, so no question could stay with it"
 printf '900001 rig-run --session-id %s\n' "$rigLiveSpawn" >> "$rigTmp/ps.list"
-rigTarget="$rigScenarioDir/ws/OUT/b.txt"
-rigWriteCall rig-session "$rigTarget" > /dev/null
+rigWriteCall rig-session "$rigScenarioDir/ws/OUT/b.txt" > /dev/null
 rigIdB="$( rigRefusalId )"
 rigAskMember rig-session "$rigIdB" magic-developer
 rigPending="$( rigPendingId )"
 rigAssert "control: the question stays with the member named, who holds the call and runs in the session" "$( LC_ALL=C awk -F': ' '$1 == "address-to" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" )" magic-developer
-## The asking run reports to another member first, so the coordinator holds no authority over it.
+## the asking run reports elsewhere first, so the coordinator holds no authority over it
 printf -- '---\nsession-id: rig-session\nspawn-id: rig-session\nhost: %s\nowner: %s\nreports-to: magic-architect\nstatus: spawn-started\n---\n\n# Spawn session\n' \
 	"$( hostname -s 2>/dev/null || echo unknown )" "$rigMember" | rigOwnerWs="$rigScenarioDir/ws" rigOwnerSpawnPut rig-session \
 	|| rigRefuse "the asking run's record could not be written, so the authority over it would not be measured"
 RIG_OP_AGENT=magic-coordinator
 rigOp --answer-escalation --team-member magic-coordinator "$rigPending" allow-once
 rigAssert "the coordinator, not the addressee, answers only where it holds the authority over the run that asked: before that, the authority is asked for and nothing is done" "$( rigHolds "$rigScenarioDir/op.err" 'which magic-coordinator does not hold, so nothing was done' )" yes
-## The asking run reports to the coordinator, which so holds the authority to answer its
-## questions on another's behalf (F6.10, AgentsTools.Authority.include).
+## reporting to the coordinator gives it the authority to answer on behalf
 printf -- '---\nsession-id: rig-session\nspawn-id: rig-session\nhost: %s\nowner: %s\nreports-to: magic-coordinator\nstatus: spawn-started\n---\n\n# Spawn session\n' \
-	"$( hostname -s 2>/dev/null || echo unknown )" "$rigMember" > "$rigScenarioDir/ws/.local/agents/spawned/rig-session/rig-session.spawn.md"
+	"$( hostname -s 2>/dev/null || echo unknown )" "$rigMember" | rigOwnerWs="$rigScenarioDir/ws" rigOwnerSpawnPut rig-session \
+	|| rigRefuse "the asking run's record could not be rewritten, so the authority over it would not be measured"
 rigOp --answer-escalation --team-member magic-coordinator "$rigPending" allow-once
 RIG_OP_AGENT=""
 rigAssert "with the authority, its allow on the addressee's behalf grants nothing: the coordinator holds no write" \
@@ -229,22 +193,15 @@ rigAskFinish 0 > /dev/null
 : > "$rigTmp/ps.list"
 rigVerdict "answer on behalf -- only with the authority over the run that asked, and the coordinator's allow grants nothing"
 
-## ---------------------------------------------------------------------------
-## 18c. No approving what you don't hold: the holder's allow for a target it no longer holds
-##      is not applied; the ask goes up to the human-owner through the forward, and the call
-##      waits on.
-## ---------------------------------------------------------------------------
+## 18c. the holder's allow for a target it no longer holds goes up to the human-owner, and the call waits on
 rigStart answer-not-held no
 rigHolderLive
 mkdir -p "$rigScenarioDir/outside"
-rigTarget="$rigScenarioDir/outside/n.txt"
-rigWriteCall rig-session "$rigTarget" > /dev/null
-rigIdN="$( rigRefusalId )"
-## Asked while the holder holds the target, so the question is its to answer: the route asks
-## only one who holds the call. By the time it answers, it holds the target no longer.
+rigWriteCall rig-session "$rigScenarioDir/outside/n.txt" > /dev/null
+## asked while the holder holds the target, answered after it no longer does
 cp "$rigScenarioDir/ws/.local/agents/permissions.registry" "$rigScenarioDir/registry.before"
 printf '%s:ws:workspace:Edit(/%s/outside/**)\n' "$rigGranter" "$rigScenarioDir" >> "$rigScenarioDir/ws/.local/agents/permissions.registry"
-rigAskMember rig-session "$rigIdN" "$rigGranter"
+rigAskMember rig-session "$( rigRefusalId )" "$rigGranter"
 rigPending="$( rigPendingId )"
 cat "$rigScenarioDir/registry.before" > "$rigScenarioDir/ws/.local/agents/permissions.registry"
 rigAssert "control: it was asked of the holder, while it held the target" "$( LC_ALL=C awk -F': ' '$1 == "address-to" { print $2 ; exit ; }' "$rigScenarioDir/ws/.local/agents/pending/$rigPending.md" )" "$rigGranter"
@@ -259,13 +216,7 @@ rigAssert "the call is still waiting"                      "$( kill -0 "$rigAskP
 rigAskFinish 0 > /dev/null
 rigVerdict "an allow from an approver who does not hold it goes up the chain"
 
-## ---------------------------------------------------------------------------
-## 18d. An ask addressed to a routine: recorded for the routine's executors and posted
-##      nowhere, listed by the routine's input scan with the holder of the call, answered by
-##      an executor only; the executor holds no write, so its deny is applied and its allow is
-##      not. The asking call's own wait ends on the answer, and so does a later Wait. A rig
-##      HOME, so no other workspace of this machine is scanned.
-## ---------------------------------------------------------------------------
+## 18d. an ask to a routine: recorded, never posted, scanned with its holder, answered by an executor whose allow grants nothing
 rigStart ask-routine no
 rigHolderLive
 rigPendingIdOf(){ ## refusal id -- the pending record asking for it
@@ -284,12 +235,9 @@ rigAskRoutine(){ ## session id, refusal id, question
 	rigProcNote "$rigAskPid"
 	rigAskAll="$rigAskAll $rigAskPid"
 	set +m
-	## A bound on a loaded machine, left the moment the record is there.
+	## a bound for a loaded machine, left the moment the record is there
 	local waitLeft=120
 	while [ -z "$( rigPendingIdOf "$2" )" ] && [ "$waitLeft" -gt 0 ] ; do sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
-}
-rigScanAsk(){ ## pending id -- its block's member, tool and target lines, joined
-	LC_ALL=C awk -v id="$1" '$0 == "## permission ask " id { on = 1 ; next ; } /^## / { on = 0 ; } on && /^(member|tool|target): / { printf "%s|", $0 ; }' "$rigScenarioDir/op.out"
 }
 rigTargetE="$rigScenarioDir/ws/OUT/e.txt"
 rigWriteCall rig-session "$rigTargetE" > /dev/null
@@ -306,10 +254,10 @@ rigAssert "the asking call waits"                          "$( kill -0 "$rigAskP
 RIG_OP_AGENT=magic-coordinator
 rigOp --intern-op-permission-escalation-input-scan magic-coordinator
 rigAssert "the input scan lists it"                        "$( rigHolds "$rigScenarioDir/op.out" "## permission ask $rigPendingE" )" yes
-rigAssert "with the asking member, the tool and the target" "$( rigScanAsk "$rigPendingE" )" "member: $rigMember|tool: Write|target: $rigTargetE|"
+rigAssert "with the asking member, the tool and the target" "$( LC_ALL=C awk -v wantId="$rigPendingE" '$0 == "## permission ask " wantId { inBlock = 1 ; next ; } /^## / { inBlock = 0 ; } inBlock && /^(member|tool|target): / { printf "%s|", $0 ; }' "$rigScenarioDir/op.out" )" "member: $rigMember|tool: Write|target: $rigTargetE|"
 rigAssert "with its reason and its task"                   "$( rigHolds "$rigScenarioDir/op.out" 'reason: the task report goes there' ):$( rigHolds "$rigScenarioDir/op.out" 'task-ref: dispatch-rig' )" "yes:yes"
 rigAssert "with who holds it: the holder of the standing row and the human-owner, never the coordinator" \
-	"$( LC_ALL=C sed -n 's/^holders: //p' "$rigScenarioDir/op.out" | sed -n 1p | LC_ALL=C awk -v holder="$rigGranter" '( " " $0 " " ) ~ ( " " holder " " ) && / human-owner human-owner$/ && ! /magic-coordinator/ { print "holder-listed" ; next ; } { print ; }' )" holder-listed
+	"$( LC_ALL=C sed -n 's/^holders: //p' "$rigScenarioDir/op.out" | sed -n 1p | LC_ALL=C awk -v holderName="$rigGranter" '( " " $0 " " ) ~ ( " " holderName " " ) && / human-owner human-owner$/ && ! /magic-coordinator/ { print "holder-listed" ; next ; } { print ; }' )" holder-listed
 RIG_OP_AGENT=magic-developer ; RIG_OP_SESSION=rig-developer-session
 rigOp --answer-escalation --team-member magic-developer "$rigPendingE" deny
 rigAssert "a non-executor cannot answer it"                "$( rigHolds "$rigScenarioDir/op.err" 'cannot answer it' ):$( LC_ALL=C awk -F': ' '$1 == "status" { print $2 ; exit ; }' "$rigRecordE" )" "yes:reply-pending"
@@ -319,8 +267,7 @@ rigAssert "the coordinator, as its executor, answers it with a deny" "$( rigHold
 rigAssert "the asking call's own wait ended on the answer" "$( rigAskFinish 75 )" yes
 rigAssert "with the verdict and who gave it"               "$( rigLineOf 'VERDICT: ' ):$( rigLineOf 'ANSWERED-BY: ' )" "VERDICT: deny:ANSWERED-BY: magic-coordinator"
 rigAssert "the retry is still refused"                     "$( rigWriteCall rig-session "$rigTargetE" )" "ERROR: path not in the allowed write-root set -- it may still be readable: $rigTargetE"
-rigTargetW="$rigScenarioDir/ws/OUT/w2.txt"
-rigWriteCall rig-session "$rigTargetW" > /dev/null
+rigWriteCall rig-session "$rigScenarioDir/ws/OUT/w2.txt" > /dev/null
 rigIdW="$( rigRefusalId )"
 rigAskRoutine rig-session "$rigIdW" "May this task also write the second refused report?"
 rigPendingW="$( rigPendingIdOf "$rigIdW" )"
@@ -331,9 +278,9 @@ rigTool rig-session Wait "{\"sources\":\"ask:$rigPendingW\",\"timeout\":\"30\"}"
 rigAssert "a later Wait returns the answer to the requester" "$( rigFirstLine "$rigScenarioDir/out" ):$( rigHolds "$rigScenarioDir/out" 'ASK-RESULT: RECEIVED' ):$( rigLineOf 'VERDICT: ' )" "WAIT-RESULT: RECEIVED:yes:VERDICT: deny"
 rigOp --intern-op-permission-escalation-input-scan magic-coordinator
 rigAssert "answered, neither is listed any more"           "$( LC_ALL=C grep -c '^## permission ask ' "$rigScenarioDir/op.out" ):$( rigHolds "$rigScenarioDir/op.out" '(none)' )" "0:yes"
-## The ask's wait is the session's Wait and reads the session's own sources (the owner DM among them), so reads are made; a post never is.
+## the ask waits on the session's own sources, the owner DM among them: reads are made, a post never is
 rigAssert "and no message was posted at all"               "$( LC_ALL=C grep -c -x 'chat.postMessage' "$RIG_CURL_LOG" )" 0
-## A third ask, answered with an allow by the executor, which holds no write: it grants nothing.
+## a third ask: the executor's allow grants nothing, since it holds no write
 rigTargetX="$rigScenarioDir/ws/OUT/x3.txt"
 rigWriteCall rig-session "$rigTargetX" > /dev/null
 rigIdX="$( rigRefusalId )"
@@ -347,10 +294,7 @@ rigAskFinish 0 > /dev/null
 RIG_OP_AGENT=""
 rigVerdict "an ask to a routine -- recorded with no DM, scanned with its holder, answered by its executor only, whose allow grants nothing"
 
-## ---------------------------------------------------------------------------
-## 20. Forward: the holder forwards to the human-owner, and the human-owner's reply in the
-##     forward's thread is the verdict for the original request.
-## ---------------------------------------------------------------------------
+## 20. the holder forwards, and the human-owner's reply in the forward's thread is the verdict
 rigStart forward no
 rigHolderLive
 printf 'SLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
@@ -377,8 +321,7 @@ rigVerdict "forward -- the holder escalates, and the human-owner's answer resolv
 rigStart forward-reason no
 rigHolderLive
 printf 'SLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\n' >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
-rigTarget="$rigScenarioDir/ws/OUT/r.txt"
-rigWriteCall rig-session "$rigTarget" > /dev/null
+rigWriteCall rig-session "$rigScenarioDir/ws/OUT/r.txt" > /dev/null
 rigAskMember rig-session "$( rigRefusalId )" "$rigGranter"
 rigPending="$( rigPendingId )"
 rigRecord="$rigScenarioDir/ws/.local/agents/pending/$rigPending.md"
@@ -387,11 +330,10 @@ rigPendingField(){ ## field -- one value of the pending record
 }
 rigAsker="$( rigPendingField asking-accounts | LC_ALL=C awk '{ print $1 ; }' )"
 [ -n "$rigAsker" ] || rigRefuse "the record names no asking account, so the question thread's own reason cannot be produced"
-## An addressee the question thread is read for: the asking account, whose answer is refused with a reason.
-LC_ALL=C awk -v who="$rigAsker" '{ print ; } $0 ~ /^address-to: / { print "addressees: " who ; }' "$rigRecord" > "$rigRecord.rig" && mv -f "$rigRecord.rig" "$rigRecord"
-## The reading member holds its own token, so the question thread is read under its own identity.
+## the question thread is read for the asking account, whose own answer is refused with a reason
+LC_ALL=C awk -v askerName="$rigAsker" '{ print ; } $0 ~ /^address-to: / { print "addressees: " askerName ; }' "$rigRecord" > "$rigRecord.rig" && mv -f "$rigRecord.rig" "$rigRecord"
+## the reading member holds its own token, so the thread is read as itself
 printf 'SLACK_USER_TOKEN=rig-user-token-TESTER\n' > "$rigScenarioDir/ws/.local/.agents/magic-tester.agent.env"
-## The question thread holds only the asking account's own answer, which is refused with a reason.
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"question"},{"ts":"1700000009.000500","user":"%s","text":"allow-session","thread_ts":"%s"}],"has_more":false}\n' \
 	"$( rigPendingField question-ts )" "$rigAsker" "$( rigPendingField thread-ts )" > "$rigScenarioDir/replies.$( rigPendingField thread-ts ).json"
 rigOp --read-escalation --team-member magic-tester "$rigPending"
@@ -399,7 +341,7 @@ rigAssert "control: the question thread alone gives its own reason" "$( rigHolds
 rigOp --forward-escalation --team-member "$rigGranter" "$rigPending"
 rigForwardTs="$( rigPendingField forward-ts )"
 [ -n "$rigForwardTs" ] || rigRefuse "the forward was not recorded, so its thread was never read"
-## The forward thread holds a reply naming no answer, which carries no reason of its own.
+## the forward thread's reply names no answer, so it carries no reason of its own
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"forwarded"},{"ts":"1700000009.000900","user":"URIGOWNER","text":"maybe later","thread_ts":"%s"}],"has_more":false}\n' \
 	"$rigForwardTs" "$rigForwardTs" > "$rigScenarioDir/replies.$rigForwardTs.json"
 rigOp --read-escalation --team-member magic-tester "$rigPending"
@@ -408,12 +350,8 @@ rigAssert "the reason shown is not the question thread's" "$( rigHolds "$rigScen
 rigAskFinish 0 > /dev/null
 rigVerdict "forward -- the reason read out belongs to the forward thread"
 
-
-## ---------------------------------------------------------------------------
-## 22. The native PermissionRequest hook: silent in an interactive session, and in an
-##     unattended one the same refusal, grant and target the harness gate uses.
-## ---------------------------------------------------------------------------
-rigHook="$rigHere/client-hooks/permission-request-escalation.sh"
+## 22. the PermissionRequest hook: silent when attended, else the harness gate's own refusal, grant and target
+for rigHook in "$rigHere"/*/permission-request-escalation.sh ; do break ; done
 [ -f "$rigHook" ] || rigRefuse "the PermissionRequest hook is missing from the package: $rigHook"
 rigHookCall(){ ## unattended (true|empty), session id, hook input JSON
 	( cd "$rigScenarioDir/ws" && printf '%s' "$3" | env -u MDAT_DATA_ROOT -u MDAT_SESSION_UNATTENDED -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
@@ -427,7 +365,7 @@ rigHookId(){
 	LC_ALL=C sed -n 's/.*REFUSAL-ID: \(refusal-[0-9a-f-]*\)\..*/\1/p' "$rigScenarioDir/hook.out" | sed -n 1p
 }
 rigStart hook no
-## The holder holds Bash in the rig workspace by a standing row too, so it grants a refused command.
+## a standing row gives the holder Bash too, so it grants a refused command
 printf '%s:ws:tool:Bash\n' "$rigGranter" >> "$rigScenarioDir/ws/.local/agents/permissions.registry"
 rigTarget="$rigScenarioDir/ws/OUT/k.txt"
 rigHookInput="{\"session_id\":\"cli-own-id\",\"hook_event_name\":\"PermissionRequest\",\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$rigTarget\",\"content\":\"x\"}}"
@@ -461,9 +399,7 @@ rigAssert "a reworded command is a new refusal"            "$( rigHookBehavior )
 rigAssert "with the tooling unreachable it still denies, saying why" "$( rigHolds "$rigScenarioDir/hook.out" 'could not be reached' )" yes
 rigVerdict "PermissionRequest hook -- silent when attended, the gate's own refusal and grant when unattended"
 
-
-rigUnknown="$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"
-rigAssert "no request went anywhere but a Slack method"    "$rigUnknown" 0
+rigAssert "no request went anywhere but a Slack method"    "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
 rigVerdict "offline -- every request was answered by the fake"
 
 if [ "$rigFailCount" -ne 0 ] ; then

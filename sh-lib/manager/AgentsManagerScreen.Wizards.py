@@ -277,7 +277,8 @@ def cliModelPairs(held, preset):
     return [("PRESET_MODEL_OR_MACRO", wizardAnswer(held, 0, "model").strip(), presetHeld(held, preset, "PRESET_MODEL_OR_MACRO")),
             ("PRESET_EFFORT", wizardAnswer(held, 0, "effort"), presetHeld(held, preset, "PRESET_EFFORT")),
             ("PRESET_INPUT_CACHE_TIME", wizardAnswer(held, 0, "cache"), presetHeld(held, preset, "PRESET_INPUT_CACHE_TIME")),
-            ("PRESET_MODEL_TAKES_IMAGES", wizardAnswer(held, 0, "images"), presetHeld(held, preset, "PRESET_MODEL_TAKES_IMAGES")),
+            ## the local form does not ask this one, so its answer is what is held
+            ("PRESET_MODEL_TAKES_IMAGES", wizardAnswer(held, 0, "images", presetHeld(held, preset, "PRESET_MODEL_TAKES_IMAGES")), presetHeld(held, preset, "PRESET_MODEL_TAKES_IMAGES")),
             ("PRESET_CONTEXT_MAX_SIZE", wizardAnswer(held, 0, "context").strip(), presetHeld(held, preset, "PRESET_CONTEXT_MAX_SIZE"))]
 
 

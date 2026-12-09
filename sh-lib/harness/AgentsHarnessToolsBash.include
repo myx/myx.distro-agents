@@ -539,8 +539,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 				local repNow repGrew repPosted repSize="" repAsked="" repBytes repStatus repLines repEnd="" repFile repPrompt
 				local repSendAgain repSendSentence repSendLines repSendPid
 				set +e
-				## One sender on fd 3 takes jobs of three NUL-ended fields in order, so a slow send moves no due time.
-				## A stop ends the send in flight as a group and drops later jobs, so the pipe is never written after its reader has gone.
+				## One sender on fd 3 takes jobs of three NUL fields in order; a stop ends the send in flight as a group and drops the later ones.
 				exec 3> >(
 					exec 3>&-
 					set -m

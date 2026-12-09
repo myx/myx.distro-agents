@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-## The apply tool (W2, DistroAgentsTesting.fn.sh --apply-tool) against a throwaway rig: the four beats mark, level, plan and
+## The apply tool (DistroAgentsTesting.fn.sh --apply-tool) against a throwaway rig: the four beats mark, level, plan and
 ## apply, and the faults the tool refuses. Each scenario runs the operation in its own bash, on a rig whose repository is
 ## OUTSIDE the workspace it runs in, one repository per call. Nothing touches a real tree; the lock lives under the rig.
 ## A file on live keeps its own mode through an apply: an executable one stays executable though its scratch copy lost the bit.
@@ -12,7 +12,7 @@ rigRefuse(){
 }
 [ -f "$rigFn" ] || rigRefuse "the tool file is not there: $rigFn"
 command -v diff3 > /dev/null 2>&1 || rigRefuse "diff3 is not on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsApplyToolCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -26,10 +26,6 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFailCount=$(( rigFailCount + 1 ))
 	fi
 }
-rigSum(){ ## file -- the checksum the level keeps, as levelled.sums holds it
-	LC_ALL=C cksum < "$1" | LC_ALL=C awk '{ print $1 "-" $2 ; }'
-}
-
 ## The rig: a builder workspace (the lock lives under its .local/temp), a repository OUTSIDE it, and this work's scratch.
 rigWs="$rigTmp/ws"
 rigRepo="$rigTmp/repo"
@@ -37,73 +33,56 @@ rigScratch="$rigTmp/scratch"
 rigLiveD="$rigRepo/source/myx/p/d"
 rigMineD="$rigScratch/source/myx/p/d"
 rigBaseD="$rigScratch/base/myx/p/d"
-## The acting member and the rig session every apply runs as, and the tools file a grant is opened through: a grant of whoever
-## started the check would otherwise answer for the repository, and the refusal it tests would go untested.
+## Every apply runs as this member and session, so a grant of whoever started the check never answers for the repository.
 rigActor="magic-developer"
 rigSession="rig-apply"
 rigOpSession=""
 rigTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-## The reader of the diff, stubbed: MDAT_APPLY_REVIEW_STUB names a script whose output is the reply. Its reply is the file beside it, and a missing file is a reader that cannot be reached.
-## Every apply here is read first by it and passed, unless a scenario sets rigAutoReview to no.
+## The diff's reader, stubbed: it replies the file beside it (none = unreachable); every apply is passed unless rigAutoReview is no.
 rigStub="$rigTmp/reviewer.sh"
 printf 'cat "$0.reply" || exit 3\n' > "$rigStub" && printf 'VERDICT: PASS\n' > "$rigStub.reply" || exit 1
 rigAutoReview=yes
 
-## One run of the operation, in its own bash, with the workspace and the repository it applies to. Output and rc captured.
-## A plan or an apply runs under the rig session's grants, recorded first for every live path this work lists, as the refusal
-## route records one. A case testing the refusal itself sets rigOpSession to a session holding none.
+## One run in its own bash, output and rc in files. A plan or apply first holds the rig session's grant of every listed live path.
 rigOp(){ ## result file, the operation's verb and arguments...
-	local res="$1" opVerb="$2" opListed
+	local opResult="$1" opVerb="$2" opListed opRefusal
 	shift 2
 	case "$opVerb" in
 		plan|apply)
+			## A grant covers its own path alone, so each path is granted once: a refusal logged, then the human-owner opens it.
 			if [ -z "$rigOpSession" ] && [ -f "$rigScratch/changed-files.txt" ] ; then
 				while IFS= read -r opListed ; do
-					[ -n "$opListed" ] || continue
-					rigGrantPath "$rigRepo/source/$opListed"
+					[ -n "$opListed" ] && [ ! -e "$rigTmp/granted+${opListed//\//+}" ] || continue
+					( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_DATA_ROOT \
+						MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '
+						. "$1" ; shift
+						DistroAgentsTools --intern-op-permission-refusal-log "$@"
+					' _ "$rigTools" "$rigActor" --session-id "$rigSession" --tool Write --target "$rigRepo/source/$opListed" --reason rig > "$rigTmp/grant.refusal" 2>&1 ) \
+						|| rigRefuse "a refusal could not be recorded for $opListed"
+					opRefusal="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/grant.refusal" )" ; opRefusal="${opRefusal%%$'\n'*}"
+					[ -n "$opRefusal" ] || rigRefuse "no refusal id was printed for $opListed"
+					( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_DATA_ROOT \
+						MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '
+						. "$1" ; shift
+						DistroAgentsTools --intern-op-permission-grant-open "$@"
+					' _ "$rigTools" human-owner --session-id "$rigSession" --refusal-id "$opRefusal" --kind session > "$rigTmp/grant.open" 2>&1 ) \
+						|| rigRefuse "the grant of $opListed could not be opened"
+					: > "$rigTmp/granted+${opListed//\//+}"
 				done < "$rigScratch/changed-files.txt"
 			fi
 		;;
 	esac
-	[ "$opVerb:$rigAutoReview" != apply:yes ] || rigOp "$res.review" review "$@"
+	[ "$opVerb:$rigAutoReview" != apply:yes ] || rigOp "$opResult.review" review "$@"
 	env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID \
 		MMDAPP="$rigWs" MDAT_SPAWN_AGENT="$rigActor" MDAT_SESSION_ID="${rigOpSession:-$rigSession}" MDAT_APPLY_REVIEW_STUB="$rigStub" \
 		MDAT_APPLY_BEFORE_PUT="${MDAT_APPLY_BEFORE_PUT:-}" MDAT_APPLY_BEFORE_CHECK="${MDAT_APPLY_BEFORE_CHECK:-}" "$BASH" -c '
 		. "$1" ; shift
 		DistroAgentsTesting --apply-tool "$@"
-	' _ "$rigFn" "$opVerb" "$@" > "$res" 2>&1
-	printf '%s' "$?" > "$res.rc"
-}
-rigOut(){ cat "$1" ; }
-
-## A session grant for each live path given, recorded the way the world records one: a refusal through the operations, then the
-## human-owner's grant of it for the rig session. A grant opened from a refusal covers exactly its own path, so every file a
-## scenario expects to land is granted by name. The store is the rig's own, and nothing of the real workspace is read.
-rigGrantPath(){ ## absolute live path...
-	local grantPath grantRefusal grantStore
-	grantStore="$rigWs/.local/agents/sessions/$rigSession/grants"
-	for grantPath in "$@" ; do
-		[ -n "$grantPath" ] || continue
-		LC_ALL=C grep -q -F -- "$grantPath:" "$grantStore" 2> /dev/null && continue
-		( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_DATA_ROOT \
-			MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '
-			. "$1" ; shift
-			DistroAgentsTools --intern-op-permission-refusal-log "$@"
-		' _ "$rigTools" "$rigActor" --session-id "$rigSession" --tool Write --target "$grantPath" --reason rig > "$rigTmp/grant.refusal" 2>&1 ) \
-			|| rigRefuse "a refusal could not be recorded for $grantPath"
-		grantRefusal="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/grant.refusal" | head -1 )"
-		[ -n "$grantRefusal" ] || rigRefuse "no refusal id was printed for $grantPath"
-		( cd "$rigWs" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_DATA_ROOT \
-			MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" "$BASH" -c '
-			. "$1" ; shift
-			DistroAgentsTools --intern-op-permission-grant-open "$@"
-		' _ "$rigTools" human-owner --session-id "$rigSession" --refusal-id "$grantRefusal" --kind session > "$rigTmp/grant.open" 2>&1 ) \
-			|| rigRefuse "the grant of $grantPath could not be opened"
-	done
+	' _ "$rigFn" "$opVerb" "$@" > "$opResult" 2>&1
+	printf '%s' "$?" > "$opResult.rc"
 }
 
-## The base scenario: live holds a.sh (shell) and b.txt; this work adds MINE to each; both marked, apply-order the same.
-## The workspace's own agents folder outlives a scenario, so a grant recorded once is still there for the next one.
+## The base scenario: live holds a.sh and b.txt, this work adds MINE to each, both marked; the grants outlive a scenario.
 rigFresh(){
 	rm -rf "$rigWs/.local/temp" "$rigRepo" "$rigScratch"
 	mkdir -p "$rigWs/.local/temp" "$rigLiveD" "$rigBaseD" "$rigMineD"
@@ -118,8 +97,7 @@ rigFresh(){
 	printf 'myx/p\n' > "$rigScratch/packages.txt"
 }
 
-## The rename and removal scenario: on top of the base one, live holds c.txt too; this work removes b.txt and renames
-## d/c.txt to e/c.txt. Both sources are marked with their base, the new path is listed with none.
+## The base scenario plus c.txt: this work removes b.txt and renames d/c.txt to e/c.txt, the new path listed with no base.
 rigRename(){
 	rigFresh
 	printf 'gamma\n' > "$rigLiveD/c.txt" ; cp -p "$rigLiveD/c.txt" "$rigBaseD/c.txt"
@@ -339,7 +317,7 @@ rm -rf "$rigRepo" "$rigScratch" ; mkdir -p "$rigLiveD" "$rigMineD"
 printf 'one\ntwo\nthree\n' > "$rigLiveD/a.sh"
 printf 'one\ntwo EDITED\nthree\n' > "$rigMineD/a.sh"
 printf 'myx/p\n' > "$rigScratch/packages.txt" ; : > "$rigScratch/changed-files.txt"
-printf '%s %s\n' 'myx/p/d/a.sh' "$( rigSum "$rigLiveD/a.sh" )" > "$rigScratch/levelled.sums"
+printf '%s %s\n' 'myx/p/d/a.sh' "$( LC_ALL=C cksum < "$rigLiveD/a.sh" | LC_ALL=C awk '{ print $1 "-" $2 ; }' )" > "$rigScratch/levelled.sums"
 rigOp "$rigTmp/levelbad.out" level --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "refused, and left alone" "$( LC_ALL=C grep -c 'EDITED UNMARKED: myx/p/d/a.sh' "$rigTmp/levelbad.out" ):$( LC_ALL=C grep -c 'two EDITED' "$rigMineD/a.sh" )" 1:1
 rigAssert "the level ends in conflict" "$( cat "$rigTmp/levelbad.out.rc" )" 1
@@ -350,7 +328,7 @@ printf 'one\ntwo\nthree\n' > "$rigLiveD/a.sh"
 cp -p "$rigLiveD/a.sh" "$rigMineD/a.sh"
 printf 'gone\n' > "$rigMineD/c.txt"
 printf 'myx/p\n' > "$rigScratch/packages.txt" ; : > "$rigScratch/changed-files.txt"
-printf '%s %s\n' 'myx/p/d/c.txt' "$( rigSum "$rigMineD/c.txt" )" > "$rigScratch/levelled.sums"
+printf '%s %s\n' 'myx/p/d/c.txt' "$( LC_ALL=C cksum < "$rigMineD/c.txt" | LC_ALL=C awk '{ print $1 "-" $2 ; }' )" > "$rigScratch/levelled.sums"
 rigOp "$rigTmp/leveldel.out" level --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "removed, and said so" "$( LC_ALL=C grep -c 'gone from live, removed from the scratch (not mine): myx/p/d/c.txt' "$rigTmp/leveldel.out" ):$( [ -f "$rigMineD/c.txt" ] && printf kept || printf gone )" 1:gone
 rigAssert "the level ends well" "$( cat "$rigTmp/leveldel.out.rc" )" 0
@@ -392,9 +370,9 @@ rigRename ; rigOp "$rigTmp/ren.out" apply --repository "$rigRepo" --scratch "$ri
 rigAssert "the new path stands, both sources are gone" \
 	"$( [ -f "$rigLiveE/c.txt" ] && printf new )$( [ -e "$rigLiveD/c.txt" ] || printf '%s' -old )$( [ -e "$rigLiveD/b.txt" ] || printf '%s' -removed )" "new-old-removed"
 rigAssert "the removals come after every write" \
-	"$( LC_ALL=C awk '/^put in place/ { p = NR ; } /^removed:/ && !r { r = NR ; } END { print ( p && r && p < r ) ? "after" : "before" ; }' "$rigTmp/ren.out" )" after
+	"$( LC_ALL=C awk '/^put in place/ { putAt = NR ; } /^removed:/ && !removedAt { removedAt = NR ; } END { print ( putAt && removedAt && putAt < removedAt ) ? "after" : "before" ; }' "$rigTmp/ren.out" )" after
 rigAssert "each step is in the record" \
-	"$( LC_ALL=C awk -F'\t' 'NF == 3 && ( $1 " " $2 == "put myx/p/e/c.txt" || $1 " " $2 == "removed myx/p/d/b.txt" || $1 " " $2 == "removed myx/p/d/c.txt" ) { n++ ; } END { print n + 0 ; }' "$rigScratch/applied-steps.txt" 2> /dev/null )" 3
+	"$( LC_ALL=C awk -F'\t' 'NF == 3 && ( $1 " " $2 == "put myx/p/e/c.txt" || $1 " " $2 == "removed myx/p/d/b.txt" || $1 " " $2 == "removed myx/p/d/c.txt" ) { stepCount++ ; } END { print stepCount + 0 ; }' "$rigScratch/applied-steps.txt" 2> /dev/null )" 3
 rigAssert "the removal and the renamed file are read back by their absolute paths" \
 	"$( LC_ALL=C grep -c -x -F "removed: myx/p/d/b.txt -> $rigLiveD/b.txt" "$rigTmp/ren.out" ):$( LC_ALL=C grep -c -x -F "put in place (new): myx/p/e/c.txt -> $rigLiveE/c.txt" "$rigTmp/ren.out" ):$( LC_ALL=C grep -c -x -F "read-back: $rigLiveE/c.txt, cmp clean against the staged file" "$rigTmp/ren.out" )" 1:1:1
 rigAssert "and the removal's read-back says the path is gone" \
@@ -422,7 +400,7 @@ echo "-- plan and apply with no packages.txt: an error, rc 1 --"
 rigRename ; rm -f "$rigScratch/packages.txt"
 rigOp "$rigTmp/nopkg.plan" plan --repository "$rigRepo" --scratch "$rigScratch"
 rigOp "$rigTmp/nopkg.out" apply --repository "$rigRepo" --scratch "$rigScratch"
-rigAssert "both refuse, naming packages.txt" "$( LC_ALL=C grep -c 'packages.txt is not there' "$rigTmp/nopkg.plan" "$rigTmp/nopkg.out" | LC_ALL=C awk -F: '{ n += $NF ; } END { print n + 0 ; }' ):$( cat "$rigTmp/nopkg.plan.rc" ):$( cat "$rigTmp/nopkg.out.rc" )" 2:1:1
+rigAssert "both refuse, naming packages.txt" "$( LC_ALL=C grep -c 'packages.txt is not there' "$rigTmp/nopkg.plan" "$rigTmp/nopkg.out" | LC_ALL=C awk -F: '{ hitCount += $NF ; } END { print hitCount + 0 ; }' ):$( cat "$rigTmp/nopkg.plan.rc" ):$( cat "$rigTmp/nopkg.out.rc" )" 2:1:1
 rigAssert "the lock is given back, the unmarked a.sh untouched" "$( rigTempLeft ):$( LC_ALL=C grep -c MINE "$rigLiveD/a.sh" )" 0:0
 rigAssert "the apply ends well" "$( cat "$rigTmp/ren.out.rc" )" 0
 
@@ -538,19 +516,19 @@ rigAssert "the control: the same work under the granted session lands" \
 	"$( LC_ALL=C grep -c 'two MINE' "$rigLiveD/a.sh" )$( LC_ALL=C grep -c 'beta MINE' "$rigLiveD/b.txt" ):$( cat "$rigTmp/granted.out.rc" )" 11:0
 
 echo "-- a refusal of the apply tool names the ask that lifts it --"
-rigOpSession="rig-nogrant"
+rigOpSession="rig-refused"
 rigRefusalDir="$rigWs/.local/agents/sessions/$rigOpSession"
-rm -f "$rigRefusalDir"/refusal-*.md
 rigFresh ; rigOp "$rigTmp/refusal.out" apply --repository "$rigRepo" --scratch "$rigScratch"
 rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/refusal.out" | LC_ALL=C sed -n 1p )"
 rigAssert "one REFUSAL-ID line of a refusal id, on the line after the GRANT REFUSED line" \
-	"$( LC_ALL=C grep -c -E '^REFUSAL-ID: refusal-[0-9a-f-]+$' "$rigTmp/refusal.out" ):$( LC_ALL=C awk '/^GRANT REFUSED:/ { gap = NR ; } /^REFUSAL-ID:/ { print NR - gap ; exit ; }' "$rigTmp/refusal.out" )" 1:1
+	"$( LC_ALL=C grep -c -E '^REFUSAL-ID: refusal-[0-9a-f-]+$' "$rigTmp/refusal.out" ):$( LC_ALL=C awk '/^GRANT REFUSED:/ { refusedAt = NR ; } /^REFUSAL-ID:/ { print NR - refusedAt ; exit ; }' "$rigTmp/refusal.out" )" 1:1
 rigRefusalFile="$rigRefusalDir/$rigRefusalId.md"
 rigAssert "a record of that id is in the rig session's store: the member as owner, tool Write, the refused path as target" \
 	"$( LC_ALL=C grep -c -x "owner: $rigActor" "$rigRefusalFile" 2> /dev/null ):$( LC_ALL=C grep -c -x 'tool: Write' "$rigRefusalFile" 2> /dev/null ):$( LC_ALL=C grep -c -x -F "target: $rigLiveD/a.sh" "$rigRefusalFile" 2> /dev/null )" 1:1:1
 rigAssert "the hint lines follow as the file tools print them: the ask by that id, with no HINT: prefix" \
 	"$( LC_ALL=C grep -c -F "ask for it with RequestPermission refusal_id=$rigRefusalId," "$rigTmp/refusal.out" ):$( LC_ALL=C grep -c '^HINT:' "$rigTmp/refusal.out" )" 1:0
-rm -f "$rigRefusalDir"/refusal-*.md
+rigOpSession="rig-refused-plan"
+rigRefusalDir="$rigWs/.local/agents/sessions/$rigOpSession"
 rigFresh ; rigOp "$rigTmp/refusal.plan" plan --repository "$rigRepo" --scratch "$rigScratch"
 rigAssert "a plan refusing two paths: both named, one id under each, one record, for the first path" \
 	"$( LC_ALL=C grep -c '^GRANT REFUSED:' "$rigTmp/refusal.plan" ):$( LC_ALL=C grep -c '^REFUSAL-ID: refusal-' "$rigTmp/refusal.plan" ):$( LC_ALL=C grep '^REFUSAL-ID:' "$rigTmp/refusal.plan" | LC_ALL=C sort -u | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( ls "$rigRefusalDir"/refusal-*.md 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ):$( LC_ALL=C grep -c -x -F "target: $rigLiveD/a.sh" "$rigRefusalDir"/refusal-*.md 2> /dev/null )" 2:2:1:1:1
@@ -559,9 +537,6 @@ rigAssert "and one line says the ask's entries must cover every path listed" \
 rigAssert "the control: the granted run printed no REFUSAL-ID and refused nothing" \
 	"$( LC_ALL=C grep -c '^REFUSAL-ID' "$rigTmp/granted.out" ):$( LC_ALL=C grep -c '^GRANT REFUSED:' "$rigTmp/granted.out" )" 0:0
 rigOpSession=""
-
-## The grant every scenario applies under is recorded by rigFresh and rigRename, one path at a time, as the refusal route records one.
-mkdir -p "$rigWs/.local/agents" || exit 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ APPLY TOOL CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

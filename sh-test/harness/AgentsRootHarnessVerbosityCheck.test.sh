@@ -394,7 +394,7 @@ rigSpawnHelper(){ ## value, session -- spawns the helper into that session; keep
 		bash "$rigRigTool" --intern-op-agent-spawn-proxy "$rigHelperMember" --from-stdin --dispatch-doc:none \
 			--context Agent --calling-member "$rigRootMember" --wait ) > "$rigSpawnOut" 2> "$rigSpawnOut.err" <<< "RIG-TASK dispatch this helper into the $rigSpawnValue session"
 	rigSpawnRc=$?
-	[ -f "$rigValueScn/dispatch" ] || rigRefuse "the fake console never received a dispatch in the $rigSpawnValue workspace, so nothing below would be measured: $( LC_ALL=C grep 'ERROR' "$rigSpawnOut" "$rigSpawnOut.err" | head -2 | LC_ALL=C tr '\n' ' ' )"
+	[ -f "$rigValueScn/dispatch" ] || rigRefuse "the fake console never received a dispatch in the $rigSpawnValue workspace, so nothing below would be measured: $( LC_ALL=C grep 'ERROR' "$rigSpawnOut" "$rigSpawnOut.err" | LC_ALL=C sed -n '1,2p' | LC_ALL=C tr '\n' ' ' )"
 	rigDispatch="$( cat "$rigValueScn/dispatch" )"
 	rigSpawnSessionOut="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigSpawnOut" | sed -n 1p )"
 	rigSpawnId=""
@@ -404,7 +404,7 @@ rigSpawnHelper(){ ## value, session -- spawns the helper into that session; keep
 		rigSpawnId="$( LC_ALL=C sed -n 's/^spawn-id: //p' "$rigSpawnRecord" | sed -n 1p )"
 		break
 	done
-	[ -n "$rigSpawnId" ] || rigRefuse "the spawn made no record in the $rigSpawnValue session, so the helper could not be served: $( head -3 "$rigSpawnOut.err" | LC_ALL=C tr '\n' ' ' )"
+	[ -n "$rigSpawnId" ] || rigRefuse "the spawn made no record in the $rigSpawnValue session, so the helper could not be served: $( LC_ALL=C sed -n '1,3p' "$rigSpawnOut.err" | LC_ALL=C tr '\n' ' ' )"
 }
 rigHandback(){ ## helper session, spawn id -- one served SubagentHandback, its outcome kept in rigHandbackText
 	rigServerWire="$rigTmp/wire-handback-$rigSpawnId"
@@ -479,7 +479,7 @@ rigDefaultSources(){ ## workspace, session, spawn id, conversation threads (opti
 		export MMDAPP="$1" MDLT_ORIGIN="$rigOrigin" MDAT_SESSION_ID="$2" MDAT_SPAWN_SESSION_ID="$3" MDAT_SPAWN_AGENT="$rigHelperMember"
 		[ -z "${4:-}" ] || export MDAT_CONVERSATION_THREADS="$4"
 		[ -z "${5:-}" ] || export MDAT_SESSION_THREAD="$5"
-		. "$rigOrigin/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include" 2> /dev/null || :
+		. "$rigOrigin"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.include
 		rigDefaultsOut="$( AgentsToolsWaitDefaultSources 2> /dev/null )" || :
 		printf '%s' "${rigDefaultsOut:-<nothing>}"
 	)

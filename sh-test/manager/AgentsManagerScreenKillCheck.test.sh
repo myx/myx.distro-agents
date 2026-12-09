@@ -1,34 +1,8 @@
 #!/usr/bin/env bash
-## Behavioural check on the kill key of the manager screen (sh-lib/manager/LocalManagerScreen.py), run rather than read.
-## The screen's own code runs through the stand-in terminal of the driver (check-fixtures/manager-screen.driver.py),
-## and where it would call the dispatcher it calls a stand-in script (check-fixtures/manager-screen.tools.stub.sh),
-## which notes each start, its arguments word for word and what came on its standard input, and prints the fixture
-## kept for those very arguments: rows in the forms `--manager-session-list` and `--manager-session-kill` print.
-## Held: `k` on a running session opens the line to type in and says above it exactly what will be killed: the
-## session by its name and its id, each agent that is alive with its own id, and how many are left as they are;
-## Esc calls nothing and leaves the bottom line empty; the typed word `yes` calls `--manager-session-kill
-## --session-id <id>` once, with the id of that session; on an agent that joined, with that agent's own id and
-## `--run`; on the founder, whose id is its session's, with `--run` too, never the id alone, which would end the
-## whole session; any other word, a part of it, capitals, a space around it or nothing at all kills nothing and says
-## so; a row that is no session and no agent, a session with no live agent and an agent that is not alive say that
-## there is nothing to kill, and nothing is asked; the left pane names `k kill` only where it has something to end;
-## while the confirmation is open the plan of the kill is read (`--plan`, which ends nothing) and the dialog then says
-## from its rows what is ended, dismissed and closed; a session that is not finished and has no agent alive takes `k`
-## too, its dialog titled Close with a Close button, and the kill finishes it: the status line gives the summing row;
-## what the operation answered for each run stands at the head of the left pane, ended, killed, not ended, was not
-## running, and their count in the bottom line; then the list is read again and shows the session as it is now; a
-## kill that fails shows its error line, after the rows it printed; an answer that comes when another item is
-## selected stays out of that item's pane; the key works with the focus on the left pane too; and a kill that was
-## confirmed runs on to its own end when the screen ends first, while a read that runs then is ended with the screen.
-## Offline: no operation of the real tooling is called, no process is signalled, and no session of this machine is read.
-## Reconciled for F11.0: the left pane has no `keys:` line any more, so the keys of a row are read from the status
-## line (rigKeysNamed); the spacer under `Launchpad` moves each session row of the list one line down; every
-## dialog has bigger margins inside its frame (two empty lines under its top, one more under its buttons, three blank
-## cells at each side), so its box is four cells wider and two lines taller and what it holds stands where it stood.
-## Reconciled for F11.5: a kill is asked from Active Sessions of Activity, where the first session is one row below `..`; a session that is finished stands in Closed Sessions (`at @activity closed-sessions`).
+## Check of the kill key of the manager screen, on the stand-in terminal and dispatcher, offline. See MAGIC.md.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
+rigScreen="$( printf '%s' "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib"/*/LocalManagerScreen.py )"
 rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
 rigDriver="$rigFixtures/manager-screen.driver.py"
 rigTools="$rigFixtures/manager-screen.tools.stub.sh"
@@ -38,7 +12,7 @@ rigRefuse(){
 [ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin: $rigScreen"
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
-rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
+command -v python3 > /dev/null || rigRefuse "no python3 on PATH"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenKillCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -59,91 +33,80 @@ rigRow(){ ## the fields of one row, joined by TAB
 	while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done
 	printf '%s\n' "$rowText"
 }
-## One session that runs, `daily of Monday`, with four runs: its founder, whose id is the session's, which waits; a
-## tester that joined and works; a keeper that has ended; and a run with no id of its own. And one lone run that has
-## ended. Then the same two sessions as they read once the first was killed. What the kill prints for an id is kept
-## under the arguments of that kill.
-rigS1=11111111-0000-4000-8000-000000000001 ; rigR2=a2a2a2a2-0000-4000-8000-0000000000a2 ; rigR3=a3a3a3a3-0000-4000-8000-0000000000a3
-rigS2=22222222-0000-4000-8000-000000000002
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+## A running session of four runs and a lone ended one, then both as they read once the first was killed.
+rigSessionDaily=11111111-0000-4000-8000-000000000001 ; rigRunTester=a2a2a2a2-0000-4000-8000-0000000000a2 ; rigRunKeeper=a3a3a3a3-0000-4000-8000-0000000000a3
+rigSessionLone=22222222-0000-4000-8000-000000000002
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 rigLone(){
-	rigRow session "$rigS2" - finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 1 finished=1 - - - '' - - - closed
-	rigRow run "$rigS2" "$rigS2" magic-devops spawn-succeeded no-process finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 rig-host ws-rig -
+	rigRow session "$rigSessionLone" - finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 1 finished=1 - - - '' - - - closed
+	rigRow run "$rigSessionLone" "$rigSessionLone" magic-devops spawn-succeeded no-process finished 2026-10-11_14:28_+0000 2026-10-11_14:51_+0000 rig-host ws-rig -
 }
 {
-	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 4 running=2,finished=2 - - - '' - - - active
-	rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
-	rigRow run "$rigS1" "$rigR2" magic-tester spawn-started running thinking 2026-10-12_17:05_+0000 - rig-host ws-rig working
-	rigRow run "$rigS1" "$rigR3" keeper-myx spawn-succeeded no-process finished 2026-10-12_17:06_+0000 2026-10-12_18:00_+0000 rig-host ws-rig -
-	rigRow run "$rigS1" - magic-developer spawn-failed no-spawn-id finished 2026-10-12_17:10_+0000 2026-10-12_17:11_+0000 rig-host ws-rig -
+	rigRow session "$rigSessionDaily" daily_of_Monday running 2026-10-12_16:57_+0000 - 4 running=2,finished=2 - - - '' - - - active
+	rigRow run "$rigSessionDaily" "$rigSessionDaily" magic-coordinator spawn-started running waiting 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
+	rigRow run "$rigSessionDaily" "$rigRunTester" magic-tester spawn-started running thinking 2026-10-12_17:05_+0000 - rig-host ws-rig working
+	rigRow run "$rigSessionDaily" "$rigRunKeeper" keeper-myx spawn-succeeded no-process finished 2026-10-12_17:06_+0000 2026-10-12_18:00_+0000 rig-host ws-rig -
+	rigRow run "$rigSessionDaily" - magic-developer spawn-failed no-spawn-id finished 2026-10-12_17:10_+0000 2026-10-12_17:11_+0000 rig-host ws-rig -
 	rigLone
 	rigRow counters 1 0 1 1 3 0.42
-} > "$rigF/rows"
+} > "$rigFixtureDir/rows"
 {
-	rigRow session "$rigS1" daily_of_Monday finished 2026-10-12_16:57_+0000 2026-10-13_02:00_+0000 4 finished=4 - - - '' - - - closed
-	rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-failed no-process finished 2026-10-12_16:57_+0000 2026-10-13_02:00_+0000 rig-host ws-rig -
-	rigRow run "$rigS1" "$rigR2" magic-tester spawn-failed no-process finished 2026-10-12_17:05_+0000 2026-10-13_02:00_+0000 rig-host ws-rig -
-	rigRow run "$rigS1" "$rigR3" keeper-myx spawn-succeeded no-process finished 2026-10-12_17:06_+0000 2026-10-12_18:00_+0000 rig-host ws-rig -
-	rigRow run "$rigS1" - magic-developer spawn-failed no-spawn-id finished 2026-10-12_17:10_+0000 2026-10-12_17:11_+0000 rig-host ws-rig -
+	rigRow session "$rigSessionDaily" daily_of_Monday finished 2026-10-12_16:57_+0000 2026-10-13_02:00_+0000 4 finished=4 - - - '' - - - closed
+	rigRow run "$rigSessionDaily" "$rigSessionDaily" magic-coordinator spawn-failed no-process finished 2026-10-12_16:57_+0000 2026-10-13_02:00_+0000 rig-host ws-rig -
+	rigRow run "$rigSessionDaily" "$rigRunTester" magic-tester spawn-failed no-process finished 2026-10-12_17:05_+0000 2026-10-13_02:00_+0000 rig-host ws-rig -
+	rigRow run "$rigSessionDaily" "$rigRunKeeper" keeper-myx spawn-succeeded no-process finished 2026-10-12_17:06_+0000 2026-10-12_18:00_+0000 rig-host ws-rig -
+	rigRow run "$rigSessionDaily" - magic-developer spawn-failed no-spawn-id finished 2026-10-12_17:10_+0000 2026-10-12_17:11_+0000 rig-host ws-rig -
 	rigLone
 	rigRow counters 0 0 0 0 3 0.42
-} > "$rigF/after.rows"
-rigKillSession="--manager-session-kill --session-id $rigS1"
-rigKillFounder="--manager-session-kill --session-id $rigS1 --run"
-rigKillTester="--manager-session-kill --session-id $rigR2 --run"
+} > "$rigFixtureDir/after.rows"
+rigKillSession="--manager-session-kill --session-id $rigSessionDaily"
+rigKillFounder="--manager-session-kill --session-id $rigSessionDaily --run"
+rigKillTester="--manager-session-kill --session-id $rigRunTester --run"
 {
-	rigRow kill "$rigS1" "$rigS1" magic-coordinator ended spawn-started 4101 dispatch-20261012T165700Z-daily-1
-	rigRow kill "$rigS1" "$rigR2" magic-tester killed spawn-started 4102,4103 -
-	rigRow kill "$rigS1" "$rigR3" keeper-myx no-process spawn-succeeded - -
-	rigRow kill "$rigS1" - magic-developer no-spawn-id spawn-failed - -
-} > "$rigF/rows.$rigKillSession"
-rigRow kill "$rigS1" "$rigS1" magic-coordinator ended spawn-started 4101 dispatch-20261012T165700Z-daily-1 > "$rigF/rows.$rigKillFounder"
-## What each of those kills would do, as `--plan` prints it: the same rows, a run that lives as one that would be
-## ended, and for the whole session the row that sums them. The tester asked one question that waits.
-rigQ2=0f62d1f4-0000-4000-8000-0000000000f2
+	rigRow kill "$rigSessionDaily" "$rigSessionDaily" magic-coordinator ended spawn-started 4101 dispatch-20261012T165700Z-daily-1
+	rigRow kill "$rigSessionDaily" "$rigRunTester" magic-tester killed spawn-started 4102,4103 -
+	rigRow kill "$rigSessionDaily" "$rigRunKeeper" keeper-myx no-process spawn-succeeded - -
+	rigRow kill "$rigSessionDaily" - magic-developer no-spawn-id spawn-failed - -
+} > "$rigFixtureDir/rows.$rigKillSession"
+rigRow kill "$rigSessionDaily" "$rigSessionDaily" magic-coordinator ended spawn-started 4101 dispatch-20261012T165700Z-daily-1 > "$rigFixtureDir/rows.$rigKillFounder"
+## What each kill would do, as `--plan` prints it; the tester has asked one question that waits.
+rigQuestionTester=0f62d1f4-0000-4000-8000-0000000000f2
 {
-	rigRow kill "$rigS1" "$rigS1" magic-coordinator would-end spawn-started 4101 dispatch-20261012T165700Z-daily-1
-	rigRow kill "$rigS1" "$rigR2" magic-tester would-end spawn-started 4102,4103 -
-	rigRow kill "$rigS1" "$rigR3" keeper-myx no-process spawn-succeeded - -
-	rigRow kill "$rigS1" - magic-developer no-spawn-id spawn-failed - -
-	rigRow finish "$rigS1" 2 0 0 running
-} > "$rigF/rows.$rigKillSession --plan"
-rigRow kill "$rigS1" "$rigS1" magic-coordinator would-end spawn-started 4101 dispatch-20261012T165700Z-daily-1 > "$rigF/rows.$rigKillFounder --plan"
+	rigRow kill "$rigSessionDaily" "$rigSessionDaily" magic-coordinator would-end spawn-started 4101 dispatch-20261012T165700Z-daily-1
+	rigRow kill "$rigSessionDaily" "$rigRunTester" magic-tester would-end spawn-started 4102,4103 -
+	rigRow kill "$rigSessionDaily" "$rigRunKeeper" keeper-myx no-process spawn-succeeded - -
+	rigRow kill "$rigSessionDaily" - magic-developer no-spawn-id spawn-failed - -
+	rigRow finish "$rigSessionDaily" 2 0 0 running
+} > "$rigFixtureDir/rows.$rigKillSession --plan"
+rigRow kill "$rigSessionDaily" "$rigSessionDaily" magic-coordinator would-end spawn-started 4101 dispatch-20261012T165700Z-daily-1 > "$rigFixtureDir/rows.$rigKillFounder --plan"
 {
-	rigRow kill "$rigS1" "$rigR2" magic-tester would-end spawn-started 4102 -
-	rigRow dismiss "$rigS1" "$rigQ2" "$rigR2" would-dismiss
-} > "$rigF/rows.$rigKillTester --plan"
-rigRow kill "$rigS1" "$rigR2" magic-tester ended spawn-started 4102 - > "$rigF/rows.$rigKillTester"
+	rigRow kill "$rigSessionDaily" "$rigRunTester" magic-tester would-end spawn-started 4102 -
+	rigRow dismiss "$rigSessionDaily" "$rigQuestionTester" "$rigRunTester" would-dismiss
+} > "$rigFixtureDir/rows.$rigKillTester --plan"
+rigRow kill "$rigSessionDaily" "$rigRunTester" magic-tester ended spawn-started 4102 - > "$rigFixtureDir/rows.$rigKillTester"
 {
-	rigRow kill "$rigS1" "$rigS1" magic-coordinator not-ended spawn-started 4101 dispatch-20261012T165700Z-daily-1
-	rigRow kill "$rigS1" "$rigR2" magic-tester ended spawn-started 4102 -
-} > "$rigF/stuck.rows"
+	rigRow kill "$rigSessionDaily" "$rigSessionDaily" magic-coordinator not-ended spawn-started 4101 dispatch-20261012T165700Z-daily-1
+	rigRow kill "$rigSessionDaily" "$rigRunTester" magic-tester ended spawn-started 4102 -
+} > "$rigFixtureDir/stuck.rows"
 ## A fresh rig for one case: a copy of the fixtures, no call noted yet.
 rigCase(){ ## name
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	: > "$MANAGER_SCREEN_RIG/words"
 	: > "$MANAGER_SCREEN_RIG/ended"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 }
 rigScript(){ ## the commands of the driver on standard input, after the ones that name the stand-in, the time and the size, with the reads of one item taken out of the table; what it printed is kept in rigOut
-	rigOut="$( { printf 'tools bash %s\ntable list:pending none\ntable view:magic-team/activity/active-sessions:record none\ntable view:magic-team/activity/active-sessions/*:record none\ntable view:magic-team/activity/active-sessions/*/*:transcript none\ntable feed:magic-team/activity/active-sessions/*/*:transcript none\nwall 2026-10-13 02:30 +0000\nsize 120 40\nroot active-sessions\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
+	rigOut="$( { printf 'tools bash %s\ntable list:pending none\ntable view:magic-team/activity/active-sessions:record none\ntable view:magic-team/activity/active-sessions/*:record none\ntable view:magic-team/activity/active-sessions/*/*:transcript none\ntable feed:magic-team/activity/active-sessions/*/*:transcript none\nwall 2026-10-13 02:30 +0000\nsize 120 40\nroot active-sessions\n' "$rigTools" ; cat ; } | python3 -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
-rigKeysNamed(){ ## cells name -- the row's own keys as the status line names them, in the words the pane's `keys:` line
-	## had before F11.0 removed it; `PANE-KEYS-LINE` where the pane still has a line of its own
-	local namedSaid namedWords="" namedPair namedKey namedWord
-	if rigVal "$1" | LC_ALL=C grep -q '^keys:' ; then printf 'PANE-KEYS-LINE' ; return 0 ; fi
-	namedSaid="$( rigVal "${1}Status" ) "
-	for namedPair in k:Kill ; do
-		namedKey="${namedPair%%:*}" ; namedWord="${namedPair#*:}"
-		case "$namedSaid" in *" $namedKey $namedWord "*) namedWords="${namedWords:+$namedWords  }$namedKey $( printf '%s' "$namedWord" | LC_ALL=C tr 'A-Z' 'a-z' )" ;; esac
-	done
-	[ -z "$namedWords" ] || printf 'keys: %s' "$namedWords"
+rigKeysNamed(){ ## cells name -- `keys: k kill` where the status line names it; PANE-KEYS-LINE where the pane has a keys line of its own
+	case "$( rigVal "$1" )" in keys:*) printf 'PANE-KEYS-LINE' ; return 0 ;; esac
+	case "$( rigVal "${1}Status" ) " in *" k Kill "*) printf 'keys: k kill' ;; esac
 }
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/  *$//'
@@ -202,14 +165,14 @@ cells escKeys 37 1 83
 cells escKeysStatus 39 0 120
 RIGSCRIPT
 rigAssert "one default button at a time, and it stands on the first, whatever the word typed: the word is what Enter waits for, so Enter says so and never cancels" "$( rigBoxHas b ' »Cancel«' )$( rigBoxHas b ' »Kill«' ) $( rigBoxHas t ' »Cancel«' )$( rigBoxHas t ' »Kill«' ) $( rigBoxHas w ' »Cancel«' )$( rigBoxHas w ' »Kill«' ) $( rigBoxHas v ' »Cancel«' )$( rigBoxHas v ' »Kill«' )" "01 01 01 01"
-rigAssert "a running session is selected, and the left pane names the kill key for it" "$( rigVal on.selected ) [$( rigKeysNamed onKeys )]" "$rigS1 [keys: k kill]"
+rigAssert "a running session is selected, and the left pane names the kill key for it" "$( rigVal on.selected ) [$( rigKeysNamed onKeys )]" "$rigSessionDaily [keys: k kill]"
 rigAssert "k opens the dialog of a kill, the keys on the field for the word, and Kill as the default" "[$( rigVal asked.dialog )] [$( rigVal asked.dialogTitle )] $( rigBoxHas b '║   Type yes to kill ' ) $( rigBoxHas b '»Kill«' )" "[kill:word|] [Kill the session] 1 1"
-rigAssert "the dialog says what will be killed: the session by its name and its id" "$( rigBoxHas b '║   KILL the session daily of Monday ' ) $( rigBoxHas b "║   session $rigS1 " )" "1 1"
-rigAssert "each agent that is alive, with its state and its own id"  "$( rigBoxHas b '║   Its 2 live agents end the hard way: no closure runs, none is asked ' ) $( rigBoxHas b "║     magic-coordinator  waiting          $rigS1 " ) $( rigBoxHas b "║     magic-tester       thinking         $rigR2 " )" "1 1 1"
+rigAssert "the dialog says what will be killed: the session by its name and its id" "$( rigBoxHas b '║   KILL the session daily of Monday ' ) $( rigBoxHas b "║   session $rigSessionDaily " )" "1 1"
+rigAssert "each agent that is alive, with its state and its own id"  "$( rigBoxHas b '║   Its 2 live agents end the hard way: no closure runs, none is asked ' ) $( rigBoxHas b "║     magic-coordinator  waiting          $rigSessionDaily " ) $( rigBoxHas b "║     magic-tester       thinking         $rigRunTester " )" "1 1 1"
 
 rigAssert "that what it does besides is being read, and how to back out" "$( rigBoxHas b '║   What it does besides, the questions it dismisses and the records it ' ) $( rigBoxHas b '║   The word yes, typed whole, and Kill or Enter: that kills. Cancel and Esc ' )" "1 1"
 rigAssert "the plan of the kill is read while the dialog is open, once, by the id of the session, and what was typed stays" "$( rigPlans ) $( rigCalled "$rigKillSession --plan" ) [$( rigVal planned.dialog )] [$( rigVal planned.dialogTitle )]" "1 1 [kill:word|ye] [Kill the session]"
-rigAssert "then the dialog says from its rows what is ended, each with its processes and its own id" "$( rigBoxHas p '║   It ends 2 agents the hard way: no closure runs, none is asked anything. ' ) $( rigBoxHas p "║     magic-coordinator  pid 4101  $rigS1 " ) $( rigBoxHas p "║     magic-tester       pid 4102,4103  $rigR2 " )" "1 1 1"
+rigAssert "then the dialog says from its rows what is ended, each with its processes and its own id" "$( rigBoxHas p '║   It ends 2 agents the hard way: no closure runs, none is asked anything. ' ) $( rigBoxHas p "║     magic-coordinator  pid 4101  $rigSessionDaily " ) $( rigBoxHas p "║     magic-tester       pid 4102,4103  $rigRunTester " )" "1 1 1"
 rigAssert "what is dismissed and closed, here nothing, and the state the session reads" "$( rigBoxHas p '║   No question of it waits: nothing is dismissed. ' ) $( rigBoxHas p '║   No record of it is left open: nothing is closed. ' ) $( rigBoxHas p '║   The session reads running now. ' ) $( rigBoxHas p 'is being read' )" "1 1 1 0"
 rigAssert "the pane of the session stays above it, and nothing spills" "[$( rigPane d 4 )] $( rigVal asked.spills )" "[  state    running] 0"
 rigAssert "what is typed shows in the field"                       "[$( rigVal typing.dialog )] $( rigBoxHas t '║   ye ' )" "[kill:word|ye] 1"
@@ -254,8 +217,8 @@ RIGSCRIPT
 rigAssert "Enter on the word asks the kill at the first press: the dialog closes and says nothing more, and the plan is not read again" "[$( rigVal pressed.dialog )] [$( rigVal pressed.dialogSays )] $( rigPlans )" "[] [] 1"
 rigAssert "until Enter nothing is called"                            "[$( rigVal typed.dialog )] [$( rigVal typed.reading )]" "[kill:word|yes] []"
 ## The bottom line is the command line; what the kill SAID is the screen's notice.
-rigAssert "Enter on the word starts the kill, beside the screen"     "[$( rigVal asked.dialog )] $( rigVal asked.reading ) [$( rigVal asked.notice )]" "[] action:kill:$rigS1 [kill asked of the tooling: the session daily of Monday]"
-rigAssert "the operation is called once, with the id of that session and nothing more" "$( rigKills ) [$( rigKillWords )]" "1 [[--manager-session-kill][--session-id][$rigS1]]"
+rigAssert "Enter on the word starts the kill, beside the screen"     "[$( rigVal asked.dialog )] $( rigVal asked.reading ) [$( rigVal asked.notice )]" "[] action:kill:$rigSessionDaily [kill asked of the tooling: the session daily of Monday]"
+rigAssert "the operation is called once, with the id of that session and nothing more" "$( rigKills ) [$( rigKillWords )]" "1 [[--manager-session-kill][--session-id][$rigSessionDaily]]"
 rigAssert "nothing goes to its standard input, and nothing else is called" "$( [ -e "$MANAGER_SCREEN_RIG/stdin.--manager-session-kill" ] && printf input || printf none ) $( rigOthers )" "none 0"
 rigAssert "the notice counts what the operation answered"       "[$( rigVal answered.notice )]" "[kill: 1 ended, 1 killed, 1 was not running, 1 not signalled]"
 rigAssert "the left pane shows the answer for each run: ended, killed, was not running" "[$( rigPane a 3 )][$( rigPane a 4 )][$( rigPane a 5 )][$( rigPane a 6 )]" \
@@ -263,15 +226,14 @@ rigAssert "the left pane shows the answer for each run: ended, killed, was not r
 rigAssert "and one that was not signalled, with why"                 "[$( rigPane a 7 )][$( rigPane a 8 )] $( rigVal answered.answer )" "[   magic-developer    not signalled: it has no id of its own][] 5"
 rigAssert "then the list is read again"                              "$( rigCalled --manager-session-list )" 2
 rigAssert "and shows the session as it is now: finished, it is no longer among the Active Sessions, the answer of the kill staying with the item it was asked on" "$( rigVal after.selected ) $( rigVal after.rows ) [$( rigVal afterRow )] $( rigPaneHolds z 'the kill, answered' ) $( rigPaneHolds z 'No sessions.' )" ".. 1 [] 0 1"
-rigAssert "it stands among the Closed Sessions, finished, and has nothing to kill any more: the pane names no kill key" "$( rigVal closed.selected ) [$( rigVal closedRow )] [$( rigPane cz 4 )] [$( rigVal closedKeys )]" "$rigS1 [>daily of Monday        finished ►] [  state    finished] []"
+rigAssert "it stands among the Closed Sessions, finished, and has nothing to kill any more: the pane names no kill key" "$( rigVal closed.selected ) [$( rigVal closedRow )] [$( rigPane cz 4 )] [$( rigVal closedKeys )]" "$rigSessionDaily [>daily of Monday        finished ►] [  state    finished] []"
 
 echo "-- on an agent the kill takes the agent's own id, with --run --"
 rigCase agent
 rigScript <<'RIGSCRIPT'
 keys ENTER
 wait sessions 30
-## The participants of the session stand under the ".." row: coordinator, tester, keeper.
-## Two steps down from ".." stand on the tester, the agent this case is about.
+## Two steps down from "..", past the coordinator, is the tester.
 keys DOWN ENTER DOWN DOWN
 turn
 get on
@@ -290,14 +252,14 @@ get answered
 show a
 said answeredLine
 RIGSCRIPT
-rigAssert "an agent that joined the session is selected"             "$( rigVal on.path ) $( rigVal on.selected ) [$( rigKeysNamed onKeys )]" "magic-team/activity/active-sessions/$rigS1 $rigR2 [keys: k kill]"
+rigAssert "an agent that joined the session is selected"             "$( rigVal on.path ) $( rigVal on.selected ) [$( rigKeysNamed onKeys )]" "magic-team/activity/active-sessions/$rigSessionDaily $rigRunTester [keys: k kill]"
 rigAssert "the dialog asks for the word, naming the agent"          "[$( rigVal asked.dialog )] [$( rigVal asked.dialogTitle )]" "[kill:word|] [Kill the agent magic-tester]"
-rigAssert "it says: that agent alone, by its own id, and of which session" "$( rigBoxHas b '║   KILL the agent magic-tester alone ' ) $( rigBoxHas b "║   run $rigR2, thinking " ) $( rigBoxHas b "║   of the session daily of Monday ($rigS1) " )" "1 1 1"
+rigAssert "it says: that agent alone, by its own id, and of which session" "$( rigBoxHas b '║   KILL the agent magic-tester alone ' ) $( rigBoxHas b "║   run $rigRunTester, thinking " ) $( rigBoxHas b "║   of the session daily of Monday ($rigSessionDaily) " )" "1 1 1"
 
 rigAssert "and that the others run on"                              "$( rigBoxHas b '║   It ends the hard way: no closure runs, it is asked nothing. The others ' )" "1"
-rigAssert "its plan is read once, with its own id and --run, on opening, and says which question of its own is dismissed with it" "$( rigCalled "$rigKillTester --plan" ) $( rigBoxHas p '║   It dismisses 1 question of it that waits: ' ) $( rigBoxHas p "║     $rigQ2  asked by magic-tester " )" "1 1 1"
-rigAssert "the operation is called once, with the run's own id and --run" "$( rigKills ) [$( rigKillWords )]" "1 [[--manager-session-kill][--session-id][$rigR2][--run]]"
-rigAssert "and never with the id of its session"                     "$( LC_ALL=C grep -c -F -- "$rigS1" "$MANAGER_SCREEN_RIG/words" || : )" 0
+rigAssert "its plan is read once, with its own id and --run, on opening, and says which question of its own is dismissed with it" "$( rigCalled "$rigKillTester --plan" ) $( rigBoxHas p '║   It dismisses 1 question of it that waits: ' ) $( rigBoxHas p "║     $rigQuestionTester  asked by magic-tester " )" "1 1 1"
+rigAssert "the operation is called once, with the run's own id and --run" "$( rigKills ) [$( rigKillWords )]" "1 [[--manager-session-kill][--session-id][$rigRunTester][--run]]"
+rigAssert "and never with the id of its session"                     "$( LC_ALL=C grep -c -F -- "$rigSessionDaily" "$MANAGER_SCREEN_RIG/words" || : )" 0
 rigAssert "the answer of that one run is shown"                      "[$( rigVal answered.notice )] [$( rigPane a 3 )][$( rigPane a 4 )][$( rigPane a 5 )]" "[kill: 1 ended] [ the kill, answered 02:30:00:][   magic-tester       ended][]"
 
 echo "-- on the founder, whose id is its session's, --run is passed too --"
@@ -320,10 +282,10 @@ wait action 30
 get answered
 said answeredLine
 RIGSCRIPT
-rigAssert "the founder is selected: its id is the id of its session" "$( rigVal on.path ) $( rigVal on.selected )" "magic-team/activity/active-sessions/$rigS1 $rigS1"
-rigAssert "the dialog says that it alone is ended, not the session"  "[$( rigVal asked.dialog )] $( rigBoxHas b '║   KILL the agent magic-coordinator alone ' ) $( rigBoxHas b "║   run $rigS1, waiting " ) $( rigBoxHas b '║   It is the founder: its id is its session' )" "[kill:word|] 1 1 1"
+rigAssert "the founder is selected: its id is the id of its session" "$( rigVal on.path ) $( rigVal on.selected )" "magic-team/activity/active-sessions/$rigSessionDaily $rigSessionDaily"
+rigAssert "the dialog says that it alone is ended, not the session"  "[$( rigVal asked.dialog )] $( rigBoxHas b '║   KILL the agent magic-coordinator alone ' ) $( rigBoxHas b "║   run $rigSessionDaily, waiting " ) $( rigBoxHas b '║   It is the founder: its id is its session' )" "[kill:word|] 1 1 1"
 
-rigAssert "the operation is called once, with that id and --run"     "$( rigKills ) [$( rigKillWords )]" "1 [[--manager-session-kill][--session-id][$rigS1][--run]]"
+rigAssert "the operation is called once, with that id and --run"     "$( rigKills ) [$( rigKillWords )]" "1 [[--manager-session-kill][--session-id][$rigSessionDaily][--run]]"
 rigAssert "never with the id alone, which would end the whole session" "$( rigCalled "$rigKillSession" ) $( rigCalled "$rigKillFounder" )" "0 1"
 rigAssert "the founder alone is answered for"                        "[$( rigVal answered.notice )]" "[kill: 1 ended]"
 
@@ -392,10 +354,9 @@ cells loneKeys 37 1 83
 keys k
 get ended
 turn
-at @activity active-sessions $rigS1
+at @activity active-sessions $rigSessionDaily
 turn
-## The rows are "..", the founder, the tester, the keeper, and last the run that never
-## spawned: the keeper is three steps down, and one more reaches that run.
+## The rows are "..", founder, tester, keeper, and the run that never spawned.
 keys DOWN DOWN DOWN
 turn
 get keeper
@@ -412,35 +373,34 @@ RIGSCRIPT
 rigHere="Kill: for a session or an agent, not for what is selected"
 rigAssert "on a section k is no key of the view; on the row that goes up the status line says what k is for, and no box opens" "[$( rigVal section.notice )][$( rigVal up.notice )] [$( rigVal section.dialog )$( rigVal up.dialog )]" "[][$rigHere] []"
 rigAssert "on Launchpad there is nothing to kill, and no word is asked for" "$( rigVal launch.selected ) [$( rigVal launch.dialog )] [$( rigVal launch.notice )]" "launch [] [$rigHere]"
-rigAssert "a session that has ended names no kill key"               "$( rigVal lone.selected ) [$( rigVal loneKeys )]" "$rigS2 []"
+rigAssert "a session that has ended names no kill key"               "$( rigVal lone.selected ) [$( rigVal loneKeys )]" "$rigSessionLone []"
 rigAssert "and k on it says in the status line that it is finished, asking nothing" "[$( rigVal ended.dialog )] [$( rigVal ended.notice )]" "[] [Kill: this session is finished]"
-rigAssert "an agent that has ended names no kill key, and k says that it is not alive" "$( rigVal keeper.selected ) [$( rigVal keeperKeys )] [$( rigVal gone.dialog )] [$( rigVal gone.notice )]" "$rigR3 [] [] [Kill: this agent is not alive]"
-## A run that never spawned is no participant of the session at all now, so it cannot be
-## selected and cannot be killed: the list of agents holds only the ones that joined.
+rigAssert "an agent that has ended names no kill key, and k says that it is not alive" "$( rigVal keeper.selected ) [$( rigVal keeperKeys )] [$( rigVal gone.dialog )] [$( rigVal gone.notice )]" "$rigRunKeeper [] [] [Kill: this agent is not alive]"
+## A run that never spawned is no participant, so the list of agents does not hold it.
 rigAssert "neither is a run with no id of its own: no participant lacks an id any more, and an agent that is not alive is refused" \
 	"[$( rigVal noId.dialog )] [$( rigVal noId.notice )]" "[] [Kill: this agent is not alive]"
 rigAssert "the operation was never called"                           "$( rigKills ) $( rigOthers ) $( rigVal end.calls )" "0 0 0"
 
 echo "-- a session that is not finished and has no agent alive: k closes it, and the kill finishes it --"
-rigS3=33333333-0000-4000-8000-000000000003 ; rigR5=b5b5b5b5-0000-4000-8000-0000000000b5 ; rigQ1=0f62d1f4-0000-4000-8000-0000000000f1
+rigSessionStale=33333333-0000-4000-8000-000000000003 ; rigRunStale=b5b5b5b5-0000-4000-8000-0000000000b5 ; rigQuestionStale=0f62d1f4-0000-4000-8000-0000000000f1
 rigCase waiting
 rigStale(){ ## the state of the session, its phase -- its rows of the list
-	rigRow session "$rigS3" stale_work "$1" 2026-10-01_09:00_+0000 2026-10-01_10:00_+0000 2 finished=2 - - - '' - - - "$2"
-	rigRow run "$rigS3" "$rigS3" magic-coordinator spawn-succeeded no-process finished 2026-10-01_09:00_+0000 2026-10-01_10:00_+0000 rig-host ws-rig -
-	rigRow run "$rigS3" "$rigR5" keeper-myx spawn-succeeded no-process finished 2026-10-01_09:05_+0000 2026-10-01_09:40_+0000 rig-host ws-rig -
+	rigRow session "$rigSessionStale" stale_work "$1" 2026-10-01_09:00_+0000 2026-10-01_10:00_+0000 2 finished=2 - - - '' - - - "$2"
+	rigRow run "$rigSessionStale" "$rigSessionStale" magic-coordinator spawn-succeeded no-process finished 2026-10-01_09:00_+0000 2026-10-01_10:00_+0000 rig-host ws-rig -
+	rigRow run "$rigSessionStale" "$rigRunStale" keeper-myx spawn-succeeded no-process finished 2026-10-01_09:05_+0000 2026-10-01_09:40_+0000 rig-host ws-rig -
 	rigRow counters 0 0 0 1 1 0.42
 }
 rigStale waiting active > "$MANAGER_SCREEN_RIG/rows"
 rigStale finished closed > "$MANAGER_SCREEN_RIG/after.rows"
 rigStaleKill(){ ## the outcome of the question, of the record, the state the session reads -- the rows of its kill
-	rigRow kill "$rigS3" "$rigR5" keeper-myx no-process spawn-succeeded - -
-	rigRow kill "$rigS3" "$rigS3" magic-coordinator no-process spawn-succeeded - -
-	rigRow dismiss "$rigS3" "$rigQ1" "$rigS3" "$1"
-	rigRow close "$rigS3" "$rigR5" keeper-myx "$2" dispatch-rig-stale-1
-	rigRow finish "$rigS3" 0 1 1 "$3"
+	rigRow kill "$rigSessionStale" "$rigRunStale" keeper-myx no-process spawn-succeeded - -
+	rigRow kill "$rigSessionStale" "$rigSessionStale" magic-coordinator no-process spawn-succeeded - -
+	rigRow dismiss "$rigSessionStale" "$rigQuestionStale" "$rigSessionStale" "$1"
+	rigRow close "$rigSessionStale" "$rigRunStale" keeper-myx "$2" dispatch-rig-stale-1
+	rigRow finish "$rigSessionStale" 0 1 1 "$3"
 }
-rigStaleKill would-dismiss would-close waiting > "$MANAGER_SCREEN_RIG/rows.--manager-session-kill --session-id $rigS3 --plan"
-rigStaleKill dismissed closed finished > "$MANAGER_SCREEN_RIG/rows.--manager-session-kill --session-id $rigS3"
+rigStaleKill would-dismiss would-close waiting > "$MANAGER_SCREEN_RIG/rows.--manager-session-kill --session-id $rigSessionStale --plan"
+rigStaleKill dismissed closed finished > "$MANAGER_SCREEN_RIG/rows.--manager-session-kill --session-id $rigSessionStale"
 rigScript <<RIGSCRIPT
 keys ENTER
 wait sessions 30
@@ -478,28 +438,28 @@ turn
 get closed
 cells closedKeys 37 1 83
 RIGSCRIPT
-rigAssert "a session that waits with no agent alive is selected, and the left pane names the kill key for it" "$( rigVal on.selected ) [$( rigKeysNamed onKeys )]" "$rigS3 [keys: k kill]"
+rigAssert "a session that waits with no agent alive is selected, and the left pane names the kill key for it" "$( rigVal on.selected ) [$( rigKeysNamed onKeys )]" "$rigSessionStale [keys: k kill]"
 rigAssert "k asks, and its title, its button and its word say Close: nothing of it lives" "[$( rigVal asked.dialog )] [$( rigVal asked.dialogTitle )] $( rigBoxHas b '║   Type yes to close ' ) $( rigBoxHas b '»Close«' ) $( rigBoxHas b '»Kill«' )" "[close:word|] [Close the session] 1 1 0"
-rigAssert "it names the session, says that nothing is ended, and that the rest is being read" "$( rigBoxHas b '║   CLOSE the session stale work ' ) $( rigBoxHas b "║   session $rigS3 " ) $( rigBoxHas b '║   No agent of it is alive: nothing is ended. ' ) $( rigBoxHas b '║   What it does besides, the questions it dismisses and the records it ' )" "1 1 1 1"
-rigAssert "its plan is read when the dialog opens alone, and ends nothing" "$( rigPlans ) $( rigCalled "--manager-session-kill --session-id $rigS3 --plan" ) $( rigVal planned.calls ) [$( rigVal planned.dialog )]" "1 1 0 [close:word|]"
-rigAssert "from the rows of the plan: the question that is dismissed, by who asked it" "$( rigBoxHas p '║   No agent of it is alive: nothing is ended. ' ) $( rigBoxHas p '║   It dismisses 1 question of it that waits: ' ) $( rigBoxHas p "║     $rigQ1  asked by magic-coordinator " )" "1 1 1"
+rigAssert "it names the session, says that nothing is ended, and that the rest is being read" "$( rigBoxHas b '║   CLOSE the session stale work ' ) $( rigBoxHas b "║   session $rigSessionStale " ) $( rigBoxHas b '║   No agent of it is alive: nothing is ended. ' ) $( rigBoxHas b '║   What it does besides, the questions it dismisses and the records it ' )" "1 1 1 1"
+rigAssert "its plan is read when the dialog opens alone, and ends nothing" "$( rigPlans ) $( rigCalled "--manager-session-kill --session-id $rigSessionStale --plan" ) $( rigVal planned.calls ) [$( rigVal planned.dialog )]" "1 1 0 [close:word|]"
+rigAssert "from the rows of the plan: the question that is dismissed, by who asked it" "$( rigBoxHas p '║   No agent of it is alive: nothing is ended. ' ) $( rigBoxHas p '║   It dismisses 1 question of it that waits: ' ) $( rigBoxHas p "║     $rigQuestionStale  asked by magic-coordinator " )" "1 1 1"
 rigAssert "the record that is closed, the state it reads now, and how to back out" "$( rigBoxHas p '║   It closes 1 record of it left open: ' ) $( rigBoxHas p '║     keeper-myx         dispatch-rig-stale-1 ' ) $( rigBoxHas p '║   The session reads waiting now. ' ) $( rigBoxHas p '║   The word yes, typed whole, and Close or Enter: that finishes the ' )" "1 1 1 1"
 rigAssert "a part of the word closes nothing, and the dialog says so in its own words" "[$( rigVal part.dialog )] [$( rigVal part.dialogSays )]" "[close:word|ye] [nothing is closed: the word typed is not yes]"
-rigAssert "the word whole and Enter: the kill of that session is asked, once, by its id alone" "[$( rigVal sent.dialog )] [$( rigVal sent.notice )] $( rigKills ) [$( rigKillWords )]" "[] [close asked of the tooling: the session stale work] 1 [[--manager-session-kill][--session-id][$rigS3]]"
+rigAssert "the word whole and Enter: the kill of that session is asked, once, by its id alone" "[$( rigVal sent.dialog )] [$( rigVal sent.notice )] $( rigKills ) [$( rigKillWords )]" "[] [close asked of the tooling: the session stale work] 1 [[--manager-session-kill][--session-id][$rigSessionStale]]"
 rigAssert "the notice gives the row that sums it: ended, dismissed, closed, and the state" "[$( rigVal answered.notice )]" "[kill: 0 ended, 1 dismissed, 1 closed: the session reads finished]"
 rigAssert "the left pane sets out each row of the answer"           "[$( rigPane a 3 )][$( rigPane a 4 )][$( rigPane a 5 )][$( rigPane a 6 )][$( rigPane a 7 )][$( rigPane a 8 )]" \
-	"[ the kill, answered 02:30:00:][   keeper-myx         was not running][   magic-coordinator  was not running][   question $rigQ1 of magic-coordinator: dismissed][   record of keeper-myx: closed][   the session reads finished]"
-rigAssert "then the list is read again, and the session, finished, leaves the Active Sessions, and takes no kill any more among the Closed Sessions" "$( rigCalled --manager-session-list ) $( rigVal after.selected ) $( rigVal closed.selected ) [$( rigVal closedKeys )]" "2 .. $rigS3 []"
+	"[ the kill, answered 02:30:00:][   keeper-myx         was not running][   magic-coordinator  was not running][   question $rigQuestionStale of magic-coordinator: dismissed][   record of keeper-myx: closed][   the session reads finished]"
+rigAssert "then the list is read again, and the session, finished, leaves the Active Sessions, and takes no kill any more among the Closed Sessions" "$( rigCalled --manager-session-list ) $( rigVal after.selected ) $( rigVal closed.selected ) [$( rigVal closedKeys )]" "2 .. $rigSessionStale []"
 
 echo "-- the first press asks the kill, whatever became of the plan meanwhile: a plan that changed asks for no second word --"
 rigCase changed
 {
-	rigRow kill "$rigS1" "$rigS1" magic-coordinator would-end spawn-started 4101 dispatch-20261012T165700Z-daily-1
-	rigRow kill "$rigS1" "$rigR2" magic-tester no-process spawn-started - -
-	rigRow kill "$rigS1" "$rigR3" keeper-myx no-process spawn-succeeded - -
-	rigRow kill "$rigS1" - magic-developer no-spawn-id spawn-failed - -
-	rigRow dismiss "$rigS1" "$rigQ2" "$rigR2" would-dismiss
-	rigRow finish "$rigS1" 1 1 0 running
+	rigRow kill "$rigSessionDaily" "$rigSessionDaily" magic-coordinator would-end spawn-started 4101 dispatch-20261012T165700Z-daily-1
+	rigRow kill "$rigSessionDaily" "$rigRunTester" magic-tester no-process spawn-started - -
+	rigRow kill "$rigSessionDaily" "$rigRunKeeper" keeper-myx no-process spawn-succeeded - -
+	rigRow kill "$rigSessionDaily" - magic-developer no-spawn-id spawn-failed - -
+	rigRow dismiss "$rigSessionDaily" "$rigQuestionTester" "$rigRunTester" would-dismiss
+	rigRow finish "$rigSessionDaily" 1 1 0 running
 } > "$MANAGER_SCREEN_RIG/plan2.rows"
 rigScript <<RIGSCRIPT
 keys ENTER
@@ -517,7 +477,7 @@ said askedLine
 RIGSCRIPT
 rigAssert "the plan stands as it was read when the dialog opened" "$( rigBoxHas s '║   It ends 2 agents the hard way: no closure runs, none is asked anything. ' ) $( rigBoxHas s '║   No question of it waits: nothing is dismissed. ' )" "1 1"
 rigAssert "the plan changed meanwhile, and the first press asks the kill: the dialog closes, the word is not asked again" "[$( rigVal pressed.dialog )] [$( rigVal pressed.dialogSays )] [$( rigVal pressed.notice )]" "[] [] [kill asked of the tooling: the session daily of Monday]"
-rigAssert "once, by the id of the session; and the plan was read once, when the dialog opened" "$( rigKills ) [$( rigKillWords )] $( rigPlans )" "1 [[--manager-session-kill][--session-id][$rigS1]] 1"
+rigAssert "once, by the id of the session; and the plan was read once, when the dialog opened" "$( rigKills ) [$( rigKillWords )] $( rigPlans )" "1 [[--manager-session-kill][--session-id][$rigSessionDaily]] 1"
 
 rigCase early
 ## The plan of this case is read slowly, so that the press typed next comes while it is still being read: what this case holds is the order of those, not the speed of this machine.
@@ -532,7 +492,7 @@ wait plan 30
 wait action 30
 get pressed
 RIGSCRIPT
-rigAssert "the first press while the plan is still being read waits for it, and the dialog says so (sketch 5.4: the first try)" "[$( rigVal early.dialog )] [$( rigVal early.dialogSays )] $( rigVal early.calls )" "[kill:word|yes] [nothing is done yet: its plan is still being read, and the kill follows when it has been read] 0"
+rigAssert "the first press while the plan is still being read waits for it, and the dialog says so" "[$( rigVal early.dialog )] [$( rigVal early.dialogSays )] $( rigVal early.calls )" "[kill:word|yes] [nothing is done yet: its plan is still being read, and the kill follows when it has been read] 0"
 rigAssert "once the plan was read the kill is asked with no second press: the dialog is closed, the operation was called once, and the plan was read once" "[$( rigVal pressed.dialog )] $( rigKills ) $( rigPlans )" "[] 1 1"
 
 echo "-- a kill that fails shows its error line --"
@@ -557,7 +517,7 @@ get after
 RIGSCRIPT
 rigAssert "what the operation wrote stands in a box, whole" "[$( rigVal failed.dialogTitle )] [$( rigVal failed.dialogHolds )]" "[The kill failed] [operation: $rigKillSession / rig-tools: a line that is no error / rig-tools: ⛔ ERROR: the rig said fail]"
 rigAssert "and in the left pane, which says that the kill failed"    "[$( rigPane f 3 )][$( rigPane f 4 )][$( rigPane f 5 )]" "[ the kill failed, answered 02:30:00:][ rig-tools: ⛔ ERROR: the rig said fail][]"
-rigAssert "the list is read again all the same, and the session is as it was" "$( rigCalled --manager-session-list ) $( rigVal after.selected ) [$( rigVal after.failed )]" "2 $rigS1 []"
+rigAssert "the list is read again all the same, and the session is as it was" "$( rigCalled --manager-session-list ) $( rigVal after.selected ) [$( rigVal after.failed )]" "2 $rigSessionDaily []"
 rigCase stuck
 cp "$MANAGER_SCREEN_RIG/stuck.rows" "$MANAGER_SCREEN_RIG/rows.$rigKillSession"
 echo fail-rows > "$MANAGER_SCREEN_RIG/mode.$rigKillSession"
@@ -580,7 +540,7 @@ rigAssert "and the error line of the operation after them"           "[$( rigPan
 
 echo "-- a close that the tooling could not do is shown as not closed, with the call failed --"
 rigCase unclosed
-printf 'kill\t%s\t-\tmagic-developer\tno-spawn-id\tspawn-started\t-\t-\nclose\t%s\t%s\tmagic-developer\tnot-closed\t-\nfinish\t%s\t0\t0\t0\tunclosed\n' "$rigS1" "$rigS1" "$rigS1" "$rigS1" > "$MANAGER_SCREEN_RIG/rows.$rigKillSession"
+printf 'kill\t%s\t-\tmagic-developer\tno-spawn-id\tspawn-started\t-\t-\nclose\t%s\t%s\tmagic-developer\tnot-closed\t-\nfinish\t%s\t0\t0\t0\tunclosed\n' "$rigSessionDaily" "$rigSessionDaily" "$rigSessionDaily" "$rigSessionDaily" > "$MANAGER_SCREEN_RIG/rows.$rigKillSession"
 echo fail-rows > "$MANAGER_SCREEN_RIG/mode.$rigKillSession"
 rigScript <<'RIGSCRIPT'
 keys ENTER
@@ -622,9 +582,9 @@ turn
 get back
 show b
 RIGSCRIPT
-rigAssert "the selection moves on while the kill runs"               "$( rigVal moved.selected ) $( rigVal moved.reading )" "$rigS2 action:kill:$rigS1"
+rigAssert "the selection moves on while the kill runs"               "$( rigVal moved.selected ) $( rigVal moved.reading )" "$rigSessionLone action:kill:$rigSessionDaily"
 rigAssert "its answer still stands in the notice"               "[$( rigVal answered.notice )]" "[kill: 1 ended, 1 killed, 1 was not running, 1 not signalled]"
-rigAssert "and not in the pane of the item that is selected now, nor later in the first one's" "$( rigVal answered.answer ) $( rigPaneHolds m 'the kill' ) $( rigVal back.selected ) $( rigPaneHolds b 'the kill' )" "0 0 $rigS1 0"
+rigAssert "and not in the pane of the item that is selected now, nor later in the first one's" "$( rigVal answered.answer ) $( rigPaneHolds m 'the kill' ) $( rigVal back.selected ) $( rigPaneHolds b 'the kill' )" "0 0 $rigSessionDaily 0"
 
 echo "-- the key works with the focus on the left pane too --"
 rigCase focus
@@ -640,7 +600,7 @@ wait plan 30
 wait action 30
 get answered
 RIGSCRIPT
-rigAssert "with the focus on the left pane, k asks and the word kills" "$( rigVal asked.focus ) [$( rigVal asked.dialog )] $( rigKills ) [$( rigKillWords )]" "view [kill:word|] 1 [[--manager-session-kill][--session-id][$rigS1]]"
+rigAssert "with the focus on the left pane, k asks and the word kills" "$( rigVal asked.focus ) [$( rigVal asked.dialog )] $( rigKills ) [$( rigKillWords )]" "view [kill:word|] 1 [[--manager-session-kill][--session-id][$rigSessionDaily]]"
 
 echo "-- a kill that was confirmed is carried out whole, also when the screen ends first --"
 rigEnded(){ ## the arguments of a start, tenths of a second to wait at most -- how many starts with exactly those came to their own end by then
@@ -662,7 +622,7 @@ keys y e s ENTER
 wait plan 30
 get asked
 RIGSCRIPT
-rigAssert "the screen ends while the kill it started still runs"     "$( rigVal asked.reading ) $( rigEnded "$rigKillSession" 0 )" "action:kill:$rigS1 0"
+rigAssert "the screen ends while the kill it started still runs"     "$( rigVal asked.reading ) $( rigEnded "$rigKillSession" 0 )" "action:kill:$rigSessionDaily 0"
 rigAssert "the kill runs on to its own end"                          "$( rigEnded "$rigKillSession" 100 )" 1
 rigCase cut
 echo "sleep 1" > "$MANAGER_SCREEN_RIG/mode.--manager-session-list"
@@ -675,11 +635,11 @@ rigAssert "a read that runs when the screen ends is ended with it"   "$( rigVal 
 echo "-- a plan whose pids change is no matter: the first press asks the kill --"
 rigCase morepids
 {
-	rigRow kill "$rigS1" "$rigS1" magic-coordinator would-end spawn-started 4101,4104 dispatch-20261012T165700Z-daily-1
-	rigRow kill "$rigS1" "$rigR2" magic-tester would-end spawn-started 4102,4103,4109 -
-	rigRow kill "$rigS1" "$rigR3" keeper-myx no-process spawn-succeeded - -
-	rigRow kill "$rigS1" - magic-developer no-spawn-id spawn-failed - -
-	rigRow finish "$rigS1" 2 0 0 running
+	rigRow kill "$rigSessionDaily" "$rigSessionDaily" magic-coordinator would-end spawn-started 4101,4104 dispatch-20261012T165700Z-daily-1
+	rigRow kill "$rigSessionDaily" "$rigRunTester" magic-tester would-end spawn-started 4102,4103,4109 -
+	rigRow kill "$rigSessionDaily" "$rigRunKeeper" keeper-myx no-process spawn-succeeded - -
+	rigRow kill "$rigSessionDaily" - magic-developer no-spawn-id spawn-failed - -
+	rigRow finish "$rigSessionDaily" 2 0 0 running
 } > "$MANAGER_SCREEN_RIG/plan.pids.rows"
 rigScript <<RIGSCRIPT
 keys ENTER

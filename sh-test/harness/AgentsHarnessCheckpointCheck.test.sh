@@ -1,28 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on snapshot and rewind of the model path (F10.5 of the refactorings epic), run through the real core and the
-## Anthropic Messages wire against a fake `curl` replaying canned streams, which records each request body, and through the real
-## ThisSession operations (DistroAgentsSession.fn.sh --executor-checkpoint-push, -rewind and -exit) that the model's own Bash calls make.
-## A snapshot is a name for the conversation at a turn boundary; a rewind puts the conversation back to it, so the request that follows
-## is BYTE FOR BYTE the one that was sent at that point -- the prefix the input token cache holds. Held:
-##   1. push, work, rewind: the request after the rewind is the request after the push, and the file the work wrote is still there
-##   2. the tooling's own `armed` snapshot of a prefetched run (F10.8) is the system text and the first message with no task changed: a
-##      rewind to it makes the next request the very first one, byte for byte
-##   3. a run that was not prefetched is armed by its read, and `armed` is the end of the round of that read
-##   4. a snapshot asked for in a round of two calls is made after BOTH have their results, so a rewind never leaves a call without one
-##   5. the stack: a rewind to a name drops the snapshots after it (a later rewind to one is refused, in the call's own answer);
-##      `exit` drops all; a name held again replaces the older
-##   6. a new leg of the kept context is opened by a rewind, and the transcript is told
-##   7. where the routine does not allow the operations they take no snapshot, say so and the run goes on
-##   8. the include's own refusal of a snapshot in the middle of a round, and of a name that is not bare
-##   9. a work duty that starts again in place on new tooling code at a rewind (AgentsHarnessCodeRestart) takes the arrival of that rewind as the input
-##      of that cycle, and its task is the start task alone: the next return does not carry the first arrival
-##  10. a duty that is dismissed is not started again in place: the rewind goes on in the same process, on the code it has
-## Offline by construction: no socket, no credential.
+## Check of snapshot and rewind of the model path, real core against a fake curl, offline. What it holds: MAGIC.md.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
+rigHarness="$( printf '%s' "$rigHere"/*/AgentsUniversalHarness.sh )"
 rigSession="${rigHere%/sh-lib}/sh-scripts/DistroAgentsSession.fn.sh"
 rigKind="${rigHere%/sh-lib}/skillset/magic-team/magic-team/magic-team.standalone.routine.md"
 rigRefuse(){
@@ -31,7 +13,7 @@ rigRefuse(){
 [ -f "$rigHarness" ] || rigRefuse "harness not found at the origin this workspace resolves: $rigHarness"
 [ -f "$rigSession" ] || rigRefuse "ThisSession not found at the origin this workspace resolves: $rigSession"
 [ -f "$rigKind" ] || rigRefuse "the standalone routine is not in the package: $rigKind"
-[ -f "$rigHere/harness/AgentsHarnessCheckpoint.include" ] || rigRefuse "the checkpoint include is not in the package: $rigHere/harness/AgentsHarnessCheckpoint.include"
+[ -f "$( printf '%s' "$rigHere"/*/AgentsHarnessCheckpoint.include )" ] || rigRefuse "the checkpoint include is not in the package, under $rigHere"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessCheckpointCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -64,8 +46,7 @@ rigCount(){ ## file, text -- how many times the file holds the text
 	LC_ALL=C grep -o -F -- "$2" "$1" | LC_ALL=C awk 'END { print NR + 0 ; }'
 }
 
-## The skillset of the rig: the team's files with the standalone kind routine, a member, and two routines of one participant -- one that
-## allows the three operations, one that allows nothing.
+## The rig's skillset: team files, one member, a routine that allows the checkpoint operations and one that allows none.
 rigSkills="$rigTmp/skills"
 mkdir -p "$rigSkills/magic-team" "$rigSkills/rig-a"
 printf 'RIG-TEAM-COMMON-LINE one two\n' > "$rigSkills/magic-team/magic-team.basic.md"
@@ -105,9 +86,6 @@ rigTextStream(){ ## canned-stream file, content
 		printf 'event: message_stop\ndata: {"type":"message_stop"}\n\n'
 	} > "$1"
 }
-rigEsc(){ ## a JSON text as a JSON string's content
-	printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
-}
 rigToolStream(){ ## canned-stream file, then name and input JSON for each call of the turn
 	local streamFile="$1" streamIndex=0
 	shift
@@ -115,7 +93,7 @@ rigToolStream(){ ## canned-stream file, then name and input JSON for each call o
 		printf 'event: message_start\ndata: {"type":"message_start","message":{"id":"msg_rig1","type":"message","role":"assistant","content":[],"usage":{"input_tokens":100,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1}}}\n\n'
 		while [ $# -ge 2 ] ; do
 			printf 'event: content_block_start\ndata: {"type":"content_block_start","index":%s,"content_block":{"type":"tool_use","id":"toolu_RIG%s","name":"%s","input":{}}}\n\n' "$streamIndex" "$streamIndex" "$1"
-			printf 'event: content_block_delta\ndata: {"type":"content_block_delta","index":%s,"delta":{"type":"input_json_delta","partial_json":"%s"}}\n\n' "$streamIndex" "$( rigEsc "$2" )"
+			printf 'event: content_block_delta\ndata: {"type":"content_block_delta","index":%s,"delta":{"type":"input_json_delta","partial_json":"%s"}}\n\n' "$streamIndex" "$( printf '%s' "$2" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' )"
 			printf 'event: content_block_stop\ndata: {"type":"content_block_stop","index":%s}\n\n' "$streamIndex"
 			streamIndex=$(( streamIndex + 1 )) ; shift 2
 		done
@@ -137,12 +115,12 @@ rigRun(){ ## further harness arguments
 		HARNESS_ENDPOINT="https://harness-checkpoint.invalid/v1/messages" HARNESS_HOST="harness-checkpoint.invalid" HARNESS_EXTRA_HEADERS="anthropic-version: 2023-06-01" \
 		HARNESS_MODEL_LIGHT="rig-light" HARNESS_MODEL_MAIN="rig-main" HARNESS_TOKEN_LIGHT="rig-not-a-credential" HARNESS_TOKEN_MAIN="rig-not-a-credential" \
 		HARNESS_OUTPUT_TOKENS_LIGHT="4101" HARNESS_OUTPUT_TOKENS_MAIN="4202" MDAT_HARNESS_CONTEXT_TOKENS=0 MDAT_HARNESS_MAX_RESTARTS=1 \
-		bash "$rigHarness" --agent rig-a --access-root "$rigDir" "$@" RIG-TASK-MARKER ) > "$rigDir/out" 2> "$rigDir/err"
-	rigRunStatus=$?
+		bash "$rigHarness" --agent rig-a --access-root "$rigDir" "$@" RIG-TASK-MARKER ) > "$rigDir/out" 2> "$rigDir/err" && local runStatus=0 || local runStatus=$?
 	[ "$( cat "$rigDir/round" )" != 0 ] || rigRefuse "the harness issued no request at all -- its stderr: $( head -5 "$rigDir/err" )"
+	return "$runStatus"
 }
 rigHeld(){ ## the names of the snapshots the run's store holds, in order, space-joined
-	LC_ALL=C awk -F '\t' 'NF { printf "%s%s", sep, $1 ; sep = " " ; }' "$rigStore/snapshots" 2> /dev/null
+	LC_ALL=C awk -F '\t' 'NF { printf "%s%s", joinText, $1 ; joinText = " " ; }' "$rigStore/snapshots" 2> /dev/null
 }
 
 echo "-- 1. push, work, rewind: the request after the rewind is the request after the push --"
@@ -150,7 +128,7 @@ rigScene push-rewind rigsolo
 rigToolStream "$rigDir/res.1" Bash "$( rigOp --executor-checkpoint-push opening )"
 rigToolStream "$rigDir/res.2" Write "$( rigWorkJson work.txt )"
 rigToolStream "$rigDir/res.3" Bash "$( rigOp --executor-checkpoint-rewind opening )"
-rigTextStream "$rigDir/res.4" RIG-DONE ; rigRun
+rigTextStream "$rigDir/res.4" RIG-DONE ; rigRun && rigRunStatus=0 || rigRunStatus=$?
 rigAssert "the run ends normally, in four requests"                                      "$rigRunStatus:$( cat "$rigDir/round" )" 0:4
 rigAssert "the push is answered at once, to be made at the end of the round"             "$( rigIn "$( cat "$rigDir/req.2" )" 'the snapshot opening is made at the end of this round' )" yes
 rigAssert "the snapshots are held in the run's store: the tooling's armed, then opening"  "$( rigHeld )" "armed opening"
@@ -221,7 +199,7 @@ rigAssert "the rewind opens a second leg of the kept context, as a restart does"
 echo "-- 7. where the routine does not allow them --"
 rigScene denied rigdeny
 rigToolStream "$rigDir/res.1" Bash "$( rigOp --executor-checkpoint-push opening )"
-rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun
+rigTextStream "$rigDir/res.2" RIG-DONE ; rigRun && rigRunStatus=0 || rigRunStatus=$?
 rigAssert "no snapshot, a NOTICE in the answer, the run goes on"                         "$( rigHeld ):$( rigIn "$( cat "$rigDir/req.2" )" 'NOTICE: --executor-checkpoint-push: no checkpoint was made' ):$rigRunStatus" "armed:yes:0"
 
 echo "-- 8. the include alone: a boundary, and a bare name --"
@@ -232,7 +210,7 @@ rigUnit(){ ## messages as arguments (records), then the call to make -- the incl
 		AgentsHarnessContextBegin(){ :; } ; AgentsTranscriptHarnessRewind(){ :; } ; AgentsWireUserRecord(){ printf "{\"role\":\"user\",\"content\":\"%s\"}" "$1" ; } ; AgentsWireInitMessages(){ harnessMessages=( "{\"role\":\"user\",\"content\":\"init\"}" ) ; }
 		. "$1" ; shift
 		harnessCheckpointDir="$1" ; shift
-		eval "$1"' unit "$rigHere/harness/AgentsHarnessCheckpoint.include" "$rigTmp/unit-store" "$1" 2> /dev/null
+		eval "$1"' unit "$rigHere"/*/AgentsHarnessCheckpoint.include "$rigTmp/unit-store" "$1" 2> /dev/null
 }
 mkdir -p "$rigTmp/unit-store"
 rigAssert "an assistant record that still waits for its results is no boundary"        "$( rigUnit 'harnessMessages=( "{\"role\":\"user\",\"content\":\"t\"}" "{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"x\"}]}" ) ; AgentsHarnessCheckpointBoundary && printf yes || printf no' )" no
@@ -244,7 +222,7 @@ rigAssert "a snapshot at a boundary is, and is held"                            
 rigAssert "a rewind to a name nobody holds does nothing"                                "$( rigUnit 'harnessMessages=( "{\"role\":\"user\",\"content\":\"t\"}" "{\"role\":\"user\",\"content\":\"u\"}" ) ; AgentsHarnessRewindTo nosuch "" && printf done || printf refused ; printf " %s" "${#harnessMessages[@]}"' )" "refused 2"
 rigAssert "a rewind to a count snapshot cuts the array and adds the input given"        "$( rigUnit 'harnessMessages=( "{\"role\":\"user\",\"content\":\"t\"}" ) ; AgentsHarnessSnapshotTake k count ; harnessMessages+=( "{\"role\":\"assistant\",\"content\":\"x\"}" "{\"role\":\"user\",\"content\":\"y\"}" ) ; AgentsHarnessRewindTo k "NEW" && printf "%s|%s" "${#harnessMessages[@]}" "${harnessMessages[1]}"' )" '2|{"role":"user","content":"NEW"}'
 
-echo "-- 9. the input of a return, the wait, and the names held (F10.5 gate B), the include alone --"
+echo "-- 9. the input of a return, the wait, and the names held, the include alone --"
 rigInitSeen(){ ## the calls to make, after a task of T held and an init snapshot of the armed state -- the task block each init render was given, | for a newline
 	rigUnit 'harnessPrompt=T ; harnessCheckpointTask=T ; harnessMessages=( "{\"role\":\"user\",\"content\":\"init\"}" ) ; AgentsWireInitMessages(){ printf "%s\n" "$harnessPrompt" | tr "\n" "|" >> "'"$rigTmp"'/init-seen" ; printf ";" >> "'"$rigTmp"'/init-seen" ; harnessMessages=( "x" ) ; } ; AgentsHarnessSnapshotTake armed init ; '"$1"
 	cat "$rigTmp/init-seen"; rm -f "$rigTmp/init-seen"
@@ -252,8 +230,7 @@ rigInitSeen(){ ## the calls to make, after a task of T held and an init snapshot
 rigAssert "a return to the init kind with an input: the task block is the task, a blank line, the input"  "$( rigInitSeen 'AgentsHarnessRewindTo armed ONE' )" 'T||ONE|;'
 rigAssert "a second return carries its own input, and not the first's"                                   "$( rigInitSeen 'AgentsHarnessRewindTo armed ONE ; AgentsHarnessRewindTo armed TWO' )" 'T||ONE|;T||TWO|;'
 rigAssert "a return with no input restores the task as it was started"                                   "$( rigInitSeen 'AgentsHarnessRewindTo armed ONE ; AgentsHarnessRewindTo armed ""' )" 'T||ONE|;T|;'
-rigCode='harnessMessages=( "{\"role\":\"user\",\"content\":\"t\"}" ) ; AgentsHarnessSnapshotTake opening count ; AgentsHarnessSnapshotHeld opening && printf Y || printf n ; AgentsHarnessSnapshotHeld open && printf Y || printf n ; AgentsHarnessSnapshotHeld opening2 && printf Y || printf n ; AgentsHarnessSnapshotHeld armed && printf Y || printf n'
-rigAssert "a name is held when the stack has it, and a name that only begins like it is not"             "$( rigUnit "$rigCode" )" 'Ynnn'
+rigAssert "a name is held when the stack has it, and a name that only begins like it is not"             "$( rigUnit 'harnessMessages=( "{\"role\":\"user\",\"content\":\"t\"}" ) ; AgentsHarnessSnapshotTake opening count ; AgentsHarnessSnapshotHeld opening && printf Y || printf n ; AgentsHarnessSnapshotHeld open && printf Y || printf n ; AgentsHarnessSnapshotHeld opening2 && printf Y || printf n ; AgentsHarnessSnapshotHeld armed && printf Y || printf n' )" 'Ynnn'
 rigRound(){ ## the requests, one a line (\n escapes), then the calls -- Round over a store with a request file, the wait stubbed to log what it was asked
 	rm -rf "$rigTmp/round-store" ; mkdir -p "$rigTmp/round-store" ; printf "$1" > "$rigTmp/round-store/checkpoint.request"
 	shift
@@ -280,8 +257,7 @@ rigIdle(){ ## what the Wait says (a line each, | between), then the calls to mak
 }
 rigGot='WAIT-RESULT: RECEIVED|# arrived on: scan:a|a report|NEXT: call Wait mode=continue'
 rigAssert "an arrival with a checkpoint held: the run returns to it with the arrival, through the reply layer, the Wait's own next step left out"  "$( rigIdle "$rigGot" 'AgentsHarnessSnapshotTake opening count ; harnessMessages+=( "x" "y" ) ; AgentsHarnessIdleWait - scan:a' )" '{"role":"user","content":"Your --idle-wait returned: a message arrived while this run was idle, and it may be new work, an ask or news. The conversation is returned to its checkpoint opening, so none of the work after it is in front of you. The files are as that work left them. Read your CheckList and the Decisions of the items you work, then act on what arrived. What arrived:||REPLY<Wait:WAIT-RESULT: RECEIVED|# arrived on: scan:a|a report>"}ask[scan:a;;default] '
-rigGotMid='WAIT-RESULT: RECEIVED|a line|NEXT: inside the report|more report|NEXT: call Wait mode=continue'
-rigAssert "only the Wait's own last line is left off: a line of the report that begins alike stays"                                           "$( rigIdle "$rigGotMid" 'AgentsHarnessIdleWait - scan:a' | LC_ALL=C sed 's/.*What arrived:/What arrived:/' )" 'What arrived:||REPLY<Wait:WAIT-RESULT: RECEIVED|a line|NEXT: inside the report|more report>"}ask[scan:a;;default] '
+rigAssert "only the Wait's own last line is left off: a line of the report that begins alike stays"                                           "$( rigIdle 'WAIT-RESULT: RECEIVED|a line|NEXT: inside the report|more report|NEXT: call Wait mode=continue' 'AgentsHarnessIdleWait - scan:a' | LC_ALL=C sed 's/.*What arrived:/What arrived:/' )" 'What arrived:||REPLY<Wait:WAIT-RESULT: RECEIVED|a line|NEXT: inside the report|more report>"}ask[scan:a;;default] '
 rigAssert "opening is the checkpoint where the run holds both; the work after it is dropped"                                                    "$( rigIdle "$rigGot" 'AgentsHarnessSnapshotTake armed count ; AgentsHarnessSnapshotTake opening count ; harnessMessages+=( "x" ) ; AgentsHarnessSnapshotTake later count ; harnessMessages+=( "y" ) ; AgentsHarnessIdleWait - scan:a ; printf "%s:" "${#harnessMessages[@]}"' )" '2:{"role":"user","content":"Your --idle-wait returned: a message arrived while this run was idle, and it may be new work, an ask or news. The conversation is returned to its checkpoint opening, so none of the work after it is in front of you. The files are as that work left them. Read your CheckList and the Decisions of the items you work, then act on what arrived. What arrived:||REPLY<Wait:WAIT-RESULT: RECEIVED|# arrived on: scan:a|a report>"}ask[scan:a;;default] '
 rigAssert "only armed, of the init kind: the task block is the task, a blank line and the arrival"                                              "$( rigIn "$( rigIdle "$rigGot" 'AgentsHarnessSnapshotTake armed init ; harnessMessages+=( "x" ) ; AgentsHarnessIdleWait 30 scan:a' )" '{"role":"user","content":"init:T||Your --idle-wait returned: a message arrived' )" yes
 rigAssert "a run that is no duty has no scan file to bring current: no scan token is left in what it is given"                                    "$( rigIn "$( rigIdle "$rigGot" 'AgentsHarnessSnapshotTake armed init ; AgentsHarnessIdleWait 30 scan:a' )" '{{scan-state}}' )" no
@@ -294,7 +270,7 @@ rigAssert "a wait that could not be made returns nothing, and says what it said"
 rigIdleSeq(){ ## the Wait's first answer, its second (| between the lines), the calls to make -- as rigIdle, the Wait answering a first call, then every next
 	rm -f "$rigTmp/idle-count"
 	rigUnit 'harnessMessages=( "{\"role\":\"user\",\"content\":\"t\"}" ) ; harnessPrompt=T ; harnessCheckpointTask=T ; sleep(){ :; }
-		AgentsHarnessToolWait(){ local n=$( cat "'"$rigTmp"'/idle-count" 2> /dev/null || printf 0 ) ; n=$(( n + 1 )) ; printf "%s" "$n" > "'"$rigTmp"'/idle-count" ; printf "ask[%s;%s;%s] " "$1" "$2" "$7" >> "'"$rigTmp"'/idle-log" ; if [ "$n" = 1 ] ; then printf "%s\n" "'"$1"'" | tr "|" "\n" ; else printf "%s\n" "'"$2"'" | tr "|" "\n" ; fi ; }
+		AgentsHarnessToolWait(){ local askCount=$( cat "'"$rigTmp"'/idle-count" 2> /dev/null || printf 0 ) ; askCount=$(( askCount + 1 )) ; printf "%s" "$askCount" > "'"$rigTmp"'/idle-count" ; printf "ask[%s;%s;%s] " "$1" "$2" "$7" >> "'"$rigTmp"'/idle-log" ; if [ "$askCount" = 1 ] ; then printf "%s\n" "'"$1"'" | tr "|" "\n" ; else printf "%s\n" "'"$2"'" | tr "|" "\n" ; fi ; }
 		AgentsHarnessReply(){ harnessReply="REPLY<$1:$( printf "%s" "$2" | tr "\n" "|" )>" ; }
 		AgentsHarnessSessionKey(){ printf k ; }
 		AgentsWireInitMessages(){ harnessMessages=( "{\"role\":\"user\",\"content\":\"init:$( printf "%s" "$harnessPrompt" | tr "\n" "|" )\"}" ) ; }
@@ -320,9 +296,9 @@ rigOpText(){ ## text, operation word and arguments -- the Bash call that makes i
 	printf '{"cwd":"%s","command":"printf %%s %s | bash \\"%s\\" %s"}' "$rigDir" "$1" "$rigSession" "${*:2}"
 }
 cat > "$rigTmp/procs.sh" <<'RIGEOF'
-ps -A -ww -o pid=,ppid=,args= | LC_ALL=C awk -v want="AgentsUniversalHarness.sh --agent rig-a --access-root $1" '
-	index( $0, want ) && index( $0, "awk -v want" ) == 0 { mine[$1] = 1 ; parent[$1] = $2 ; }
-	END { for ( one in mine ) { if ( ! ( parent[one] in mine ) ) { top++ ; } ; } ; print top + 0 ; }
+ps -A -ww -o pid=,ppid=,args= | LC_ALL=C awk -v wantText="AgentsUniversalHarness.sh --agent rig-a --access-root $1" '
+	index( $0, wantText ) && index( $0, "awk -v wantText" ) == 0 { isMine[$1] = 1 ; parentOf[$1] = $2 ; }
+	END { for ( onePid in isMine ) { if ( ! ( parentOf[onePid] in isMine ) ) { topCount++ ; } ; } ; print topCount + 0 ; }
 '
 RIGEOF
 rigRestartRun(){ ## scene name, `dismissed` where the run is dismissed before the new code lands, else it is dismissed once its restarted process has asked
@@ -348,10 +324,9 @@ rigRestartRun(){ ## scene name, `dismissed` where the run is dismissed before th
 		HARNESS_ENDPOINT="https://harness-checkpoint.invalid/v1/messages" HARNESS_HOST="harness-checkpoint.invalid" HARNESS_EXTRA_HEADERS="anthropic-version: 2023-06-01" \
 		HARNESS_MODEL_LIGHT="rig-light" HARNESS_MODEL_MAIN="rig-main" HARNESS_TOKEN_LIGHT="rig-not-a-credential" HARNESS_TOKEN_MAIN="rig-not-a-credential" \
 		HARNESS_OUTPUT_TOKENS_LIGHT="4101" HARNESS_OUTPUT_TOKENS_MAIN="4202" MDAT_HARNESS_CONTEXT_TOKENS=0 MDAT_HARNESS_MAX_RESTARTS=1 \
-		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 240 -- bash "$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --agent rig-a --access-root "$rigDir" <<< 'RIG-TASK-MARKER' ) > "$rigDir/out" 2> "$rigDir/err"
-	rigRunStatus=$?
-	wait "$rigLaterTouch" 2> /dev/null
-	[ -z "${rigLaterMark:-}" ] || wait "$rigLaterMark" 2> /dev/null
+		python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 240 -- bash "$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" --agent rig-a --access-root "$rigDir" <<< 'RIG-TASK-MARKER' ) > "$rigDir/out" 2> "$rigDir/err" || :
+	wait "$rigLaterTouch" 2> /dev/null || :
+	[ -z "${rigLaterMark:-}" ] || wait "$rigLaterMark" 2> /dev/null || :
 	rigLaterMark=""
 }
 rigRestartRun restart not-dismissed

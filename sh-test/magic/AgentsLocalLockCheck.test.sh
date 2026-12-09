@@ -37,8 +37,7 @@ rigAssert(){ ## what is asserted, got, want
 rigCaller(){ ## key, tries, hold seconds, report file
 	MMDAPP="$rigTmp/ws" bash -c '
 		. "$1"
-		if AgentsToolsLocalLockTake "$2" "$3" rig 2>/dev/null ; then
-			heldPath="$agentsLocalLockPath"
+		if AgentsToolsLocalLockTakeInto heldPath "$2" "$3" rig 2>/dev/null ; then
 			printf "held %s\n" "$$" >> "$5"
 			sleep "$4"
 			AgentsToolsLocalLockGive "$heldPath"
@@ -100,8 +99,8 @@ rigAssert "every round had exactly one holder"    "$rigBadRounds bad rounds" "0 
 echo "-- a lock taken while another is held: both are given back, neither is left --"
 MMDAPP="$rigTmp/ws" bash -c '
 	. "$1"
-	AgentsToolsLocalLockTake outer 1 rig && outerPath="$agentsLocalLockPath"
-	AgentsToolsLocalLockTake inner 1 rig && innerPath="$agentsLocalLockPath"
+	AgentsToolsLocalLockTakeInto outerPath outer 1 rig
+	AgentsToolsLocalLockTakeInto innerPath inner 1 rig
 	AgentsToolsLocalLockGive "$innerPath"
 	AgentsToolsLocalLockGive "$outerPath"
 ' rig "$rigInclude"
@@ -120,7 +119,7 @@ for rigShimTool in mkdir cat readlink ; do printf '#!/bin/bash\nprintf "%%s\\n" 
 PATH="$rigTmp/shim:/usr/bin:/bin" bash -c 'mkdir -p "$1" && cat /dev/null' rig "$rigTmp/shim-probe"
 rigAssert "control: a mkdir and a cat on the same PATH are seen by the shim" "$( LC_ALL=C awk '$1 == "mkdir" || $1 == "cat" { rigSeen++ ; } END { print rigSeen + 0 ; }' "$rigTmp/shim.calls" 2> /dev/null )" 2
 : > "$rigTmp/shim.calls"
-rigShimSaid="$( MMDAPP="$rigTmp/ws" PATH="$rigTmp/shim:/usr/bin:/bin" bash -c '. "$1" || exit 9 ; set -C ; AgentsToolsLocalLockTake rig-free 3 rig ; case "$-" in *C*) printf C ;; *) printf - ;; esac ; set +C ; AgentsToolsLocalLockGive "$agentsLocalLockPath" ; case "$-" in *C*) printf C ;; *) printf - ;; esac' rig-free "$rigInclude" 2> /dev/null )" || { [ $? -ne 9 ] || rigRefuse "the local lock include did not load: $rigInclude" ; }
+rigShimSaid="$( MMDAPP="$rigTmp/ws" PATH="$rigTmp/shim:/usr/bin:/bin" bash -c '. "$1" || exit 9 ; set -C ; AgentsToolsLocalLockTakeInto rigHeld rig-free 3 rig ; case "$-" in *C*) printf C ;; *) printf - ;; esac ; set +C ; AgentsToolsLocalLockGive "$rigHeld" ; case "$-" in *C*) printf C ;; *) printf - ;; esac' rig-free "$rigInclude" 2> /dev/null )" || { [ $? -ne 9 ] || rigRefuse "the local lock include did not load: $rigInclude" ; }
 rigAssert "no mkdir and no cat ran for a free take and its give" "$( LC_ALL=C awk '$1 == "mkdir" || $1 == "cat" { rigSeen++ ; } END { print rigSeen + 0 ; }' "$rigTmp/shim.calls" 2> /dev/null )" 0
 rigAssert "the caller's set -C was on through the take and off after it turned it off" "$rigShimSaid" "C-"
 

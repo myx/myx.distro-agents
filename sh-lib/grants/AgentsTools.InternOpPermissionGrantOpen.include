@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsPermissionRecordToGrantField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
-type AgentsToolsPermissionAnswerPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
-type AgentsToolsPermissionCeilingRefuse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
-type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
-type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 
 ## AgentsTools.InternOpPermissionGrantOpen.include -- the operation `--intern-op-permission-grant-open`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
 		shift
@@ -18,14 +13,10 @@ type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 				--session-id) grantSession="${2:-}" ; shift 2 ;;
 				--refusal-id) grantRefusal="${2:-}" ; shift 2 ;;
 				--kind) grantKind="${2:-}" ; shift 2 ;;
-				## The member whose holding bounds this grant, where the one who grants is another and holds nothing of its own: a person at a
-				## console, user-<account>, granting as that person within what magic-coordinator holds. The grant is recorded under the
-				## one who grants, never under this member.
+				## Whose holding bounds the grant, for a person at a console who holds nothing; the grant stays recorded under the granter.
 				--holds-as) grantHoldsAs="${2:-}" ; shift 2 ;;
 				--task) grantTask="${2:-}" ; shift 2 ;;
-				## The stamp its grants line is written under, named by an applier that noted it
-				## first (AgentsToolsEscalationApply): the line that stands under it already is not
-				## written again. Without it the line is stamped now, as ever.
+				## The stamp an applier noted first (AgentsToolsEscalationApply): a line already under it is not written again.
 				--stamp) grantStamp="${2:-}" ; shift 2 ;;
 				## Who the permission was asked of, for its tracking post only: it changes no grant.
 				--asked) grantAsked="${2:-}" ; shift 2 ;;
@@ -39,6 +30,7 @@ type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is <granting-member> --session-id <id> --refusal-id <id> --kind once|session|task|contact [--task <item>]" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$grantBy" "<granting-member>" permission-grant-open || { set +e ; return 1 ; }
 		[ -z "$grantHoldsAs" ] || AgentsToolsAssertBareName "$grantHoldsAs" "--holds-as" permission-grant-open || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$grantSession" "--session-id" permission-grant-open || { set +e ; return 1 ; }
@@ -88,9 +80,7 @@ type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 			echo "$MDSC_CMD: ⛔ ERROR: the refusal record $grantRecord lacks its owner, tool or target, so nothing is granted" >&2
 			set +e ; return 1
 		fi
-		## THE GRANTEE: a refusal logged for a contact has `contact:<id>` for its owner. Such a contact is granted for a session
-		## (`session`) or for the contact (`contact`, written as an `allows:` entry of its record) and for nothing else, and the kind
-		## `contact` is for a refusal of a contact alone.
+		## A `contact:<id>` owner is granted for a session or for the contact; the kind `contact` is for such a refusal alone.
 		case "$grantOwner" in
 			contact:*)
 				case "$grantKind" in
@@ -100,6 +90,7 @@ type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 						set +e ; return 1
 					;;
 				esac
+				type AgentsToolsPermissionGranteeAssert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 				AgentsToolsPermissionGranteeAssert "$grantOwner" "the owner of the refusal" permission-grant-open || { set +e ; return 1 ; }
 			;;
 			*)
@@ -113,38 +104,36 @@ type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 			echo "$MDSC_CMD: ⛔ ERROR: $grantBy asked for this call and cannot grant it to itself, so nothing is granted" >&2
 			set +e ; return 1
 		fi
-		## No approving what you do not hold: the approver holds this tool and target, or is
-		## the human-owner. Refused with rc 3 and the holders up the chain, for the caller to
-		## re-address the request to.
-		local grantNatural grantHeld grantHolders grantPlace grantHolder="${grantHoldsAs:-$grantBy}"
+		## Only a holder or the human-owner approves: rc 3 and the holders up the chain, for the caller to re-address.
+		local grantNatural grantHolders grantPlace grantHolder="${grantHoldsAs:-$grantBy}"
+		type AgentsToolsPermissionRecordDecode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 		grantNatural="$( AgentsToolsPermissionRecordDecode "$grantTarget" )"
 		## No write is granted in a read-only place, by anyone: refused first, with the route.
+		type AgentsToolsPermissionCeilingRefuse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 		AgentsToolsPermissionCeilingRefuse "$grantTool" "$grantNatural" "$grantSession" "$grantTool:$grantNatural" || { set +e ; return 1 ; }
-		if ! grantHeld="$( AgentsToolsPermissionHolds "$grantHolder" "$grantTool" "$grantNatural" "$grantSession" )" ; then
-			grantHolders="$( AgentsToolsPermissionHolders "$grantTool" "$grantNatural" "$grantSession" "$grantTask" "$grantOwner $grantHolder" | LC_ALL=C awk '{ printf "%s%s", ( NR > 1 ? " " : "" ), $1 ; }' )" || grantHolders="human-owner"
+		if ! AgentsToolsPermissionHolds "$grantHolder" "$grantTool" "$grantNatural" "$grantSession" > /dev/null ; then
+			grantHolders="$( AgentsToolsPermissionHolders "$grantTool" "$grantNatural" "$grantSession" "$grantTask" "$grantOwner $grantHolder" | LC_ALL=C awk '{ printf "%s%s", ( NR > 1 ? " " : "" ), $1 ; }' )"
 			printf 'NOT-HOLDS: %s %s %s\n' "$grantHolder" "$grantTool" "$grantNatural"
 			printf 'HOLDERS: %s\n' "$grantHolders"
 			echo "$MDSC_CMD: ⛔ ERROR: $grantHolder does not hold $grantTool $grantNatural, so $grantBy cannot grant it; nothing is granted -- the request goes up to: $grantHolders" >&2
 			set +e ; return 3
 		fi
-		## The record's target is in record form and the grants line is colon-delimited, so it
-		## becomes a grants field here.
+		## The record's target form becomes a field of the colon-delimited grants line.
+		type AgentsToolsPermissionRecordToGrantField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
 		grantTarget="$( AgentsToolsPermissionRecordToGrantField "$grantTarget" )"
-		## A grant for a contact, standing: an entry of the `allows:` of its record, as a task's is of its board item, read by the chain
-		## (grant-read, for the holder `contact:<id>`). Written by the contacts store's own function, once for what it holds already.
+		## A standing grant for a contact is an `allows:` entry of its record, written by the contacts store once.
 		if [ "$grantKind" = "contact" ] ; then
-			local grantEntry="contact:$grantTool:$grantTarget:$grantBy:${grantStamp:-$( date -u +%Y%m%dT%H%M%SZ )}"
 			type AgentsToolsContactsAllowAdd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsAccess.include"
-			AgentsToolsContactsAllowAdd "${grantOwner#contact:}" "$grantEntry" "$grantNatural" || {
+			AgentsToolsContactsAllowAdd "${grantOwner#contact:}" "contact:$grantTool:$grantTarget:$grantBy:${grantStamp:-$( date -u +%Y%m%dT%H%M%SZ )}" "$grantNatural" || {
 				echo "$MDSC_CMD: ⛔ ERROR: can't write the grant for $grantRefusal into the record of $grantOwner, so nothing is granted" >&2
 				set +e ; return 1
 			}
+			type AgentsToolsPermissionAnswerPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 			AgentsToolsPermissionAnswerPost grant "$grantOwner" "$grantDir" "$grantSession" "$grantRefusal" "$grantTool" "$grantNatural" "$grantBy" "contact ${grantOwner#contact:}" "$grantAsked"
 			printf 'GRANT: contact %s\n' "$grantRefusal"
 			return 0
 		fi
-		## One line per stamp: where the line this call would write stands already, the grant was
-		## written by the apply that stopped after it, so nothing is written or said a second time.
+		## A line already written under this stamp, by an apply that stopped after it, is not written or said again.
 		if [ -n "$grantStamp" ] && LC_ALL=C grep -q -x -F -- "$grantKind:$grantTool:$grantTarget:$grantBy:$grantStamp:$grantRefusal" "$grantDir/grants" 2>/dev/null ; then
 			printf 'GRANT: %s %s\n' "$grantKind" "$grantRefusal"
 			return 0
@@ -157,6 +146,7 @@ type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 			}
 		fi
 		## The place its path lies in, as name:relative, recorded beside it as a hint.
+		type AgentsToolsPermissionPlaceHint > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 		grantPlace="$( AgentsToolsPermissionPlaceHint "$grantNatural" )"
 		if [ -n "$grantPlace" ] ; then
 			printf '%s\t%s\n' "$grantNatural" "$grantPlace" > "$grantDir/$grantRefusal.places" \
@@ -169,6 +159,7 @@ type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 			set +e ; return 1
 		}
 		## Interim, until the grants move into the session file itself: that file is written again now.
+		type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 		AgentsToolsGrantsStoreTouchDir "$grantDir"
 		## Said where its refusal was, in the session's tracking-thread: one post per grant written.
 		local grantScope="$grantKind"
@@ -176,6 +167,7 @@ type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 			session) grantScope="this session" ;;
 			task) grantScope="task $grantTask" ;;
 		esac
+		type AgentsToolsPermissionAnswerPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 		AgentsToolsPermissionAnswerPost grant "$grantOwner" "$grantDir" "$grantSession" "$grantRefusal" "$grantTool" "$grantNatural" "$grantBy" "$grantScope" "$grantAsked"
 		printf 'GRANT: %s %s\n' "$grantKind" "$grantRefusal"
 		return 0

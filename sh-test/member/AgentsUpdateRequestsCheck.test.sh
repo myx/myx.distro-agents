@@ -1,31 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the librarian's queue of update requests (F7.7 of the refactorings epic): AgentLibrarianTools.fn.sh --request-update,
-## --request-result, --queue-list, --queue-take and --queue-done. The queue is magic-librarian's inbox itself, with no store of its own: a request
-## is an inquiry-* in its incoming/ that carries an `update-kind`, and it is closed into processed/ by the inbox operation, its outcome in
-## `update-outcome` and `update-result`. Run rather than read, in a rig: a data root with the inboxes, a skillset root with the members, a member
-## registry with one source copy, the sessions of the librarian with the routines they run, the real tooling.
-## Held:
-##   1. A REQUEST, of the three kinds (a document, the knowledge base, a skill file) and the three forms: a message (--from-stdin|--from-file), a
-##      whole text (--whole-text, a skill only), a concrete edit (--old/--new or --old-from-file/--new-from-file, a skill only). Filed as one
-##      inquiry into magic-librarian's inbox, from the template block, its words and its blocks whole (quotes, backslashes, accents, several lines,
-##      a text with no final line break); its name is printed; the inquiry meets the inquiry contract. THE TOOLING RECORDS the target file's date
-##      and checksum itself (`none` for a skill file not there yet, nothing for a topic or a path that is no file). Refused, with nothing filed: a
-##      call from no member, a kind that is none of the three, no target or reason, no text, an empty one, two sources, an unknown option, a target
-##      or a reason too long, a whole text or an edit for a document, an edit that lacks its old or its new string or changes nothing, a skill
-##      whose source copy is not one, a text that holds a line of a block of its own.
-##   2. --reply sets `reply-requested: yes`; a request made without it carries no such key.
-##   3. LIST AND TAKE. Only the inquiries that carry an update-kind are the queue, whoever else's mail is in the inbox: --queue-list a row each in the
-##      order of their names (name, kind, target, form, from, date); --queue-take one batch, each request whole under a line of its own with where
-##      its base stands (BASE: or BASE-CHANGED: -- changed, gone, there now and not then); neither moves anything; an empty queue says so.
-##   4. --request-result reads a request that waits as waiting and one that is closed as done, with its outcome and result; a name that is no
-##      request is unknown (exit 1).
-##   5. --queue-done, the librarian only, one of three: --result (closed), --refuse (refused), --apply (applied; a whole text or an edit of a skill
-##      file only, by the path and the checks of --skillset-upsert: no permission ask at all while learning is on (S6.42), with learning off, with the
-##      file changed under a whole text, with the old string gone or twice, it is refused, says why and the request still waits). A closed request
-##      leaves the queue and meets the inquiry contract with its outcome and result.
-##   6. THE REPLY. A request made with --reply files one note with the outcome into the requester's inbox when it is closed, whichever way it is
-##      closed; a request made without --reply sends nothing back, whichever way it is closed.
-## Offline, rig tree only: nothing here reaches Slack or any endpoint.
+## Check of the librarian's queue of update requests, the real tooling in a rig tree, offline. What it holds: MAGIC.md.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -73,7 +47,7 @@ printf 'keeper-install\t%s\t.local-symlink\trig/skillset/keeper-install\t%s\n' "
 printf 'The guide of the rig.\n' > "$rigWs/docs/guide.md"
 rigHereOrig="$( cat "$rigHere" ; printf x )" ; rigHereOrig="${rigHereOrig%x}"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
-rigOwnerWs="${rigWs:-$rigTmp/ws}" rigOwnerData="${rigData:-${rigD:-${rigStore:-${rigOut:-$rigTmp/data}}}}" rigOwnerHome="${rigHome:-$rigTmp/home}" rigOwnerSkills="${rigSkills:-$rigTmp/skills}"
+rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigHome" rigOwnerSkills="$rigSkills"
 ## the rig's own process list: a session runs while a stand-in process is listed under its id
 rigRealTool ps "$rigTmp/bin/ps.real" ; : > "$rigTmp/ps.list"
 cat > "$rigTmp/bin/ps" <<'RIGPS'
@@ -93,7 +67,7 @@ esac
 exec "${0%/*}/ps.real" "$@"
 RIGPS
 chmod +x "$rigTmp/bin/ps"
-bash -c 'sleep 600 ; :' rig-standin > /dev/null 2>&1 < /dev/null &
+bash -c 'exec sleep 600' rig-standin > /dev/null 2>&1 < /dev/null &
 rigStand="$!" ; rigStarted="$rigStarted $rigStand" ; rigProcNote "$rigStand" ; disown "$rigStand" 2> /dev/null || :
 ## the librarian's sessions: one in a routine that allows the write, one in no routine
 for rigDir in "$rigSkills/magic-librarian" "$rigData/members/magic-librarian" ; do
@@ -129,7 +103,7 @@ rigValidateNote(){ ## inbox file -- the same as a note
 	( cd "$rigWs" && rigEnv bash "$rigDispatcher" --intern-doc-validate inbox-item.note "$1" 2> /dev/null < /dev/null ) | LC_ALL=C grep -c . || :
 }
 rigKey(){ ## file, key
-	LC_ALL=C awk -v want="$2: " 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } index( $0, want ) == 1 { print substr( $0, length( want ) + 1 ) ; exit ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -v wantHead="$2: " 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } index( $0, wantHead ) == 1 { print substr( $0, length( wantHead ) + 1 ) ; exit ; }' "$1" 2> /dev/null
 }
 rigCount(){ ## folder -- the inquiries in it
 	ls "$1" 2> /dev/null | LC_ALL=C grep -c '^inquiry-' || :
@@ -260,10 +234,10 @@ rigAssert "the rows are in the order of their names" "$( LC_ALL=C cut -f1 "$rigT
 rigRun "$rigTmp/t3" --queue-take
 rigAssert "taken, the batch says how many wait and holds each request whole under a line of its own" "$rigRc $( LC_ALL=C sed -n 1p "$rigTmp/t3.out" ) $( LC_ALL=C grep -c '^=== UPDATE-REQUEST [1-9]/9: inquiry-' "$rigTmp/t3.out" ) $( rigHas 'A "quoted" word, a back\slash' "$rigTmp/t3.out" ) $( rigHas 'With no break at the end' "$rigTmp/t3.out" ) $( rigHas 'No update-kind here.' "$rigTmp/t3.out" )" "0 UPDATE-BATCH: 9 request(s) waiting 9 1 1 0"
 rigBaseIs(){ ## request name, batch file, text -- 1 where the base line of that request in the batch begins with the text, else 0 (none: 0)
-	LC_ALL=C awk -v name="$1" -v want="$3" 'index( $0, "=== UPDATE-REQUEST " ) == 1 { on = ( index( $0, name ) > 0 ) ; next ; } on && ( index( $0, "BASE:" ) == 1 || index( $0, "BASE-CHANGED:" ) == 1 ) { found = ( index( $0, want ) == 1 ) ; exit ; } END { print found + 0 ; }' "$2"
+	LC_ALL=C awk -v requestName="$1" -v wantText="$3" 'index( $0, "=== UPDATE-REQUEST " ) == 1 { inRequest = ( index( $0, requestName ) > 0 ) ; next ; } inRequest && ( index( $0, "BASE:" ) == 1 || index( $0, "BASE-CHANGED:" ) == 1 ) { isMatch = ( index( $0, wantText ) == 1 ) ; exit ; } END { print isMatch + 0 ; }' "$2"
 }
 rigBaseAny(){ ## request name, batch file -- how many base lines that request has in the batch
-	LC_ALL=C awk -v name="$1" 'index( $0, "=== UPDATE-REQUEST " ) == 1 { on = ( index( $0, name ) > 0 ) ; next ; } on && ( index( $0, "BASE:" ) == 1 || index( $0, "BASE-CHANGED:" ) == 1 ) { n++ ; } END { print n + 0 ; }' "$2"
+	LC_ALL=C awk -v requestName="$1" 'index( $0, "=== UPDATE-REQUEST " ) == 1 { inRequest = ( index( $0, requestName ) > 0 ) ; next ; } inRequest && ( index( $0, "BASE:" ) == 1 || index( $0, "BASE-CHANGED:" ) == 1 ) { baseCount++ ; } END { print baseCount + 0 ; }' "$2"
 }
 rigAssert "where the base stands: BASE for the document and the skill file as they were, BASE for the file not there yet and not there now" "$( rigBaseIs "$rigNameA" "$rigTmp/t3.out" 'BASE: docs/guide.md is unchanged since this was written' ) $( rigBaseIs "$rigNameC" "$rigTmp/t3.out" 'BASE: keeper-here:keeper-here.armed.md is unchanged since this was written' ) $( rigBaseIs "$rigNameD" "$rigTmp/t3.out" 'BASE: the file was not there when this was written, and is not there now' )" "1 1 1"
 rigAssert "a topic recorded no base: no line for it" "$( rigBaseAny "$rigNameB" "$rigTmp/t3.out" )" "0"
@@ -329,7 +303,7 @@ rigAs="" ; rigSid=""
 rigOther "$rigTmp/lrn3" DistroAgentsDispatcher.fn.sh --override-flag learning
 rigAs=magic-librarian ; rigSid=lib-bare
 rigRun "$rigTmp/a6c" --queue-done "$rigNameE" --apply
-rigAssert "a session that runs no routine at all: the apply goes ahead with no refusal, no ask and no REFUSAL-ID (S6.42), and the whole text lands" "$rigRc $( rigHas 'REFUSAL-ID' "$rigTmp/a6c.err" ) $( ls "$rigWs/.local/agents/sessions/lib-bare" 2> /dev/null | LC_ALL=C grep -c '^refusal-' ) $( LC_ALL=C grep -c "^OK: wrote $rigSrc/keeper-here/reference/new-notes.md (a new file)\$" "$rigTmp/a6c.out" ) $( cmp -s "$rigSrc/keeper-here/reference/new-notes.md" "$rigTmp/whole.md" && printf same )" "0 0 0 1 same"
+rigAssert "a session that runs no routine at all: the apply goes ahead with no refusal, no ask and no REFUSAL-ID, and the whole text lands" "$rigRc $( rigHas 'REFUSAL-ID' "$rigTmp/a6c.err" ) $( ls "$rigWs/.local/agents/sessions/lib-bare" 2> /dev/null | LC_ALL=C grep -c '^refusal-' ) $( LC_ALL=C grep -c "^OK: wrote $rigSrc/keeper-here/reference/new-notes.md (a new file)\$" "$rigTmp/a6c.out" ) $( cmp -s "$rigSrc/keeper-here/reference/new-notes.md" "$rigTmp/whole.md" && printf same )" "0 0 0 1 same"
 rigAssert "the request is closed applied, with where it wrote" "$( LC_ALL=C grep -c '^closed: inquiry-' "$rigTmp/a6c.out" ) [$( rigKey "$rigDone/$rigNameE" update-outcome )] [$( rigKey "$rigDone/$rigNameE" update-result )] $( rigValidate "$rigDone/$rigNameE" ) $( [ -f "$rigIn/$rigNameE" ] && printf still-waiting )" "1 [applied] [wrote $rigSrc/keeper-here/reference/new-notes.md (a new file)] 0 "
 rigNoteE="$( ls "$rigMemberIn" | LC_ALL=C grep '^note-' | LC_ALL=C sed -n 1p )"
 rigAssert "it asked for a reply, so one note went to the requester's inbox: from the librarian, to the requester, saying the outcome, the request and the result" "$( rigNotes "$rigMemberIn" ) $( printf '%s' "$rigNoteE" | LC_ALL=C grep -c -E "^note-[0-9]{8}T[0-9]{4}Z-update-applied-.*\.md\$" ) $( rigKey "$rigMemberIn/$rigNoteE" type ) $( rigKey "$rigMemberIn/$rigNoteE" from ) $( rigKey "$rigMemberIn/$rigNoteE" owner ) $( rigHas "# Note: your request $rigNameE is applied" "$rigMemberIn/$rigNoteE" ) $( rigHas "was applied: wrote $rigSrc/keeper-here/reference/new-notes.md (a new file)" "$rigMemberIn/$rigNoteE" ) $( rigValidateNote "$rigMemberIn/$rigNoteE" )" "1 1 note magic-librarian rig-member 1 1 0"

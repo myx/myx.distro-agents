@@ -165,11 +165,11 @@ printf 'rig-orig\n' > "$rigTmp/ws/IN/lk"
 rigEdit "$rigTmp/ws/IN/lk" rig-orig rig-new "$rigTmp/r.live"
 rigAssert "control: a live holder's lock refuses the edit" "$( sed -n '2s/^\(ERROR: could not take the write lock\).*/\1/p' "$rigTmp/r.live" )" "ERROR: could not take the write lock"
 ## The lock's tries and a writing tool's window are read from their own files: the refusal must come inside the window.
-rigAccessLib="$( LC_ALL=C grep -l '^AgentsHarnessLockTake()' "$rigHere"/*/*.include 2> /dev/null )"
-[ -f "$rigAccessLib" ] || rigRefuse "no include of the package defines AgentsHarnessLockTake"
+rigAccessLib="$( LC_ALL=C grep -l '^AgentsHarnessLockTakeInto()' "$rigHere"/*/*.include 2> /dev/null )"
+[ -f "$rigAccessLib" ] || rigRefuse "no include of the package defines AgentsHarnessLockTakeInto"
 rigWindowLib="$( LC_ALL=C grep -l -E '^Edit[[:space:]]+[0-9]+' "$rigHere"/*/*.include 2> /dev/null )"
 [ -f "$rigWindowLib" ] || rigRefuse "no one include of the package holds the window of Edit: ${rigWindowLib:-none}"
-rigLockTries="$( LC_ALL=C awk '/^AgentsHarnessLockTake\(\)/ { inFn = 1 ; } inFn && match( $0, /AgentsToolsLocalLockTake "\$lockKey" [0-9]+/ ) { lockWords = substr( $0, RSTART, RLENGTH ) ; sub( /.* /, "", lockWords ) ; print lockWords ; exit ; }' "$rigAccessLib" )"
+rigLockTries="$( LC_ALL=C awk '/^AgentsHarnessLockTakeInto\(\)/ { inFn = 1 ; } inFn && match( $0, /AgentsToolsLocalLockTakeInto "\$1" "\$lockKey" [0-9]+/ ) { lockWords = substr( $0, RSTART, RLENGTH ) ; sub( /.* /, "", lockWords ) ; print lockWords ; exit ; }' "$rigAccessLib" )"
 rigEditWindow="$( LC_ALL=C awk -F'\t' '$1 == "Edit" { print $2 ; exit ; }' "$rigWindowLib" )"
 rigAssert "the write lock's wait ends 10 s or more before the Edit window, so a held lock is refused inside the call" "$( [ -n "$rigLockTries" ] && [ -n "$rigEditWindow" ] && [ $(( rigLockTries + 10 )) -le "$rigEditWindow" ] && printf inside || printf 'tries=%s window=%s' "${rigLockTries:-none}" "${rigEditWindow:-none}" )" inside
 rigAssert "and nothing was written"                   "$( cat "$rigTmp/ws/IN/lk" )" rig-orig

@@ -126,7 +126,7 @@ AgentsToolsCheckListSeed(){ ## session id, member name, the routine's step names
 	## The list is read ONCE and kept in the shell: the trailing-newline test and the "already holds it"
 	## test were a tail and a grep per item, and both are the same string read here.
 	if [ -f "$seedFile" ] ; then
-		seedHeld="$( < "$seedFile" ; printf x )" ; seedHeld="${seedHeld%x}"
+		seedHeld="$( cat "$seedFile" ; printf x )" ; seedHeld="${seedHeld%x}"
 		printf '%s' "$seedHeld" > "$seedTemp"
 	fi
 	case "$seedHeld" in ''|*$'\n') ;; *) printf '\n' >> "$seedTemp" ; seedHeld="$seedHeld"$'\n' ;; esac

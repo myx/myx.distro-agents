@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-set -e
-
 ## AgentsUniversalHarness.sh -- the universal tool-calling harness: all the logic, no provider specifics.
 ## A provider stub sets HARNESS_* and execs it. AgentsHarnessSelfCheck and AgentsHarnessContainmentCheck
 ## find code here by exact spellings, so a rename changes both. Design decisions: MAGIC.md.
+set -e
 
 ## A PATH with no `bash` gains this bash's directory at its END, so nothing is ever shadowed.
 case "$BASH" in /*/bash) command -v bash > /dev/null 2>&1 || { PATH="${PATH:+$PATH:}${BASH%/*}" ; export PATH ; } ;; esac

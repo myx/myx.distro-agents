@@ -12,9 +12,9 @@ AgentsSessionThread(){ ## session
 	if [ -z "$threadValue" ] ; then
 		printf -v threadRecord '%s/%s/%s/%s.spawn.md' "${MMDAPP%/}" "$agentsSpawnedStoreLeaf" "$threadSession" "$threadSession"
 		if [ -f "$threadRecord" ] ; then
-			threadValue="$( LC_ALL=C awk '$0 == "---" { if ( ++fence > 1 ) exit ; next ; } fence == 1 && index( $0, "session-thread: " ) == 1 { print substr( $0, 17 ) ; exit ; }' "$threadRecord" 2> /dev/null )"
+			threadValue="$( LC_ALL=C awk '$0 == "---" { if ( ++fenceDepth > 1 ) exit ; next ; } fenceDepth == 1 && index( $0, "session-thread: " ) == 1 { print substr( $0, 17 ) ; exit ; }' "$threadRecord" 2> /dev/null )"
 		fi
-		case "$threadValue" in [A-Z]*:[0-9]*.[0-9]*) printf '%s\n' "$threadValue" > "$threadHere/session.thread" 2> /dev/null || : ;; *) threadValue="" ;; esac
+		case "$threadValue" in [ABCDEFGHIJKLMNOPQRSTUVWXYZ]*:[0123456789]*.[0123456789]*) printf '%s\n' "$threadValue" > "$threadHere/session.thread" 2> /dev/null || : ;; *) threadValue="" ;; esac
 	fi
 	printf '%s' "$threadValue"
 }
@@ -29,7 +29,7 @@ AgentsSessionHasDeathRecord(){ ## session
 }
 AgentsSessionRunDead(){ ## session, run
 	[ -n "${2:-}" ] && AgentsSessionHasDeathRecord "${1:-}" || return 1
-	LC_ALL=C awk -v want="$2" '$1 == want { found = 1 ; exit ; } END { exit ( found ? 0 : 1 ) ; }' "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/control/dead" 2> /dev/null
+	LC_ALL=C awk -v wantRun="$2" '$1 == wantRun { hasLine = 1 ; exit ; } END { exit ( hasLine ? 0 : 1 ) ; }' "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/control/dead" 2> /dev/null
 }
 AgentsSessionDeathSessions(){
 	local deathFile deathSession
@@ -84,7 +84,7 @@ AgentsSessionRunClosed(){ ## session, run (`-` or empty: the session itself)
 	case "$closedWant" in ''|-) closedWant="${1:-}" ;; esac
 	AgentsSessionMarkerFileInto closedFile "${1:-}" control/closed || return 1
 	[ -e "$closedFile" ] || return 1
-	LC_ALL=C awk -v want="$closedWant" '$1 == want { found = 1 ; exit ; } END { exit ( found ? 0 : 1 ) ; }' "$closedFile" 2> /dev/null
+	LC_ALL=C awk -v wantRun="$closedWant" '$1 == wantRun { hasLine = 1 ; exit ; } END { exit ( hasLine ? 0 : 1 ) ; }' "$closedFile" 2> /dev/null
 }
 AgentsSessionLaunchWordInto(){ ## variable, session
 	local launchLine=""
@@ -94,8 +94,7 @@ AgentsSessionLaunchWordInto(){ ## variable, session
 	printf -v "$1" '%s' "$launchLine"
 }
 
-## The moment a run was launched, in epoch seconds, into the named variable: the time of the launch marker the run was given,
-## else of the launch marker its session's store keeps. Empty where neither holds one.
+## the run's launch moment, epoch seconds: its own launch marker's time, else its session store's; empty where none
 AgentsSessionLaunchEpochInto(){ ## variable, session, launch marker the run was given (may be empty)
 	local launchMark="" launchAt=""
 	printf -v "$1" '%s' ""
@@ -120,9 +119,7 @@ AgentsSessionWaitSourcesLineInto(){ ## variable, session
 	printf -v "$1" '%s' "$waitLine"
 }
 
-## The held dismissal of a session, into the named variables: who dismissed it, then `handback-given`
-## where its handback is given already. rc 1 where none is held. The record stays until AgentsSessionDismissHeldDrop:
-## a dismissal that must still wait is kept for a later Wait.
+## who dismissed the session and whether its handback is given; rc 1 none. Kept until AgentsSessionDismissHeldDrop
 AgentsSessionDismissHeldInto(){ ## who variable, handback variable, session
 	local takeFile takeBy="" takeHandback=""
 	printf -v "$1" '%s' "" ; printf -v "$2" '%s' ""
@@ -168,17 +165,14 @@ AgentsSessionRunRecordInto(){ ## variable, run id, workspace (default MMDAPP)
 				esac
 			done < "$recordOne"
 			case "$recordSaid" in ''|"$2") printf -v "$1" '%s' "$recordOne" ; return 0 ;; esac
-			## A joined leg writes its own run id into the record of the session it joins (spawnRunId, AgentsTools.InternOpAgentSpawnProxy.include),
-			## and its `session-id:`, written before it, still names that session: the file is the session's record.
+			## a joined leg writes its run id into the joined session's record, whose `session-id:` still names that session
 			[ "$recordSession" != "$2" ] || { printf -v "$1" '%s' "$recordOne" ; return 0 ; }
 		done
 	done
 	return 1
 }
 
-## The headers of a run's record (AgentsSessionRunRecordInto) into the named variables, `<variable>=<key>` a pair, in one
-## read. Each value is the first line of its key in the record's first frontmatter block, as AgentsToolsFrontmatterKey
-## reads one. rc 1, every variable empty, where the run has no record; rc 0 with no pairs answers whether it has one.
+## `<variable>=<key>` pairs from the record's frontmatter in one read; rc 1 no record, rc 0 with no pairs it has one
 AgentsSessionRunHeadersInto(){ ## run id, variable=key...
 	local headRun="${1:-}" headRecord="" headPair headOne headKeys="" headValues=""
 	shift
@@ -190,8 +184,7 @@ AgentsSessionRunHeadersInto(){ ## run id, variable=key...
 	return 0
 }
 
-## Whether a session has a spawn record of its own: rc 0 it has. The usual path first, the kept
-## per-session list second, so a Wait call never globs over every spawn folder.
+## rc 0 the session has a spawn record: the usual path first, then the kept per-session list, never every folder
 AgentsSessionHasSpawnRecord(){ ## session
 	local usualRecord=""
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
@@ -209,12 +202,11 @@ AgentsSessionKeptChangeIs(){ ## session, change path
 	[ "${2:-}" = "$keptWant" ]
 }
 
-## The moment the session's record of deaths found the run dead: the last found= word of the run's first line there.
-## rc 1, nothing printed, where the record names no such moment for the run.
+## the last found= word of the run's first line in the death record; rc 1 where it names none
 AgentsSessionRunDeathFound(){ ## session, run
 	[ -n "${2:-}" ] && AgentsSessionHasDeathRecord "${1:-}" || return 1
-	LC_ALL=C awk -v want="$2" '
-		index( $0, want " " ) == 1 { for ( wordIdx = 1 ; wordIdx <= NF ; wordIdx++ ) if ( index( $wordIdx, "found=" ) == 1 ) foundAt = substr( $wordIdx, 7 ) ; exit ; }
+	LC_ALL=C awk -v wantRun="$2" '
+		index( $0, wantRun " " ) == 1 { for ( wordIdx = 1 ; wordIdx <= NF ; wordIdx++ ) if ( index( $wordIdx, "found=" ) == 1 ) foundAt = substr( $wordIdx, 7 ) ; exit ; }
 		END { if ( foundAt == "" ) exit 1 ; print foundAt ; }
 	' "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$1/control/dead" 2> /dev/null
 }
@@ -240,9 +232,7 @@ AgentsSessionGrantLinesInto(){ ## variable, session
 	printf -v "$1" '%s' "$grantAll"
 }
 
-## The front-matter fields of a refusal record a session keeps (`<refusal id>.md`) into the named variables, `<variable>=<key>` a
-## pair, in one read with no process. rc 1, every variable empty, where the session keeps no such record; rc 0 with no pairs
-## answers whether it keeps one.
+## `<variable>=<key>` pairs of `<refusal id>.md`, no process; rc 1 no such record, rc 0 with no pairs it is kept
 AgentsSessionRefusalHeadersInto(){ ## session, refusal id, variable=key...
 	local refusalSession="${1:-}" refusalId="${2:-}" refusalFile refusalPair refusalName refusalLine refusalFront=""
 	shift 2
@@ -275,8 +265,7 @@ AgentsSessionRunStoreIdInto(){ ## variable, run, session (may be empty)
 	if [ -d "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$2" ] ; then printf -v "$1" '%s' "$2" ; else printf -v "$1" '%s' "${3:-$2}" ; fi
 }
 
-## A run's activity mark `<round> <epoch> <word>` into the epoch and word variables, and the round into the round variable where
-## one is named: its own store's, else its session's. rc 1 where it left none.
+## a run's `<round> <epoch> <word>` mark, its own store's else its session's; rc 1 none
 AgentsSessionActivityInto(){ ## epoch variable, word variable, run, session (may be empty), round variable (optional)
 	local activityId activityRound
 	printf -v "$1" '%s' "" ; printf -v "$2" '%s' ""
@@ -292,7 +281,7 @@ AgentsSessionActivityInto(){ ## epoch variable, word variable, run, session (may
 
 AgentsSessionRunActivityInto(){ ## word variable, run (may be empty)
 	local activityVar="$1" activityDir="" activityLine activityLast="" activityEnded="" activityYear activityMonth activityStamp
-	case "$activityVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
+	case "$activityVar" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*) return 1 ;; esac
 	printf -v "$activityVar" '%s' "working"
 	AgentsSessionFolderInto activityDir "${MMDAPP:-}" "${2:-}" || return 0
 	[ -f "$activityDir/milestones" ] || return 0
@@ -309,7 +298,7 @@ AgentsSessionRunActivityInto(){ ## word variable, run (may be empty)
 	AgentsToolsFileMtimeInto activityEnded "$activityDir/wait/state" || activityEnded=""
 	## A wait/state that cannot be dated says nothing of a wait: working, as any run not known to wait.
 	case "$activityEnded" in ''|*[!0123456789]*) return 0 ;; esac
-	## The line's own time, `2026-10-12T23:15:19Z`, as seconds since 1970, by the calendar alone.
+	## the line's ISO time as epoch seconds, by the calendar alone
 	activityYear=$(( 10#${activityLast:0:4} )) ; activityMonth=$(( 10#${activityLast:5:2} ))
 	[ "$activityMonth" -gt 2 ] || { activityYear=$(( activityYear - 1 )) ; activityMonth=$(( activityMonth + 12 )) ; }
 	activityStamp=$(( ( 365 * activityYear + activityYear / 4 - activityYear / 100 + activityYear / 400 + ( 153 * ( activityMonth - 3 ) + 2 ) / 5 + 10#${activityLast:8:2} - 719469 ) * 86400 + 10#${activityLast:11:2} * 3600 + 10#${activityLast:14:2} * 60 + 10#${activityLast:17:2} ))
@@ -320,7 +309,7 @@ AgentsSessionRunActivityInto(){ ## word variable, run (may be empty)
 
 AgentsSessionRowsInto(){ ## array variable, workspace (default MMDAPP)
 	local rowsVar="$1" rowsWs="${2:-${MMDAPP:-}}" rowsFile rowsLine measuredRows="" measuredDated="" measuredAny="false"
-	case "$rowsVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
+	case "$rowsVar" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*) return 1 ;; esac
 	case "${rowsWs%/}" in ''|/) return 1 ;; esac
 	eval "$rowsVar=()"
 	type AgentsToolsRegistryMeasureRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
@@ -345,7 +334,7 @@ AgentsSessionLogHandbackIdle(){ ## run, session (may be empty)
 	local idleLog="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/${1:-}/session.log"
 	case "${1:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	[ -f "$idleLog" ] || idleLog="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/${2:-}/session.log"
-	LC_ALL=C awk '/📦 SubagentHandback/ { seen = 1 ; busy = 0 ; next ; } /^   [^ ]+ +[A-Za-z]/ && !/ Wait / && !/prompt cache/ { busy = 1 ; } END { exit ( seen && ! busy ) ? 0 : 1 ; }' "$idleLog" 2> /dev/null
+	LC_ALL=C awk '/📦 SubagentHandback/ { hasHandback = 1 ; hasLaterTool = 0 ; next ; } /^   [^ ]+ +[A-Za-z]/ && !/ Wait / && !/prompt cache/ { hasLaterTool = 1 ; } END { exit ( hasHandback && ! hasLaterTool ) ? 0 : 1 ; }' "$idleLog" 2> /dev/null
 }
 
 ## The epoch of the last write of a run's session log, into the named variable: the run's own log, else its session's. rc 1 where it has none.
@@ -361,22 +350,24 @@ AgentsSessionLogEpochInto(){ ## variable, run, session (may be empty)
 	printf -v "$1" '%s' "$epochValue"
 }
 
-## The lines supervision reads of every session feed taken since a moment, `<session><TAB><member or -><TAB><line>` a line. It
-## reads the store whole, once on a supervision pass (AgentsHotPathWalksCheck's @one-off row for this function), and is
-## not on a call path.
+## `<session> TAB <member or -> TAB <line>` of every feed since a moment: a whole-store walk, not on a call path
 AgentsSessionFeedLinesSince(){ ## since epoch, since ISO stamp
 	local feedStat feedFeeds=() feedRoster feedMembers="" feedDir
+	local feedPosted=( "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf"/*/feed.posting )
 	while IFS= read -r feedStat ; do
 		case "${feedStat%% *}" in ''|*[!0123456789]*) continue ;; esac
 		[ "${feedStat%% *}" -ge "$1" ] || continue
 		feedFeeds+=( "${feedStat#* }" ) ; feedDir="${feedStat#* }" ; feedDir="${feedDir%/*}"
 		for feedRoster in "$feedDir"/dms-roster.* ; do [ ! -e "$feedRoster" ] || { feedMembers="$feedMembers${feedDir##*/} ${feedRoster##*/dms-roster.}"$'\n' ; break ; } ; done
-	done <<< "$( for feedPosting in "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf"/*/feed.posting ; do [ -f "$feedPosting" ] || continue ; printf '%s %s\n' "$( date -r "$feedPosting" +%s 2> /dev/null )" "$feedPosting" ; done )"
+	done <<< "$( case "$OSTYPE" in
+		(linux*) LC_ALL=C stat -c '%Y %n' "${feedPosted[@]}" 2> /dev/null ;;
+		(*) LC_ALL=C stat -f '%m %N' "${feedPosted[@]}" 2> /dev/null ;;
+	esac )"
 	[ ${#feedFeeds[@]} -gt 0 ] || return 0
-	feedMembers="$feedMembers" LC_ALL=C awk -v since="$2" '
-		BEGIN { rosterCount = split( ENVIRON["feedMembers"], rosterLine, "\n" ) ; for ( at = 1 ; at <= rosterCount ; at++ ) { split( rosterLine[at], rosterPair, " " ) ; memberOf[rosterPair[1]] = rosterPair[2] ; } ; }
+	feedMembers="$feedMembers" LC_ALL=C awk -v sinceStamp="$2" '
+		BEGIN { rosterCount = split( ENVIRON["feedMembers"], rosterLine, "\n" ) ; for ( rosterAt = 1 ; rosterAt <= rosterCount ; rosterAt++ ) { split( rosterLine[rosterAt], rosterPair, " " ) ; memberOf[rosterPair[1]] = rosterPair[2] ; } ; }
 		FNR == 1 { feedSession = FILENAME ; sub( /\/feed\.posting$/, "", feedSession ) ; sub( /.*\//, "", feedSession ) ; }
-		/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9:]+Z / && $1 >= since { print feedSession "\t" ( feedSession in memberOf ? memberOf[feedSession] : "-" ) "\t" $0 ; }
+		/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9:]+Z / && $1 >= sinceStamp { print feedSession "\t" ( feedSession in memberOf ? memberOf[feedSession] : "-" ) "\t" $0 ; }
 	' "${feedFeeds[@]}"
 }
 
@@ -386,8 +377,7 @@ AgentsSessionFolderStartedRecords(){ ## spawned folder name
 	return 0
 }
 
-## The sessions store of a workspace, the folder of one of its sessions, and the record file of one of its runs, into the named
-## variable. Every reader of them asks here: no other part builds a path into the store. Nothing is created here.
+## the sessions store, a session's folder and a run's record: no other part builds a path into the store
 AgentsSessionFolderInto(){ ## variable, workspace, session
 	local folderStore=""
 	printf -v "$1" '%s' ""
@@ -405,8 +395,7 @@ AgentsSpawnRecordInto(){ ## variable, workspace, sandbox, run
 	printf -v "$1" '%s/%s/%s.spawn.md' "$recordStore" "$3" "$4"
 }
 
-## The record of a run, by the run's own id: the store's folders are named by a tracking name or by a session id, so the folder is
-## searched for the name and never built from it. rc 1, the variable empty, where no folder holds that record.
+## a run's record by its own id, searched: folders are named by tracking name or session id; rc 1 none
 AgentsSpawnRecordFindInto(){ ## variable, workspace, run
 	local findStore="" findRecord
 	printf -v "$1" '%s' ""
@@ -418,8 +407,7 @@ AgentsSpawnRecordFindInto(){ ## variable, workspace, run
 	return 1
 }
 
-## One file of a spawn's folder, by its part name: `session.thread`, the thread the proxy writes for one run. rc 1, the variable
-## empty, for a folder or a part that is no bare name.
+## one part of a spawn's folder, such as `session.thread`; rc 1 where a name is not bare
 AgentsSpawnPartInto(){ ## variable, workspace, folder name, part name
 	local partSpawnStore=""
 	printf -v "$1" '%s' ""
@@ -429,8 +417,7 @@ AgentsSpawnPartInto(){ ## variable, workspace, folder name, part name
 	printf -v "$1" '%s/%s/%s' "$partSpawnStore" "$3" "$4"
 }
 
-## One file of a session's own folder, by its part name: `session.thread`, `chapter`, `launch.steps`. rc 1, the variable empty,
-## for a session or a part that is no bare name. No process: the start of every run writes one.
+## one part of a session's folder, such as `session.thread` or `chapter`; rc 1 where a name is not bare, no process
 AgentsSessionPartInto(){ ## variable, workspace, session, part name
 	local partFolder=""
 	printf -v "$1" '%s' ""
@@ -439,8 +426,7 @@ AgentsSessionPartInto(){ ## variable, workspace, session, part name
 	printf -v "$1" '%s/%s' "$partFolder" "$4"
 }
 
-## One file an agent-less parent keeps for its starts, by its part: args, task, identify, notes, scopes. The parent writes it before
-## its first child starts, and its starts read it. rc 1, the variable empty, for an id or a part that is no bare name.
+## an agent-less parent's partition.<part> file (args, task, identify, notes, scopes); rc 1 where a name is not bare
 AgentsSpawnPartitionFileInto(){ ## variable, workspace, parent session id, part
 	local partitionStore=""
 	printf -v "$1" '%s' ""
@@ -450,11 +436,10 @@ AgentsSpawnPartitionFileInto(){ ## variable, workspace, parent session id, part
 	printf -v "$1" '%s/%s/partition.%s' "$partitionStore" "$3" "$4"
 }
 
-## The files one session's folder holds, into the named array, by the end of each file's name: `.checklist.md` for the member's
-## lists there. Empty where the folder holds none, and for a session or a suffix that is no bare name.
+## the files of a session's folder ending in the suffix, into the named array
 AgentsSessionFolderFilesInto(){ ## array variable, workspace, session, name suffix
 	local folderFilesVar="$1" folderFilesHere folderFilesOne
-	case "$folderFilesVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
+	case "$folderFilesVar" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*) return 1 ;; esac
 	eval "$folderFilesVar=()"
 	AgentsSessionFolderInto folderFilesHere "${2:-}" "${3:-}" || return 0
 	case "${4:-}" in ''|*/*) return 0 ;; esac
@@ -464,8 +449,7 @@ AgentsSessionFolderFilesInto(){ ## array variable, workspace, session, name suff
 	return 0
 }
 
-## The launcher's own log of an agent-less parent, at the root of the sessions store rather than in a folder of it: the stream of the
-## watcher that starts the parent's children. rc 1, the variable empty, for an id that is no bare name.
+## the launcher log of an agent-less parent, at the root of the sessions store
 AgentsSessionParentLogInto(){ ## variable, workspace, parent session id
 	local logStore=""
 	printf -v "$1" '%s' ""
@@ -474,8 +458,7 @@ AgentsSessionParentLogInto(){ ## variable, workspace, parent session id
 	printf -v "$1" '%s/%s.log' "$logStore" "$3"
 }
 
-## Whether a path lies in a workspace's sessions or spawn store, rc 0 where it does: a sandbox and a scratch folder are the only
-## other trees a spawner meets, so a caller keeps those two itself. No process.
+## rc 0 where the path lies in a sessions or spawn store; no process
 AgentsSessionStoreTreeIs(){ ## absolute path
 	case "${1:-}/" in
 		*"$agentsSessionStoreLeaf"/*|*"$agentsSpawnedStoreLeaf"/*) return 0 ;;
@@ -483,8 +466,7 @@ AgentsSessionStoreTreeIs(){ ## absolute path
 	return 1
 }
 
-## Every session folder of a workspace, one path a line: the one walk of the store another part takes when it has no id to ask
-## with, for example to find the sessions holding one file. A leaf given keeps the folders that hold it, a file or a folder.
+## every session folder, or those holding the leaf: the one walk for a part with no id to ask with
 AgentsSessionFoldersFind(){ ## workspace, leaf name inside each folder (optional)
 	local findWs="${1%/}" findOne
 	case "$findWs" in ''|/) return 0 ;; esac
@@ -496,8 +478,7 @@ AgentsSessionFoldersFind(){ ## workspace, leaf name inside each folder (optional
 	done
 }
 
-## The workspace and the session a store directory belongs to, into the named variables. rc 1, both empty, where the path is no
-## session folder of a workspace.
+## the workspace and session of a session store folder; rc 1 where the path is none
 AgentsSessionStorePartsInto(){ ## workspace variable, session variable, store directory
 	local partsDir="${3%/}"
 	printf -v "$1" '%s' "" ; printf -v "$2" '%s' ""
@@ -506,18 +487,13 @@ AgentsSessionStorePartsInto(){ ## workspace variable, session variable, store di
 	printf -v "$1" '%s' "${partsDir%"/$agentsSessionStoreLeaf/"*}"
 }
 
-## One fact of a run's store per row, `<id> TAB <fact> TAB <value>`, for the facts named. The second a named file last
-## changed is read for every run of the session in one stat, and the last lines of every run's feed in one awk of their
-## own, so a session costs a fixed few processes however many runs it holds. Each is paid only on a call that names its
-## facts, and a store file named here is never read elsewhere. Neither pass is handed a file on standard input, which
-## stays the caller's ids, so every id reaches the pass that answers its own facts.
+## `<id> TAB <fact> TAB <value>` rows for the facts named, in a fixed few processes for any number of ids
 AgentsSessionRunFacts(){ ## fact... -- stdin: run or session ids
-	local factsWanted="$*" factsIds="" factsSeen=" " factsId factsDir factsStamp
+	local factsWanted="$*" factsIds="" factsId factsDir factsStamp
 	local factsStampKeys=() factsStampFiles=() factsFeedIds=() factsFeedFiles=() factsStampText factsFeedText factsFeedFilesText
 	while IFS= read -r factsId ; do
-		case "$factsSeen" in *" $factsId "*) continue ;; esac
 		case "$factsId" in ''|-|.|..|*/*|*[[:space:]]*) continue ;; esac
-		factsSeen="$factsSeen$factsId " ; factsIds="$factsIds$factsId"$'\n'
+		factsIds="$factsIds$factsId"$'\n'
 		factsDir="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$factsId"
 		[ -d "$factsDir" ] || continue
 		## Each fact of a named file, from one table: the fact the caller asked for, and the leaf its file sits at.
@@ -531,9 +507,8 @@ AgentsSessionRunFacts(){ ## fact... -- stdin: run or session ids
 				elif [ -s "$factsDir/feed.posting" ] ; then factsFeedIds+=( "$factsId" ) ; factsFeedFiles+=( "$factsDir/feed.posting" ) ; fi
 			;;
 		esac
-	done
-	## THE SECOND EACH NAMED FILE LAST CHANGED, in one stat for the whole session. A file that moved between the test above
-	## and the stat leaves the count short, and the call then prints no second at all rather than one run's second for another.
+	done <<< "$( LC_ALL=C awk '! idSeen[ $0 ]++' )"
+	## one stat for all; a file gone since the test shortens the answer, and then no second is printed at all
 	if [ "${#factsStampFiles[@]}" -gt 0 ] ; then
 		printf -v factsStampText '%s\n' "${factsStampKeys[@]}"
 		case "$OSTYPE" in
@@ -552,8 +527,7 @@ AgentsSessionRunFacts(){ ## fact... -- stdin: run or session ids
 			}
 		'
 	fi
-	## A RUN'S EVENTS: the lines its feed keeps, which a poster moves to feed.posting while it holds them. The end of a feed
-	## holds its newest lines, so one pass of it answers both what the run last did and when it last called a tool.
+	## the end of a feed (or feed.posting, held by a poster) gives the last events and the last tool call
 	if [ "${#factsFeedFiles[@]}" -gt 0 ] ; then
 		printf -v factsFeedText '%s\n' "${factsFeedIds[@]}"
 		printf -v factsFeedFilesText '%s\n' "${factsFeedFiles[@]}"
@@ -577,14 +551,15 @@ AgentsSessionRunFacts(){ ## fact... -- stdin: run or session ids
 			}'
 	fi
 	printf '%s' "$factsIds" | MDAT_SESSION_FACTS_STORE="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf" LC_ALL=C awk -v factsWanted="$factsWanted" '
+		## the first line, or a newline where there is no file to read, which no line can be
 		function firstOf(filePath,    lineText, readRc) {
-			lineText = "" ; readRc = ( getline lineText < filePath ) ; close(filePath) ; factSeen = ( readRc >= 0 ) ;
-			return ( readRc > 0 ? lineText : "" ) ;
+			lineText = "" ; readRc = ( getline lineText < filePath ) ; close(filePath) ;
+			return ( readRc > 0 ? lineText : ( readRc < 0 ? "\n" : "" ) ) ;
 		}
 		BEGIN {
 			OFS = "\t" ; storeRoot = ENVIRON["MDAT_SESSION_FACTS_STORE"] ;
 			wantTotal = split(factsWanted, wantNames, " ") ;
-			for (wantAt = 1 ; wantAt <= wantTotal ; wantAt++) wanted[wantNames[wantAt]] = 1 ;
+			for (wantAt = 1 ; wantAt <= wantTotal ; wantAt++) wantedFact[wantNames[wantAt]] = 1 ;
 			lineTotal = split("tokens usage-limit chapter model activity", lineNames, " ") ;
 			markTotal = split("dismissed dismissed.handback ended review-expired", markNames, " ") ;
 		}
@@ -592,32 +567,32 @@ AgentsSessionRunFacts(){ ## fact... -- stdin: run or session ids
 		{
 			factIdSeen[$1] = 1 ; storeDir = storeRoot "/" $1 ;
 			for (lineAt = 1 ; lineAt <= lineTotal ; lineAt++) {
-				if (!( lineNames[lineAt] in wanted )) continue ;
+				if (!( lineNames[lineAt] in wantedFact )) continue ;
 				factText = firstOf(storeDir "/" lineNames[lineAt]) ;
-				if (factText != "") print $1, lineNames[lineAt], factText ;
+				if (factText != "" && factText != "\n") print $1, lineNames[lineAt], factText ;
 			}
-			if ("milestone" in wanted) {
+			if ("milestone" in wantedFact) {
 				factText = "" ;
 				while (( getline lineText < ( storeDir "/milestones" ) ) > 0) { if (lineText != "") factText = lineText ; }
 				close(storeDir "/milestones") ;
 				if (factText != "") print $1, "milestone", factText ;
 			}
-			if ("wait" in wanted) {
+			if ("wait" in wantedFact) {
 				while (( getline lineText < ( storeDir "/wait/state" ) ) > 0) {
 					if (index(lineText, "sources:") == 1) { print $1, "wait", substr(lineText, 9) ; break ; }
 				}
 				close(storeDir "/wait/state") ;
 			}
-			if ("mark" in wanted) {
+			if ("mark" in wantedFact) {
 				for (markAt = 1 ; markAt <= markTotal ; markAt++) {
 					factText = firstOf(storeDir "/" markNames[markAt]) ;
-					if (factSeen) print $1, "mark:" markNames[markAt], factText ;
+					if (factText != "\n") print $1, "mark:" markNames[markAt], factText ;
 				}
 			}
-			if ("log" in wanted) { firstOf(storeDir "/session.log") ; if (factSeen) print $1, "log", storeDir "/session.log" ; }
-			if ("transcript" in wanted) {
+			if ("log" in wantedFact) { if (firstOf(storeDir "/session.log") != "\n") print $1, "log", storeDir "/session.log" ; }
+			if ("transcript" in wantedFact) {
 				factText = firstOf(storeDir "/transcript") ;
-				if (factText != "") { firstOf(factText) ; if (factSeen) print $1, "transcript", factText ; }
+				if (factText != "" && factText != "\n") { if (firstOf(factText) != "\n") print $1, "transcript", factText ; }
 			}
 		}
 	'
@@ -626,18 +601,16 @@ AgentsSessionRunFacts(){ ## fact... -- stdin: run or session ids
 AgentsSessionRunHeaderRows(){ ## -- stdin: run ids
 	local headerRun headerRecord headerIds=" " headerFiles=()
 	while IFS= read -r headerRun ; do
-		case "$headerIds" in *" $headerRun "*) continue ;; esac
 		AgentsSessionRunRecordInto headerRecord "$headerRun" || continue
 		headerIds="$headerIds$headerRun " ; headerFiles+=( "$headerRecord" )
-	done
+	done <<< "$( LC_ALL=C awk '! idSeen[ $0 ]++' )"
 	[ "${#headerFiles[@]}" -gt 0 ] || return 0
 	MDAT_HEADER_RUNS="$headerIds" LC_ALL=C awk '
 		BEGIN {
 			OFS = "\t" ; runTotal = split(ENVIRON["MDAT_HEADER_RUNS"], runWords, " ") ;
-			for (runAt = 1 ; runAt <= runTotal ; runAt++) { if (runWords[runAt] != "") headerRun[++fileAt] = runWords[runAt] ; }
-			fileAt = 0 ;
+			for (runAt = 1 ; runAt <= runTotal ; runAt++) { if (runWords[runAt] != "") headerRun[++runCount] = runWords[runAt] ; }
 		}
-		FNR == 1 { fileAt++ ; fenceDepth = 0 ; headerAt = 0 ; }
+		FNR == 1 { do fileAt++ ; while (ARGV[fileAt] != FILENAME && fileAt < ARGC) ; fenceDepth = 0 ; headerAt = 0 ; }
 		$0 == "---" { if (++fenceDepth >= 2) nextfile ; next ; }
 		fenceDepth != 1 { next ; }
 		{
@@ -649,8 +622,7 @@ AgentsSessionRunHeaderRows(){ ## -- stdin: run ids
 	' "${headerFiles[@]}"
 }
 
-## The session log of one run or one session, into the named variable, and the end of it: rc 0 where that store keeps one,
-## rc 1 and nothing there where it does not. No process: a caller on a per-run path asks this.
+## the session log of a run or session; rc 1 where the store keeps none, no process
 AgentsSessionLogInto(){ ## variable, run or session id
 	local logFile
 	printf -v "$1" '%s' ""
@@ -676,8 +648,7 @@ AgentsSpawnedFolderNameInto(){ ## variable, path
 	printf -v "$1" '%s' "$nameFolder"
 }
 
-## Whether a path is the session log of one session this workspace's store keeps, `<sessions store>/<session id>/session.log`:
-## rc 0 where it is. No process: a tool gate asks it on every call that names an output file.
+## rc 0 where the path is `<sessions store>/<id>/session.log`; no process, a tool gate asks it
 AgentsSessionLogPathOk(){ ## path
 	local okPath="${1:-}" okStore="" okRest
 	case "$okPath" in ''|*..*) return 1 ;; esac
@@ -688,8 +659,7 @@ AgentsSessionLogPathOk(){ ## path
 	return 0
 }
 
-## The effort a run or a session asks of its model, its first line into the named variable: rc 0 where the store keeps one,
-## rc 1 where it keeps none. No process: the harness asks it at the head of every round.
+## the effort a run or session asks of its model; rc 1 none, no process
 AgentsSessionEffortInto(){ ## variable, run or session id
 	local effortRead
 	printf -v "$1" '%s' ""
@@ -700,16 +670,14 @@ AgentsSessionEffortInto(){ ## variable, run or session id
 	return 0
 }
 
-## Whether one workspace's store holds a session: rc 0 where it has the session's folder. A name that is no bare id is no
-## session. No process: a caller that reads another workspace asks here.
+## rc 0 where that workspace's store has the session's folder; no process
 AgentsSessionKnownIn(){ ## workspace, session
 	local knownFolder=""
 	AgentsSessionFolderInto knownFolder "${1:-}" "${2:-}" || return 1
 	[ -d "$knownFolder" ]
 }
 
-## Whether anything in a run's store changed within the minutes: its spawned folder (`-` for none) and the session folders named.
-## `files` counts files only, `entries` folders too. rc 0 something did.
+## rc 0 something changed within the minutes; `files` counts files only, `entries` folders too
 AgentsSessionStoreChangedWithin(){ ## minutes, files|entries, spawned folder, session or run id...
 	local changedMinutes="$1" changedType="$2" changedPath changedPaths=() changedFound=""
 	case "${3:-}" in ''|-|.|..|*/*) ;; *) changedPaths+=( "${MMDAPP:-/nonexistent}/$agentsSpawnedStoreLeaf/$3" ) ;; esac
@@ -725,8 +693,7 @@ AgentsSessionStoreChangedWithin(){ ## minutes, files|entries, spawned folder, se
 	[ -n "$changedFound" ]
 }
 
-## Every spawn record the store holds, one a line: the owner's own walk, so that a concern outside this one asks for the list rather than
-## globbing the store, and a glob is written once.
+## every spawn record of the store, one a line
 AgentsSpawnedRecords(){
 	printf '%s\n' "$MMDAPP"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | LC_ALL=C grep -v '[*]' | LC_ALL=C sort -u
 }

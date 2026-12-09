@@ -29,6 +29,7 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 
 rigWs="$rigTmp/ws" rigData="$rigTmp/data" rigHome="$rigTmp/home" rigSkills="$rigTmp/skills"
 mkdir -p "$rigWs/.local/agents/spawned" "$rigHome" "$rigTmp/bin" "$rigWs/.local/.agents" || exit 1
+. "$rigFixture" || exit 1
 rigBoardStates "$rigData" pending || exit 1
 for rigMember in rig-member magic-coordinator ; do
 	mkdir -p "$rigSkills/$rigMember" || exit 1
@@ -48,7 +49,6 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFail=$(( rigFail + 1 ))
 	fi
 }
-. "$rigFixture" || exit 1
 rigOwnerWs="$rigWs" rigOwnerData="$rigData" rigOwnerHome="$rigHome" rigOwnerSkills="$rigSkills" rigOwnerPath="$rigTmp/bin:/usr/bin:/bin"
 rigOwnerBoardReady || rigRefuse "the board of the rig could not be made"
 

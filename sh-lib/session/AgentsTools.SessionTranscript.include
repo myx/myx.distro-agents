@@ -2,22 +2,8 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.SessionTranscript.include -- the tooling-written session transcript
-## (the session token totals are AgentsTools.SessionTokens.include's). Sourced, never run; functions only, and every one
-## returns 0 on its own failure, so a hook can never fail the call it observes.
-##
-## One transcript per spawned session, in the team data:
-##   audit/YYYY-MM/session-<startUTC>-<member>-<sid8>.log  (then -part2.log, ... at 8 MB)
-
-## found from the session id alone through $MMDAPP/.local/agents/sessions/<sid>/transcript,
-## and named by a `transcript:` header on the spawn tracking file and the dispatch item.
-## A line: `<ISO UTC> <KIND> key=val ... [-> outcome] [| "comment"]`, a body as `> ` lines.
-
-## The tool line comes from the one formatter, AgentsSessionTranscriptFormat.awk, which the
-## stream-json formatter of a native spawn and the MCP daemon log use too.
-##
-## Committed at milestones only -- start, a message out or handback, a Wait going idle,
-## DISMISSED, a restart, the end -- never per line. A failed commit only warns.
+## AgentsTools.SessionTranscript.include -- the tooling-written session transcript, one per spawned session in the team data.
+## Sourced, never run; every function returns 0 on its own failure, so a hook never fails the call it observes. See MAGIC.md.
 ##
 
 agentsTranscriptT0=""
@@ -25,12 +11,7 @@ agentsTranscriptRoundText=""
 ## Set by the harness (AgentsHarnessContext.include) when its rounds are rendered from its kept context.
 agentsTranscriptFromLog=""
 
-## THE CLOCK OF A PROCESS: date is read once a minute, the epoch and the local zone in one reading, with the shell's SECONDS beside it,
-## and every reading between is arithmetic, so a call starts no process for its time. SECONDS counts wall-clock seconds, so a reading
-## never drifts from date's; bash 3.2 has no EPOCHSECONDS. The zone is at most a minute old, so a change of daylight saving shows within
-## a minute. A load of this file keeps the clock. A caller that read the clock already hands it over in agentsTranscriptClockEpoch,
-## agentsTranscriptClockSeconds and agentsTranscriptClockZone. Taken in a subshell, the clock is that subshell's alone: a caller whose
-## reading is inside a $( ) takes it outside first.
+## The process clock: `date` is read once a minute and SECONDS counts between; a caller inside $( ) takes it outside first.
 AgentsTranscriptNowInto(){ ## variable: epoch seconds, now
 	local intoClock=""
 	case "${agentsTranscriptClockEpoch:-}${agentsTranscriptClockSeconds:-x}" in
@@ -44,8 +25,7 @@ AgentsTranscriptNowInto(){ ## variable: epoch seconds, now
 	printf -v "$1" '%s' "$(( agentsTranscriptClockEpoch + SECONDS - agentsTranscriptClockSeconds ))"
 }
 
-## An epoch as UTC, `YYYY-MM-DDTHH:MM:SSZ`, or `YYYYMMDDTHHMMSSZ` with compact, by the civil-from-days rule that
-## AgentsCommsEventIdStamp writes by: arithmetic only, so it starts no process.
+## An epoch as UTC, `YYYY-MM-DDTHH:MM:SSZ` or compact, by civil-from-days arithmetic: no process.
 AgentsTranscriptUtcInto(){ ## variable, epoch seconds, compact (optional)
 	case "${2:-}" in ''|*[!0123456789]*) return 1 ;; esac
 	local utcDay=$(( $2 / 86400 + 719468 )) utcSec=$(( $2 % 86400 )) utcEra utcDoe utcYoe utcDoy utcMp utcYear utcMonth utcDate
@@ -61,9 +41,7 @@ AgentsTranscriptUtcInto(){ ## variable, epoch seconds, compact (optional)
 	fi
 }
 
-## THE HELPERS A CALL TAKES ARE `...Into` FORMS, each setting the variable it is given by printf -v: every tool call takes them, and one
-## through $( ) was a subshell each, eight a call. The printing forms stand for the callers outside the call path, and print what the
-## `...Into` form sets. A variable given is never one of the form's own locals, which all begin with `into`.
+## `...Into` forms set a variable by printf -v, never one of their own `into` locals; the printing forms serve callers off the call path.
 
 AgentsTranscriptSessionDirInto(){ ## variable, session id
 	case "${2:-}" in
@@ -109,8 +87,7 @@ AgentsTranscriptParts(){ ## session id
 	done
 }
 
-## The part to append to now. A part at or over the roll size starts the next one,
-## created exclusively, so of two writers rolling at once only one writes its header.
+## The part to append to now; a full part starts the next one, created exclusively so one writer heads it.
 AgentsTranscriptPathInto(){ ## variable, session id
 	local intoBasePath intoCurrent intoNext intoPart=1 intoBytes intoRoll intoStamp intoSizeDir intoNow intoKeptAt intoKeptBytes intoKept
 	AgentsTranscriptBaseInto intoBasePath "${2:-}" || return 1
@@ -121,10 +98,7 @@ AgentsTranscriptPathInto(){ ## variable, session id
 		intoCurrent="$intoNext"
 		intoPart=$(( intoPart + 1 ))
 	done
-	## THE PART'S SIZE IS KEPT A MINUTE, in the process (agentsTranscriptSized*) and beside the session (`transcript.size`, `<epoch> <bytes>
-	## <part>`), by the process clock: every tool call measured it with wc and tr, two processes a call, and a served call is a process of its
-	## own. A part measured within the minute, by this process or another, is taken at that size; past it the file is measured again and the
-	## size written back. The other writers of the part are counted at the next measure, so a part overshoots the roll size by a minute.
+	## the part's size is kept a minute, in the process and in `transcript.size`, so a part can overshoot the roll size
 	if [ "$intoCurrent" = "${agentsTranscriptSizedPath:-}" ] && [ "$(( SECONDS - ${agentsTranscriptSizedAt:--100} ))" -lt 60 ] ; then
 		intoBytes="${agentsTranscriptSizedBytes:-0}"
 	else
@@ -160,20 +134,14 @@ AgentsTranscriptPath(){ ## session id
 	local intoPathOut ; AgentsTranscriptPathInto intoPathOut "${1:-}" || return 1 ; printf '%s' "$intoPathOut"
 }
 
-## One block. 4 KB or less is a single O_APPEND write and takes no lock; a bigger
-## block takes the local lock, so two big blocks never interleave.
-## THE LINE REACHES A COMMIT ON A BOUND, never on every line: an entry is left for the one team-data thread at most once per
-## MDAT_TRANSCRIPT_COMMIT_SECONDS, so the path every tool call takes gains two arithmetic tests and no fork. A milestone
-## (AgentsTranscriptMilestone) commits at the points a reader waits on, and this carries what falls between them.
+## Over 4 KB takes the local lock. A commit entry is left at most once a bound, so the call path gains no fork.
 AgentsTranscriptAppend(){ ## file, text
 	local LC_ALL=C appendLock=""
 	if [ "${#2}" -le 4096 ] ; then
 		printf '%s\n' "$2" >> "$1" 2>/dev/null || :
 	else
-		type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-		if AgentsToolsLocalLockTake "transcript.${1##*/}" 10 "transcript ${1##*/}" 2>/dev/null ; then
-			appendLock="$agentsLocalLockPath"
-		fi
+		type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+		AgentsToolsLocalLockTakeInto appendLock "transcript.${1##*/}" 10 "transcript ${1##*/}" 2> /dev/null || :
 		printf '%s\n' "$2" >> "$1" 2>/dev/null || :
 		[ -z "$appendLock" ] || AgentsToolsLocalLockGive "$appendLock" 2>/dev/null || :
 	fi
@@ -187,12 +155,7 @@ AgentsTranscriptAppend(){ ## file, text
 	return 0
 }
 
-## `<ts> KIND key=val ...` through the formatter; an empty value drops its key.
-
-## A value's newline, tab and carriage return become one space each by parameter expansion:
-## the fork and pipe a `tr` per key set cost were the largest single block of the spawn's externals
-## (8 of 95) and of every transcript line's. Proved equal to the `tr` on bash 3.2 for a
-## control with none, one with all three, and the empty value.
+## `<ts> KIND key=val ...` through the formatter; an empty value drops its key; no fork per value.
 AgentsTranscriptEventLine(){ ## kind, then key value pairs
 	local eventKind="$1" eventValue eventStamp
 	shift
@@ -209,8 +172,6 @@ AgentsTranscriptEventLine(){ ## kind, then key value pairs
 	} | STL_TS="$eventStamp" STL_KIND="$eventKind" LC_ALL=C awk -v stlStandalone=event -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/transcript/AgentsSessionTranscriptFormat.awk"
 }
 
-## A text as `> ` lines, cut at cap bytes (0: whole): the whole body in one pipe.
-## One string field of a JSON object, unescaped: the one field in one pipe.
 ## One event, with an optional body, to the session's transcript; nothing when it has none.
 AgentsTranscriptEvent(){ ## session id, kind, body ('' for none), body cap, then key value pairs
 	local eventSession="$1" eventKind="$2" eventBody="$3" eventCap="$4" eventPath eventBlock eventNow
@@ -226,9 +187,7 @@ AgentsTranscriptEvent(){ ## session id, kind, body ('' for none), body cap, then
 	return 0
 }
 
-## The event-track feed: the same lines, kept for this session's poster while its feed is
-## switched on (AgentsEventTrackFeedOn). Where the feed is, and whether it is on, is
-## event-track's own (AgentsTools.EventTrackFeed.include). Never team data.
+## The same lines kept for the session's event-track poster while its feed is on; never team data.
 AgentsTranscriptFeed(){ ## session id, block
 	[ -n "${2:-}" ] || return 0
 	type AgentsEventTrackFeedAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackFeed.include"
@@ -236,8 +195,7 @@ AgentsTranscriptFeed(){ ## session id, block
 	return 0
 }
 
-## How a call came out: ok, error, or refused (a hook, the arm gate, an access root, a
-## REFUSAL-ID). A preset outcome wins. The first line defaults to the result's own.
+## How a call came out: ok, error, held or refused; a preset outcome wins.
 AgentsTranscriptOutcomeOfInto(){ ## variable, result, preset outcome (optional), first line (optional)
 	[ -z "${3:-}" ] || { printf -v "$1" '%s' "$3" ; return 0 ; }
 	case "${2:-}" in
@@ -257,15 +215,13 @@ AgentsTranscriptOutcomeOf(){ ## result, preset outcome (optional), first line (o
 	local intoOutcome ; AgentsTranscriptOutcomeOfInto intoOutcome "${1:-}" "${2:-}" "${3:-}" ; printf '%s' "$intoOutcome"
 }
 
-## A milestone: the line the console reads, written whatever the run keeps of a transcript, then the tokens header brought up to date
-## and every transcript part committed. Nothing changed is no commit; a failure warns and goes on.
+## A milestone: the console line first, then the tokens header, then every part committed; a failure warns and goes on.
 AgentsTranscriptMilestone(){ ## session id, reason
 	local milestoneSession="$1" milestoneReason="$2" milestoneDir milestoneRoot="" milestonePart milestoneParts=() milestoneStamp
 	## The commit helper names its caller by this; a harness process has none of its own.
 	local MDSC_CMD="${MDSC_CMD:-DistroAgentsTools}"
 	AgentsTranscriptSessionDirInto milestoneDir "$milestoneSession" || return 0
-	## THE LINE IS WRITTEN BEFORE ANY TRANSCRIPT IS ASKED FOR: a run idle in a Wait or an ask is read
-	## from these lines alone, and a run whose harness keeps no transcript has no other record that it waits.
+	## the line is written before any transcript is asked for: it is the only record that a run waits
 	mkdir -p "$milestoneDir" 2>/dev/null || :
 	AgentsTranscriptNowInto milestoneStamp ; AgentsTranscriptUtcInto milestoneStamp "$milestoneStamp"
 	printf '%s %s\n' "$milestoneStamp" "$milestoneReason" >> "$milestoneDir/milestones" 2>/dev/null || return 0
@@ -297,11 +253,7 @@ AgentsTranscriptToolStart(){ ## tool name
 	return 0
 }
 
-## Called after a tool ran: its one tool line, then whatever message it carried.
-## source is loop (this harness's model loop) or mcp (a served call: the line also goes
-## to the daemon log, prefixed by the session's first 8 characters). A native spawn's own
-## stream formatter writes its tool lines (sessions/<sid>/transcript.stream), so a served
-## call of that session writes only the message lines.
+## After a tool: its line and any message it carried; a native spawn's served calls write the message lines only.
 AgentsTranscriptToolDone(){ ## tool name, arguments JSON, result, source, outcome (optional), comment (optional), first line (optional)
 	local LC_ALL=C
 	local doneTool="$1" doneArgs="${2:-}" doneResult="$3" doneSource="${4:-loop}" doneOutcome="${5:-}" doneComment="${6:-}"
@@ -313,10 +265,7 @@ AgentsTranscriptToolDone(){ ## tool name, arguments JSON, result, source, outcom
 	AgentsTranscriptBaseToolInto doneBase "$doneTool"
 	doneFirst="${7:-${doneResult%%$'\n'*}}"
 	[ -n "$doneOutcome" ] || AgentsTranscriptOutcomeOfInto doneOutcome "$doneResult" "" "$doneFirst"
-	## A harness loop whose context is kept (AgentsHarnessContext.include): its tool lines and
-	## message events are written from that log as it gains records (AgentsHarnessContextFeed), so only the milestone is here.
-	## THE MILESTONE WAITS FOR THE FEED: taken here it committed before the feed wrote this tool's lines, with nothing new (the ask's
-	## ASK and ANSWER landed in a later commit). It is left for the context sync, which commits it right after the feed.
+	## a kept context writes these lines itself, so the milestone waits for its feed and commits after it
 	if [ "$doneSource" = "loop" ] && [ -n "${agentsTranscriptFromLog:-}" ] ; then
 		case "$doneBase:$doneOutcome" in
 			SendMessage:ok|ReportFindings:ok|PushNotification:ok|Artifact:ok|AskUserQuestion:ok|AskQuestion:ok|ConfirmReadback:ok|EscalateDecision:ok|RequestPermission:ok|ProposeApprove:ok) agentsTranscriptMilestoneAfterFeed="message out" ;;
@@ -375,8 +324,7 @@ AgentsTranscriptToolDone(){ ## tool name, arguments JSON, result, source, outcom
 				*) AgentsTranscriptEvent "$doneSession" WAIT-RESULT "$doneResult" 4096 ;;
 			esac
 		;;
-		## The tools that ask, and their second name. The kind is the tool's own; only the
-		## second name carries one as an argument.
+		## the tools that ask; only the second name carries its kind as an argument
 		AskUserQuestion|AskQuestion|ConfirmReadback|EscalateDecision|RequestPermission|ProposeApprove)
 			local doneKind=""
 			case "$doneBase" in
@@ -399,8 +347,7 @@ AgentsTranscriptToolDone(){ ## tool name, arguments JSON, result, source, outcom
 	return 0
 }
 
-## The MCP request handler's own tools (execute, a refused call): their tool line,
-## from the raw request. A harness tool's line comes from the served harness itself.
+## The MCP handler's own tools: their line from the raw request.
 AgentsTranscriptMcpCallDone(){ ## tool name, raw request line, output, is error (true|false), error text
 	local mcpDoneArgs mcpDoneOutcome=""
 	mcpDoneArgs="$( printf '%s\n' "$2" | LC_ALL=C awk -v path="params.arguments" -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || :
@@ -413,70 +360,45 @@ AgentsTranscriptMcpCallDone(){ ## tool name, raw request line, output, is error 
 	return 0
 }
 
-## The reply layer. Every tool result passes through
-## AgentsTranscriptReplyFinish on its way to its caller: the harness's served exit and its model
-## loop (AgentsUniversalHarness.sh, AgentsHarnessReply), and the MCP server's own tools
-## (AgentsTools.InternMcpRequest.include, AgentsMcpReplyText), so no tool carries either part
-## itself. A result over agentsReplyLongBytes is kept whole in its session's results/ folder and
-## the reply names it. The host's local time is every reply's too, as a content part of its own
-## beside the result (AgentsTranscriptReplyDate), added where the reply is encoded: a second text
-## item of an MCP result's content, a separate part of the model loop's tool message. It is never
-## inside a tool's output, so every tool's own output stays exactly as printed. A kept file is a
-## printed value as a reply is: whatever is done to the one is done to the other.
-## Halved from 8192 by : a result stays in a run's context and is re-read on every later turn, which
-
-## made half of a day's DeepSeek tokens; the rest of a kept result is read by line range when it is needed.
+## The reply layer: a result over this is kept in the session results/ and named; the date is a part beside, never inside. See MAGIC.md.
 agentsReplyLongBytes=4096
 
-## The reference to a result kept in a file. The preview comes first, so the reply opens as the
-## result does (WAIT-RESULT:, ERROR:, OK: ...), then the file, its size and how to read the rest.
-
-## The preview is the whole lines that fit in 1 KB, or the first 10, whichever is more, and never
-## over 3.5 KB, so the reply stays under the threshold. Writes nothing: a caller with a file of its
-## own, such as a kept report, names it here as it is. For a Read's result, the file the Read read
-## is the second argument: the hint to read the rest names that file and the next line of it to read,
-## and not the kept copy.
+## The preview and the pointer of a kept result; writes nothing. For a Read, the hint names the file read, not the copy.
 AgentsTranscriptReplyRef(){ ## file, the file a Read read (optional)
 	[ -f "$1" ] || return 1
 	LC_ALL=C awk -v refPath="$1" -v refOrigin="${2:-}" -v refBytes="$(( $( LC_ALL=C wc -c < "$1" ) ))" -v refLines="$( LC_ALL=C awk 'END { print NR + 0 }' "$1" )" -v refMore="... max_bytes on that Read sets how much of the rest comes back, so read the rest only where the work needs it ..." '
-		{ total += length( $0 ) + 1 ; if ( NR > 10 && total > 3584 ) { exit ; } ; if ( total <= 1024 ) { fit = NR ; } ; if ( total <= 3584 ) { cap = NR ; } ; kept[ NR ] = $0 ; seen = NR ; }
+		{ byteTotal += length( $0 ) + 1 ; if ( NR > 10 && byteTotal > 3584 ) { exit ; } ; if ( byteTotal <= 1024 ) { fitLines = NR ; } ; if ( byteTotal <= 3584 ) { capLines = NR ; } ; keptLine[ NR ] = $0 ; seenLines = NR ; }
 		END {
-			shown = ( fit > 10 ) ? fit : 10 ; if ( shown > seen ) { shown = seen ; } ; if ( shown > cap ) { shown = cap ; } ;
-			for ( n = 1 ; n <= shown ; n++ ) { print kept[ n ] ; }
-			if ( shown == 0 && seen > 0 ) {
-				print substr( kept[ 1 ], 1, 1024 )
+			shownLines = ( fitLines > 10 ) ? fitLines : 10 ; if ( shownLines > seenLines ) { shownLines = seenLines ; } ; if ( shownLines > capLines ) { shownLines = capLines ; } ;
+			for ( lineNo = 1 ; lineNo <= shownLines ; lineNo++ ) { print keptLine[ lineNo ] ; }
+			if ( shownLines == 0 && seenLines > 0 ) {
+				print substr( keptLine[ 1 ], 1, 1024 )
 				printf "... KEPT: the whole result, %d bytes in %d lines, is in %s -- its line 1 is too long to show, and its first 1024 bytes are shown above ...\n", refBytes, refLines, refPath
 				if ( refOrigin != "" ) { printf "... read it by line range: Read file_path=%s offset=1 limit=1 ...\n", refOrigin ; }
 				else { printf "... read it by line range: Read file_path=%s offset=1 limit=%d ...\n", refPath, refLines ; }
 				print refMore ;
-			} else if ( shown >= refLines ) {
+			} else if ( shownLines >= refLines ) {
 				printf "... KEPT: the whole result, %d bytes in %d lines, is in %s -- all of it is shown above ...\n", refBytes, refLines, refPath
 			} else {
-				printf "... KEPT: the whole result, %d bytes in %d lines, is in %s -- lines 1 to %d are shown above ...\n", refBytes, refLines, refPath, shown
-				nextAt = shown + 1 ; if ( match( kept[ shown ], /^ *[0-9]+\t/ ) ) { nextAt = substr( kept[ shown ], 1, RLENGTH - 1 ) + 1 ; }
-				if ( refOrigin != "" ) { printf "... read the rest from the file itself, by line range: Read file_path=%s offset=%d ...\n", refOrigin, nextAt ; }
-				else { printf "... read the rest, lines %d to %d, by line range: Read file_path=%s offset=%d limit=%d ...\n", shown + 1, refLines, refPath, shown + 1, refLines - shown ; }
+				printf "... KEPT: the whole result, %d bytes in %d lines, is in %s -- lines 1 to %d are shown above ...\n", refBytes, refLines, refPath, shownLines
+				nextLine = shownLines + 1 ; if ( match( keptLine[ shownLines ], /^ *[0-9]+\t/ ) ) { nextLine = substr( keptLine[ shownLines ], 1, RLENGTH - 1 ) + 1 ; }
+				if ( refOrigin != "" ) { printf "... read the rest from the file itself, by line range: Read file_path=%s offset=%d ...\n", refOrigin, nextLine ; }
+				else { printf "... read the rest, lines %d to %d, by line range: Read file_path=%s offset=%d limit=%d ...\n", shownLines + 1, refLines, refPath, shownLines + 1, refLines - shownLines ; }
 				print refMore ;
 			}
 		}' "$1"
 }
 
-## The lines a result closes with: its NEXT: lines, the exact call a tool that asks names last,
-## `<tool> pending_id=<id>`, and the summing line of a batch (BatchTools). They stay a reply's last lines.
+## The closing lines a reply keeps last: NEXT:, the `pending_id` call, the batch summary.
 agentsReplyClosing='^NEXT: |^[A-Za-z_]+ pending_id=[^ ]+$|^BATCH-RESULT: '
 
-## A result over agentsReplyLongBytes is kept whole in the session's results/ folder, and the
-## reference to it is printed in its place. Any other result is printed as it is. The result's
-## closing lines close the reply too, or else its own last line where that is short: that is
-## where a result says how it ended (a job's status, Read's footer). With no session to keep it
-## in, or a file that cannot be written, the result is printed whole: no result is lost to its reply.
+## A long result is kept and its reference printed with its closing lines; where it cannot be kept it is printed whole.
 AgentsTranscriptReplyLong(){ ## tool name, result text, the file a Read read (optional)
 	local LC_ALL=C longDir longTool longFile="" longStamp longKey
 	[ "${#2}" -gt "$agentsReplyLongBytes" ] || { printf '%s\n' "$2" ; return 0 ; }
 	printf -v longKey '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	if ! AgentsTranscriptSessionDirInto longDir "$longKey" || ! mkdir -p "$longDir/results" 2>/dev/null ; then
-		## A run with no session still has somewhere to put a long result: its own
-		## sandbox, which its tools may already read. Without one, the result stays inline.
+		## a run with no session keeps it in its sandbox, which its tools may read; without one the result stays inline
 		longDir=""
 		if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -d "${MDAT_SPAWN_SANDBOX_ROOT%/}" ] ; then
 			longDir="${MDAT_SPAWN_SANDBOX_ROOT%/}"
@@ -494,28 +416,23 @@ AgentsTranscriptReplyLong(){ ## tool name, result text, the file a Read read (op
 	fi
 	case "$2" in
 		*$'\n'*)
-			tail -n 5 "$longFile" | LC_ALL=C awk -v closing="$agentsReplyClosing" '{ line[ NR ] = $0 ; } END {
-				from = NR + 1 ; while ( from > 1 && line[ from - 1 ] ~ closing ) { from-- ; }
-				if ( from > NR && length( line[ NR ] ) <= 512 ) { from = NR ; }
-				for ( n = from ; n <= NR ; n++ ) { print line[ n ] ; }
+			tail -n 5 "$longFile" | LC_ALL=C awk -v closingShape="$agentsReplyClosing" '{ tailLine[ NR ] = $0 ; } END {
+				fromLine = NR + 1 ; while ( fromLine > 1 && tailLine[ fromLine - 1 ] ~ closingShape ) { fromLine-- ; }
+				if ( fromLine > NR && length( tailLine[ NR ] ) <= 512 ) { fromLine = NR ; }
+				for ( lineNo = fromLine ; lineNo <= NR ; lineNo++ ) { print tailLine[ lineNo ] ; }
 			}'
 		;;
 	esac
 	return 0
 }
 
-## The host's local time as one `current-date:` line, in the form of every spawn record's
-## started-at, `YYYY-MM-DD HH:MM +ZZZZ`: the content of the part a reply carries beside its
-## result. The caller makes it a part of its own and puts it after the result; it is never
-## written into the result, so the result's closing lines (agentsReplyClosing) stay last in it.
-## The local time is the process clock's epoch moved by its zone (AgentsTranscriptNowInto), written by the civil-from-days rule
-## (AgentsTranscriptUtcInto): no process. A zone not in date's own +ZZZZ form is left to date.
+## `current-date: YYYY-MM-DD HH:MM +ZZZZ` from the process clock, no process; a zone not in that form is left to date.
 AgentsTranscriptReplyDate(){
 	local dateNow dateZone dateLocal=""
 	AgentsTranscriptNowInto dateNow
 	dateZone="${agentsTranscriptClockZone:-}"
 	case "$dateZone" in
-		[+-][0-9][0-9][0-9][0-9]) ;;
+		[+-][0123456789][0123456789][0123456789][0123456789]) ;;
 		*) printf 'current-date: %s' "$( date '+%Y-%m-%d %H:%M %z' )" ; return 0 ;;
 	esac
 	AgentsTranscriptUtcInto dateLocal "$(( dateNow + ( 10#${dateZone:1:2} * 3600 + 10#${dateZone:3:2} * 60 ) * ${dateZone:0:1}1 ))"
@@ -523,13 +440,7 @@ AgentsTranscriptReplyDate(){
 	printf 'current-date: %s %s' "${dateLocal/T/ }" "$dateZone"
 }
 
-## THE FLOOR ON A TOOL RETURN: every tool that returns delivers the floor's new messages with its result, and only
-## the floor: a tool return never watches any other source. They are read from the session chat file, in the session's folder,
-## from the run's pointer forward, with no network call (AgentsToolsSessionChatFloor, AgentsTools.SessionChat.include): the
-## executor of the session is given every message of its thread, a participant the ones that tag or mention it, every run the
-## replies to its own posts. Printed in full, each run of messages from one source behind a `# via <source>` line, and the
-## pointer moves as they are printed, so the next return carries only what came after. Nothing is printed where the run has no
-## session, no member, no file, or nothing new. Like the date it goes beside the result and never inside it.
+## Every tool return delivers the new floor messages of the session chat file, with no network call. See MAGIC.md.
 AgentsTranscriptReplyFloor(){
 	local floorKey floorMember floorText
 	## The member of the run, as the served harness takes it: a native root caller is magic-coordinator's.
@@ -538,14 +449,9 @@ AgentsTranscriptReplyFloor(){
 	type AgentsToolsSessionChatFloor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	floorKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 	[ -n "$floorKey" ] || return 0
-	## A workspace that is selected -- the tooling stands in its .local -- and a run with a session id: the session's folder is made
-
-	## here, where it can be, before the run is served from it. Without it those sessions lose their reads.
+	## a selected workspace gets the session's folder made here, before the run is served from it
 	[ ! -d "$MMDAPP/.local/agents" ] || [ -d "$MMDAPP/.local/agents/sessions/$floorKey" ] || { type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1 ; AgentsToolsSessionChatDir "$floorKey" > /dev/null && mkdir -p "$MMDAPP/.local/agents/sessions/$floorKey" 2> /dev/null ; } || :
-	## THE THREAD IS KEPT OF INTEREST, AND FILLS THE FLOOR BETWEEN WAITS. The session's own thread is marked of interest, so
-	## the rig's own pull (AgentsToolsCommsCachePullWatched) keeps it fresh. A session the communications reader is not serving has
-	## the messages the thread's cache holds, past what its chat file imported, brought into the file here (AgentsToolsSessionChatImport),
-	## and no pull of its own: a reader never starts a refresh, so this return reaches no network.
+	## the thread is marked of interest, and a session no reader serves gets its cache's new messages; no pull starts here
 	( local floorThread="" floorNow="" floorLooked="" floorSeen="" floorRender=""
 	  ## The communications reader's own rule: where it is off, no read of a thread is made and none is started.
 	  [ "${MDAT_COMMS_READER:-}" != "off" ] || exit 0
@@ -567,8 +473,7 @@ AgentsTranscriptReplyFloor(){
 			function fracOf(v) { if ( v !~ /\./ ) { return "000000" ; } ; sub(/^[^.]*\./, "", v) ; return substr(v "000000", 1, 6) ; }
 			$3 == where && ( secOf($2) > secOf(best) || ( secOf($2) == secOf(best) && fracOf($2) > fracOf(best) ) ) { best = $2 ; }
 			END { print best ; }' <<< "$( AgentsToolsSessionChatResolvedStream "$floorKey" 2> /dev/null )" 2> /dev/null )" || floorSeen=""
-		## What the session holds is where its cache is served from: its newest block, else the moment of its first import, which is
-		## the line the importer draws between history and what is new to it. Nothing older is brought in.
+		## served from its newest block, else from the moment of the first import; nothing older is brought in
 		if [ -z "$floorSeen" ] ; then floorSeen="$( AgentsToolsSessionChatPointer "$floorKey" "import:$floorThread" )" || floorSeen=0 ; fi
 		if [ "$floorSeen" != "$agentsCommsCacheNewest" ] ; then
 			floorRender="$( mktemp "$MMDAPP/.local/agents/sessions/$floorKey/fill.XXXXXX" 2> /dev/null )" || exit 0
@@ -585,21 +490,13 @@ AgentsTranscriptReplyFloor(){
 	[ -z "$floorText" ] || printf '\n# new for you in your session (its floor), from its chat file:\n%s' "$floorText"
 }
 
-## What a reply carries beside its result: the host's time, and the floor's new messages on the lines after it where there are any.
-## Both print in this shell: the floor loads the chat include, which a capture would parse inside its own fork and throw away.
+## The date, then the floor, printed in this shell: a capture would parse the chat include in a fork and drop it.
 AgentsTranscriptReplyBeside(){
 	AgentsTranscriptReplyDate
 	AgentsTranscriptReplyFloor
 }
 
-## The reply to one tool result: kept when long. Skill and ToolSearch are never
-## kept: an armed file, and the schema of a tool to be called, must reach the model whole.
-## Neither is a Read of a kept result, which would only be kept again, so Read names the path
-## it read. Nor is a Read given a range, `offset`, `limit` or `max_bytes` (the fourth argument, `ranged`): it
-## returns its lines whole, within Read's own byte cap, which cuts at a whole line and names the
-## offset to continue. A Read given neither is kept as any result is, and its hint reads the file
-## it read (AgentsTranscriptReplyRef). Every other tool keeps the rule. An empty result stays
-## empty, for its caller to report as the broken contract it is.
+## Kept when long, except Skill, ToolSearch, a ranged Read and a Read of a kept result. An empty result stays empty.
 AgentsTranscriptReplyFinish(){ ## tool name, result text, path a Read read (optional), `ranged` for a Read given offset, limit or max_bytes (optional)
 	local finishText="$2" finishBase
 	[ -n "$2" ] || return 0

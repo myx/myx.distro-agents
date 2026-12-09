@@ -873,8 +873,8 @@ AgentsToolsDecisionsStatusAppend(){ ## item path, the line, pending id, dry (1 o
 		return 0
 	fi
 	type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
-	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-	AgentsToolsLocalLockTake "decisions-${statName%.md}" 30 "the Decisions of $statName" && statLock="$agentsLocalLockPath" \
+	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	AgentsToolsLocalLockTakeInto statLock "decisions-${statName%.md}" 30 "the Decisions of $statName" \
 		|| echo "⚠️ WARNING: ${MDSC_CMD:-status-append}: the lock on $statName could not be taken; writing its status without it" >&2
 	## Read under the lock: the item may have left the open states, or have the line from another writer, since it was found.
 	statPath="$( AgentsToolsDecisionsItemPath "$statName" )" || { [ -z "$statLock" ] || AgentsToolsLocalLockGive "$statLock" ; return 1 ; }
@@ -969,8 +969,8 @@ AgentsToolsDecisionsAppend(){ ## who, item, kind, text, source, clear (all|empty
 	## The source is the line's provenance -- the readback, who confirmed it and when, and what it went up from -- so it is kept as long as its text.
 	appSource="$( AgentsToolsDecisionsOneLine "$appSource" 300 )"
 	appLine="- $( date -u +%Y-%m-%dT%H:%MZ ) ${appWho:-unknown} $appKind: $appText${appSource:+ ($appSource)}"
-	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-	AgentsToolsLocalLockTake "decisions-${appName%.md}" 30 "the Decisions of $appName" && appLock="$agentsLocalLockPath" \
+	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	AgentsToolsLocalLockTakeInto appLock "decisions-${appName%.md}" 30 "the Decisions of $appName" \
 		|| echo "⚠️ WARNING: $MDSC_CMD: the Decisions lock on $appName could not be taken; recording without it" >&2
 	## Read under the lock: the item may have moved state since it was found.
 	appPath="$( AgentsToolsDecisionsItemPath "$appItem" )" || { [ -z "$appLock" ] || AgentsToolsLocalLockGive "$appLock" ; return 1 ; }
@@ -1040,8 +1040,8 @@ AgentsToolsDecisionsStrike(){ ## who, item, the exact line, the reason, source (
 	strikePath="$( AgentsToolsDecisionsItemPath "$strikeItem" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item $strikeItem in any board state, so nothing was struck" >&2 ; return 1 ; }
 	strikeName="${strikePath##*/}"
 	strikeMark="${6:- [struck by ${strikeWho:-unknown}: $strikeWhy]}"
-	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-	AgentsToolsLocalLockTake "decisions-${strikeName%.md}" 30 "the Decisions of $strikeName" && strikeLock="$agentsLocalLockPath" \
+	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	AgentsToolsLocalLockTakeInto strikeLock "decisions-${strikeName%.md}" 30 "the Decisions of $strikeName" \
 		|| echo "⚠️ WARNING: $MDSC_CMD: the Decisions lock on $strikeName could not be taken; striking without it" >&2
 	strikePath="$( AgentsToolsDecisionsItemPath "$strikeItem" )" || { [ -z "$strikeLock" ] || AgentsToolsLocalLockGive "$strikeLock" ; return 1 ; }
 	strikeState="${strikePath%/*}" ; strikeState="${strikeState##*/}"
@@ -1154,9 +1154,9 @@ AgentsToolsDecisionsRewrite(){ ## item, options given (empty when none), exact t
 	[ -n "$2" ] || { echo "$MDSC_CMD: ⛔ ERROR: a decision rewrites the item's text where it stands, never a line appended at its end: pass --rewrite-from <the exact text it binds, as the item holds it> --rewrite-to <the corrected text>. Nothing was recorded." >&2 ; return 1 ; }
 	[ -n "$3" ] || { echo "$MDSC_CMD: ⛔ ERROR: --rewrite-from is empty, so there is no text to rewrite; nothing was recorded" >&2 ; return 1 ; }
 	rewPath="$( AgentsToolsDecisionsItemPath "$1" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item $1 in any board state, so nothing was rewritten or recorded" >&2 ; return 1 ; }
-	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 	rewName="${rewPath##*/}"
-	AgentsToolsLocalLockTake "decisions-${rewName%.md}" 30 "the text of ${rewPath##*/}" && rewLock="$agentsLocalLockPath" \
+	AgentsToolsLocalLockTakeInto rewLock "decisions-${rewName%.md}" 30 "the text of ${rewPath##*/}" \
 		|| { echo "$MDSC_CMD: ⛔ ERROR: the lock on ${rewPath##*/} could not be taken, so nothing was rewritten or recorded" >&2 ; return 1 ; }
 	rewTemp="$( mktemp "$rewPath.XXXXXX" )" || { AgentsToolsLocalLockGive "$rewLock" ; return 1 ; }
 	REW_OLD="$3" REW_NEW="$4" LC_ALL=C awk '

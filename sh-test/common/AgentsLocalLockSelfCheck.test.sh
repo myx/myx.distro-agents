@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the pid a local lock names (board item
-## task-20261204T1652Z-routine-lock-gate-deadlocks-the-start-that-needs-it; `AgentsToolsLocalLockTake` and
+## task-20261204T1652Z-routine-lock-gate-deadlocks-the-start-that-needs-it; `AgentsToolsLocalLockTakeInto` and
 ## `AgentsToolsLocalLockGive` in AgentsTools.LocalLock.include).
 ##
 ## THE FAULT IT GUARDS: a lock was written with `$$`, and every subshell of one bash shares `$$` (measured on
@@ -61,9 +61,9 @@ echo "-- 1. a lock taken in a subshell names the subshell --"
 ( MMDAPP="$rigWs" bash -c '
 	. "$1"
 	(
-		AgentsToolsLocalLockTake rigkey 2 "the rig lock" || exit 3
+		AgentsToolsLocalLockTakeInto rigHeld rigkey 2 "the rig lock" || exit 3
 		sh -c "echo \$PPID" > "$2/sub.pid"
-		cat "$agentsLocalLockPath" > "$2/sub.lock" 2> /dev/null
+		cat "$rigHeld" > "$2/sub.lock" 2> /dev/null
 		sleep 300
 	) &
 	wait
@@ -90,7 +90,7 @@ rigAssert "the taker the lock names is gone" "$( kill -0 "$rigSubPid" 2> /dev/nu
 rm -f "$rigTmp/taker.rc"
 ( MMDAPP="$rigWs" bash -c '
 	. "$1"
-	AgentsToolsLocalLockTake rigkey 5 "the rig lock"
+	AgentsToolsLocalLockTakeInto rigHeld rigkey 5 "the rig lock"
 	printf "%s" "$?" > "$2/taker.rc"
 ' rig-taker "$rigInclude" "$rigTmp" ) &
 rigTakerJob="$!"
@@ -102,10 +102,10 @@ rigAssert "the next taker breaks the dead subshell's lock rather than waiting it
 echo "-- 3. a lock at the shell's own level still names that shell --"
 ( MMDAPP="$rigWs" bash -c '
 	. "$1"
-	AgentsToolsLocalLockTake ownkey 2 "the rig own lock" || exit 3
-	cat "$agentsLocalLockPath" > "$2/own.lock" 2> /dev/null
-	AgentsToolsLocalLockGive "$agentsLocalLockPath"
-	printf "%s" "$( [ -e "$agentsLocalLockPath" ] && printf left || printf gone )" > "$2/own.gave"
+	AgentsToolsLocalLockTakeInto rigHeld ownkey 2 "the rig own lock" || exit 3
+	cat "$rigHeld" > "$2/own.lock" 2> /dev/null
+	AgentsToolsLocalLockGive "$rigHeld"
+	printf "%s" "$( [ -e "$rigHeld" ] && printf left || printf gone )" > "$2/own.gave"
 ' rig-own "$rigInclude" "$rigTmp" ) &
 rigOwnJob="$!"
 rigProcNote "$rigOwnJob" || :

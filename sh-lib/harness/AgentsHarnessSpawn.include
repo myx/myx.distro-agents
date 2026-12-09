@@ -3,24 +3,14 @@
 
 ## AgentsHarnessSpawn.include: Agent spawns, dispatch records, task output and stop, work duty. Sourced by AgentsUniversalHarness.sh, definitions only.
 
-## A value reaching a command line: one bare name, asked of the family's one bare-name gate
-## (AgentsToolsAssertBareName, AgentsTools.BareName.include, which has no other effect), quietly.
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
+## A value reaching a command line: one bare name, asked quietly of the family's bare-name gate.
 AgentsHarnessBareName(){ ## candidate
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include" || return 1
 	AgentsToolsAssertBareName "$1" "a name" AgentsHarnessBareName 2> /dev/null
 }
 
-## Where the spawn proxy records a session: one dispatch item per spawn, in whichever
-## board state holds it. Both handles taken here already exist -- the session id, which
-## ListAgents prints, and the item filename, which Agent's result names -- so nothing
-## mints an identifier of its own. Prints the item path, or nothing.
-## With `every`, nothing is chosen for the caller: a filename prints as `file <path>`, and an
-## id prints every item that names it, a line each, in board order. `own <path>`: the id is
-## the item's spawn-id, its own run. `sole <path>`: the id is its session-id and it carries
-## no spawn-id, written before the two were split, so that id is its own run too.
-## `shared <path>`: the id is its session-id and its spawn-id is another, a participant of
-## that session.
+## The dispatch item of a handle (item filename or id), or nothing. With `every`, prints each match as
+## `file`, `own`, `sole` or `shared` and its path: MAGIC.md, the section of this file.
 AgentsHarnessDispatchItemPath(){ ## handle, optional `every`
 	local handleText="$1" dispatchState dispatchPath
 	local dispatchFiles=()
@@ -35,16 +25,12 @@ AgentsHarnessDispatchItemPath(){ ## handle, optional `every`
 		printf '%s' "$dispatchPath"
 		return 0
 	done
-	## The dispatch items of the handle's runs by name: a run's record names the dispatch it works in `spawns:`
-	## (else `spawned-by:`), and the session's records come from the kept per-session list
-	## (AgentsTools.StartedRecords.include), so a handle is looked up in a few items, in board order, never in
-	## every dispatch item of the board on a tool call. Where no record names the handle here, every dispatch
-	## item is read, as before.
+	## The items the handle's runs name first; every dispatch item only where no record names one.
 	local dispatchRecord dispatchNamed dispatchNames=" "
 	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionRunRecordInto dispatchRecord "$handleText" || :
-	for dispatchRecord in ${dispatchRecord:+"$dispatchRecord"} $( AgentsToolsSpawnedSessionRecords "$handleText" own 2> /dev/null ) ; do
+	while IFS= read -r dispatchRecord ; do
 		[ -f "$dispatchRecord" ] || continue
 		dispatchNamed="$( AgentsHarnessDispatchField "$dispatchRecord" spawns )"
 		[ -n "$dispatchNamed" ] || dispatchNamed="$( AgentsHarnessDispatchField "$dispatchRecord" spawned-by )"
@@ -52,7 +38,7 @@ AgentsHarnessDispatchItemPath(){ ## handle, optional `every`
 		case "$dispatchNamed" in dispatch-*) ;; *) continue ;; esac
 		case "$dispatchNamed" in */*|.|..) continue ;; esac
 		case "$dispatchNames" in *" $dispatchNamed "*) ;; *) dispatchNames="$dispatchNames$dispatchNamed " ;; esac
-	done
+	done <<< "$dispatchRecord"$'\n'"$( AgentsToolsSpawnedSessionRecords "$handleText" own 2> /dev/null )"
 	for dispatchState in $agentsBoardStates ; do
 		for dispatchNamed in $dispatchNames ; do
 			AgentsToolsBoardStatePathInto dispatchPath "$dispatchState" "$dispatchNamed.md" || continue
@@ -82,9 +68,7 @@ AgentsHarnessDispatchItemPath(){ ## handle, optional `every`
 		' ${dispatchFiles[@]+"${dispatchFiles[@]}"}
 		return 0
 	fi
-	## One pass over every candidate rather than one awk per file, and the id is matched
-	## inside the frontmatter only, so a body quoting it is not a hit. The wanted value
-	## travels in the environment: -v performs backslash decoding, ENVIRON does not.
+	## Matched inside the frontmatter only; the value travels in ENVIRON, which decodes no backslash.
 	MDAT_HARNESS_WANT_ID="$handleText" LC_ALL=C awk '
 		FNR == 1 { inFront = ($0 == "---") ; next ; }
 		!inFront { next ; }
@@ -128,58 +112,16 @@ AgentsHarnessDispatchItemsSaid(){ ## -- stdin: item paths, a line each
 	printf '%s' "$saidText"
 }
 
-## The output path the spawn proxy writes into a dispatch item when it CLOSES one.
-## Empty while the session is still running, which is exactly when a caller wants it --
-## hence the session log by spawn id, and the receipt derivation for an older log, beside it.
-AgentsHarnessDispatchOutputFile(){ ## item path
-	LC_ALL=C awk '
-		index($0, "output-file:") == 1 {
-			pathValue = substr($0, 13)
-			sub(/^[ \t]+/, "", pathValue)
-			if (pathValue != "") { print pathValue ; exit ; }
-		}
-	' "$1" 2>/dev/null || :
-}
-
-## The spawn proxy names its dispatch item and its output log from one receipt, so the
-## log is reachable from the item name while the session still runs. This derivation is
-## coupled to that naming; where it stops matching, the search below reports what it
-## looked for rather than reporting the log absent.
-AgentsHarnessDispatchReceipt(){ ## item filename
-	local nameText="${1%.md}"
-	case "$nameText" in
-		dispatch-*-spawn-proxy-*) ;;
-		*) return 0 ;;
-	esac
-	nameText="${nameText#dispatch-}"
-	printf 'spawn-proxy-%s-%s' "${nameText%%-spawn-proxy-*}" "${nameText##*-spawn-proxy-}"
-}
-
-## The live processes that run as a spawn. The console passes --session-id to the CLI as
-## this spawn's own id, so the spawn-id the dispatch item records is also an OS handle --
-## which is what lets a stop reach a helper that is cooperating in no way.
-## -ww defeats the width truncation that would otherwise cut the id off a long CLI line.
-## For every caller alike, a stop that signals what this names and a read that only asks
-## whether the run lives: only the processes that run as it, by the one rule a run is
-## recognised by (AgentsToolsRunPids, run/AgentsTools.RunProcesses.include), its own
-## --session-id or --resume word matched whole. A line that merely holds the id, another
-## participant's or the tooling's, is none of them: a process that waits on a session is
-## never that session's run. `own-word` is still taken, and asks for nothing more.
+## The processes that run as a spawn, by their own --session-id or --resume word matched whole
+## (AgentsToolsRunPids). `own-word` is taken and asks for nothing more.
 AgentsHarnessSessionWordPids(){ ## session id, optional `own-word` (the reading every caller gets)
 	type AgentsToolsRunPids > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	ps -A -ww -o pid= -o args= 2>/dev/null | AgentsToolsRunPids "$1"
 	return 0
 }
 
-## The live processes of one spawn. With `own-word`, as a stop asks, which signals what this
-## names: the run's own processes and every process they started, to any depth, by the one
-## walk the manager's kill uses too (AgentsToolsRunProcesses,
-## AgentsTools.Registries.include): never a process that runs as another spawn, nor the shell
-## that supervises one. Without it, as TaskOutput asks, which only reads whether the run
-## lives: those that run as it by their own word, as above; where none does, the same walk,
-## which then starts from the process the spawn's record names as the one its launch started.
-## No asking process is named to the walk: a member may stop the run it stands under, as it
-## always could.
+## The processes of one spawn. `own-word`, as a stop asks: the run's own and all they started.
+## Without it: those that run as it by their word, else the same walk.
 AgentsHarnessSessionPids(){ ## session id, optional `own-word` (as above)
 	type AgentsToolsRunProcesses > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	local pidsFound
@@ -192,8 +134,7 @@ AgentsHarnessSessionPids(){ ## session id, optional `own-word` (as above)
 	fi
 	type AgentsToolsRunLeftKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunLeft.include"
 	if [ "${2:-}" = "own-word" ] ; then
-		## And what an earlier stop of this run signalled and left, kept in the run's store: it
-		## stands under no process of the run any more, and is still the run's to end.
+		## With what an earlier stop signalled and left: it stands under no process of the run any more.
 		{ AgentsToolsRunProcesses "$1" "" - ; AgentsToolsRunLeftKept "$1" ; } | LC_ALL=C awk '$1 != "" && ! pidSaid[$1]++ { print $1 ; }'
 		return 0
 	fi
@@ -201,51 +142,26 @@ AgentsHarnessSessionPids(){ ## session id, optional `own-word` (as above)
 	return 0
 }
 
-## What a stop is about to signal, each process with when it began, as it is kept until the
-## stop reads what is left (AgentsToolsRunProcessesBegan). Loaded here, where it runs: the
-## lookups of a stop run inside command substitutions, so what they load is gone with them.
-AgentsHarnessStopKept(){ ## -- stdin: process ids, a line each
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-	AgentsToolsRunProcessesBegan
-}
-
-## Keeps in the run's own store what a stop signalled and found still there, for the next stop
-## or kill of that run (AgentsToolsRunLeftKeep); with nothing given, nothing is kept
-## any more. In a shell of its own: what it loads is not the harness's to hold.
+## Keeps what a stop signalled and left, for the next stop or kill; nothing given keeps nothing.
+## In a shell of its own: what it loads is not the harness's to hold.
 AgentsHarnessStopKeep(){ ## session id, the process ids still there (may be empty)
 	(
 		type AgentsToolsRunLeftKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunLeft.include"
-		AgentsToolsRunLeftKeep "$1" "$2"
-	) > /dev/null 2>&1 || :
+		AgentsToolsRunLeftKeep "$1" "$2" > /dev/null 2>&1
+	) || :
 	return 0
 }
 
-## What is left of a run that a stop signalled: the processes it signalled that are still the
-## processes they were, and whatever the run's walk gives now, read in the one place the
-## manager's kill reads it too (AgentsToolsRunLeft, run/AgentsTools.RunLeft.include).
-## No asking process is named, as for the walk above.
+## What is left of a signalled run: those signalled that are the same still, and the run's walk now.
 AgentsHarnessStopLeft(){ ## session id, the processes signalled as `<pid> <start>` lines (may be empty)
-	if type AgentsToolsRunLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunLeft.include"; then
-		AgentsToolsRunLeft "$1" "$2" -
-		return 0
-	fi
-	AgentsHarnessSessionPids "$1" own-word
+	type AgentsToolsRunLeft > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunLeft.include" || return 1
+	AgentsToolsRunLeft "$1" "$2" -
+	return 0
 }
 
-## Spawns a helper session through the team spawn operation this package owns, and
-## returns at once rather than waiting: a spawn that blocks for the helper lifetime is
-## not a spawn, and TaskOutput and TaskStop are how the caller follows up.
-##
-## --dispatch-doc:create is the whole point and is not optional here. It is what writes
-## the board item carrying the session id, and that item is what TaskOutput resolves and
-## what TaskStop acts on; ListAgents lists the spawn's sandbox, which the spawn creates too. A spawn made without it leaves a
-## helper nothing can list, read or end, which is the failure this tool exists to close.
-##
-## The brief goes in on stdin, never argv, so no shell parses it. Output to a file
-## rather than a capture: the operation backgrounds a child, and a capture returns on
-## pipe EOF rather than on the command it ran.
+## Spawns a helper through the team spawn operation and returns at once. Always with a dispatch item,
+## which TaskOutput and TaskStop need; the brief goes on stdin, the output to a file.
 AgentsHarnessToolAgent(){ ## agent name, prompt, cli service, session name or comment, session id to join, conversation threads, description (why this spawn is made), new session (true: a session of its own), settings workspace (the one named to pay for this spawn), tracked item (the board item the run works on)
-	type AgentsHarnessPrefetchRecordKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include"
 	local toolAgentName="$1" toolPrompt="$2" toolCliService="$3" toolSessionNameOrComment="$4" toolSessionId="$5" toolConversation="${6:-}" toolDescription="${7:-}" toolNewSession="${8:-}" toolSettingsWorkspace="${9:-}" toolTrackedItem="${10:-}" toolConversationThread spawnRc=0
 	if [ -z "$harnessAgent" ] ; then
 		printf 'ERROR: this harness was started without --agent, so it has no team identity to spawn under, and one is never guessed here. Nothing was spawned. Report this rather than working around it.%s\n' "${harnessAgentMissing:+ ($harnessAgentMissing)}" ; return 0
@@ -270,17 +186,13 @@ AgentsHarnessToolAgent(){ ## agent name, prompt, cli service, session name or co
 	fi
 	set -- "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-agent-spawn-proxy "$toolAgentName" \
 		--from-stdin --dispatch-doc:create --context Agent
-	## The member this call is made as, which a session never spawned names nowhere in its
-	## environment: kept on the spawn's record, so the handback of the helper has an addressee.
+	## The caller, kept on the spawn's record so the helper's handback has an addressee.
 	set -- "$@" --calling-member "$harnessAgent"
-	## The parent's prefix: an ad-hoc child of a session whose routine carries `cache-prefix: routine` inherits
-	## that prefix and its routine name, so the child's cache prefix matches the parent's (a token-cache hit). A work-duty
-	## or an epic is `armed` -- its routine travels in its own dispatch -- so its subtasks start on the armed floor and
-	## inherit no routine. The parent's record is the one this run's own harness reads its prefix from.
-	local toolPrefixRoutine="" toolPrefixPolicy=""
+	## An ad-hoc child of a `cache-prefix: routine` session inherits that prefix and its routine.
+	local toolPrefixRoutine=""
 	if [ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -f "${MDAT_SPAWN_SANDBOX_ROOT}/$MDAT_SPAWN_SESSION_ID.spawn.md" ] ; then
-		toolPrefixPolicy="$( AgentsHarnessPrefetchRecordKey "${MDAT_SPAWN_SANDBOX_ROOT}/$MDAT_SPAWN_SESSION_ID.spawn.md" cache-prefix )"
-		[ "$toolPrefixPolicy" != routine ] || toolPrefixRoutine="$( AgentsHarnessPrefetchRecordKey "${MDAT_SPAWN_SANDBOX_ROOT}/$MDAT_SPAWN_SESSION_ID.spawn.md" routine )"
+		type AgentsHarnessPrefetchRecordKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include"
+		[ "$( AgentsHarnessPrefetchRecordKey "${MDAT_SPAWN_SANDBOX_ROOT}/$MDAT_SPAWN_SESSION_ID.spawn.md" cache-prefix )" != routine ] || toolPrefixRoutine="$( AgentsHarnessPrefetchRecordKey "${MDAT_SPAWN_SANDBOX_ROOT}/$MDAT_SPAWN_SESSION_ID.spawn.md" routine )"
 	fi
 	[ -z "$toolPrefixRoutine" ] || set -- "$@" --prefix-routine "$toolPrefixRoutine"
 	[ -z "$toolCliService" ] || set -- "$@" --spawn-cli-service "$toolCliService"
@@ -288,35 +200,22 @@ AgentsHarnessToolAgent(){ ## agent name, prompt, cli service, session name or co
 	[ -z "$toolSettingsWorkspace" ] || set -- "$@" --spawn-settings-workspace "$toolSettingsWorkspace"
 	## The board item this run works on, where the caller named one: the proxy writes `tracks:` from it.
 	[ -z "$toolTrackedItem" ] || set -- "$@" --tracked-item "$toolTrackedItem"
-	## The session that spawns is the coworking session, and the proxy decides which: the
-	## one this caller is in, else this caller's own, whose thread the first helper opens
-	## and every later one joins. This text titles that thread for the spawn that opens
-	## it -- passed as a genuine argv token, never folded into any format string the proxy
-	## builds from it.
+	## Titles the session thread where this spawn opens it; an argv token, never part of a format string.
 	[ -z "$toolSessionNameOrComment" ] || set -- "$@" --session-name-or-comment "$toolSessionNameOrComment"
-	## Asked for plainly: a separate session for this helper, with a thread of its own.
-	## A WORK DUTY'S SESSION IS THE MEMBER'S DUTY, ONE A MEMBER, NEVER A COWORKING SESSION: work a duty hands out opens a session of
-	## its own, unless the call names the session to join.
+	## A duty's session is never a coworking one: work it hands out opens its own unless one is named.
 	[ -n "$toolSessionId" ] || ! AgentsHarnessWorkDuty || toolNewSession=true
 	case "$toolNewSession" in
 		true|1|yes) set -- "$@" --session-new ;;
 	esac
-	## The caller's own words for what this spawn is for: kept on the spawn's records, and shown
-	## on the first line of its start post. A genuine argv token, as the comment above is.
+	## Why this spawn is made, kept on its records and shown on its start post.
 	[ -z "$toolDescription" ] || set -- "$@" --description "$toolDescription"
-	## Joins an existing coworking session instead of starting one: the proxy
-	## itself resolves the thread and refuses rather than starting a new
-	## session silently when the id names none.
+	## Joins a session: the proxy refuses an id that names none.
 	[ -z "$toolSessionId" ] || set -- "$@" --session-id "$toolSessionId"
 	## The conversation threads this spawn continues; the proxy validates each one.
 	for toolConversationThread in $toolConversation ; do
 		set -- "$@" --conversation "$toolConversationThread"
 	done
-	## The mechanical brief block -- tool-routing, read-and-obey, executors, invitees and
-	## the open warnings -- is the tooling's to write, never the caller's to copy: the
-	## standing default routine's block goes ahead of the prompt, unless the prompt already
-	## opens with one. A member the block cannot be built for (no .armed.md, no template)
-	## is still spawned, and the result says the block is missing.
+	## The tooling's brief block goes ahead of the prompt unless it has one; none built, the spawn still runs.
 	local toolBriefNote=""
 	case "$toolPrompt" in
 		"SPAWN-PREPARE-BRIEF: "*) ;;
@@ -340,20 +239,14 @@ AgentsHarnessToolAgent(){ ## agent name, prompt, cli service, session name or co
 	cat "$harnessScratch/spawn.out"
 }
 
-## A bounded window over a file some other process is still writing, carrying its own
-## denominator: the range shown AND the total so far, never a bare window. It extends
-## the byte-cap shape AgentsHarnessToolBash already states rather than replacing it.
-##
-## It takes a path and nothing whatever about what wrote it, so a reader of any kind of
-## detached child output can use it. That is deliberate: the windowed read is the part
-## two such readers genuinely share, and it is factored out here so a second one need
-## not restate it.
+## A byte window of a file still being written, with the range shown and the total so far.
+## No offset means its end. Takes a path only, so any reader of a child's output may use it.
 AgentsHarnessWindowedRead(){ ## path, byte offset, byte limit
 	local readPath="$1" readOffset="$2" readLimit="$3" readTotal readStart readEnd
 	readTotal="$( wc -c < "$readPath" )" ; readTotal="${readTotal// /}"
 	[ -n "$readLimit" ] || readLimit=100000
 	if [ -z "$readOffset" ] ; then
-		## No offset means the end of the log, which is what following a live child wants.
+		## The end of the log, which following a live child wants.
 		readStart=$(( readTotal - readLimit ))
 		[ "$readStart" -ge 0 ] || readStart=0
 	else
@@ -373,26 +266,11 @@ AgentsHarnessWindowedRead(){ ## path, byte offset, byte limit
 	else
 		printf ', the whole log so far\n\n'
 	fi
-	tail -c +$(( readStart + 1 )) "$readPath" | head -c "$readLimit"
+	head -c "$readEnd" "$readPath" | tail -c +$(( readStart + 1 ))
 }
 
-## Reads a helper session output with no cooperation from it and no effect on it: the
-## spawn proxy redirects the child streams to a file on disk, so this is an ordinary
-## windowed read of that file at any moment, running or finished.
-##
-## THREE OUTCOMES, worded so they cannot be confused, because reading them alike is the
-## failure this tool exists to prevent. RUNNING: the session is still alive, and what it
-## has written SO FAR follows -- a window that ends is never the session ending. EMPTY:
-## the session is alive and has written nothing yet, which is not a session that
-## produced nothing. FINISHED: its record is closed. Anything that could not be read is
-## a stated ERROR instead, and is never dressed as a helper that was quiet.
-## A handle may also be the session id ListAgents prints: where no dispatch item carries it, the
-## spawned-sessions registry reaches the session's newest run and that run's log.
-
-## The run log of a helper session reached where no dispatch item carries its handle: the
-## spawned-sessions registry ListAgents lists, rebuilt and measured as it measures it, with the
-## session's newest run chosen by the start time stored there. Prints `log`, `state` and `how`
-## lines, an `error` line where the registry cannot be read, and nothing where no row names it.
+## The newest run of a session no dispatch item names, from the spawned-sessions registry: prints
+## `run`, `state`, `how` and `log` lines, an `error` line, or nothing.
 AgentsHarnessRegistryRunLog(){ ## handle
 	type AgentsToolsRegistryMeasureRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 	type AgentsSessionLogInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
@@ -400,8 +278,7 @@ AgentsHarnessRegistryRunLog(){ ## handle
 	local registryRun registrySpawn logPath
 	[ -f "$registryInclude" ] || { printf 'error the spawned-sessions registry reader is missing at %s, so this handle cannot be resolved through it\n' "$registryInclude" ; return 0 ; }
 	registryRun="$( { . "$registryInclude"
-		## The registry as it stands (AgentsToolsSpawnedRegistryFileInto, AgentsTools.StartedRecords.include): a tool
-		## call never rebuilds it from every record; it is rebuilt once only where a record landed since.
+		## The registry as it stands: rebuilt only where a record landed since, never from every record.
 		type AgentsToolsSpawnedRegistryFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || { printf 'error the spawned-sessions registry reader could not be loaded, so this handle was not looked up in it\n' ; exit 0 ; }
 		AgentsToolsSpawnedRegistryFileInto registryStanding 2> /dev/null
 		[ -n "$registryStanding" ] || { printf 'error the spawned-sessions registry at %s could not be read, so this handle was not looked up in it\n' "$MMDAPP/.local/agents/spawned-sessions.registry" ; exit 0 ; }
@@ -442,28 +319,28 @@ AgentsHarnessRegistryRunLog(){ ## handle
 	[ -z "$logPath" ] || printf 'log %s\n' "$logPath"
 }
 
+## A helper's output, read with no effect on it: RUNNING, EMPTY (alive, nothing written yet), FINISHED,
+## UNKNOWN, or a stated ERROR where it could not be read. A handle is an item or a session id.
 AgentsHarnessToolTaskOutput(){ ## handle, byte offset, byte limit, output file
 	local toolHandle="$1" toolOffset="$2" toolLimit="$3" toolOutputFile="$4"
 	## A task a long call returned (TASK-ID=process-N, AgentsTools.ToolTask.include) is a session process: its output is the Bash read of its handle.
 	case "$toolHandle" in process-*) AgentsHarnessToolBash "" "" "" "" "$toolHandle" "" "$toolOffset" "$toolLimit" "" ; return 0 ;; esac
 	local itemPath itemName itemStatus sessionId receiptId logPath="" logHow="" logCandidate
-	local liveNow="unknown" logTotal registryRun registryState
+	local liveNow="unknown" logTotal registryRun registryState registryLine
 	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
 		printf 'ERROR: MDAT_DATA_ROOT is not set in this process, so the dispatch records naming a helper session cannot be located. Nothing was read, and no output is implied to be absent.\n' ; return 0
 	fi
-	type AgentsSessionLogInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-	if [ -n "$toolOffset" ] && { case "$toolOffset" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
+	if [ -n "${toolOffset//[0123456789]/}" ] ; then
 		printf 'ERROR: offset must be a whole number of bytes, got: %s\n' "$toolOffset" ; return 0
 	fi
-	if [ -n "$toolLimit" ] && { { case "$toolLimit" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } || [ "$toolLimit" -lt 1 ] ; } ; then
+	if [ -n "$toolLimit" ] && { [ -n "${toolLimit//[0123456789]/}" ] || [ "$toolLimit" -lt 1 ] ; } ; then
 		printf 'ERROR: limit must be a whole number of bytes above zero, got: %s\n' "$toolLimit" ; return 0
 	fi
 	[ -n "$toolLimit" ] || toolLimit="$harnessReadCap"
 	[ "$toolLimit" -le "$harnessReadCap" ] || toolLimit="$harnessReadCap"
+	type AgentsSessionLogInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	if [ -n "$toolOutputFile" ] ; then
-		## Confined to the team data store and to the session logs the spawn proxy writes
-		## (the session's own log): this parameter would otherwise be a read of
-		## any path at all, around the access roots that bound Read, Glob and Grep.
+		## Confined to the team data store and the session logs: else this reads any path past the access roots.
 		case "$toolOutputFile" in
 			"$MDAT_DATA_ROOT"/*) ;;
 			*)
@@ -484,22 +361,25 @@ AgentsHarnessToolTaskOutput(){ ## handle, byte offset, byte limit, output file
 		fi
 		itemPath="$( AgentsHarnessDispatchItemPath "$toolHandle" )"
 		if [ -z "$itemPath" ] ; then
-			## A helper started without a tracking document has no dispatch item: the spawn record
-			## ListAgents lists still names its run, and that run names its log.
+			## No dispatch item: the spawn record still names its run, and the run its log.
 			if [ -z "${MMDAPP:-}" ] ; then
 				printf 'ERROR: no dispatch item matches handle %s in any board state under %s, and MMDAPP is not set here, so the spawned-sessions registry that reaches a run cannot be found. Nothing was read, and no output is implied to be absent.\n' "$toolHandle" "$MDAT_DATA_ROOT" ; return 0
 			fi
 			registryRun="$( AgentsHarnessRegistryRunLog "$toolHandle" )"
-			logPath="$( LC_ALL=C sed -n 's/^log //p' <<< "$registryRun" )"
-			registryState="$( LC_ALL=C sed -n 's/^state //p' <<< "$registryRun" )"
+			while IFS= read -r registryLine ; do
+				case "$registryLine" in
+					'log '*) logPath="${registryLine#log }" ;;
+					'state '*) registryState="${registryLine#state }" ;;
+					'how '*) logHow="${registryLine#how }" ;;
+				esac
+			done <<< "$registryRun"
 			if [ -z "$logPath" ] ; then
 				case "$registryRun" in
 					error*) printf 'ERROR: %s\n' "$( LC_ALL=C sed -n 's/^error //p' <<< "$registryRun" )" ; return 0 ;;
 					'') printf 'ERROR: no dispatch item matches handle %s in any board state under %s, and no spawn record under %s/.local/agents/spawned names it as its own run or as the session it joined, so it is neither a run this workspace lists nor a log. Nothing was read, and no output is implied to be absent.\n' "$toolHandle" "$MDAT_DATA_ROOT" "$MMDAPP" ; return 0 ;;
-					*) printf 'ERROR: no dispatch item matches handle %s in any board state under %s, so it was looked for in %s, and that run names no log that exists: the log is absent rather than unread.\n' "$toolHandle" "$MDAT_DATA_ROOT" "$( LC_ALL=C sed -n 's/^how //p' <<< "$registryRun" )" ; return 0 ;;
+					*) printf 'ERROR: no dispatch item matches handle %s in any board state under %s, so it was looked for in %s, and that run names no log that exists: the log is absent rather than unread.\n' "$toolHandle" "$MDAT_DATA_ROOT" "$logHow" ; return 0 ;;
 				esac
 			fi
-			logHow="$( LC_ALL=C sed -n 's/^how //p' <<< "$registryRun" )"
 			case "$registryState" in
 				running|starting) liveNow=yes ;;
 				finished|waiting|unclosed) liveNow=no ;;
@@ -508,15 +388,14 @@ AgentsHarnessToolTaskOutput(){ ## handle, byte offset, byte limit, output file
 		else
 			itemName="${itemPath##*/}"
 			itemStatus="$( AgentsHarnessDispatchField "$itemPath" status )"
-			## spawn-id is this process's own OS handle; session-id is the shared
-			## coworking id since session-id and spawn-id were split apart, so an item
-			## written before that carries no spawn-id and session-id is still its own.
+			## spawn-id is the run's own handle; an item without one has its session-id as its own.
 			sessionId="$( AgentsHarnessDispatchField "$itemPath" spawn-id )"
 			[ -n "$sessionId" ] || sessionId="$( AgentsHarnessDispatchField "$itemPath" session-id )"
 			if [ -n "$sessionId" ] ; then
 				if [ -n "$( AgentsHarnessSessionPids "$sessionId" )" ] ; then liveNow=yes ; else liveNow=no ; fi
 			fi
-			logPath="$( AgentsHarnessDispatchOutputFile "$itemPath" )"
+			## Written into the item only when the session closes, so it is empty while it runs.
+			logPath="$( LC_ALL=C awk 'index( $0, "output-file:" ) == 1 { pathValue = substr( $0, 13 ) ; sub( /^[ \t]+/, "", pathValue ) ; if ( pathValue != "" ) { print pathValue ; exit ; } ; }' "$itemPath" 2> /dev/null )" || :
 			[ -z "$logPath" ] || logHow="the output-file the dispatch item records, which it writes only once the session closes"
 			## While it runs: its session log, asked of the store that owns it.
 			if [ -z "$logPath" ] && [ -n "$sessionId" ] && AgentsHarnessBareName "$sessionId" \
@@ -524,15 +403,20 @@ AgentsHarnessToolTaskOutput(){ ## handle, byte offset, byte limit, output file
 				logHow="the session log of spawn $sessionId"
 			fi
 			if [ -z "$logPath" ] ; then
-				receiptId="$( AgentsHarnessDispatchReceipt "$itemName" )"
+				## The proxy names its item and its output log from one receipt: coupled to that naming.
+				receiptId=""
+				case "${itemName%.md}" in
+					dispatch-*-spawn-proxy-*)
+						receiptId="${itemName%.md}" ; receiptId="${receiptId#dispatch-}"
+						receiptId="spawn-proxy-${receiptId%%-spawn-proxy-*}-${receiptId##*-spawn-proxy-}"
+					;;
+				esac
 				if [ -z "$receiptId" ] ; then
 					printf 'ERROR: dispatch item %s records no output-file and its name does not carry a spawn receipt, so its output log could not be located. Status recorded on the item: %s\n' "$itemName" "${itemStatus:-<none>}" ; return 0
 				fi
 				for logCandidate in "$MDAT_DATA_ROOT"/audit/*/"$receiptId".output.log ; do
 					[ -f "$logCandidate" ] || continue
-					## States only how the path was found. Whether the session is still open is
-					## reported on its own line from a live reading, and a clause here that
-					## could disagree with it would be worse than no clause at all.
+					## Says only how the path was found: whether it is still open is read live, on its own line.
 					logPath="$logCandidate" ; logHow="derived from the spawn receipt $receiptId"
 					break
 				done
@@ -576,43 +460,13 @@ AgentsHarnessToolTaskOutput(){ ## handle, byte offset, byte limit, output file
 	AgentsHarnessWindowedRead "$logPath" "$toolOffset" "$toolLimit"
 }
 
-## Ends a running helper session. The session id the dispatch item records is on the
-## command line of the CLI the console started, so this reaches the process itself and
-## needs nothing from the helper.
-##
-## TERM alone by default, and KILL only where the caller asks for it: a stop that
-## escalates silently is a destructive default. Nothing is reported as stopped until
-## the process list has been read AGAIN and the process is gone -- a signal delivered
-## is not a process ended, and the two must never read alike.
-##
-## WHAT IS SIGNALLED IS KEPT, each process with when it began, and what is left is read by
-## those processes themselves, beside the run's walk (AgentsHarnessStopLeft): a process the
-## run started that ignores TERM outlives the run's own process, and no walk from the run
-## leads to it any more. So it is said to be still running, and with force it gets the KILL.
-## The same pid begun at another time is another process, and is never signalled for the first.
-## What is still there when this call ends is kept in the run's own store (AgentsHarnessStopKeep),
-## and the next stop of the run, or a kill of it, starts from that too: a call again with
-## force, which the STILL-RUNNING result tells its caller to make, finds what this one left.
-##
-## ONLY THE RUN ASKED FOR IS SIGNALLED, WITH WHAT IT STARTED. Its process is found by the one
-## rule a run is recognised by: its own --session-id or --resume word, or the process its spawn
-## record names; never by the id standing somewhere on a command line, which every other
-## participant of its session and the tooling hold too. With it go the processes it started, to
-## any depth, and never one that runs as another spawn, nor the shell that supervises one
-## (AgentsHarnessSessionPids). A filename is its item.
-## An id is the run that has it as its own: the item that names it as spawn-id (or, written
-## before session-id and spawn-id were split, as session-id alone); else, with no item of
-## its own, the spawn record of that name, which is what says the id is a run of this
-## workspace, and the stop is then recorded on no item, as the result says. An id that items
-## name only as the session they joined is refused with those items listed, since nothing
-## says which participant is meant; one that no item and no spawn record names is not
-## reached, whatever process carries it.
+## Ends a helper's run by its processes: TERM, and KILL only where force is asked; stopped only once
+## the process list says so. Only the run asked for and what it started: MAGIC.md, this section.
 AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
-	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	local toolHandle="${3:-${4:-$1}}" toolForce="$2"
 	## A task a long call returned (TASK-ID=process-N) is a session process: stopping it is the Bash stop of its handle.
 	case "$toolHandle" in process-*) AgentsHarnessToolBash "" "" "" "" "$toolHandle" "true" "" "" "" ; return 0 ;; esac
-	local itemPath itemName itemStatus sessionId stopPids stopPid stopKept="" stopSurvivors forceWanted=no
+	local itemPath itemName itemStatus sessionId stopPids stopPid stopKept="" stopSurvivors
 	local stopRecord stopItems stopNamed stopOf stopCloses="The dispatch item is closed by the spawn operation itself rather than here, so its status may still read as started for a moment."
 	if [ -z "${MDAT_DATA_ROOT:-}" ] ; then
 		printf 'ERROR: MDAT_DATA_ROOT is not set in this process, so the dispatch records naming a helper session cannot be located. Nothing was signalled, and no session is implied to be absent.\n' ; return 0
@@ -620,9 +474,6 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 	if [ -z "$toolHandle" ] ; then
 		printf 'ERROR: task_id is required: the spawn-id of the run, which ListAgents prints, or the dispatch item filename, which the Agent result names as DISPATCH_ITEM. Nothing was signalled.\n' ; return 0
 	fi
-	case "$toolForce" in
-		true|1|yes) forceWanted=yes ;;
-	esac
 	stopItems="$( AgentsHarnessDispatchItemPath "$toolHandle" every )"
 	itemPath="$( LC_ALL=C sed -n 's/^file //p' <<< "$stopItems" )"
 	if [ -z "$itemPath" ] ; then
@@ -630,22 +481,21 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 		stopNamed="$( LC_ALL=C sed -n 's/^own //p' <<< "$stopItems" )"
 		[ -n "$stopNamed" ] || stopNamed="$( LC_ALL=C sed -n 's/^sole //p' <<< "$stopItems" )"
 		case "$stopNamed" in
-			*'
-'*)
-				printf 'ERROR: %s dispatch item(s) name %s as their own run: %s. Pass the filename of the one to stop as task_id. Nothing was signalled.\n' "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$stopNamed" )" "$toolHandle" "$( printf '%s\n' "$stopNamed" | AgentsHarnessDispatchItemsSaid )" ; return 0
+			*$'\n'*)
+				printf 'ERROR: %s dispatch item(s) name %s as their own run: %s. Pass the filename of the one to stop as task_id. Nothing was signalled.\n' "$( LC_ALL=C awk '$0 != "" { itemCount++ ; } END { print itemCount + 0 ; }' <<< "$stopNamed" )" "$toolHandle" "$( printf '%s\n' "$stopNamed" | AgentsHarnessDispatchItemsSaid )" ; return 0
 			;;
 		esac
 		itemPath="$stopNamed"
 	fi
 	if [ -z "$itemPath" ] ; then
-		## No dispatch item of its own: the handle is a spawn's own id where a spawn record of
-		## this workspace names it.
+		## No item of its own: the handle is a run's id where a spawn record here names it.
+		type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		AgentsSessionRunRecordInto stopRecord "$toolHandle" || :
 		if [ -z "$stopRecord" ] ; then
 			## Items that name it only as the session they joined: no run of its own.
 			stopNamed="$( LC_ALL=C sed -n 's/^shared //p' <<< "$stopItems" )"
 			if [ -n "$stopNamed" ] ; then
-				printf 'ERROR: %s is the session id of %s dispatch item(s), and no item and no spawn record has it as its own run: %s. Pass the filename of the one to stop, or its spawn-id, as task_id. Nothing was signalled.\n' "$toolHandle" "$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$stopNamed" )" "$( printf '%s\n' "$stopNamed" | AgentsHarnessDispatchItemsSaid )" ; return 0
+				printf 'ERROR: %s is the session id of %s dispatch item(s), and no item and no spawn record has it as its own run: %s. Pass the filename of the one to stop, or its spawn-id, as task_id. Nothing was signalled.\n' "$toolHandle" "$( LC_ALL=C awk '$0 != "" { itemCount++ ; } END { print itemCount + 0 ; }' <<< "$stopNamed" )" "$( printf '%s\n' "$stopNamed" | AgentsHarnessDispatchItemsSaid )" ; return 0
 			fi
 			printf 'ERROR: no dispatch item matches handle %s in any board state under %s, and no spawn record under %s names it as its spawn-id. A run is reached by its dispatch item, or by the spawn-id ListAgents prints for it, and this handle is neither, so nothing was signalled.\n' "$toolHandle" "$MDAT_DATA_ROOT" "${MMDAPP:-<no MMDAPP>}/.local/agents/spawned" ; return 0
 		fi
@@ -656,8 +506,7 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 	else
 		itemName="${itemPath##*/}"
 		itemStatus="$( AgentsHarnessDispatchField "$itemPath" status )"
-		## spawn-id is this process's own OS handle and session-id the shared coworking id;
-		## an item that carries no spawn-id has its session-id as its own.
+		## spawn-id is the run's own handle; an item without one has its session-id as its own.
 		sessionId="$( AgentsHarnessDispatchField "$itemPath" spawn-id )"
 		[ -n "$sessionId" ] || sessionId="$( AgentsHarnessDispatchField "$itemPath" session-id )"
 		if [ -z "$sessionId" ] ; then
@@ -671,29 +520,28 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 		AgentsHarnessAuthorityAsk "the stop of run $sessionId" "$sessionId" TaskStop "$( printf '{"task_id":"%s","force":"%s"}' "$toolHandle" "${toolForce:-false}" )" || return 0
 	fi
 	stopPids="$( AgentsHarnessSessionPids "$sessionId" own-word )"
-	## What an ended run is said to be, by how it was found: a process that carried the session
-	## id, or, for a CLI that is given no session word, the process the run was started as.
+	## Found by a session word, or, for a CLI given none, as the process the run was started as.
 	local stopGone="the process list no longer carries that session id"
 	[ -z "$stopPids" ] || [ -n "$( AgentsHarnessSessionWordPids "$sessionId" own-word )" ] || stopGone="the process this run was started as, which its spawn record names, is no longer running"
 	if [ -z "$stopPids" ] ; then
 		printf 'STOP-RESULT: NO-PROCESS\n%s, status %s.\nNo running process carries that session id, so nothing was signalled. Where the status above is a closed one this session had already finished; otherwise the record says running and no process matches it, which is UNKNOWN rather than stopped -- the session may have died without its record being closed, or its CLI may not carry the session id on its command line.\n' "$stopOf" "${itemStatus:-<none>}" ; return 0
 	fi
-	## The ordered ending recorded before the signal, in the item's Decisions and the session
-	## transcript (AgentsTools.ReviewFlow.include); the stop itself stays this tool's. With no
-	## item there is nowhere to record it, which the result says.
+	## The ending is recorded on the item and the transcript before the signal.
 	[ -z "$itemPath" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpReview.include" --intern-op-review-end "${harnessAgent:-unknown}" "$itemName" \
 		--reason taskstop --no-dismiss > /dev/null
-	## THE KILL IS MARKED ON THE RUN'S RECORD BEFORE THE SIGNAL, as the console kill marks it: `killed-by` and
-	## `killed-at` are what keeps the schedule from restarting a duty its owner stopped (AgentsToolsScheduleDutyRestartDue).
-	## A served call with no MDAT_SPAWN_AGENT is the human-owner's own session, which is who stopped it; any other is the tool.
+	## Marked before the signal, so a duty its owner stopped is not restarted by the schedule.
 	local stopKillRecord="" stopKillBy=TaskStop
-	[ -n "${harnessToolOnly:-}" ] && [ -z "${MDAT_SPAWN_AGENT:-}" ] && stopKillBy=human-owner
+	## A served call with no spawned agent is the human-owner's own session.
+	[ -z "${harnessToolOnly:-}" ] || [ -n "${MDAT_SPAWN_AGENT:-}" ] || stopKillBy=human-owner
+	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionRunRecordInto stopKillRecord "$sessionId" || stopKillRecord=""
 	if [ -n "$stopKillRecord" ] ; then
 		type AgentsToolsManagerKillMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.ManagerSessionKill.include"
 		AgentsToolsManagerKillMark "$stopKillRecord" "$stopKillBy" "$( date +"%Y-%m-%d %H:%M %z" )" < /dev/null || :
 	fi
-	stopKept="$( printf '%s\n' "$stopPids" | AgentsHarnessStopKept )" || :
+	## Kept with when each began, loaded here: the lookups above ran in substitutions.
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
+	stopKept="$( printf '%s\n' "$stopPids" | AgentsToolsRunProcessesBegan )" || :
 	for stopPid in $stopPids ; do
 		kill -TERM "$stopPid" 2>/dev/null || :
 	done
@@ -703,7 +551,7 @@ AgentsHarnessToolTaskStop(){ ## handle, force, task_id, shell_id
 	if [ -z "$stopSurvivors" ] ; then
 		printf 'STOP-RESULT: STOPPED\n%s.\nTERM was sent to pid(s) %s and %s.\n%s\n' "$stopOf" "${stopPids//$'\n'/ }" "$stopGone" "$stopCloses" ; return 0
 	fi
-	if [ "$forceWanted" != "yes" ] ; then
+	if [ "$toolForce" != "true" ] && [ "$toolForce" != "1" ] && [ "$toolForce" != "yes" ] ; then
 		printf 'STOP-RESULT: STILL-RUNNING\n%s.\nTERM was sent to pid(s) %s and pid(s) %s are still running two seconds later. Nothing further was sent: KILL happens only when force is asked for. Call again with force set true to send it.\n' "$stopOf" "${stopPids//$'\n'/ }" "${stopSurvivors//$'\n'/ }" ; return 0
 	fi
 	for stopPid in $stopSurvivors ; do
@@ -729,12 +577,8 @@ AgentsHarnessWorkDuty(){
 	AgentsToolsDutyRoutineIs "$( AgentsToolsFrontmatterKey "$dutyRecord" routine )"
 }
 
-## Whether another run of this run's session is still going, since an executor of any routine is not dismissed while it is not the
-## last one running: a spawn record of this run's session, another run's, that still says `spawn-started` and is live by
-## the one rule the tooling tells a run by (AgentsReviewChildLive). A spawned or joined executor is found by its own spawn record
-## (MDAT_SPAWN_SESSION_ID); a root run that leads a coworking session has no spawner to carry that record, so it is checked the same way the
-## advisory note of AgentsUniversalHarness.sh is (MDAT_SESSION_ID, AgentsToolsSessionOthersRunning), straight against the session's other live
-## participants. rc 0 another is going; rc 1 this run is the last one.
+## rc 0 another run of this run's session is still going, by the one live rule; rc 1 this one is the
+## last. A spawned or joined executor is found by its spawn record, a root run by its session.
 AgentsHarnessOthersRunning(){
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	local othersRecord othersSession othersRecords othersFile
@@ -746,7 +590,7 @@ AgentsHarnessOthersRunning(){
 		othersSession="$( AgentsToolsFrontmatterKey "$othersRecord" session-id )"
 		[ -n "$othersSession" ] || return 1
 		type AgentsReviewChildLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include" || return 1
-		## The session's records from the kept per-session list (AgentsTools.StartedRecords.include), never a grep of every record on a harness call.
+		## From the kept per-session list, never a grep of every record on a harness call.
 		type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || return 1
 		othersRecords="$( AgentsToolsSpawnedSessionRecords "$othersSession" own 2> /dev/null )" || return 1
 		[ -n "$othersRecords" ] || return 1
@@ -763,25 +607,21 @@ AgentsHarnessOthersRunning(){
 	AgentsToolsSessionOthersRunning "$othersRecord" > /dev/null 2>&1
 }
 
-## Who a handback is for where its call names nobody: the caller, the member that made the
-## spawn call this session was started by, as the spawn records name it (AgentsToolsSessionParentMember). Prints
-## nothing where no record names it, where it is this member itself, or where the member
-## send would not take the name as an addressee: a default never fails a handback.
+## Who a handback is for where its call names nobody: the member that made the spawn call. Prints
+## nothing where none is named, it is this member, or it is no addressee: never fails a handback.
 AgentsHarnessCallerMember(){
 	local callerMember=""
 	type AgentsToolsSessionParentMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
-	type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 	callerMember="$( AgentsToolsSessionParentMember 2> /dev/null )" || return 0
 	## The bare name the member send itself holds an addressee to.
 	case "$callerMember" in .|..|-*) return 0 ;; esac
-	## THE HUMAN-OWNER IS NEVER A HANDBACK'S ADDRESSEE: his record has a skill folder like a member's, so a session he, or
-	## the schedule for him, started named him here, and every report of its runs tagged him. Such a run reports to magic-coordinator, as the
-	## person route does (AgentsHarnessToolSubagentHandbackRun); the coordinator's own run reports to no one.
+	## The human-owner is never a handback's addressee: such a run reports to magic-coordinator.
 	if [ "$callerMember" = "human-owner" ] ; then
 		[ "${harnessAgent:-}" != "magic-coordinator" ] || return 0
 		callerMember="magic-coordinator"
 	fi
 	AgentsHarnessBareName "$callerMember" && [ "$callerMember" != "$harnessAgent" ] || return 0
+	type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 	AgentsToolsTeamMemberDirectory "$callerMember" > /dev/null 2>&1 || return 0
 	printf '%s' "$callerMember"
 }

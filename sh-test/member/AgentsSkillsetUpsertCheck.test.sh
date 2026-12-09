@@ -151,9 +151,9 @@ rigAssert "--as with no path is the syntax message" "$( rigHas 'syntax is <kind>
 
 echo "-- 1. who --"
 rigStdin="$rigTmp/new.md"
-rigUp "$rigTmp/g1a" rig-allowed keeper-myx --skillset-upsert keeper-here keeper-here.armed.md --from-stdin
+rigUp "$rigTmp/g1a" rig-allowed keeper-myx --skillset-upsert --team-member keeper-here keeper-here.armed.md --from-stdin
 rigAssert "another member than the librarian: refused" "$( cat "$rigTmp/g1a.rc" ) $( rigHas 'runs only as magic-librarian, and this call comes from keeper-myx' "$rigTmp/g1a" )" "1 1"
-rigUp "$rigTmp/g1b" "" "" --skillset-upsert keeper-here keeper-here.armed.md --from-stdin
+rigUp "$rigTmp/g1b" "" "" --skillset-upsert --team-member keeper-here keeper-here.armed.md --from-stdin
 rigAssert "a call from no member's session: refused" "$( cat "$rigTmp/g1b.rc" ) $( rigHas 'runs only as magic-librarian, and this call comes from no member' "$rigTmp/g1b" )" "1 1"
 rigAssert "none of them wrote a byte, or recorded a refusal" "$( rigBytes "$rigHere" ) $( ls "$rigWs/.local/agents/sessions/rig-allowed" | LC_ALL=C grep -c '^refusal-' )" 'rig-seedarmed\n 0'
 
@@ -161,84 +161,84 @@ echo "-- 2. no permission ask at all (S6.42) --"
 ## learning is on for what follows; the learning gate itself is section 3
 rigRun "$rigTmp/learning-on" "" "" bash "$rigPackage/sh-scripts/DistroAgentsDispatcher.fn.sh" --override-flag learning
 rigAssert "learning is switched on by the flag's own operation" "$( LC_ALL=C grep -c -x 'learning: yes' "$rigTmp/learning-on" )" "1"
-rigUp "$rigTmp/p2a" rig-bare magic-librarian --skillset-upsert keeper-here keeper-here.armed.md --from-stdin
+rigUp "$rigTmp/p2a" rig-bare magic-librarian --skillset-upsert --team-member keeper-here keeper-here.armed.md --from-stdin
 rigAssert "a session that runs no routine at all: written, with no refusal, no REFUSAL-ID and no ask opened" "$( cat "$rigTmp/p2a.rc" ) $( cmp -s "$rigHere" "$rigTmp/new.md" && printf same ) $( rigHas 'REFUSAL-ID' "$rigTmp/p2a" ) $( ls "$rigWs/.local/agents/sessions/rig-bare" | LC_ALL=C grep -c '^refusal-' ) $( ls "$rigWs/.local/questions" 2> /dev/null | LC_ALL=C grep -c . )" "0 same 0 0 0"
 rigAssert "and the log of the skill says the librarian wrote it" "$( rigHas 'keeper-here armed' "$rigHere" )" "1"
-rigUp "$rigTmp/p2b" rig-silent magic-librarian --skillset-upsert keeper-here reference/by-silent.md --from-stdin
-rigUp "$rigTmp/p2c" rig-other magic-librarian --skillset-upsert keeper-here reference/by-other.md --from-stdin
-rigUp "$rigTmp/p2d" rig-someone magic-librarian --skillset-upsert keeper-here reference/by-someone.md --from-stdin
-rigUp "$rigTmp/p2e" rig-target magic-librarian --skillset-upsert keeper-here reference/by-target.md --from-stdin
+rigUp "$rigTmp/p2b" rig-silent magic-librarian --skillset-upsert --team-member keeper-here reference/by-silent.md --from-stdin
+rigUp "$rigTmp/p2c" rig-other magic-librarian --skillset-upsert --team-member keeper-here reference/by-other.md --from-stdin
+rigUp "$rigTmp/p2d" rig-someone magic-librarian --skillset-upsert --team-member keeper-here reference/by-someone.md --from-stdin
+rigUp "$rigTmp/p2e" rig-target magic-librarian --skillset-upsert --team-member keeper-here reference/by-target.md --from-stdin
 rigAssert "a routine with no access-control:, one allowing another tool, one allowing it to another member, one allowing it for one file: each written, each with no refusal" \
 	"$( cat "$rigTmp/p2b.rc" )$( cat "$rigTmp/p2c.rc" )$( cat "$rigTmp/p2d.rc" )$( cat "$rigTmp/p2e.rc" ) $( rigHas 'REFUSAL-ID' "$rigTmp/p2b" )$( rigHas 'REFUSAL-ID' "$rigTmp/p2c" )$( rigHas 'REFUSAL-ID' "$rigTmp/p2d" )$( rigHas 'REFUSAL-ID' "$rigTmp/p2e" ) $( [ -f "$rigSrc/keeper-here/reference/by-target.md" ] && printf written )" "0000 0000 written"
-rigAsLib "$rigTmp/p2f" --skillset-upsert keeper-here reference/by-allows.md --from-stdin
+rigAsLib "$rigTmp/p2f" --skillset-upsert --team-member keeper-here reference/by-allows.md --from-stdin
 rigAssert "the routine whose access-control: still names it: written the same" "$( cat "$rigTmp/p2f.rc" ) $( cmp -s "$rigSrc/keeper-here/reference/by-allows.md" "$rigTmp/new.md" && printf same ) $( rigHas 'REFUSAL-ID' "$rigTmp/p2f" ) $( cmp -s "$rigSrc/keeper-here/reference/by-silent.md" "$rigTmp/new.md" && printf same )" "0 same 0 same"
 
 echo "-- 3. what and when --"
 rm -f "$rigWs/.local/.agents/magic-team.agent.env.keep"
 rigRun "$rigTmp/learning-off" "" "" bash "$rigPackage/sh-scripts/DistroAgentsDispatcher.fn.sh" --override-flag --no learning
-rigAsLib "$rigTmp/w3a" --skillset-upsert keeper-here keeper-here.armed.md --from-stdin
+rigAsLib "$rigTmp/w3a" --skillset-upsert --team-member keeper-here keeper-here.armed.md --from-stdin
 rigAssert "learning off, the permission held: refused, and the refusal names the proposal route" "$( LC_ALL=C grep -c -x 'learning: no' "$rigTmp/learning-off" ) $( cat "$rigTmp/w3a.rc" ) $( rigHas 'learning is off, so the librarian offers proposals' "$rigTmp/w3a" ) $( rigHas 'inquiry-* to magic-coordinator' "$rigTmp/w3a" )" "1 1 1 1"
 rigRun "$rigTmp/learning-on2" "" "" bash "$rigPackage/sh-scripts/DistroAgentsDispatcher.fn.sh" --override-flag learning
 printf 'rig-seed armed\n' > "$rigHere"
-rigAsLib "$rigTmp/w3b" --skillset-upsert keeper-here
+rigAsLib "$rigTmp/w3b" --skillset-upsert --team-member keeper-here
 rigAssert "no path: the syntax message" "$( cat "$rigTmp/w3b.rc" ) $( rigHas 'syntax is <team-member> <pathname> (--from-stdin|--from-file <path>)' "$rigTmp/w3b" )" "1 1"
 rigBadOut=""
 for rigBad in /abs/x.md ../x.md a/../x.md a//x.md a/ x.txt ./x.md ; do
-	rigAsLib "$rigTmp/w3c" --skillset-upsert keeper-here "$rigBad" --from-stdin
+	rigAsLib "$rigTmp/w3c" --skillset-upsert --team-member keeper-here "$rigBad" --from-stdin
 	rigBadOut="$rigBadOut$( cat "$rigTmp/w3c.rc" )"
 done
 rigAssert "a path that is absolute, goes up, has an empty or a dot part, ends in a slash or is no .md file: refused each time" "$rigBadOut" "1111111"
-rigAsLib "$rigTmp/w3d" --skillset-upsert 'bad/name' x.md --from-stdin
+rigAsLib "$rigTmp/w3d" --skillset-upsert --team-member 'bad/name' x.md --from-stdin
 rigAssert "a member name that is not a bare name: refused" "$( cat "$rigTmp/w3d.rc" )" "1"
-rigStdin="" ; rigAsLib "$rigTmp/w3e" --skillset-upsert keeper-here keeper-here.armed.md
+rigStdin="" ; rigAsLib "$rigTmp/w3e" --skillset-upsert --team-member keeper-here keeper-here.armed.md
 rigAssert "no source of the text: refused with the syntax, which names the two" "$( cat "$rigTmp/w3e.rc" ) $( rigHas '(--from-stdin|--from-file <path>)' "$rigTmp/w3e" )" "1 1"
-rigAsLib "$rigTmp/w3f" --skillset-upsert keeper-here keeper-here.armed.md --from-file "$rigTmp/none.md"
+rigAsLib "$rigTmp/w3f" --skillset-upsert --team-member keeper-here keeper-here.armed.md --from-file "$rigTmp/none.md"
 rigAssert "a file that is not there: refused" "$( cat "$rigTmp/w3f.rc" ) $( rigHas 'names no file' "$rigTmp/w3f" )" "1 1"
-: > "$rigTmp/empty.md" ; rigAsLib "$rigTmp/w3g" --skillset-upsert keeper-here keeper-here.armed.md --from-file "$rigTmp/empty.md"
+: > "$rigTmp/empty.md" ; rigAsLib "$rigTmp/w3g" --skillset-upsert --team-member keeper-here keeper-here.armed.md --from-file "$rigTmp/empty.md"
 rigAssert "an empty text: refused" "$( cat "$rigTmp/w3g.rc" ) $( rigHas 'the text is empty' "$rigTmp/w3g" )" "1 1"
 rigAssert "none of these wrote a byte" "$( rigBytes "$rigHere" )" 'rig-seedarmed\n'
 
 echo "-- 4. which copy --"
 rigStdin="$rigTmp/new.md"
-rigAsLib "$rigTmp/c4a" --skillset-upsert keeper-none keeper-none.armed.md --from-stdin
+rigAsLib "$rigTmp/c4a" --skillset-upsert --team-member keeper-none keeper-none.armed.md --from-stdin
 rigAssert "a member the registry has no row for: refused, saying so" "$( cat "$rigTmp/c4a.rc" ) $( rigHas 'has no row for keeper-none' "$rigTmp/c4a" )" "1 1"
-rigAsLib "$rigTmp/c4b" --skillset-upsert keeper-install keeper-install.armed.md --from-stdin
+rigAsLib "$rigTmp/c4b" --skillset-upsert --team-member keeper-install keeper-install.armed.md --from-stdin
 rigAssert "a member whose only copy is an install under .local: refused, saying it has no source copy and that an install is never written" "$( cat "$rigTmp/c4b.rc" ) $( rigHas 'keeper-install has no source copy' "$rigTmp/c4b" ) $( rigHas 'an install under .local' "$rigTmp/c4b" ) $( rigHas 'an install is never written' "$rigTmp/c4b" ) $( rigBytes "$rigWs/.local/myx/rig/skillset/keeper-install/keeper-install.armed.md" )" '1 1 1 1 rig-seedarmed\n'
-rigAsLib "$rigTmp/c4c" --skillset-upsert keeper-twice keeper-twice.armed.md --from-stdin
+rigAsLib "$rigTmp/c4c" --skillset-upsert --team-member keeper-twice keeper-twice.armed.md --from-stdin
 rigAssert "a member with two source copies: refused, naming both" "$( cat "$rigTmp/c4c.rc" ) $( rigHas 'has more than one source copy' "$rigTmp/c4c" ) $( rigHas 'keeper-twice-a' "$rigTmp/c4c" ) $( rigHas 'keeper-twice-b' "$rigTmp/c4c" )" "1 1 1 1"
-rigAsLib "$rigTmp/c4d" --skillset-upsert keeper-gone keeper-gone.armed.md --from-stdin
+rigAsLib "$rigTmp/c4d" --skillset-upsert --team-member keeper-gone keeper-gone.armed.md --from-stdin
 rigAssert "a source copy that is registered but not on this machine: refused, saying where it was registered" "$( cat "$rigTmp/c4d.rc" ) $( rigHas 'is registered at' "$rigTmp/c4d" ) $( rigHas 'keeper-gone, which is not on this machine' "$rigTmp/c4d" )" "1 1 1"
-rigAsLib "$rigTmp/c4e" --skillset-upsert keeper-plain keeper-plain.armed.md --from-stdin
+rigAsLib "$rigTmp/c4e" --skillset-upsert --team-member keeper-plain keeper-plain.armed.md --from-stdin
 rigAssert "a plain folder of the HOME skills folder is no source copy: the registry has no row for it, and it is not written" "$( cat "$rigTmp/c4e.rc" ) $( rigHas 'has no row for keeper-plain' "$rigTmp/c4e" ) $( rigBytes "$rigHome/.claude/skills/keeper-plain/keeper-plain.armed.md" )" '1 1 rig-seedarmed\n'
 mkdir -p "$rigTmp/outside" ; ln -s "$rigTmp/outside" "$rigSrc/keeper-here/reference/out"
-rigAsLib "$rigTmp/c4f" --skillset-upsert keeper-here reference/out/x.md --from-stdin
+rigAsLib "$rigTmp/c4f" --skillset-upsert --team-member keeper-here reference/out/x.md --from-stdin
 rigAssert "a path that leaves the skill's folder by a link inside it: refused, nothing written outside" "$( cat "$rigTmp/c4f.rc" ) $( rigHas 'leaves the folder of keeper-here by a link' "$rigTmp/c4f" ) $( ls "$rigTmp/outside" | LC_ALL=C grep -c . )" "1 1 0"
 mkdir -p "$rigSrc/keeper-here/reference/dir.md" ; ln -s keeper-here.armed.md "$rigSrc/keeper-here/reference/link.md"
-rigAsLib "$rigTmp/c4g" --skillset-upsert keeper-here reference/dir.md --from-stdin
-rigAsLib "$rigTmp/c4h" --skillset-upsert keeper-here reference/link.md --from-stdin
+rigAsLib "$rigTmp/c4g" --skillset-upsert --team-member keeper-here reference/dir.md --from-stdin
+rigAsLib "$rigTmp/c4h" --skillset-upsert --team-member keeper-here reference/link.md --from-stdin
 rigAssert "a folder, and a link, where the file should be: refused" "$( cat "$rigTmp/c4g.rc" ) $( cat "$rigTmp/c4h.rc" ) $( rigHas 'is a link or a folder' "$rigTmp/c4g" ) $( rigHas 'is a link or a folder' "$rigTmp/c4h" )" "1 1 1 1"
 
 echo "-- 5. validated before it is saved --"
 printf -- '---\ntype: routine\n---\n# x\n' > "$rigTmp/bad.routine.md"
-rigStdin="$rigTmp/bad.routine.md" ; rigAsLib "$rigTmp/r5a" --skillset-upsert keeper-here keeper-here.x.routine.md --from-stdin
+rigStdin="$rigTmp/bad.routine.md" ; rigAsLib "$rigTmp/r5a" --skillset-upsert --team-member keeper-here keeper-here.x.routine.md --from-stdin
 rigAssert "a routine that does not meet its contract: refused, its rows printed by the path it would have, nothing written" \
 	"$( cat "$rigTmp/r5a.rc" ) $( [ "$( LC_ALL=C grep -c "^$rigSrc/keeper-here/keeper-here.x.routine.md:[0-9]*: " "$rigTmp/r5a" )" -ge 3 ] && printf rows ) $( rigHas 'does not meet the routine contract, so nothing was saved' "$rigTmp/r5a" ) $( [ -e "$rigSrc/keeper-here/keeper-here.x.routine.md" ] && printf written || printf absent )" "1 rows 1 absent"
 printf -- '---\nmaintainers: rig\n---\n# keeper-here armed\n\nRead `reference/nothing-here.md` first.\n' > "$rigTmp/cite.md"
-rigStdin="$rigTmp/cite.md" ; rigAsLib "$rigTmp/r5b" --skillset-upsert keeper-here keeper-here.armed.md --from-stdin
+rigStdin="$rigTmp/cite.md" ; rigAsLib "$rigTmp/r5b" --skillset-upsert --team-member keeper-here keeper-here.armed.md --from-stdin
 rigAssert "a citation of a file that is not there only reports: the row is printed, and the file is saved" "$( LC_ALL=C grep -c "^$rigHere:[0-9]*: " "$rigTmp/r5b" ) $( rigHas 'report-citation: cites a file that is not there: reference/nothing-here.md' "$rigTmp/r5b" ) $( cat "$rigTmp/r5b.rc" ) $( cmp -s "$rigHere" "$rigTmp/cite.md" && printf saved )" "1 1 0 saved"
 
 echo "-- 6. the save --"
 chmod 640 "$rigHere"
-rigStdin="$rigTmp/new.md" ; rigAsLib "$rigTmp/s6a" --skillset-upsert keeper-here keeper-here.armed.md --from-stdin
+rigStdin="$rigTmp/new.md" ; rigAsLib "$rigTmp/s6a" --skillset-upsert --team-member keeper-here keeper-here.armed.md --from-stdin
 rigAssert "the text is written exactly, a trailing line break, quotes, a backslash, an accent and a tab among it, and it is said" "$( cat "$rigTmp/s6a.rc" ) $( cmp -s "$rigHere" "$rigTmp/new.md" && printf same ) $( LC_ALL=C grep -c "^OK: wrote $rigHere\$" "$rigTmp/s6a" )" "0 same 1"
 rigAssert "the mode of the file is kept, and no temp file is left in its folder" "$( rigMode "$rigHere" ) $( ls -A "$rigSrc/keeper-here" | LC_ALL=C grep -c '\.upsert\.' )" "640 0"
-rigAsLib "$rigTmp/s6b" --skillset-upsert keeper-both keeper-both.armed.md --from-file "$rigTmp/nobreak.md"
+rigAsLib "$rigTmp/s6b" --skillset-upsert --team-member keeper-both keeper-both.armed.md --from-file "$rigTmp/nobreak.md"
 rigAssert "a member with an install beside its source copy: the source copy is written, from a file, with no line break at its end as given; the install is not" "$( cat "$rigTmp/s6b.rc" ) $( cmp -s "$rigSrc/keeper-both/keeper-both.armed.md" "$rigTmp/nobreak.md" && printf same ) $( rigBytes "$rigWs/.local/myx/rig/skillset/keeper-both/keeper-both.armed.md" )" '0 same rig-seedarmed\n'
-rigStdin="$rigTmp/new.md" ; rigAsLib "$rigTmp/s6c" --skillset-upsert keeper-here reference/deeper/more/notes.md --from-stdin
+rigStdin="$rigTmp/new.md" ; rigAsLib "$rigTmp/s6c" --skillset-upsert --team-member keeper-here reference/deeper/more/notes.md --from-stdin
 rigAssert "a new file in folders that are not there yet: the folders are made, the file is written and is said to be new, its mode is 644" "$( cat "$rigTmp/s6c.rc" ) $( cmp -s "$rigSrc/keeper-here/reference/deeper/more/notes.md" "$rigTmp/new.md" && printf same ) $( LC_ALL=C grep -c '(a new file)' "$rigTmp/s6c" ) $( rigMode "$rigSrc/keeper-here/reference/deeper/more/notes.md" ) $( ls -A "$rigSrc/keeper-here/reference/deeper/more" | LC_ALL=C grep -c '\.upsert\.' )" "0 same 1 644 0"
-rigRun "$rigTmp/s6d" rig-allowed magic-librarian bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --librarian-skillset-upsert keeper-here reference/by-stub.md --from-stdin
+rigRun "$rigTmp/s6d" rig-allowed magic-librarian bash "$rigPackage/sh-scripts/DistroAgentsTools.fn.sh" --librarian-skillset-upsert --team-member keeper-here reference/by-stub.md --from-stdin
 rigAssert "by the stub of the dispatcher: the same" "$( cat "$rigTmp/s6d.rc" ) $( cmp -s "$rigSrc/keeper-here/reference/by-stub.md" "$rigTmp/new.md" && printf same )" "0 same"
-rigAsLib "$rigTmp/s6e" --skillset-upsert keeper-away keeper-away.armed.md --from-stdin
+rigAsLib "$rigTmp/s6e" --skillset-upsert --team-member keeper-away keeper-away.armed.md --from-stdin
 rigAssert "a member whose source copy only the machine's registry names, in another workspace's source/: that copy is written" "$( cat "$rigTmp/s6e.rc" ) $( cmp -s "$rigOther/source/rig/skillset/keeper-away/keeper-away.armed.md" "$rigTmp/new.md" && printf same )" "0 same"
 rigAssert "the HOME skills folder's link shows the source copy it points to, and its install is untouched" "$( cmp -s "$rigHome/.claude/skills/keeper-here/keeper-here.armed.md" "$rigHere" && printf linked ) $( rigBytes "$rigWs/.local/myx/rig/skillset/keeper-install/keeper-install.armed.md" )" 'linked rig-seedarmed\n'
 

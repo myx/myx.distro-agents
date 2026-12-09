@@ -296,7 +296,7 @@ AgentsToolsManagerDashboardPending(){
 	return 0
 }
 
-## WHETHER AN AI CLI SERVICE IS SET UP for use in this workspace on this machine (F11.4: the tokens are shown only
+## WHETHER AN AI CLI SERVICE IS SET UP for use in this workspace on this machine (the tokens are shown only
 ## where one is), rc 0; rc 1 where it is not. A CLI is named by a preset one of its tier
 ## settings (SPAWN_TIER_LOW, _NORMAL, _HIGH) chooses, which has the CLI service of its own or of the preset it extends; and
 ## a CLI that is named is set up where the digest of the settings reads it `usable yes` on this host
@@ -384,7 +384,7 @@ AgentsToolsManagerDashboardTopSessions(){
 			figure = $12 ; if (sub(/[+]$/, "", figure)) label = label "+" ;
 			printf "%s\t%s\n", figure, label ;
 		}
-	' | LC_ALL=C sort -t $'\t' -k1,1nr -s | LC_ALL=C head -n "$agentsManagerDashboardTopSessions" )"
+	' | LC_ALL=C sort -t $'\t' -k1,1nr -s | LC_ALL=C sed -n "1,${agentsManagerDashboardTopSessions}p" )"
 	return 0
 }
 

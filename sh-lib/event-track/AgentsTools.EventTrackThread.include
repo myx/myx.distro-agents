@@ -134,12 +134,9 @@ if ! type AgentsToolsEventTrackThreadOfInto > /dev/null 2>&1 ; then
 		[ -n "$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_EVENT_TRACK 2> /dev/null < /dev/null )" ] || return 2
 		AgentsToolsEventTrackThreadHolderInto postHolder "$postId" "$postWs"
 		[ -n "$postHolder" ] || return 1
-		type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-		if AgentsToolsLocalLockTake "event-track-${postHolder##*/}" 30 "the event-track thread of ${postHolder##*/}" ; then
-			postLock="$agentsLocalLockPath"
-		else
-			echo "⚠️ WARNING: ${MDSC_CMD:-event-track}: the event-track thread lock of ${postHolder##*/} could not be taken, so this post may open a second thread" >&2
-		fi
+		type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+		AgentsToolsLocalLockTakeInto postLock "event-track-${postHolder##*/}" 30 "the event-track thread of ${postHolder##*/}" \
+			|| echo "⚠️ WARNING: ${MDSC_CMD:-event-track}: the event-track thread lock of ${postHolder##*/} could not be taken, so this post may open a second thread" >&2
 		AgentsToolsEventTrackThreadOfInto postThread "$postId" "$postWs"
 		agentsEventTrackThread="$postThread"
 		## A file of this post's own, by mktemp and never by $$: the posts of two sessions from

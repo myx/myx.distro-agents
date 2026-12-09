@@ -195,8 +195,8 @@ AgentsHarnessAsk(){
 						[ -n "$askRequestOwn" ] || askRequestOwn="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
 						if [ "$askRequestOwn" = "$askRequestWhere" ] ; then
 							type AgentsHarnessRequestThreadTakes > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" || echo "⛔ ERROR: AgentsHarnessReports.include did not load, so the person of the request thread is not checked" >&2
-							if AgentsHarnessRequestThreadTakes "$askRequestWhere" ; then
-								toolTo="$askRequestWhere" ; toolAddressTo="$agentsRequestTakesAuthor" ; askRequestTaken="yes"
+							if AgentsHarnessRequestThreadTakes "$askRequestWhere" toolAddressTo ; then
+								toolTo="$askRequestWhere" ; askRequestTaken="yes"
 							fi
 						fi
 					fi
@@ -488,7 +488,7 @@ AgentsHarnessAsk(){
 	askKey="$( printf '%s%s%s' "${askRefusedCall:-$toolQuestion}" "${askCorrection:+ $askCorrection}" "${askReadAs:+ $askReadAs}" | LC_ALL=C tr -s ' \t\n' '   ' | LC_ALL=C sed 's/^ //;s/ $//' | cksum )"
 	askKey="${askKey// /-}"
 	type AgentsToolsAskThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskThread.include"
-	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 	## A question this session already had answered, or its item's Decisions answer, is not asked again.
 	## Never a proposal: a verdict was given to one document, and answers for no other. Nor a
 	## permission asked with entries: the answer one call had answers for no set.
@@ -499,11 +499,8 @@ AgentsHarnessAsk(){
 		## Finding, posting and recording are one step per addressee, so two askers at once
 		## never both post the same question or take the same number. Given back on every
 		## way out below, up to the record being written.
-		if AgentsToolsLocalLockTake "ask-thread-$( printf '%s' "$toolAddressTo" | LC_ALL=C tr -c 'A-Za-z0-9._-' '_' )" 60 "the questions to $toolAddressTo" ; then
-			askLock="$agentsLocalLockPath"
-		else
-			printf 'WARNING: %s: the question lock for %s could not be taken, so this question is posted without it, and its number may repeat one asked at the same moment.\n' "$harnessAskName" "$toolAddressTo" >&2
-		fi
+		AgentsToolsLocalLockTakeInto askLock "ask-thread-$( printf '%s' "$toolAddressTo" | LC_ALL=C tr -c 'A-Za-z0-9._-' '_' )" 60 "the questions to $toolAddressTo" \
+			|| printf 'WARNING: %s: the question lock for %s could not be taken, so this question is posted without it, and its number may repeat one asked at the same moment.\n' "$harnessAskName" "$toolAddressTo" >&2
 		askWhere="$( AgentsToolsAskThreadFind "$toolTo" "$toolAddressTo" "$askKey" "$harnessAgent" "$askFindItem" "$toolKind" )"
 		## A proposal always opens its own thread: the thread of one closed before is never joined.
 		case "$toolKind:$askWhere" in proposal:SAME$'\t'*) askWhere="" ;; esac

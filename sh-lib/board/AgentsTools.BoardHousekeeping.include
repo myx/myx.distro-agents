@@ -183,7 +183,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 		## Its end is told to the session that requested it, as its supervising shell would have told it (AgentsToolsSpawnProxyEndNotice): for a run of this host
 		## whose shell is not there to tell it. A shell that still lives tells it at its own close (AgentsToolsRunRecordedSupervisor). Once, since this pass
 		## closes a record once; behind the record and the item, and nothing of it in what the scan prints.
-		[ "$rowSide" != local ] || [ "$( AgentsToolsRunRecordedSupervisor "$recordPath" 2> /dev/null )" = "alive" ] || AgentsToolsSpawnProxyEndNotice "$recordPath" > /dev/null || :
+		[ "$rowSide" != local ] || [ "$( AgentsToolsRunRecordedSupervisor "$recordPath" 2> /dev/null )" = "alive" ] || { type AgentsToolsSpawnProxyEndNotice > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.include" ; AgentsToolsSpawnProxyEndNotice "$recordPath" > /dev/null ; } || :
 	done <<< "$startedRows"
 	for itemPath in "$MDAT_DATA_ROOT"/board/running/dispatch-*.md ; do
 		[ -f "$itemPath" ] || continue

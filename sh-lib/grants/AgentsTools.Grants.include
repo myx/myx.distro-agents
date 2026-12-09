@@ -96,8 +96,7 @@ AgentsToolsGrantsIndexText(){ ## workspace
 		agentsGrantsPlaces="$( LocalToolsPlacesMergedText "$textWs" quiet )"
 		agentsGrantsRoots="$( LocalToolsPlacesWorkspaceRoots "$textWs" )"
 		printf '%s\n' "$agentsGrantsPlaces" | LC_ALL=C awk -F'\t' -v OFS='\t' 'NF >= 4 { print "place", $1, $2, $3, $4 ; }'
-		## The librarian's skillset grant holds for a workspace of the machine, and comes from that
-		## list alone: the skills a rig's own source/ holds are never granted.
+		## The librarian's skillset grant is for workspaces of the machine alone, never the skills of a rig's source/.
 		while IFS= read -r textRoot ; do
 			[ -n "$textRoot" ] || continue
 			while IFS= read -r textSkill ; do
@@ -106,8 +105,7 @@ AgentsToolsGrantsIndexText(){ ## workspace
 			done <<< "$( AgentsToolsGrantsMemberSkills "$textRoot" )"
 		done <<< "$agentsGrantsRoots"
 		AgentsToolsTeamGrantRows "$textWs" permissions.registry | LC_ALL=C awk '{ print "grant\t" $0 ; }'
-		## The temp floor holds for the given workspace itself, whatever folder it sits in. The
-		## source rows below hold for a workspace of the machine, and come from that list alone.
+		## The temp floor holds for the given workspace itself; the source rows for workspaces of the machine alone.
 		printf 'floor\twrite\t%s/.local/temp/**\n' "$textWs"
 		while IFS= read -r textRoot ; do
 			[ -n "$textRoot" ] || continue
@@ -116,16 +114,14 @@ AgentsToolsGrantsIndexText(){ ## workspace
 			## Every member reads an epic with no ask, wherever in source/ it sits.
 			printf 'floor\tread\t%s/source/**.epic.md\n' "$textRoot"
 			printf 'floor\twrite\t%s/source/**/MAGIC.md\n' "$textRoot"
-			## The standing read of magic-librarian, as the registry of each such workspace
-			## carries it, here too so it never waits on the next --make-agents-indices there.
+			## magic-librarian's standing read, here too so it never waits on that workspace's next --make-agents-indices.
 			printf 'grant\tmagic-librarian:%s:builtin:Read(/%s/source/**)\n' "${textRoot##*/}" "$textRoot"
 		done <<< "$agentsGrantsRoots"
 		MDAT_SKILLSET_ROOT="$agentsGrantsSkillsetRoot" AgentsToolsClientAccessRootsMembers readable | LC_ALL=C awk '/^\// { print "floor\tread\t" $0 "/**" ; }'
 		[ -z "${HOME:-}" ] || printf 'floor\tread\t%s/.claude/skills/**\n' "${HOME%/}"
 	)" || return 1
-	## Every literal directory a path starts with, resolved as the harness resolves the path
-	## it checks, in one subshell: the nearest existing one through `cd -P`, the rest kept.
-	## Each pattern opened by its own `(`: bash 3.2 misparses a bare `x)` inside `$( )`.
+	## Each pattern's literal base resolved as the harness resolves a checked path (nearest existing through cd -P).
+	## Each case pattern is opened by `(`: bash 3.2 misparses a bare `x)` inside `$( )`.
 	textReal="$(
 		unset CDPATH
 		while IFS= read -r textBase ; do
@@ -181,9 +177,8 @@ AgentsToolsGrantsIndexWrite(){ ## workspace
 	mv -f -- "$writeTemp" "$writeFile" || { rm -f -- "$writeTemp" ; return 1 ; }
 }
 
-## A current index for a reader: agentsGrantsIndexFile names it, or, where .local/agents
-## cannot be written, agentsGrantsIndexText holds it, computed in memory. A stale or missing
-## one is rebuilt first; one whose rebuild failed is read as it stood. rc 1 with neither.
+## A current index for a reader: agentsGrantsIndexFile names it, or agentsGrantsIndexText holds it where
+## .local/agents cannot be written. A failed rebuild leaves the old one read. rc 1 with neither.
 AgentsToolsGrantsIndexEnsure(){ ## workspace
 	local ensureWs="${1%/}" ensureDir ensureFile
 	agentsGrantsIndexFile="" ; agentsGrantsIndexText=""
@@ -291,8 +286,8 @@ AgentsToolsGrantsPlaceMatch(){ ## pattern
 }
 
 AgentsToolsGrantsRegistryWrite(){ ## workspace, op name for messages
-	local regWs regName regOp="$2" regText regRc=0 regRows regTags regRoot regSkillsetRoot regOtherName regOtherText regOtherRc
-	local regFile regTagsFile regLock regWait=0 regOld=""
+	local regWs regName regOp="$2" regText regRc=0 regRows regTags regRoot regSkillsetRoot
+	local regFile regTagsFile regLock regWait=0
 	regWs="$( cd "${1%/}" 2> /dev/null && pwd )" || { echo "⛔ ERROR: $regOp: workspace not found: $1" >&2 ; return 1 ; }
 	regName="${regWs##*/}"
 	type LocalToolsPlacesMergedText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" || return 1
@@ -309,7 +304,6 @@ AgentsToolsGrantsRegistryWrite(){ ## workspace, op name for messages
 	fi
 	regFile="$regWs/.local/agents/permissions.registry"
 	regTagsFile="$regWs/.local/agents/permissions-tags.registry"
-	[ ! -f "$regFile" ] || regOld="$( < "$regFile" )"
 	regRows="$( LC_ALL=C sed -n 's/^row	//p' <<< "$regText" )"
 	regTags="$( LC_ALL=C sed -n 's/^tag	//p' <<< "$regText" )"
 	## Acting members only: nobody is granted write on the identity record.
@@ -319,9 +313,7 @@ AgentsToolsGrantsRegistryWrite(){ ## workspace, op name for messages
 		regRows="$regRows"$'\n'"${regRoot##*/}:$regName:member:Edit(/$regRoot/**)"
 	done <<< "$( MDAT_SKILLSET_ROOT="$regSkillsetRoot" AgentsToolsClientAccessRootsMembers acting )"
 	regRows="$regRows"$'\n'"magic-librarian:$regName:builtin:Read(/$regWs/source/**)"
-	## AN INSTALL IS OF ITS OWN WORKSPACE ALONE: no other workspace's declares are read or carried here.
-	## Each workspace's rows are its own data, rewritten whole under its lock, and only when
-	## they change; every other workspace's are theirs and never touched.
+	## An install is of its own workspace alone: rewritten whole under its lock, and only when it changes.
 	mkdir -p "${regFile%/*}" || { echo "⛔ ERROR: $regOp: cannot create ${regFile%/*}" >&2 ; return 1 ; }
 	regLock="$regFile.lock"
 	until mkdir "$regLock" 2> /dev/null ; do
@@ -352,7 +344,7 @@ AgentsToolsGrantsRegistryWrite(){ ## workspace, op name for messages
 		echo "⛔ ERROR: $regOp: could not record $regWs in ${HOME:-}/.agents/magic-team/permissions.registry" >&2
 		return 1
 	}
-	echo "# $regOp: wrote $regFile ($( printf '%s\n' "$regRows" | LC_ALL=C awk 'NF && !seenRow[$0]++' | LC_ALL=C grep -c . ) rows)" >&2
+	echo "# $regOp: wrote $regFile ($( LC_ALL=C awk 'END { print NR + 0 ; }' "$regFile" ) rows)" >&2
 	return 0
 }
 
@@ -410,9 +402,7 @@ AgentsToolsGrantsRunSeats(){ ## workspace, session id
 		break
 	done
 	case "$seatsOwn" in ''|*/*|.|..) return 1 ;; esac
-	## The runs it spawned: each of their records names this run as its parent. From the parent's
-	## children list where the lists are marked complete, else one grep over all the records
-	## (AgentsToolsSpawnedChildRecords): this runs on every gate call, so it never forks once per record.
+	## The runs it spawned, from the parent's children list, else one grep: a gate call never forks per record.
 	type AgentsToolsSpawnedChildRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	while IFS= read -r seatsRecord ; do
 		[ -f "$seatsRecord" ] || continue
@@ -497,9 +487,7 @@ AgentsToolsGrantsItemRuns(){ ## workspace, session id, member
 		[ ! -f "$runsRecord" ] || { runsFound=1 ; break ; }
 	done
 	[ -n "$runsFound" ] || return 1
-	## The share is only within the run's own coworking session, so its candidates are that session's
-	## records, from the kept per-session list (AgentsTools.StartedRecords.include), never every record
-	## on a gate call. The session that one of these runs started is in the list too: its id is that run's.
+	## The share is within the run's own coworking session, from its kept record list, never every record.
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	runsCow="$( AgentsToolsFrontmatterKey "$runsRecord" session-id )" || :
 	case "$runsCow" in ''|*/*|.|..) return 1 ;; esac
@@ -549,8 +537,7 @@ AgentsToolsGrantsSessionText(){ ## workspace, member, session id, sandbox input,
 	local agentsGrantsSessionHeader agentsGrantsSandboxIn="$4" agentsGrantsSandboxOut="$5" agentsGrantsOrigin=""
 	[ -z "$6" ] || agentsGrantsOrigin="$( cd "$6" 2> /dev/null && pwd -P )" || :
 	agentsGrantsStores="$( AgentsToolsGrantsSessionStores "$1" "$3" )"
-	## The run seats of this run alone: the session record and the output/ folder of every
-	## run it reviews, added as the floor's own rows, so a reviewer reads what it reviews with no ask.
+	## This run's review seats, as floor rows: a reviewer reads what it reviews with no ask.
 	agentsGrantsRunSeats="$( AgentsToolsGrantsRunSeats "$1" "$3" )" || :
 	if AgentsToolsGrantsItemRuns "$1" "$3" "$2" ; then
 		agentsGrantsItemRuns="$( AgentsToolsGrantsItemRunsLines "$agentsGrantsStores" )"
@@ -560,14 +547,16 @@ AgentsToolsGrantsSessionText(){ ## workspace, member, session id, sandbox input,
 	fi
 	while IFS= read -r textStore ; do
 		[ -n "$textStore" ] || continue
-		[ "$textStore" = "$textOwn" ] || AgentsToolsGrantsJoinedAdd "$textStore" "$textOwn"
+		## A joined store records this session, so a change of its grants rewrites this file; made where it has no folder yet.
+		[ "$textStore" = "$textOwn" ] || ! mkdir -p "$textStore" 2> /dev/null \
+			|| LC_ALL=C grep -qxF -- "$textOwn" "$textStore/grants.joined" 2> /dev/null \
+			|| printf '%s\n' "$textOwn" >> "$textStore/grants.joined" 2> /dev/null || :
 		[ -f "$textStore/grants" ] || continue
 		textFiles+=( "$textStore/grants" )
 		## A store whose session has ended: its session grants are dropped here.
 		! AgentsToolsGrantsStoreEnded "$textStore" || agentsGrantsEnded="$agentsGrantsEnded$textStore"$'\n'
 	done <<< "$agentsGrantsStores"
-	## The header a session file is written under: its format, the member, and the floor it adds.
-	## AgentsToolsGrantsSessionRewrite reads these fields back, so a writer needs nothing else.
+	## The header holds format, member and floor; AgentsToolsGrantsSessionRewrite reads these fields back.
 	agentsGrantsSessionHeader="$agentsGrantsSessionVersion"$'\t'"$2"$'\t'"$4"$'\t'"$5"$'\t'"$6"
 	export agentsGrantsEnded agentsGrantsStores agentsGrantsItemRuns agentsGrantsRunSeats
 	export agentsGrantsSessionHeader agentsGrantsSandboxIn agentsGrantsSandboxOut agentsGrantsOrigin
@@ -749,16 +738,7 @@ AgentsToolsGrantsSessionRewrite(){ ## session permission file
 	AgentsToolsGrantsSessionWrite "$rewriteWs" "$rewriteMember" "$rewriteSession" "$rewriteIn" "$rewriteOut" "$rewriteOrigin"
 }
 
-## A store whose grants another session's file joins records that session, so a change of its
-## grants rewrites that file too (AgentsToolsGrantsStoreTouch).
-AgentsToolsGrantsJoinedAdd(){ ## joined store, joining store
-	## A store with no grant yet has no folder: it is made here, or its first grant would never reach this session.
-	mkdir -p "$1" 2> /dev/null || return 0
-	LC_ALL=C grep -qxF -- "$2" "$1/grants.joined" 2> /dev/null || printf '%s\n' "$2" >> "$1/grants.joined" 2> /dev/null || :
-}
-
-## One file-tool call decided by the two files: the grants index, then the session's own. It takes the session id and the workspace,
-## and asks the session store for that session's folder: no caller builds a path into the session store to hand it over.
+## One file-tool call decided by the grants index, then the session's file; it asks the store for the folder.
 AgentsToolsGrantsSessionCheck(){ ## tool, resolved path, session id, workspace (default MMDAPP)
 	local commonRc=0 commonSlice="" checkStore=""
 	type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
@@ -781,17 +761,8 @@ AgentsToolsGrantsSessionCheck(){ ## tool, resolved path, session id, workspace (
 	fi
 }
 
-## Whether the call that check decided last was decided by magic-librarian's standing write on
-## a team member's skill file (AgentsToolsGrantsMemberSkills), by the origin of its row: a
-## read it admitted, or an Edit or a Write it holds for approval (rc 4).
-AgentsToolsGrantsCheckSkillset(){
-	case "$agentsGrantsCheckFrom" in ?*:skillset) return 0 ;; esac
-	return 1
-}
-
-## A session's grants or seats changed: opening, using up or revoking a grant, or a spawn
-## that names this session its parent. Every session file holding them is written again now.
-## It takes the session id and the workspace, and asks the session store for the folder.
+## A session's grants or seats changed (opened, used up, revoked, a child spawned): every session file
+## holding them is written again now.
 AgentsToolsGrantsStoreTouch(){ ## session id, workspace (default MMDAPP)
 	local touchStore=""
 	type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1

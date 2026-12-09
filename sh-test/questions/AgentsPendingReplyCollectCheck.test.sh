@@ -1,16 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on --intern-op-pending-reply-collect, the collector of answers to
-## questions nobody waits on: a session's answered question, the root of its own thread,
-## is closed with its answer, :eyes: on the reply and one :white_check_mark: on the
-## question; in a thread from before questions were posted that way, the opener is marked
-## once nothing in the thread is open, and left alone while a question still open is
-## marked for the main loop; the main loop's --ended pass closes a later answer and leaves a
-## note in the asker's inbox; an unreadable thread stays open and is never closed; a
-## readback is never collected; a collect racing a settle closes the record once; a
-## refused reaction leaves the close intact; a handback carries what was collected; and
-## no model is called anywhere. Offline: the Slack-shaped fake curl is first on PATH,
-## a ps that lists the rig's own runs only is beside it, model CLIs on PATH only log, and
-## each scenario has its own workspace under the workspace's .local/temp.
+## Check of --intern-op-pending-reply-collect, the collector of answers nobody waits on, offline, no model. See MAGIC.md.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -22,8 +11,6 @@ rigReportsTo="$( LC_ALL=C sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$rigHe
 [ -n "$rigReportsTo" ] || { echo "⛔ ERROR: the package names no field for where a run reports to (agentsRunRouteField) -- nothing is read from a record without its own header name" >&2 ; exit 1 ; }
 rigMember="magic-tester"
 
-## The one store-write helper is sourced at the top level: a source inside rigRefuse runs only when that function runs,
-## and the checks below use the helper whether or not setup ever refused.
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -40,15 +27,10 @@ for rigModel in claude codex ; do
 	printf '#!/bin/sh\necho "%s $*" >> "%s/model-calls"\nexit 1\n' "$rigModel" "$rigTmp" > "$rigTmp/bin/$rigModel"
 done
 chmod +x "$rigTmp/bin/"*
-## THE RIG'S OWN PROCESS LIST. A spawn is found running by a process list read from the host
-## (ps -A). A rig that read the real one would take whatever command line of this host holds
-## one of its ids for a run of its own, and another copy of this check for its own. So the ps
-## first on PATH answers the whole-host listing from the rig's own list, beside it, one
-## `<pid> <command line>` line a process, and hands every other call to the real ps.
+## the rig's ps answers the host listing from its own list, one `<pid> <command line>` a line
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
-## The parent's run, alive by the one rule a run is alive by: a line of the rig's own process list
-## whose own --session-id is the parent's id. A route to a session goes to a member that runs there.
+## the parent's run is alive by a listed line with its --session-id; a session route goes to a member running there
 printf '1 rig-run --session-id rig-parent-id\n' > "$rigTmp/ps.list"
 cat > "$rigTmp/bin/ps" <<'RIGPS'
 #!/bin/sh
@@ -119,7 +101,7 @@ rigCollect(){ ## output name, collect arguments...
 	local collectOut="$1" ; shift
 	rigEnv bash "$rigTool" --intern-op-pending-reply-collect "$@" > "$rigScenarioDir/$collectOut" 2> "$rigScenarioDir/$collectOut.err"
 }
-## A record closed here lives in pending/closed/ (retention, T9): the helpers read either store.
+## A record closed here lives in pending/closed/ : the helpers read either store.
 rigRecordFile(){ ## id
 	local rigRec="$rigScenarioDir/ws/.local/agents/pending/$1.md"
 	[ -f "$rigRec" ] || rigRec="$rigScenarioDir/ws/.local/agents/pending/closed/$1.md"
@@ -150,10 +132,7 @@ rigAssert "answered by the addressee"                     "$( rigField "$rigQ1" 
 rigAssert ":eyes: on the reply taken"                     "$( rigReacted '1700000001.000200 eyes' )" 1
 rigAssert ":white_check_mark: once on the question, its own thread root" "$( rigReacted '1700000001.000101 white_check_mark' )" 1
 
-## THE TYPED QUESTION (readback, decision, permission): its answer is applied by the escalation
-## read, whose `ANSWER-TS` is the message the person sent. That acknowledgement is the one that
-## goes missing when the answer's ts is not carried into the close -- the question gets its mark,
-## and the message he actually wrote gets nothing. So this holds both targets and the account.
+## a typed question's read acknowledges the person's own message (ANSWER-TS), by the asking member's account
 echo "-- a typed question answered in its thread: the read acknowledges HIS message --"
 rigStart readback-ack
 rigRecord "$rigQ1" 1700000001.000101 Q1 rig-sess-rb readback 1700000001.000101

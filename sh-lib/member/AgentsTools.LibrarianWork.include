@@ -1,26 +1,8 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.LibrarianWork.include -- the functions of AgentLibrarianTools.fn.sh: the librarian's write of a skillset file
-## (--skillset-upsert) and the queue of requests to update a document, the knowledge base or a skill file. Sourced for its functions only;
-## $MDSC_CMD is the caller's.
-##
-## THE QUEUE IS THE LIBRARIAN'S INBOX, no store of its own. A request is an inquiry-* in magic-librarian's incoming/ that carries keys of its
-## frontmatter: `update-kind` (document, knowledge or skill), `update-target`, `update-form` (message, text or edit), and, recorded by the tooling
-## and never given by the requester, the date and the checksum of the target file as it stood (`update-target-date`, `update-target-checksum`).
-## It is closed as every inbox item is, into processed/, by the librarian's own inbox operation, with `update-outcome` (applied, refused or closed)
-## and `update-result` set. So one mechanism holds every request to the librarian: the inbox, its scan, its Wait, its retention.
-## THREE FORMS reach it. A message: any member's words, about a document, the knowledge base or a skill. A whole text: the proposed whole text of a
-## skill file, between marker lines of the body. A concrete edit: the old and the new string of a skill file, as Edit takes them, between marker
-## lines of the body. The librarian decides alone: it applies a text or an edit (--queue-done --apply, by the same path and checks as
-## --skillset-upsert), or refuses it with its reason (--queue-done --refuse), or closes a message with a result.
-##
-## THE WRITE OF A SKILLSET FILE is the librarian's own tool, apart from the rules of Skill, Read and Write: it names a member and a file in that
-## member's skill, resolves the skill to its SOURCE COPY through the member registry (an install under .local, and the HOME skills folder, are never
-## written), and saves the text itself once it has been validated. Only magic-librarian calls it, a skill with no source copy is refused, and it asks
-## no permission. And it changes the skillset only while learning is on.
-##
+## AgentsTools.LibrarianWork.include -- the functions of AgentLibrarianTools.fn.sh: the librarian's write of a skillset file and
+## the queue of requests to update a document, the knowledge base or a skill file, which is its inbox. $MDSC_CMD is the caller's.
 
 ## Who the call acts as, else a refusal: `librarian` is magic-librarian alone, `member` is any member's session. Prints the member.
 AgentsToolsLibrarianCaller(){ ## op, who (librarian|member)
@@ -44,8 +26,7 @@ AgentsToolsLibrarianCaller(){ ## op, who (librarian|member)
 	printf '%s' "$callerMember"
 }
 
-## A text into a file of the workspace's temp, its path printed. The text comes from stdin or a file: `--from-stdin` or `--from-file <path>`.
-## Refused: none given, no such file, nothing in it.
+## Stdin or a file into a temp of the workspace, its path printed; none, missing or empty is refused.
 AgentsToolsLibrarianInput(){ ## op, mode (--from-stdin|--from-file), path (for --from-file), [empty-ok]
 	local inputTemp
 	case "$2" in
@@ -72,8 +53,6 @@ AgentsToolsLibrarianOneLine(){ ## text
 	printf '%s' "$1" | LC_ALL=C tr '\n\r\t' '   ' | LC_ALL=C tr -s ' ' | LC_ALL=C sed -e 's/^ //' -e 's/ $//'
 }
 
-type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-
 ## The checksum of a file as the queue records it, `sha256:<hex>`.
 AgentsToolsLibrarianSum(){ ## file
 	local sumHex=""
@@ -84,65 +63,7 @@ AgentsToolsLibrarianSum(){ ## file
 	printf 'sha256:%s' "$sumHex"
 }
 
-## The date of a file's last change as the queue records it, `YYYY-MM-DD HH:MM ±HHMM`.
-AgentsToolsLibrarianFileDate(){ ## file
-	local dateEpoch
-	dateEpoch="$( AgentsToolsLibrarianEpoch "$1" )" || return 1
-	if date -r 0 +%s > /dev/null 2>&1 ; then date -r "$dateEpoch" +"%Y-%m-%d %H:%M %z" ; else date -d "@$dateEpoch" +"%Y-%m-%d %H:%M %z" ; fi
-}
-
-## The change time of a file in epoch seconds, portably. rc 1 where it has none.
-AgentsToolsLibrarianEpoch(){ ## file
-	local epochEpoch=""
-	epochEpoch="$( date -r "$1" +%s 2> /dev/null )" || :
-	case "$epochEpoch" in ''|*[!0123456789]*) return 1 ;; esac
-	printf '%s' "$epochEpoch"
-}
-
-## ---- the skill, the save ----
-
-## The source copy of a member's skill, from the member registries (this workspace's, then the machine's): the folder a source-symlink or a source-declared row names.
-## It is set, physical, in `librarianCopy` (a variable, not output: the reason below must survive the call).
-## Where there is none, the reason is in `librarianWhy` and the return code is 1.
-## The reasons: no row for the member in the registry; only installs (a copy under a workspace's .local) or other copies; the source copy is not on this machine; or more than one.
-librarianWhy="" librarianCopy="" librarianFile=""
-AgentsToolsLibrarianSourceCopy(){ ## member
-	local copyFile copyRows="" copyKinds="" copyKind copyDir copyReal copyDirs="" copyCount copyMissing="" copyShown=""
-	librarianWhy="" librarianCopy=""
-	for copyFile in "${MMDAPP%/}/.local/agents/members.registry" "${HOME:-}/.agents/magic-team/members.registry" ; do
-		[ -f "$copyFile" ] || continue
-		copyRows="$copyRows$( LC_ALL=C awk -F'\t' -v who="$1" 'NF >= 5 && $1 == who { print $3 "\t" $5 ; }' "$copyFile" )"$'\n'
-	done
-	while IFS=$'\t' read -r copyKind copyDir ; do
-		[ -n "$copyKind" ] || continue
-		case " $copyKinds " in *" $copyKind "*) ;; *) copyKinds="$copyKinds $copyKind" ;; esac
-		case "$copyKind" in source-symlink|source-declared) ;; *) continue ;; esac
-		copyReal="$( cd -P "$copyDir" 2> /dev/null && pwd -P )" || { copyMissing="$copyDir" ; continue ; }
-		case $'\n'"$copyDirs" in *$'\n'"$copyReal"$'\n'*) ;; *) copyDirs="$copyDirs$copyReal"$'\n' ;; esac
-	done <<< "$copyRows"
-	copyCount="$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$copyDirs" )" || copyCount=0
-	if [ "$copyCount" = 1 ] ; then
-		librarianCopy="${copyDirs%$'\n'}"
-		return 0
-	fi
-	if [ "$copyCount" -gt 1 ] ; then
-		librarianWhy="$1 has more than one source copy (${copyDirs//$'\n'/ }), and the member registry must name one"
-	elif [ -n "$copyMissing" ] ; then
-		librarianWhy="the source copy of $1 is registered at $copyMissing, which is not on this machine"
-	elif [ -z "$copyKinds" ] ; then
-		librarianWhy="the member registry (members.registry) has no row for $1"
-	else
-		for copyKind in $copyKinds ; do
-			case "$copyKind" in
-				.local-symlink) copyShown="$copyShown${copyShown:+, }an install under .local" ;;
-				origin-symlink) copyShown="$copyShown${copyShown:+, }a copy under the origin" ;;
-				*) copyShown="$copyShown${copyShown:+, }a copy of the kind $copyKind" ;;
-			esac
-		done
-		librarianWhy="$1 has no source copy: the member registry knows it only as $copyShown, and an install is never written"
-	fi
-	return 1
-}
+## ---- the skill ----
 
 ## The shape of a skill file's name: a path below the skill's folder, with no '.', '..' or empty part, a .md file. rc 1, the reason printed.
 AgentsToolsLibrarianPathCheck(){ ## pathname
@@ -156,53 +77,54 @@ AgentsToolsLibrarianPathCheck(){ ## pathname
 	esac
 }
 
-## The file a skill target `<team-member>:<pathname>` names, in the member's source copy: set in `librarianFile` (the file may not be there yet). Else rc 1 and the
-## reason in `librarianWhy`. The file is below the copy and not out of it by a link, and no link or folder itself.
+## Prints the file a `<team-member>:<pathname>` target names in the member's source copy (it may not be there yet), else the reason, rc 1.
 AgentsToolsLibrarianSkillFile(){ ## target
-	local fileMember fileRest fileCopy fileTarget fileAncestor fileReason
-	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
-	librarianWhy="" librarianFile=""
+	local fileMember fileRest fileCopy="" fileMore="" fileMissing="" fileKinds="" fileRows="" fileRegistry fileKind fileDir fileReal fileFirst fileAncestor
 	case "$1" in
 		?*:?*) fileMember="${1%%:*}" ; fileRest="${1#*:}" ;;
-		*) librarianWhy="the target of a skill is <team-member>:<pathname>, got: $1" ; return 1 ;;
+		*) printf '%s' "the target of a skill is <team-member>:<pathname>, got: $1" ; return 1 ;;
 	esac
-	AgentsToolsAssertBareName "$fileMember" "<team-member>" skill-target 2> /dev/null || { librarianWhy="the target of a skill names a member that is no bare name: $fileMember" ; return 1 ; }
-	fileReason="$( AgentsToolsLibrarianPathCheck "$fileRest" )" || { librarianWhy="$fileReason" ; return 1 ; }
-	AgentsToolsLibrarianSourceCopy "$fileMember" || return 1
-	fileCopy="$librarianCopy"
-	fileTarget="$fileCopy/$fileRest"
-	fileAncestor="${fileTarget%/*}"
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
+	AgentsToolsAssertBareName "$fileMember" "<team-member>" skill-target 2> /dev/null || { printf '%s' "the target of a skill names a member that is no bare name: $fileMember" ; return 1 ; }
+	AgentsToolsLibrarianPathCheck "$fileRest" || return 1
+	## The source copy, from this workspace's member registry and the machine's: an install is never written.
+	for fileRegistry in "${MMDAPP%/}/.local/agents/members.registry" "${HOME:-}/.agents/magic-team/members.registry" ; do
+		[ -f "$fileRegistry" ] || continue
+		fileRows="$fileRows$( LC_ALL=C awk -F'\t' -v memberName="$fileMember" 'NF >= 5 && $1 == memberName { print $3 "\t" $5 ; }' "$fileRegistry" )"$'\n'
+	done
+	while IFS=$'\t' read -r fileFirst fileKind fileDir ; do
+		[ -n "$fileKind" ] || continue
+		[ "$fileFirst" != 1 ] || case "$fileKind" in
+			source-symlink|source-declared) ;;
+			.local-symlink) fileKinds="$fileKinds${fileKinds:+, }an install under .local" ;;
+			origin-symlink) fileKinds="$fileKinds${fileKinds:+, }a copy under the origin" ;;
+			*) fileKinds="$fileKinds${fileKinds:+, }a copy of the kind $fileKind" ;;
+		esac
+		case "$fileKind" in source-symlink|source-declared) ;; *) continue ;; esac
+		fileReal="$( cd -P "$fileDir" 2> /dev/null && pwd -P )" || { fileMissing="$fileDir" ; continue ; }
+		if [ -z "$fileCopy" ] ; then fileCopy="$fileReal" ; elif [ "$fileReal" != "$fileCopy" ] ; then fileMore="$fileMore $fileReal" ; fi
+	done <<< "$( LC_ALL=C awk -F'\t' '$1 != "" { print ( kindSeen[$1]++ ? 0 : 1 ) "\t" $1 "\t" $2 ; }' <<< "$fileRows" )"
+	if [ -n "$fileMore" ] ; then
+		printf '%s' "$fileMember has more than one source copy ($fileCopy$fileMore), and the member registry must name one" ; return 1
+	elif [ -z "$fileCopy" ] ; then
+		if [ -n "$fileMissing" ] ; then printf '%s' "the source copy of $fileMember is registered at $fileMissing, which is not on this machine"
+		elif [ -z "$fileRows" ] || [ -z "${fileRows//$'\n'/}" ] ; then printf '%s' "the member registry (members.registry) has no row for $fileMember"
+		else printf '%s' "$fileMember has no source copy: the member registry knows it only as $fileKinds, and an install is never written"
+		fi
+		return 1
+	fi
+	## Below the copy, not out of it by a link, and itself no link or folder.
+	fileAncestor="$fileCopy/$fileRest" ; fileAncestor="${fileAncestor%/*}"
 	while [ ! -d "$fileAncestor" ] ; do fileAncestor="${fileAncestor%/*}" ; done
 	fileAncestor="$( cd "$fileAncestor" 2> /dev/null && pwd -P )" || :
 	case "$fileAncestor/" in
 		"$fileCopy"/*) ;;
-		*) librarianWhy="$fileRest leaves the folder of $fileMember by a link" ; return 1 ;;
+		*) printf '%s' "$fileRest leaves the folder of $fileMember by a link" ; return 1 ;;
 	esac
-	if [ -L "$fileTarget" ] || [ -d "$fileTarget" ] ; then
-		librarianWhy="$fileRest is a link or a folder, not a file of $fileMember"
-		return 1
+	if [ -L "$fileCopy/$fileRest" ] || [ -d "$fileCopy/$fileRest" ] ; then
+		printf '%s' "$fileRest is a link or a folder, not a file of $fileMember" ; return 1
 	fi
-	librarianFile="$fileTarget"
-}
-
-## The save: the text in place of the file by a rename in its own folder, so that a reader sees the old file or the new one and never half; the mode of
-## the file kept, the folders made. Prints `OK: ...`.
-AgentsToolsLibrarianSave(){ ## target file, file with its resulting text
-	local saveTemp saveNew=""
-	mkdir -p "${1%/*}" 2> /dev/null || { echo "$MDSC_CMD: ⛔ ERROR: the folder of $1 could not be made -- nothing was saved" >&2 ; return 1 ; }
-	saveTemp="$( mktemp "${1%/*}/.${1##*/}.upsert.XXXXXX" )" || { echo "$MDSC_CMD: ⛔ ERROR: $1 could not be written -- nothing was saved" >&2 ; return 1 ; }
-	if [ -e "$1" ] ; then
-		cp -p "$1" "$saveTemp" 2> /dev/null || { rm -f "$saveTemp" ; echo "$MDSC_CMD: ⛔ ERROR: $1 could not be written -- nothing was saved" >&2 ; return 1 ; }
-	else
-		saveNew=" (a new file)"
-		chmod 644 "$saveTemp" 2> /dev/null || :
-	fi
-	if ! cat "$2" > "$saveTemp" || ! mv -f "$saveTemp" "$1" ; then
-		rm -f "$saveTemp"
-		echo "$MDSC_CMD: ⛔ ERROR: $1 could not be written -- nothing was saved" >&2
-		return 1
-	fi
-	printf 'OK: wrote %s%s\n' "$1" "$saveNew"
+	printf '%s' "$fileCopy/$fileRest"
 }
 
 ## The text a --skillset-upsert call saves: the one on stdin or in a file, given with the call.
@@ -210,10 +132,9 @@ AgentsToolsLibrarianProduceInput(){ ## target file (unused), op, mode, path
 	AgentsToolsLibrarianInput "$2" "$3" "${4:-}"
 }
 
-## THE CORE of the write, the same for a call and for the librarian's apply of a request: the checks in their order, the resulting text made by the
-## producer function (called with the target file, then its own arguments; it prints the file with the text), validated, then saved.
+## The write: checks, then the producer (target file, its arguments) prints a file with the text, validated and saved.
 AgentsToolsLibrarianSkillsetCore(){ ## op, team-member, pathname, producer, producer arguments...
-	local upOp="$1" upMember="$2" upPath="$3" upProducer="$4" upTarget upText upRows upRc=0 upReason
+	local upOp="$1" upMember="$2" upPath="$3" upProducer="$4" upTarget upText upRows upRc=0 upReason upTemp="" upNew=""
 	shift 4
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$upMember" "<team-member>" "${upOp#--}" || return 1
@@ -227,13 +148,11 @@ AgentsToolsLibrarianSkillsetCore(){ ## op, team-member, pathname, producer, prod
 			return 1
 		;;
 	esac
-	## the skill's source copy, through the member registry, and the file in it. A skill that points to no source copy is refused here, so this
-	## check is what settles whether the write is the librarian's at all: while learning is on, a write to a source copy asks no permission.
-	AgentsToolsLibrarianSkillFile "$upMember:$upPath" || {
-		echo "$MDSC_CMD: ⛔ ERROR: $upOp: $librarianWhy -- nothing was saved" >&2
+	## A skill with no source copy is refused here, so this settles whether the write is the librarian's at all.
+	upTarget="$( AgentsToolsLibrarianSkillFile "$upMember:$upPath" )" || {
+		echo "$MDSC_CMD: ⛔ ERROR: $upOp: $upTarget -- nothing was saved" >&2
 		return 1
 	}
-	upTarget="$librarianFile"
 	upText="$( "$upProducer" "$upTarget" "$@" )" || return 1
 	## the resulting version, checked before it is saved: a routine against its contract (which refuses), every file against itself (which reports)
 	upRows=""
@@ -248,11 +167,22 @@ AgentsToolsLibrarianSkillsetCore(){ ## op, team-member, pathname, producer, prod
 		rm -f "$upText"
 		return 1
 	fi
-	upRows="$upRows$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.include" --intern-doc-validate document --from-stdin --as "$upTarget" < "$upText" )"
+	upRows="$upRows$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.include" --intern-doc-validate document --from-stdin --as "$upTarget" < "$upText" )" || :
 	[ -z "$upRows" ] || printf '%s\n' "$upRows" | LC_ALL=C grep -v '^$'
-	AgentsToolsLibrarianSave "$upTarget" "$upText" || upRc=$?
+	## Saved by a rename in its own folder, so a reader sees the old file or the new one; the mode kept, the folders made.
+	if mkdir -p "${upTarget%/*}" && upTemp="$( mktemp "${upTarget%/*}/.${upTarget##*/}.upsert.XXXXXX" )" ; then
+		if [ -e "$upTarget" ] ; then cp -p "$upTarget" "$upTemp" || upRc=1
+		else upNew=" (a new file)" ; chmod 644 "$upTemp" 2> /dev/null || :
+		fi
+		[ "$upRc" != 0 ] || { cat "$upText" > "$upTemp" && mv -f "$upTemp" "$upTarget" ; } || upRc=1
+	else
+		upRc=1
+	fi
+	[ -z "$upTemp" ] || rm -f "$upTemp"
 	rm -f "$upText"
-	return "$upRc"
+	[ "$upRc" = 0 ] || { echo "$MDSC_CMD: ⛔ ERROR: $upTarget could not be written -- nothing was saved" >&2 ; return 1 ; }
+	printf 'OK: wrote %s%s\n' "$upTarget" "$upNew"
+	return 0
 }
 
 ## --skillset-upsert <team-member> <pathname> (--from-stdin|--from-file <path>): the whole text of a `.md` file of a team member's skill, saved.
@@ -267,17 +197,16 @@ AgentsToolsLibrarianSkillsetUpsert(){ ## the operation, its arguments...
 
 ## ---- the queue of requests to update a document, the knowledge base or a skill file ----
 
-## A block of an update request's body: the exact text between `----- update <name> begin -----` and `----- update <name> end -----`, whose last
-## line break is left out where the end line says `(no final line break)`. Prints the text; rc 1 where the block is not there.
+## Prints the text between `----- update <name> begin|end -----`; rc 1 where the block is not there.
 AgentsToolsLibrarianBlock(){ ## file, name
-	LC_ALL=C awk -v name="$2" '
-		BEGIN { begin = "----- update " name " begin -----" ; endPlain = "----- update " name " end -----" ; endBare = "----- update " name " end (no final line break) -----" ; }
-		state == 0 && $0 == begin { state = 1 ; found = 1 ; next ; }
-		state == 1 && ( $0 == endPlain || $0 == endBare ) { state = 2 ; bare = ( $0 == endBare ) ; next ; }
-		state == 1 { lines[++n] = $0 ; next ; }
+	LC_ALL=C awk -v blockName="$2" '
+		BEGIN { beginMark = "----- update " blockName " begin -----" ; endPlain = "----- update " blockName " end -----" ; endBare = "----- update " blockName " end (no final line break) -----" ; }
+		blockState == 0 && $0 == beginMark { blockState = 1 ; next ; }
+		blockState == 1 && ( $0 == endPlain || $0 == endBare ) { blockState = 2 ; isBare = ( $0 == endBare ) ; next ; }
+		blockState == 1 { blockLines[++lineCount] = $0 ; next ; }
 		END {
-			if ( ! found || state != 2 ) exit 1 ;
-			for ( i = 1 ; i <= n ; i++ ) { if ( i < n || ! bare ) printf "%s\n", lines[i] ; else printf "%s", lines[i] ; }
+			if ( blockState != 2 ) exit 1 ;
+			for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) { if ( lineAt < lineCount || ! isBare ) printf "%s\n", blockLines[lineAt] ; else printf "%s", blockLines[lineAt] ; }
 		}
 	' "$1"
 }
@@ -293,18 +222,15 @@ AgentsToolsLibrarianBlockWrite(){ ## name, file with the text
 	fi
 }
 
-## The file a request's target is, and what the tooling records of it, by kind: a skill target `<team-member>:<pathname>` is the file in the member's
-## source copy; a document target is a file by an absolute path, the workspace's or the source's; a knowledge target is a topic and no file. Sets the
-## file in `librarianFile` (it may not be there yet, for a skill); empty for a target that is no file; rc 1 and `librarianWhy` for a skill target that cannot be resolved.
+## Prints the file a request's target is, empty where it is none (a knowledge topic); a skill target that cannot be resolved prints why, rc 1.
 AgentsToolsLibrarianTargetFile(){ ## kind, target
 	local targetTry
-	librarianFile="" librarianWhy=""
 	case "$1" in
 		skill) AgentsToolsLibrarianSkillFile "$2" ; return $? ;;
 		document)
 			for targetTry in "$2" "$MMDAPP/$2" "$MMDAPP/source/$2" ; do
 				case "$targetTry" in /*) ;; *) continue ;; esac
-				[ -f "$targetTry" ] && { librarianFile="$targetTry" ; return 0 ; }
+				[ ! -f "$targetTry" ] || { printf '%s' "$targetTry" ; return 0 ; }
 			done
 		;;
 	esac
@@ -314,12 +240,12 @@ AgentsToolsLibrarianTargetFile(){ ## kind, target
 ## Where a request's base stands now, one line: its target's recorded checksum against the file as it is. Nothing for a request that recorded none.
 AgentsToolsLibrarianBase(){ ## request file
 	local baseFile baseSum baseNow baseDate baseTarget baseThen
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	baseSum="$( AgentsToolsFrontmatterKey "$1" update-target-checksum )"
 	[ -n "$baseSum" ] || return 0
 	baseTarget="$( AgentsToolsFrontmatterKey "$1" update-target )"
 	baseThen="$( AgentsToolsFrontmatterKey "$1" update-target-date )"
-	AgentsToolsLibrarianTargetFile "$( AgentsToolsFrontmatterKey "$1" update-kind )" "$baseTarget" 2> /dev/null || librarianFile=""
-	baseFile="$librarianFile"
+	baseFile="$( AgentsToolsLibrarianTargetFile "$( AgentsToolsFrontmatterKey "$1" update-kind )" "$baseTarget" 2> /dev/null )" || baseFile=""
 	if [ -z "$baseFile" ] || [ ! -f "$baseFile" ] ; then
 		if [ "$baseSum" = none ] ; then printf 'BASE: the file was not there when this was written, and is not there now\n'
 		else printf 'BASE-CHANGED: %s is not there any more; it was %s (%s) when this was written\n' "$baseTarget" "$baseSum" "$baseThen"
@@ -327,7 +253,7 @@ AgentsToolsLibrarianBase(){ ## request file
 		return 0
 	fi
 	baseNow="$( AgentsToolsLibrarianSum "$baseFile" )" || :
-	baseDate="$( AgentsToolsLibrarianFileDate "$baseFile" )" || :
+	baseDate="$( date -r "$baseFile" +"%Y-%m-%d %H:%M %z" )" || :
 	if [ "$baseSum" = none ] ; then
 		printf 'BASE-CHANGED: %s was not there when this was written, and is now (%s, %s)\n' "$baseTarget" "$baseNow" "$baseDate"
 	elif [ "$baseSum" = "$baseNow" ] ; then
@@ -340,6 +266,7 @@ AgentsToolsLibrarianBase(){ ## request file
 ## The update requests that wait: the inquiries in magic-librarian's incoming/ that carry an `update-kind`, oldest name first, one path a line.
 AgentsToolsLibrarianWaiting(){
 	local waitFile
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	type AgentsToolsInboxFilesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	local waitFiles=()
 	AgentsToolsInboxFilesInto waitFiles magic-librarian no
@@ -350,12 +277,7 @@ AgentsToolsLibrarianWaiting(){
 	done | LC_ALL=C sort
 }
 
-## --request-update --kind document|knowledge|skill --target <target> --why <text> and one of the three forms. Any member's request.
-##   a message          (--from-stdin|--from-file <path>)                             the words of the request
-##   a whole text       --whole-text (--from-stdin|--from-file <path>)                the proposed whole text of a skill file, kind skill
-##   a concrete edit    (--old <text>|--old-from-file <path>) (--new <text>|--new-from-file <path>)   the old and new string, as Edit takes them, kind skill
-## The tooling records the target file's date and checksum itself; they are never given. A request is a notice unless it asks for the outcome with --reply
-## (`reply-requested: yes`): then --queue-done files one note with the outcome into the requester's inbox. Without --reply nothing is sent back.
+## --request-update: any member's request as a message, a whole text or a concrete edit; --reply asks for the outcome.
 AgentsToolsLibrarianRequestUpdate(){ ## the operation, its arguments...
 	local reqOp="$1" reqKind="" reqTarget="" reqWhy="" reqMode="" reqFrom="" reqWhole="" reqReply="" reqOld="" reqOldSet="" reqOldFile="" reqNew="" reqNewSet="" reqNewFile=""
 	local reqMember reqForm reqFile reqDetail="" reqOldPath="" reqNewPath="" reqText reqName reqTail reqSent reqRc=0 reqDate="" reqSum="" reqLeft
@@ -416,15 +338,14 @@ AgentsToolsLibrarianRequestUpdate(){ ## the operation, its arguments...
 		return 1
 	fi
 	## the target: what the tooling records of its file
-	AgentsToolsLibrarianTargetFile "$reqKind" "$reqTarget" || {
-		echo "$MDSC_CMD: ⛔ ERROR: $reqOp: $librarianWhy -- nothing was filed" >&2
+	reqFile="$( AgentsToolsLibrarianTargetFile "$reqKind" "$reqTarget" )" || {
+		echo "$MDSC_CMD: ⛔ ERROR: $reqOp: $reqFile -- nothing was filed" >&2
 		return 1
 	}
-	reqFile="$librarianFile"
 	if [ -n "$reqFile" ] ; then
 		if [ -f "$reqFile" ] ; then
 			reqSum="$( AgentsToolsLibrarianSum "$reqFile" )" || :
-			reqDate="$( AgentsToolsLibrarianFileDate "$reqFile" )" || :
+			reqDate="$( date -r "$reqFile" +"%Y-%m-%d %H:%M %z" )" || :
 		else
 			reqSum="none" ; reqDate=""
 		fi
@@ -487,6 +408,7 @@ AgentsToolsLibrarianRequestUpdate(){ ## the operation, its arguments...
 ## --queue-list: the requests that wait, a row each: name, update-kind, update-target, update-form, from, date.
 AgentsToolsLibrarianQueueList(){ ## the operation
 	local listFile listCount=0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: MDAT_DATA_ROOT is not set" >&2 ; return 1 ; }
 	while IFS= read -r listFile ; do
 		[ -n "$listFile" ] || continue
@@ -497,13 +419,12 @@ AgentsToolsLibrarianQueueList(){ ## the operation
 	return 0
 }
 
-## --queue-take: the requests that wait, as one batch, whole, each under a line of its own and with where its base stands now. It reads only: a request
-## leaves the queue when --queue-done closes it.
+## --queue-take: the waiting requests whole, each with where its base stands. Reads only.
 AgentsToolsLibrarianQueueTake(){ ## the operation
 	local takeFile takeCount takeNo=0 takeList
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: MDAT_DATA_ROOT is not set" >&2 ; return 1 ; }
 	takeList="$( AgentsToolsLibrarianWaiting )"
-	takeCount="$( awk '$0 != "" { n++ } END { print n + 0 }' <<< "$takeList" )" || takeCount=0
+	takeCount="$( awk '$0 != "" { rowCount++ ; } END { print rowCount + 0 ; }' <<< "$takeList" )" || takeCount=0
 	printf 'UPDATE-BATCH: %s request(s) waiting\n' "$takeCount"
 	while IFS= read -r takeFile ; do
 		[ -n "$takeFile" ] || continue
@@ -515,8 +436,7 @@ AgentsToolsLibrarianQueueTake(){ ## the operation
 	return 0
 }
 
-## The text of a whole-text request, for its apply: the block of its body, and only while its base stands (the file is as it was when the request was
-## written). Prints the file with the text.
+## A whole-text request applied only while its base stands. Prints the file with the text.
 AgentsToolsLibrarianProduceText(){ ## target file, op, request file
 	local textBase textOut
 	textBase="$( AgentsToolsLibrarianBase "$3" )"
@@ -544,7 +464,7 @@ AgentsToolsLibrarianProduceEdit(){ ## target file, op, request file
 		echo "$MDSC_CMD: ⛔ ERROR: $2: the request holds no old and new string -- nothing was saved" >&2
 		return 1
 	fi
-	editCount="$( AGENTS_LIB_OLD="$( < "$editOld" ; printf x )" LC_ALL=C awk 'BEGIN { RS = "\001" ; old = ENVIRON["AGENTS_LIB_OLD"] ; old = substr( old, 1, length( old ) - 1 ) ; } { rest = $0 ; while ( ( at = index( rest, old ) ) > 0 ) { n++ ; rest = substr( rest, at + length( old ) ) ; } ; } END { print n + 0 ; }' "$1" )"
+	editCount="$( AGENTS_LIB_OLD="$( cat "$editOld" ; printf x )" LC_ALL=C awk 'BEGIN { RS = "\001" ; oldText = ENVIRON["AGENTS_LIB_OLD"] ; oldText = substr( oldText, 1, length( oldText ) - 1 ) ; } { restText = $0 ; while ( ( matchAt = index( restText, oldText ) ) > 0 ) { matchCount++ ; restText = substr( restText, matchAt + length( oldText ) ) ; } ; } END { print matchCount + 0 ; }' "$1" )"
 	if [ "$editCount" != 1 ] ; then
 		rm -f "$editOld" "$editNew" "$editOut"
 		if [ "$editCount" = 0 ] ; then echo "$MDSC_CMD: ⛔ ERROR: $2: the old string is not in the file as it is now -- nothing was saved" >&2
@@ -552,40 +472,18 @@ AgentsToolsLibrarianProduceEdit(){ ## target file, op, request file
 		fi
 		return 1
 	fi
-	AGENTS_LIB_OLD="$( < "$editOld" ; printf x )" AGENTS_LIB_NEW="$( < "$editNew" ; printf x )" LC_ALL=C awk '
-		BEGIN { RS = "\001" ; old = ENVIRON["AGENTS_LIB_OLD"] ; old = substr( old, 1, length( old ) - 1 ) ; new = ENVIRON["AGENTS_LIB_NEW"] ; new = substr( new, 1, length( new ) - 1 ) ; }
-		{ at = index( $0, old ) ; printf "%s%s%s", substr( $0, 1, at - 1 ), new, substr( $0, at + length( old ) ) ; }
+	AGENTS_LIB_OLD="$( cat "$editOld" ; printf x )" AGENTS_LIB_NEW="$( cat "$editNew" ; printf x )" LC_ALL=C awk '
+		BEGIN { RS = "\001" ; oldText = ENVIRON["AGENTS_LIB_OLD"] ; oldText = substr( oldText, 1, length( oldText ) - 1 ) ; newText = ENVIRON["AGENTS_LIB_NEW"] ; newText = substr( newText, 1, length( newText ) - 1 ) ; }
+		{ matchAt = index( $0, oldText ) ; printf "%s%s%s", substr( $0, 1, matchAt - 1 ), newText, substr( $0, matchAt + length( oldText ) ) ; }
 	' "$1" > "$editOut"
 	rm -f "$editOld" "$editNew"
 	printf '%s\n' "$editOut"
 }
 
-## The outcome of a request, told to the requester that asked for it (`reply-requested: yes`): one note into the requester's inbox, from the template
-## block Librarian/update-reply, by the inbox operation that writes any member's inbox. Said on stderr when it could not be filed; the close stands.
-AgentsToolsLibrarianReply(){ ## op, request name, requester, kind, target, outcome, result
-	local replyText replyFile replyRc=0 replyName
-	type AgentsToolsEscalationNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
-	replyText="$( ASKP_F_requester="$3" ASKP_F_request="$2" ASKP_F_kind="$4" ASKP_F_target="$5" ASKP_F_outcome="$6" ASKP_F_result="$7" AgentsToolsEscalationNote "Librarian/update-reply" )" || :
-	replyName="note-$( date -u +%Y%m%dT%H%MZ )-update-$6-${2##*-}"
-	replyName="${replyName%.md}.md"
-	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
-	replyFile="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" || :
-	if [ -z "$replyText" ] || [ -z "$replyFile" ] ; then
-		[ -z "$replyFile" ] || rm -f "$replyFile"
-		echo "$MDSC_CMD: ⚠️ WARNING: $1: $2 is closed, but the note to $3 could not be filled from its template (tooling-note.post.format.md, Librarian/update-reply)" >&2
-		return 0
-	fi
-	printf '%s\n' "$replyText" > "$replyFile"
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" --intern-op-member-inbox-upsert "$3" "$replyName" --from-member magic-librarian --from-file "$replyFile" --context "$1" > /dev/null || replyRc=$?
-	rm -f "$replyFile"
-	[ "$replyRc" = 0 ] || echo "$MDSC_CMD: ⚠️ WARNING: $1: $2 is closed, but the note to $3 could not be filed" >&2
-	return 0
-}
-
-## One waiting update request closed into processed/ by the inbox operation, with its outcome and its result on one line each of its frontmatter; and,
-## where the request asked for its outcome, the note that tells the requester.
+## Closes one request into processed/ with its outcome and result, and tells a requester that asked.
 AgentsToolsLibrarianClose(){ ## op, name, outcome (applied|refused|closed), result
-	local closeFile closeFrom closeReply closeKind closeTarget closePending
+	local closeFile closeFrom closeReply closeKind closeTarget closePending closeRecord closeNote closeSent closeName closeRc=0
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	closeFile=""
 	type AgentsToolsInboxItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	AgentsToolsInboxItemInto closeFile magic-librarian "$2" || closeFile=""
@@ -596,18 +494,38 @@ AgentsToolsLibrarianClose(){ ## op, name, outcome (applied|refused|closed), resu
 		echo "$MDSC_CMD: ⛔ ERROR: $1: $2 could not be closed -- it still waits" >&2
 		return 1
 	}
-	## whichever decides first: the librarian closed it, so an open pending question on it is withdrawn
-	AgentsToolsLibrarianPendingWithdraw "$1" "$closePending" || :
+	## Whichever decides first wins: an open pending question on the request is withdrawn, best effort.
+	if [ -n "$closePending" ] ; then
+		type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
+		type AgentsToolsAuthorityFieldSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include"
+		if AgentsToolsPendingRecordPathInto closeRecord "$closePending" && [ "$( AgentsToolsAuthorityField "$closeRecord" status )" = reply-pending ] ; then
+			AgentsToolsAuthorityFieldSet "$closeRecord" status withdrawn withdrawn-by "tooling ($1 decided first)" withdrawn-at "$( date +"%Y-%m-%d %H:%M %z" )" || :
+		fi
+	fi
 	printf 'closed: %s\n' "$2"
-	[ "$closeReply" != yes ] || [ -z "$closeFrom" ] || AgentsToolsLibrarianReply "$1" "$2" "$closeFrom" "$closeKind" "$closeTarget" "$3" "$4"
+	[ "$closeReply" = yes ] && [ -n "$closeFrom" ] || return 0
+	## The note the requester asked for; the close stands where it cannot be filed.
+	type AgentsToolsEscalationNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
+	closeNote="$( ASKP_F_requester="$closeFrom" ASKP_F_request="$2" ASKP_F_kind="$closeKind" ASKP_F_target="$closeTarget" ASKP_F_outcome="$3" ASKP_F_result="$4" AgentsToolsEscalationNote "Librarian/update-reply" )" || :
+	closeName="note-$( date -u +%Y%m%dT%H%MZ )-update-$3-${2##*-}"
+	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
+	closeSent="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" || :
+	if [ -z "$closeNote" ] || [ -z "$closeSent" ] ; then
+		[ -z "$closeSent" ] || rm -f "$closeSent"
+		echo "$MDSC_CMD: ⚠️ WARNING: $1: $2 is closed, but the note to $closeFrom could not be filled from its template (tooling-note.post.format.md, Librarian/update-reply)" >&2
+		return 0
+	fi
+	printf '%s\n' "$closeNote" > "$closeSent"
+	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" --intern-op-member-inbox-upsert "$closeFrom" "${closeName%.md}.md" --from-member magic-librarian --from-file "$closeSent" --context "$1" > /dev/null || closeRc=$?
+	rm -f "$closeSent"
+	[ "$closeRc" = 0 ] || echo "$MDSC_CMD: ⚠️ WARNING: $1: $2 is closed, but the note to $closeFrom could not be filed" >&2
 	return 0
 }
 
-## --queue-done <name> (--apply | --refuse <reason> | --result <text>): the librarian decides one waiting request. --apply saves a whole text or a concrete edit
-## by the very path and checks of --skillset-upsert; a failed apply leaves the request waiting, with its reason. --refuse closes it with the librarian's
-## reason (not correct, or not needed). --result closes it with what was done.
+## --queue-done: --apply saves by the path and checks of --skillset-upsert and a failed apply waits; --refuse and --result close.
 AgentsToolsLibrarianQueueDone(){ ## the operation, its arguments...
 	local doneOp="$1" doneName="${2:-}" doneMode="" doneText="" doneFile doneKind doneForm doneTarget doneRc=0 doneOut doneSaid
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	shift
 	[ -n "$doneName" ] || { echo "$MDSC_CMD: ⛔ ERROR: $doneOp: syntax is <name> (--apply | --refuse <reason> | --result <text>)" >&2 ; return 1 ; }
 	shift
@@ -674,6 +592,7 @@ AgentsToolsLibrarianQueueDone(){ ## the operation, its arguments...
 ## --request-result <name>: where a request stands, one line: it waits, or it is closed and with what outcome and result.
 AgentsToolsLibrarianRequestResult(){ ## the operation, name
 	local resultFile resultKind
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	[ -n "${2:-}" ] && [ $# -eq 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is <name>" >&2 ; return 1 ; }
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
@@ -696,66 +615,9 @@ AgentsToolsLibrarianRequestResult(){ ## the operation, name
 
 ## ---- the tooling's own detection of a stale document, and its self-queue ----
 
-## The docs of a package, one absolute path a line: its MAGIC.md, its README.md and its help files (help/ and sh-lib/help/).
-AgentsToolsLibrarianDocDriftDocs(){ ## package dir
-	local docsPath="$1" docsFile
-	for docsFile in "$docsPath/MAGIC.md" "$docsPath/README.md" ; do
-		[ -f "$docsFile" ] || continue
-		printf '%s\n' "$docsFile"
-	done
-	LC_ALL=C find "$docsPath/help" "$docsPath/sh-lib/help" -type f 2> /dev/null
-}
-
-## The newest change time, in epoch seconds, of a package's code: every regular file under it except its docs, .git and .local.
-AgentsToolsLibrarianDocDriftCodeNewest(){ ## package dir
-	local codeFile codeEpoch codeNewest=0
-	while IFS= read -r -d '' codeFile ; do
-		[ -n "$codeFile" ] || continue
-		codeEpoch="$( AgentsToolsLibrarianEpoch "$codeFile" )" || continue
-		[ "$codeEpoch" -gt "$codeNewest" ] && codeNewest="$codeEpoch"
-	done < <( LC_ALL=C find "$1" \( -name .git -o -name .local -o -name help \) -prune -o -type f ! -name MAGIC.md ! -name README.md -print0 2> /dev/null )
-	printf '%s' "$codeNewest"
-}
-
-## One stale doc queued as an update request into magic-librarian's inbox, by the tooling itself (from magic-librarian), with
-## the doc's date and checksum recorded as --request-update records them. Prints the request's name; rc 1, said on stderr, where
-## it could not be filed.
-AgentsToolsLibrarianDocDriftQueue(){ ## op, target (rel path), doc file
-	local queueOp="$1" queueFile="$3" queueText="" queueName queueSent queueRc=0 queueTail
-	local queueSum="" queueDate=""
-	if [ -f "$queueFile" ] ; then
-		queueSum="$( AgentsToolsLibrarianSum "$queueFile" )" || :
-		queueDate="$( AgentsToolsLibrarianFileDate "$queueFile" )" || :
-	fi
-	type AgentsToolsEscalationNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
-	queueText="$( ASKP_F_member="magic-librarian" ASKP_F_kind="document" ASKP_F_target="$2" ASKP_F_why="code changed after this document" ASKP_F_form="message" ASKP_F_target_date="$queueDate" ASKP_F_target_checksum="$queueSum" ASKP_F_reply="" AgentsToolsEscalationNote "Librarian/update-request" )" || :
-	if [ -z "$queueText" ] ; then
-		echo "$MDSC_CMD: ⛔ ERROR: $queueOp: the request could not be filled from its template (tooling-note.post.format.md, Librarian/update-request) -- nothing was filed" >&2
-		return 1
-	fi
-	queueTail="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' | LC_ALL=C cut -c1-8 )"
-	queueName="inquiry-$( date -u +%Y%m%dT%H%MZ )-update-document-${queueTail:-$RANDOM$RANDOM}.md"
-	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
-	queueSent="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" || return 1
-	{
-		printf '%s\n\n' "$queueText"
-		printf 'The code changed after this document; update it.\n'
-	} > "$queueSent"
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" --intern-op-member-inbox-upsert magic-librarian "$queueName" --from-member magic-librarian --from-file "$queueSent" --context "$queueOp" > /dev/null || queueRc=$?
-	rm -f "$queueSent"
-	if [ "$queueRc" != 0 ] ; then
-		echo "$MDSC_CMD: ⛔ ERROR: $queueOp: the request could not be filed into magic-librarian's inbox -- nothing was filed" >&2
-		return 1
-	fi
-	printf '%s\n' "$queueName"
-}
-
-## --doc-drift [<path>...] [--queue]: the tooling detects, by dates and checksums, a package whose code changed after its
-## MAGIC.md, README or help files, and, with --queue, queues the update itself. Read-only without --queue: one `STALE <path>`
-## line per stale doc, the path relative to the source. With --queue, each stale doc is filed as an update request into
-## magic-librarian's inbox (kind document, why "code changed after this document") and its name is printed.
+## --doc-drift: `STALE <path>` for each doc older than its package's code; --queue files the update request.
 AgentsToolsLibrarianDocDrift(){ ## the operation, its arguments...
-	local driftOp="$1" driftQueue="" driftNamed=() driftFound=() driftArg driftPath="" driftProjects="" driftProject="" driftLine="" driftEpoch driftCodeNewest driftDoc driftRel driftStale=0 driftRc=0
+	local driftOp="$1" driftQueue="" driftNamed=() driftFound=() driftArg driftPath="" driftProjects="" driftProject="" driftLine="" driftNewest driftCode driftDoc driftRel driftStale=0 driftRc=0 driftSum driftDate driftText driftTail driftName driftSent
 	shift
 	while [ $# -gt 0 ] ; do
 		case "$1" in
@@ -800,24 +662,43 @@ AgentsToolsLibrarianDocDrift(){ ## the operation, its arguments...
 	fi
 	for driftPath in ${driftFound[@]+"${driftFound[@]}"} ; do
 		[ -d "$driftPath" ] || continue
-		driftCodeNewest="$( AgentsToolsLibrarianDocDriftCodeNewest "$driftPath" )" || driftCodeNewest=0
-		case "$driftCodeNewest" in ''|*[!0123456789]*) driftCodeNewest=0 ;; esac
-		[ "$driftCodeNewest" -gt 0 ] || continue
+		## The code: every file but the docs, .git and .local; its newest one stands for the package.
+		driftNewest=""
+		while IFS= read -r -d '' driftCode ; do
+			[ -n "$driftNewest" ] && ! [ "$driftCode" -nt "$driftNewest" ] || driftNewest="$driftCode"
+		done < <( LC_ALL=C find "$driftPath" \( -name .git -o -name .local -o -name help \) -prune -o -type f ! -name MAGIC.md ! -name README.md -print0 2> /dev/null )
+		[ -n "$driftNewest" ] || continue
 		while IFS= read -r driftDoc ; do
-			[ -n "$driftDoc" ] || continue
-			[ -f "$driftDoc" ] || continue
-			driftEpoch="$( AgentsToolsLibrarianEpoch "$driftDoc" )" || continue
-			case "$driftEpoch" in ''|*[!0123456789]*) continue ;; esac
-			if [ "$driftCodeNewest" -gt "$driftEpoch" ] ; then
-				driftStale=$(( driftStale + 1 ))
-				driftRel="${driftDoc#"$MDLT_ORIGIN"/}"
-				if [ -n "$driftQueue" ] ; then
-					AgentsToolsLibrarianDocDriftQueue "$driftOp" "$driftRel" "$driftDoc" || driftRc=$?
-				else
-					printf 'STALE %s\n' "$driftRel"
-				fi
+			[ -f "$driftDoc" ] && [ "$driftNewest" -nt "$driftDoc" ] || continue
+			driftStale=$(( driftStale + 1 ))
+			driftRel="${driftDoc#"$MDLT_ORIGIN"/}"
+			if [ -z "$driftQueue" ] ; then
+				printf 'STALE %s\n' "$driftRel"
+				continue
 			fi
-		done < <( AgentsToolsLibrarianDocDriftDocs "$driftPath" )
+			## Queued as --request-update files a message, from magic-librarian, with the doc's date and checksum.
+			type AgentsToolsEscalationNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
+			driftSum="$( AgentsToolsLibrarianSum "$driftDoc" )" || driftSum=""
+			driftDate="$( date -r "$driftDoc" +"%Y-%m-%d %H:%M %z" )" || driftDate=""
+			driftText="$( ASKP_F_member="magic-librarian" ASKP_F_kind="document" ASKP_F_target="$driftRel" ASKP_F_why="code changed after this document" ASKP_F_form="message" ASKP_F_target_date="$driftDate" ASKP_F_target_checksum="$driftSum" ASKP_F_reply="" AgentsToolsEscalationNote "Librarian/update-request" )" || :
+			if [ -z "$driftText" ] ; then
+				echo "$MDSC_CMD: ⛔ ERROR: $driftOp: the request could not be filled from its template (tooling-note.post.format.md, Librarian/update-request) -- nothing was filed" >&2
+				driftRc=1
+				continue
+			fi
+			driftTail="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' | LC_ALL=C cut -c1-8 )"
+			driftName="inquiry-$( date -u +%Y%m%dT%H%MZ )-update-document-${driftTail:-$RANDOM$RANDOM}.md"
+			mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
+			driftSent="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" || { driftRc=1 ; continue ; }
+			printf '%s\n\nThe code changed after this document; update it.\n' "$driftText" > "$driftSent"
+			if . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InternOpMemberInboxUpsert.include" --intern-op-member-inbox-upsert magic-librarian "$driftName" --from-member magic-librarian --from-file "$driftSent" --context "$driftOp" > /dev/null < /dev/null ; then
+				printf '%s\n' "$driftName"
+			else
+				echo "$MDSC_CMD: ⛔ ERROR: $driftOp: the request could not be filed into magic-librarian's inbox -- nothing was filed" >&2
+				driftRc=1
+			fi
+			rm -f "$driftSent"
+		done < <( printf '%s\n' "$driftPath/MAGIC.md" "$driftPath/README.md" ; LC_ALL=C find "$driftPath/help" "$driftPath/sh-lib/help" -type f 2> /dev/null )
 	done
 	[ "$driftRc" = 0 ] || return "$driftRc"
 	if [ "$driftStale" = 0 ] ; then
@@ -826,28 +707,12 @@ AgentsToolsLibrarianDocDrift(){ ## the operation, its arguments...
 	return 0
 }
 
-## ---- a concrete edit decided in Pending Questions as well as by the librarian ----
+## ---- a concrete edit decided in Pending Questions as well ----
 
-## The pending question a request is also being decided by, withdrawn: --queue-done decided first, so an answer to it would be moot.
-## Best effort; the close stands whatever it does.
-AgentsToolsLibrarianPendingWithdraw(){ ## op, pending id
-	local withId="$2" withRec
-	type AgentsToolsAuthorityField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include"
-	[ -n "$withId" ] || return 0
-	withRec="${MMDAPP:-/nonexistent}/.local/questions/$withId.md"
-	[ -f "$withRec" ] || return 0
-	[ "$( AgentsToolsAuthorityField "$withRec" status )" = reply-pending ] || return 0
-	AgentsToolsAuthorityFieldSet "$withRec" status withdrawn withdrawn-by "tooling ($1 decided first)" withdrawn-at "$( date +"%Y-%m-%d %H:%M %z" )" || :
-}
-
-## --queue-ask <name>: the librarian poses a waiting concrete edit to a person in Pending Questions as well as deciding it itself.
-## One pending question is opened in the questions store (the console's Pending Questions), whose allow applies the edit
-## (--queue-done --apply) and whose deny refuses it; its id is recorded on the request (`pending-question`). Whichever decides first
-## wins: --queue-done withdraws an open question for the request, and an answer to a request already closed does nothing.
-## The question's requester is the librarian, with its run, so its allow answer applies the edit as the librarian
-## (AgentsToolsAuthorityRequestAct runs the action it keeps beside it, --queue-done --apply); its deny runs no action and leaves the request waiting.
+## --queue-ask: a waiting concrete edit also posed in Pending Questions; whichever decides first wins.
 AgentsToolsLibrarianQueueAsk(){ ## the operation, name
-	local askOp="$1" askName="${2:-}" askFile askKind askForm askTarget askFrom askText askId askHolder askOptions askRequester askRequesterRun
+	local askOp="$1" askName="${2:-}" askFile askKind askForm askTarget askFrom askText askId askOptions askRequester askRequesterRun
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	[ -n "$askName" ] && [ $# -eq 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $askOp: syntax is <name>" >&2 ; return 1 ; }
 	type AgentsToolsActingSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
@@ -870,10 +735,9 @@ AgentsToolsLibrarianQueueAsk(){ ## the operation, name
 	[ -z "$( AgentsToolsFrontmatterKey "$askFile" pending-question )" ] || { echo "$MDSC_CMD: ⛔ ERROR: $askOp: $askName is already being decided in Pending Questions -- nothing was done" >&2 ; return 1 ; }
 	type AgentsToolsAuthorityFieldSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include"
 	askTarget="$( AgentsToolsFrontmatterKey "$askFile" update-target )" ; askFrom="$( AgentsToolsFrontmatterKey "$askFile" from )"
-	askHolder="human-owner"
 	printf -v askOptions '%s\n%s\n' "allow: apply the edit to $askTarget" "deny: refuse it"
 	printf -v askText '%s\n' "A concrete edit of $askTarget was asked by ${askFrom:-a member}. Apply it (allow) or refuse it (deny)."
-	askId="$( printf '%s\n' "$askText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-open magic-librarian --store questions --to "$askHolder" --kind decision --address-to "$askHolder" --options "$askOptions" --request-of "$askName" --requester "$askRequester" --requester-run "$askRequesterRun" --request-what "$askTarget" --request-mode enqueue )" || :
+	askId="$( printf '%s\n' "$askText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-open magic-librarian --store questions --to human-owner --kind decision --address-to human-owner --options "$askOptions" --request-of "$askName" --requester "$askRequester" --requester-run "$askRequesterRun" --request-what "$askTarget" --request-mode enqueue )" || :
 	if [ -z "$askId" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $askOp: the pending question could not be opened -- nothing was done" >&2
 		return 1
@@ -886,5 +750,5 @@ AgentsToolsLibrarianQueueAsk(){ ## the operation, name
 		echo "$MDSC_CMD: ⛔ ERROR: $askOp: the pending question was opened but could not be recorded on the request -- nothing was done" >&2
 		return 1
 	}
-	printf 'ASKED %s %s\n' "$askId" "$askHolder"
+	printf 'ASKED %s human-owner\n' "$askId"
 }

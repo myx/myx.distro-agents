@@ -545,7 +545,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 	local priorExisted="false" priorContent="" unlockCommitted="false"
 	if [ "$unlockLock" = "true" ] && [ -f "$itemTarget" ] ; then
 		priorExisted="true"
-		priorContent="$( < "$itemTarget" ; printf x )" ; priorContent="${priorContent%x}"
+		priorContent="$( cat "$itemTarget" ; printf x )" ; priorContent="${priorContent%x}"
 	fi
 
 	## Inbox write gate (AgentsToolsDocValidateGate): a refusing fault this write introduces refuses it; reports stay silent for state notes.

@@ -3,10 +3,6 @@
 
 ## AgentsHarnessToolsFile.include: the file tools: Read, Write, Edit, Glob, Grep. Sourced by AgentsUniversalHarness.sh, definitions only.
 
-type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
-
-## The document-contract guard's one decision function, shared by the Write and Edit doors here and by the native hook.
-
 ## A line range is the only way past the byte cap, so it states what it showed (a Read's max_bytes sets a smaller block). Read and
 ## Skill both take one; Read passes numbered, for cat -n lines, and Skill does not.
 AgentsHarnessReadRange(){ ## path, offset, limit, optional numbered, optional rest hint, optional byte cap (default: the reader's own)
@@ -24,8 +20,9 @@ AgentsHarnessReadRange(){ ## path, offset, limit, optional numbered, optional re
 AgentsHarnessToolRead(){ ## path, offset, limit, pages, file_path, max_bytes
 	type AgentsHarnessReadGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
 	## S19.2: a read is one of the two points held at its START, so a paused run reads nothing while it holds.
+	type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 	AgentsToolsSessionPauseWait
-	local toolPath="${5:-$1}" toolOffset="$2" toolLimit="$3" toolPages="$4" toolMaxBytes="${6:-}" toolCap="$harnessReadCap" toolBytes toolMime pdfFirst pdfLast pdfText imagePath imageEdge
+	local toolPath="${5:-$1}" toolOffset="$2" toolLimit="$3" toolPages="$4" toolMaxBytes="${6:-}" toolCap="$harnessReadCap" toolBytes toolMime pdfFirst pdfLast pdfText notebookText imagePath imageEdge
 	if [ -z "$toolPath" ] ; then
 		printf 'ERROR: file_path is required and was empty. Nothing was read.\n' ; return 0
 	fi
@@ -38,10 +35,7 @@ AgentsHarnessToolRead(){ ## path, offset, limit, pages, file_path, max_bytes
 	fi
 	AgentsHarnessReadGate Read "$toolPath" || return 0
 	toolPath="$harnessResolvedPath"
-	## The served path's harnessImageFile was set by the core from MDAT_MCP_RESULT_IMAGE_FILE; the model path has
-	## no side file, so a read image is staged into this run's own scratch as `mime<TAB>base64`, reset on every
-	## read, and the loop below hands it to the wire as an image part -- only for a preset whose model takes images.
-	## A preset that does not keeps today's answer: the empty harnessImageFile below says the image cannot be shown.
+	## The model path stages a read image into this run's scratch, only for a preset whose model takes images.
 	if [ -z "${harnessToolOnly:-}" ] && [ "${HARNESS_MODEL_TAKES_IMAGES:-off}" = on ] ; then
 		harnessImageFile="${harnessReadImageFile:-}"
 		: > "$harnessImageFile" 2> /dev/null || harnessImageFile=""
@@ -52,8 +46,7 @@ AgentsHarnessToolRead(){ ## path, offset, limit, pages, file_path, max_bytes
 	if [ ! -f "$toolPath" ] ; then
 		printf 'ERROR: no such file: %s\n' "$toolPath" ; return 0
 	fi
-	## Existence is not readability, and the two are refused separately: without this
-	## the size test below compares an empty value and emits shell noise, not an answer.
+	## Refused apart from existence: else the size test compares an empty value.
 	if [ ! -r "$toolPath" ] ; then
 		printf 'ERROR: not readable (permission denied): %s\n' "$toolPath" ; return 0
 	fi
@@ -92,8 +85,8 @@ AgentsHarnessToolRead(){ ## path, offset, limit, pages, file_path, max_bytes
 		;;
 		*.[iI][pP][yY][nN][bB])
 			## jq, not python3: nested JSON, and jq ships in the macOS base where python3 is a stub.
-			pdfText="$( jq -r 'def flat: if type == "array" then join("") else . end ; .cells | to_entries[] | "--- cell \(.key + 1): \(.value.cell_type // "unknown") ---", (.value.source // "" | flat), (.value.outputs // [] | .[] | "--- output: \(.output_type // "unknown") ---", (if .text then (.text | flat) elif .data["text/plain"] then (.data["text/plain"] | flat) else (.traceback // [] | join("\n")) end), (.data // {} | keys[] | select(startswith("image/")) | "[image output: \(.), not shown]"))' "$toolPath" 2>/dev/null )" || { printf 'ERROR: could not render this notebook -- not notebook JSON, or no jq on this host: %s\n' "$toolPath" ; return 0 ; }
-			printf '%s\n' "$pdfText" | LC_ALL=C awk -v byteCap="$toolCap" '{ shownBytes = shownBytes + length($0) + 1 ; if ( shownBytes > byteCap ) { print "... TRUNCATED: the rest of this notebook is over the " byteCap "-byte cap of this reader ..." ; exit ; } print ; }'
+			notebookText="$( jq -r 'def flat: if type == "array" then join("") else . end ; .cells | to_entries[] | "--- cell \(.key + 1): \(.value.cell_type // "unknown") ---", (.value.source // "" | flat), (.value.outputs // [] | .[] | "--- output: \(.output_type // "unknown") ---", (if .text then (.text | flat) elif .data["text/plain"] then (.data["text/plain"] | flat) else (.traceback // [] | join("\n")) end), (.data // {} | keys[] | select(startswith("image/")) | "[image output: \(.), not shown]"))' "$toolPath" 2>/dev/null )" || { printf 'ERROR: could not render this notebook -- not notebook JSON, or no jq on this host: %s\n' "$toolPath" ; return 0 ; }
+			printf '%s\n' "$notebookText" | LC_ALL=C awk -v byteCap="$toolCap" 'cutSaid { next ; } { shownBytes = shownBytes + length($0) + 1 ; if ( shownBytes > byteCap ) { print "... TRUNCATED: the rest of this notebook is over the " byteCap "-byte cap of this reader ..." ; cutSaid = 1 ; next ; } print ; }'
 			return 0
 		;;
 	esac
@@ -132,8 +125,7 @@ AgentsHarnessToolRead(){ ## path, offset, limit, pages, file_path, max_bytes
 		AgentsHarnessReadRange "$toolPath" "$toolOffset" "${toolLimit:-2000}" numbered "" "$toolCap"
 		return 0
 	fi
-	## Capped and said so, never silently: an unbounded read risks the request itself.
-	## Measured as numbered, since that is what goes back: a file under the cap can be over it once numbered.
+	## Capped and said so; measured as numbered, which is what goes back.
 	toolBytes="$( LC_ALL=C awk -v byteCap="$toolCap" '{ numberedBytes = numberedBytes + length(sprintf("%6d", NR)) + length($0) + 2 ; if ( NR > 2000 ) numberedBytes = byteCap + 1 ; if ( numberedBytes > byteCap ) exit ; } END { print numberedBytes + 0 ; }' "$toolPath" )"
 	if [ "$toolBytes" -gt "$toolCap" ] ; then
 		AgentsHarnessReadRange "$toolPath" 1 2000 numbered "" "$toolCap"
@@ -161,10 +153,8 @@ AgentsHarnessChangeMatched(){ ## position, from 0
 	done
 }
 
-## What a write tool does with its gate's answer in those two ways. rc 0: go on -- to apply, or
-## for rc 4 to hold. rc 1: the call ends here, and what it comes to is already printed.
-## A call that applies a kept change is that change and no other: of this session, this tool
-## and this file, its approval noted on its prompt's record by the operation that read it.
+## A write tool's gate answer in the apply and hold modes. rc 0 go on (rc 4: hold); rc 1 the call ends
+## here, printed. A kept change applies only as that change of this session, tool and file, approved.
 AgentsHarnessChangeMode(){ ## tool, the gate's answer
 	local modeAsk
 	if [ -n "$harnessChangeApply" ] ; then
@@ -196,21 +186,8 @@ AgentsHarnessChangeMode(){ ## tool, the gate's answer
 	return 1
 }
 
-## Whether the file a kept Write was shown against is the file as it stands: the same bytes,
-## or still no file where there was none.
-AgentsHarnessChangeBaseSame(){ ## resolved target
-	if [ -f "$harnessChangeApply/base" ] ; then
-		cmp -s "$harnessChangeApply/base" "$1"
-	else
-		[ ! -e "$1" ]
-	fi
-}
-
-## One call held: its change kept, shown to the human-owner and recorded as an ask of this
-## session, by the team operation that owns all three (--intern-op-change-hold). Prints what
-## the call comes to: HELD, with its wait item, which is how the member hears the verdict; OK
-## where the call leaves the file as it is, so there is nothing to hold; or the ERROR that
-## says nothing is held, and why. The member is never kept waiting here.
+## One call held: its change kept, shown to the human-owner and recorded as an ask, by the operation that
+## owns all three. Prints HELD with its wait item, OK where nothing changes, or why nothing is held.
 AgentsHarnessChangeHold(){ ## tool, resolved target, the file as it stands (empty: there is none), the file as the call leaves it, raw arguments, what each edit matched (Edit)
 	local holdTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" holdSession holdOut="" holdRc=0 holdLine holdId="" holdShown="" holdCut=""
 	holdSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
@@ -285,9 +262,7 @@ AgentsHarnessToolWriteRun(){
 	case "${toolPath##*/}" in MAGIC.md)
 		AgentsHarnessRefusal Write "$toolPath" "ERROR: a MAGIC.md changes through DistroAgentsKnowledge --magic-section-upsert <path> --section <heading> alone, one section a call, never Write or Edit -- nothing was written: $toolPath" ; return 0
 	;; esac
-	## A SKILLSET FILE CHANGES BY ITS MAINTAINERS' AGREEMENT, WRITTEN BY magic-librarian (magic-team.armed.md, the quorum rule): a member that edits
-	## its own reference modules after two guides is held by the tool, not by a third guide. A member's inbox folders under its skillset folder
-	## stay its own. The root coordinator writes under the human-owner's grant.
+	## A skillset file changes by its maintainers' agreement, written by magic-librarian; inbox folders stay own.
 	case "$toolPath" in
 		*/skillset/magic-team/*/incoming/*|*/skillset/magic-team/*/processed/*) ;;
 		*/skillset/magic-team/*)
@@ -311,18 +286,16 @@ AgentsHarnessToolWriteRun(){
 	mkdir -p "${toolPath%/*}" 2>/dev/null || {
 		printf 'ERROR: could not create the parent directory of: %s\n' "$toolPath" ; return 0
 	}
-	if ! AgentsHarnessLockTake "$toolPath" ; then
+	if ! AgentsHarnessLockTakeInto toolLock "$toolPath" ; then
 		printf 'ERROR: could not take the write lock for %s -- another call is writing it, or the lock area is unusable -- so nothing was written. Retry.\n' "$toolPath" ; return 0
 	fi
-	toolLock="$agentsLocalLockPath"
-	## A kept Write is applied only over the file it was shown against: it replaces the whole of it.
-	if [ -n "$harnessChangeApply" ] && ! AgentsHarnessChangeBaseSame "$toolPath" ; then
+	## A kept Write replaces the whole file: applied only over the one it was shown against, or still none.
+	if [ -n "$harnessChangeApply" ] && ! { if [ -f "$harnessChangeApply/base" ] ; then cmp -s "$harnessChangeApply/base" "$toolPath" ; else [ ! -e "$toolPath" ] ; fi ; } ; then
 		type AgentsToolsLocalLockGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 		AgentsToolsLocalLockGive "$toolLock"
 		printf 'STALE: %s has changed since this change was shown, and a Write replaces the whole file, so nothing was written\n' "$toolPath" ; return 0
 	fi
-	## Replaced by rename, never rewritten in place, so a reader sees the old file or the
-	## new one and never half of it. `cp -p` first gives the temp the target's own mode.
+	## Replaced by rename, so a reader sees the old file or the new one; `cp -p` gives the temp the target's mode.
 	toolTemp="${toolPath%/*}/.${toolPath##*/}.mdat-write.$$"
 	if [ -e "$toolPath" ] && ! cp -p "$toolPath" "$toolTemp" 2>/dev/null ; then
 		type AgentsToolsLocalLockGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
@@ -342,17 +315,13 @@ AgentsHarnessToolWrite(){
 	## S19.2: a write is held at its EXIT, so the work is done and its result waits for the pause to end.
 	local pauseRc=0
 	AgentsHarnessToolWriteRun "$@" || pauseRc=$?
+	type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 	AgentsToolsSessionPauseWait
 	return "$pauseRc"
 }
 
-## Partial edit by exact literal replacement. It reads the whole file inside this
-## process and returns only a one-line result, so it is the way to change a file too
-## long for Read's cap. Uniqueness is required, not preferred: a silent
-## first-of-several substitution is unrecoverable, and identical lines are the norm here.
-## One call carries one edit, or a list of them in edits, and both are one list here:
-## applied in order, each to the text the one before it left, and written once, all or
-## nothing. An edit of a list that cannot be applied is named by its position from 1.
+## Partial edit by exact literal replacement, each old_string unique unless replace_all. A list of edits is
+## applied in order, each to the text the one before it left, and written once, all or nothing.
 AgentsHarnessToolEditRun(){
 	type AgentsHarnessRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
 	type AgentsHarnessArgParse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.include"
@@ -383,9 +352,7 @@ AgentsHarnessToolEditRun(){
 	if [ ! -f "$toolPath" ] ; then
 		printf 'ERROR: no such file: %s\n' "$toolPath" ; return 0
 	fi
-	## Both forms are read into one list of edits: edits as the call gave it, or the single
-	## form as a list of one that carries its own replace_all. A value in edits that is no
-	## list is refused, never read as no edits.
+	## Both forms become one list of edits; a value in edits that is no list is refused.
 	AgentsHarnessArgParse "$6"
 	if AgentsHarnessArgFind edits.__count ; then
 		editsListed=1
@@ -403,9 +370,7 @@ AgentsHarnessToolEditRun(){
 	else
 		editsOld=( "$toolOld" ) ; editsNew=( "$toolNew" ) ; editsAll=( "$toolAll" )
 	fi
-	## Read and checked whole before the lock is taken, so a call that cannot run never
-	## waits on another writer. An edit of a list is read as the top level is: old_string
-	## and new_string byte for byte, the *_text name only where its own is absent.
+	## Checked whole before the lock, so a call that cannot run never waits on another writer.
 	while [ "$editsIndex" -lt "$editsCount" ] ; do
 		if [ -n "$editsListed" ] ; then
 			AgentsHarnessArgExact "$6" "edits.$editsIndex.old_string" "edits.$editsIndex.old_text" ; editsOld[$editsIndex]="$harnessArgExact"
@@ -424,12 +389,10 @@ AgentsHarnessToolEditRun(){
 		editsIndex=$(( editsIndex + 1 ))
 	done
 	## Taken before the count: a count read outside the lock is stale by the time it is used.
-	if ! AgentsHarnessLockTake "$toolPath" ; then
+	if ! AgentsHarnessLockTakeInto toolLock "$toolPath" ; then
 		printf 'ERROR: could not take the write lock for %s -- another call is writing it, or the lock area is unusable -- so nothing was written. Retry.\n' "$toolPath" ; return 0
 	fi
-	toolLock="$agentsLocalLockPath"
-	## Two scratch texts take turns: each edit reads the one the edit before it wrote, the
-	## first one the file itself, so nothing reaches the file before the last has applied.
+	## Two scratch texts take turns, so nothing reaches the file before the last edit has applied.
 	editsSource="$toolPath" ; editsOut="$harnessScratch/edit.out" ; editsSpare="$harnessScratch/edit.in"
 	editsIndex=0
 	while [ "$editsIndex" -lt "$editsCount" ] ; do
@@ -465,8 +428,7 @@ AgentsHarnessToolEditRun(){
 			AgentsToolsLocalLockGive "$toolLock"
 			printf 'ERROR: %sold_string occurs %s times in %s -- it must identify exactly one place. Nothing was written; extend old_string until it is unique, or pass replace_all to change every occurrence.\n' "$editsWhere" "$toolCount" "$toolPath" ; return 0
 		fi
-		## `printf "%s", $0` with the RS re-join, never `print`, which appends ORS and
-		## gave a file that ended without a newline one it never had.
+		## Never `print`: its ORS would give a file that ended without a newline one.
 		if ! EDIT_OLD="${editsOld[$editsIndex]}" EDIT_NEW="${editsNew[$editsIndex]}" EDIT_ALL="${editsAll[$editsIndex]}" LC_ALL=C awk -v RS=$'\001' '
 			BEGIN { editOld = ENVIRON["EDIT_OLD"] ; editNew = ENVIRON["EDIT_NEW"] ; editAll = ENVIRON["EDIT_ALL"] ; editDone = 0 ; }
 			{
@@ -510,8 +472,7 @@ AgentsHarnessToolEditRun(){
 	if ! AgentsToolsDocGuardDecide "$toolPath" "$( cat "$toolPath" 2>/dev/null )" "$( < "$editsSource" )" harness ; then
 		printf 'ERROR: the document-contract guard refused the edit of %s -- nothing was written\n' "$toolPath" ; return 0
 	fi
-	## Held for approval: nothing reaches the file. The change is kept and shown instead, with
-	## the file as it stands under the lock, which is what the change was worked out from.
+	## Held: the change is kept with the file as it stands under the lock, which it was worked out from.
 	if [ -n "$toolHeld" ] ; then
 		if ! cp "$toolPath" "$harnessScratch/change.base" 2>/dev/null || ! cp "$editsSource" "$harnessScratch/change.result" 2>/dev/null ; then
 			type AgentsToolsLocalLockGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
@@ -544,6 +505,7 @@ AgentsHarnessToolEdit(){
 	## S19.2: an edit is held at its EXIT, so the change is made and its result waits for the pause to end.
 	local pauseRc=0
 	AgentsHarnessToolEditRun "$@" || pauseRc=$?
+	type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 	AgentsToolsSessionPauseWait
 	return "$pauseRc"
 }
@@ -558,11 +520,7 @@ AgentsHarnessToolGlob(){
 	if [ ! -d "$toolPath" ] ; then
 		printf 'ERROR: no such directory: %s\n' "$toolPath" ; return 0
 	fi
-	## `find`, not a shell glob: a glob cannot recurse and an unmatched one expands to itself.
-	## -L because a skillset member entry is a symlinked directory, and without it the walk
-	## lists such an entry without ever entering it, reporting a clean empty result.
-	## Oldest first by modification time, the package's own `ls -tr` order; date -r FILE reads each mtime the same way on all three platforms.
-	## A pattern holding a slash is matched against the root-relative path as an anchored ERE, built here; ENVIRON, never -v.
+	## find -L, since a member entry is a symlinked folder; oldest first by mtime; a slash pattern is path-anchored.
 	case "$toolPattern" in
 		'')  find -L "$toolPath/" -maxdepth 1 2> /dev/null | while IFS= read -r globPath ; do printf '%s\t%s\n' "$( date -r "$globPath" +%s 2> /dev/null )" "$globPath" ; done || : ;;
 		*/*) find -L "$toolPath/" -type f | GLOB_ROOT="$toolPath/" GLOB_PATTERN="$toolPattern" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessGlobFilterInline.awk" | while IFS= read -r globPath ; do printf '%s\t%s\n' "$( date -r "$globPath" +%s 2> /dev/null )" "$globPath" ; done ;;
@@ -630,7 +588,6 @@ AgentsHarnessGrepTypeGlobs(){ ## type name
 	esac
 }
 
-## `ripgrep` would replace this `grep -rn` outright; the human-owner ruled "Not now".
 AgentsHarnessToolGrep(){ ## pattern, path, context, before, after, ignore_case, output_mode, glob, -n, -o, -A, -B, -C, -i, head_limit, offset, multiline, type
 	type AgentsHarnessReadGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
 	local toolPattern="$1" toolPath="${2:-$PWD}" toolContext="${13:-$3}" toolBefore="${12:-$4}" toolAfter="${11:-$5}" toolIgnoreCase="${14:-$6}" toolMode="${7:-files_with_matches}" toolGlob="$8" toolLineNumbers="$9" toolOnlyMatching="${10}" toolHeadLimit="${15:-250}" toolOffset="${16:-0}" toolBytes toolRegex grepFlags globPrefix globGroup globSuffix globAlts globAlt typeGlobs typeGlob typeFind=()
@@ -660,8 +617,7 @@ AgentsHarnessToolGrep(){ ## pattern, path, context, before, after, ignore_case, 
 	fi
 	## ripgrep class escapes become POSIX classes; an escaped backslash and every other escape pass through untouched.
 	toolRegex="$( GREP_PATTERN="$toolPattern" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessGrepPatternToPosix.awk" )" || { printf '%s\n' "$toolRegex" ; return 0 ; }
-	## `-D skip` keeps a fifo met in the walk, such as a thread's request.fifo, from blocking the search for good.
-	## The mode picks the output shape; -E, -C/-B/-A, -i, -o, -H and --include are carried by BSD and GNU grep alike.
+	## `-D skip`: a fifo met in the walk would block the search; BSD and GNU grep share every flag used.
 	case "$toolMode" in
 		content)            grepFlags=( -rE -D skip ) ;;
 		files_with_matches) grepFlags=( -rlE -D skip ) ;;
@@ -722,9 +678,7 @@ AgentsHarnessToolGrep(){ ## pattern, path, context, before, after, ignore_case, 
 		;;
 		*) grepFlags+=( --include="$toolGlob" ) ;;
 	esac
-	## `|| :` keeps grep's own rc 1 on no-match from tripping this script's set -e. Paged, and said so when cut.
-	## A glob holding a slash selects files by path first, as Glob matches a path, and grep reads only those.
-	## A type does the same by file name; a file named as path is searched whatever its type, as ripgrep does.
+	## A slash glob or a type selects files first; no match is rc 1, kept from set -e.
 	[ -d "$toolPath" ] || typeFind=()
 	{
 		case "$toolGlob" in

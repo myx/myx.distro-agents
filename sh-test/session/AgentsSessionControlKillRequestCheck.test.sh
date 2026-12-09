@@ -1,35 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check: the kill of a session from the console goes through the control thread of that session
-## (--manager-session-kill, --intern-session-control, sh-lib/session/AgentsTools.SessionControlRequest.include). Run rather
-## than read, in a rig workspace built here: sessions with stand-in runs and REAL control threads, whose own
-## command lines stand in the rig's process list beside the stand-ins of the runs.
-## Held:
-##   1. With a live thread the kill is carried out by the thread: the console writes its request into control/ of
-##      the session and wakes the thread, the thread takes the request, ends the runs by the one walk of step one,
-##      and writes the outcome, whose rows the console prints, the rows of step one. The tick of that thread is an
-##      hour, so only the wake brings it. The thread itself lives on.
-##   2. USR1 makes the thread tick at once; without it a request waits. A request of a kind that is not taken is
-##      answered as refused, with the reason, and nothing is done; so is a request that was left behind, asked
-##      longer ago than its console waited.
-##   3. With no thread the operation kills as before, writes no request, and says so in one line. A pid file whose
-##      number another process has, or that names a process which is no thread, is never signalled.
-##   4. A thread that does not take the request (stopped) does not hold the kill: after its bound the console
-##      takes its request back and kills by itself; the thread, once it goes on, kills nothing again.
-##   5. The runs of a kill are no deaths, and the state of a session killed whole names the kill and by whom; a
-##      session started again after that, which ends by itself, reads the ordinary reason.
-##   6. The kill of one run leaves the other runs and the thread, and is recorded under the name of the console's
-##      user, as its request gives it, not the thread's.
-##   7. Two kills of one session at the same moment: the request of the first is not overwritten, every run is
-##      ended by one of them only, both end with status 0, and each finds its own outcome.
-##   8. A thread that says nothing of what it takes, as one of the step before this one, is asked nothing, and the
-##      kill is carried out directly at once.
-##   9. A thread that is put back in place takes nothing until it is in place again, then takes a kill as before.
-##  10. A kill the thread's call does not finish within its bound is ended there and answered as failed, and the
-##      console then carries the kill out itself. A request that was taken, and whose call is gone with no outcome,
-##      is answered as failed by the thread and cleared, and nothing is done for it.
-## Red without the change: every kill is carried out by the console itself, no request and no outcome is written,
-## and nothing says which it was. Offline: a curl first on PATH only logs and nothing may call it; every thread and
-## stand-in of this check is ended by it, through the rig's helpers, and every signal it sends goes through them.
+## The console's kill of a session goes through that session's control thread, with real threads and stand-in runs. What is
+## held, and the red: MAGIC.md, "What AgentsSessionControlKillRequestCheck holds". Offline: a curl that only logs.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -43,6 +14,7 @@ rigRefuse(){
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's helper for control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the rig's owner fixtures are missing from the package"
 rigTmp="$( rigTempDir AgentsSessionControlKillRequestCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data"
@@ -82,8 +54,7 @@ PATH="$rigTmp/bin:$PATH"
 export PATH
 [ "$( command -v ps )" = "$rigTmp/bin/ps" ] && [ "$( command -v curl )" = "$rigTmp/bin/curl" ] \
 	|| rigRefuse "the rig's own ps and curl are not first on PATH, so this check would read the host's process list or issue a real request"
-## The settings of the rig: the period of a tick, and for how long a console waits for its request to be taken.
-## A thread reads the first as it starts, a console the second at each call.
+## A thread reads the tick as it starts; a console reads the request bound at each call.
 rigSettings(){ ## tick seconds, request seconds, the bound of a kill in seconds (the default where not given)
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSESSION_CONTROL_TICK_SECONDS=%s\nSESSION_CONTROL_REQUEST_SECONDS=%s\nSESSION_CONTROL_CLOSING_SECONDS=1\n' "$1" "$2" > "$rigWs/.local/.agents/magic-team.agent.env"
 	[ -z "${3:-}" ] || printf 'SESSION_CONTROL_KILL_SECONDS=%s\n' "$3" >> "$rigWs/.local/.agents/magic-team.agent.env"
@@ -103,45 +74,27 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 ))
 	fi
 }
-## The person at the console, `user-<account>`: the runs below report to it, so its kills hold the
-## authority to end them (F6.10, AgentsTools.Authority.include).
+## The person at the console, `user-<account>`: the runs below report to it, so its kills may end them.
 rigConsoleUser="user-$( printf '%s' "$( id -un 2>/dev/null )" | LC_ALL=C tr -s ' \t\r\n' '_' )"
 rigRec(){ ## run id, which is its sandbox too; session id; member
-	mkdir -p "$rigSp/$1"
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: %s\nworkspace: rigws\nowner: %s\nstatus: spawn-started\nstarted-at: 2026-10-13 09:00 +0300\nspawns: dispatch-%s\nreports-to: %s\n---\n\n# Spawn session: %s\n' \
-		"$2" "$1" "$rigHost" "$3" "$1" "${rigReportsTo:-$rigConsoleUser}" "$2" > "$rigSp/$1/$1.spawn.md"
+		"$2" "$1" "$rigHost" "$3" "$1" "${rigReportsTo:-$rigConsoleUser}" "$2" | rigOwnerSpawnPut "$1" || rigRefuse "the record of $1 could not be written"
 	printf -- '---\ntype: dispatch\nowner: %s\nstatus: dispatch-started\nspawn-id: %s\nsession-id: %s\n---\n\n# rig dispatch\n' "$3" "$1" "$2" | rigStoreItem "$rigData" board running dispatch-$1.md
 }
 ## What the supervising shell of a run does once the run has ended: its record is closed.
 rigClose(){ ## run id
-	LC_ALL=C sed 's/^status: spawn-started$/status: spawn-failed/' "$rigSp/$1/$1.spawn.md" > "$rigSp/$1/$1.closing" && mv -f "$rigSp/$1/$1.closing" "$rigSp/$1/$1.spawn.md"
+	LC_ALL=C sed 's/^status: spawn-started$/status: spawn-failed/' "$rigSp/$1/$1.spawn.md" | rigOwnerSpawnPut "$1" || rigRefuse "the record of $1 could not be closed"
 }
 rigHeader(){ ## run id, header
-	LC_ALL=C sed -n "s/^$2: //p" "$rigSp/$1/$1.spawn.md" 2> /dev/null | head -1
+	LC_ALL=C sed -n "s/^$2: //p" "$rigSp/$1/$1.spawn.md" 2> /dev/null | sed -n 1p
 }
-## A stand-in process that only waits, in the rig's process list as the run of that id, by its own --session-id word.
-rigStandPid=""
-rigStand(){ ## run id
+## A stand-in run: it only waits, and stands in the rig's process list under its own --session-id word.
+rigStand(){ ## name to fill with its pid, run id
 	sleep 600 > /dev/null 2>&1 < /dev/null &
-	rigStandPid=$!
-	rigProcNote "$rigStandPid" ; rigStarted="$rigStarted $rigStandPid"
-	disown "$rigStandPid" 2> /dev/null || :
-	printf '%s claude --verbose --session-id %s --agent rig-member the brief\n' "$rigStandPid" "$1" >> "$rigTmp/ps.list"
-}
-## The same, and one the polite end does not end: it takes the hard one, two seconds later.
-rigStandHard(){ ## run id
-	( trap '' TERM ; exec sleep 600 ) > /dev/null 2>&1 < /dev/null &
-	rigStandPid=$!
-	rigProcNote "$rigStandPid" ; rigStarted="$rigStarted $rigStandPid"
-	disown "$rigStandPid" 2> /dev/null || :
-	printf '%s claude --verbose --session-id %s --agent rig-member the brief\n' "$rigStandPid" "$1" >> "$rigTmp/ps.list"
-}
-## A process of the rig that is no run and no thread: it stands in no process list of the rig.
-rigBystander(){
-	sleep 600 > /dev/null 2>&1 < /dev/null &
-	rigStandPid=$!
-	rigProcNote "$rigStandPid" ; rigStarted="$rigStarted $rigStandPid"
-	disown "$rigStandPid" 2> /dev/null || :
+	printf -v "$1" '%s' "$!"
+	rigProcNote "$!" ; rigStarted="$rigStarted $!"
+	printf '%s claude --verbose --session-id %s --agent rig-member the brief\n' "$!" "$2" >> "$rigTmp/ps.list"
+	disown "$!" 2> /dev/null || :
 }
 rigEnded(){ ## pid -- it is no process any more, collected by its starter or not
 	case "$( "$rigTmp/bin/ps.real" -o stat= -p "$1" 2> /dev/null )" in ''|*Z*) return 0 ;; esac
@@ -159,22 +112,15 @@ rigWaitFor(){ ## seconds, test command...
 	while ! "$@" && [ "$waitLeft" -gt 0 ] ; do sleep 0.2 ; waitLeft=$(( waitLeft - 1 )) ; done
 	"$@"
 }
-rigCall(){ ## NAME=value words, then a command -- in the rig workspace, as a bare console
-	local callWords=()
-	while [ $# -gt 0 ] ; do
-		case "$1" in *=*) callWords[${#callWords[@]}]="$1" ; shift ;; *) break ;; esac
-	done
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
-		${callWords[@]+"${callWords[@]}"} "$@" ) < /dev/null
-}
-## One call of the operation: what it printed, what it said and its status, each kept under the label.
+## One call of the operation from a bare console in the rig workspace: output, messages and status kept under the label.
 rigAsk(){ ## label, NAME=value words, then the words of the operation
 	local askLabel="$1" askWords=() ; shift
 	while [ $# -gt 0 ] ; do
 		case "$1" in *=*) askWords[${#askWords[@]}]="$1" ; shift ;; *) break ;; esac
 	done
-	rigCall ${askWords[@]+"${askWords[@]}"} bash "$rigTool" "$rigOp" "$@" > "$rigTmp/$askLabel.out" 2> "$rigTmp/$askLabel.err"
-	printf '%s\n' "$?" > "$rigTmp/$askLabel.rc"
+	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
+		${askWords[@]+"${askWords[@]}"} bash "$rigTool" "$rigOp" "$@" ) < /dev/null > "$rigTmp/$askLabel.out" 2> "$rigTmp/$askLabel.err" \
+		&& printf '0\n' > "$rigTmp/$askLabel.rc" || printf '%s\n' "$?" > "$rigTmp/$askLabel.rc"
 }
 rigRc(){ cat "$rigTmp/$1.rc" 2> /dev/null ; }
 ## The rows a call printed, without their first word, their pids and their item: session, run, member, outcome, status.
@@ -189,20 +135,20 @@ rigSaid(){ ## label, a whole line of what the call said -- how often it stands t
 rigSays(){ ## label, a part of a line
 	LC_ALL=C grep -c -F -- "$2" "$rigTmp/$1.err" 2> /dev/null || :
 }
-## The real thread of a session, listed in the rig's process list under its own command line. Sets rigThreadPid.
-rigThreadPid=""
-rigThread(){ ## session id
+## The real thread of a session, listed in the rig's process list under its own command line.
+rigThread(){ ## name to fill with its pid, session id
 	( cd "$rigWs" && exec env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
-		bash "$rigTool" --intern-session-control --run --session-id "$1" ) >> "$rigTmp/thread.$1.out" 2>> "$rigTmp/thread.$1.err" < /dev/null &
-	rigThreadPid=$!
-	rigProcNote "$rigThreadPid" ; rigStarted="$rigStarted $rigThreadPid"
-	disown "$rigThreadPid" 2> /dev/null || :
-	rigWaitFor 20 rigHolds "$1" "$rigThreadPid" || rigRefuse "the thread of $1 did not start, so nothing below would be measured: $( LC_ALL=C tr '\n' ' ' < "$rigTmp/thread.$1.err" | cut -c1-600 )"
-	printf '%s %s\n' "$rigThreadPid" "$( LC_ALL=C "$rigTmp/bin/ps.real" -ww -o args= -p "$rigThreadPid" )" >> "$rigTmp/ps.list"
+		bash "$rigTool" --intern-session-control --run --session-id "$2" ) >> "$rigTmp/thread.$2.out" 2>> "$rigTmp/thread.$2.err" < /dev/null &
+	local threadPid=$!
+	printf -v "$1" '%s' "$threadPid"
+	rigProcNote "$threadPid" ; rigStarted="$rigStarted $threadPid"
+	disown "$threadPid" 2> /dev/null || :
+	rigWaitFor 20 rigHolds "$2" "$threadPid" || rigRefuse "the thread of $2 did not start, so nothing below would be measured: $( LC_ALL=C tr '\n' ' ' < "$rigTmp/thread.$2.err" | cut -c1-600 )"
+	printf '%s %s\n' "$threadPid" "$( LC_ALL=C "$rigTmp/bin/ps.real" -ww -o args= -p "$threadPid" )" >> "$rigTmp/ps.list"
 }
 rigHolds(){ ## session id, pid -- the pid file of the session names that pid
 	local holdsLine=""
-	{ IFS= read -r holdsLine < "$rigStores/$1/control/pid" ; } 2> /dev/null
+	{ IFS= read -r holdsLine < "$rigStores/$1/control/pid" ; } 2> /dev/null || :
 	[ -n "$holdsLine" ] && [ "${holdsLine%% *}" = "$2" ]
 }
 rigThreadIs(){ ## session id, pid -- alive, holding its session, and its log knows no end
@@ -212,7 +158,7 @@ rigTakes(){ ## session id -- what its thread says it takes, on one line
 	LC_ALL=C tr '\n' ' ' < "$rigStores/$1/control/takes" 2> /dev/null | LC_ALL=C sed 's/ $//'
 }
 rigState(){ ## session id, key
-	LC_ALL=C sed -n "s/^$2: //p" "$rigStores/$1/control/state" 2> /dev/null | head -1
+	LC_ALL=C sed -n "s/^$2: //p" "$rigStores/$1/control/state" 2> /dev/null | sed -n 1p
 }
 rigStateIs(){ ## session id, word
 	[ "$( rigState "$1" state )" = "$2" ]
@@ -245,10 +191,10 @@ rigDirect(){ ## session id, why -- the one line a call says when it carried the 
 
 echo "-- 1. with a live thread the kill is carried out by the thread, which only the wake brings --"
 rigSettings 3600 2
-rigRec ka-run ka-run keeper-rig ; rigStand ka-run ; rigKa1="$rigStandPid"
-rigRec ka-two ka-run keeper-myx ; rigStand ka-two ; rigKa2="$rigStandPid"
-rigRec ka-three ka-run magic-coordinator ; rigStand ka-three ; rigKa3="$rigStandPid"
-rigThread ka-run ; rigThreadA="$rigThreadPid"
+rigRec ka-run ka-run keeper-rig ; rigStand rigKa1 ka-run
+rigRec ka-two ka-run keeper-myx ; rigStand rigKa2 ka-two
+rigRec ka-three ka-run magic-coordinator ; rigStand rigKa3 ka-three
+rigThread rigThreadA ka-run
 rigWaitFor 10 rigStateIs ka-run running
 rigAssert "control: the thread runs with a tick of an hour, reads its session as running, and says what it takes" \
 	"$( LC_ALL=C grep -c -F -- 'a tick every 3600s' "$rigStores/ka-run/control/log" ):$( rigState ka-run state ):$( rigTakes ka-run )" "1:running:kill"
@@ -270,7 +216,7 @@ rigAssert "the ending of each run is on its record, under the name of the consol
 rigAssert "the thread is not ended by the kill of its session: it lives, holds its session, and its log knows no end" "$( rigThreadIs ka-run "$rigThreadA" )" "alive:holds:0"
 
 echo "-- 2. USR1 makes the thread tick at once; a kind that is not taken, and a request left behind, are refused --"
-rigRec ka-four ka-run keeper-rig ; rigStand ka-four ; rigKa4="$rigStandPid"
+rigRec ka-four ka-run keeper-rig ; rigStand rigKa4 ka-four
 rigRequest ka-run hand-pause pause session "$( date +%s )" 600
 sleep 3
 rigAssert "control: with a tick of an hour and no wake, a request waits where it was put" \
@@ -293,17 +239,19 @@ rigAssert "the thread lives through all of it" "$( rigThreadIs ka-run "$rigThrea
 
 echo "-- 3. with no thread the operation kills as before, and never signals a process that is not shown to be the thread --"
 rigSettings 1 2
-rigRec kb-run kb-run keeper-rig ; rigStand kb-run ; rigKb1="$rigStandPid"
-rigRec kb-two kb-run keeper-myx ; rigStand kb-two ; rigKb2="$rigStandPid"
+rigRec kb-run kb-run keeper-rig ; rigStand rigKb1 kb-run
+rigRec kb-two kb-run keeper-myx ; rigStand rigKb2 kb-two
 rigAsk kb --session-id kb-run
 rigAssert "a session with live runs and no control thread: status 0, the rows of step one, the processes gone, the ending on the records" \
 	"$( rigRc kb ) $( rigRows kb ):$( rigLives "$rigKb1" "$rigKb2" ):$( rigHeader kb-run killed-by ) $( rigHeader kb-two killed-by )" \
 	"0 kb-run,kb-run,keeper-rig,ended,spawn-started kb-run,kb-two,keeper-myx,ended,spawn-started :ended ended:rig rig"
 rigAssert "it writes no request, and says in one line that it carried the kill out itself and why" \
 	"$( [ -e "$rigStores/kb-run/control" ] && echo control-made || echo none ):$( rigSaid kb "$( rigDirect kb-run 'session kb-run has no control thread alive' )" ):$( rigSays kb 'by the control thread' )" "none:1:0"
-rigRec kh-run kh-run keeper-rig ; rigStand kh-run ; rigKh1="$rigStandPid"
-rigRec kh-two kh-run keeper-myx ; rigStand kh-two ; rigKh2="$rigStandPid"
-rigBystander ; rigBy="$rigStandPid"
+rigRec kh-run kh-run keeper-rig ; rigStand rigKh1 kh-run
+rigRec kh-two kh-run keeper-myx ; rigStand rigKh2 kh-two
+## a process of the rig that is no run and no thread: it stands in no process list of the rig
+sleep 600 > /dev/null 2>&1 < /dev/null &
+rigBy=$! ; rigProcNote "$rigBy" ; rigStarted="$rigStarted $rigBy" ; disown "$rigBy" 2> /dev/null || :
 mkdir -p "$rigStores/kh-run/control"
 printf 'kill\n' > "$rigStores/kh-run/control/takes"
 printf '%s Thu_Jan__1_00:00:00_1970\n' "$rigBy" > "$rigStores/kh-run/control/pid"
@@ -318,9 +266,9 @@ rigAssert "a pid file that names a live process which is no control thread: that
 	"0 1:runs ended:1:no-request"
 
 echo "-- 4. a thread that does not take the request does not hold the kill, and kills nothing later --"
-rigRec kc-run kc-run keeper-rig ; rigStand kc-run ; rigKc1="$rigStandPid"
-rigRec kc-two kc-run keeper-myx ; rigStand kc-two ; rigKc2="$rigStandPid"
-rigThread kc-run ; rigThreadC="$rigThreadPid"
+rigRec kc-run kc-run keeper-rig ; rigStand rigKc1 kc-run
+rigRec kc-two kc-run keeper-myx ; rigStand rigKc2 kc-two
+rigThread rigThreadC kc-run
 rigWaitFor 10 rigStateIs kc-run running
 rigProcSignal STOP "$rigThreadC"
 rigFrom="$( date +%s )"
@@ -331,7 +279,7 @@ rigAssert "its thread is stopped and takes no request: after the bound of two se
 	"0 kc-run,kc-run,keeper-rig,ended,spawn-started kc-run,kc-two,keeper-myx,ended,spawn-started :ended ended:after-its-bound"
 rigAssert "it says so in one line, and has taken its request back: none waits, none is in work" \
 	"$( rigSaid kc "$( rigDirect kc-run "the control thread of session kc-run, pid $rigThreadC, did not take the request within 2s and the request is taken back" )" ):$( rigGone "$rigStores/kc-run/control/request" "$rigStores/kc-run/control/request.taken" && echo taken-back || echo left ):$( ls "$rigStores/kc-run/control" | LC_ALL=C grep -c -e 'aside' -e 'back' )" "1:taken-back:0"
-rigRec kc-new kc-run keeper-rig ; rigStand kc-new ; rigKc3="$rigStandPid"
+rigRec kc-new kc-run keeper-rig ; rigStand rigKc3 kc-new
 rigProcSignal CONT "$rigThreadC"
 sleep 4
 rigAssert "the thread goes on, and a run that joined the session since lives: the kill is not carried out a second time, and no outcome was written" \
@@ -339,9 +287,9 @@ rigAssert "the thread goes on, and a run that joined the session since lives: th
 
 echo "-- 5. the runs of a kill are no deaths, and the state of a killed session names the kill --"
 rigSettings 1 20
-rigRec kd-run kd-run keeper-rig ; rigStand kd-run ; rigKd1="$rigStandPid"
-rigRec kd-two kd-run keeper-myx ; rigStand kd-two ; rigKd2="$rigStandPid"
-rigThread kd-run ; rigThreadD="$rigThreadPid"
+rigRec kd-run kd-run keeper-rig ; rigStand rigKd1 kd-run
+rigRec kd-two kd-run keeper-myx ; rigStand rigKd2 kd-two
+rigThread rigThreadD kd-run
 rigWaitFor 10 rigStateIs kd-run running
 rigAsk kd --session-id kd-run
 rigAssert "control: the session is killed through its thread" "$( rigRc kd ) $( rigSays kd 'carried out by the control thread of session kd-run' ):$( rigLives "$rigKd1" "$rigKd2" )" "0 1:ended ended"
@@ -355,8 +303,8 @@ rigAssert "the supervising shell of each run closes its record: the state is fin
 	"$( rigState kd-run state ):$( rigState kd-run reason | LC_ALL=C grep -c -E '^the session was killed by rig, asked [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} [+-][0-9]{4}: no run of the session is alive and every record of it is closed$' ):$( rigEnded "$rigThreadD" && echo ended || echo alive ):$( rigLogHas kd-run ', ends: its session is finished' )" \
 	"finished:1:ended:1"
 sleep 1
-rigRec kd-new kd-run keeper-rig ; rigStand kd-new ; rigKd3="$rigStandPid"
-rigThread kd-run ; rigThreadD2="$rigThreadPid"
+rigRec kd-new kd-run keeper-rig ; rigStand rigKd3 kd-new
+rigThread rigThreadD2 kd-run
 rigWaitFor 10 rigStateIs kd-run running
 rigRunning="$( rigState kd-run state )"
 rigClose kd-new
@@ -367,12 +315,12 @@ rigAssert "the session is started again and ends by itself: its state reads the 
 	"running:finished:no run of the session is alive and every record of it is closed:1"
 
 echo "-- 6. the kill of one run leaves the other runs and the thread, under the name its request gives --"
-## Ended from a console whose account is console-user: these runs report to that person (F6.10).
+## Ended from a console whose account is console-user: these runs report to that person.
 rigReportsTo=user-console-user
-rigRec kf-run kf-run keeper-rig ; rigStand kf-run ; rigKf1="$rigStandPid"
-rigRec kf-two kf-run keeper-myx ; rigStand kf-two ; rigKf2="$rigStandPid"
+rigRec kf-run kf-run keeper-rig ; rigStand rigKf1 kf-run
+rigRec kf-two kf-run keeper-myx ; rigStand rigKf2 kf-two
 rigReportsTo=""
-rigThread kf-run ; rigThreadF="$rigThreadPid"
+rigThread rigThreadF kf-run
 rigWaitFor 10 rigStateIs kf-run running
 rigAsk kf "PATH=$rigTmp/bin2:$PATH" --session-id kf-two --run
 sleep 2
@@ -386,20 +334,20 @@ rigAssert "a call that says it carries out a request of a thread, where no such 
 	"$( rigRc kfx ) $( wc -c < "$rigTmp/kfx.out" | LC_ALL=C tr -d ' ' ) $( rigSays kfx 'no such request stands taken for session kf-run -- nothing was signalled' ):$( rigLives "$rigKf1" )" "1 0 1:runs"
 
 echo "-- 7. two kills of one session at the same moment --"
-rigRec kg-run kg-run keeper-rig ; rigStand kg-run ; rigKg1="$rigStandPid"
-rigRec kg-two kg-run keeper-myx ; rigStand kg-two ; rigKg2="$rigStandPid"
-rigRec kg-three kg-run magic-coordinator ; rigStand kg-three ; rigKg3="$rigStandPid"
-rigThread kg-run ; rigThreadG="$rigThreadPid"
+rigRec kg-run kg-run keeper-rig ; rigStand rigKg1 kg-run
+rigRec kg-two kg-run keeper-myx ; rigStand rigKg2 kg-two
+rigRec kg-three kg-run magic-coordinator ; rigStand rigKg3 kg-three
+rigThread rigThreadG kg-run
 rigWaitFor 10 rigStateIs kg-run running
 rigAsk kg1 --session-id kg-run &
 rigJobOne=$!
 rigAsk kg2 --session-id kg-run &
 rigJobTwo=$!
-wait "$rigJobOne" "$rigJobTwo"
+wait "$rigJobOne" "$rigJobTwo" || :
 rigAssert "both calls end with status 0, and each was answered by the thread" \
 	"$( rigRc kg1 ) $( rigRc kg2 ):$( rigSays kg1 'carried out by the control thread of session kg-run' ) $( rigSays kg2 'carried out by the control thread of session kg-run' )" "0 0:1 1"
 rigAssert "every run is ended by one of them only: three rows say ended over both, and the other three say that the run was closed, as a run with no process left is" \
-	"$( rigRows kg1 kg2 | LC_ALL=C tr ' ' '\n' | LC_ALL=C awk -F, 'NF == 5 { said[$2 " " $4]++ ; } END { for ( run in said ) print run "=" said[run] ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' ):$( rigLives "$rigKg1" "$rigKg2" "$rigKg3" )" \
+	"$( rigRows kg1 kg2 | LC_ALL=C tr ' ' '\n' | LC_ALL=C awk -F, 'NF == 5 { rowCount[$2 " " $4]++ ; } END { for ( runSaid in rowCount ) { print runSaid "=" rowCount[runSaid] ; } ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' ):$( rigLives "$rigKg1" "$rigKg2" "$rigKg3" )" \
 	"kg-run ended=1 kg-run closed=1 kg-three ended=1 kg-three closed=1 kg-two ended=1 kg-two closed=1 :ended ended ended"
 rigAssert "the request of the first is not overwritten: the outcome file holds both, each done, and each call printed the rows of its own" \
 	"$( LC_ALL=C grep -c '^request: ' "$rigStores/kg-run/control/outcome" ):$( rigOutcome kg-run 'result: done' ):$( LC_ALL=C sed -n 's/^row: //p' "$rigStores/kg-run/control/outcome" | LC_ALL=C sort | LC_ALL=C cmp -s - <( cat "$rigTmp/kg1.out" "$rigTmp/kg2.out" | LC_ALL=C awk -F'\t' '$1 == "kill"' | LC_ALL=C sort ) && echo same-rows || echo other-rows )" "2:2:same-rows"
@@ -408,8 +356,8 @@ rigAssert "and the ending of each run is recorded once" \
 
 echo "-- 8. a thread that says nothing of what it takes is asked nothing --"
 rigSettings 3600 20
-rigRec ki-run ki-run keeper-rig ; rigStand ki-run ; rigKi1="$rigStandPid"
-rigThread ki-run ; rigThreadI="$rigThreadPid"
+rigRec ki-run ki-run keeper-rig ; rigStand rigKi1 ki-run
+rigThread rigThreadI ki-run
 rigWaitFor 10 rigStateIs ki-run running
 rm -f "$rigStores/ki-run/control/takes"
 rigFrom="$( date +%s )"
@@ -421,15 +369,15 @@ rigAssert "a live thread that keeps no word of what it takes, as one of the step
 
 echo "-- 9. a thread that is put back in place takes nothing until it is in place again --"
 rigSettings 3600 5
-rigRec kj-run kj-run keeper-rig ; rigStand kj-run ; rigKj1="$rigStandPid"
-rigThread kj-run ; rigThreadJ="$rigThreadPid"
+rigRec kj-run kj-run keeper-rig ; rigStand rigKj1 kj-run
+rigThread rigThreadJ kj-run
 rigWaitFor 10 rigStateIs kj-run running
 rigBefore="$( rigTakes kj-run )"
 rigSeen="never" ; rigFrom="$SECONDS"
 rigProcSignal XCPU "$rigThreadJ"
 while [ "$(( SECONDS - rigFrom ))" -lt 15 ] ; do
 	rigLine="-"
-	{ IFS= read -r rigLine < "$rigStores/kj-run/control/takes" ; } 2> /dev/null
+	{ IFS= read -r rigLine < "$rigStores/kj-run/control/takes" ; } 2> /dev/null || :
 	[ -n "$rigLine" ] || { rigSeen="empty" ; break ; }
 done
 rigTakesKill(){ [ "$( rigTakes "$1" )" = "kill" ] ; }
@@ -443,15 +391,18 @@ rigAssert "and it takes a kill as before: the wake reaches the thread that was p
 
 echo "-- 10. a kill that is not finished within its bound, and a request whose call is gone --"
 rigSettings 1 20 1
-rigRec kk-run kk-run keeper-rig ; rigStandHard kk-run ; rigKk1="$rigStandPid"
-rigThread kk-run ; rigThreadK="$rigThreadPid"
+rigRec kk-run kk-run keeper-rig ; ## a run the polite end does not end: it takes the hard one
+( trap '' TERM ; exec sleep 600 ) > /dev/null 2>&1 < /dev/null &
+rigKk1=$! ; rigProcNote "$rigKk1" ; rigStarted="$rigStarted $rigKk1" ; disown "$rigKk1" 2> /dev/null || :
+printf '%s claude --verbose --session-id %s --agent rig-member the brief\n' "$rigKk1" kk-run >> "$rigTmp/ps.list"
+rigThread rigThreadK kk-run
 rigWaitFor 10 rigStateIs kk-run running
 rigAsk kk --session-id kk-run
 rigAssert "a run the polite end does not end, and a bound of one second for the kill: the call of the thread is ended at its bound and answers failed, and the console carries the kill out itself, to its end" \
 	"$( rigRc kk ) $( rigRows kk ):$( rigLives "$rigKk1" ):$( rigOutcome kk-run 'result: failed' ):$( LC_ALL=C grep -c -F -- 'reason: it did not end within its bound of 1 seconds, and was ended' "$rigStores/kk-run/control/outcome" 2> /dev/null ):$( rigSays kk "the control thread of session kk-run, pid $rigThreadK, did not carry the request out (failed: it did not end within its bound of 1 seconds, and was ended" ):$( rigSays kk ', so the kill is carried out directly' ):$( LC_ALL=C awk -F'\t' '$1 == "finish" { print $3, $6 ; }' "$rigTmp/kk.out" )" \
 	"0 kk-run,kk-run,keeper-rig,killed,spawn-started :ended:1:1:1:1:1 finished"
-rigRec kl-run kl-run keeper-rig ; rigStand kl-run ; rigKl1="$rigStandPid"
-rigThread kl-run ; rigThreadL="$rigThreadPid"
+rigRec kl-run kl-run keeper-rig ; rigStand rigKl1 kl-run
+rigThread rigThreadL kl-run
 rigWaitFor 10 rigStateIs kl-run running
 printf 'request: hand-lost\nkind: kill\nfor: session\nsession: kl-run\nby: rig-hand\nat: 2026-10-13 09:00 +0300\nasked: %s\nwait: 20\n' "$( date +%s )" > "$rigStores/kl-run/control/request.rig.aside" \
 	&& mv -f "$rigStores/kl-run/control/request.rig.aside" "$rigStores/kl-run/control/request.taken"

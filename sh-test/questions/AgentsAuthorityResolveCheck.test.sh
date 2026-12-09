@@ -579,7 +579,7 @@ rigBgPid="$rigY2Pid" ; rigBgDone 40 ; rigBgPid="$rigY3Pid" ; rigBgDone 40
 rigSeenMark
 rigBgOwn "$rigTmp/y4" --manager-pending-reply-answer --id "$rigY1Pend" --answer yes --escalate-wait
 rigY4Pid="$rigBgPid"
-rigWaitFor 40 LC_ALL=C grep -q -F "already asked as $rigY1Req, waiting" "$rigTmp/y4.out"
+rigWaitFor 40 env LC_ALL=C grep -q -F "already asked as $rigY1Req, waiting" "$rigTmp/y4.out"
 rigAssert "a repeat for the same target says it plainly, makes no new request, and waits on that one" "$( LC_ALL=C grep -c -F "already asked as $rigY1Req, waiting" "$rigTmp/y4.out" ):$( rigNewRequest ):$( rigAlive "$rigY4Pid" )" "1::alive"
 rigThreadReply "$rigY1Req" allow-once
 rigBgPid="$rigY1Pid" ; rigBgDone 40 ; rigY1Rc="$rigBgStatus"
@@ -593,7 +593,7 @@ rigOp --manager-pending-reply-answer --id "$rigZPend" --answer yes --escalate-en
 rigZReq="$( rigPendingId )"
 rigBgOwn "$rigTmp/z1" --manager-pending-reply-answer --id "$rigZPend" --answer yes --escalate-wait
 rigZPid="$rigBgPid"
-rigWaitFor 40 LC_ALL=C grep -q -F "already asked as $rigZReq, waiting" "$rigTmp/z1.out"
+rigWaitFor 40 env LC_ALL=C grep -q -F "already asked as $rigZReq, waiting" "$rigTmp/z1.out"
 rigAssert "a repeat of an enqueued call joins it: said plainly, the request becomes a waited one, and no new request is made" "$( LC_ALL=C grep -c -F "already asked as $rigZReq, waiting" "$rigTmp/z1.out" ):$( rigOf "$rigZReq" request-mode ):$( rigAlive "$rigZPid" )" "1:wait:alive"
 rigThreadReply "$rigZReq" allow-once
 rigBgDone 40

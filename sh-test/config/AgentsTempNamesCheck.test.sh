@@ -1,37 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the temp files of the package's own writers, and the guard over their names. The shell's
-## process id, $$, is the id of the shell that was started and stays the same in every subshell of it, so a temp
-## file named by it is one file for two writers that run as subshells of one shell: the members one call started,
-## two calls a member's one command makes at once, a background job beside its starter. One then reads what the
-## other wrote, or loses its file to the other's rename or removal. Held here:
-##   1. THE GUARD. Every use of $$ in the package's shell files (sh-lib, sh-scripts, builders, the console
-##      template among them) is on the one list below, each with the reason it cannot be shared or is no file
-##      name at all. A new use that is not on the list fails this check, and so does a line of the list that no
-##      longer matches the code. A temp file gets its name by mktemp; a $$ name is added to the list only with
-##      the reason two writers of one shell cannot meet on it.
-##   2. Each place that was named by $$ and could be shared makes its name by mktemp.
-##   3. Two writers of one shell, made to meet: both calls run in subshells of the one shell a member's command
-##      runs in (--intern-mcp-execute), and a tool of the rig first on PATH holds each between its temp file
-##      being written and being read until both stand there, never on a clock. Each then has its own result:
-##      the header change of a board item, of an inbox item marked processed and of a new inbox item, the
-##      references a board rename rewrites, the message of an email, and the post a session takes for its own.
-##   4. The lock: a dead lock is still broken, and the name it is moved to is not left behind, moved or not.
-##   6. NO SYSTEM TEMP FOLDER, by the owner's rule, over the code of every myx.distro-* package, myx.distro-.local among them
-##      (a file by its name, its shebang, or its place among the templates; in sh-lib, sh-scripts, builders, actions,
-##      sh-test or wherever it stands): no line names the root temp folder (`/` then `tmp`, also under `/private` and `/var`)
-##      as a path of its own, nor the temp-dir variable by its name, comments included, but a data site of the second
-##      list, each with its reason; no mktemp takes `-t`, goes without a template, or takes a bare name for one (its
-##      template holds a `/` or starts at a variable: under the workspace, or beside a target), comment lines aside;
-##      and no python tempfile call goes without `dir=`. Every site is listed. The words are built from parts here, so
-##      this file is read like every other.
-##   7. TOOL SCRATCH TAKES THE CALLING SESSION'S OUTPUT FOLDER FIRST, by the owner's rule that scratch goes in the
-##      session's output folder and never in its tmp: every site that keeps a tool's scratch -- the test run
-##      folder, the MCP server's root and its requests, the knowledge store's, the installer's patch and the epic
-##      edit's -- takes `$MDAT_SPAWN_SANDBOX_ROOT/output` where a session runs it, and `.local/temp` otherwise. Two
-##      lines at each site, and no include, because he does not want one for something this small. Every site is
-##      listed.
-## Offline: one mktemp tree, every call through `env -i` whose child refuses to run outside it; a fake `curl`
-## first on PATH would log a request, and none is made.
+## Behavioural check on the temp files of the package's writers: the guard over `$$` names, writers of one
+## shell made to meet, no system temp folder, tool scratch. Offline. Each part: MAGIC.md, this file's section.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -44,8 +13,8 @@ rigRefuse(){
 [ -f "$rigFn" ] || rigRefuse "dispatcher not found: $rigFn"
 rigRealAwk="$( command -v awk )" || rigRefuse "no awk on PATH"
 rigRealCat="$( command -v cat )" || rigRefuse "no cat on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsTempNamesCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -53,9 +22,7 @@ rigWs="$rigTmp/ws" ; rigData="$rigTmp/data" ; rigSkills="$rigTmp/skills" ; rigHo
 mkdir -p "$rigWs/.local" "$rigHome" "$rigSkills/rig-member" "$rigSkills/rig-other" "$rigTmp/held" \
 	|| rigRefuse "could not create the rig"
 
-## The tools of the rig, first on PATH for every call. awk and cat: a call that names the temp file of the scenario
-## (RIG_HOLD_NAME) stands until two such calls stand there together, half a minute at most, and then goes on to
-## the real tool; every other call goes straight on. curl: never meant to run.
+## awk and cat hold a call that names RIG_HOLD_NAME until two stand there, never on a clock; curl is never run.
 for rigTool in awk cat ; do
 	printf '%s\n' '#!/usr/bin/env bash' \
 		'if [ -n "${RIG_HOLD_NAME:-}" ] ; then' \
@@ -80,15 +47,12 @@ rigAssert(){ ## what is asserted, got, want
 }
 ## The value of one frontmatter field, bounded to the first --- block.
 rigField(){ ## file, field
-	LC_ALL=C awk -v f="$2" '$0 == "---" { d++ ; if ( d >= 2 ) exit ; next ; } d == 1 && index( $0, f ": " ) == 1 { print substr( $0, length( f ) + 3 ) ; exit ; }' "$1" 2> /dev/null
+	LC_ALL=C awk -v fieldName="$2" '$0 == "---" { fenceCount++ ; if ( fenceCount >= 2 ) exit ; next ; } fenceCount == 1 && index( $0, fieldName ": " ) == 1 { print substr( $0, length( fieldName ) + 3 ) ; exit ; }' "$1" 2> /dev/null
 }
 
 echo "-- 1. the guard: every \$\$ of the shell files is on the list, with its reason --"
-## THE LIST. One line a name: file|how many times it stands there|the text that holds the $$|the reason. A reason
-## that starts `no file name` or `no temp file` is a use that names no temp file. Comment lines of the code are
-## not read, and neither is a dollar that is escaped (\$).
-rigList(){
-	printf '%s\n' \
+## One line a name: file|times|the text that holds the $$|why it is no shared temp name. Comment lines are not read.
+printf '%s\n' \
 		'sh-lib/common/AgentsTools.TempFiles.include|1|kill -s TERM $$|no file name: the shell re-raises on itself the signal it trapped, once its claimed temps are removed' \
 		'sh-lib/common/AgentsTools.TempFiles.include|1|kill -s INT $$|no file name: the shell re-raises on itself the signal it trapped, once its claimed temps are removed' \
 		'sh-lib/common/AgentsTools.TempFiles.include|1|kill -s HUP $$|no file name: the shell re-raises on itself the signal it trapped, once its claimed temps are removed' \
@@ -172,10 +136,9 @@ rigList(){
 		'sh-lib/spawn/AgentsTools.SpawnSessionParent.include|1|queued-spawn-$$.md|no temp file: an inbox note name, unique by minute and pid' \
 		'sh-lib/harness/AgentsHarnessToolsFile.include|1|.mdat-write.$$|under the write lock of that one target' \
 		'sh-lib/harness/AgentsHarnessToolsFile.include|1|.mdat-edit.$$|under the write lock of that one target' \
-		'sh-lib/harness/AgentsHarnessSkills.include|3|$harnessToolSearchFloorFile.$$|inside the scratch folder this harness process made for itself by mktemp'
-}
-## Reads the list, then the files named after it: prints a line for every $$ the list does not hold, and for every
-## line of the list that stands another number of times than it says.
+		'sh-lib/harness/AgentsHarnessSkills.include|3|$harnessToolSearchFloorFile.$$|inside the scratch folder this harness process made for itself by mktemp' > "$rigTmp/list"
+## Prints a line for every $$ the list does not hold, and for every line of the list that stands
+## another number of times than it says.
 rigGuard(){ ## list file, shell files...
 	LC_ALL=C awk -F'|' '
 		FILENAME == ARGV[1] {
@@ -209,13 +172,12 @@ rigGuard(){ ## list file, shell files...
 		}
 	' "$@"
 }
-rigList > "$rigTmp/list"
 ( cd "$rigPackage" && find sh-lib sh-scripts builders ../myx.distro-.local/sh-lib/markdown ../myx.distro-.local/sh-lib/output ../myx.distro-.local/sh-lib/places -type f \( -name '*.sh' -o -name '*.include' -o -name '*.rc' \) | LC_ALL=C sort ) > "$rigTmp/shell-files"
 rigAssert "control: the shell files of the package are read, the console template and the builders among them" \
 	"$( [ "$( wc -l < "$rigTmp/shell-files" | LC_ALL=C tr -d ' ' )" -ge 100 ] && echo many ) $( LC_ALL=C grep -c -x -F -e 'sh-lib/manager/AgentsConsoleShellScript.template.sh' -e 'sh-scripts/DistroAgentsTools.fn.sh' -e 'builders/source-prepare/1201-agents-indices.sh' "$rigTmp/shell-files" || : )" "many 3"
 rigGuardOut="$( cd "$rigPackage" && rigGuard "$rigTmp/list" $( cat "$rigTmp/shell-files" ) )"
 rigAssert "every \$\$ of the shell files is on the list, and every line of the list stands in the code as often as it says (a new temp name is made by mktemp, or listed with the reason two writers of one shell cannot share it)" "${rigGuardOut:-none}" "none"
-rigAssert "every line of the list gives its reason" "$( LC_ALL=C awk -F'|' 'length( $4 ) < 20 { short++ ; } END { print NR " lines, " short + 0 " without a reason" ; }' "$rigTmp/list" )" "$( wc -l < "$rigTmp/list" | LC_ALL=C tr -d ' ' ) lines, 0 without a reason"
+rigAssert "every line of the list gives its reason" "$( LC_ALL=C awk -F'|' 'length( $4 ) < 20 { shortCount++ ; } END { print NR " lines, " shortCount + 0 " without a reason" ; }' "$rigTmp/list" )" "$( wc -l < "$rigTmp/list" | LC_ALL=C tr -d ' ' ) lines, 0 without a reason"
 ## control: the reader does find a new name, takes a listed one, and reads no comment and no escaped dollar
 mkdir -p "$rigTmp/probe/sh-lib"
 printf '%s\n' '	## a comment that says $$ is not read' '	echo "an escaped dollar before a name: \$$name"' '	probeOld="$probeFile.tmp.$$"' '	probeNew="$MMDAPP/.local/temp/mdat-probe-new.$$"' > "$rigTmp/probe/sh-lib/Probe.include"
@@ -230,7 +192,7 @@ echo "-- 2. each place that could be shared makes its name by mktemp --"
 rigMade=""
 while IFS='|' read -r rigMadeFile rigMadeName ; do
 	[ -n "$rigMadeFile" ] || continue
-	[ "$( LC_ALL=C grep -v '^[[:space:]]*#' "$( ls -d "$rigLib"/*/"$rigMadeFile" "$rigLib"/../../myx.distro-.local/sh-lib/*/"$rigMadeFile" 2> /dev/null | head -1 )" | LC_ALL=C grep -c -F -- "$rigMadeName" || : )" = "1" ] || rigMade="$rigMade [$rigMadeFile $rigMadeName]"
+	[ "$( LC_ALL=C grep -v '^[[:space:]]*#' "$( ls -d "$rigLib"/*/"$rigMadeFile" "$rigLib"/../../myx.distro-.local/sh-lib/*/"$rigMadeFile" 2> /dev/null | LC_ALL=C sed -n '1p' )" | LC_ALL=C grep -c -F -- "$rigMadeName" || : )" = "1" ] || rigMade="$rigMade [$rigMadeFile $rigMadeName]"
 done <<< 'AgentsTools.ApprovalCascade.include|mktemp "$MMDAPP/.local/temp/mdat-approval-cascade.XXXXXX"
 AgentsTools.ClientComms.include|mktemp "$MMDAPP/.local/temp/mdat-snapshot.XXXXXX"
 AgentsTools.EventTrackThread.include|mktemp "$MMDAPP/.local/temp/mdat-event-track-post.XXXXXX"
@@ -250,11 +212,10 @@ AgentsTools.MemberCommsEmail.include|mktemp "$MMDAPP/.local/temp/mdat-comms-emai
 AgentsTools.InternOpCommsSlackFileInfo.include|mktemp "$MMDAPP/.local/temp/mdat-slack-file-info-diag.XXXXXX"
 AgentsTools.InternOpCommsSlackDelete.include|mktemp "$MMDAPP/.local/temp/mdat-slack-delete-diag.XXXXXX"
 AgentsTools.InternOpCommsSlackFileShare.include|mktemp "$MMDAPP/.local/temp/mdat-slack-share-stdin.XXXXXX"
-AgentsTools.LocalLock.include|mktemp "$agentsLocalLockPath.stale.XXXXXX"'
-rigAssert "the twenty places: each makes its name by mktemp, once" "${rigMade:-each by mktemp}" "each by mktemp"
+AgentsTools.LocalLock.include|mktemp "$lockPath.stale.XXXXXX"'
+rigAssert "each place that could be shared makes its name by mktemp, once" "${rigMade:-each by mktemp}" "each by mktemp"
 
-## Two calls at once from one shell, as a member's one command makes them: the script runs where the tooling runs
-## such a command (--intern-mcp-execute), and each call writes what it ended with into the scenario's folder.
+## Two calls at once from one shell, as a member's one command makes them (--intern-mcp-execute).
 rigPair(){ ## scenario folder, the temp name held, script -- then optional NAME=value settings of the call
 	local pairDir="$1" pairHold="$2" pairScript="$3"
 	shift 3
@@ -318,11 +279,10 @@ rigAssert "each referrer is its own text, with the new name of the item it names
 rigAssert "and no temp file is left beside the items" "$( ls "$rigData/board/backlog" 2> /dev/null | LC_ALL=C awk '/[.]md[.]/ { leftCount++ ; } END { print leftCount + 0 ; }' )" "0"
 
 echo "-- 3e. two emails at once: the message each sends --"
-## The send as the email check runs it offline: built whole and printed, never handed to curl. The mail settings of
-## the member are the rig's, and its recipient is a coordinate of a contact it holds.
+## Built whole and printed, never handed to curl, to a coordinate of a contact the rig holds.
 mkdir -p "$rigWs/.local/.agents"
 printf 'EMAIL_USER=rig@example.com\nEMAIL_APP_PASSWORD=rig-app-password\nEMAIL_SMTP_HOST=smtp.rig.invalid\nEMAIL_SMTP_PORT=587\n' > "$rigWs/.local/.agents/rig-member.agent.env"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-contacts.include.sh" || exit 1
 rigContactSeed "$rigData" rig-member rig-test - test@example.com
 rigPair "$rigTmp/mail" mdat-comms-email-message "$( rigCall a 'printf "rig body alpha\n" | DistroAgentsMail --email-send --team-member rig-member test@example.com -- "rig subject alpha" -- --from-stdin' ; rigCall b 'printf "rig body beta\n" | DistroAgentsMail --email-send --team-member rig-member test@example.com -- "rig subject beta" -- --from-stdin' ; echo wait )" AGENTS_EMAIL_SEND_BUILD_ONLY=true
 rigAssert "control: both ran in subshells of one shell, stood at the read of their message together, and ended 0" "$( rigPairMet "$rigTmp/mail" )" "1 2 0 0"
@@ -331,8 +291,7 @@ rigAssert "each sends its own message: its subject and its body, and not the oth
 rigAssert "and no temp file is left" "$( rigLeft mdat-comms-email-message )" "0"
 
 echo "-- 3f. the tracking posts of two sessions at once: the post each takes for its own --"
-## The package's own function, with the post operation of this check: it says where it posted, in the lines the
-## real one says it in, and stands until the other post stands there too. Both run in subshells of this one shell.
+## The package's function with a stand-in post operation that stands until the other post is there too.
 rigTrack="$rigTmp/track" ; mkdir -p "$rigTrack/ws/.local/agents/sessions" "$rigTrack/ws/.local/.agents"
 	## The post gates on the event-track channel being set, read by the include straight from the scope file (not through the dispatcher): seed it so the stub below is reached.
 	printf 'SLACK_CHANNEL_EVENT_TRACK=C0RIGTRACK\n' > "$rigTrack/ws/.local/.agents/magic-team.agent.env"
@@ -349,7 +308,7 @@ rigTrack="$rigTmp/track" ; mkdir -p "$rigTrack/ws/.local/agents/sessions" "$rigT
 		esac
 		return 0
 	}
-	. "$rigLib/event-track/AgentsTools.EventTrackThread.include"
+	. "$rigLib"/*/AgentsTools.EventTrackThread.include
 	( rigTrackTs=1111.000001 ; printf '%s\n' "$$" > "$rigTrack/a.shell" ; AgentsToolsEventTrackThreadPost rig-member rig-session-a --kind start < /dev/null ; printf '%s %s\n' "$?" "$agentsEventTrackPost" > "$rigTrack/a.result" ) &
 	( rigTrackTs=2222.000002 ; printf '%s\n' "$$" > "$rigTrack/b.shell" ; AgentsToolsEventTrackThreadPost rig-other rig-session-b --kind start < /dev/null ; printf '%s %s\n' "$?" "$agentsEventTrackPost" > "$rigTrack/b.result" ) &
 	wait
@@ -365,17 +324,16 @@ rigLock="$rigTmp/lock" ; mkdir -p "$rigLock/ws/.local/agents/locks"
 ( exit 0 ) & rigDeadPid=$! ; wait "$rigDeadPid" 2> /dev/null
 (
 	MMDAPP="$rigLock/ws" ; export MMDAPP
-	. "$rigLib/common/AgentsTools.LocalLock.include"
+	. "$rigLib"/*/AgentsTools.LocalLock.include
 	printf '%s' "$rigDeadPid" > "$MMDAPP/.local/agents/locks/rig-broken"
-	AgentsToolsLocalLockTake rig-broken 3 "the rig lock" 2> "$rigLock/broken.err" ; rigBrokenRc=$?
-	## THE TAKER'S OWN PID, read the one way a subshell can: one `sh` forked here has this subshell for a parent.
-	## `$$` is no use, because every subshell of one bash shares it.
+	AgentsToolsLocalLockTakeInto rigHeld rig-broken 3 "the rig lock" 2> "$rigLock/broken.err" ; rigBrokenRc=$?
+	## The taker's own pid: one `sh` forked here has this subshell for a parent, which `$$` does not say.
 	sh -c 'echo $PPID' > "$rigLock/broken.self"
 	printf '%s %s\n' "$rigBrokenRc" "$( [ "$( cat "$MMDAPP/.local/agents/locks/rig-broken" 2> /dev/null )" = "$( cat "$rigLock/broken.self" 2> /dev/null )" ] && echo held-by-this-shell )" > "$rigLock/broken.result"
 	## the move lost to another breaker: nothing is moved, whatever the reason
 	printf '%s' "$rigDeadPid" > "$MMDAPP/.local/agents/locks/rig-lost"
 	mv(){ return 1 ; }
-	AgentsToolsLocalLockTake rig-lost 2 "the rig lock" 2> "$rigLock/lost.err" ; printf '%s\n' "$?" > "$rigLock/lost.result"
+	AgentsToolsLocalLockTakeInto rigHeld rig-lost 2 "the rig lock" 2> "$rigLock/lost.err" ; printf '%s\n' "$?" > "$rigLock/lost.result"
 ) > /dev/null 2>&1
 rigAssert "a dead lock is broken and taken, and said" "$( cat "$rigLock/broken.result" 2> /dev/null ) $( LC_ALL=C grep -c -F -- 'broke a stale lock on the rig lock' "$rigLock/broken.err" || : )" "0 held-by-this-shell 1"
 rigAssert "a breaker whose move did not happen takes nothing" "$( cat "$rigLock/lost.result" 2> /dev/null ) $( cat "$rigLock/ws/.local/agents/locks/rig-lost" 2> /dev/null )" "1 $rigDeadPid"
@@ -389,11 +347,8 @@ echo "-- 6. no system temp folder, in any package: no path to it, no temp-dir va
 rigNoTmpRoot="/t""mp"
 rigNoTmpVar="TMP""DIR"
 rigNoTmpMk="mk""temp"
-## THE SECOND LIST: the sites that stand, each with its reason. One line a site: package/file|how many lines hold it|
-## a text of those lines|the reason. `data:` is a site where the root temp folder is data and no place anything is
-## written.
-rigNoTmpList(){
-	printf '%s\n' \
+## Sites that stand: package/file|lines|a text of them|reason. `data:` is a site where nothing is written.
+printf '%s\n' \
 		"myx.distro-agents/sh-test/harness/AgentsHarnessArgTableCheck.test.sh|1|\"cwd\" : \"$rigNoTmpRoot\"|data: the cwd a fixture hands the argument table, read and never written" \
 		"myx.distro-agents/sh-test/harness/AgentsHarnessPermissionCheck.test.sh|2|rm -rf $rigNoTmpRoot/rig  x|data: the text of a command the permission hook records, never run" \
 		"myx.distro-agents/sh-test/harness/AgentsHarnessPermissionCheck.test.sh|1|rm -rf $rigNoTmpRoot/rig x|data: the text of a command the permission hook records, never run" \
@@ -401,49 +356,43 @@ rigNoTmpList(){
 		"myx.distro-agents/sh-test/harness/AgentsRunRuleReadersCheck.test.sh|1|rig-sw-ended-\$\$$rigNoTmpRoot|data: the tmp folder inside a spawn sandbox of the rig, a path of the rig and never the system's" \
 		"myx.distro-.local/sh-lib/python/LocalTools.EmbeddedPython.include|1|$rigNoTmpVar=\"\$embeddedBase/tmp\"|data: the temp-dir variable handed to uv's own process, set to the tmp folder of .local/embedded-python so that uv never writes in the system's" \
 		"myx.distro-agents/sh-test/session/AgentsSessionChatFloorForkCheck.test.sh|1|/ { n++ } END { print n + 0 }|data: a word an awk pattern counts in a trace, never a call" \
-		"myx.distro-agents/sh-test/mcp/AgentsMcpServerEndsHandlersCheck.test.sh|1|$rigNoTmpVar=\"\$runDir\" bash|data: the temp-dir variable handed to one spawned server, set to its own run folder under the rig's tmp so it never writes in the system's"
-}
-## Rule 1: the root temp folder as a path of its own -- at the start, or after anything that ends no other path (not a
-## letter, digit, `_`, `.`, `}` or `)`), and not followed by a letter, digit or `_` -- or under /private or /var; or
-## the variable's name as a word.
+		"myx.distro-agents/sh-test/mcp/AgentsMcpServerEndsHandlersCheck.test.sh|1|$rigNoTmpVar=\"\$runDir\" bash|data: the temp-dir variable handed to one spawned server, set to its own run folder under the rig's tmp so it never writes in the system's" > "$rigTmp/notmp-list"
+## Rule 1: the root temp folder as a path of its own, also under /private or /var, or the variable's name.
 rigNoTmpPattern="(^|[^A-Za-z0-9_.})])$rigNoTmpRoot([^A-Za-z0-9_]|\$)|/private$rigNoTmpRoot([^A-Za-z0-9_]|\$)|/var$rigNoTmpRoot([^A-Za-z0-9_]|\$)|(^|[^A-Za-z0-9_])$rigNoTmpVar([^A-Za-z0-9_]|\$)"
-## Rule 2: each mktemp in the place of a command -- at the start of a line, or after `$(`, `(`, a backtick, `;`, `|`,
-## `&`, `=`, `then`, `do` or `exec` -- read to the end of its command, its words split at blanks. A site where a word
-## ahead of the template is an option holding `t`, where there is no template, or where the template holds no `/` and
-## starts at no variable. Comment lines are prose, and are not read for it. The files are given after the word.
+## Rule 2: a mktemp command with a `-t` option, no template, or a bare name for one; the reader skips comments.
 rigNoTmpMkReader="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-mktemp-sites.py"
-## Rule 3: a python tempfile call with no `dir=` on its line.
-rigNoTmpPy="tempfile\.(gettempdir|mkstemp|mkdtemp|$rigNoTmpMk|NamedTemporaryFile|TemporaryFile|TemporaryDirectory|SpooledTemporaryFile)\("
-## The files read, as package/path: every file of every myx.distro-* package that is code by its name or its shebang, and
-## every template, the .git folders and the generated __pycache__ folders left out.
+## Every myx.distro-* file that is code by name, shebang or place among the templates, as package/path.
 rigNoTmpOrigin="$MDLT_ORIGIN/myx"
-( cd "$rigNoTmpOrigin" && ls -d myx.distro-* ) | while IFS= read -r rigNoTmpPkg ; do
+for rigNoTmpPkg in "$rigNoTmpOrigin"/myx.distro-* ; do
+	rigNoTmpPkg="${rigNoTmpPkg##*/}"
 	( cd "$rigNoTmpOrigin/$rigNoTmpPkg" && find . -type f ! -path './.git/*' ! -path '*/__pycache__/*' 2> /dev/null | LC_ALL=C sort ) | while IFS= read -r rigNoTmpRel ; do
 		rigNoTmpRel="${rigNoTmpRel#./}"
 		case "$rigNoTmpRel" in
 			sh-lib/templates/*|*.sh|*.include|*.rc|*.py|*.awk) printf '%s/%s\n' "$rigNoTmpPkg" "$rigNoTmpRel" ;;
-			*) [ "$( head -c 2 "$rigNoTmpOrigin/$rigNoTmpPkg/$rigNoTmpRel" 2> /dev/null )" != '#!' ] || printf '%s/%s\n' "$rigNoTmpPkg" "$rigNoTmpRel" ;;
+			*)
+				rigNoTmpHead="" ; IFS= read -r -n 2 rigNoTmpHead 2> /dev/null < "$rigNoTmpOrigin/$rigNoTmpPkg/$rigNoTmpRel" || :
+				[ "$rigNoTmpHead" != '#!' ] || printf '%s/%s\n' "$rigNoTmpPkg" "$rigNoTmpRel"
+			;;
 		esac
 	done
 done > "$rigTmp/notmp-files"
 ( cd "$rigNoTmpOrigin" && LC_ALL=C tr '\n' '\0' < "$rigTmp/notmp-files" | xargs -0 grep -n -H -E -- "$rigNoTmpPattern" 2> /dev/null ) > "$rigTmp/notmp-root"
 ( cd "$rigNoTmpOrigin" && LC_ALL=C tr '\n' '\0' < "$rigTmp/notmp-files" | xargs -0 python3 -I -B "$rigNoTmpMkReader" "$rigNoTmpMk" 2> /dev/null ) > "$rigTmp/notmp-mktemp"
-( cd "$rigNoTmpOrigin" && LC_ALL=C tr '\n' '\0' < "$rigTmp/notmp-files" | xargs -0 grep -n -H -E -- "$rigNoTmpPy" 2> /dev/null | LC_ALL=C grep -v -F 'dir=' ) > "$rigTmp/notmp-python"
-## The sites of the three rules against the second list: each site a line of the list takes is no site; every line of the
-## list that takes another number of sites than it says is said.
-rigNoTmpList > "$rigTmp/notmp-list"
+## Rule 3: a python tempfile call with no `dir=` on its line.
+( cd "$rigNoTmpOrigin" && LC_ALL=C tr '\n' '\0' < "$rigTmp/notmp-files" | xargs -0 grep -n -H -E -- "tempfile\.(gettempdir|mkstemp|mkdtemp|$rigNoTmpMk|NamedTemporaryFile|TemporaryFile|TemporaryDirectory|SpooledTemporaryFile)\(" 2> /dev/null | LC_ALL=C grep -v -F 'dir=' ) > "$rigTmp/notmp-python"
+## A site a line of the second list takes is no site; a line that takes another number than it says is said.
 rigNoTmpGuard(){ ## list file, sites file
 	LC_ALL=C awk -F'|' '
 		FILENAME == ARGV[1] {
 			if ( NF != 4 || $2 !~ /^[0-9]+$/ || $3 == "" || length( $4 ) < 20 ) { print "LIST: not `file|lines|text|reason`: " $0 ; next ; }
-			n++ ; lFile[n] = $1 ; lWant[n] = $2 + 0 ; lText[n] = $3 ; lGot[n] = 0 ; next ;
+			listTotal++ ; listFile[listTotal] = $1 ; listWant[listTotal] = $2 + 0 ; listText[listTotal] = $3 ; listGot[listTotal] = 0 ; next ;
 		}
 		{
-			siteFile = substr( $0, 1, index( $0, ":" ) - 1 ) ; taken = 0 ;
-			for ( i = 1 ; i <= n && !taken ; i++ ) if ( lFile[i] == siteFile && index( $0, lText[i] ) ) { lGot[i]++ ; taken = 1 ; }
-			if ( !taken ) print "SITE: " $0 ;
+			siteFile = substr( $0, 1, index( $0, ":" ) - 1 ) ; siteTaken = 0 ;
+			for ( listAt = 1 ; listAt <= listTotal && !siteTaken ; listAt++ ) if ( listFile[listAt] == siteFile && index( $0, listText[listAt] ) ) { listGot[listAt]++ ; siteTaken = 1 ; }
+			if ( !siteTaken ) print "SITE: " $0 ;
 		}
-		END { for ( i = 1 ; i <= n ; i++ ) if ( lGot[i] != lWant[i] ) print "LIST: " lFile[i] " holds `" lText[i] "` on " lGot[i] " line(s), the list says " lWant[i] ; }
+		END { for ( listAt = 1 ; listAt <= listTotal ; listAt++ ) if ( listGot[listAt] != listWant[listAt] ) print "LIST: " listFile[listAt] " holds `" listText[listAt] "` on " listGot[listAt] " line(s), the list says " listWant[listAt] ; }
 	' "$1" "$2"
 }
 LC_ALL=C cat "$rigTmp/notmp-root" "$rigTmp/notmp-mktemp" "$rigTmp/notmp-python" > "$rigTmp/notmp-sites"
@@ -451,7 +400,8 @@ rigNoTmpGuard "$rigTmp/notmp-list" "$rigTmp/notmp-sites" > "$rigTmp/notmp-left"
 rigNoTmpSiteLeft="$( LC_ALL=C grep -c '^SITE: ' "$rigTmp/notmp-left" )"
 rigNoTmpListLeft="$( LC_ALL=C grep -c '^LIST: ' "$rigTmp/notmp-left" )"
 rigNoTmpMissing=""
-for rigNoTmpPkg in $( cd "$rigNoTmpOrigin" && ls -d myx.distro-* ) ; do
+for rigNoTmpPkg in "$rigNoTmpOrigin"/myx.distro-* ; do
+	rigNoTmpPkg="${rigNoTmpPkg##*/}"
 	[ "$( LC_ALL=C grep -c "^$rigNoTmpPkg/" "$rigTmp/notmp-files" )" -gt 0 ] || rigNoTmpMissing="$rigNoTmpMissing $rigNoTmpPkg"
 done
 rigAssert "control: the code of every myx.distro-* package is read, myx.distro-.local among them" \
@@ -472,26 +422,20 @@ rigAssert "every line of the second list takes as many sites as it says" "$rigNo
 [ "$rigNoTmpListLeft" -eq 0 ] || { echo "-- the list --" ; LC_ALL=C grep '^LIST: ' "$rigTmp/notmp-left" | LC_ALL=C sed -e 's/^/  /' ; }
 
 echo "-- 7. every site that keeps tool scratch takes the calling session's output folder first --"
-## THE RULE: the calling session's own output folder where there is one, the workspace's .local/temp
-## otherwise. It is two lines, and he does not want an include for it, so it is written at each site.
-## THE SITES: one line each, the file and the text that shows it takes that folder. A site that stops
-## taking it fails here, and so does a file that no longer parses, so the list is read and never trusted.
-rigScratchList(){
-	printf '%s\n' \
+## One line a site: file|the text that shows it takes the session's output folder first. Each file must parse.
+rigScratchSaid=""
+while IFS='|' read -r rigScratchFile rigScratchText ; do
+	[ -n "$rigScratchFile" ] || continue
+	bash -n "$rigPackage/$rigScratchFile" 2> /dev/null || rigScratchSaid="$rigScratchSaid $rigScratchFile:no-parse"
+	LC_ALL=C grep -q -F -- "$rigScratchText" "$rigPackage/$rigScratchFile" || rigScratchSaid="$rigScratchSaid $rigScratchFile"
+done <<< "$( printf '%s\n' \
 		'sh-lib/member/AgentsTools.Testbed.include|$MDAT_SPAWN_SANDBOX_ROOT/output/mdat-tests' \
 		'sh-lib/knowledge/AgentsTools.KnowledgeStore.include|spreadBase="$MDAT_SPAWN_SANDBOX_ROOT/output"' \
 		'sh-lib/config/AgentsTools.Install.include|patchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"' \
 		'sh-lib/magic/AgentsTools.MagicEpic.include|epicBase="$MDAT_SPAWN_SANDBOX_ROOT/output"' \
 		'sh-lib/mcp/AgentsTools.InternMcpServer.include|mcpScratchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"' \
 		'sh-lib/mcp/AgentsTools.InternMcpRequest.include|mcpScratchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"' \
-		'sh-test/runner/AgentsRunExecute.sh|folderRoot="$MDAT_SPAWN_SANDBOX_ROOT/output/mdat-tests"'
-}
-rigScratchSaid=""
-while IFS='|' read -r rigScratchFile rigScratchText ; do
-	[ -n "$rigScratchFile" ] || continue
-	bash -n "$rigPackage/$rigScratchFile" 2> /dev/null || rigScratchSaid="$rigScratchSaid $rigScratchFile:no-parse"
-	LC_ALL=C grep -q -F -- "$rigScratchText" "$rigPackage/$rigScratchFile" || rigScratchSaid="$rigScratchSaid $rigScratchFile"
-done <<< "$( rigScratchList )"
+		'sh-test/runner/AgentsRunExecute.sh|folderRoot="$MDAT_SPAWN_SANDBOX_ROOT/output/mdat-tests"' )"
 rigAssert "each site of tool scratch parses and asks the calling session's folder first" "${rigScratchSaid:-none}" "none"
 
 if [ "$rigFails" -ne 0 ] ; then

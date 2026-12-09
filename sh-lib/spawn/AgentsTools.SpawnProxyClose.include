@@ -1,38 +1,21 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.SpawnProxyClose.include -- closing a run: its dispatch, its sandbox, its asks, its park, its children, its dismissal. Split out of AgentsTools.SpawnSandbox.include by concern, its functions unchanged. Sourced, never
-## run; it relies on what AgentsTools.SpawnSandbox.include sources for it.
-##
+## AgentsTools.SpawnProxyClose.include -- closing a run: its dispatch item, record, asks, park mark, children and dismissal.
+## A library. What each close does and why is in MAGIC.md.
 
 AgentsToolsSpawnProxyCloseDispatch(){
 	local itemName="$1" briefBody="$2" childExit="$3" childOutputFile="$4" outcome="$5"
-	## Defaulted rather than required, so the create path calls this exactly as it
-	## always has and only the reuse path names a state of its own.
+	## Optional: the state the item is in, `running` by default.
 	local itemState="${6:-running}"
-	## Where the closed item rests, named by the caller rather than derived here.
-	## Defaults to no move, so a caller naming no target keeps what it had: a
-	## REUSED document belongs to a caller and is never relocated by a spawn
-	## closing. One this op created itself moves to `review`, so `running` holds
-	## only sessions that are actually running. It stops at `review` and not at
-	## `processed` because grooming owns entry to that state -- human-owner ruling,
-	## 2026-09-23: "grooming owns the state - but spawn moves to pending - ok? so
-	## grooming sees" -- board-review now sits between them, entered here and left
-	## only by a reviewer's own reject/accept. This op marks and parks; it never adjudicates the close.
+	## Optional: where it rests, no move by default; a created item goes to review, and only grooming enters processed.
 	local itemTargetState="${7:-$itemState}"
-	## Why a running item enters review here: a child that ended with no handback, by default.
+	## Optional: why a running item enters review.
 	local reviewReason="${8:-ended-without-handback}"
-	## Why the child ended, where its harness recorded one (a refused request): shown on the
-	## Result the reviewer reads, never left to the log alone.
+	## Optional: why the child ended, shown on the Result the reviewer reads.
 	local childEndReason="${9:-}"
 	local currentBody resultBody actualState reviewHeaders=()
-	## The close moves only an item still where the caller left it, and the one move it makes
-	## is running -> review. An item a handback, a verdict or an ending already moved is never
-	## moved out of review, processed or pending by a close: one in review gets its Result in
-	## place, any other is left as it is (AgentsTools.ReviewFlow.include).
-	## The state is read, never assumed to be running: a reused tracking document belongs to a caller and may sit
-	## in any state, and moving it would move that caller's own work item as a side effect of spawning.
+	## Moves only an item still where the caller left it; one a verdict moved stays, one in review gets its Result.
 	type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemHeadersInto "$itemName" actualState || :
 	if [ "$actualState" != "$itemState" ] ; then
@@ -42,8 +25,7 @@ AgentsToolsSpawnProxyCloseDispatch(){
 		fi
 		itemState=review ; itemTargetState=review
 	fi
-	## An item nobody reviews (AgentsToolsItemReviewer says `none`: its review-by, else where its run
-	## reports to) does not enter review: it closes straight to processed, and says so in its Decisions.
+	## An item nobody reviews closes straight to processed, and says so in its Decisions.
 	local reviewNone="" reviewItemFile=""
 	type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.include"
 	type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
@@ -55,12 +37,10 @@ AgentsToolsSpawnProxyCloseDispatch(){
 	[ "$itemState" != running ] || [ "$itemTargetState" != review ] \
 		|| reviewHeaders=( --header:upsert:review-since-epoch:"$( date +%s )" --header:upsert:review-reason:"$reviewReason" )
 	type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
-	## The body is read and written under the same per-item lock the Decisions appenders take, so a
-	## decision recorded while this close runs is neither overwritten by its snapshot nor refused
-	## while the item is between board states.
+	## Under the Decisions appenders' per-item lock, so a decision recorded meanwhile is not overwritten.
 	local closeItemLock=""
-	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-	AgentsToolsLocalLockTake "decisions-${itemName%.md}" 30 "the Decisions of $itemName" && closeItemLock="$agentsLocalLockPath" \
+	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	AgentsToolsLocalLockTakeInto closeItemLock "decisions-${itemName%.md}" 30 "the Decisions of $itemName" \
 		|| echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: the Decisions lock on $itemName could not be taken; closing without it" >&2
 	if [ -n "$reviewItemFile" ] ; then
 		currentBody="$( AgentsToolsDataRead "$itemName" \
@@ -105,14 +85,7 @@ AgentsToolsSpawnProxyCloseDispatch(){
 	return 0
 }
 
-## A RUN IS DISMISSED BY THE TOOLING'S OWN STATE, NOT BY A MESSAGE. The dismissal is kept in the run's
-## own `dismissed` marker in the session store (AgentsSessionMarkerFile), which its harness reads first thing and returns as DISMISSED
-## every time it is asked. The same act is written into the session's chat file, as a block addressed to that
-## run's member, which its Wait reads at its own tick: so a run already waiting is reached with no message
-## posted to it, and one that asks again is answered from its mark. The block's ts is `-` because nothing was
-## posted, and its `where` is the session thread, so the one matcher a harness reads a DISMISSED with
-## (AgentsDismissalMatch.awk) reads it exactly as it reads a posted message. Kept once; rc 1 where the mark
-## cannot be kept. Prints one DISMISS line.
+## Dismisses a run by its `dismissed` mark and a chat block its Wait reads; kept once, rc 1 where it cannot be (MAGIC.md).
 AgentsToolsRunDismiss(){ ## spawn id, who dismissed it
 	local disSpawn="$1" disBy="$2" disFile disTemp disSession="" disMember="" disThread=""
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
@@ -139,25 +112,16 @@ AgentsToolsRunDismiss(){ ## spawn id, who dismissed it
 	[ -n "$disThread" ] || AgentsSessionRunHeadersInto "$disSession" disThread=session-thread || :
 	case "$disThread" in ''|-) disThread="local" ;; esac
 	type AgentsToolsSessionChatAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
-	## THE MARK IS THE STATE AND THE BLOCK IS THE DELIVERY: the mark is written first, so it is the answer
-	## of every later Wait, and the block tells a run that is already waiting, within its own tick. A restart takes
-	## a spawn id of its own and so carries no mark, and its floor's pointer starts where the file ended, so this
-	## block is never its dismissal.
+	## The mark first: it answers every later Wait, and the block reaches a run already waiting.
 	if ! printf 'DISMISSED\n' | AgentsToolsSessionChatAppend "$disSession" "$disBy" "${disMember:-$disBy}" - "$disThread" own > /dev/null 2>&1 ; then
 		printf 'DISMISS: %s marked, and its chat trace was NOT written, so a run already waiting learns it at its next Wait\n' "$disSpawn"
 	fi
 	return 0
 }
 
-## An accept releases the child: a board item moved to processed has its own spawned session dismissed, by the
-## tooling's own mark and the session chat file its Wait reads (AgentsToolsRunDismiss), so its next Wait returns
-## WAIT-RESULT: DISMISSED with nothing posted to it. The child is the spawn record the item's spawn-id names, or,
-## with none, the one live record whose spawns/spawned-by links the item. Never fails the move it follows: prints
-## one ACCEPT-DISMISS line, saying what was done or why nothing was.
+## An item moved to processed dismisses its own live run; never fails the move, prints one ACCEPT-DISMISS line.
 AgentsToolsBoardAcceptDismissChild(){ ## sending member, item path
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	type AgentsToolsSpawnSandboxFoldersOfItem > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.include"
-	type AgentsToolsSessionDismissHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 	local sendBy="$1" itemPath="$2" itemSpawn recordPath="" recordCandidate folderName
 	local childStatus childMember childHost thisHost sendOut
 	itemSpawn="$( AgentsToolsFrontmatterKey "$itemPath" spawn-id )"
@@ -169,6 +133,7 @@ AgentsToolsBoardAcceptDismissChild(){ ## sending member, item path
 		done
 	else
 		type AgentsSpawnedFolderRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+		type AgentsToolsSpawnSandboxFoldersOfItem > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.include"
 		for folderName in $( AgentsToolsSpawnSandboxFoldersOfItem "$itemPath" ) ; do
 			for recordCandidate in $( AgentsSpawnedFolderRecords "$folderName" ) ; do
 				[ -f "$recordCandidate" ] || continue
@@ -192,9 +157,9 @@ AgentsToolsBoardAcceptDismissChild(){ ## sending member, item path
 	childMember="$( AgentsToolsFrontmatterKey "$recordPath" owner )"
 	[ -n "$childMember" ] || { printf 'ACCEPT-DISMISS: not done: spawn %s names no owner member to dismiss\n' "$itemSpawn" ; return 0 ; }
 	[ "$childMember" != "$sendBy" ] || { printf 'ACCEPT-DISMISS: not done: the accepting member %s is the child member itself\n' "$sendBy" ; return 0 ; }
-	## A run is not dismissed while runs that need it still run:
-	## its dismissal is kept, and given at its first Wait once they have ended.
+	## Held while runs that need it still run, and given at its first Wait after.
 	local childOthers=""
+	type AgentsToolsSessionDismissHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 	if childOthers="$( AgentsToolsSessionDismissHeld "$recordPath" )" ; then
 		AgentsToolsSessionDismissHold "$itemSpawn" "$sendBy (the accept of ${itemPath##*/})"
 		printf 'ACCEPT-DISMISS: held: runs that need spawn %s still run (%s): its DISMISSED is given at its first Wait once they have ended\n' \
@@ -209,41 +174,14 @@ AgentsToolsBoardAcceptDismissChild(){ ## sending member, item path
 	return 0
 }
 
-## THE PROCESS A LAUNCH STARTED, kept on the spawn's own record: its pid and when it began,
-## `run-process: <pid> <start>`, written by the launcher the moment it has started the console.
-## The console becomes the CLI, or waits for it, so that process lives as long as the run
-## does. It is how a run is seen alive where its CLI is given no session word of its own on
-## its command line (AgentsToolsRunRecorded, run/AgentsTools.RunProcesses.include):
-## for every CLI alike, and the same pid begun at another time is another process. A later
-## launch of the same spawn -- a resume, the handback retry -- replaces the one before it.
-## AND THE SHELL THAT SUPERVISES THE RUN, beside it and in the same form:
-## `supervisor-process: <pid> <start>`. That is the shell this is called in, the one that
-## started the console: it waits on the run and, once the run has ended, resumes it once for
-## a missing handback, posts the end and closes this record. It is the process the proxy
-## starts for a run that is not waited for (PID= of its receipt), and the process the call
-## itself runs in for a run its caller waits on. A later launch of the same spawn is made by
-## that same shell, and leaves the line as it was. It is how a run whose process is gone and
-## whose record is still open is told from one that nobody will close
-## (AgentsToolsRunRecordedSupervisor, run/AgentsTools.RunProcesses.include). Kept also where
-## the console had ended before its own start could be read: `run-process` is then not written.
-## Through this package's own header writer, aside and then one rename. Never fails the launch.
-## A record is read, changed and put back whole, and put back only while it is still what was
-## read: what another writer -- a closer, the mark of a kill -- put in place meanwhile is kept,
-## and the same lines are written again on the record as it then stands, three times at most.
-## The record is read and compared by the shell itself, so no process is started between the
-## compare and the rename; only a change made in that moment is lost. And the time a launch
-## holds it is kept as short, and as soon after the launch, as it was before the shell was
-## named: which shell this is, is read before the launch (AgentsToolsSpawnProxyShellNote) and
-## only looked up here.
+## Keeps `run-process:` and `supervisor-process:` (`<pid> <start>`) on the record; never fails the launch (MAGIC.md).
 AgentsToolsSpawnProxyShellNote(){ ## -- keeps `<pid> <start>` of the shell it is called in, for that shell (agentsSpawnProxyShellIs)
 	local noteShell noteStart
-	## Kept already, by this very shell: nothing is started to find that out. What a subshell
-	## has of the shell it came from was kept one level up (BASH_SUBSHELL), and names that one:
-	## read again. A process started anew has none of it.
+	## A subshell has its parent's note, kept a level up (BASH_SUBSHELL): read again.
 	case "${agentsSpawnProxyShellOf:-}" in "level-$BASH_SUBSHELL") return 0 ;; esac
 	agentsSpawnProxyShellIs="" ; agentsSpawnProxyShellOf="level-$BASH_SUBSHELL"
 	type AgentsToolsRunProcessStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
-	## This shell's own process, which `$$` does not name in a subshell: what a command it starts has as its parent.
+	## `$$` does not name a subshell: a child's parent does.
 	noteShell="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
 	case "$noteShell" in ''|*[!0123456789]*) return 0 ;; esac
 	noteStart="$( AgentsToolsRunProcessStart "$noteShell" )" || :
@@ -278,10 +216,7 @@ AgentsToolsSpawnProxyRunRecord(){ ## pid of the console process just started
 	return 0
 }
 
-## Whether the record at a path is still the record of the run this shell supervises: its `spawn-id:` is the id the run was started under (spawnRunId of a
-## joined leg, else the spawn's own id), read from the proxy that calls this. A joined leg is started under its session's id, so a later leg of the same duty
-## writes the same file again: the earlier leg's shell then resumes nothing and closes nothing there, and leaves the record to that leg. rc 0 it is its own, or
-## it names no id to compare; rc 1 it is another leg's.
+## rc 1 where a later leg of the same duty has written this record again; rc 0 it is its own or names no id.
 AgentsToolsSpawnProxyRecordOwn(){ ## tracking file
 	local ownRun="${spawnRunId:-${MDAT_SPAWN_SESSION_ID:-}}" ownRecorded
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
@@ -289,22 +224,12 @@ AgentsToolsSpawnProxyRecordOwn(){ ## tracking file
 	[ -z "$ownRun" ] || [ -z "$ownRecorded" ] || [ "$ownRecorded" = "$ownRun" ]
 }
 
-## Closes the session tracking file by updating its frontmatter, through this
-## package's own header writer -- nothing here parses or re-emits frontmatter of its
-## own. The headers ARE the state, so a close is a header update and never a rewrite
-## of the file. A failure leaves the file exactly as it was: a tracking record that
-## still says started is recoverable by a rescan, where a truncated one is not.
-## So the changed record is written aside and put in place by one rename, as a launch writes
-## it (AgentsToolsSpawnProxyRunRecord): a reader finds the record as it was or as it is, and so
-## does whoever comes after a closer that was ended half way; never a record cut short.
-## rc 0 closed; rc 1 where this try could not close it, the record as it was.
+## Closes the record by a header update put in place by one rename; rc 1, unchanged, where this try could not.
 AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, end reason (optional)
-	local sandboxFile="$1" sandboxOutcome="$2" sandboxExit="$3" sandboxEndReason="${4:-}" sandboxOps sandboxBody sandboxReason="" sandboxRestarts="" sandboxRefused="" sandboxClosed=""
+	local sandboxFile="$1" sandboxOutcome="$2" sandboxExit="$3" sandboxEndReason="${4:-}" sandboxOps sandboxBody sandboxReason="" sandboxRestarts="" sandboxRefused="" sandboxLine=""
 	local sandboxSignal=""
 	[ -f "$sandboxFile" ] || return 1
-	## A RECORD THAT HAS SETTLED IS LEFT AS IT IS: a close ends a run that still runs. The accept of a
-	## review settles its run, and that run's own supervising shell closes it again a moment later, with the
-	## exit code of the kill that ended it; overwriting the settlement made an accepted run read as failed.
+	## A settled record is left: an accepted run's shell closes again with the exit of its kill.
 	AgentsToolsSpawnProxyCloseSettled "$sandboxFile" && return 0
 	## A signalled end names its signal in end-reason, never in killed-by, which AgentsToolsRunKilled reads as a kill.
 	case "${sandboxExit:-}" in ''|*[!0123456789]*) ;; *)
@@ -315,44 +240,29 @@ AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, e
 	esac
 	case "$sandboxSignal" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+\-]*) sandboxSignal="" ;; esac
 	mkdir -p "$MMDAPP/.local/temp" || return 1
-	## A temp file of this close's own, by mktemp and never by $$: the members one call
-	## started (--spawn-session) close in subshells of that one shell, which have its
-	## $$, so two closing at once met on one name, and one read no changes and stayed started.
+	## mktemp, never $$: members started by one call close in subshells that share it.
 	sandboxOps="$( mktemp "$MMDAPP/.local/temp/mdat-session-header-ops.XXXXXX" )" || return 1
 	type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
 	AgentsToolsTempClaim "$sandboxOps"
 	{
-		## `status` carries the outcome, and `outcome` itself is deliberately absent:
-		## the entity model defines that name with a closed set of values for what an
-		## advance pass did to a running board item, so a spawn's exit result written
-		## there would be an undefined value in a defined set. `resolved-at` is the
-		## model's own conclusion stamp, and is used rather than a second spelling of
-		## it. `exit-code` has no counterpart in the model at all, which is not a
-		## re-mint: this file is the session's own record, not team data, so nothing
-		## defines that concept for it.
+		## `status` carries the outcome; `outcome` is a board-item field of closed values, so it is not used here.
 		printf 'upsert\tstatus\tspawn-%s\n' "$sandboxOutcome"
 		printf 'upsert\texit-code\t%s\n' "$sandboxExit"
 		printf 'upsert\tresolved-at\t%s\n' "$( date +"%Y-%m-%d %H:%M %z" )"
-		## Whether the session read its own duty file, as the harness recorded it beside this file.
-		## "no" only where the harness loop ran and could see it; a native CLI's session is unknown.
+		## Whether the session read its duty file: `no` only where the harness loop could see it, else unknown.
 		if [ -s "${sandboxFile%.spawn.md}.armed" ] ; then
 			printf 'upsert\tarmed\tyes\n'
-			printf 'upsert\tarmed-at\t%s\n' "$( head -1 "${sandboxFile%.spawn.md}.armed" )"
+			IFS= read -r sandboxLine < "${sandboxFile%.spawn.md}.armed" || :
+			printf 'upsert\tarmed-at\t%s\n' "$sandboxLine"
 		elif [ -e "${sandboxFile%.spawn.md}.harness" ] ; then
 			printf 'upsert\tarmed\tno\n'
 		else
 			printf 'upsert\tarmed\tunknown\n'
 		fi
-		## Why a run that refused to run went no further, as the harness kept it beside this
-		## file when it ended on a refused request (an API usage cap and the like). One line,
-		## newlines and tabs already collapsed by the writer; kept so the session's own record
-		## carries the reason, never only the log. Absent for a run that ended for another
-		## reason, or one the harness could not name. A RUN THAT WENT ON IS NOT ONE: the
-		## marker says why a run ended refused, so it is read only where this close is closing a
-		## failure. A run that recovered from a context refusal and ended well carries a marker of
-		## its own no longer, and a copy left over is no reason it ended.
+		## The harness's refusal reason, read only for a failed close: a run that recovered is not one.
 		if [ -s "${sandboxFile%.spawn.md}.refused" ] && [ "$sandboxOutcome" = failed ] ; then
-			sandboxReason="$( head -1 "${sandboxFile%.spawn.md}.refused" | LC_ALL=C tr '\t' ' ' )"
+			IFS= read -r sandboxReason < "${sandboxFile%.spawn.md}.refused" || :
+			sandboxReason="${sandboxReason//$'\t'/ }"
 			printf 'upsert\tend-reason\t%s\n' "$sandboxReason"
 		elif [ -n "$sandboxSignal" ] ; then
 			## The signal first, then why: the bound or the kill the caller wrote, else that nothing here sent it.
@@ -360,24 +270,16 @@ AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, e
 			case "$sandboxReason" in ''|*'spawn bound'*|session-control|myx) sandboxReason="${sandboxReason:-no kill and no bound recorded}" ;; *) sandboxReason="$sandboxReason, no kill and no bound recorded" ;; esac
 			printf 'upsert\tend-reason\tSIG%s (%s), %s\n' "$sandboxSignal" "$sandboxExit" "$sandboxReason"
 		elif [ -n "$sandboxEndReason" ] ; then
-			## A caller that saw why the run ended states it, where the run itself left no refusal
-			## to say it: the record is what a later reader opens, so the reason goes here.
-			sandboxReason="$( printf '%s' "$sandboxEndReason" | LC_ALL=C tr '\t' ' ' )"
+			## A caller's own reason, where the run left no refusal.
+			sandboxReason="${sandboxEndReason//$'\t'/ }"
 			printf 'upsert\tend-reason\t%s\n' "$sandboxReason"
 		fi
-		## How many summarise-and-restarts this run made, from the marker the harness appends
-		## beside this file, one line per restart (AgentsHarnessRestartKeep). A run that never
-		## restarted, or one no harness ran, carries no such header. The count is a header, so
-		## the session read prints it with the record's other headers; each restart's own time
-		## and threshold stay in the marker, and the transcript keeps its RESTART line.
+		## The count of the harness's restart marker (AgentsHarnessRestartKeep).
 		if [ -s "${sandboxFile%.spawn.md}.restarts" ] ; then
 			sandboxRestarts="$( LC_ALL=C awk 'NF { counted++ ; } END { print counted + 0 ; }' "${sandboxFile%.spawn.md}.restarts" 2> /dev/null )"
 			case "$sandboxRestarts" in ''|0|*[!0123456789]*) ;; *) printf 'upsert\trestarts\t%s\n' "$sandboxRestarts" ;; esac
 		fi
-		## Every refusal this run hit, not only the one that ended it: the count
-		## of the marker the harness appends beside this file, one line per refusal
-		## (AgentsHarnessRefusalKeep). A run the harness never flagged, or one no harness ran,
-		## carries no such header, the same shape `restarts` already has.
+		## Every refusal of the run, from the marker (AgentsHarnessRefusalKeep).
 		if [ -s "${sandboxFile%.spawn.md}.refused-log" ] ; then
 			sandboxRefused="$( LC_ALL=C awk 'NF { counted++ ; } END { print counted + 0 ; }' "${sandboxFile%.spawn.md}.refused-log" 2> /dev/null )"
 			case "$sandboxRefused" in ''|0|*[!0123456789]*) ;; *) printf 'upsert\trefused\t%s\n' "$sandboxRefused" ;; esac
@@ -389,49 +291,26 @@ AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, e
 	## One rename by the store's own writer, its temp named by mktemp: its supervising shell and an advance pass may close one record at once.
 	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 	printf '%s\n' "$sandboxBody" | AgentsSpawnRecordWrite "$sandboxFile" || return 1
-	## A RUN STOPPED ON THE PROVIDER'S USAGE LIMIT is flagged in its own store, from the same
-	## reason the record keeps: the one wording the session list, the Dashboard and the end
-	## notice show, with the date the provider said it reopens. ONLY A REFUSAL THE HARNESS KEPT IS
-	## ONE: a reason a caller states for its own ending -- an accept's, an advance pass's --
-	## is no provider refusal, and flagging it made an accepted run read as a refused one. Never
-	## fails the close.
+	## Only a refusal the harness kept flags a usage limit, never a caller's own reason; never fails the close.
 	if [ -s "${sandboxFile%.spawn.md}.refused" ] && [ "$sandboxOutcome" = failed ] ; then
 		type AgentsToolsUsageLimitMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.UsageLimit.include"
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-		AgentsToolsUsageLimitMark "$( AgentsToolsFrontmatterKey "$sandboxFile" spawn-id )" "$( head -1 "${sandboxFile%.spawn.md}.refused" )" 2> /dev/null || :
+		IFS= read -r sandboxLine < "${sandboxFile%.spawn.md}.refused" || :
+		AgentsToolsUsageLimitMark "$( AgentsToolsFrontmatterKey "$sandboxFile" spawn-id )" "$sandboxLine" 2> /dev/null || :
 	fi
 	return 0
 }
 
-## THE QUESTIONS A RUN ASKED ARE ITS OWN TO SETTLE, AND IT SETTLES THEM WHEN IT ENDS: nobody is left
-## to hear an answer once its record closes, so the close settles every question that run still has
-## open. AN ANSWER ALREADY GIVEN OUTLIVES THE RUN: each record's thread is read once, as the
-## collect reads it, before anything is taken away. An answer standing there closes the record with
-## that answer and goes to the asker's inbox, where whoever runs as that member next -- its duty --
-## finds it, and the question is never withdrawn over it. Only the rest are withdrawn, through the
-## one withdraw an asker has (--settle-pending-reply --withdraw): the record closes as withdrawn,
-## with the reason, and the person who was asked is told in the question's own thread by that same
-## operation. A PERMISSION SET THAT NAMES A BOARD ITEM IS THE ITEM'S, NOT THE RUN'S: read here as the rest are,
-## it is not withdrawn when no answer stands, and stays open for the next run of the item (AgentsToolsPendingReplyOutlivesRun). A readback, decision or permission is read here as the main loop's own pass reads
-## it, and never withdrawn unread: at the close of the run that asked, nobody else is left to
-## read it, and the escalation read applies a verdict only from an account that may give it. THE ASKER IS READ FROM THE ASK: an ask carries the id of the run that asked it
-## in `session-id`, which is that run's own spawn id (a run that founded its session has the two equal),
-## and its `owner` is the member that asked. A question the TOOLING asked ABOUT a run is not the run's
-## and is left as it is: a review prompt carries that run's id as its asking session and must still be
-## answered, so `kind: review` is not withdrawn here. The live store alone is read, since a record that
-## already closed is no question of anybody's. Never fails the close: one warning at most, and the
-## record is closed whatever came of its questions.
+## At a close each open question is read, answers delivered to the asker's inbox, the rest withdrawn (MAGIC.md).
 AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 	local askRun askFile askList askId askOwner askReason="" askRc=0 askWarned="" askSeen=""
-	## The question's own reader takes typed records by this switch, as the main loop's pass does
-	## (AgentsTools.PendingReplyCollect.include): the run that asked is gone either way.
+	## The reader takes typed records by this switch, as the main loop's pass does.
 	local collectTyped=1
 	[ -f "${1:-}" ] || return 0
 	type AgentsToolsPendingReplyOutlivesRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	[ "$( AgentsToolsFrontmatterKey "$1" status )" = "spawn-started" ] || return 0
-	## The run's own id: its spawn-id, and for a record written without one the session it names,
-	## which is the same id for a run that founded its session.
+	## The run's spawn-id, else the session it names.
 	askRun="$( AgentsToolsFrontmatterKey "$1" spawn-id )"
 	case "$askRun" in ''|'-') askRun="$( AgentsToolsFrontmatterKey "$1" session-id )" ;; esac
 	case "$askRun" in ''|-|.|..|*/*) return 0 ;; esac
@@ -443,33 +322,31 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 	[ "${#askFiles[@]}" -gt 0 ] || return 0
 	## The open ones, with the member that asked each: its record read once, its header fields only.
 	askList="$( LC_ALL=C awk '
-		FNR == 1 { dashes = 0 ; status = "" ; kind = "" ; owner = "" ; name = FILENAME ; sub( /^.*\//, "", name ) ; sub( /\.md$/, "", name ) ; }
+		FNR == 1 { fenceCount = 0 ; askStatus = "" ; askKind = "" ; askOwnerName = "" ; askName = FILENAME ; sub( /^.*\//, "", askName ) ; sub( /\.md$/, "", askName ) ; }
 		$0 == "---" {
-			if ( ++dashes == 2 ) {
-				sub( /[[:space:]]+$/, "", owner ) ;
-				sub( /[[:space:]]+$/, "", status ) ;
-				sub( /[[:space:]]+$/, "", kind ) ;
-				if ( status == "reply-pending" && kind != "review" ) printf "%s\t%s\n", name, owner ;
+			if ( ++fenceCount == 2 ) {
+				sub( /[[:space:]]+$/, "", askOwnerName ) ;
+				sub( /[[:space:]]+$/, "", askStatus ) ;
+				sub( /[[:space:]]+$/, "", askKind ) ;
+				if ( askStatus == "reply-pending" && askKind != "review" ) printf "%s\t%s\n", askName, askOwnerName ;
 			}
 			next ;
 		}
-		dashes == 1 && index( $0, "status: " ) == 1 { status = substr( $0, 9 ) ; }
-		dashes == 1 && index( $0, "kind: " ) == 1 { kind = substr( $0, 7 ) ; }
-		dashes == 1 && index( $0, "owner: " ) == 1 { owner = substr( $0, 8 ) ; }
+		fenceCount == 1 && index( $0, "status: " ) == 1 { askStatus = substr( $0, 9 ) ; }
+		fenceCount == 1 && index( $0, "kind: " ) == 1 { askKind = substr( $0, 7 ) ; }
+		fenceCount == 1 && index( $0, "owner: " ) == 1 { askOwnerName = substr( $0, 8 ) ; }
 	' ${askFiles[@]+"${askFiles[@]}"} 2> /dev/null )" || askList=""
 	[ -n "$askList" ] || return 0
 	## Why a question is withdrawn: a line of the note template's `# Reasons`, never a text written here.
 	type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	askReason="$( ASKP_BLOCK="Reasons/asker-ended" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || :
 	[ -n "$askReason" ] || echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the reason of a withdrawal could not be filled from its template (tooling-note.post.format.md, Reasons), so the questions of run $askRun are withdrawn with none" >&2
-	## The one reader of a question's thread (AgentsTools.PendingReplyCollect.include): the close
-	## looks for an answer already given before it takes anything away.
+	## An answer already given is looked for before anything is taken away.
 	type AgentsToolsPendingReplyCollectOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.include"
 	while IFS=$'\t' read -r askId askOwner ; do
 		[ -n "$askId" ] && [ -n "$askOwner" ] && [ "$askOwner" != "-" ] || continue
 		askRc=0
-		## Read first, withdraw second: a record whose thread already holds the answer is closed
-		## with it and its asker's inbox told, and is never withdrawn over an answer nobody read.
+		## Never withdrawn over an answer nobody read.
 		askSeen="$( AgentsToolsPendingReplyCollectOne "$MMDAPP/.local/agents/pending/$askId.md" 2> /dev/null )" || :
 		case "${askSeen%% *}" in
 			ANSWERED)
@@ -483,10 +360,8 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 		esac
 		## No answer stands: a set of a board item stays open for the next run of that item.
 		! AgentsToolsPendingReplyOutlivesRun "$MMDAPP/.local/agents/pending/$askId.md" || continue
-		## The asker's own withdraw, done in the asker's name: the member that asked is what this
-		## call acts as, so the one gate every withdraw has sees the run that asked it and nobody else.
+		## Withdrawn in the asker's name, so the withdraw gate sees the run that asked.
 		if type DistroAgentsTools > /dev/null 2>&1 ; then
-			type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 			( export MDAT_SPAWN_AGENT="$askOwner" ; DistroAgentsTools --settle-pending-reply --team-member "$askOwner" "$askId" --reason "$askReason" --withdraw ) > /dev/null 2>&1 || askRc=$?
 		else
 			( export MDAT_SPAWN_AGENT="$askOwner" ; "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --settle-pending-reply --team-member "$askOwner" "$askId" --reason "$askReason" --withdraw ) > /dev/null 2>&1 || askRc=$?
@@ -496,20 +371,12 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 	return 0
 }
 
-## The close as its callers ask for it. Where the first try could not close the record it is
-## tried once more, a moment later: what stopped it may have been of that moment, a signal to
-## the run's group that took the header writer with it, a temp folder that was full. Where
-## the second cannot either, that is said, on stderr: the record then still says what it
-## said, and a later advance pass closes it. Never fails its caller.
-## THE HANDBACK NOBODY READ: one message into the reviewer's own thread, naming the item
-## and how long it has waited, so a handback left unread is raised outside whatever waits on it.
-## Never fails its caller, and says nothing where the reviewer has no thread to reach.
+## One message into the reviewer's thread for a handback nobody read; never fails its caller.
 AgentsToolsSpawnProxyStaleHandbackTell(){ ## the member the scan acts as, the reviewer told, the item, how long it waited
 	local staleBy="$1" staleTo="$2" staleItem="$3" staleWaited="${4:-}" staleArgs staleText
 	[ -n "$staleBy" ] && [ -n "$staleTo" ] && [ -n "$staleItem" ] || return 0
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
-	## A post to the DM of magic-coordinator opens with its mention, which is the human-owner's own account: he got every notice as an alert, 289 in a day.
-	## The coordinator's notices go to the event-track thread, named by no one. Another member's notice is still a DM that names it.
+	## magic-coordinator's DM would mention the human-owner, so its notice goes to event-track.
 	if [ "$staleTo" = magic-coordinator ] ; then
 		staleArgs=( "$staleBy" event-track --identity-bot --from-stdin )
 	else
@@ -520,8 +387,7 @@ AgentsToolsSpawnProxyStaleHandbackTell(){ ## the member the scan acts as, the re
 	return 0
 }
 
-## THE RUNS A CLOSING RUN STILL ANSWERS FOR, AND NO OTHERS, sourced where the close needs it so
-## this file keeps its own top level free of the review flow's.
+## Dismisses the runs a closing run still answers for.
 AgentsToolsSpawnProxyChildrenDismiss(){ ## tracking file of the closing run
 	local cdRecord="$1" cdBy
 	[ -f "$cdRecord" ] || return 0
@@ -533,16 +399,11 @@ AgentsToolsSpawnProxyChildrenDismiss(){ ## tracking file of the closing run
 	return 0
 }
 
-## A STALE PARK MARK GOES: a mark is the harness's own, left while its run waits for a verdict, and the close
-## takes it away. A record settled by an ACCEPT could keep the mark of its earlier handback beside it -- the run
-## handed back and parked, and the verdict then closed the record -- and the mark alone holds its session in
-## `awaiting-review` for good: session d3206c74 on SOU read so from 2 November, its item already in `processed`.
-## The store of a run whose record an accept settled gives its mark up here, in the pass that already closes what
-## a dead spawn left open, so no store is edited by hand. Nothing else is swept: a record settled another way, and
-## one still open, keeps its mark, which is the state a run waiting for a verdict reads by.
+## Removes the park mark of a record an accept settled, which would hold its session in awaiting-review (MAGIC.md).
 AgentsToolsSpawnProxyStaleParkClear(){
 	local staleMark staleRun staleRecord staleCleared=0 staleStore=""
 	type AgentsSessionsMarked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+	type AgentsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	AgentsSessionStoreDirInto staleStore "$MMDAPP" || return 0
 	[ -d "$staleStore" ] || return 0
 	for staleRun in $( AgentsSessionsMarked parked ) ; do
@@ -569,8 +430,7 @@ AgentsToolsSpawnProxyStaleParkClear(){
 	return 0
 }
 
-## The park mark of a run is taken away where its record closes. The mark is written under
-## the id the harness holds, and a run's record carries both that one and its session-id.
+## Takes the park mark away under both ids the record carries.
 AgentsToolsSpawnProxyParkClear(){ ## tracking file of the closing run
 	local pcRecord="$1" pcSpawn pcSession pcParked
 	[ -f "$pcRecord" ] || return 0
@@ -585,12 +445,7 @@ AgentsToolsSpawnProxyParkClear(){ ## tracking file of the closing run
 	return 0
 }
 
-## THE ITEMS THAT NAMED THE RUN STOP WAITING ON IT: a run's end clears the sentence that holds the item,
-## so an item gated only by that sentence is startable again in the next start pass, and a warning stops
-## reading as a live conflict. An item may name a run by its whole id or by its first eight characters, so
-## both are matched as words. A `condition` that reads `met:` or `none:` holds nothing and is left alone,
-## and a `status` sentence is cleared only where it states the run as the item's holder. Every other
-## mention stays: it is what the item reports about the run, not a wait on it.
+## Clears the sentences by which open items wait on the run, by its id or first eight characters (MAGIC.md).
 AgentsToolsSpawnProxyBoardNameClear(){ ## tracking file of the closing run
 	local ncRecord="$1" ncRuns="" ncItems ncPath ncState ncName ncField ncValue ncKept
 	[ -f "$ncRecord" ] || return 0
@@ -605,44 +460,43 @@ AgentsToolsSpawnProxyBoardNameClear(){ ## tracking file of the closing run
 	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemsInto ncItems "" backlog $agentsBoardActiveStates || return 0
 	[ "${#ncItems[@]}" -gt 0 ] || return 0
-	## The items that name the run, and the sentence about the run inside each field they name it in.
-	## One awk pass over every open item, so the scan costs no process per item; `ncRuns` carries the ids.
-	ncKept="$( LC_ALL=C awk -v runs="$ncRuns" -v cmd="${MDSC_CMD:-spawn-close}" '
-		function headOf( id ) { return substr( id, 1, 8 ) ; }
-		function namesRun( text , i ) {
-			for ( i = 1 ; i <= nRun ; i++ ) {
-				if ( index( text, runId[i] ) ) { return 1 ; }
-				if ( index( text, runHead[i] ) ) { return 1 ; }
+	## One awk pass over every open item, no process an item.
+	ncKept="$( LC_ALL=C awk -v runNames="$ncRuns" '
+		function headOf( runName ) { return substr( runName, 1, 8 ) ; }
+		function namesRun( fieldText , runAt ) {
+			for ( runAt = 1 ; runAt <= runCount ; runAt++ ) {
+				if ( index( fieldText, runId[runAt] ) ) { return 1 ; }
+				if ( index( fieldText, runHead[runAt] ) ) { return 1 ; }
 			}
 			return 0 ;
 		}
-		function holdsItem( kind, part ) {
-			if ( kind == "execution-receipt" ) { return ( index( part, "spawn:" ) == 1 ) ; }
-			sub( /^[[:space:]]+/, "", part ) ;
-			if ( kind == "condition" ) { return ( part !~ /^([Mm][Ee][Tt]|[Nn][Oo][Nn][Ee]):/ ) ; }
-			return ( tolower( part ) ~ /hold|live run/ ) ;
+		function holdsItem( fieldKind, sentenceText ) {
+			if ( fieldKind == "execution-receipt" ) { return ( index( sentenceText, "spawn:" ) == 1 ) ; }
+			sub( /^[[:space:]]+/, "", sentenceText ) ;
+			if ( fieldKind == "condition" ) { return ( sentenceText !~ /^([Mm][Ee][Tt]|[Nn][Oo][Nn][Ee]):/ ) ; }
+			return ( tolower( sentenceText ) ~ /hold|live run/ ) ;
 		}
-		BEGIN { nRun = split( runs, runId, " " ) ; for ( i = 1 ; i <= nRun ; i++ ) { runHead[i] = headOf( runId[i] ) ; } }
-		FNR == 1 { fence = 0 ; }
-		$0 == "---" { fence++ ; if ( fence > 1 ) { nextfile ; } next ; }
-		fence == 1 && ( index( $0, "condition: " ) == 1 || index( $0, "status: " ) == 1 || index( $0, "execution-receipt: " ) == 1 ) {
-			kind = substr( $0, 1, index( $0, ": " ) - 1 ) ;
-			value = substr( $0, index( $0, ": " ) + 2 ) ;
-			if ( ! namesRun( value ) ) { next ; }
-			name = FILENAME ; sub( /^.*\//, "", name ) ;
-			state = FILENAME ; sub( /\/[^\/]*$/, "", state ) ; sub( /^.*\//, "", state ) ;
-			kept = "" ;
-			if ( kind == "status" ) {
+		BEGIN { runCount = split( runNames, runId, " " ) ; for ( runAt = 1 ; runAt <= runCount ; runAt++ ) { runHead[runAt] = headOf( runId[runAt] ) ; } }
+		FNR == 1 { fenceCount = 0 ; }
+		$0 == "---" { fenceCount++ ; if ( fenceCount > 1 ) { nextfile ; } next ; }
+		fenceCount == 1 && ( index( $0, "condition: " ) == 1 || index( $0, "status: " ) == 1 || index( $0, "execution-receipt: " ) == 1 ) {
+			fieldKind = substr( $0, 1, index( $0, ": " ) - 1 ) ;
+			fieldValue = substr( $0, index( $0, ": " ) + 2 ) ;
+			if ( ! namesRun( fieldValue ) ) { next ; }
+			itemName = FILENAME ; sub( /^.*\//, "", itemName ) ;
+			itemState = FILENAME ; sub( /\/[^\/]*$/, "", itemState ) ; sub( /^.*\//, "", itemState ) ;
+			keptText = "" ;
+			if ( fieldKind == "status" ) {
 				## A sentence ends at a dot and a space, never at a dot alone: the dots of a stamp sit inside it.
-				nPart = split( value, part, /[.] / ) ;
-				for ( i = 1 ; i <= nPart ; i++ ) {
-					if ( part[i] == "" ) { continue ; }
-					if ( namesRun( part[i] ) && holdsItem( kind, part[i] ) ) { continue ; }
-					kept = kept ( kept == "" ? "" : ". " ) part[i] ;
+				sentenceCount = split( fieldValue, sentenceList, /[.] / ) ;
+				for ( sentenceAt = 1 ; sentenceAt <= sentenceCount ; sentenceAt++ ) {
+					if ( sentenceList[sentenceAt] == "" ) { continue ; }
+					if ( namesRun( sentenceList[sentenceAt] ) && holdsItem( fieldKind, sentenceList[sentenceAt] ) ) { continue ; }
+					keptText = keptText ( keptText == "" ? "" : ". " ) sentenceList[sentenceAt] ;
 				}
-				if ( kept == "" ) { next ; }
-			} else if ( ! holdsItem( kind, value ) ) { next ; }
-			printf "%s\t%s\t%s\t%s\n", state, name, kind, kept ;
+				if ( keptText == "" ) { next ; }
+			} else if ( ! holdsItem( fieldKind, fieldValue ) ) { next ; }
+			printf "%s\t%s\t%s\t%s\n", itemState, itemName, fieldKind, keptText ;
 		}
 	' "${ncItems[@]}" 2> /dev/null )"
 	[ -n "$ncKept" ] || return 0
@@ -670,25 +524,16 @@ AgentsToolsSpawnProxyCloseSettled(){ ## tracking file
 }
 
 AgentsToolsSpawnProxyCloseSandbox(){ ## tracking file, outcome, exit code, end reason (optional)
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	type AgentsToolsSessionSeatRelease > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
-	type AgentsToolsSpawnProxyRootMarks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.include"
 	[ -f "$1" ] || return 0
-	## THE PARK MARK GOES WITH THE RECORD IT BELONGED TO, AND IT GOES FIRST: a mark beside a
-	## record that has settled is a stale one, and the settled guard below ends this close before any later
-	## step could take it away. So it is taken away at the top, on every close a run takes.
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+	local sandboxClosed=""
+	## Park mark first: the settled guard below would end this close before it could go.
 	AgentsToolsSpawnProxyParkClear "$1" || :
-	## THE RUN'S END IS ALSO THE BOARD'S NEWS: every item that named this run stops waiting on it in this same
-	## pass, so no item reads as held by a run that is gone however the record write below goes. It stands
-	## above the settled guard because a record an earlier close settled still ends here, and an item can be
-	## written naming the run after that end.
+	## Above the settled guard: an item may name the run after an earlier close.
 	AgentsToolsSpawnProxyBoardNameClear "$1" || :
-	## A SETTLED RECORD IS CLOSED BY NOTHING: no question of it is withdrawn, no run of its session is dismissed,
-	## and nothing is said a second time about its end. The checks below all read a record that still says it was
-	## started, and this is the guard that makes that true for a second close as well as for a first.
+	## A settled record is closed by nothing: nothing withdrawn, dismissed or said twice.
 	AgentsToolsSpawnProxyCloseSettled "$1" && return 0
-	## The run's own questions are settled first, while its record still says it was started: a question
-	## of a run that has ended is withdrawn by it, and never left waiting for an answer nobody hears.
+	## Questions first, while the record still says started.
 	AgentsToolsSpawnProxyWithdrawAsks "$1" || :
 	## A run whose session holds a routine's lock gives it back when it is the last of its session.
 	if [ -n "$( AgentsToolsFrontmatterKey "$1" routine-lock )" ] ; then
@@ -696,14 +541,11 @@ AgentsToolsSpawnProxyCloseSandbox(){ ## tracking file, outcome, exit code, end r
 		AgentsToolsRoutineLockRelease "$1" "$2" "$3" || :
 	fi
 	## A run that closes holds no seat.
+	type AgentsToolsSessionSeatRelease > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 	AgentsToolsSessionSeatRelease "$( AgentsToolsFrontmatterKey "$1" session-id )" "$( AgentsToolsFrontmatterKey "$1" owner )" "$( AgentsToolsFrontmatterKey "$1" spawn-id )" || :
-	## THE RUNS A CLOSING EXECUTOR STILL ANSWERS FOR: each run it spawned and that still waits is
-	## dismissed by the tooling's own mark here, so a chair's close leaves no participant waiting on a run
-	## that is gone. A participant's close ends itself alone. Done before the record closes, while the
-	## record still names its session.
+	## Before the record closes, while it still names its session.
 	AgentsToolsSpawnProxyChildrenDismiss "$1" || :
-	## THE SESSION'S ROOT MESSAGE SHOWS ITS END, placed here and only here: the one close a record takes, so a
-	## second close adds nothing, and the settled guard above is what makes that true.
+	## Tried twice; the root marks are placed here alone, on the one close a record takes.
 	if AgentsToolsSpawnProxyCloseSandboxOnce "$@" ; then
 		sandboxClosed=yes
 	else
@@ -711,13 +553,13 @@ AgentsToolsSpawnProxyCloseSandbox(){ ## tracking file, outcome, exit code, end r
 		if AgentsToolsSpawnProxyCloseSandboxOnce "$@" ; then sandboxClosed=yes ; fi
 	fi
 	if [ -n "$sandboxClosed" ] ; then
+		type AgentsToolsSpawnProxyRootMarks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.include"
 		AgentsToolsSpawnProxyRootMarks "$1" || :
-		## THE COPIES A CLOSED SANDBOX LEFT GO WHEN ITS LAST RECORD SETTLES: the release reads every record of the folder, and
-		## keeps them while one still reads as started. It never fails the close.
+		## Copies go when the folder's last record settles.
 		type AgentsToolsSpawnSandboxReleaseCopies > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.include"
 		AgentsToolsSpawnSandboxReleaseCopies "${1%/*}" || :
 		local viewLock=""
-		## THE CLOSE OF A RUN CHANGES THE RUNNING REGISTRY, so the schedule is asked for here: a live thread costs one read of its lock and one kill -0.
+		## The running registry changed: ask the schedule; a live thread costs a read and a kill -0.
 		[ "${MDAT_SCHEDULE_THREAD:-}" = off ] || { IFS= read -r viewLock < "$MMDAPP/.local/agents/schedule-thread/thread.lock" || [ -n "$viewLock" ] ; } 2> /dev/null || viewLock=""
 		if [ "${MDAT_SCHEDULE_THREAD:-}" != off ] && { [ -z "$viewLock" ] || ! kill -0 "${viewLock%% *}" 2> /dev/null ; } ; then
 			type AgentsToolsScheduleThreadAskDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include"

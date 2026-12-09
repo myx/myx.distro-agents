@@ -24,7 +24,7 @@
 ##   6. the machine changes: a skill added, and one relinked elsewhere;
 ##   7. a machine whose HOME holds .agents/skills only;
 ##   8. the check says so: a call decided by this standing access is told from every other
-##      (agentsGrantsCheckFrom, AgentsToolsGrantsCheckSkillset), its own skill's files too: an
+##      (agentsGrantsCheckFrom ending `:skillset`), its own skill's files too: an
 ##      Edit or a Write is held for approval (rc 4), ahead of every standing row, and a read admitted.
 ## Red recipe: leave the librarian's skill rows out of AgentsToolsGrantsIndexText, and section
 ## 1 fails on the first Edit.
@@ -179,7 +179,7 @@ rigCheck(){ ## member, tool, path
 		AgentsToolsGrantsSessionEnsure "$MMDAPP" "$RIG_MEMBER" "s-$RIG_MEMBER" "" "" "$MDLT_ORIGIN/myx/myx.distro-agents/skillset" || exit 96
 		checkRc=0 ; checkSkill=no
 		AgentsToolsGrantsSessionCheck "$RIG_TOOL" "$RIG_PATH" "s-$RIG_MEMBER" "$MMDAPP" || checkRc=$?
-		! AgentsToolsGrantsCheckSkillset || checkSkill=yes
+		case "$agentsGrantsCheckFrom" in ?*:skillset) checkSkill=yes ;; esac
 		printf "%s|%s|%s|%s" "$checkRc" "$agentsGrantsCheckLayer" "$agentsGrantsCheckFrom" "$checkSkill"
 	' 2> "$rigTmp/check.err"
 }

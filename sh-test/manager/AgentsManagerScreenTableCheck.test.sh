@@ -1,52 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on the table lines of F11.0 (the refactorings epic), in the one table renderer of the manager
-## screen (sh-lib/manager/LocalManagerScreen.py, paneTable), so in every table of its left window. Run rather than read: the
-## renderer is called by the screen module itself, and the real screen is driven through the stand-in terminal of
-## check-fixtures/manager-screen.driver.py, where it would call the dispatcher it calls the stand-in script
-## (check-fixtures/manager-screen.tools.stub.sh), which prints the case's fixture.
-## The layout, in the one renderer, for every table:
-##   1. two spaces between the columns where the width allows them all, one where it does not (the column of the
-##      numbers and the column of the icons count as columns; with the lines not wrapped the width is the pane's
-##      scroll, so two)
-##   2. in wrap mode, when a value must wrap, the wrapping of the other columns is reassessed: the row takes the
-##      fewest lines that any split of the same width gives, never one narrow column wrapped to three or four lines
-##      beside a wide one wrapped to two
-##   3. one empty line between rows in the full view (a left window that is a table and nothing else), and one under
-##      the header, where the table still fits both ways with it: no column left out, in the pane that does not wrap
-##      no wider than the pane, and the header, the rows and the empty lines no taller than the pane; a table inside
-##      a summary stays tight
-##   3b. the tables of the list on the right (Locations, Permissions) are drawn by the same renderer: the same gaps, the same
-##      rows in the look of a row and of every other row, or each underlined where the lines wrap and the colours name no ground
-##   4. the real screen: the table of the members, which is the whole left window, has them
-## The colour rule, as it is drawn:
-##   5. a cell with a look of its own (a state) on an other row is drawn on the ground of that row, and keeps its
-##      colour and its brightness: the other rows differ from a row only in their ground
-##   6. where the colours of a style name no ground for the other rows, a row whose content wraps is underlined on its
-##      bottom line across the table width, under its cells with a look of their own too, a row of one line is not;
-##      with the lines not wrapped nothing marks the rows
-##   7. a terminal of eight colours has not the exact shades the other rows are told apart by: there the colours of
-##      every style name no ground for them
-##   8. the separation of the rows, one technique chosen by the style and never stacked: a close background covers the
-##      whole row, its padding line included; else an underline on the bottom line of a row that wraps, the header
-##      carrying it too; either from the first column of the table to its last, and the header padded from the body
-##      like the rows, the padding never underlined; and which styles have a close background
-##   9. the pseudographic rule in place of the underline: a style says whether it draws one (Magic does, Turbo Vision and
-##      Basic B/W keep the underline); where it does and the colours name no close background, a light horizontal line
-##      stands on its own line under a row that wraps and under the header where a row wraps, exactly the table's width,
-##      on the padding line where padding is used instead of leaving it blank, and the underline is not drawn with it;
-##      a terminal that is not UTF-8 draws no such character, so the underline stays there
-## Red before F11.0: the list on the right with a renderer of its own, the one space between columns, the wrapping that is not reassessed, no empty line between rows,
-## a cell that breaks the ground of its row, an underline with holes under the cells, and the shades on eight colours.
-## Red before the table separation: the ground that stops short of the padding line, the underline and the padding together
-## on rows that do not wrap, the underline and the ground that start in the indent, the header neither padded nor underlined.
-## Red before the rule: no style says whether it draws one, and Magic under system colours underlines the rows that wrap.
-## Offline: the only thing the screen calls here is the stand-in for the dispatcher.
-## Reconciled for F11.5: the sessions table is that of Active Sessions of Activity.
+## Check of the one table renderer of the manager screen (paneTable), offline. What it holds: MAGIC.md.
 set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
+rigScreen="$( printf '%s' "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib"/*/LocalManagerScreen.py )"
 rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
 rigDriver="$rigFixtures/manager-screen.driver.py"
 rigTools="$rigFixtures/manager-screen.tools.stub.sh"
@@ -84,13 +42,13 @@ def say(name, value):
     print("%s=%s" % (name, value))
 
 
-def lines(table):
+def everyLine(table):
     head, blocks = table
     return head + [line for block in blocks for line in block]
 
 
 def text(table):
-    return "".join("[%s]" % line.rstrip() for line in lines(table))
+    return "".join("[%s]" % line.rstrip() for line in everyLine(table))
 
 
 NAMES = (("alpha", "one", "7"), ("beta", "two", "8"))
@@ -119,14 +77,14 @@ for number, (width, rows) in enumerate(CASES, 1):
     least = [min(natural[i], max(len(heads[i]), screen.TABLE_LEAST, min(screen.TABLE_WORD_MOST, max(len(word) for row in rows for word in row[i].split()))))
              for i in range(2)]
     total = width - 1 - 1
-    lined = lambda row, a: (max(len(textwrap.wrap(row[0], a)) or 1, len(textwrap.wrap(row[1], total - a)) or 1), (len(textwrap.wrap(row[0], a)) or 1) + (len(textwrap.wrap(row[1], total - a)) or 1))
+    splitCost = lambda row, a: (max(len(textwrap.wrap(row[0], a)) or 1, len(textwrap.wrap(row[1], total - a)) or 1), (len(textwrap.wrap(row[0], a)) or 1) + (len(textwrap.wrap(row[1], total - a)) or 1))
     ## the best split: the fewest lines for the table, and of those the fewest lines for the cells
-    best = min((sum(lined(row, a)[0] for row in rows), sum(lined(row, a)[1] for row in rows))
+    best = min((sum(splitCost(row, a)[0] for row in rows), sum(splitCost(row, a)[1] for row in rows))
                for a in range(least[0], natural[0] + 1) if least[1] <= total - a <= natural[1])
     head, blocks = screen.paneTable(heads, rows, width, kinds=("text", "text"))
     first = head[0].index("WHAT") - 2
-    made = (sum(len(block) for block in blocks), sum(lined(row, first)[1] for row in rows))
-    say("fewest.%d" % number, "%d/%d:%d/%d:%s" % (made + best + ("fits" if max(screen.textWidth(line) for line in lines((head, blocks))) <= width else "wide",)))
+    made = (sum(len(block) for block in blocks), sum(splitCost(row, first)[1] for row in rows))
+    say("fewest.%d" % number, "%d/%d:%d/%d:%s" % (made + best + ("fits" if max(screen.textWidth(line) for line in everyLine((head, blocks))) <= width else "wide",)))
 
 ## 3. between the rows
 BIG = [["alpha", "one"], ["beta", "two"], ["gamma", "six"]]
@@ -270,11 +228,6 @@ def ruleOnly(line):
 ## the lines of a row that carry text, the rule not among them
 def texted(block):
     return [line for line in block if line.strip() and not ruleOnly(line)]
-
-
-def everyLine(table):
-    head, blocks = table
-    return head + [line for block in blocks for line in block]
 
 
 closed, bgLined, lineApart, wholeRow, wholeHead, edges, lineWrapped, lineHead, lineNone, padHead, padLine = ([] for index in range(11))
@@ -431,7 +384,7 @@ rigProbe="$( cd "$rigTmp" && "$rigPython" -I -B "$rigTmp/probe.py" "$rigScreen" 
 rigGot(){ ## name -- the value of the first `<name>=` line of the probe
 	printf '%s\n' "$rigProbe" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
 }
-[ -n "$( rigGot gap2.11 )" ] || rigRefuse "the probe of the renderer gave nothing: $( printf '%s\n' "$rigProbe" | LC_ALL=C grep -m3 -e PROBE-FAILED -e Traceback -e Error )"
+[ -n "$( rigGot gap2.11 )" ] || rigRefuse "the probe of the renderer gave nothing: $( printf '%s\n' "$rigProbe" | LC_ALL=C grep -e PROBE-FAILED -e Traceback -e Error | LC_ALL=C sed -n 1,3p )"
 
 echo "-- 1. two spaces between the columns where the width allows, one where it does not --"
 rigAssert "two columns that fit with one space between and not with two: one space" "$( rigGot gap2.11 )" "[ NAME  KIND][ alpha one][ beta  two]"
@@ -444,8 +397,8 @@ rigAssert "so is the column of the icons" "$( rigGot gapIcons )" "[     NAME   K
 rigAssert "with the lines not wrapped the width is not a limit: two spaces" "$( rigGot gapNowrap )" "[ NAME   KIND][ alpha  one][ beta   two]"
 
 echo "-- 2. a value that wraps: the other columns are reassessed, the row takes the fewest lines --"
-for rigN in 1 2 3 4 ; do
-	rigAssert "case $rigN: the lines the table takes and the lines of its cells, the fewest any split of its width gives, and no line wider than the pane" "$( rigGot fewest.$rigN )" "$( rigGot fewest.$rigN | LC_ALL=C awk -F: '{ print $2 ":" $2 ":fits" ; }' )"
+for rigCaseNumber in 1 2 3 4 ; do
+	rigAssert "case $rigCaseNumber: the lines the table takes and the lines of its cells, the fewest any split of its width gives, and no line wider than the pane" "$( rigGot fewest.$rigCaseNumber )" "$( rigGot fewest.$rigCaseNumber | LC_ALL=C awk -F: '{ print $2 ":" $2 ":fits" ; }' )"
 done
 
 echo "-- 3. one empty line between the rows of the full view, where the table fits both ways with it --"
@@ -471,28 +424,28 @@ rigRow(){ ## the fields of one row, joined by TAB
 	printf '%s\n' "$rowText"
 }
 rigS1=11111111-0000-4000-8000-000000000001
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+rigFixtureDir="$rigTmp/fixture" ; mkdir -p "$rigFixtureDir"
 {
 	rigRow session "$rigS1" daily_of_Monday running 2026-10-12_16:57_+0000 - 1 running=1 running 2026-10-12_16:58_+0000 gone '' - - - active
 	rigRow run "$rigS1" "$rigS1" magic-coordinator spawn-started running running 2026-10-12_16:57_+0000 - rig-host ws-rig waiting
 	rigRow counters 1 0 1 0 1 0.42
-} > "$rigF/rows"
+} > "$rigFixtureDir/rows"
 {
 	rigRow member human-owner :myx: - - - human ws-rig here reference-only no-process
 	rigRow member magic-coordinator :mouse: Magic Vane dispatchr magic ws-rig here active no-process
 	rigRow member keeper-myx :triangular_ruler: Sage Bourne cronjob keeper ws-rig here active running
 	rigRow member keeper-far :ear_of_rice: Thea Vance farmhand keeper ws-far elsewhere active no-process
-} > "$rigF/rows.--manager-team-member-list"
+} > "$rigFixtureDir/rows.--manager-team-member-list"
 {
 	rigRow place ws-rig Ws_Rig workspace read-write /rig/ws-rig present yes 1
 	rigRow place ws-far Ws_Far workspace read-write /rig/ws-far present no 0
 	rigRow place deep Deep directory read-only /rig/deep present no -
 	rigRow place far Far directory read-only /rig/far present no -
-} > "$rigF/rows.--manager-place-list"
+} > "$rigFixtureDir/rows.--manager-place-list"
 rigCase(){ ## name -- a fresh rig: a copy of the fixtures, no call noted yet
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	cp "$rigF"/* "$MANAGER_SCREEN_RIG/"
+	cp "$rigFixtureDir"/* "$MANAGER_SCREEN_RIG/"
 	: > "$MANAGER_SCREEN_RIG/calls" ; : > "$MANAGER_SCREEN_RIG/words" ; : > "$MANAGER_SCREEN_RIG/ended"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 }
@@ -503,7 +456,7 @@ rigPane(){ ## tag -- the lines of the left pane of that screen, the spaces at th
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -e "s/^$1|//" -e 's/^│//' -e 's/^║//' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//'
 }
 rigPaneUnder(){ ## tag, text, count -- that many lines of the left pane from the one that is exactly the text, each between brackets
-	rigPane "$1" | LC_ALL=C awk -v text="$2" -v count="$3" '$0 == text && !n { n = count ; } n > 0 { printf "[%s]", $0 ; n-- ; }'
+	rigPane "$1" | LC_ALL=C awk -v wantText="$2" -v wantCount="$3" '$0 == wantText && !leftCount { leftCount = wantCount ; } leftCount > 0 { printf "[%s]", $0 ; leftCount-- ; }'
 }
 rigTableLine(){ ## number, name, run, status, kind, where -- one line of the table of the members as the fixture gives it, two spaces between the columns
 	printf ' %-1s  %-17s  %-7s  %-8s  %-6s  %s' "$@" | LC_ALL=C sed 's/  *$//'
@@ -621,7 +574,7 @@ show sys
 roles sysRoles
 RIGSCRIPT
 rigAssert "the list of the locations on the real screen: where the colours name a ground for every other row its rows take turns (the one the console runs in standing out), each in the look of its ground" "$( rigLetters blue blueRoles )" "Bccj"
-rigAssert "the type of a directory is in the colour of a folder, another than the type of a workspace (sketch 14.6)" "$( rigLetterAt blue blueRoles directory ) $( rigLetterAt blue blueRoles workspace )" "e c"
+rigAssert "the type of a directory is in the colour of a folder, another than the type of a workspace" "$( rigLetterAt blue blueRoles directory ) $( rigLetterAt blue blueRoles workspace )" "e c"
 rigAssert "where they name none, no row is marked, for a row of the list is cut to a line and never wraps: the one that stands out stands out, the others are rows" "$( rigLetters sys sysRoles )" "Bccc"
 rigAssert "its header is drawn in the look of the header of a table" "$( rigLetterAt blue blueRoles PLACE )" "u"
 

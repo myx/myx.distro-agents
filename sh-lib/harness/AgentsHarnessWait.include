@@ -725,8 +725,9 @@ AgentsHarnessToolWait(){
 	## DISMISSED reaches that run alone (AgentsHarnessWaitDismissed.awk). The spawner sends it when
 	## it is satisfied; the waiting session ends with its handback on it. Everything the
 	## wait returned still follows, so nothing it saw is hidden behind the outcome.
-	local waitDismissedBy=""
-	if [ "$( head -1 "$harnessScratch/wait.out" )" = "WAIT-RESULT: RECEIVED" ] \
+	local waitDismissedBy="" waitHead="" waitWaitedSec=""
+	{ IFS= read -r waitHead < "$harnessScratch/wait.out" ; } 2> /dev/null || :
+	if [ "$waitHead" = "WAIT-RESULT: RECEIVED" ] \
 		&& waitDismissedBy="$( dismissalMember="$harnessAgent" dismissalRun="${MDAT_SPAWN_SESSION_ID:-}" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWaitDismissed.awk" "$harnessScratch/wait.out" )" ; then
 		## An executor is not dismissed while another participant of its session runs: its
 		## dismissal is kept, given at its first wait once they have ended, and this wait is what it got.
@@ -751,15 +752,15 @@ AgentsHarnessToolWait(){
 	## Kept where the record reads it (AgentsHarnessToolRunMsKeep, where the kept context is loaded), else in the variable alone.
 	type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
 	case "$waitWaitedSec" in ''|*[!0123456789]*) ;; *) AgentsHarnessToolRunMsKeep "$(( waitWaitedSec * 1000 ))" ;; esac
-	if [ "$waitTool" = "true" ] && [ "$( head -1 "$harnessScratch/wait.out" )" = "WAIT-RESULT: TIMEOUT" ] ; then
+	if [ "$waitTool" = "true" ] && [ "$waitHead" = "WAIT-RESULT: TIMEOUT" ] ; then
 		waitCounts="$( AgentsHarnessCheckListCounts )" || :
 		waitOpen="" waitActive=""
 		[ -z "$waitCounts" ] || read -r waitAll waitOpen waitActive <<< "$waitCounts"
 		case "${waitOpen:-0}${waitActive:-0}" in 00) waitBusy="" ;; *) waitBusy=yes ;; esac
 		if [ -n "$waitBusy" ] ; then
-			printf 'WAIT-RESULT: TIMEOUT (%ss) NEXT: finish your CheckList, then run --idle-wait, if you are waiting for new work or a dismissal\n' "$( LC_ALL=C sed -n '/^# waited: \([0-9]*\)s of .*/{ s/^# waited: \([0-9]*\)s of .*/\1/p; q; }' "$harnessScratch/wait.out" )"
+			printf 'WAIT-RESULT: TIMEOUT (%ss) NEXT: finish your CheckList, then run --idle-wait, if you are waiting for new work or a dismissal\n' "$waitWaitedSec"
 		else
-			printf 'WAIT-RESULT: TIMEOUT (%ss) NEXT: run --idle-wait, if you are waiting for new work or a dismissal\n' "$( LC_ALL=C sed -n '/^# waited: \([0-9]*\)s of .*/{ s/^# waited: \([0-9]*\)s of .*/\1/p; q; }' "$harnessScratch/wait.out" )"
+			printf 'WAIT-RESULT: TIMEOUT (%ss) NEXT: run --idle-wait, if you are waiting for new work or a dismissal\n' "$waitWaitedSec"
 		fi
 		LC_ALL=C grep '^WAIT-NEVER-READ: ' "$harnessScratch/wait.out" || :
 		## A SOURCE DENIED, AND ONE WHOSE PROBE COULD NOT RUN, ARE CARRIED THROUGH TOO: neither is counted as
@@ -776,10 +777,13 @@ AgentsHarnessToolWait(){
 	## stateless caller (a tool that asks) embeds this output and has no stored wait to continue.
 	[ "$waitTool" = "true" ] || return 0
 	## An asked question's wait item that arrived is taken into its record here, as the asking call would.
-	[ "$( head -1 "$harnessScratch/wait.out" )" != "WAIT-RESULT: RECEIVED" ] || AgentsHarnessWaitAskResolve "$harnessScratch/wait.out"
+	if [ "$waitHead" = "WAIT-RESULT: RECEIVED" ] ; then
+		type AgentsHarnessWaitAskResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include"
+		AgentsHarnessWaitAskResolve "$harnessScratch/wait.out"
+	fi
 	## The idle wait makes this wait itself and decides its own return (AgentsHarnessIdleWait sets harnessIdleOwnWait for that one call), so it leaves no floor rewind behind.
-	[ "$( head -1 "$harnessScratch/wait.out" )" != "WAIT-RESULT: RECEIVED" ] || [ -n "${harnessIdleOwnWait:-}" ] || AgentsHarnessWaitFloorRewind "$toolSources" "$harnessScratch/wait.out"
-	case "$( head -1 "$harnessScratch/wait.out" )" in
+	[ "$waitHead" != "WAIT-RESULT: RECEIVED" ] || [ -n "${harnessIdleOwnWait:-}" ] || AgentsHarnessWaitFloorRewind "$toolSources" "$harnessScratch/wait.out"
+	case "$waitHead" in
 		"WAIT-RESULT: RECEIVED")
 			## An arrival is the moment a member is about to act on something new: the list's own line comes with it, and the
 			## handback mark is cleared, since the arrival answers the handback that was given before it.

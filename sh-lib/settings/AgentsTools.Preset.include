@@ -2,58 +2,15 @@
 # ^^^ for syntax checking in the editor only
 type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 
-##
-## AgentsTools.Preset.include -- the presets of the CLI services. Sourced, never run. Functions only.
-##
-## A PRESET is one settings block of its own, the scope `preset-<name>`: a sibling of the scopes of the
-## members and of magic-team, in the same file form (.local/.agents/preset-<name>.agent.env), read by the
-## same setting reader (--agents-config-option), listed by the same digest (--manager-config-digest, subject
-## scopes) and edited by the same operation, which asks AgentsToolsPresetWriteCheck before it writes into one.
-## There is no second store and no second setter. A preset's name is lower-case.
-##
-## WHAT A PRESET CARRIES, one key each (agentsPresetKeys; the catalogue of the owner setup,
-## AgentsTools.OwnerSetupOptionSpec.include, describes each for whoever edits it):
-##   PRESET_EXTEND            the preset whose parameters this one inherits. An extending preset's own value of
-##                            a key stands ahead of the inherited one, but for the CLI service: where a preset
-##                            extends, the CLI service is the inherited one and is not editable.
-##   PRESET_CLI_SERVICE       where a preset extends nothing, one of agentsPresetCliServices.
-##   PRESET_ENDPOINT_URL      optional: the endpoint its CLI service is reached at, an https URL (http for 127.0.0.1, [::1] and localhost only). Unset is the
-##                            endpoint the CLI service's own harness leg states.
-##   PRESET_MODEL_OR_MACRO    optional: a macro, low or easy, normal or default, high or hard; or a model name.
-##   PRESET_MODEL_TIER        optional: low, normal or high, how capable the preset's model is; the plain agent's choice reads it.
-##   PRESET_ROUTES            optional: session, plain-agent, or both, space-separated: the routes the preset serves by default. A preset
-##                            named on a task runs any route, whatever this says.
-##   PRESET_ORDER             optional, a whole number: its place among presets of the same marks, the lowest taken first.
-##   PRESET_EFFORT            optional: unset, none, low, normal or high. unset sends no effort (the model's default); none is a
-##                            level of its own, no reasoning, sent as each service expresses it (the wrapper's family table).
-##   PRESET_INPUT_CACHE_TIME  optional, one of agentsPresetCacheTimes (5m or 1h): the lifetime the cache markers of a harness run on the
-##                            Anthropic wire ask for. Unset takes the wire's split, the armed floor for the hour and the growing tail for
-##                            the provider's 5m; 5m puts nothing in a marker, and 1h puts the hour in every one.
-##   PRESET_CONTEXT_MAX_SIZE  optional, whole tokens: the restart threshold. A harness leg whose last round
-##                            reaches this many tokens has the model write a handover and starts a fresh leg
-##                            from the original task plus that handover. Unset is the service's own window
-##                            less its output maximum; the core warns at start when this is far below it.
-##   PRESET_EXTRA_SPAWN_LINE  optional, one line the human-owner writes, which the spawner puts into the dispatch
-##                            it crafts (AgentsToolsPresetExtraSpawnLine). No member and no routine writes it,
-##                            and no member is shown where it came from.
-## and the credentials of the selected CLI service, under the names that CLI reads itself
-## (AgentsToolsPresetCredentialKeys): the same names the catalogue holds and the harness legs declare.
-##
-## THE TIERS, at the end of this file: the team and each member name a preset for each of three tiers, and the
-## spawner resolves the preset it chose to the harness tier before the harness is asked.
-##
-## NO VALUE IS PRINTED here, a refusal included: what was given may be a secret pasted by mistake.
-##
+## AgentsTools.Preset.include -- the presets of the CLI services and their tiers. Sourced, never run. Keys, the write
+## check, tier choice and the overlay: MAGIC.md, the section of this file. No value is ever printed.
 
 
 ## The keys of a preset's block that are not credentials, in the order they are listed.
 agentsPresetKeys="PRESET_EXTEND PRESET_CLI_SERVICE PRESET_ENDPOINT_URL PRESET_MODEL_OR_MACRO PRESET_EFFORT PRESET_INPUT_CACHE_TIME PRESET_MODEL_TAKES_IMAGES PRESET_CONTEXT_MAX_SIZE PRESET_EXTRA_SPAWN_LINE PRESET_MODEL_TIER PRESET_ROUTES PRESET_ORDER"
 ## The CLI services a preset may name, the owner's list.
 agentsPresetCliServices="claude copilot grok gemini scaleway standard-v1 deepseek local claude-native copilot-native grok-native"
-## The macros of the model, and the ONE list of the values of the effort: `unset` is the service's own default, and it is
-## what a person is offered in place of a macro's name. The wizard and the Settings editor both walk this list, and no other
-## list of efforts stands anywhere: a setting written before the list was narrowed may still hold `default` or `hard`,
-## which name normal and high, and a write of one of those is still taken (AgentsToolsPresetEffortTaken).
+## The model macros and the one list of efforts, which the wizard and Settings walk; older `default`/`hard` are still taken.
 agentsPresetMacros="low easy normal default high hard"
 agentsPresetEfforts="unset none low normal high"
 ## The lifetimes a preset may ask of the input token cache: the provider's default, and the hour.
@@ -72,9 +29,7 @@ AgentsToolsPresetIsOneOf(){ ## word, list (blank separated)
 	case " $2 " in *" $1 "*) [ -n "$1" ] ;; *) return 1 ;; esac
 }
 
-## Whether a word is taken for the effort: one of agentsPresetEfforts, or one of the two older names a setting written
-## before the list was narrowed may hold -- `default` for normal, `hard` for high. rc 0 when it is.
-## Nothing is printed: the caller refuses in its own words and never repeats what was given.
+## rc 0 for an effort of the list or its older names (`default` normal, `hard` high); never repeats what was given.
 AgentsToolsPresetEffortTaken(){ ## word
 	AgentsToolsPresetIsOneOf "$1" "$agentsPresetEfforts" && return 0
 	case "$1" in
@@ -108,9 +63,7 @@ AgentsToolsPresetNameCheck(){ ## name
 	return 0
 }
 
-## Rewrite every scope that names a preset, `<old>` to `<new>`, in place: a preset that extends it (PRESET_EXTEND) and a tier of the
-## team or of a member (SPAWN_TIER_LOW, _NORMAL, _HIGH, `<preset>[:<effort>]`), the effort kept. The helper of the rename and of the
-## delete with a switch; each file is written in place, so its mode and its ownership stand. rc 1, silent, where one could not be.
+## Repoints every scope naming a preset (extend and tiers, effort kept), each file written in place; rc 1, silent, where one fails.
 AgentsToolsPresetRepoint(){ ## old name, new name
 	local repointScope repointKey repointValue
 	for repointScope in $( AgentsSettingsScopes "${MMDAPP%/}" ) ; do
@@ -127,9 +80,7 @@ AgentsToolsPresetRepoint(){ ## old name, new name
 	return 0
 }
 
-## Rename a preset: its file moved to the new name, and every scope that names it -- a preset that extends it, a tier of the team or of
-## a member, `<preset>[:<effort>]` -- is updated to the new name, in one go, so no reader sees a name half changed. The old name must be
-## there and the new one free and a preset's.
+## Moves the preset file to a free preset name and repoints every scope that names it.
 AgentsToolsPresetRename(){ ## old name, new name
 	local renameOld="$1" renameNew="$2"
 	AgentsSettingsScopeHas "${MMDAPP%/}" "preset-$renameOld" || { echo "$MDSC_CMD: ⛔ ERROR: --manager-preset-rename: the preset to rename is not there, a block preset-$renameOld -- nothing was renamed" >&2 ; return 1 ; }
@@ -141,18 +92,13 @@ AgentsToolsPresetRename(){ ## old name, new name
 	return 0
 }
 
-## One value of one scope of a workspace, by the setting reader of the sibling package: the last line that
-## sets the key, and nothing where none does. A scope that is not there is not made.
+## One setting of one scope, nothing where unset; a scope that is not there is not made.
 AgentsToolsPresetRead(){ ## workspace root, scope, key
 	AgentsSettingsScopeHas "$1" "$2" || return 0
 	AgentsSettingsRead "$1" "$2" --select "$3"
 }
 
-## The credentials a CLI service reads, as words, from the harness leg of that name (a native service has the
-## credentials of the leg it is the vendor binary of); none for a service that has no leg. A leg's file name is read
-## two ways: plain lower-case (AgentsClaudeHarness.sh is `claude`), and with its camel-case words split by a hyphen
-## (AgentsStandardV1Harness.sh is `standard-v1`, which is the service's own name in agentsPresetCliServices). A name
-## matching neither takes no leg's credentials, so it reads as a service with no leg.
+## The credential names a CLI service's harness leg declares, as words; none for a service with no leg.
 AgentsToolsPresetCredentialKeys(){ ## cli service
 	local legName="${1%-native}" legFile legCase legSplit
 	for legFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"Agents*Harness.sh ; do
@@ -162,23 +108,18 @@ AgentsToolsPresetCredentialKeys(){ ## cli service
 		legSplit="$( printf '%s' "$legCase" | LC_ALL=C sed -E 's/([a-z0-9])([A-Z])/\1-\2/g' | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
 		legCase="$( printf '%s' "$legCase" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
 		[ "$legCase" = "$legName" ] || [ "$legSplit" = "$legName" ] || continue
-		## THE DECLARED VALUE IS SHELL, read as shell: the leg's one assignment line is evaluated alone, in an empty environment, so an
-		## expansion gives its default (the universal leg's ${HARNESS_CREDENTIAL_NAMES:-...}) and never names its own variable. Its words
-		## that are names are the keys; a joining word such as `or` is none.
+		## The declaration is shell, evaluated alone in an empty environment, so an expansion gives its default; non-names are dropped.
 		local legAssign=""
 		legAssign="$( LC_ALL=C sed -n '/^HARNESS_CREDENTIAL_NAMES=/{p;q;}' "$legFile" 2> /dev/null )" || :
 		[ -n "$legAssign" ] || { echo ; return 0 ; }
 		env -i "$BASH" -c "$legAssign"' ; printf "%s\n" "$HARNESS_CREDENTIAL_NAMES"' 2> /dev/null | LC_ALL=C tr ' \t' '\n\n' \
-			| LC_ALL=C awk '/^[A-Z][A-Z0-9_]*$/ { printf "%s%s", sep, $0 ; sep = " " ; } END { print "" ; }'
+			| LC_ALL=C awk '/^[A-Z][A-Z0-9_]*$/ { printf "%s%s", joinText, $0 ; joinText = " " ; } END { print "" ; }'
 		return 0
 	done
 	return 0
 }
 
-## The value of a key of a preset with what it inherits: its own where it holds one, else its parent's, up the
-## chain of PRESET_EXTEND. PRESET_EXTEND itself is never inherited. A preset that extends has no CLI service of
-## its own: the inherited one is the value. Prints nothing where no preset up the chain holds the key. rc 1,
-## with a message, where the chain is longer than agentsPresetChainLimit (a loop) or names a preset that is not configured.
+## A preset's key with what it inherits up the extend chain (never PRESET_EXTEND itself); rc 1 on a loop or a missing preset.
 AgentsToolsPresetEffective(){ ## workspace root, preset name, key
 	local effName="$2" effKey="$3" effDepth=0 effParent effValue
 	while [ "$effDepth" -lt "$agentsPresetChainLimit" ] ; do
@@ -206,8 +147,7 @@ AgentsToolsPresetEffective(){ ## workspace root, preset name, key
 	return 1
 }
 
-## The line a preset adds to the dispatch, `<preset>[:<effort>]` given as the spawner chose it: the preset's
-## PRESET_EXTRA_SPAWN_LINE with what it inherits. Nothing where it has none, or the spec names none.
+## The preset's extra spawn line for a `<preset>[:<effort>]` spec, inherited too; nothing where none.
 AgentsToolsPresetExtraSpawnLine(){ ## workspace root, preset spec
 	local lineName="${2%%:*}"
 	[ -n "$lineName" ] || return 0
@@ -215,12 +155,7 @@ AgentsToolsPresetExtraSpawnLine(){ ## workspace root, preset spec
 	AgentsToolsPresetEffective "$1" "$lineName" PRESET_EXTRA_SPAWN_LINE 2> /dev/null || :
 }
 
-## WHOSE KEY a preset's spawn runs on, for the run record's `credential:`: the scope that holds the credential
-## of the preset's CLI service, after the extends, and the setting name of the key, `preset-<name>/<KEY>`. Of the
-## credentials the service's leg declares, in the order it declares them, the first that a preset up the chain holds
-## (the preset's own ahead of the one it extends); so presets that share one key give one answer. Nothing where the
-## spec names no preset, the preset is not there, or none holds a key. THE VALUE IS ASKED WHETHER IT IS THERE AND IS
-## NEVER PRINTED, and no hash of it either.
+## `preset-<name>/<KEY>` of the first declared credential held up the chain, for the run record; the value is never printed.
 AgentsToolsPresetCredentialHolder(){ ## workspace root, preset spec
 	local holdName="${2%%:*}" holdService holdKey holdScope holdDepth holdParent
 	[ -n "$holdName" ] || return 0
@@ -242,25 +177,7 @@ AgentsToolsPresetCredentialHolder(){ ## workspace root, preset spec
 	return 0
 }
 
-## THE WRITE CHECK, asked by --agents-config-option before it writes into a preset or writes a key that
-## belongs to presets, and by nothing else. rc 0 lets the write go on, rc 1 has said why and nothing is written.
-##   in a block `preset-<name>`: the name is a preset's; the key is one of the block's own or a credential of
-##   its selected CLI service (with none selected, none is taken); and its value is one the key takes:
-##     PRESET_EXTEND            the name of a preset that is there, not itself, and not one that extends this one;
-##                              refused while this block holds a CLI service of its own;
-##     PRESET_CLI_SERVICE       one of the ten; refused while this block extends a preset;
-##     PRESET_ENDPOINT_URL      an https URL (http for 127.0.0.1, [::1] and localhost only), optional; unset is the endpoint the CLI service's own leg states;
-##     PRESET_MODEL_OR_MACRO    a macro, or a model name of one word (letters, digits, '.', '_', ':', '-');
-##     PRESET_EFFORT            one of agentsPresetEfforts (and an older name of one of them, AgentsToolsPresetEffortTaken);
-##     PRESET_INPUT_CACHE_TIME  one of agentsPresetCacheTimes;
-##     PRESET_CONTEXT_MAX_SIZE  a whole number from 1;
-##     PRESET_EXTRA_SPAWN_LINE  one line; and the human-owner's: no write or delete of it from a member's session,
-##                              a routine's too (MDAT_SPAWN_AGENT or the harness's agent names one);
-##   a PRESET_* key in any other scope is refused: a preset's keys stand in a preset;
-##   a SPAWN_TIER_* key is checked by AgentsToolsPresetTierCheck, in whatever scope but a preset's.
-## A delete is refused only for the extra spawn line, from a member's session. The value of a credential is not
-## looked at, and never read here. Of the other keys the value is `$5`, or, for --upsert-from-stdin, read from stdin
-## into agentsPresetStdin, which the caller then hands the writer again (agentsPresetStdinTaken is set).
+## The write check of --agents-config-option for preset keys and tiers: rc 1 has said why. A value from stdin is kept in agentsPresetStdin.
 agentsPresetStdin=""
 agentsPresetStdinTaken=""
 AgentsToolsPresetWriteCheck(){ ## workspace root, scope, operation, key, value (may be empty)
@@ -373,34 +290,10 @@ AgentsToolsPresetWriteCheck(){ ## workspace root, scope, operation, key, value (
 	return 0
 }
 
-## ---------------------------------------------------------------------------------------------------------------
-## THE TIERS
-##
-## The team (magic-team) and, optionally, each member configure three tier presets: SPAWN_TIER_LOW, SPAWN_TIER_NORMAL
-## and SPAWN_TIER_HIGH, each `<preset>[:<effort>]`. The minimum to run team members is one default tier in the team:
-## SPAWN_TIER_NORMAL. The tier a spawn asks for is the one it always asked for, SPAWN_HARNESS_TIER (light, normal or
-## heavy; none is normal). Effort is fixed for a spawn: nothing here changes it while the run goes on.
-##
-## TODAY'S MAPPING of a tier, in the harness (AgentsUniversalHarness.sh, the case on harnessTier): light is the light
-## model of the leg, normal its main model, heavy its main model with effort high. A tier is the model and the effort
-## together. The harness gate takes exactly light, normal and heavy, and a preset is resolved to one of them HERE,
-## before the harness is asked (AgentsToolsPresetTier): the gate is not widened.
-##
-## WHAT THE SPAWNER DOES (AgentsToolsPresetChosen): it chooses the preset for the member it starts from the tier asked,
-## the member's own setting ahead of the team's, else the same of the default tier; it exports the choice for that one
-## spawn as MDAT_SPAWN_PRESET (`-<service>` where the caller named a CLI service of its own: that spawn is not a preset's, and
-## the credentials of that service are the first preset block's that has it, AgentsToolsPresetNamedCredential). Every
-## read of a spawn setting then comes from that preset (AgentsToolsPresetOverlay, asked by --agents-config-option for the
-## scope magic-team, which is where the spawn settings are read): the CLI service, the credentials of that service
-## and none other, the harness tier, and the model of the tier where the preset names one. A workspace with no tier
-## setting reads its spawn settings as ever, but for the CLI service, which has no scope reading: the spawn is refused
-## naming SPAWN_TIER_NORMAL (AgentsToolsPresetSpawnCli). The presets and the tier settings of the team are the paying workspace's
-## (SPAWN_SETTINGS_WORKSPACE, AgentsTools.MemberWorkspace.include); a member's own are its scope's here.
-##
+## The tiers: MAGIC.md, the section of this file.
 
 
-## The workspace the team's tier settings and the presets are read in: the one that pays for the spawn, else this one.
-## rc 1, said by the function it asks, where the workspace that pays names none.
+## The workspace the team's tiers and presets are read in: the paying one, else this one; rc 1, said, where it names none.
 AgentsToolsPresetPayRoot(){
 	type AgentsToolsSpawnSettingsWorkspace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.include"
 	local payRoot
@@ -408,10 +301,7 @@ AgentsToolsPresetPayRoot(){
 	printf '%s' "${payRoot:-${MMDAPP%/}}"
 }
 
-## What a value of a tier setting is, `<preset>[:<effort>]`, checked as the write check asks it: a tier setting is
-## SPAWN_TIER_LOW, _NORMAL or _HIGH, stands in magic-team or in a member's scope and in no preset's, and names a
-## preset that is there (here or in the workspace that pays) and, after a colon, one effort of the four (or an older name
-## of one of them).
+## A tier setting: LOW, NORMAL or HIGH, in no preset's scope, naming a preset here or in the paying workspace, with an effort if any.
 AgentsToolsPresetTierCheck(){ ## workspace root, scope, operation, key, value (may be empty)
 	local tierValue="${5:-}" tierName tierEffort="" tierPay
 	case "$4" in
@@ -442,10 +332,7 @@ AgentsToolsPresetTierCheck(){ ## workspace root, scope, operation, key, value (m
 	return 1
 }
 
-## The harness tier of a preset, light, normal or heavy, from its model or macro, its effort and the tier asked:
-## a macro gives its tier (low or easy light, normal or default normal, high or hard heavy); any other value, a model
-## name or none, leaves the tier asked (none is normal); and the effort high lifts a normal tier to heavy,
-## which is the main model with effort high, as the harness has it. A light tier has no effort to lift.
+## light, normal or heavy from the macro, else the tier asked; effort high lifts normal to heavy.
 AgentsToolsPresetTier(){ ## model or macro (may be empty), effort (may be empty), tier asked (may be empty)
 	local tierOut
 	case "$1" in
@@ -458,20 +345,14 @@ AgentsToolsPresetTier(){ ## model or macro (may be empty), effort (may be empty)
 	printf '%s' "$tierOut"
 }
 
-## The preset a spawn is given, `<preset>[:<effort>]`, and nothing where no tier setting applies. The tier asked is
-## the second argument (light, normal or heavy) or, with none, SPAWN_HARNESS_TIER of the team (none is normal); the
-## setting is the member's of that tier, else the team's, else the member's of the default tier, else the team's. No
-## member (empty) asks the team's alone.
+## The preset a spawn is given for a member and tier, nothing where no tier setting applies.
 AgentsToolsPresetChosen(){ ## member (may be empty), tier asked (may be empty)
 	local chosenLine
 	chosenLine="$( AgentsToolsPresetChosenLine "$@" )" || return 1
 	printf '%s' "${chosenLine%%$'\t'*}"
 }
 
-## The same choice, and how it was made, tab-separated: `set`, `inherits the team's`, `uses its normal tier`,
-## `uses the team's normal tier`, `uses the normal tier, used for all tiers`, or `nothing is set` with no value.
-## ONE implementation of the fallback: the console reads this answer (--manager-preset-tiers) rather than making
-## its own, so a tier shown in effect is the tier a spawn gets.
+## The choice and how it was made, TAB-separated: the one implementation of the fallback, which the console reads too.
 AgentsToolsPresetChosenLine(){ ## member (may be empty), tier asked (may be empty)
 	local chosenRoot chosenTier chosenSuffix chosenOne chosenValue chosenHow="nothing is set" chosenOwner="${1:-}"
 	chosenRoot="$( AgentsToolsPresetPayRoot )" || return 1
@@ -519,12 +400,7 @@ AgentsToolsPresetChosenLine(){ ## member (may be empty), tier asked (may be empt
 	return 0
 }
 
-## The CLI service a spawn runs on, resolved from the preset its tier names -- the one chosen for the spawn
-## (MDAT_SPAWN_PRESET), else the team's choice for a read with no spawn behind it. Prints the service. rc 1, with one
-## message naming SPAWN_TIER_NORMAL, where no tier is set; rc 2, said, where the preset or its CLI service cannot be read.
-## THE PLAIN AGENT'S PRESET (team-design item 16), where a task names none: of the presets whose PRESET_ROUTES holds plain-agent,
-## whose PRESET_MODEL_TIER is the task's tier or higher, and whose context holds the dispatch, the lowest tier, then the lowest
-## PRESET_ORDER. rc 1 where none fits, the tier and the size named.
+## The plain agent's preset: routed plain-agent, tier and context enough, lowest tier then order; rc 1 where none fits.
 AgentsToolsPresetPlainAgentChosen(){ ## tier asked (low, normal or high; empty is low), dispatch size in tokens (empty: not judged)
 	local choiceRoot choiceScope choiceName choiceValue choiceRank choiceWant choiceOrder choiceKey choiceBest="" choiceBestKey=""
 	choiceRoot="$( AgentsToolsPresetPayRoot )" || return 1
@@ -551,8 +427,7 @@ AgentsToolsPresetPlainAgentChosen(){ ## tier asked (low, normal or high; empty i
 	printf '%s\n' "$choiceBest"
 }
 
-## The presets as any member may read them: one TAB row a preset, its name, CLI service, model or macro, PRESET_MODEL_TIER, PRESET_ROUTES,
-## PRESET_ORDER and context size, `-` where unset. No credential and no endpoint is printed.
+## One TAB row a preset: name, service, model, tier, routes, order, context; `-` unset. No credential, no endpoint.
 AgentsToolsPresetListRows(){
 	local listRoot listScope listName listKey listRow listValue
 	listRoot="$( AgentsToolsPresetPayRoot )" || return 1
@@ -567,6 +442,7 @@ AgentsToolsPresetListRows(){
 	done
 }
 
+## Prints the CLI service of the spawn's preset; rc 1 where no tier is set, rc 2 where the preset or its service cannot be read.
 AgentsToolsPresetSpawnCli(){ ## (nothing)
 	local spawnCliSpec spawnCliRoot spawnCliName spawnCliService
 	spawnCliSpec="${MDAT_SPAWN_PRESET:-}"
@@ -594,8 +470,7 @@ AgentsToolsPresetSpawnCli(){ ## (nothing)
 	printf '%s\n' "$spawnCliService"
 }
 
-## The value of a credential of a CLI service from the first preset block of a workspace, in the order of their names, that has
-## that service as its own CLI service (a native service is its leg's) and holds the key: printed, rc 0; rc 1 where none does.
+## A service's credential from the first preset block, by name, holding that service and key; rc 1 where none does.
 AgentsToolsPresetNamedCredential(){ ## workspace root, cli service, key
 	local namedName namedCli namedValue
 	for namedName in $( AgentsSettingsScopes "$1" preset- ) ; do
@@ -610,9 +485,7 @@ AgentsToolsPresetNamedCredential(){ ## workspace root, cli service, key
 	return 1
 }
 
-## The lifetime a preset asks of the input cache (PRESET_INPUT_CACHE_TIME, F10.7), checked as it stands, whatever wrote it: rc 0 where it is unset or
-## one of agentsPresetCacheTimes, rc 1 with the reason said where it is another. The spawn asks it before it makes anything, as the write check
-## asked it of the setting. The value is not printed.
+## rc 1, said, where the spawn preset's input cache lifetime is none of the list, whatever wrote it.
 AgentsToolsPresetCacheTimeCheck(){ ## preset of the spawn, `<preset>[:<effort>]`
 	local cacheRoot cacheName="${1%%:*}" cacheTime
 	[ -n "$cacheName" ] || return 0
@@ -626,25 +499,14 @@ AgentsToolsPresetCacheTimeCheck(){ ## preset of the spawn, `<preset>[:<effort>]`
 	return 0
 }
 
-## THE OVERLAY: the answer to a read of a spawn setting of the scope magic-team (the CLI service, the harness tier,
-## a credential of a harness leg, the model of the light or main tier) from the preset of the spawn: the one in
-## MDAT_SPAWN_PRESET, else, with no spawn behind the read, the team's own choice (AgentsToolsPresetChosen with no member).
-##   rc 0, the value printed (nothing printed is no value): a preset answers;
-##   rc 1, nothing printed: none does, the key is no spawn setting's or no tier is set, or the spawn names a CLI service of its own
-##           and no preset block holds the credential, and the scope is read as ever;
-##   rc 2, said: a preset applies and cannot be read (a tier setting names a preset that is not there, the preset has no
-##           CLI service, or its chain is broken). Nothing is answered: a spawn must not run on the wrong credentials.
-## A credential is answered by the preset alone, the preset's own or the one it inherits, and only one its CLI service
-## reads: what the team's scope holds of another service, or of the same, is not given to a spawn of a preset.
+## The overlay of magic-team's spawn settings from the spawn's preset: rc 0 answered, rc 1 not its matter, rc 2 unreadable, said.
 AgentsToolsPresetOverlay(){ ## spawn setting key
 	local ovRoot ovSpec ovName ovEffort="" ovCli ovMacro ovAsked ovTier ovValue ovNamed
 	type AgentsToolsSpawnSettingKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Settings.include"
 	AgentsToolsSpawnSettingKey "$1" || return 1
 	case "${MDAT_SPAWN_PRESET:-}" in
 		-*)
-			## A CLI service the caller named: the spawn is no preset's and the CLI is the one named, so only a credential of that
-			## service is answered here, from the first preset block that has the service of its own and holds it: the workspace
-			## that pays first, then this one. Where none does, the scope is read as ever.
+			## A caller-named service: only its credential is answered, from the paying workspace first, then this one.
 			ovNamed="${MDAT_SPAWN_PRESET#-}"
 			[ -n "$ovNamed" ] || return 1
 			AgentsToolsPresetIsOneOf "$1" "$( AgentsToolsPresetCredentialKeys "$ovNamed" )" || return 1
@@ -694,8 +556,7 @@ AgentsToolsPresetOverlay(){ ## spawn setting key
 			esac
 		;;
 		HARNESS_ENDPOINT_URL)
-			## The endpoint the preset names for its CLI service, its own or the one it inherits: nothing printed is the
-			## endpoint the leg states.
+			## Nothing printed is the endpoint the leg states.
 			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_ENDPOINT_URL 2> /dev/null )" || :
 			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
 		;;
@@ -710,9 +571,7 @@ AgentsToolsPresetOverlay(){ ## spawn setting key
 			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
 		;;
 		PRESET_CONTEXT_MAX_SIZE)
-			## The restart threshold the preset names, its own or the one it inherits: the console exports it
-			## to the harness, whose own reader takes it ahead of the tier's window (AgentsUniversalHarness.sh).
-			## Nothing printed leaves the harness to budget from its service's window less its output maximum.
+			## The restart threshold; nothing printed leaves the harness to budget from its window.
 			ovValue="$( AgentsToolsPresetEffective "$ovRoot" "$ovName" PRESET_CONTEXT_MAX_SIZE 2> /dev/null )" || :
 			[ -z "$ovValue" ] || printf '%s\n' "$ovValue"
 		;;

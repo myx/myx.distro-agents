@@ -1,19 +1,8 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsPermissionEscapeRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
-type AgentsToolsPermissionAnswerPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
-type AgentsToolsPermissionEntryPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
-type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
-type AgentsToolsGrantsItemRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 
-## AgentsTools.InternOpPermissionPass.include -- the operation `--pass-permission|--intern-op-permission-pass`, sourced by AgentsTools.InternOpPermission.include with the operation's arguments.
-## Passing a held permission on. The member's own judgement whether to; tooling
-## enforces only the limits: no more than the passer holds, no longer than its own
-## grant lives, and only to a participant of the session or task, or a member it
-## spawned for it. Written as a grant of the receiver's own, signed by the passer.
-## The target may name a place, @<name>[:<glob>], resolved as a set request's entry is;
-## a write in a read-only place is refused with its route; a session pass needs the
-## passer in the session too; the store is touched, so session indices rebuild.
+## AgentsTools.InternOpPermissionPass.include -- `--pass-permission|--intern-op-permission-pass`, sourced by AgentsTools.InternOpPermission.include.
+## Passes a held permission on as the receiver's own grant, signed by the passer, within the limits tested below.
 		local passOp="$1"
 		shift
 		MDSC_CMD="$MDSC_CMD $passOp"
@@ -38,6 +27,7 @@ type AgentsToolsGrantsItemRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 			echo "$MDSC_CMD: ⛔ ERROR: syntax is <passing-member> --to <member> --tool <tool> --target <target> --kind once|session|task [--task <item>] [--session-id <id>]" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$passBy" "<passing-member>" permission-pass || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$passTo" "--to" permission-pass || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$passTool" "--tool" permission-pass || { set +e ; return 1 ; }
@@ -63,22 +53,20 @@ type AgentsToolsGrantsItemRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 				set +e ; return 1
 			;;
 		esac
-		## The target: a place by name resolved to its path, a path in a place said as
-		## name:relative, a write in a read-only place refused (AgentsToolsPermissionEntryPlace).
-		local permEntryTool permEntryTarget permEntryPlace passPlace
+		## A place by name becomes its path, a path in a place is said as name:relative, a write in a read-only place is refused.
+		local permEntryTool permEntryTarget permEntryPlace
+		type AgentsToolsPermissionEntryPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 		AgentsToolsPermissionEntryPlace "$passTool:$passTarget" "$passSession" || { set +e ; return 1 ; }
-		passTarget="$permEntryTarget" ; passPlace="$permEntryPlace"
+		passTarget="$permEntryTarget"
 		## Limit one: no more than the passer holds.
-		local passHeld passLayer passFromKind passFromRef passFromTask="" passStore
+		local passHeld passFromKind passFromRef passFromTask="" passStore
+		type AgentsToolsPermissionHolds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 		if ! passHeld="$( AgentsToolsPermissionHolds "$passBy" "$passTool" "$passTarget" "$passSession" )" ; then
 			echo "$MDSC_CMD: ⛔ ERROR: $passBy does not hold $passTool ${passTarget:-(any target)} in session $passSession, so it cannot pass it on -- ask for it instead" >&2
 			set +e ; return 1
 		fi
-		## Limit two: no longer than the passer's own grant lives. Standing and floor
-		## permissions outlive any session; a session grant outlives its tasks; a task
-		## grant passes on only for the same task, or once.
-		passLayer="${passHeld%% *}"
-		case "$passLayer" in
+		## Limit two: no longer than the passer's grant lives. Standing and floor permissions outlive any session.
+		case "${passHeld%% *}" in
 			routine)
 				## A routine's allow ends with the session, which a task may outlive.
 				if [ "$passKind" = "task" ] ; then
@@ -89,12 +77,14 @@ type AgentsToolsGrantsItemRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 			granted|set|passed)
 				passFromKind="${passHeld#* }" ; passFromRef="${passFromKind#* }" ; passFromKind="${passFromKind%% *}"
 				if [ "$passFromKind" = "task" ] ; then
-					## Its record is in a store the session reads, or in that of another run of the passer on
-					## the same board item, whose task grants it holds too (AgentsToolsGrantsItemRuns).
+					## Its record is in a store the session reads, or in one of the passer's other runs on the same board item.
+					type AgentsToolsGrantsItemRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
+					type AgentsToolsPermissionRelatedStores > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 					AgentsToolsGrantsItemRuns "${MMDAPP%/}" "$passSession" "$passBy" || :
 					while IFS= read -r passStore ; do
 						passStore="${passStore##*/}"
 						[ -n "$passStore" ] && [ -f "$MMDAPP/.local/agents/sessions/$passStore/$passFromRef.md" ] || continue
+						type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 						passFromTask="$( AgentsToolsPermissionField "$MMDAPP/.local/agents/sessions/$passStore/$passFromRef.md" task )"
 						[ -n "$passFromTask" ] || [ ! -f "$MMDAPP/.local/agents/sessions/$passStore/$passFromRef.task" ] || IFS= read -r passFromTask < "$MMDAPP/.local/agents/sessions/$passStore/$passFromRef.task" || :
 						break
@@ -107,22 +97,33 @@ type AgentsToolsGrantsItemRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 			;;
 		esac
 		## Limit three: the receiver takes part in the session or task, or was spawned by the passer for it.
-		if ! AgentsToolsPermissionParticipants "$passSession" "$passTask" | LC_ALL=C grep -q -x -F -- "$passTo" ; then
-			echo "$MDSC_CMD: ⛔ ERROR: $passTo takes no part in session $passSession${passTask:+ or task $passTask}, so $passBy cannot pass it a permission there" >&2
-			set +e ; return 1
-		fi
+		type AgentsToolsPermissionParticipants > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
+		case $'\n'"$( AgentsToolsPermissionParticipants "$passSession" "$passTask" )"$'\n' in
+			*$'\n'"$passTo"$'\n'*) ;;
+			*)
+				echo "$MDSC_CMD: ⛔ ERROR: $passTo takes no part in session $passSession${passTask:+ or task $passTask}, so $passBy cannot pass it a permission there" >&2
+				set +e ; return 1
+			;;
+		esac
 		## A session pass: the passer takes part in that session too.
-		if [ "$passKind" = "session" ] && ! AgentsToolsPermissionParticipants "$passSession" "" | LC_ALL=C grep -q -x -F -- "$passBy" ; then
-			echo "$MDSC_CMD: ⛔ ERROR: $passBy takes no part in session $passSession, so it cannot pass a permission for it" >&2
-			set +e ; return 1
+		if [ "$passKind" = "session" ] ; then
+			case $'\n'"$( AgentsToolsPermissionParticipants "$passSession" "" )"$'\n' in
+				*$'\n'"$passBy"$'\n'*) ;;
+				*)
+					echo "$MDSC_CMD: ⛔ ERROR: $passBy takes no part in session $passSession, so it cannot pass a permission for it" >&2
+					set +e ; return 1
+				;;
+			esac
 		fi
 		## Kept where the receiver reads it: the coworking session's store, or the passer's own.
 		local passRef passDir=""
 		type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+		type AgentsToolsPermissionShareStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 		AgentsSessionFolderInto passDir "$MMDAPP" "$( AgentsToolsPermissionShareStore "$passSession" )" || {
 			echo "$MDSC_CMD: ⛔ ERROR: $passSession is no session of this workspace, so nothing is passed" >&2
 			set +e ; return 1
 		}
+		type AgentsToolsPermissionNewRef > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
 		passRef="$( AgentsToolsPermissionNewRef pass- )" || {
 			echo "$MDSC_CMD: ⛔ ERROR: no id could be generated, so nothing is passed" >&2
 			set +e ; return 1
@@ -151,19 +152,22 @@ type AgentsToolsGrantsItemRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distr
 			set +e ; return 1
 		}
 		## The place its path lies in, as name:relative, recorded beside it as a hint.
-		if [ -n "$passPlace" ] ; then
-			printf '%s\t%s\n' "$passTarget" "$passPlace" > "$passDir/$passRef.places" \
-				|| echo "⚠️ WARNING: $MDSC_CMD: the place of $passRef was not recorded: $passPlace" >&2
-			printf 'PLACE: %s:%s is %s\n' "$passTool" "$passTarget" "$passPlace"
+		if [ -n "$permEntryPlace" ] ; then
+			printf '%s\t%s\n' "$passTarget" "$permEntryPlace" > "$passDir/$passRef.places" \
+				|| echo "⚠️ WARNING: $MDSC_CMD: the place of $passRef was not recorded: $permEntryPlace" >&2
+			printf 'PLACE: %s:%s is %s\n' "$passTool" "$passTarget" "$permEntryPlace"
 		fi
 		printf '%s:%s:%s:%s:%s:%s\n' "$passKind" "$passTool" "$( AgentsToolsPermissionEscape "$passTarget" )" "$passBy" "$( date -u +%Y%m%dT%H%M%SZ )" "$passRef" >> "$passDir/grants" || {
 			echo "$MDSC_CMD: ⛔ ERROR: can't write the grant for $passRef, so nothing is passed" >&2
+			type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 			AgentsToolsGrantsStoreTouchDir "$passDir"
 			set +e ; return 1
 		}
+		type AgentsToolsGrantsStoreTouchDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 		## Every session index joining this store is rebuilt at its next check.
 		AgentsToolsGrantsStoreTouchDir "$passDir"
 		## A grant written by passing one on is said in that session's tracking-thread too.
+		type AgentsToolsPermissionAnswerPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 		AgentsToolsPermissionAnswerPost grant "$passTo" "$passDir" "${passDir##*/}" "$passRef" "$passTool" "$passTarget" "$passBy" "$passKind, passed on"
 		printf 'GRANT: %s %s\n' "$passKind" "$passRef"
 		return 0

@@ -1,26 +1,11 @@
 #!/usr/bin/env bash
-## Behavioural check on the review prompt: what a handback posts when its item's `review-by`
-## names a person, and how his answer is read as the review verdict
-## (AgentsTools.ReviewFlow.include, AgentsEscalationVerdict.awk, the escalation read,
-## sh-lib/templates/review-prompt.post.format.md). Covers: the post, filled from its own
-## template and sent as the team bot; its record, its click answers and its place in the Wait
-## of the session that handed back; no prompt for a reviewer that is a session, a routine or
-## a member; each verdict by click and by reply, applied through the review flow and signed
-## human-owner; a return clicked with no text, taken once the text is written; a comment
-## coming back as RETURNED with the review left open, and the answer after it taken; two
-## verdicts clicked naming none; the prompt of a review settled another way closed and
-## marked; an answer under the prompt of a review no longer open; and the whole of it through
-## the served SubagentHandback and Wait of the member.
-## Offline: a Slack-shaped fake curl is first on PATH, and a ps beside it lists the rig's own
-## runs only, the stand-in children under their own pids; a fake DistroAgentsConsole.sh stands
-## in for the CLI; every scenario has its own board, sandboxes and workspace under this
-## check's temp tree, guarded on every call. Never the live team data or .local/agents.
+## Check of the review prompt a handback posts to a person, and how the answer is read as the verdict, offline. See MAGIC.md.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigItems="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh"
 rigLib="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-rigHarness="$rigLib/harness/AgentsUniversalHarness.sh"
+rigHarness="$( printf '%s' "$rigLib"/*/AgentsUniversalHarness.sh )"
 ## The name of the address field, read where it is held, so a rename is one line there.
 rigReportsTo="$( LC_ALL=C sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include" )"
 rigFixture="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/review-prompt.curl.stub.sh"
@@ -45,13 +30,7 @@ rigLivePids=""
 trap 'rigProcSignalWithChildren TERM $rigLivePids ; chmod -R u+w "$rigTmp" 2> /dev/null ; rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
 cp "$rigFixture" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse "could not install the fake curl"
-## THE RIG'S OWN PROCESS LIST. A spawn is found running by a process list read from the host
-## (ps -A). A rig that read the real one would take whatever command line of this host holds
-## one of its ids for a run of its own, and another copy of this check for its own. So the ps
-## first on PATH answers the whole-host listing from the rig's own list, beside it, one
-## `<pid> <command line>` line a process, and hands every other call to the real ps. Each line
-## is a stand-in process of this rig under its own pid, and is listed only while that process
-## lives: one that is stopped is gone from the list, as it would be from the host's.
+## The rig's ps answers the host listing from its own list, and only for stand-ins that live.
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
 cat > "$rigTmp/bin/ps" <<'RIGPS'
@@ -72,8 +51,7 @@ exec "${0%/*}/ps.real" "$@"
 RIGPS
 chmod +x "$rigTmp/bin/ps"
 rigHost="$( hostname -s 2> /dev/null )" || rigHost="unknown"
-## The account at the console this check runs as, and the name an answer from it stands as
-## (F6.10): `user-<account>` in the small letters, digits and hyphens a member name takes.
+## the console account of this run, and the member-shaped name an answer from it stands as
 rigAcct="$( id -un 2> /dev/null )" || rigAcct="unknown"
 rigAcct="$( printf '%s' "$rigAcct" | LC_ALL=C tr -s ' \t\r\n' '_' )"
 rigConsole="user-$( printf '%s' "$rigAcct" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -c 'a-z0-9\n' '-' | LC_ALL=C sed -e 's/--*/-/g' -e 's/^-//' -e 's/-$//' )"
@@ -92,9 +70,7 @@ rigHas(){ ## file, text -> yes | no
 	case "$( cat "$1" )" in *"$2"*) printf 'yes' ;; *) printf 'no' ;; esac
 }
 
-## One scenario: its own workspace, board and Slack. The member that hands back is
-## keeper-myx, with a Slack account of its own, so a post of the team bot can be told from one
-## of the member.
+## A scenario has its own workspace, board and Slack; keeper-myx hands back, with a Slack account of its own.
 rigName="" ; rigDir="" ; rigWs="" ; rigData="" ; rigSpawn="" ; rigItem=""
 rigStart(){ ## scenario name
 	local startMember
@@ -114,8 +90,7 @@ rigStart(){ ## scenario name
 	chmod +x "$rigWs/DistroAgentsConsole.sh"
 	: > "$rigDir/curl.log"
 }
-## One command in the scenario, guarded to its own trees, the fake curl first on PATH. Extra
-## environment as NAME=value words in rigEnv. Output into <result>, rc into <result>.rc.
+## One command in the scenario, guarded to its trees; NAME=value words in rigEnv; output in <result>, rc in <result>.rc.
 rigEnv=()
 rigRun(){ ## result file, command...
 	local runOut="$1" ; shift
@@ -145,8 +120,7 @@ rigTool(){ ## result file, tool name, arguments JSON -- one served harness tool 
 	rigRun "$1" bash -c 'exec bash "$0" --intern-tool "$1" < "$2"' "$rigHarness" "$2" "$rigDir/tool.args"
 	rigEnv=()
 }
-## The scenario's work: a task, the dispatch that tracks it in running with its reviewer, the
-## spawn record of the session that works it, and a stand-in process, so that session is live.
+## A task, its dispatch in running with the reviewer, the session's spawn record and a live stand-in process.
 rigWork(){ ## review-by value (empty: none), the address its run reports to (empty: none recorded)
 	printf -- '---\ntype: task\nowner: keeper-myx\n---\n\n# Rework the rig widget\n\nThe widget drops its last line. Make it keep it.\n' | rigOwnerBoardPut running "task-20261012T0000Z-$rigName.md"
 	printf -- '---\ntype: dispatch\nowner: keeper-myx\nstatus: dispatch-started\nspawn-id: %s\ntracks: task-20261012T0000Z-%s\n%s---\n\n# rig dispatch\n' \
@@ -181,9 +155,7 @@ rigDecisions(){ ## pattern -- matching Decisions lines of the item
 	LC_ALL=C grep -c -E "^- [0-9TZ:-]+ $1" "$( rigItemFile )" 2> /dev/null || :
 }
 rigPosts(){ cat "$rigDir/posts" 2> /dev/null || printf '0' ; }
-## The pending-reply records of the scenario, oldest first, and the n-th of them. A closed one
-## is kept in pending/closed/ (retention, T9) and belongs to the record of the review as the open
-## ones do: a prompt that was answered, or settled another way, is read from there after it closes.
+## The pending-reply records of the scenario, closed ones too, oldest first.
 rigRecords(){
 	local recordFile
 	for recordFile in $( ls -tr "$rigWs/.local/agents/pending"/*.md "$rigWs/.local/agents/pending/closed"/*.md 2> /dev/null ) ; do printf '%s\n' "$recordFile" ; done
@@ -194,12 +166,11 @@ rigRecord(){ ## n (default: the newest)
 }
 rigId(){ local idFile ; idFile="$( rigRecord "${1:-}" )" ; idFile="${idFile##*/}" ; printf '%s' "${idFile%.md}" ; }
 rigField(){ ## field, record n (default: the newest)
-	LC_ALL=C awk -v key="$1" '$0 == "---" { if ( ++dashes == 2 ) { exit ; } next ; } dashes == 1 && index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$( rigRecord "${2:-}" )" 2> /dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, wantKey ": " ) == 1 { print substr( $0, length( wantKey ) + 3 ) ; hasKey = 1 ; exit ; } END { if ( ! hasKey ) { print "none" ; } ; }' "$( rigRecord "${2:-}" )" 2> /dev/null || printf 'no-record'
 }
 ## The prompt as it was posted: the body its record keeps.
 rigPromptBody(){ LC_ALL=C awk 'seenBody { print ; next ; } $0 == "# Question asked" { seenBody = 1 ; getline ; }' "$( rigRecord "${1:-}" )" 2> /dev/null ; }
-## The prompt's own thread as Slack returns it: the prompt with the reactions a scenario puts
-## on it, then the replies. The tooling's own three emoji, placed by the bot, are always there.
+## The prompt's thread as Slack returns it; the bot's own three emoji are always on it.
 rigSeeded='{"name":"+1","count":1,"users":["URIGBOT01"]},{"name":"leftwards_arrow_with_hook","count":1,"users":["URIGBOT01"]},{"name":"x","count":1,"users":["URIGBOT01"]}'
 rigClick(){ ## emoji name, user
 	printf ',{"name":"%s","count":1,"users":["%s"]}' "$1" "$2"
@@ -222,10 +193,10 @@ rigReadLine(){ ## prefix -- the first line of the read with it
 }
 ## The emoji placed on, or taken off, the prompt: their names in the order asked for.
 rigReacted(){ ## reactions|reactions.removed
-	LC_ALL=C awk -v want="$( rigField question-ts )" '$1 == want { out = out ( out == "" ? "" : " " ) $2 ; } END { print out ; }' "$rigDir/$1" 2> /dev/null
+	LC_ALL=C awk -v wantTs="$( rigField question-ts )" '$1 == wantTs { emojiList = emojiList ( emojiList == "" ? "" : " " ) $2 ; } END { print emojiList ; }' "$rigDir/$1" 2> /dev/null
 }
 rigFill(){ ## want -- the template filled straight, the slots from the caller's environment
-	ASKP_WANT="$1" ASKP_FORM=verdict LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsToolingTemplateFill.awk" -f "$rigLib/questions/AgentsAskPostFill.awk" "$rigTemplate" 2>&1
+	ASKP_WANT="$1" ASKP_FORM=verdict LC_ALL=C awk -f "$rigLib"/*/AgentsToolingTemplateFill.awk -f "$rigLib"/*/AgentsAskPostFill.awk "$rigTemplate" 2>&1
 }
 
 echo "-- 0. the template: the post, the post that takes no answer any more, the emoji --"
@@ -305,7 +276,7 @@ rigAssert "his 👍 is read as accept"                       "$( rigReadLine 'ES
 rigAssert "the item is processed"                          "$( rigLoc )" processed
 rigAssert "Decisions: accepted, signed human-owner"        "$( rigDecisions 'human-owner verdict: accepted' )" 1
 rigAssert "the transcript has its VERDICT line"            "$( LC_ALL=C grep -c " VERDICT item=$rigItem kind=verdict by=human-owner " "$rigDir/transcript.log" )" 1
-## A run is dismissed by the tooling's own state, never by a message (S6.25): the mark is in its own store, and nothing is posted for it.
+## a run is dismissed by the mark in its own store, never by a message
 rigAssert "DISMISSED is kept in the run's own store, and nothing is posted for it" "$( rigPosts ):$( [ -s "$rigWs/.local/agents/sessions/$rigSpawn/dismissed" ] && printf yes || printf no )" "2:yes"
 rigAssert "and the second post is the one confirmation reply under the prompt: the verdict read, and who gave it" "$( LC_ALL=C grep -c -F 'Read: `accept` by human-owner. It is given as the verdict of this review.' "$rigDir/post.2" 2> /dev/null )" 1
 rigAssert "the record closes with the verdict and who gave it" "$( rigField status ):$( rigField verdict ):$( rigField answered-by )" "reply-received:accept:URIGOWNER"
@@ -437,8 +408,7 @@ echo "-- 10. an answer under the prompt of a review that is no longer open --"
 rigStart stale
 rigWork human-owner
 rigHandback "rig work done"
-rigOwnerBoardReady || rigRefuse "the board could not be made ready to be written"
-mv "$rigData/board/review/$rigItem.md" "$rigData/board/processed/$rigItem.md"
+rigOwnerBoardMove review processed "$rigItem.md" || rigRefuse "the item could not be moved out of review"
 rigThread "$( rigClick +1 URIGOWNER )" ""
 rigRead
 rigAssert "it is not applied, and the member is told why"  "$( rigReadLine 'VERDICT: ' ):$( rigReadLine 'VERDICT-REASON: ' )" \
@@ -462,10 +432,7 @@ rigAssert "applied: the item is processed, signed human-owner" "$( rigLoc ):$( r
 rigAssert "and DISMISSED is kept in the run's own store for its next Wait, with no post" "$( [ -s "$rigWs/.local/agents/sessions/$rigSpawn/dismissed" ] && printf yes || printf no ):$( LC_ALL=C grep -l -F 'DISMISSED' "$rigDir"/post.[0-9] 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" "yes:0"
 
 echo "-- 12. the owner's own verdict from the console: the account mapped to him answers his review --"
-## THE SAME PERSON, THE OTHER WAY IN. The account at the console that is the human-owner
-## (HUMAN_OWNER_CONSOLE_ACCOUNT, the setting the authority gate already reads) types the verdict
-## at the console instead of clicking it in the prompt's thread. His word is his own there, so it
-## is applied as the click is; any other console account is refused it, and the review stays open.
+## the console account mapped to the human-owner gives a verdict as a click does; any other is not taken
 rigStart console-accept
 rigWork human-owner
 printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=%s\n' "${rigConsole#user-}" >> "$rigWs/.local/.agents/magic-team.agent.env"
@@ -514,11 +481,11 @@ rigAssert "an answer from any other account is never just a refusal: it goes to 
 rigPostsWith(){ ## text -- how many posts of the scenario hold it
 	LC_ALL=C grep -l -F -- "$1" "$rigDir"/post.* 2> /dev/null | wc -l | tr -d ' '
 }
-rigConfirmPost="$( LC_ALL=C grep -l -F 'the accept of the review of' "$rigDir"/post.* 2> /dev/null | head -1 )"
+rigConfirmPost="$( LC_ALL=C grep -l -F 'the accept of the review of' "$rigDir"/post.* 2> /dev/null | LC_ALL=C sed -n 1p )"
 rigAssert "the confirmation is its own message to the human-owner, naming the console account, the verdict and the item" \
 	"$( rigPostsWith 'the accept of the review of' ):$( rigHas "$rigConfirmPost" "$rigItem" ):$( rigHas "$rigConfirmPost" 'user-' ):$( rigHas "$rigConfirmPost" '"channel":"URIGOWNER"' )" "1:yes:yes:yes"
 ## HIS NO LEAVES IT OPEN, HIS YES GIVES IT: the confirmation is a request in the questions store; his reply in its thread is read by the sweep (--intern-op-pending-reply-collect).
-rigReqId="$( LC_ALL=C sed -n 's/^PENDING \([^ ]*\) .*/\1/p' "$rigDir/answer" | head -1 )"
+rigReqId="$( LC_ALL=C sed -n 's/^PENDING \([^ ]*\) .*/\1/p' "$rigDir/answer" | LC_ALL=C sed -n 1p )"
 rigReqTs="$( LC_ALL=C awk '/^question-ts: / { print $2 ; exit ; }' "$rigWs/.local/questions/$rigReqId.md" 2> /dev/null )"
 [ -n "$rigReqId" ] && [ -n "$rigReqTs" ] || rigRefuse "the confirmation of the console verdict was not recorded as a request, so his answer could not be measured"
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"confirm?"},{"ts":"1700000700.000003","user":"URIGOWNER","text":"yes, go on","thread_ts":"%s"}],"has_more":false}\n' "$rigReqTs" "$rigReqTs" > "$rigDir/replies.$rigReqTs.json"
@@ -531,7 +498,7 @@ printf 'HUMAN_OWNER_CONSOLE_ACCOUNT=rig-owner-elsewhere\n' >> "$rigWs/.local/.ag
 rigHandback "rig work done"
 rigPendId="$( rigId )"
 rigOp "$rigDir/answer" --manager-pending-reply-answer --id "$rigPendId" --answer accept
-rigReqId="$( LC_ALL=C sed -n 's/^PENDING \([^ ]*\) .*/\1/p' "$rigDir/answer" | head -1 )"
+rigReqId="$( LC_ALL=C sed -n 's/^PENDING \([^ ]*\) .*/\1/p' "$rigDir/answer" | LC_ALL=C sed -n 1p )"
 rigReqTs="$( LC_ALL=C awk '/^question-ts: / { print $2 ; exit ; }' "$rigWs/.local/questions/$rigReqId.md" 2> /dev/null )"
 [ -n "$rigReqId" ] && [ -n "$rigReqTs" ] || rigRefuse "the second confirmation was not recorded as a request"
 printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"confirm?"},{"ts":"1700000700.000003","user":"URIGOWNER","text":"no","thread_ts":"%s"}],"has_more":false}\n' "$rigReqTs" "$rigReqTs" > "$rigDir/replies.$rigReqTs.json"

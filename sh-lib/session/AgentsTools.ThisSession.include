@@ -137,7 +137,6 @@ AgentsToolsThisSessionThread(){ ## the operation's arguments
 	LC_ALL=C awk -v thread="$threadId" -v own="$threadOwn" -v member="${MDAT_SPAWN_AGENT:-}" -v memberId="$threadMemberId" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionThreadRead.awk" \
 		"$agentsSessionChatReadPath" "$threadFile/$agentsSessionChatName"
-	AgentsToolsSessionChatReadPathDone
 }
 
 ## --wait-session-channel: Wait on the `chat:` source alone, by the caller's floor; the --to-@ filters union.

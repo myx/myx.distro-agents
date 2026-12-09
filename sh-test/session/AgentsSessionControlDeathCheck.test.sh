@@ -1,30 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check on the death of a run, as the control thread of its session judges it, tells it and asks about
-## it (--intern-session-control, sh-lib/session/AgentsTools.SessionControlDeath.include), run rather than read, against a rig
-## workspace built here: spawn records, session stores, a board, and a process list and a Slack of the rig's own.
-## Held:
-##   1. WHAT A DEATH IS. The process of a run gone, its supervising shell gone, its record still open, and no word
-##      on the record that it was killed: one line in control/dead of the session's folder, with its id, its member,
-##      whether it was the executor or a participant and when it was found, written once, and the state reads
-##      `member-dead`. No death: a run its supervising shell is still closing; a run that lives, whatever it handed
-##      back; one that is resumed for its handback; a closed record, however it was closed; a run the console killed.
-##   2. A RECORD THAT NAMES NO SUPERVISING SHELL is given its closing time (SESSION_CONTROL_CLOSING_SECONDS) from the
-##      moment its process was first seen gone, kept in control/gone, which outlives the thread: no death before, a
-##      death after, and an ordinary end where the record closes in time.
-##   3. THE THREAD STAYS while a death is not settled, with a participant alive and with none, and asks once.
-##   4. WHO IS TOLD AND WHO IS ASKED. Every death is asked: one question of the kind decision, as the team bot, with
-##      four options. To the member that brought the run in where the run works an item and that member still runs in
-##      the session it reports to: one post there and no note beside it. Every other death -- no item, no reviewer, or
-##      none live -- goes to the next rung, magic-coordinator, in the thread of the dead run's own session, else in
-##      magic-team, never to the human-owner; the message of its end is told as before beside it.
-##   5. WHAT THE QUESTION SAYS, and that it is recorded as every decision is: its record open, its number emoji placed.
-##   6. A POST THAT FAILS is tried again and asked once. A POST THAT HANGS holds no tick and is ended at its bound.
-##   7. WHO SPEAKS: a death the thread keeps is the thread's while it lives, and a death it told is told by no other.
-##   8. A RUN PARKED ON ITS HANDBACK OR DISMISSED IS NOT DEAD (S6.34): its handback is its result, so its record
-##      is closed as an ordered end and no line, note or question is made about it.
-## Red before the change: every assertion but the controls. Offline: a curl first on PATH answers as Slack and opens
-## no socket; a ps beside it lists the rig's runs only, stand-in processes, never a real CLI. Every thread, post and
-## stand-in this check starts is ended by it, through the rig's helpers.
+## Check of how a session control thread judges, tells and asks about the death of a run, on an offline rig. See MAGIC.md.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -38,6 +13,7 @@ rigRefuse(){
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 . "$rigPackage/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's helper for control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionControlDeathCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data" ; rigSlack="$rigTmp/slack"
@@ -45,8 +21,7 @@ rigSp="$rigWs/.local/agents/spawned" ; rigStores="$rigWs/.local/agents/sessions"
 mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigSp" "$rigStores" "$rigHome" "$rigSkills" "$rigSlack"
 rigBoardStates "$rigData" running review
 rigHost="$( hostname -s 2> /dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
-## Every thread and stand-in of this check, and every post a thread of it started: at its end each is ended, with
-## what it started, while it is still itself. The Slack of the rig is let go first, so no post waits on it.
+## At the end every thread, stand-in and post of this check is ended; the rig's Slack is let go first.
 rigStarted=""
 rigCleanup(){
 	local cleanFile
@@ -63,8 +38,7 @@ rigCleanup(){
 trap 'rigCleanup ; rigControlThreadsEnd "$rigTmp" ; chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 trap 'exit 1' INT TERM
 
-## THE RIG'S OWN PROCESS LIST, as AgentsSessionControlStateCheck keeps it: the whole-host listing is the rig's own
-## list, each line only while its process lives, and every other call goes to the real ps.
+## The whole-host listing is the rig's own list, each line while its process lives; other calls go to the real ps.
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
 cat > "$rigTmp/bin/ps" <<'RIGPS'
@@ -84,10 +58,7 @@ case " $* " in
 esac
 exec "${0%/*}/ps.real" "$@"
 RIGPS
-## THE RIG'S SLACK. Each call is logged with its method and the token it was made under, and each body it carried.
-## A post gets a ts of its own. A line of slack/post-errors is the error the next post is answered with, and while
-## slack/hang stands a post is not answered at all: the body of such a post is kept apart, in bodies.refused and in
-## bodies.hung, so slack/bodies holds the posts that Slack took.
+## The rig's Slack logs each call; slack/post-errors refuses the next post, slack/hang leaves one unanswered.
 cat > "$rigTmp/bin/curl" <<'RIGCURL'
 #!/bin/sh
 rigDir="${0%/*}/../slack"
@@ -125,9 +96,7 @@ PATH="$rigTmp/bin:$PATH"
 export PATH
 [ "$( command -v ps )" = "$rigTmp/bin/ps" ] && [ "$( command -v curl )" = "$rigTmp/bin/curl" ] \
 	|| rigRefuse "the rig's own ps and curl are not first on PATH, so this check would read the host's process list or issue a real request"
-## The closing time of a record is twelve seconds here, which two ticks of a loaded machine stay within, and a tick one. The bound of a post is thirty seconds, which
-## no post of this rig reaches on a loaded machine, and two where a scenario is about the bound: a post that is
-## ended at its bound is tried again, and what that does is held by those scenarios, not left to the load.
+## Closing time 12 s and tick 1 s; the post bound is 30 s, and 2 s only where a scenario is about the bound.
 rigBound(){ ## seconds
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\nSESSION_CONTROL_TICK_SECONDS=1\nSESSION_CONTROL_CLOSING_SECONDS=12\nSESSION_CONTROL_POST_SECONDS=%s\n' "$1" > "$rigWs/.local/.agents/magic-team.agent.env.rig" \
 		&& mv -f "$rigWs/.local/.agents/magic-team.agent.env.rig" "$rigWs/.local/.agents/magic-team.agent.env"
@@ -147,11 +116,10 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 ))
 	fi
 }
-## A record is put in place by one rename, as the tooling closes one: no tick of a running thread reads half of it.
+## A spawn record, put in place by the session store's own writer.
 rigRec(){ ## run id, which is its sandbox too; session id; member; status; more frontmatter lines (may be empty)
-	mkdir -p "$rigSp/$1"
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: %s\nworkspace: rigws\nowner: %s\nstatus: %s\nstarted-at: 2026-10-13 09:00 +0300\n%s---\n\n# Spawn session: %s\n' \
-		"$2" "$1" "$rigHost" "$3" "$4" "${5:-}" "$2" > "$rigSp/$1/$1.md.rig" && mv -f "$rigSp/$1/$1.md.rig" "$rigSp/$1/$1.spawn.md"
+		"$2" "$1" "$rigHost" "$3" "$4" "${5:-}" "$2" | rigOwnerSpawnPut "$1" || rigRefuse "the session store would not write the record of $1"
 }
 rigClosed='resolved-at: 2026-10-13 09:30 +0300
 '
@@ -165,13 +133,11 @@ rigHeader(){ ## run id, header name -- its value in the frontmatter of that run'
 		fenceCount == 1 && index( $0, wantName ) == 1 { print substr( $0, length( wantName ) + 1 ) ; exit ; }
 	' "$rigSp/$1/$1.spawn.md" 2> /dev/null
 }
-## A stand-in process under its own pid that only waits; with a run id given it stands in the rig's process list
-## as that run, by its own --session-id word. Sets rigStandPid.
+## A stand-in that only waits, listed as the given run by its --session-id word. Sets rigStandPid.
 rigStandPid=""
 rigStand(){ ## run id (may be empty)
 	sleep 600 > /dev/null 2>&1 < /dev/null &
-	## The tooling keeps the process list it read for 10 s (.local/temp/ps-args.txt), so a stand-in that
-	## starts or ends after that read is seen only once the kept one goes.
+	## The tooling keeps the process list it read for 10 s, so it is dropped when a stand-in starts or ends.
 	rm -f "$rigWs/.local/temp/ps-args.txt" 2> /dev/null
 	rigStandPid=$!
 	rigProcNote "$rigStandPid" ; rigStarted="$rigStarted $rigStandPid"
@@ -218,7 +184,6 @@ rigThreadEnd(){ ## pid of a thread of this check -- TERM, and its end waited for
 rigState(){ ## session id -- the word of its state file
 	LC_ALL=C sed -n 's/^state: //p' "$rigStores/$1/control/state" 2> /dev/null | LC_ALL=C sed -n '1p'
 }
-rigStateIs(){ [ "$( rigState "$1" )" = "$2" ] ; } ## session id, word
 rigControl(){ ## session id -- the names in its control folder, a space between them
 	( cd "$rigStores/$1/control" 2> /dev/null && ls -A | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )
 }
@@ -280,9 +245,6 @@ rigAsks(){ ## session id
 		LC_ALL=C sed -n 's/^address-to: //p' "$asksFile" | LC_ALL=C sed -n '1p'
 	done | LC_ALL=C tr '\n' ';'
 }
-rigSaid(){ ## fixed text -- how many lines of the last stderr hold it
-	LC_ALL=C grep -c -F -- "$1" "$rigTmp/err" || :
-}
 rigGoneNotes(){ ## session id, run id -- how many lines of control/gone note that run
 	LC_ALL=C awk -v wantRun="$2" '$1 == wantRun && $2 ~ /^[0-9]+$/ { noteCount++ ; } END { print noteCount + 0 ; }' "$rigStores/$1/control/gone" 2> /dev/null || printf '0\n'
 }
@@ -318,8 +280,8 @@ while [ "$rigTen" -lt 10 ] ; do rigOne d-gone ; rigTen=$(( rigTen + 1 )) ; done
 rigAssert "a death is recorded once and asked once: after ten more ticks one line, one question to its reviewer, one open record" \
 	"$( rigDeadLines d-gone ):$( rigQuestions d-gone ):$( rigAsks d-gone )" "1:CRIG00001 - magic-coordinator;:magic-coordinator;"
 ## Its supervising shell is still closing it.
-rigStand '' ; rigShell="$rigStandPid"
-rigRec d-closng d-closng keeper-rig spawn-started "supervisor-process: $( rigProcBegan "$rigShell" )
+rigStand ''
+rigRec d-closng d-closng keeper-rig spawn-started "supervisor-process: $( rigProcBegan "$rigStandPid" )
 "
 rigOne d-closng ; rigOne d-closng ; rigOne d-closng
 rigAssert "a run that its supervising shell is still closing is no death: three ticks record none, note no moment and write no state" \
@@ -335,19 +297,17 @@ spawns: item-wait
 rigStand d-wait
 rigOne d-wait
 rigAssert "a run that handed back and waits for its review is alive: running, and no death" "$( rigState d-wait ):$( rigDeadLines d-wait )" "running:0"
-## A RUN A PAUSE HOLDS (S19.3): its process gone and its record open is the pause's own state, never a death, so nothing
-## asks about it and nothing restarts it. Its session writes no state word: no run alive with a record open is none of the
-## three (AgentsTools.InternSessionControl.include, what the state holds).
-mkdir -p "$rigStores/d-held"
-printf '2026-11-04T06:00:00Z rig\n' > "$rigStores/d-held/paused"
+## A paused run, its process gone and record open, is never a death, and its session writes no state word.
+rigOwnerStore AgentsSessionMarkerFileInto rigMarkFile d-held paused || rigRefuse "the session store names no pause mark"
+mkdir -p "${rigMarkFile%/*}" ; printf '2026-11-04T06:00:00Z rig\n' > "$rigMarkFile"
 rigRec d-held d-held keeper-rig spawn-started "supervisor-process: $rigGoneShell
 "
 rigOne d-held ; rigOne d-held
 rigAssert "a paused run whose process is gone is no death, and its session states nothing new: no run alive and a record open is none of the three words" \
 	"$rigRc:$( rigDeadLines d-held ):$( rigState d-held )" "0:0:"
 ## It is resumed for its handback: the process its record names lives, and no line of the list carries its word.
-rigStand '' ; rigResumed="$rigStandPid"
-rigRec d-resume d-resume keeper-rig spawn-started "run-process: $( rigProcBegan "$rigResumed" )
+rigStand ''
+rigRec d-resume d-resume keeper-rig spawn-started "run-process: $( rigProcBegan "$rigStandPid" )
 supervisor-process: $rigGoneShell
 "
 rigOne d-resume
@@ -366,19 +326,17 @@ killed-by: rig
 killed-at: 2026-10-13T06:10:00Z
 "
 rigOne d-killed ; rigOne d-killed ; rigOne d-killed
-## The thread closes that record as an ordered end, so the session of a run it was the last of reads
-## finished: the close is what the state file then says, and no death, note or question is made.
+## The thread closes that record as an ordered end, so its session reads finished with no note or question.
 rigAssert "a run the console killed is no death: none recorded, nothing posted, and its record closed as an ordered end" \
 	"$rigRc:$( rigDeadLines d-killed ):[$( rigState d-killed )]:$( rigPosts '`d-killed`' | LC_ALL=C grep -c . ):$( rigHeader d-killed status )" "0:0:[finished]:0:spawn-ended-without-close"
 
-## S6.34: a run the harness ended on its handback is not dead. It parked on its handback, or it was
-## dismissed and gave one, and the harness leaves its record as it was: the handback is already its
-## result, so no line is recorded, no question raised, and its record is closed as an ordered end.
+## A run parked on its handback, or dismissed after giving one, is not dead: its record is closed as an ordered end.
 rigItem item-park d-park human-owner
 rigRec d-park d-park keeper-rig spawn-started "supervisor-process: $rigGoneShell
 spawns: item-park
 "
-mkdir -p "$rigStores/d-park" ; date +%s > "$rigStores/d-park/parked"
+rigOwnerStore AgentsSessionMarkerFileInto rigMarkFile d-park parked || rigRefuse "the session store names no park mark"
+mkdir -p "${rigMarkFile%/*}" ; date +%s > "$rigMarkFile"
 rigOne d-park ; rigOne d-park
 rigAssert "a run parked on its handback, its process gone and its record open, is no death: no line, no question, and its record is closed" \
 	"$( rigDeadLines d-park ):$( rigPosts '`d-park`' | LC_ALL=C grep -c . ):$( rigHeader d-park status )" "0:0:spawn-ended-without-close"
@@ -386,7 +344,8 @@ rigItem item-dism d-dism human-owner
 rigRec d-dism d-dism keeper-rig spawn-started "supervisor-process: $rigGoneShell
 spawns: item-dism
 "
-mkdir -p "$rigStores/d-dism" ; date +%s > "$rigStores/d-dism/dismissed" ; : > "$rigStores/d-dism/dismissed.handback"
+rigOwnerStore AgentsSessionMarkerFileInto rigMarkFile d-dism dismissed || rigRefuse "the session store names no dismissal mark"
+mkdir -p "${rigMarkFile%/*}" ; date +%s > "$rigMarkFile" ; : > "$rigMarkFile.handback"
 rigOne d-dism ; rigOne d-dism
 rigAssert "a run dismissed after giving its handback, its process gone and its record open, is no death either: no line, no question, and its record is closed" \
 	"$( rigDeadLines d-dism ):$( rigPosts '`d-dism`' | LC_ALL=C grep -c . ):$( rigHeader d-dism status )" "0:0:spawn-ended-without-close"
@@ -406,7 +365,7 @@ rigRec d-old d-old keeper-rig spawn-started "spawns: item-old
 rigOne d-old
 rigNoted="$( cat "$rigStores/d-old/control/gone" 2> /dev/null )"
 rigAssert "its process gone and its record open: the first tick notes that moment for the run in control/gone, and records no death" \
-	"$rigRc:$( printf '%s\n' "$rigNoted" | LC_ALL=C grep -c -E '^d-old [0-9]+$' ):$( rigDeadLines d-old ):[$( rigState d-old )]:$( rigSaid 'no run of it is alive on this host and 1 record(s) are still open' )" "0:1:0:[]:1"
+	"$rigRc:$( printf '%s\n' "$rigNoted" | LC_ALL=C grep -c -E '^d-old [0-9]+$' ):$( rigDeadLines d-old ):[$( rigState d-old )]:$( LC_ALL=C grep -c -F -- 'no run of it is alive on this host and 1 record(s) are still open' "$rigTmp/err" || : )" "0:1:0:[]:1"
 rigOne d-old
 rigAssert "a tick within the closing time records no death, and a thread started again reads the same moment: the closing time is not started anew" \
 	"$( rigDeadLines d-old ):$( cat "$rigStores/d-old/control/gone" 2> /dev/null )" "0:$rigNoted"
@@ -547,7 +506,7 @@ rigAssert "the question names the dead member and its session, says that it was 
 	"$( printf '%s' "$rigBody" | LC_ALL=C grep -c -F -- 'keeper-myx died' ):$( printf '%s' "$rigBody" | LC_ALL=C grep -c -F -- 'daily of Monday' ):$( printf '%s' "$rigBody" | LC_ALL=C grep -c -F -- 'the executor' ):$( printf '%s' "$rigBody" | LC_ALL=C grep -c -F -e '\nd-ho' -e '\n`d-ho' )" "1:1:1:0"
 rigAssert "the question of a dead participant says that it was a participant" "$( rigQuestionBody d-part | LC_ALL=C grep -c -F -- 'a participant' )" "1"
 rigAssert "it offers four numbered options whose first words are resume, fresh, close and kill, in that order" \
-	"$( printf '%s' "$rigBody" | LC_ALL=C awk '{ atOne = index( $0, "1️⃣ resume:" ) ; atTwo = index( $0, "2️⃣ fresh:" ) ; atThree = index( $0, "3️⃣ close:" ) ; atFour = index( $0, "4️⃣ kill:" ) ; print ( atOne > 0 && atTwo > atOne && atThree > atTwo && atFour > atThree ) ? "four-in-order" : atOne ":" atTwo ":" atThree ":" atFour ; exit ; }' )" "four-in-order"
+	"$( printf '%s' "$rigBody" | LC_ALL=C awk '{ atOne = index( $0, "1️⃣ resume:" ) ; atTwo = index( $0, "2️⃣ fresh:" ) ; atThree = index( $0, "3️⃣ close:" ) ; atFour = index( $0, "4️⃣ kill:" ) ; print ( atOne > 0 && atTwo > atOne && atThree > atTwo && atFour > atThree ) ? "four-in-order" : atOne ":" atTwo ":" atThree ":" atFour ; }' )" "four-in-order"
 rigAssert "it is posted as any decision is: filled from the template of a decision, and the number emoji of its four options are placed under it by the team bot" \
 	"$( printf '%s' "$rigBody" | LC_ALL=C grep -c -F -- '🧭 Decision' ):$( printf '%s' "$rigBody" | LC_ALL=C grep -c -F -- 'How to answer' ):$rigReacts" "1:1:4"
 rigAssert "every post of the rig was made as the team bot, and none under another account" \
@@ -564,8 +523,7 @@ rigAssert "the stub refuses the first post: no question stands, no record is ope
 	"[$( rigQuestions d-retry )]:[$( rigAsks d-retry )]:$( rigDeadLine d-retry d-retry | LC_ALL=C grep -c -F -- 'asked=' ):$( rigLogHas d-retry 'it is tried again' | LC_ALL=C awk '{ print ( $1 >= 1 ) ? "said" : "not-said" ; }' ):$( LC_ALL=C grep -c -F -- '`d-retry`' "$rigSlack/bodies.refused" 2> /dev/null )" "[]:[]:0:said:1"
 rigOne d-retry ; rigSettle d-retry
 rigAssert "and takes the second: one question stands where it was sent, and one record is open" "$( rigQuestions d-retry ):$( rigAsks d-retry )" "CRIG00001 - magic-coordinator;:magic-coordinator;"
-## The post is ended at its bound after Slack took the question and before the post could mark it: the stub does
-## not answer the first emoji.
+## Ended at its bound after Slack took the question, before the post marked it: the first emoji is left unanswered.
 rigItem item-cut d-cut human-owner
 rigRec d-cut d-cut keeper-rig spawn-started "supervisor-process: $rigGoneShell
 spawns: item-cut
@@ -622,22 +580,21 @@ echo "-- 7. who speaks: the thread while it lives, and a death it told is told b
 rigInside(){ ## lines of a script, run inside the tooling's own context in the rig workspace
 	printf '%s\n' "$@" | rigCall --intern-mcp-execute 2> "$rigTmp/inside.err"
 }
-rigHeld="$( rigInside '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlDeath.include"' 'AgentsToolsSessionControlDeathHeld s-hang d-hang ; echo "rig-held=$?"' 'AgentsToolsSessionControlDeathHeld d-plain d-plain ; echo "rig-settled=$?"' | LC_ALL=C grep '^rig-' | LC_ALL=C tr '\n' ' ' )"
+rigHeld="$( rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionControlDeath.include' 'AgentsToolsSessionControlDeathHeld s-hang d-hang ; echo "rig-held=$?"' 'AgentsToolsSessionControlDeathHeld d-plain d-plain ; echo "rig-settled=$?"' | LC_ALL=C grep '^rig-' | LC_ALL=C tr '\n' ' ' )"
 rigThreadEnd "$rigHang"
-rigHeldAfter="$( rigInside '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlDeath.include"' 'AgentsToolsSessionControlDeathHeld s-hang d-hang ; echo "rig-held=$?"' | LC_ALL=C grep '^rig-' | LC_ALL=C tr '\n' ' ' )"
 rigAssert "a death the thread keeps and has not settled is held by it while it lives, for the advance pass to leave alone; one of a session with no thread alive is not, and none is once the thread has ended" \
-	"$rigHeld$rigHeldAfter" "rig-held=0 rig-settled=1 rig-held=1 "
+	"$rigHeld$( rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionControlDeath.include' 'AgentsToolsSessionControlDeathHeld s-hang d-hang ; echo "rig-held=$?"' | LC_ALL=C grep '^rig-' | LC_ALL=C tr '\n' ' ' )" "rig-held=0 rig-settled=1 rig-held=1 "
 rigBodies="$( wc -l < "$rigSlack/bodies" | LC_ALL=C tr -d ' ' )"
-rigInside '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"' "AgentsToolsSpawnProxyEndNotice '$rigSp/d-hang/d-hang.spawn.md' ; AgentsToolsSpawnProxyEndNotice '$rigSp/d-ho/d-ho.spawn.md' missing" > /dev/null
+rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.include' "AgentsToolsSpawnProxyEndNotice '$rigSp/d-hang/d-hang.spawn.md' ; AgentsToolsSpawnProxyEndNotice '$rigSp/d-ho/d-ho.spawn.md' missing" > /dev/null
 rigAssert "a death the thread told is told by no other closer: the record keeps that it was told, and the one function that tells an end says nothing more of that run" \
 	"$( [ -n "$( rigHeader d-hang death-told )" ] && [ -n "$( rigHeader d-ho death-told )" ] && echo marked ):$(( $( wc -l < "$rigSlack/bodies" | LC_ALL=C tr -d ' ' ) - rigBodies ))" "marked:0"
 rigRec d-other d-other keeper-rig spawn-ended-without-close "${rigClosed}${rigAsked}supervisor-process: $rigGoneShell
 "
-rigInside '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"' "AgentsToolsSpawnProxyEndNotice '$rigSp/d-other/d-other.spawn.md' missing" > /dev/null
+rigInside '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.include' "AgentsToolsSpawnProxyEndNotice '$rigSp/d-other/d-other.spawn.md' missing" > /dev/null
 rigAssert "control: a run no thread told is told by that function as before, as one that posted no handback" \
 	"$( rigPosts 'posted no handback' '`d-other`' | LC_ALL=C tr '\n' ';' )" "${rigReqThread%%:*} ${rigReqThread#*:} magic-coordinator;"
 rigAssert "no text the thread posts is written in its code: each is a block of the note template" \
-	"$( LC_ALL=C grep -c -e 'died:' -e 'What should be done' -e 'resume:' "$rigPackage/sh-lib/session/AgentsTools.SessionControlDeath.include" "$rigPackage/sh-lib/session/AgentsTools.InternSessionControl.include" 2> /dev/null | LC_ALL=C awk -F: '{ textCount += $NF ; } END { print textCount + 0 ; }' ):$( LC_ALL=C grep -c -x -e '## run-died' -e '## question' -e '## options' -e '## context' "$rigPackage/sh-lib/templates/tooling-note.post.format.md" )" "0:4"
+	"$( LC_ALL=C grep -c -e 'died:' -e 'What should be done' -e 'resume:' "$rigPackage"/sh-lib/*/AgentsTools.SessionControlDeath.include "$rigPackage"/sh-lib/*/AgentsTools.InternSessionControl.include 2> /dev/null | LC_ALL=C awk -F: '{ textCount += $NF ; } END { print textCount + 0 ; }' ):$( LC_ALL=C grep -c -x -e '## run-died' -e '## question' -e '## options' -e '## context' "$rigPackage"/sh-lib/*/tooling-note.post.format.md )" "0:4"
 
 echo ""
 if [ "$rigFails" -ne 0 ] ; then

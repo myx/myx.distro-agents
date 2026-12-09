@@ -1,30 +1,26 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.OpManagerConfigSet.include -- the operation `--manager-config-set`, sourced by AgentsTools.ManagerConfig.include with the operation's arguments.
-## Saves one changeable setting, a row of THE CHANGEABLE SETTINGS, and nothing else: the
-## one operation here that writes. A key of the configuration is none of them, and is
-## refused as any other. AN EMPTY VALUE REMOVES THE SETTING: its key is taken out of the
-## file, and no key with nothing after it is ever written. One row a program reads. Its
-## form is the help entry's.
+## AgentsTools.OpManagerConfigSet.include -- `--manager-config-set`, sourced by AgentsTools.ManagerConfig.include with its arguments.
+## Saves one declared changeable setting and prints one row; an empty value removes the key. Its form is the help entry's.
 		local setOp="$1" setSubject setGroup setKey setKind setPlaces setDefault setTakes setSave setKeys="" setFound="" setValues="" setHow="" setWhere="" setNone="" setScope="" setFile="" setSaved
 		shift
 		if [ $# -ne 2 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $setOp: syntax is $setOp <key> <value>, got $# argument(s) -- nothing was saved" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsManagerConfigSettingTakes > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSettings.include"
 		while IFS='|' read -r setSubject setGroup setKey setKind setPlaces setDefault setTakes setSave ; do
 			[ -n "$setKey" ] || continue
 			setKeys="$setKeys${setKeys:+, }$setKey"
 			[ "$setKey" != "$1" ] || { setFound="$setKind" ; setValues="$setTakes" ; setHow="$setPlaces" ; setWhere="${setSave:-}" ; setNone="$setDefault" ; }
 		done <<< "$agentsManagerConfigSettings"
-		## Nothing that was given is repeated in a refusal: a word that is no key and no value
-		## of a setting may be anything, a secret pasted by mistake among it.
+		## A refusal repeats nothing that was given: it may be a secret pasted by mistake.
 		if [ -z "$setFound" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $setOp: the key given is none of the changeable settings -- nothing was saved. Its keys: $setKeys" >&2
 			set +e ; return 1
 		fi
-		[ -z "$setFound" ] || setValues="$( AgentsToolsManagerConfigSettingOffers "$setValues" )" || :
+		setValues="$( AgentsToolsManagerConfigSettingOffers "$setValues" )" || :
 		## another name of a value is saved as the value it means
 		set -- "$1" "$( AgentsToolsManagerConfigSettingFormer "$1" "$2" )"
 		if [ -n "$2" ] && ! AgentsToolsManagerConfigSettingTakes "$setFound" "$setValues" "$2" "" ; then
@@ -41,12 +37,7 @@
 			echo "⛔ ERROR: $MDSC_CMD $setOp: there is no file to save $1 in: the operating system gives the user who runs this call no name -- nothing was saved" >&2
 			set +e ; return 1
 		fi
-		## A setting of the workspace is changed for everybody. Whoever reaches this arm is the
-		## console's operator, who stands at least equal to magic-coordinator: a member's
-		## session, magic-coordinator's among them, was refused where the family is dispatched.
-		## The empty value: the key is taken out, where the setting is kept, by the operation
-		## that removes one, and what the file holds of it then is read back. Its row says so,
-		## with the default the setting is at now.
+		## Only the console's operator reaches this arm. An empty value removes the key, and the file is read back.
 		if [ -z "$2" ] ; then
 			if [ "$setWhere" = "system" ] ; then
 				AgentsToolsManagerConfigSystemDrop "$1" || :

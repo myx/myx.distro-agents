@@ -1,43 +1,8 @@
 #!/usr/bin/env bash
-## Behavioural check on the section `Pending Questions` of the manager screen (sh-lib/manager/LocalManagerScreen.py), run
-## rather than read. The screen's own code runs through the stand-in terminal of the driver
-## (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it calls a stand-in script
-## (check-fixtures/manager-screen.tools.stub.sh), which notes each start and prints the case's fixture: text in the
-## form `--read-pending-reply --team-member <member> --any-owner` prints, a record `PENDING-REPLY: <id>` with its fields,
-## `asker-live:` and `question:`, and `PENDING-REPLIES: <count>` last. The time of day is the case's own.
-## Held: the screen asks `--read-pending-reply --team-member magic-coordinator --any-owner`, while the section is shown and
-## not at the root, where the counter of the status line is the list of sessions' own, and where, whatever is shown, it
-## asks the same operation with `--count`, which prints only the number: the row `Pending Questions` shows it, as
-## `Pending Questions [N]`, at the root and under Magic-Team (Agents) alike; each open ask is one row under
-## the row that goes up, the newest first, with the mark of an asker that is gone, how long ago it was asked, the
-## mark of its kind, who asks, of whom, and the first line of its question; the left pane shows the selected ask
-## whole: its kind and tag, who asks and of whom, since when, whether its asker is alive and what that means, its
-## asking session and item, where it was posted, a field the read prints beyond those under its own name, and the
-## first line of the question broken to the width of the pane; on the section itself and on the row that goes up
-## the pane says how many wait and how many have no asker any more; a store with no open ask shows an empty level
-## and says that nothing waits; no key answers an ask: typing and Enter call nothing but the read, open no line
-## and dive nowhere; and a read that fails keeps the rows, marked as old. And the selected ask is read by its id
-## while it is selected, and only then: once that read has come, the pane shows in the place of the first line the
-## whole question, its options numbered as they were asked, what else its post was filled with under the names
-## of its slots, the refused call of a permission, the entries of a permission set, numbered, and its own fields,
-## a held change with its whole diff as it is, and last the other fields of its record; an ask made before its
-## slots were kept shows its post as the question; the pane scrolls. And an ask is answered from here: while it is
-## selected the screen reads `--manager-pending-reply-read --id <id>`, and names in the status line, while the list
-## has the keys, only the keys that row says apply; Enter and y open the dialog of the answer, with who asked and of
-## whom, the question, its answers with their numbers and what each does, a digit choosing one, and a field for
-## words, or for a plain question the field of its answer, an empty one refused inside; j and d confirm a reject
-## and a dismissal in a small dialog; o shows the link in a box; each act is one call of its operation, the list is
-## read again after it, its success stands in the status line and its refusal whole in a box. Until that row was
-## read the keys open nothing.
-## Offline: no operation of the real tooling is called, and no ask is read from this machine.
-## Reconciled for F11.0: the left pane has no `keys:` line any more; every dialog has bigger margins inside its frame
-## (two empty lines under its top, one more under its buttons, three blank cells at each side), so its box is four
-## cells wider and two lines taller and what it holds stands where it stood.
-## Reconciled for F11.5: Pending Questions is the second root, key 2, and the list of the sessions is Active Sessions of Activity (`root active-sessions`, `table list:magic-team/activity`).
-## Reconciled for the count of Pending Questions : the root reads the count of the asks (`--count`) whatever is shown, so the starts of the cases of the list leave it out (rigCalls, rigOtherCalls, rigReading); the cases of the count are the last.
+## Check of the section `Pending Questions` of the manager screen, on stand-in terminal and dispatcher. See MAGIC.md.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
+rigScreen=( "$MDLT_ORIGIN"/myx/myx.distro-.local/sh-lib/*/LocalManagerScreen.py )
 rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
 rigDriver="$rigFixtures/manager-screen.driver.py"
 rigTools="$rigFixtures/manager-screen.tools.stub.sh"
@@ -63,9 +28,7 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigRead="--read-pending-reply --team-member magic-coordinator --any-owner"
-## The fixture of three open asks, as the operation prints them: a decision of eleven days whose asker is gone,
-## a permission of three hours whose asker runs, with an item, and a question of 25 minutes of a session that is
-## not measured, with one field more than the screen sets out itself.
+## Three open asks: a decision whose asker is gone, a permission with an item, a question with one extra field.
 cat > "$rigTmp/three.asks" <<'RIGASKS'
 PENDING-REPLY: 0d7affda-0000-4000-8000-000000000001
 status: reply-pending
@@ -175,8 +138,7 @@ get early
 advance 2
 wait list 30
 RIGSCRIPT
-## R16 : the waiting word stands IN THE PANE ALONE and never in the notice, so what
-## this reads here is that nothing of the asks is read yet; the word itself is `Focus`'s to check.
+## The waiting word stands in the pane alone, so what is read here is that nothing of the asks was read yet.
 rigAssert "at the root, before the selection has rested on the section, nothing of the asks is read" "$( rigVal first.selected ) [$( rigReading first )]" "pending []"
 rigAssert "entering the section starts the read"                     "$( rigVal asked.path ) $( rigReading asked )" "pending list:pending"
 rigAssert "it is the read of every owner's asks, named for magic-coordinator" "[$( LC_ALL=C grep -v -x -e '--manager-place-list' -e "$rigRead --count" "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C sed -n '1p' )]" "[$rigRead]"
@@ -326,15 +288,13 @@ rigAssert "the level is marked as old"                               "[$( rigVal
 rigAssert "and what the read wrote is shown in a box"                  "[$( rigVal bad.dialogTitle )] [$( rigVal bad.dialogHolds )]" "[A read failed] [operation: --read-pending-reply --team-member magic-coordinator --any-owner / rig-tools: a line that is no error / rig-tools: ⛔ ERROR: the rig said fail]"
 rigAssert "a good read takes the mark away"                          "[$( rigVal mended.failed )] [$( rigVal mendedTitle )]" "[] [Pending Questions]"
 
-## Four asks for the read of one ask by its id: the decision above, asked before its slots were kept; the
-## permission above, with its slots and its refused call; a permission set with its entries; a held change with
-## its diff. For each, what that read prints: the lines of the list, then what the stores hold of it.
-rigD=0d7affda-0000-4000-8000-000000000001 ; rigP=0e0c1c26-0000-4000-8000-000000000002
-rigT=4a4a4a4a-0000-4000-8000-000000000004 ; rigC=5c5c5c5c-0000-4000-8000-000000000005
+## Four asks for the read by id: no kept slots, a refused call, a permission set, a held change with its diff.
+rigAskDecision=0d7affda-0000-4000-8000-000000000001 ; rigAskPermission=0e0c1c26-0000-4000-8000-000000000002
+rigAskSet=4a4a4a4a-0000-4000-8000-000000000004 ; rigAskChange=5c5c5c5c-0000-4000-8000-000000000005
 {
-	LC_ALL=C sed -n '1,28p' "$rigTmp/three.asks"
+	LC_ALL=C awk '$1 == "PENDING-REPLY:" && ++askCount > 2 { exit ; } { print ; }' "$rigTmp/three.asks"
 	cat <<RIGASKS
-PENDING-REPLY: $rigT
+PENDING-REPLY: $rigAskSet
 status: reply-pending
 owner: magic-developer
 kind: permission-set
@@ -347,7 +307,7 @@ asked-at: 2026-10-13 01:00 +0300
 asker-live: running
 question: Three things for the migration.
 
-PENDING-REPLY: $rigC
+PENDING-REPLY: $rigAskChange
 status: reply-pending
 owner: magic-librarian
 kind: change
@@ -364,16 +324,13 @@ PENDING-REPLIES: 4
 RIGASKS
 } > "$rigTmp/four.asks"
 rigOne(){ ## id -- the lines the list prints of that one ask, and the empty line after them
-	LC_ALL=C awk -v id="$1" '$0 == "PENDING-REPLY: " id { on = 1 ; } on { print ; } on && $0 == "" { exit ; }' "$rigTmp/four.asks"
-}
-rigStoredFile(){ ## id -- where the stand-in keeps what the read of that ask by its id prints
-	printf '%s' "$rigTmp/stored/rows.--read-pending-reply --team-member magic-coordinator $1"
+	LC_ALL=C awk -v askId="$1" '$0 == "PENDING-REPLY: " askId { inAsk = 1 ; } inAsk { print ; } inAsk && $0 == "" { exit ; }' "$rigTmp/four.asks"
 }
 mkdir -p "$rigTmp/stored"
 {
-	rigOne "$rigD"
+	rigOne "$rigAskDecision"
 	cat <<RIGSTORED
-PENDING-REPLY-STORED: $rigD
+PENDING-REPLY-STORED: $rigAskDecision
 host: rig-host
 communication-channel-id: slack:C0RIGCHAN01:1790849290.896079
 question-key: 3459631396-123
@@ -392,11 +349,11 @@ option: Hold - do not land Fix B
 kept-beside: options
 
 RIGSTORED
-} > "$( rigStoredFile "$rigD" )"
+} > "$rigTmp/stored/rows.--read-pending-reply --team-member magic-coordinator $rigAskDecision"
 {
-	rigOne "$rigP"
+	rigOne "$rigAskPermission"
 	cat <<RIGSTORED
-PENDING-REPLY-STORED: $rigP
+PENDING-REPLY-STORED: $rigAskPermission
 host: rig-host
 refusal-id: r-77
 posted: # 🔐 Permission
@@ -416,11 +373,11 @@ refused-text: REFUSED: /rig/folder is outside what magic-librarian may read
 kept-beside: refused.md
 
 RIGSTORED
-} > "$( rigStoredFile "$rigP" )"
+} > "$rigTmp/stored/rows.--read-pending-reply --team-member magic-coordinator $rigAskPermission"
 {
-	rigOne "$rigT"
+	rigOne "$rigAskSet"
 	cat <<RIGSTORED
-PENDING-REPLY-STORED: $rigT
+PENDING-REPLY-STORED: $rigAskSet
 host: rig-host
 posted: # 🔐 Permission set
 field-question: Three things for the migration.
@@ -433,11 +390,11 @@ set-purpose: the migration of the index
 set-reason: each of them was refused once already
 
 RIGSTORED
-} > "$( rigStoredFile "$rigT" )"
+} > "$rigTmp/stored/rows.--read-pending-reply --team-member magic-coordinator $rigAskSet"
 {
-	rigOne "$rigC"
+	rigOne "$rigAskChange"
 	cat <<RIGSTORED
-PENDING-REPLY-STORED: $rigC
+PENDING-REPLY-STORED: $rigAskChange
 host: rig-host
 posted: # ✏️ Change for approval
 field-question: May this change to the routine be applied?
@@ -452,7 +409,7 @@ change-diff: +- step two, a line of the diff that goes on well past the width of
 change-diff: $( printf '\t' )- step three
 
 RIGSTORED
-} > "$( rigStoredFile "$rigC" )"
+} > "$rigTmp/stored/rows.--read-pending-reply --team-member magic-coordinator $rigAskChange"
 rigCaseStored(){ ## name, what the stand-in does at every start, then what it does at start 1, 2, ... where that differs
 	rigCase "$1" four.asks "${@:2}"
 	cp "$rigTmp/stored"/* "$MANAGER_SCREEN_RIG/"
@@ -501,10 +458,10 @@ wait focus 30
 get up
 RIGSCRIPT
 rigAssert "on the row that goes up no ask is read by its id"          "$( rigVal in.selected ) [$( rigReading in )]" ".. []"
-rigAssert "selecting an ask reads it by its id, as a call of its own" "$( rigVal asked.selected ) $( rigReading asked )" "$rigC view:pending|record:$rigC"
+rigAssert "selecting an ask reads it by its id, as a call of its own" "$( rigVal asked.selected ) $( rigReading asked )" "$rigAskChange view:pending|record:$rigAskChange"
 rigAssert "until that read has come, the pane shows the first line of the question" "$( rigPaneHolds early ' question, its first line:' ) $( rigPaneHolds early ' May this change to the routine be applied?' ) [$( rigPane early 2 | LC_ALL=C cut -c1-3 )]" "1 1 [ ~ ]"
 rigAssert "then the question stands whole in its place"               "$( rigPaneHolds c ' question, its first line:' ) $( rigPaneHolds c ' question:' ) $( rigPaneHolds c ' May this change to the routine be applied?' )" "0 1 1"
-rigAssert "each ask is read once when it is selected, and again on the period while it stays selected" "$( rigReadOf "$rigC" ) $( rigReadOf "$rigT" ) $( rigReadOf "$rigP" ) $( rigReadOf "$rigD" )" "1 1 1 2"
+rigAssert "each ask is read once when it is selected, and again on the period while it stays selected" "$( rigReadOf "$rigAskChange" ) $( rigReadOf "$rigAskSet" ) $( rigReadOf "$rigAskPermission" ) $( rigReadOf "$rigAskDecision" )" "1 1 1 2"
 rigAssert "with no ask selected no ask is read, whatever time passes: the list alone, once more, since the selection came to rest on its section"   "$( rigVal up.selected ) [$( rigReading up )] $( rigOtherCalls )" "pending [] 5"
 
 echo "-- a held change: its fields, and its whole diff as it is --"
@@ -553,15 +510,13 @@ rigAssert "the pane starts at the top of the ask, and does not follow its end" "
 rigAssert "with the focus on it, PageDown shows its next page"        "$( rigVal paged.focus ) $( rigVal paged.viewTop ) $( rigPaneHolds paged ' as posted:' )" "view 11 1"
 rigAssert "and reaches its last line"                                 "$( rigPaneHolds end '  ask       5c5c5c5c-0000-4000-8000-000000000005' ) $( rigVal end.spills )" "1 0"
 rigAssert "a text is typed and Enter is pressed: no line opens, nothing is submitted, nothing is dived into" "[$( rigVal typed.dialog )] [$( rigVal typed.notice )] $( rigVal typed.path ) $( rigVal typed.selected )" "[] [Answer: what can be done with this question is still being read] pending 0d7affda-0000-4000-8000-000000000001"
-rigAssert "every call was a read of the asks: the list, or one ask by its id" "$( LC_ALL=C grep -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C grep -c -v -- '^--read-pending-reply --team-member magic-coordinator ' || : ) $( [ "$( rigReadOf "$rigC" )" -ge 1 ] && printf read )" "0 read"
+rigAssert "every call was a read of the asks: the list, or one ask by its id" "$( LC_ALL=C grep -v -x -e '--manager-place-list' "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C grep -c -v -- '^--read-pending-reply --team-member magic-coordinator ' || : ) $( [ "$( rigReadOf "$rigAskChange" )" -ge 1 ] && printf read )" "0 read"
 
-rigAsk1=0d7affda-0000-4000-8000-000000000001
-rigAsk2=0e0c1c26-0000-4000-8000-000000000002
-rigAsk3=1f2e3d4c-0000-4000-8000-000000000003
+rigAskPlain=1f2e3d4c-0000-4000-8000-000000000003
 rigActs(){ ## for the case made last: what `--manager-pending-reply-read --id` prints of each of the three asks, a decision with two numbered answers and no reject, a permission with a reject and no link, a plain question, and what an answer prints
-	printf 'question\t%s\treply-pending\tdecision\t-\tkeeper-myx\tmagic-coordinator\tuser-rig\twords\t-\tyes\thttps://rig.slack.example/archives/C0RIGCHAN01/p1790852505651369\nanswer\t1\tkeep\tsettles\tkeep the file\nanswer\t2\tdrop\tup-the-chain\tdrop it\n' "$rigAsk1" > "$MANAGER_SCREEN_RIG/rows.--manager-pending-reply-read --id $rigAsk1"
-	printf 'question\t%s\treply-pending\tpermission\t-\tmagic-librarian\thuman-owner\tuser-rig\twords\tdeny\tyes\t-\nanswer\t-\tallow\tup-the-chain\t-\nanswer\t-\tdeny\tsettles\t-\n' "$rigAsk2" > "$MANAGER_SCREEN_RIG/rows.--manager-pending-reply-read --id $rigAsk2"
-	printf 'question\t%s\treply-pending\tquestion\t-\tmagic-tester\thuman-owner\tuser-rig\tanswer\t-\tyes\thttps://rig.slack.example/archives/C0RIGCHAN01/p1791840000000400\n' "$rigAsk3" > "$MANAGER_SCREEN_RIG/rows.--manager-pending-reply-read --id $rigAsk3"
+	printf 'question\t%s\treply-pending\tdecision\t-\tkeeper-myx\tmagic-coordinator\tuser-rig\twords\t-\tyes\thttps://rig.slack.example/archives/C0RIGCHAN01/p1790852505651369\nanswer\t1\tkeep\tsettles\tkeep the file\nanswer\t2\tdrop\tup-the-chain\tdrop it\n' "$rigAskDecision" > "$MANAGER_SCREEN_RIG/rows.--manager-pending-reply-read --id $rigAskDecision"
+	printf 'question\t%s\treply-pending\tpermission\t-\tmagic-librarian\thuman-owner\tuser-rig\twords\tdeny\tyes\t-\nanswer\t-\tallow\tup-the-chain\t-\nanswer\t-\tdeny\tsettles\t-\n' "$rigAskPermission" > "$MANAGER_SCREEN_RIG/rows.--manager-pending-reply-read --id $rigAskPermission"
+	printf 'question\t%s\treply-pending\tquestion\t-\tmagic-tester\thuman-owner\tuser-rig\tanswer\t-\tyes\thttps://rig.slack.example/archives/C0RIGCHAN01/p1791840000000400\n' "$rigAskPlain" > "$MANAGER_SCREEN_RIG/rows.--manager-pending-reply-read --id $rigAskPlain"
 	printf 'answered\t%s\t%s\tuser-rig\tconsole:rig\t%s\n' "$1" "$2" "$3" > "$MANAGER_SCREEN_RIG/rows.--manager-pending-reply-answer"
 }
 rigBoxHolds(){ ## tag, text -- how many lines of that box hold the text
@@ -573,7 +528,7 @@ rigActCalls(){ ## how the stand-in was started for anything but a read, each sta
 
 echo "-- a question is selected: its keys in the status line, in the left window and in the menu, only where its row says they apply --"
 rigCase keysOf three.asks rows
-rigActs "$rigAsk1" drop -
+rigActs "$rigAskDecision" drop -
 rigScriptActs <<'RIGSCRIPT'
 size 120 40
 turn
@@ -611,7 +566,7 @@ rigAssert "with the keys in the left window the status line names none of them, 
 
 echo "-- Enter on a decision: the dialog of its answer, a digit chooses, words go with it, one call --"
 rigCase answer three.asks rows
-rigActs "$rigAsk1" drop "be sure"
+rigActs "$rigAskDecision" drop "be sure"
 rigScriptActs <<'RIGSCRIPT'
 size 120 40
 turn
@@ -646,13 +601,13 @@ rigAssert "a field for words, and the buttons Answer and Cancel"      "$( rigBox
 rigAssert "the status line names the keys of the dialog, the digits among them" "[$( rigVal sDlg )]" "[ UP/DN Pick  1-2 Choose  ENTER Answer  TAB Next  ESC Cancel]"
 rigAssert "a digit chooses the answer of that number"                 "[$( rigVal two.dialog )]" "[answer:answers|2]"
 rigAssert "words are typed into the field"                            "[$( rigVal typed.dialog )]" "[answer:words|be sure]"
-rigAssert "Enter answers: the dialog closes, and the operation is called once, with the number chosen and the words" "[$( rigVal asked.dialog )] $( rigActCalls )" "[] [--manager-pending-reply-answer][--id][$rigAsk1][--answer][2][--text][be sure]"
+rigAssert "Enter answers: the dialog closes, and the operation is called once, with the number chosen and the words" "[$( rigVal asked.dialog )] $( rigActCalls )" "[] [--manager-pending-reply-answer][--id][$rigAskDecision][--answer][2][--text][be sure]"
 rigAssert "its success stands in the status line"                     "[$( rigVal done.notice )] [$( rigVal done.dialog )]" "[answered: drop, as user-rig] []"
 rigAssert "and the list is read again after it"                       "$( LC_ALL=C sed -n '/^--manager-pending-reply-answer /,$p' "$MANAGER_SCREEN_RIG/calls" | LC_ALL=C grep -c -x -F -- "$rigRead" | LC_ALL=C sed -e 's/^[1-9][0-9]*$/read/' )" "read"
 
 echo "-- y on a plain question: its words are the answer, an empty one is refused inside; o shows its link --"
 rigCase plain three.asks rows
-rigActs "$rigAsk3" "use it" -
+rigActs "$rigAskPlain" "use it" -
 rigScriptActs <<'RIGSCRIPT'
 size 120 40
 turn
@@ -677,13 +632,13 @@ get link
 RIGSCRIPT
 rigAssert "the dialog of a plain question has the field of its answer, and no list" "[$( rigVal plain.dialog )] [$( rigVal plain.dialogTitle )] $( rigBoxHolds pbox '║   The answer' ) $( rigBoxHolds pbox 'Answers' ) $( rigBoxHolds pbox '║   Which of the two runs is the one to keep?' )" "[reply:words|] [Answer the question of magic-tester] 1 0 1"
 rigAssert "an empty answer is refused inside the dialog, which stays open" "[$( rigVal empty.dialog )] [$( rigVal empty.dialogSays )]" "[reply:words|] [nothing is answered: the answer is empty]"
-rigAssert "the words typed are the answer: one call, with them after --answer" "[$( rigVal pdone.notice )] $( rigActCalls )" "[answered: use it, as user-rig] [--manager-pending-reply-answer][--id][$rigAsk3][--answer][use it]"
+rigAssert "the words typed are the answer: one call, with them after --answer" "[$( rigVal pdone.notice )] $( rigActCalls )" "[answered: use it, as user-rig] [--manager-pending-reply-answer][--id][$rigAskPlain][--answer][use it]"
 rigAssert "o shows the link of the message of the question in a box" "[$( rigVal link.dialog )] [$( rigVal link.dialogTitle )] [$( rigVal link.dialogHolds )]" "[information:ok|] [Link of the question of magic-tester] [The message of the question, where it was posted: /  https://rig.slack.example/archives/C0RIGCHAN01/p1791840000000400]"
 
 echo "-- j rejects and d dismisses, each confirmed in a small dialog; a refusal stands whole in a box --"
 rigCase reject three.asks rows
-rigActs "$rigAsk2" deny -
-printf 'rejected\t%s\tdeny\tmagic-coordinator\tconsole:rig\t-\n' "$rigAsk2" > "$MANAGER_SCREEN_RIG/rows.--manager-pending-reply-answer"
+rigActs "$rigAskPermission" deny -
+printf 'rejected\t%s\tdeny\tmagic-coordinator\tconsole:rig\t-\n' "$rigAskPermission" > "$MANAGER_SCREEN_RIG/rows.--manager-pending-reply-answer"
 printf 'fail\n' > "$MANAGER_SCREEN_RIG/mode.--manager-pending-reply-dismiss"
 rigScriptActs <<'RIGSCRIPT'
 size 120 40
@@ -718,9 +673,9 @@ get norej
 RIGSCRIPT
 rigAssert "o on a question whose row gives no link says so in the status line"  "[$( rigVal nolink.dialog )] [$( rigVal nolink.notice )]" "[] [Show the link: the message of this permission has no link]"
 rigAssert "j asks for the confirmation, naming the answer a reject gives" "[$( rigVal rej.dialog )] [$( rigVal rej.dialogTitle )] $( rigBoxHolds rbox '║   REJECT the permission of magic-librarian: it is answered' ) $( rigBoxHolds rbox ' »Reject« ▅   Cancel  ▅' )" "[reject:words|] [Reject the permission of magic-librarian] 1 1"
-rigAssert "Enter rejects: its success in the status line; the reject is one call with --reject, the dismissal after it one call with its reason" "[$( rigVal rdone.notice )] $( rigActCalls )" "[rejected: deny, as magic-coordinator] [--manager-pending-reply-answer][--id][$rigAsk2][--reject] [--manager-pending-reply-dismiss][--id][$rigAsk2][--reason][no need]"
+rigAssert "Enter rejects: its success in the status line; the reject is one call with --reject, the dismissal after it one call with its reason" "[$( rigVal rdone.notice )] $( rigActCalls )" "[rejected: deny, as magic-coordinator] [--manager-pending-reply-answer][--id][$rigAskPermission][--reject] [--manager-pending-reply-dismiss][--id][$rigAskPermission][--reason][no need]"
 rigAssert "d asks for the confirmation of the dismissal, with a field for its reason" "[$( rigVal dis.dialog )] [$( rigVal dis.dialogTitle )] $( rigBoxHolds dbox '║   Reason, or none' ) $( rigBoxHolds dbox ' »Dismiss« ▅   Cancel  ▅' )" "[dismiss:words|] [Dismiss the permission of magic-librarian] 1 1"
-rigAssert "the operation refuses: what it wrote stands whole in a box" "[$( rigVal dfail.dialogTitle )] [$( rigVal dfail.dialogHolds )]" "[The dismissal failed] [operation: --manager-pending-reply-dismiss --id $rigAsk2 --reason no need / rig-tools: a line that is no error / rig-tools: ⛔ ERROR: the rig said fail]"
+rigAssert "the operation refuses: what it wrote stands whole in a box" "[$( rigVal dfail.dialogTitle )] [$( rigVal dfail.dialogHolds )]" "[The dismissal failed] [operation: --manager-pending-reply-dismiss --id $rigAskPermission --reason no need / rig-tools: a line that is no error / rig-tools: ⛔ ERROR: the rig said fail]"
 rigAssert "j on a question that takes no reject opens no confirmation: the status line says why" "[$( rigVal norej.dialog )] [$( rigVal norej.notice )]" "[] [Reject: this decision has no negative answer of its own: answer it, or dismiss it]"
 
 echo "-- the row Pending Questions shows how many asks wait: the count is read at the root, whatever is shown --"
@@ -730,11 +685,8 @@ rigScriptCount(){ ## the commands of the driver on standard input, after the one
 rigRowOf(){ ## label -- a row of the right pane at 120 columns, not selected, as it is drawn: a blank, the label, the mark of a folder at the edge
 	printf ' %-32s►' "$1"
 }
-rigCountFile(){ ## the file the stand-in prints the answer of the count from, in the rig of the case
-	printf '%s' "$MANAGER_SCREEN_RIG/rows.$rigRead --count"
-}
 rigCase count no.asks rows
-printf '2\n' > "$( rigCountFile )"
+printf '2\n' > "$MANAGER_SCREEN_RIG/rows.$rigRead --count"
 printf '0\n' > "$MANAGER_SCREEN_RIG/zero"
 rigScriptCount <<RIGSCRIPT
 turn
@@ -746,7 +698,7 @@ at magic-team
 turn
 rowids twoInRows
 cells twoIn 3 85 119
-copy $MANAGER_SCREEN_RIG/zero $( rigCountFile )
+copy $MANAGER_SCREEN_RIG/zero $MANAGER_SCREEN_RIG/rows.$rigRead --count
 at
 advance 11
 turn
@@ -759,13 +711,12 @@ rowids zeroInRows
 cells zeroIn 3 85 119
 RIGSCRIPT
 rigAssert "before the count has come the row has none, at the root" "[$( rigVal unreadRoot )]" "[$( rigRowOf 'Pending Questions' )]"
-## R16 : Pending Questions stands in the root alone, as the sketch has it: it is no child of
-## Magic-Team (Agents) any more, so the count is shown at the root, and its children there are as the sketch lists them.
+## Pending Questions stands in the root alone, so the count shows there and Magic-Team (Agents) has no row of it.
 rigAssert "with two that wait the row shows [2] at the root; Magic-Team (Agents) holds Activity, Launchpad, Team Members and Routines, and no Pending Questions of its own" "[$( rigVal twoRoot )] [$( rigVal twoIn )] [$( rigVal twoInRows )]" "[$( rigRowOf 'Pending Questions [2]' )] [$( rigRowOf 'Activity' )] [.. activity launch team routines schedule]"
 rigAssert "when the count is read again it follows at the root: none that wait, [0]; Magic-Team (Agents) has no row of it to carry the number" "[$( rigVal zeroRoot )] [$( rigVal zeroIn )] [$( rigVal zeroInRows )]" "[$( rigRowOf 'Pending Questions [0]' )] [$( rigRowOf 'Activity' )] [.. activity launch team routines schedule]"
 rigAssert "the count is the operation of the list with --count, asked twice in all, and the list itself not at all" "$( LC_ALL=C grep -c -x -F -- "$rigRead --count" "$MANAGER_SCREEN_RIG/calls" ) $( LC_ALL=C grep -c -x -F -- "$rigRead" "$MANAGER_SCREEN_RIG/calls" || : )" "2 0"
 rigCase countbad no.asks rows
-printf 'not a number\n' > "$( rigCountFile )"
+printf 'not a number\n' > "$MANAGER_SCREEN_RIG/rows.$rigRead --count"
 rigScriptCount <<'RIGSCRIPT'
 turn
 wait count 30

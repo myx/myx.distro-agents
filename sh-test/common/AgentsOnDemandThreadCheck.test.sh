@@ -392,7 +392,7 @@ echo "-- 15. a thread that cannot take the lock ends at once, and runs no pass -
 rigDir15="$rigTmp/t15" ; mkdir -p "$rigDir15"
 ## The lock names this rig's own shell, which lives: a thread served over it is the second one. The lock goes at the end of the
 ## case, so the rig's own end never reads this shell as a thread to end.
-rigMe15="$( . "$rigInc" ; printf '%s\n' "$$" | AgentsToolsRunProcessesBegan )"
+rigMe15="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.RunProcessesBegan.include ; printf '%s\n' "$$" | AgentsToolsRunProcessesBegan )"
 printf '%s' "$rigMe15" > "$rigDir15/thread.lock"
 export RIG_TICK_FILE="$rigTmp/ticks15"
 rigBegan15="$SECONDS"

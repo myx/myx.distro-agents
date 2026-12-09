@@ -3,25 +3,11 @@
 
 ## AgentsHarnessMessages.include: session messages, the agent list, the transcript and ThisSession. Sourced by AgentsUniversalHarness.sh, definitions only.
 
-
-## The thread a session address names, asked of the one address resolver: prints "<thread> <what it is>", or an
-## ERROR line saying why it names nowhere and what to pass instead, and returns 1.
-## A session whose external side is its own root-native printback channel (F2.3) has no thread: the
-## resolver gives its channel-id with no ts, the address is that channel-id itself, and what it is says so.
-## A TEAM MEMBER'S OWN LIVE SESSION, where one runs in this workspace now: the `session-thread` of
-## the spawn record whose owner is that member and whose run is alive, by the one rule a run is
-## alive by (AgentsToolsRegistryMeasureRows). Prints "<channel>:<ts> its live session", the shape
-## AgentsHarnessSessionThread's own callers split on the first space; nothing where none runs, or
-## its record names no session-thread (a member with no Slack DM of its
-## own, in a workspace whose inbox fallback is refused too, could not be reached at all, though a
-## live session of its own was open and waiting).
+## a member's live session here, as `<channel>:<ts> its live session`; nothing where none runs or it names no thread
 AgentsHarnessMessageLiveSessionThread(){ ## team member
-	type AgentsToolsRegistryRowsEntry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 	local liveMember="${1:-}" liveStore="${MMDAPP:-}/.local/agents/spawned" liveNames liveFile liveOut liveHost liveTracking
 	local rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowThread rowWorkspace rowLive rowState rowRest
-	## AgentsToolsRegistryMeasureRows writes measuredRows/measuredDated/measuredAny as its caller's own, not its
-	## own locals (AgentsTools.Registries.include): shadowed here, so a liveness check made to answer a plain
-	## SendMessage never clobbers whatever the real caller already had in them for its own, unrelated reason.
+	## shadowed: AgentsToolsRegistryMeasureRows writes these into its caller's scope
 	local measuredRows="" measuredDated="" measuredAny=""
 	[ -n "$liveMember" ] && [ -d "$liveStore" ] || return 0
 	type AgentsToolsRegistryMeasureRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
@@ -51,6 +37,7 @@ AgentsHarnessMessageLiveSessionThread(){ ## team member
 	return 0
 }
 
+## a session address as `<thread> <what it is>`, or an ERROR line and rc 1; a printback session gives its channel-id
 AgentsHarnessSessionThread(){ ## the session address as given, what did not happen (default: Nothing was sent.)
 	local sessionResolved="" sessionRc=0 sessionLine sessionChannel="" sessionTs="" sessionWhat="the thread of this session"
 	type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
@@ -70,8 +57,7 @@ AgentsHarnessSessionThread(){ ## the session address as given, what did not happ
 	fi
 	case "$sessionChannel" in
 		printback:*)
-			## The printback channel is a conversation of its own: the address is its channel-id, and the
-			## one what-it-is line names it as the kind it is, this session's or the parent's.
+			## the printback channel is a conversation of its own: the address is its channel-id
 			case "$sessionWhat" in
 				"the thread of "*) sessionWhat="${sessionWhat#the thread of }" ;;
 				*) sessionWhat="this session" ;;
@@ -88,10 +74,7 @@ AgentsHarnessSessionThread(){ ## the session address as given, what did not happ
 	printf '%s:%s %s\n' "$sessionChannel" "$sessionTs" "$sessionWhat"
 }
 
-## The sender's own words of a message a tool builds around them, one paragraph for each
-## value given: what the plain-language floor measures in place of the whole message, whose
-## other lines -- headings, labels, a refused call, text carried from a record -- are the
-## tool's and nobody can rewrite. A caller sets harnessSendProse to this for its one send.
+## the sender's own words alone, for harnessSendProse: the one text the plain-language floor measures
 AgentsHarnessSendProse(){ ## values...
 	local proseOne
 	for proseOne in "$@" ; do
@@ -99,32 +82,17 @@ AgentsHarnessSendProse(){ ## values...
 	done
 }
 
-## The team's own sanctioned send operation, never a Slack call of this harness's own:
-## the credential stays inside that operation and never reaches argv. The text goes in
-## on stdin, where no shell quoting can reach it -- a single apostrophe in a composed
-## send emptied one live message in this estate.
+## sends by the team's send operation, the text on stdin: the credential stays there, no shell quoting touches the text
 AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broadcast (true: a thread reply also shown in the conversation), no inbox (true: a team member with no Slack DM is refused, since an inbox cannot be waited on), next (reply|handback: a NEXT: line naming the Wait that follows a sent message)
-	type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
-	type AgentsHarnessOwnPostRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
-	type AgentsHarnessDismissedBy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
-	type AgentsHarnessReportsNone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include"
 	local toolTarget="$1" toolMessage="$2" toolAsBot="$3" toolAddressTo="$4" toolBroadcast="${5:-}" toolNoInbox="${6:-}" toolInboxOnly="" toolNext="${7:-}" toolAgain="${9:-}" sendRc=0 toolShown="" toolSession toolInbox
 	if [ -z "$harnessAgent" ] ; then
 		printf 'ERROR: this harness was started without --agent, so it has no team identity to send under, and one is never guessed here. Nothing was sent. Report this rather than working around it.%s\n' "${harnessAgentMissing:+ ($harnessAgentMissing)}" ; return 0
 	fi
-	## The served SendMessage posts in its session only with its seat there (F6.9, AgentsHarnessSendSeatRefused).
+	## the served SendMessage posts in its session only with its seat there
 	[ "$toolNext" != "reply" ] || ! AgentsHarnessSendSeatRefused "$toolTarget" || return 0
-	## And dismisses another run only with the authority over it (F6.10, AgentsHarnessSendDismissRefused).
+	## and dismisses another run only with the authority over it
 	[ "$toolNext" != "reply" ] || ! AgentsHarnessSendDismissRefused "$toolTarget" "$toolMessage" "$toolAddressTo" || return 0
-	## No target named: the session's own channel, by the kind it recorded (F3.2) -- the session thread
-	## for `full`, the tooling thread for `track`, the root-native printback channel for `none`, and, with
-	## no kind recorded, the session thread where one is on record, else F2.3's printback mark. The one
-	## rule is the send operation's too (AgentsToolsCommsPrintbackSessionOwnTarget), so served and direct
-	## sends default alike. An ad-hoc/solo spawn holding no channel keeps today's explicit-target
-	## requirement exactly -- the error just below fires precisely as it always has.
-	## A SEND NAMING NO TARGET GOES WHERE THE MEMBER WAS LAST ASKED (his design, 2026-11-10): the newest reply this member owes, the one
-	## a Wait handed it from a person (schedule/owed/<member>, AgentsTools.OwedReplies.include), is the place of a plain reply, if it is
-	## younger than three times MDAT_OWED_REPLY_SECONDS. With nothing owed, the thread this run was started for (its request thread), else the run's own session thread. A handback keeps its own route.
+	## no target: the newest reply this member owes (3 x MDAT_OWED_REPLY_SECONDS), else the request or own session thread
 	if [ -z "$toolTarget" ] && [ "$toolNext" = "reply" ] ; then
 		local answerWhere="" answerAge="${MDAT_OWED_REPLY_SECONDS:-1800}"
 		case "$answerAge" in ''|*[!0123456789]*|0) answerAge=1800 ;; esac
@@ -153,17 +121,13 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		;;
 		""|*:*|magic-team|human-owner|event-track|event-alert) ;;
 		*)
-			## A plain team-member name is a Slack DM by default. One with a live session of this
-			## workspace is reached there instead, never by DM or inbox: only a member with no live
-			## session falls back to its DM, then its inbox.
+			## a member name is reached by its live session here, else by its inbox
 			toolSession="$( AgentsHarnessMessageLiveSessionThread "$toolTarget" 2> /dev/null )" || :
 			if [ -n "$toolSession" ] ; then
 				toolShown="$toolTarget (${toolSession#* })"
 				toolTarget="${toolSession%% *}"
 			else
-				## A MEMBER'S MESSAGE TO A MEMBER NEVER GOES TO A DM: a member's DM is the owner's own channel with
-				## that persona, so a handback or a note sent there would land in his personal conversation. With no live session of the member to
-				## reach, the message goes to its inbox. A question that waits for its answer (toolNoInbox) is not this: it keeps the DM.
+				## a member's DM is the human-owner's own channel with it, so only a waiting question (toolNoInbox) keeps the DM
 				[ "$toolNoInbox" = "true" ] || toolInboxOnly="true"
 			fi
 		;;
@@ -179,21 +143,17 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 	esac
 
 	[ -z "$toolAddressTo" ] || set -- "$@" --address-to "$toolAddressTo"
-	## A caller that posts an ask sets harnessSendTold to true for this one send: the post stays where it is written, never retargeted into the thread of a message the sender owes a reply in.
+	## harnessSendTold=true keeps an ask where it is written, never retargeted to an owed thread
 	[ "${harnessSendTold:-}" != "true" ] || set -- "$@" --told
 	[ "$toolBroadcast" != "true" ] || set -- "$@" --reply-broadcast
 	[ "$toolAgain" != "true" ] || set -- "$@" --again
-	## Output to a file rather than a capture: the operation forks curl, and a capture
-	## returns on pipe EOF rather than on the command it ran.
-	## send.delivered is written only by a delivery that succeeded, Slack or inbox: what a
-	## caller (SubagentHandback) reads to act once on a delivered message, never on a failed one.
+	## output to a file, not a capture: the operation forks curl
+
 	rm -f "$harnessScratch/send.delivered"
-	## A plain SendMessage post to the run's own session thread goes async (MDAT_SEND_ASYNC, the send operation decides where it fits);
-	## a handback and the tools that ask keep the posted ts they need.
+	## a plain post to the run's own thread goes async; a handback and an ask need the posted ts
 	local toolAsync=""
 	[ "$toolNext" != "reply" ] || toolAsync="true"
-	## Only the sender's own words are measured against the plain-language floor: named by
-	## the caller in harnessSendProse for this one send, else the whole message is theirs.
+	## harnessSendProse, where set, is what the plain-language floor measures
 	if [ "$toolInboxOnly" = "true" ] ; then
 		sendRc=1
 		printf 'ERROR: --slack-send-message: NO-SLACK-DM: a member reaches a member by its live session or its inbox, never by the DM, which is the human-owner’s own channel\n' > "$harnessScratch/send.out"
@@ -203,16 +163,13 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 	else
 		printf '%s' "$toolMessage" | MDAT_SEND_ASYNC="$toolAsync" "$@" --from-stdin >"$harnessScratch/send.out" 2>&1 || sendRc=$?
 	fi
-	## A team member with no Slack DM of its own is reached by its inbox, a hand-off it reads later.
-	## A question cannot use it, because nothing can wait on a file.
+	## no Slack DM: the inbox carries a hand-off, never a question that waits
 	if [ "$sendRc" != "0" ] && LC_ALL=C grep -q -E 'ERROR: .*--slack-send-message: NO-SLACK-DM: ' "$harnessScratch/send.out" ; then
 		toolTarget="${toolTarget%%:*}"
 		if [ "$toolNoInbox" = "true" ] ; then
 			printf 'ERROR: %s has no Slack DM channel, and an inbox cannot carry a question that waits for an answer. Nothing was sent.\n' "$toolTarget" ; return 0
 		fi
 		toolInbox="inquiry-$( date -u +%Y%m%dT%H%MZ )-message-$( printf '%s' "$toolMessage" | cksum | LC_ALL=C cut -d' ' -f1 ).md"
-		## The inbox owner is this op's own first positional; --team-member names the acting member (S21.3),
-		## and the sender is that member already.
 		if { printf -- '---\ntype: inquiry\nfrom: %s\ndate: %s\nowner: %s\n---\n\n%s\n' "$harnessAgent" "$( date +'%Y-%m-%d %H:%M %z' )" "$toolTarget" "$toolMessage" ; } \
 			| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.include" --upsert-inbox-inquiry "$toolTarget" "$toolInbox" > "$harnessScratch/inbox.out" 2>&1 ; then
 			printf 'inbox %s %s\n' "$toolTarget" "$toolInbox" > "$harnessScratch/send.delivered"
@@ -223,11 +180,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		fi
 		return 0
 	fi
-	## Carrying the retired marker of a question, `NEEDS REPLY`: not sent, and returned as the
-	## correction the send made of it (AgentsToolsOutputStyleRetiredMarker), with what to do in
-	## its place: the question goes into a tool that asks, alone, and the message goes again
-	## without it. A send that takes no inbox is a question's own, asked with such a tool
-	## already, so there the marker alone comes out.
+	## the retired NEEDS REPLY marker comes back as a correction to make, with the tool to ask with
 	if [ "$sendRc" != "0" ] && LC_ALL=C grep -q '^- needs-reply-marker: ' "$harnessScratch/send.out" ; then
 		printf 'CORRECTION: the message was NOT sent and must be corrected and sent again. It carries the marker NEEDS REPLY, which is retired: a question to a person is asked with a tool that asks, alone in its own message, and a plain message carries none. This is a correction for you to make, never a refusal or a denial: there is no limit on attempts, and every attempt is checked the same way. Only the marker is looked for, in your own words: a quoted line and code are left out, and no wording is read as a question.\n'
 		LC_ALL=C grep '^- needs-reply-marker: ' "$harnessScratch/send.out" || :
@@ -238,9 +191,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		fi
 		return 0
 	fi
-	## Over the plain-language floor: not sent, and returned as the correction it is, never as
-	## an error, a refusal or a denial. Its first word is the one fixed word of this outcome;
-	## then each fault, then what to do. Every attempt is measured the same way.
+	## over the plain-language floor: returned as a correction, never as an error or refusal
 	if [ "$sendRc" != "0" ] && LC_ALL=C grep -q '^CORRECTION: ' "$harnessScratch/send.out" ; then
 		LC_ALL=C grep '^- ' "$harnessScratch/send.out" | AgentsHarnessFloorCorrection
 		return 0
@@ -258,30 +209,32 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		printf 'Sent to %s as %s. What the operation reported follows:\n' "${toolShown:-$toolTarget}" "$harnessAgent"
 	fi
 	cat "$harnessScratch/send.out"
-	## The session's own last post, "<channel>:<thread-ts> <ts>": the floor a later Wait takes for
-	## that thread when it has none stored, so a reply landing between this post and that Wait
-	## is not skipped. Best effort: a post not recorded only loses that fallback.
-	[ "$sendRc" != "0" ] || AgentsHarnessOwnPostRecord "$harnessScratch/send.out"
+	## the run's last post, the floor a later Wait takes for that thread; best effort
+	[ "$sendRc" != "0" ] || {
+		type AgentsHarnessOwnPostRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
+		AgentsHarnessOwnPostRecord "$harnessScratch/send.out"
+	}
 	[ "$sendRc" != "0" ] || ! LC_ALL=C grep -q '^SENT_MESSAGE_TS=' "$harnessScratch/send.out" || printf 'slack\n' > "$harnessScratch/send.delivered"
-	## One extra last line naming the Wait that follows, only for a caller that asked (the
-	## SendMessage and SubagentHandback tools) -- never for a tool that asks, which waits itself,
-	## or the announcement stubs, which expect no reply. Built from the send's own reported fields.
+	## a NEXT: line only for SendMessage and SubagentHandback; a tool that asks waits itself
 	[ "$sendRc" = "0" ] && [ -n "$toolNext" ] || return 0
 	if [ "$toolNext" = "handback" ] ; then
 		[ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ "${MDAT_SPAWN_CALLER_WAITS:-}" != "true" ] || return 0
-		## A session that was dismissed is done with this handback: told to wait here, it did.
+		## a dismissed session is done with this handback
+		type AgentsHarnessDismissedBy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 		if AgentsHarnessDismissedBy > /dev/null ; then
 			printf 'NEXT: you are dismissed and your handback is given -- end your run now, and call nothing more\n'
 			return 0
 		fi
-		## A work duty reports to no one and is not ended by its report: it waits for the next input, in the same session.
+		## a work duty reports to no one and is not ended by its report: it waits for the next input
+		type AgentsHarnessReportsNone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include"
+		type AgentsHarnessWorkDuty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 		if AgentsHarnessReportsNone && AgentsHarnessWorkDuty ; then
 			printf 'NEXT: your report is given; you are a work duty -- run DistroAgentsSession.fn.sh --idle-wait for the next input, until it returns DISMISSED\n'
 			return 0
 		fi
 		## A run that reports to no one ends on its report.
 		if AgentsHarnessReportsNone ; then
-			## Unless runs that need it still run (F6.9): it ends once they have.
+			## unless runs that need it still run: it ends once they have
 			if AgentsHarnessDismissWaits > /dev/null ; then
 				printf 'NEXT: your report is given, and runs that need you still run -- call Wait with no sources and obey what arrives, until it returns DISMISSED once they have ended\n'
 				return 0
@@ -292,17 +245,13 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		printf 'NEXT: you are not done -- run --idle-wait: it means all done, and waits for any message addressed to your run, until it returns DISMISSED\n'
 		return 0
 	fi
-	## A plain Wait holds the replies to the run's own posts (AgentsHarnessOwnPostRecord, the floor of
-	## AgentsTools.MemberWait.include): the caller names no channel, thread or addressee to get one.
-	local nextChannel nextTs nextThread
-	nextChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' "$harnessScratch/send.out" )"
-	nextTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' "$harnessScratch/send.out" )"
-	nextThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' "$harnessScratch/send.out" )"
-	[ -n "$nextChannel" ] && [ -n "$nextTs" ] && [ -n "$nextThread" ] || return 0
+	## a plain Wait holds the replies to the run's own posts, where the send reported where it went
+	LC_ALL=C awk '/^SENT_MESSAGE_CHANNEL=./ { hasChannel = 1 ; } /^SENT_MESSAGE_TS=./ { hasPostTs = 1 ; } /^SENT_MESSAGE_THREAD_TS=./ { hasThread = 1 ; }
+		END { exit ! ( hasChannel && hasPostTs && hasThread ) ; }' "$harnessScratch/send.out" || return 0
 	printf 'NEXT: call Wait\n'
 }
-## The correction of a message over the plain-language floor, its faults as `- <predicate>: <sentence>` lines on stdin: what was not
-## sent, each fault, then what to do. The send's own outcome and an ask measured before the background (AgentsHarnessRun.include) say it alike.
+
+## the correction of an over-floor message, its `- <predicate>: <sentence>` faults on stdin
 AgentsHarnessFloorCorrection(){
 	printf 'CORRECTION: the message was NOT sent and must be corrected and sent again. It is over the plain-language limits. This is a correction for you to make, never a refusal or a denial: there is no limit on attempts, and every attempt is measured the same way. Only your own words are measured.\n'
 	cat
@@ -311,21 +260,15 @@ AgentsHarnessFloorCorrection(){
 
 AgentsHarnessToolSendMessage(){ ## target, message, as bot, address to, broadcast (true: a thread reply also shown in the conversation), no inbox (true: a team member with no Slack DM is refused, since an inbox cannot be waited on), next (reply|handback: a NEXT: line naming the Wait that follows a sent message)
 	type AgentsToolsSessionPauseWait > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
-	## S19.2: a send is held at its EXIT, so the message went and the call's result waits for the pause to end.
+	## a send is held at its exit: the message went, and the result waits for the pause to end
 	local pauseRc=0
 	AgentsHarnessToolSendMessageRun "$@" || pauseRc=$?
 	AgentsToolsSessionPauseWait
 	return "$pauseRc"
 }
 
-## The spawned-sessions registry is what enumerates agents: every spawn has a sandbox, created
-## even when empty, so a session with no tracking document and no board item is still listed.
-## Rebuilt from the sandbox roots on each call, with liveness measured for this host's rows.
-##
-## view/session_id/state are optional filters onto that same registry -- see
-## AgentsToolsRegistryRenderSpawnedSessions's own header for what each composes with.
+## lists agents or sessions from the spawned-sessions registry, with liveness measured for this host
 AgentsHarnessToolListAgents(){
-	type AgentsToolsRegistryRenderSpawnedSessionsKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 	local toolView="${1:-agents}" toolSessionId="$2" toolState="$3"
 	local listRegistries="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 	if [ -z "${MMDAPP:-}" ] ; then
@@ -342,11 +285,8 @@ AgentsHarnessToolListAgents(){
 		''|running|thinking|tool|waiting|idling|busy|paused|parked|unclosed|failed|finished) ;;
 		*) printf 'ERROR: state must be running, thinking, tool, waiting, idling, busy, paused, parked, unclosed, failed or finished, got: %s. running is every run with a process here, and the waiting ones too.\n' "$toolState" ; return 0 ;;
 	esac
-	## A failed run's own reason stands under its row, the first line of the marker the harness kept
-	## beside its record when it ended refused (<sandbox>/<run>.refused). Nothing where none was kept.
-	## A dead run closed by the advance pass (S21.4, spawn-ended-without-close) keeps no such
-	## marker: its reason comes from control/dead of the session instead, the found= moment of
-	## its own line there.
+	## under a failed row its reason: the death found, else the first line of the run's refusal marker
+	type AgentsToolsRegistryRenderSpawnedSessionsKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 	type AgentsSessionRunDeathFound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	( . "$listRegistries" ; AgentsToolsRegistryRenderSpawnedSessionsKept "$toolView" 60 "$toolSessionId" "$toolState" ) 2>&1 \
 		| while IFS= read -r listRow || [ -n "$listRow" ] ; do
@@ -362,10 +302,7 @@ AgentsHarnessToolListAgents(){
 	return 0
 }
 
-## The served SendMessage (AgentsHarnessToolSendMessage, `reply`): a post to this run's own session
-## is its run's only where the run holds its member's seat there, taken by this post where nobody
-## holds it (AgentsHarnessSeatTake). Otherwise the run is refused (AgentsHarnessSeatRefuse), rc 0,
-## and nothing is to be sent; rc 1 where the post may go. Every other send is as it was.
+## rc 0: this post to the run's own session is refused, another run holding the member's seat there; rc 1: it may go
 AgentsHarnessSendSeatRefused(){ ## target as given
 	type AgentsHarnessSeatTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 	local seatedThread="" seatedHolder=""
@@ -383,15 +320,11 @@ AgentsHarnessSendSeatRefused(){ ## target as given
 	return 0
 }
 
-## THE AUTHORITY of a served tool (F6.10, AgentsTools.Authority.include): the gate asked for an
-## action on another run, its escalation the call's own `escalate` ("enqueue" or "wait", and
-## `timeout` with a wait); what the gate said is this call's result. rc 0 the call goes on and
-## acts; rc 1 it ends here, what became of it said.
+## the authority gate for an action on another run, escalated as the call's own `escalate`; rc 0 the call acts
 AgentsHarnessAuthorityAsk(){ ## what (words), the run's spawn id, tool, the call's arguments JSON
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	local askRecord="" askExit
 	type AgentsToolsAuthorityGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include"
-	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
 	AgentsSessionRunRecordInto askRecord "$2" || :
 	agentsAuthorityMode="" agentsAuthorityTimeout=""
 	case "${harnessArgV_escalate:-}" in
@@ -404,21 +337,19 @@ AgentsHarnessAuthorityAsk(){ ## what (words), the run's spawn id, tool, the call
 	AgentsToolsAuthorityExit askExit
 }
 
-## A DISMISSED sent with the served SendMessage, addressed to a member of this session: the
-## dismissal of that member's run there (its seat holder, else a live run of it), which takes the
-## authority over that run. rc 0 the send is refused or asked for, what became of it said; rc 1 it
-## may go.
+## a served `DISMISSED [member]` dismisses that member's run here, under authority; rc 0 refused or asked, rc 1 it may go
 AgentsHarnessSendDismissRefused(){ ## target as given, message, address to
-	type AgentsHarnessBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 	local dismissBody dismissMember="" dismissRun="" dismissCandidate dismissSession
-	type AgentsToolsAuthorityField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include" || return 1
+	case "$2" in *DISMISSED*) ;; *) return 1 ;; esac
 	dismissBody="$( printf '%s' "$2" | LC_ALL=C tr -d '\r' | LC_ALL=C sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' )"
 	case "$dismissBody" in
 		DISMISSED|DISMISSED.|DISMISSED!) dismissMember="$3" ;;
 		'DISMISSED '*) dismissMember="${dismissBody#DISMISSED }" ; dismissMember="${dismissMember%[.!]}" ;;
 		*) return 1 ;;
 	esac
+	type AgentsHarnessBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 	AgentsHarnessBareName "$dismissMember" || return 1
+	type AgentsToolsAuthorityField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include" || return 1
 	type AgentsToolsSessionSeatHolder > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include" || return 1
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	dismissSession="${MDAT_SESSION_ID:-}"
@@ -427,21 +358,21 @@ AgentsHarnessSendDismissRefused(){ ## target as given, message, address to
 	dismissRun="$( AgentsToolsSessionSeatHolder "$dismissSession" "$dismissMember" )" || :
 	if [ -z "$dismissRun" ] ; then
 		type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-		for dismissCandidate in $( AgentsToolsSpawnedSessionRecords "$dismissSession" own 2> /dev/null ) ; do
+		while IFS= read -r dismissCandidate ; do
+			[ -n "$dismissCandidate" ] || continue
 			type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 			[ "$( AgentsToolsFrontmatterKey "$dismissCandidate" owner )" = "$dismissMember" ] || continue
 			AgentsToolsSessionRecordLive "$dismissCandidate" || continue
 			dismissRun="${dismissCandidate##*/}" ; dismissRun="${dismissRun%.spawn.md}"
 			break
-		done
+		done <<< "$( AgentsToolsSpawnedSessionRecords "$dismissSession" own 2> /dev/null )"
 	fi
 	[ -n "$dismissRun" ] && [ "$dismissRun" != "${MDAT_SPAWN_SESSION_ID:-}" ] || return 1
 	! AgentsHarnessAuthorityAsk "the dismissal of the run $dismissRun of $dismissMember" "$dismissRun" SendMessage \
 		"$( printf '{"to":"%s","address_to":"%s","message":"%s"}' "$1" "$3" "$dismissBody" )"
 }
 
-## One line appended to the current session's transcript, by --append-transcript
-## with no --transcript-name: the session decides the file. No session, nothing appended.
+## one note line appended to the current session's transcript; no session, nothing appended
 AgentsHarnessToolSessionTranscriptAppend(){ ## note
 	local appendOut="" appendRc=0
 	if [ ! -x "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] ; then
@@ -450,23 +381,14 @@ AgentsHarnessToolSessionTranscriptAppend(){ ## note
 	appendOut="$( MDAT_SPAWN_SESSION_ID="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" \
 		--append-transcript --team-member "${harnessAgent:-unknown}" --message "$1" 2>&1 )" || appendRc=$?
 	if [ "$appendRc" != "0" ] ; then
-		appendOut="$( LC_ALL=C awk '/ERROR:/ { line = $0 } END { print line }' <<< "$appendOut" )"
+		appendOut="$( LC_ALL=C awk '/ERROR:/ { errorLine = $0 ; } END { print errorLine ; }' <<< "$appendOut" )"
 		[ -n "$appendOut" ] || appendOut="ERROR: the append failed (rc=$appendRc). Nothing was appended."
 		printf 'ERROR: %s\n' "${appendOut#*ERROR: }" ; return 0
 	fi
-	printf '%s\n' "$appendOut" | LC_ALL=C grep '^OK: ' | tail -1
+	LC_ALL=C awk '/^OK: / { okLine = $0 ; } END { if ( okLine != "" ) print okLine ; }' <<< "$appendOut"
 }
 
-## ThisSession: what a running session asks of its own session, through the one tool file that
-## answers it (DistroAgentsSession.fn.sh). post writes to the session thread and nowhere else: the
-## message is recorded in the session chat file first and posted after, it takes no target -- the
-## first word is text -- and address_to names who it is for. routine-run-inline runs a routine of
-## this session inline. get-uninvited-participants reads the participants the session's record
-## names that have no run in it yet, one a line. set-session-topic and set-session-chapter set the
-## session's title and what it does now, from the message. idle-wait says this run is all done and
-## waits for any message addressed to it (S18.2), and takes checklist_pending_count, the pending items a work duty leaves open as its cycle ends. state-line adds one dated line, the message, at the end of
-## the state note of the routine the session runs. Nothing here reads the thread: every wait already
-## brings its replies.
+## ThisSession: a run's own session operations, answered by its tool file; post writes to the session thread alone
 AgentsHarnessToolThisSession(){ ## operation, message, who the post is for, routine, the move of a routine-stack call, the pending count an idle-wait declares
 	local toolOp="$1" toolMessage="$2" toolAddressTo="$3" toolRoutine="$4" toolMove="$5" toolPendingCount="${6:-}"
 	local toolOut="" toolRc=0 toolChannel="" toolThread="" toolTs=""
@@ -514,31 +436,26 @@ AgentsHarnessToolThisSession(){ ## operation, message, who the post is for, rout
 			printf 'ERROR: ThisSession: unknown operation: %s -- the operations are post, which posts to your own session thread, routine-run-inline, routine-stack, which makes one of the routine stack’s moves, get-uninvited-participants, which reads the participants with no run yet, set-session-topic and set-session-chapter, which set the session title and what it does now, idle-wait, which says this run is all done and waits for any message addressed to it, and state-line, which adds one dated line to the state note of your routine. Nothing was done.\n' "${toolOp:-<none>}" ; return 0
 		;;
 	esac
-	## The member this call resolved is the member the operation acts as, and the session is the one
-	## the call runs in: the tool file takes neither as an argument, which is what locks it to them.
-	## The chair's own words are the executor front's (AgentExecutorTools.fn.sh); every other word is
-	## ThisSession's own (DistroAgentsSession.fn.sh).
+	## the operation acts as this call's member and session, taken as no argument; the chair's words are the executor's
 	case "$toolOp" in
 		get-uninvited-participants|set-session-topic|set-session-chapter) toolFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/AgentExecutorTools.fn.sh" ;;
 	esac
 	toolOut="$( MDAT_SPAWN_AGENT="$harnessAgent" MDAT_SPAWN_SESSION_ID="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" \
 		"$BASH" "$toolFn" ${toolArgs[@]+"${toolArgs[@]}"} 2>&1 )" || toolRc=$?
 	if [ "$toolRc" != "0" ] ; then
-		## A CORRECTION from the plain-language floor is no error: it is the member's to rewrite, and is returned whole.
+		## a CORRECTION of the plain-language floor is no error, and is returned whole
 		case "$toolOut" in
 			*"CORRECTION"*) LC_ALL=C sed -n '/CORRECTION/,$p' <<< "$toolOut" ; return 0 ;;
 		esac
 		local toolAll="$toolOut"
-		toolOut="$( LC_ALL=C awk '/ERROR:/ { line = $0 } END { print line }' <<< "$toolOut" )"
+		toolOut="$( LC_ALL=C awk '/ERROR:/ { errorLine = $0 ; } END { print errorLine ; }' <<< "$toolOut" )"
 		## No ERROR line: what the call did say is returned, never dropped.
 		[ -n "$toolOut" ] || [ -z "$toolAll" ] || toolOut="ERROR: the call failed (rc=$toolRc); its last words were: $( printf '%s\n' "$toolAll" | tail -5 | tr '\n' ' ' )"
 		[ -n "$toolOut" ] || toolOut="ERROR: the call failed (rc=$toolRc) and reported nothing, so what it did is not known. Check the session thread before repeating it."
 		printf 'ERROR: %s\n' "${toolOut#*ERROR: }" ; return 0
 	fi
 	[ "$toolOp" = "post" ] || { printf '%s\n' "$toolOut" ; return 0 ; }
-	## A post either LANDS, and the send's own report names its thread and its message, or it FAILS.
-	## A post whose place is not known is a failure: the one thing a post here may not do is leave the
-	## thread, and a claim it landed would hide exactly that.
+	## a post that reports no place is a failure: it is never claimed to have landed
 	toolChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$toolOut" )"
 	toolThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$toolOut" )"
 	toolTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$toolOut" )"

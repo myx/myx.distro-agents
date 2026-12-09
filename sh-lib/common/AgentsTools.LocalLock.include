@@ -1,30 +1,10 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.LocalLock.include -- the one local lock primitive: the harness's
-## per-target write lock, the board's Decisions, the duty dispatches and the service threads.
-##
-## A lock is a file in $MMDAPP/.local/agents/locks/<key> whose text is the holder's pid:
-## `set -C` makes it, and never writes over one already there, so there is never a lock
-## without a holder. A lock whose holder is gone is claimed by renaming it to a name of the
-## breaker's own -- only one rename of one path can succeed -- and only that breaker then
-## takes a fresh lock. Two older forms are cleared on sight: a directory, and a link whose
-## target is the pid, which the release before this one made. The lock is local to this host:
-## nothing here coordinates two hosts.
-##
-## THE HOLDER WRITTEN IS THE TAKING PROCESS. Every subshell of one bash shares `$$` (bash 3.2.57 has no
-## `BASHPID`), so the pid this shell's own level writes, and one a subshell writes, are not the same value.
-##
-## Sourced, never run. Functions only. Take returns the lock's path in
-## `agentsLocalLockPath`; the caller keeps it and hands it to Give, so a lock taken
-## while another is held never loses track of the first.
-##
+## AgentsTools.LocalLock.include -- the one local lock primitive, local to this host. Sourced, never run:
+## functions only. The lock's form and how a dead one is broken: MAGIC.md, the section of this file.
 
-agentsLocalLockPath=""
-
-## The pid this shell writes into a lock, into the variable: its own at its own level, one `sh` fork deeper otherwise.
-## It is not a kept variable: one set in a parent is inherited, and that is the wrong answer here.
+## The pid this shell writes into a lock: its own at its level, else one `sh` fork deeper; never kept, since a child inherits it.
 AgentsToolsLocalLockSelfInto(){ ## variable
 	local selfPid=""
 	if [ "${BASH_SUBSHELL:-0}" = 0 ] ; then selfPid="$$" ; else selfPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || : ; fi
@@ -32,8 +12,7 @@ AgentsToolsLocalLockSelfInto(){ ## variable
 	printf -v "$1" '%s' "$selfPid"
 }
 
-## The pid the lock at <path> names, into the variable: its own text, read by the builtin, or the target
-## of the link an older release made. Empty where it names nobody.
+## The pid the lock names, into the variable: its text, or the target of an older release's link; empty for nobody.
 AgentsToolsLocalLockHolderInto(){ ## variable, lock path
 	local holderText=""
 	if [ -L "$2" ] ; then
@@ -44,51 +23,46 @@ AgentsToolsLocalLockHolderInto(){ ## variable, lock path
 	printf -v "$1" '%s' "$holderText"
 }
 
-## Takes the lock named <key>, polling up to <tries> times a second apart. rc 0 held,
-## rc 1 not taken -- held by a live holder all along, or the lock area unusable.
-AgentsToolsLocalLockTake(){ ## key, tries (default 30), label for warnings
-	local lockKey="$1" lockTries="${2:-30}" lockLabel="${3:-$1}" lockTry=0 lockPid lockStale lockMoved lockClobber lockHolderNow lockSelf
-	agentsLocalLockPath=""
+## Polls <tries> times a second apart; the path into the variable for Give, rc 1 and empty where a live holder or the area bars it.
+AgentsToolsLocalLockTakeInto(){ ## variable, key, tries (default 30), label for warnings
+	local lockKey="$2" lockTries="${3:-30}" lockLabel="${4:-$2}" lockTry=0 lockPid lockStale lockMoved lockClobber lockHolderNow lockSelf lockPath
+	printf -v "$1" '%s' ""
 	[ -n "${MMDAPP:-}" ] && [ -n "$lockKey" ] || return 1
 	case "$lockKey" in
 		*/*|.|..) return 1 ;;
 	esac
 	[ -d "$MMDAPP/.local/agents/locks" ] || mkdir -p "$MMDAPP/.local/agents/locks" 2>/dev/null || return 1
-	agentsLocalLockPath="$MMDAPP/.local/agents/locks/$lockKey"
+	lockPath="$MMDAPP/.local/agents/locks/$lockKey"
 	AgentsToolsLocalLockSelfInto lockSelf
 	while [ "$lockTry" -lt "$lockTries" ] ; do
 		## Checked first: a lock of an older release is a directory, which `set -C` cannot make over.
-		if [ -d "$agentsLocalLockPath" ] && [ ! -L "$agentsLocalLockPath" ] ; then
-			rm -rf "$agentsLocalLockPath" 2>/dev/null || { agentsLocalLockPath="" ; return 1 ; }
+		if [ -d "$lockPath" ] && [ ! -L "$lockPath" ] ; then
+			rm -rf "$lockPath" 2>/dev/null || return 1
 			printf 'WARNING: removed an old-form lock on %s\n' "$lockLabel" >&2
 			continue
 		fi
 		## `set -C` writes over nothing, in this shell with no subshell, and the caller's own -C is put back; a link is never written through.
 		lockClobber="" ; case "$-" in *C*) ;; *) lockClobber="yes" ; set -C ;; esac
-		if [ ! -L "$agentsLocalLockPath" ] && { printf '%s' "$lockSelf" > "$agentsLocalLockPath" ; } 2> /dev/null ; then
+		if [ ! -L "$lockPath" ] && { printf '%s' "$lockSelf" > "$lockPath" ; } 2> /dev/null ; then
 			[ -z "$lockClobber" ] || set +C
+			printf -v "$1" '%s' "$lockPath"
 			return 0
 		fi
 		[ -z "$lockClobber" ] || set +C
-		AgentsToolsLocalLockHolderInto lockPid "$agentsLocalLockPath"
+		AgentsToolsLocalLockHolderInto lockPid "$lockPath"
 		if [ -n "$lockPid" ] && ! kill -0 "$lockPid" 2>/dev/null ; then
-			## Claimed by rename, so of two breakers only one moves it. The breaker that moved
-			## the dead lock takes the next pass free: the state it tested is gone, so the loop
-			## still ends. Anyone else spends a try.
-			## The name it is moved to is this breaker's own, by mktemp and never by $$: two breakers
-			## in subshells of one shell have one $$, and one would remove what the other just moved.
-			lockStale="$( mktemp "$agentsLocalLockPath.stale.XXXXXX" 2>/dev/null )" || { lockTry=$(( lockTry + 1 )) ; continue ; }
-			if mv "$agentsLocalLockPath" "$lockStale" 2>/dev/null ; then
+			## Claimed by rename to this breaker's own mktemp name, never $$: of two breakers only one moves it.
+			lockStale="$( mktemp "$lockPath.stale.XXXXXX" 2>/dev/null )" || { lockTry=$(( lockTry + 1 )) ; continue ; }
+			if mv "$lockPath" "$lockStale" 2>/dev/null ; then
 				AgentsToolsLocalLockHolderInto lockMoved "$lockStale"
 				rm -f "$lockStale"
 				if [ "$lockMoved" = "$lockPid" ] ; then
 					printf 'WARNING: broke a stale lock on %s, held by pid %s which is gone\n' "$lockLabel" "$lockPid" >&2
 					continue
 				fi
-				## A fresh lock moved by mistake, taken between the read and the rename, is
-				## recreated for its holder -- `set -C` creates or fails, never overwrites.
-				if [ -n "$lockMoved" ] && ! ( set -C ; printf '%s' "$lockMoved" > "$agentsLocalLockPath" ) 2> /dev/null ; then
-					AgentsToolsLocalLockHolderInto lockHolderNow "$agentsLocalLockPath"
+				## A fresh lock moved by mistake is recreated for its holder: `set -C` never overwrites.
+				if [ -n "$lockMoved" ] && ! ( set -C ; printf '%s' "$lockMoved" > "$lockPath" ) 2> /dev/null ; then
+					AgentsToolsLocalLockHolderInto lockHolderNow "$lockPath"
 					printf 'WARNING: LOCK_CONFLICT on %s: the lock of pid %s was moved while being broken and could not be restored, because pid %s holds it now -- both believe they hold it\n' \
 						"$lockLabel" "$lockMoved" "$lockHolderNow" >&2
 				fi
@@ -103,12 +77,10 @@ AgentsToolsLocalLockTake(){ ## key, tries (default 30), label for warnings
 		[ "$lockTry" -lt "$lockTries" ] || break
 		sleep 1
 	done
-	agentsLocalLockPath=""
 	return 1
 }
 
-## Gives back the lock at <path>, the one Take returned; one another process holds is
-## left alone, and an empty path gives back nothing.
+## Gives back the lock at <path>; one another process holds is left, and an empty path gives back nothing.
 AgentsToolsLocalLockGive(){ ## lock path
 	local giveHolder="" giveSelf=""
 	## Read by the builtin: this shell never makes a link, so a link is another's and is left.

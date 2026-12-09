@@ -55,7 +55,7 @@
 		type AgentsToolsAskPostReact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 		type AgentsToolsTaskTextKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.include"
 		type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-		type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+		type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 		## The call asked for, from its refusal record: never from the asker's words.
 		local addEntry="" addOwner=""
 		type AgentsSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
@@ -69,11 +69,10 @@
 		}
 		## One call is added at a time for a session, whoever of its calls asks.
 		local addGate=""
-		AgentsToolsLocalLockTake "permission-add-$addSession" 60 "the permission prompt of session $addSession" || {
+		AgentsToolsLocalLockTakeInto addGate "permission-add-$addSession" 60 "the permission prompt of session $addSession" || {
 			printf 'NOT-ADDED: the permission prompt of session %s is being changed by another call, and stayed so\n' "$addSession"
 			return 0
 		}
-		addGate="$agentsLocalLockPath"
 		## The open prompt, the oldest that takes a call.
 		local addFile="" addOpen="" addTs="" addOpenTs="" addOpenThread="" addOpenKind="" addKind addLine addSetScope addSetSession addSetParts
 		type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
@@ -217,8 +216,8 @@
 		## kind, each put in place by one rename, so no reader sees one half written or a kind
 		## with no set behind it.
 		local addOps="" addHead="" addWritten=""
-		if AgentsToolsLocalLockTake "pending-reply-$addId" 30 ; then
-			local addRecordLock="$agentsLocalLockPath"
+		local addRecordLock=""
+		if AgentsToolsLocalLockTakeInto addRecordLock "pending-reply-$addId" 30 ; then
 			addOps="$( mkdir -p "$MMDAPP/.local/temp" && mktemp "$MMDAPP/.local/temp/mdat-escalation-add-ops.XXXXXX" )" || :
 			[ -z "$addOps" ] || printf 'upsert\tkind\tpermission-set\nremove\trefusal-id\t\n' > "$addOps" || addOps=""
 			[ -z "$addOps" ] || addHead="$( LC_ALL=C awk -v opsFile="$addOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$addOpen" \

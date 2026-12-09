@@ -1,23 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check on what an ask says about itself, run through --intern-tool, the path the
-## myx.distro MCP uses. Every ask has a cold reader: a person, or a member with none of the
-## asking run's context. Covers: the About line every ask post opens with, to the human-owner
-## and to a team member alike, filled by the tooling from the asking run's own records -- the
-## plain title of the task it works on, and the system it concerns -- and left out whole where
-## those records name neither; the plain-words refusal of a question carrying a file path, a
-## file name with a line, a code token in backticks, an internal id or a bare uuid, for every
-## ask kind and every addressee, with the same detail in the context accepted for a member; the
-## same refusal of its options and context, a clock time anywhere and a context of more than 60
-## words, for an ask of a person, with the detail sent to the item the post names; the refusal of
-## options that answer two decisions at once, for every addressee; and the request an authority
-## check posts, which says in words what it allows and about what.
-## Offline: a Slack-shaped fake curl is first on PATH, and every scenario runs in its own
-## workspace under this check's temp tree, in $MMDAPP/.local/temp.
+## Check of what an ask says about itself, through --intern-tool, offline on a fake Slack. See MAGIC.md.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
+rigHarness="$( printf '%s' "$rigHere"/*/AgentsUniversalHarness.sh )"
 rigMember="magic-tester"
 
 rigRefuse(){
@@ -49,27 +36,23 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3"
 	fi
 }
-rigFirstLine(){
-	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
-}
 ## What a post was sent with: its body text, one line per line.
 rigPostedLines(){ ## post number
 	[ -f "$rigScenarioDir/post.$1" ] || return 0
 	LC_ALL=C awk '{
-		at = index( $0, "\"text\":\"" ) ; if ( ! at ) { exit ; } ;
-		rest = substr( $0, at + 8 ) ;
-		end = 0 ;
-		marks[1] = "\",\"thread_ts\":" ; marks[2] = "\",\"ts\":" ; marks[3] = "\",\"blocks\":" ;
-		for ( markNo = 1 ; markNo <= 3 ; markNo++ ) { markAt = index( rest, marks[markNo] ) ; if ( markAt > 0 && ( end == 0 || markAt < end ) ) { end = markAt ; } ; }
-		if ( end > 0 ) { rest = substr( rest, 1, end - 1 ) ; }
-		gsub( /\\n/, "\n", rest ) ;
-		print rest ;
+		textAt = index( $0, "\"text\":\"" ) ; if ( ! textAt ) { exit ; } ;
+		restText = substr( $0, textAt + 8 ) ;
+		endAt = 0 ;
+		endMarks[1] = "\",\"thread_ts\":" ; endMarks[2] = "\",\"ts\":" ; endMarks[3] = "\",\"blocks\":" ;
+		for ( markNo = 1 ; markNo <= 3 ; markNo++ ) { markAt = index( restText, endMarks[markNo] ) ; if ( markAt > 0 && ( endAt == 0 || markAt < endAt ) ) { endAt = markAt ; } ; }
+		if ( endAt > 0 ) { restText = substr( restText, 1, endAt - 1 ) ; }
+		gsub( /\\n/, "\n", restText ) ;
+		print restText ;
 	}' "$rigScenarioDir/post.$1" 2>/dev/null
 }
 ## Where a post first carries a word, counting from 1, or 0 where it carries none.
 rigLineOf(){ ## post number, word
-	LC_ALL=C awk -v wantWord="$2" 'index( $0, wantWord ) { print NR ; found = 1 ; exit ; } END { if ( ! found ) { print 0 ; } ; }' <<< "$( rigPostedLines "$1" )"
+	LC_ALL=C awk -v wantWord="$2" 'index( $0, wantWord ) { print NR ; hasMatch = 1 ; exit ; } END { if ( ! hasMatch ) { print 0 ; } ; }' <<< "$( rigPostedLines "$1" )"
 }
 ## How many lines of a post carry a word.
 rigTimes(){ ## post number, word
@@ -80,23 +63,21 @@ rigPosts(){ ## method
 	LC_ALL=C awk -v wantMethod="$1" '$1 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$rigScenarioDir/calls" 2>/dev/null || printf 'no-such-log'
 }
 rigVerdictLine(){
-	LC_ALL=C awk '/^VERDICT: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	LC_ALL=C awk '/^VERDICT: / { print ; hasMatch = 1 ; exit ; } END { if ( ! hasMatch ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 ## The first correction the call printed, or `none`.
 rigCorrectionLine(){
-	LC_ALL=C awk '/^CORRECTION: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$rigScenarioDir/out"
+	LC_ALL=C awk '/^CORRECTION: / { print ; hasMatch = 1 ; exit ; } END { if ( ! hasMatch ) { print "none" ; } ; }' "$rigScenarioDir/out"
 }
 ## The word the first correction names: its first double-quoted text, or `none`.
 rigCorrectionWord(){
-	LC_ALL=C awk '/^CORRECTION: / { sub( /^[^"]*"/, "" ) ; sub( /".*$/, "" ) ; print ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$rigScenarioDir/out"
+	LC_ALL=C awk '/^CORRECTION: / { sub( /^[^"]*"/, "" ) ; sub( /".*$/, "" ) ; print ; hasMatch = 1 ; exit ; } END { if ( ! hasMatch ) { print "none" ; } ; }' "$rigScenarioDir/out"
 }
 ## Whether the first correction carries a text, as yes or no.
 rigCorrectionHas(){ ## text
-	if rigCorrectionLine | LC_ALL=C grep -q -F -- "$1" ; then printf 'yes' ; else printf 'no' ; fi
+	case "$( rigCorrectionLine )" in *"$1"*) printf 'yes' ;; *) printf 'no' ;; esac
 }
-## A text of that many words in sentences of ten, none of them a shape the check refuses, and
-## none a fault of the plain-language floor, which measures the post as well. A remainder of
-## fewer than five words joins the last sentence.
+## That many words in sentences of ten, a short rest joining the last: no shape and no plain-language fault in them.
 rigWords(){ ## how many
 	LC_ALL=C awk -v wantCount="$1" '
 		BEGIN {
@@ -112,25 +93,21 @@ rigWords(){ ## how many
 rigRefusalShape(){ ## the call's output file
 	LC_ALL=C awk '
 		/^CORRECTION: / {
-			said = $0 ;
-			sub( /^.* carries /, "", said ) ;
-			sub( /, which .*/, "", said ) ;
-			sub( / \(.*/, "", said ) ;
-			print said ; found = 1 ; exit ;
+			saidText = $0 ;
+			sub( /^.* carries /, "", saidText ) ;
+			sub( /, which .*/, "", saidText ) ;
+			sub( / \(.*/, "", saidText ) ;
+			print saidText ; hasMatch = 1 ; exit ;
 		}
-		END { if ( ! found ) { print "none" ; } ; }
+		END { if ( ! hasMatch ) { print "none" ; } ; }
 	' "$1"
 }
 
 rigScenarioDir=""
-rigScenarioName=""
 rigSession=""
-rigKilled=""
 rigStart(){ ## scenario directory name, the run id the ask is made as
-	rigScenarioName="$1"
 	rigScenarioDir="$rigTmp/$1"
 	rigSession="$2"
-	rigKilled="no"
 	mkdir -p "$rigScenarioDir/ws/.local/.agents" "$rigScenarioDir/ws/.local/agents" "$rigScenarioDir/ws/IN" "$rigScenarioDir/data"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' \
 		> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
@@ -140,8 +117,7 @@ rigStart(){ ## scenario directory name, the run id the ask is made as
 	: > "$RIG_CURL_LOG"
 	rigWs="$rigScenarioDir/ws" ; rigData="$rigScenarioDir/data" ; rigAs="$rigMember"
 }
-## One thread as conversations.replies returns it: its first message with what the scenario
-## puts on it, then the later messages.
+## One thread as conversations.replies returns it: the first message with its extra fields, then the later ones.
 rigThread(){ ## first message ts suffix, its extra fields (may be empty), later messages (may be empty)
 	printf '{"ok":true,"messages":[{"ts":"1700000001.%s","user":"URIGSELF1","text":"first"%s}%s],"has_more":false}\n' \
 		"$1" "$2" "$3" > "$rigScenarioDir/replies.json"
@@ -150,8 +126,7 @@ rigOwnerClick(){ ## option name the owner clicked
 	printf ',"reactions":[{"name":"%s","count":2,"users":["URIGSELF1","URIGOWNER"]}]' "$1"
 }
 
-## The run's own records: the task it works on, and the workspace it executes in. Written by
-## the stores' own writers, never by hand.
+## The run's task and executing workspace, written by the stores' own writers.
 rigAskTask="task-20300101T0000Z-retire-the-old-sync"
 rigAskTitle="Task: retire the old sync from the reporting job"
 rigAskSystem="ws-rig-farm"
@@ -163,11 +138,9 @@ rigAskRunRecords(){
 		|| rigRefuse "the run's own record could not be written"
 }
 
-## One served call of a tool. A question nobody answers is re-waited without end by design, so
-## the guard is the scenario's: a killed run is reported as such, never as a result.
+## One served call; an unanswered question re-waits by design, so it is killed at the guard, rc 1.
 rigCall(){ ## guard seconds, tool, argument object
-	local callPid callLeft
-	rigKilled="no"
+	local callPid callLeft callKilled=no
 	set -m
 	( cd "$rigScenarioDir/ws" && printf '%s' "$3" | env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SESSION_THREAD \
 		MDAT_DATA_ROOT="$rigScenarioDir/data" MDAT_SPAWN_SESSION_ID="$rigSession" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDAT_SPAWN_AGENT="$rigMember" \
@@ -181,26 +154,22 @@ rigCall(){ ## guard seconds, tool, argument object
 		callLeft=$(( callLeft - 1 ))
 	done
 	if kill -0 "$callPid" 2>/dev/null ; then
-		rigKilled="yes"
+		callKilled=yes
 		{ kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "$callPid" ; wait "$callPid" ; } 2>/dev/null
 	fi
 	wait "$callPid" 2>/dev/null || :
+	[ "$callKilled" = no ]
 }
 
 rigDecisionOptions='"options":"alpha -- the unit checks\nbeta -- the lint"'
 
-## The plain-words renderer of the tree under test, where it has one: on a tree without it the act
-## is passed as it stands, which is what the authority scenario's assertions then measure.
-. "$rigHere/questions/AgentsTools.AskAbout.include" || :
-rigPlainWords(){ ## value
-	if type AgentsToolsAskWordsPlain > /dev/null 2>&1 ; then AgentsToolsAskWordsPlain "$1" ; else printf '%s' "$1" ; fi
-}
+. "$rigHere"/*/AgentsTools.AskAbout.include || rigRefuse "the ask checks of the tree under test did not load"
 
 echo "-- a decision to the human-owner from a run working a task: its post says what it is about --"
 rigStart decision-about about-run
 rigAskRunRecords
 rigThread 000101 "$( rigOwnerClick one )" ""
-rigCall 180 EscalateDecision "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check should run first?\",$rigDecisionOptions}"
+rigCall 180 EscalateDecision "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check should run first?\",$rigDecisionOptions}" && rigKilled=no || rigKilled=yes
 rigAssert "the post carries the task's title once, above the question" \
 	"$( rigTimes 1 "$rigAskTitle" ):$( [ "$( rigLineOf 1 "$rigAskTitle" )" -gt 0 ] && [ "$( rigLineOf 1 "$rigAskTitle" )" -lt "$( rigLineOf 1 'Which check should run first?' )" ] && echo above || echo not-above )" \
 	"1:above"
@@ -214,7 +183,7 @@ rigAssert "two posts made -- the question, then its confirmation -- and the owne
 echo "-- a run whose records name no task: the About line is left out whole, and the ask still goes --"
 rigStart decision-no-records about-none
 rigThread 000101 "$( rigOwnerClick two )" ""
-rigCall 180 EscalateDecision "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check should run first?\",$rigDecisionOptions}"
+rigCall 180 EscalateDecision "{\"to\":\"human-owner\",\"level\":\"scope\",\"question\":\"Which check should run first?\",$rigDecisionOptions}" && rigKilled=no || rigKilled=yes
 rigAssert "no title and no system, so the About group holds the level line alone, and the question goes: two posts, its confirmation after it" \
 	"$( rigTimes 1 "$rigAskTitle" ):$( rigTimes 1 "$rigAskSystem" ):$( rigTimes 1 'About' ):$( rigTimes 1 'Level:' ):$( rigPosts chat.postMessage )" "0:0:1:1:2"
 rigAssert "the answer still reads: the second option" "$rigKilled:$( rigVerdictLine )" "no:VERDICT: beta"
@@ -251,7 +220,7 @@ rigAssert "a question to a member: refused too, since a member is a cold reader"
 
 rigStart context-path about-context
 rigAskRunRecords
-rigCall 180 AskQuestion '{"to":"magic-team","address_to":"magic-tester","question":"Which of these two should I keep?","context":"They are the two folders /Volumes/rig/skin/a and /Volumes/rig/skin/b.","wait":false}'
+rigCall 180 AskQuestion '{"to":"magic-team","address_to":"magic-tester","question":"Which of these two should I keep?","context":"They are the two folders /Volumes/rig/skin/a and /Volumes/rig/skin/b.","wait":false}' && rigKilled=no || rigKilled=yes
 rigAssert "the same path in the context of an ask to a member is accepted: the About line on the post, the path once" \
 	"$rigKilled:$( rigPosts chat.postMessage ):$( rigTimes 1 "$rigAskTitle" ):$( rigTimes 1 '/Volumes/rig/skin/a' )" "no:1:1:1"
 
@@ -400,19 +369,18 @@ echo "-- a well-formed ask of a person goes, and its post is the one it always w
 rigStart control-owner about-control-owner
 rigAskRunRecords
 rigThread 000101 "$( rigOwnerClick one )" ""
-rigCall 180 EscalateDecision '{"to":"human-owner","level":"scope","question":"Which check should run first?","context":"The two checks both take about a minute.","options":"alpha -- the unit checks\nbeta -- the lint"}'
+rigCall 180 EscalateDecision '{"to":"human-owner","level":"scope","question":"Which check should run first?","context":"The two checks both take about a minute.","options":"alpha -- the unit checks\nbeta -- the lint"}' && rigKilled=no || rigKilled=yes
 rigAssert "two posts and the owner's click is the answer" "$( rigPosts chat.postMessage ):$rigKilled:$( rigCorrectionLine ):$( rigVerdictLine )" "2:no:none:VERDICT: alpha"
 rigAssert "the first post is the text it was, with the level line added under the About line" "$( rigPostedLines 1 | LC_ALL=C cksum )" "1480642601 586"
 
 echo "-- a permission ask to a person names the place it asks for, and its reason is read as any context is --"
-## The check itself, called as the harness calls it, with the tool name, whether a person is asked, the item title, the
-## question, the options, the context and the kind. The set's own entries are fields of the post and are not read.
+## Called as the harness calls it: tool, person asked, item title, question, options, context, kind.
 rigPermQuestion='May the rig write the skin folder /Volumes/rig/skin/a?'
 rigPermReason='The rig builds the skin in the folder /Volumes/rig/skin and needs it to finish the work.'
 rigAssert "to a person: the place in the question and in the reason is not refused" \
 	"$( AgentsToolsAskFieldsCheck RequestPermission yes "$rigAskTitle" "$rigPermQuestion" "" "$rigPermReason" permission ):rc=$?" ":rc=0"
 rigAssert "the same words of another kind to a person are refused, naming the path" \
-	"$( AgentsToolsAskFieldsCheck AskQuestion yes "$rigAskTitle" "$rigPermQuestion" "" "$rigPermReason" question | LC_ALL=C awk '{ sub( /^[^"]*"/, "" ) ; sub( /".*$/, "" ) ; print ; exit ; }' )" "/Volumes/rig/skin/a?"
+	"$( AgentsToolsAskFieldsCheck AskQuestion yes "$rigAskTitle" "$rigPermQuestion" "" "$rigPermReason" question | LC_ALL=C awk 'NR == 1 { sub( /^[^"]*"/, "" ) ; sub( /".*$/, "" ) ; print ; }' )" "/Volumes/rig/skin/a?"
 rigAssert "to a person, a permission reason still holds no internal id, which stays on the item" \
 	"$( AgentsToolsAskFieldsCheck RequestPermission yes "$rigAskTitle" "May the rig write it?" "" "The refusal refusal-f76d9a57 is open." permission | LC_ALL=C grep -c -F "an internal id (\"refusal-f76d9a57\")" ):$( AgentsToolsAskFieldsCheck RequestPermission yes "$rigAskTitle" "May the rig write it?" "" "It stopped at 11:53." permission | LC_ALL=C grep -c -F 'a clock time ("11:53")' )" "1:1"
 rigAssert "to a person, a permission reason holds at most 60 words" \
@@ -424,10 +392,10 @@ echo "-- the request an authority check posts says in words what it allows, and 
 rigStart authority-words about-authority
 rigAskRunRecords
 rigAuthorityPost="$(
-	ASKP_F_refused_tool="$( rigPlainWords 'answer question 7e6ebbc0 with yes' )" ASKP_F_refused_for=magic-coordinator \
+	ASKP_F_refused_tool="$( AgentsToolsAskWordsPlain 'answer question 7e6ebbc0 with yes' )" ASKP_F_refused_for=magic-coordinator \
 	ASKP_F_refusal_id=refusal-rig ASKP_F_reason='the manager does not hold that authority' ASKP_F_task='magic-coordinator ran an operation that needs that authority.' \
-	ASKP_F_about="$rigAskTitle -- $rigAskSystem" ASKP_F_allowed_words="$( rigPlainWords 'answer question 7e6ebbc0 with yes' )" \
-	ASKP_WANT=post ASKP_FORM=grant LC_ALL=C awk -f "$rigHere/comms/AgentsToolingTemplateFill.awk" -f "$rigHere/questions/AgentsAskPostFill.awk" "$rigHere/templates/request-permission.post.format.md"
+	ASKP_F_about="$rigAskTitle -- $rigAskSystem" ASKP_F_allowed_words="$( AgentsToolsAskWordsPlain 'answer question 7e6ebbc0 with yes' )" \
+	ASKP_WANT=post ASKP_FORM=grant LC_ALL=C awk -f "$rigHere"/*/AgentsToolingTemplateFill.awk -f "$rigHere"/*/AgentsAskPostFill.awk "$rigHere"/*/request-permission.post.format.md
 )"
 rigAssert "its first line says the act without the id, and the line under it does too" \
 	"$( printf '%s\n' "$rigAuthorityPost" | LC_ALL=C grep -c 'Allow \*\*answer question that one with yes\*\*' ):$( printf '%s\n' "$rigAuthorityPost" | LC_ALL=C grep -c 'This allows: answer question that one with yes.' )" "1:1"
@@ -440,7 +408,7 @@ rigPendingField(){ ## field
 	local fieldFile
 	for fieldFile in "$rigScenarioDir"/ws/.local/agents/pending/*.md "$rigScenarioDir"/ws/.local/agents/pending/closed/*.md ; do
 		[ -f "$fieldFile" ] || continue
-		LC_ALL=C awk -v wantField="$1" 'index( $0, wantField ": " ) == 1 { print substr( $0, length( wantField ) + 3 ) ; found = 1 ; exit ; } END { if ( ! found ) { print "none" ; } ; }' "$fieldFile"
+		LC_ALL=C awk -v wantField="$1" 'index( $0, wantField ": " ) == 1 { print substr( $0, length( wantField ) + 3 ) ; hasMatch = 1 ; exit ; } END { if ( ! hasMatch ) { print "none" ; } ; }' "$fieldFile"
 		return 0
 	done
 	printf 'none'
@@ -521,16 +489,15 @@ echo "-- a permission request is its own level, and a contact is not bound --"
 rigStart level-permission level-permission
 rigAskRunRecords
 rigCall 40 Write '{"path":"/Volumes/rig/level/a","content":"x"}'
-rigLevelRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | head -1 )"
+rigLevelRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigScenarioDir/out" | LC_ALL=C sed -n 1p )"
 [ -n "$rigLevelRefusalId" ] || rigRefuse "the rig produced no refusal to ask permission for"
 rigCall 60 RequestPermission "{\"to\":\"human-owner\",\"question\":\"May the rig write this file?\",\"refusal_id\":\"$rigLevelRefusalId\",\"reason\":\"the rig needs it\",\"task_ref\":\"dispatch-rig\",\"wait\":false}"
 rigAssert "a permission request to the human-owner with no level: posted, with no level correction and no level line, and the record holds none" \
 	"$( rigCorrectionHas 'names its level' ):$( rigPosts chat.postMessage ):$( rigTimes 1 'Level:' ):$( rigPendingField kind ):$( rigPendingField level )" "no:1:0:permission:none"
-rigContactTool="${rigHere%/sh-lib}/sh-scripts/DistroAgentsContacts.fn.sh"
 rigStart level-contact level-contact
 rigAskRunRecords
 ( cd "$rigScenarioDir/ws" && MMDAPP="$rigScenarioDir/ws" MDAT_DATA_ROOT="$rigScenarioDir/data" MDAT_SPAWN_AGENT="$rigMember" MDAT_SPAWN_SESSION_ID="$rigSession" \
-	bash "$rigContactTool" --collect-contact --id alice-two --name "Alice Two" --email alice@rig.example --reached-by "$rigMember" ) > "$rigScenarioDir/contact.out" 2> "$rigScenarioDir/contact.err"
+	bash "${rigHere%/sh-lib}/sh-scripts/DistroAgentsContacts.fn.sh" --collect-contact --id alice-two --name "Alice Two" --email alice@rig.example --reached-by "$rigMember" ) > "$rigScenarioDir/contact.out" 2> "$rigScenarioDir/contact.err"
 rigCall 60 AskQuestion "{\"to\":\"contact:alice-two\",$rigQuestionNoLevel}"
 rigAssert "a question to a contact with no level: no level correction, and the record holds none" "$( rigCorrectionHas 'names its level' ):$( rigPendingField level )" "no:none"
 
@@ -538,8 +505,6 @@ echo "-- a process whose own declarations give the tool no level field asks as i
 ## What a model-loop process holds of the declarations it sent: `harnessToolsJson`, or `agentsWireToolsJson` on the Anthropic wire.
 rigDeclNoLevel='{"type":"function","function":{"name":"AskQuestion","description":"rig","parameters":{"type":"object","properties":{"to":{"type":"string"},"question":{"type":"string"}}}}}'
 rigDeclLevel='{"type":"function","function":{"name":"AskQuestion","description":"rig","parameters":{"type":"object","properties":{"to":{"type":"string"},"level":{"type":"string"},"question":{"type":"string"}}}}}'
-rigDeclOther='{"type":"function","function":{"name":"SendMessage","description":"rig","parameters":{"type":"object","properties":{"to":{"type":"string"}}}}}'
-rigDeclAnthropicNoLevel='[{"name":"AskQuestion","description":"rig","input_schema":{"type":"object","properties":{"to":{"type":"string"}}}},{"name":"SendMessage","description":"rig","input_schema":{"type":"object","properties":{"level":{"type":"string"}}}}]'
 rigLevelStart(){ ## scenario
 	rigStart "$1" "level-$1"
 	rigAskRunRecords
@@ -555,7 +520,7 @@ harnessToolsJson="$rigDeclNoLevel" rigCall 40 AskQuestion "{\"to\":\"human-owner
 rigAssert "a level given where the declarations lack the field is ignored: posted, absent from the post and from the record" \
 	"$( rigCorrectionLine ):$( rigPosts chat.postMessage ):$( rigTimes 1 'Level:' ):$( rigPendingField level )" "none:1:0:none"
 rigLevelStart decl-none-anthropic
-agentsWireToolsJson="$rigDeclAnthropicNoLevel" rigCall 40 AskQuestion "{\"to\":\"human-owner\",$rigQuestionNoLevel}"
+agentsWireToolsJson='[{"name":"AskQuestion","description":"rig","input_schema":{"type":"object","properties":{"to":{"type":"string"}}}},{"name":"SendMessage","description":"rig","input_schema":{"type":"object","properties":{"level":{"type":"string"}}}}]' rigCall 40 AskQuestion "{\"to\":\"human-owner\",$rigQuestionNoLevel}"
 rigAssert "the Anthropic wire's own list is read the same way, and a level in another tool's entry is not this tool's: posted as before" \
 	"$( rigCorrectionLine ):$( rigPosts chat.postMessage ):$( rigTimes 1 'Level:' ):$( rigPendingField level )" "none:1:0:none"
 rigLevelStart decl-with-level
@@ -567,14 +532,14 @@ harnessToolsJson="$rigDeclLevel" rigCall 40 AskQuestion "{\"to\":\"human-owner\"
 rigAssert "declarations that carry the level, and a level given: posted with its line, and the record holds it" \
 	"$( rigCorrectionLine ):$( rigPosts chat.postMessage ):$( rigTimes 1 "$( rigLevelShown money )" ):$( rigPendingField level )" "none:1:1:money"
 rigLevelStart decl-other-tool
-harnessToolsJson="$rigDeclOther" rigCall 40 AskQuestion "{\"to\":\"human-owner\",$rigQuestionNoLevel}"
+harnessToolsJson='{"type":"function","function":{"name":"SendMessage","description":"rig","parameters":{"type":"object","properties":{"to":{"type":"string"}}}}}' rigCall 40 AskQuestion "{\"to\":\"human-owner\",$rigQuestionNoLevel}"
 rigAssert "declarations that do not name the tool at all say nothing of its level: the gate holds, refused, nothing posted" \
 	"$( rigCorrectionHas 'names its level, and this one names none.' ):$( rigPosts chat.postMessage )" "yes:0"
 
 echo "-- the tools that can address him declare the level with its closed list, and a permission request does not --"
 for rigLevelTool in AskQuestion ConfirmReadback EscalateDecision ProposeApprove RequestPermission ; do
 	rigAssert "$rigLevelTool: the level and its list are declared once, or not at all for a permission request" \
-		"$( LC_ALL=C grep -F "{\"type\":\"function\",\"function\":{\"name\":\"$rigLevelTool\"," "$rigHere/harness/AgentsOpenAiChatWire.sh" | LC_ALL=C grep -c -F '"level":{"type":"string","enum":["irreversible","commitment","money","scope","priority","ruling","access"]' )" \
+		"$( LC_ALL=C grep -F "{\"type\":\"function\",\"function\":{\"name\":\"$rigLevelTool\"," "$rigHere"/*/AgentsOpenAiChatWire.sh | LC_ALL=C grep -c -F '"level":{"type":"string","enum":["irreversible","commitment","money","scope","priority","ruling","access"]' )" \
 		"$( [ "$rigLevelTool" = RequestPermission ] && echo 0 || echo 1 )"
 done
 

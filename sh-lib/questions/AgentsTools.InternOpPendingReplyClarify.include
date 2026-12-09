@@ -35,9 +35,8 @@
 		[ -f "$clarFile" ] || clarFile="$MMDAPP/.local/agents/pending/closed/$clarId.md"
 		[ -f "$clarFile" ] || { echo "$MDSC_CMD: ⛔ ERROR: no pending-reply record: $clarId" >&2 ; set +e ; return 1 ; }
 		clarIn="$( cat )"
-		type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-		AgentsToolsLocalLockTake "pending-reply-$clarId" 30 || { echo "$MDSC_CMD: ⛔ ERROR: the lock on $clarId could not be taken, so nothing was kept" >&2 ; set +e ; return 1 ; }
-		clarLock="$agentsLocalLockPath"
+		type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+		AgentsToolsLocalLockTakeInto clarLock "pending-reply-$clarId" 30 || { echo "$MDSC_CMD: ⛔ ERROR: the lock on $clarId could not be taken, so nothing was kept" >&2 ; set +e ; return 1 ; }
 		while IFS=$'\t' read -r clarTs clarBy clarText ; do
 			[ -n "$clarTs" ] && [ -n "$clarText" ] || continue
 			! LC_ALL=C grep -q -F -- "- $clarTs " "$clarFile" || continue

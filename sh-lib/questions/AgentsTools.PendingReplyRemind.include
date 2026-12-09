@@ -99,9 +99,8 @@ AgentsToolsPendingReplyRemindQuestion(){ ## record file
 AgentsToolsPendingReplyRemindStamp(){ ## pending id, record file, stages (comma list), reminder number, stamp time, today, held|failed (empty: the reminder was sent)
 	type AgentsToolsPendingReplyCollectFieldOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.include"
 	local stampLock stampOps stampBody stampStage
-	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-	AgentsToolsLocalLockTake "pending-reply-$1" 30 || return 1
-	stampLock="$agentsLocalLockPath"
+	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	AgentsToolsLocalLockTakeInto stampLock "pending-reply-$1" 30 || return 1
 	if [ "$( AgentsToolsPendingReplyCollectFieldOf "$2" status )" = "reply-pending" ] ; then
 		## Its own file, by mktemp: $$ is one for every subshell of one shell, and $RANDOM beside it is no promise.
 		stampOps="$( mktemp "$MMDAPP/.local/temp/mdat-pending-reply-remind.XXXXXX" 2> /dev/null )" || :
@@ -202,14 +201,13 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 		return 1
 	fi
 	mkdir -p "$MMDAPP/.local/temp" || return 1
-	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 	## One run at a time, so two runs never both find a stage due and both send it.
-	if ! AgentsToolsLocalLockTake "pending-reply-remind" "$remindTries" ; then
+	if ! AgentsToolsLocalLockTakeInto remindLock "pending-reply-remind" "$remindTries" ; then
 		echo "$MDSC_CMD: another reminder run holds the lock; nothing sent this time" >&2
 		printf 'REMIND: reminded=0 threads=0 digests=0 skipped=0 failed=0 held=0 (another run holds the lock)\n'
 		return 0
 	fi
-	remindLock="$agentsLocalLockPath"
 	remindWork="$( mktemp -d "$MMDAPP/.local/temp/mdat-pending-remind.XXXXXX" )" || { AgentsToolsLocalLockGive "$remindLock" ; return 1 ; }
 	remindNow="$( date +%s )"
 	remindToday="$( date +%Y-%m-%d )"

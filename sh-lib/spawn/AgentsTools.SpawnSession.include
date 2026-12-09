@@ -1,16 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-##
-## AgentsTools.SpawnSession.include -- --spawn-session. Starts a coworking
-## session and spawns its initial members in one call, each one carrying the resolved
-## routine's own automatic brief (AgentsTools.InternOpAgentSpawnProxy.include's --routine/
-## --routine-default). The first member spawned starts the session; every further one
-## joins it by the session id the first spawn reports. Help pairing: MAGIC.md,
-## "--spawn-session: starting a routine's own initial members".
-##
-
-## The agent-less parent of a partitioned spawn, its watcher and the record writers this call uses live in
-## AgentsTools.SpawnSandbox.include (AgentsToolsSpawnSessionParent and its neighbours).
+## AgentsTools.SpawnSession.include -- --spawn-session: starts a session and its initial members. See MAGIC.md, "--spawn-session: starting a routine's own initial members".
 
 case "$1" in
 
@@ -19,8 +9,7 @@ case "$1" in
 		local routineSelector="" routineDefault="false" sessionRoutineChain="" sessionNameOrComment="" sessionDescription=""
 		local sessionCliService="" sessionSettingsWorkspace="" sessionThreadMode="" sessionParentMember="" sessionTrackedItem=""
 		local spawnMembers=() sessionJoinId="" sessionHandedOverBy=""
-		## THE PARTICIPANTS and what the work likely needs, as whoever prepares the dispatch guesses them: validated before
-		## anything starts and recorded on the spawn records, never started here -- the executor invites each participant.
+		## participants and likely needs: validated before anything starts and recorded, never started here
 		local participantsValue="" participantsGiven="false" likelyPermissions=() likelyTools=()
 		## At most this many children of a partitioned run open at once, as lib/parallel's --workers (default 4).
 		local partitionWorkers=""
@@ -28,22 +17,19 @@ case "$1" in
 		local partitionScopes=()
 		## The thread of the person's message this session is for, `<channel>:<thread ts>`, passed to every spawn of the call.
 		local sessionConversations=() sessionConversationOne=""
-		type AgentsToolsSpawnSessionRecordNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.include" || { set +e ; return 1 ; }
 		while [ $# -gt 0 ] ; do
 			case "$1" in
-				## The operation word repeated: a served tool passes the operation as its own argument
-				## and the caller's words in args, so the word can arrive twice. It is read once, as a
-				## repeated member is (AgentsContext.FrontDoor.include).
+				## a served tool can pass the operation word twice; it is read once
 				--spawn-session)
 					shift
 				;;
-				## The session this call brings its members into instead of starting one: a work-duty that starts again is the
-				## same session and the same thread, never a new team-channel header (AgentsToolsScheduleSpawn).
+				## the session to bring the members into: a work-duty that starts again keeps its session and thread
 				--join-session)
 					if [ -z "${2:-}" ] ; then
 						echo "$MDSC_CMD: spawn-session: ⛔ ERROR: --join-session requires <session-id>" >&2
 						set +e ; return 1
 					fi
+					type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include" || { set +e ; return 1 ; }
 					AgentsToolsAssertBareName "$2" "<session-id>" spawn-session || { set +e ; return 1 ; }
 					sessionJoinId="$2"
 					shift 2
@@ -54,6 +40,7 @@ case "$1" in
 						echo "$MDSC_CMD: spawn-session: ⛔ ERROR: --handed-over-by requires <spawn-id>" >&2
 						set +e ; return 1
 					fi
+					type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include" || { set +e ; return 1 ; }
 					AgentsToolsAssertBareName "$2" "<spawn-id>" spawn-session || { set +e ; return 1 ; }
 					sessionHandedOverBy="$2"
 					shift 2
@@ -70,8 +57,7 @@ case "$1" in
 					routineDefault="true"
 					shift
 				;;
-				## The session's declared starting path: the routines it begins with, the one in force first,
-				## passed to every spawn of the call unchanged.
+				## the routines the session begins with, the one in force first, passed to every spawn
 				--routine-chain)
 					if [ -z "${2:-}" ] ; then
 						echo "$MDSC_CMD: spawn-session: ⛔ ERROR: --routine-chain requires <routine>[,<routine>...]" >&2
@@ -80,8 +66,7 @@ case "$1" in
 					sessionRoutineChain="$2"
 					shift 2
 				;;
-				## The thread this call's session opens: event-track starts it alone, with no session thread
-				## until it brings a member in (AgentsToolsScheduleSpawn's duty start). Passed to every spawn.
+				## event-track: no session thread until the session brings a member in; passed to every spawn
 				--session-thread:*)
 					sessionThreadMode="${1#--session-thread:}"
 					case "$sessionThreadMode" in
@@ -110,8 +95,7 @@ case "$1" in
 					sessionNameOrComment="$2"
 					shift 2
 				;;
-				## What the spawn is for, in the caller's words: passed to every spawn of this call
-				## unchanged, as --intern-op-agent-spawn-proxy takes it.
+				## what the spawn is for, passed to every spawn unchanged
 				--description)
 					if [ -z "${2:-}" ] ; then
 						echo "$MDSC_CMD: spawn-session: ⛔ ERROR: --description requires <text>" >&2
@@ -120,10 +104,7 @@ case "$1" in
 					sessionDescription="$2"
 					shift 2
 				;;
-				## The two spawn settings a task may carry of its own: the agent CLI service every
-				## spawn of this call runs on, and the workspace whose spawn settings it is started
-				## with. Passed to each unchanged, as --intern-op-agent-spawn-proxy takes them, and
-				## checked there: a value it refuses stops the call at its first spawn.
+				## passed to every spawn unchanged and checked there: a refused value stops the call at its first spawn
 				--spawn-cli-service)
 					if [ -z "${2:-}" ] ; then
 						echo "$MDSC_CMD: spawn-session: ⛔ ERROR: --spawn-cli-service requires <cli-name>" >&2
@@ -140,8 +121,7 @@ case "$1" in
 					sessionSettingsWorkspace="$2"
 					shift 2
 				;;
-				## The member the spawned runs report to, passed to each spawn unchanged (the proxy's own --parent-member): the
-				## schedule names magic-coordinator here, so a duty hands back to the coordinator and never to the human-owner.
+				## the member the runs report to: the schedule names magic-coordinator, so a duty never reports to the human-owner
 				--parent-member)
 					if [ -z "${2:-}" ] ; then
 						echo "$MDSC_CMD: spawn-session: ⛔ ERROR: --parent-member requires <team-member>" >&2
@@ -187,10 +167,7 @@ case "$1" in
 					case "$2" in
 						*$'\n'*|*$'\t'*) echo "$MDSC_CMD: spawn-session: ⛔ ERROR: --partition-scope '$2' holds a line break or a tab -- nothing was started" >&2 ; set +e ; return 1 ;;
 					esac
-					case $'\n'"$( printf '%s\n' ${partitionScopes[@]+"${partitionScopes[@]}"} )"$'\n' in
-						*$'\n'"$2"$'\n'*) ;;
-						*) partitionScopes+=( "$2" ) ;;
-					esac
+					partitionScopes+=( "$2" )
 					shift 2
 				;;
 				--tracked-item)
@@ -228,17 +205,20 @@ case "$1" in
 			set +e ; return 1
 		fi
 
-		## The task text, read once so every spawned member gets the same stdin;
-		## emptiness is each spawn's own --intern-op-agent-spawn-proxy call to judge.
+		## each scope once, in the order given
+		if [ ${#partitionScopes[@]} -gt 1 ] ; then
+			local scopeLines="$( printf '%s\n' "${partitionScopes[@]}" | LC_ALL=C awk '! isSeen[$0]++' )" scopeOne
+			partitionScopes=()
+			while IFS= read -r scopeOne ; do partitionScopes+=( "$scopeOne" ) ; done <<< "$scopeLines"
+		fi
+
+		## read once, so every member gets the same task
 		local spawnTaskText
 		spawnTaskText="$( cat )"
-		## No task on the standard input and a description given: the description is the task, whole. The records keep it as one
-		## bounded line (AgentsToolsTaskTextKept), so a spawn whose only words were a long description never loses their tail.
+		## with no task on stdin the description is the task, whole
 		[ -n "${spawnTaskText//[[:space:]]/}" ] || [ -z "$sessionDescription" ] || spawnTaskText="$sessionDescription"
 
-		## Resolved once, so every member spawned from this one call carries the same
-		## routine file even if the tree changes mid-call -- a selector re-resolved
-		## per spawn could otherwise split one session across two routine files.
+		## resolved once, so every member of this call carries the same routine file
 		type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include" || { echo "$MDSC_CMD: spawn-session: ⛔ ERROR: AgentsTools.SpawnRoutine.include did not load, so nothing was started" >&2 ; set +e ; return 1 ; }
 		## A member of any workspace is spawnable from here: the member directory, not this workspace's own index alone.
 		type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || { echo "$MDSC_CMD: spawn-session: ⛔ ERROR: AgentsTools.TeamRegistry.include did not load, so nothing was started" >&2 ; set +e ; return 1 ; }
@@ -251,25 +231,17 @@ case "$1" in
 		routineContract="$( AgentsToolsSpawnRoutineContractCheck "$resolvedRoutineFile" )" || { set +e ; return 1 ; }
 		local resolvedRoutineName="${resolvedRoutineFile##*/}"
 
-		## The routine's own executors and invitees lines, read once and kept: the roster the
-		## executors name starts the routine when no member is named, and a `<type>-*` among them
-		## partitions the run into one session per member under an agent-less parent.
+		## the executors line names the roster where no member is named; a `<type>-*` there partitions the run
 		local routineExecutorsLine routineInviteesLine
 		{
 			IFS= read -r routineExecutorsLine
 			IFS= read -r routineInviteesLine
 		} <<< "$( AgentsToolsSpawnRoutineContractExecutorsInvitees "$routineContract" )"
 
-		## No positional members: fall back to the routine's own executors line. A
-		## value that is not a comma-separated list of existing members --
-		## "magic-team"/"*" (this file's own "any member" shorthand, per
-		## magic-team/reference/skill-folder-model.md) or prose -- names no spawnable roster and is
-		## refused, asking for explicit members instead of guessing one.
+		## no member named: the executors line, refused where it names no spawnable roster
 		local rosterExpanded="false"
 		if [ ${#spawnMembers[@]} -eq 0 ] ; then
 			local execCandidate execRoster="" execRosterWhy=""
-			## The one rule of what a routine starts by itself (AgentsToolsSpawnRoutineExecutorsRoster),
-			## which --manager-routine-list prints for a console.
 			if execRoster="$( AgentsToolsSpawnRoutineExecutorsRoster "$routineExecutorsLine" )" ; then
 				while IFS= read -r execCandidate ; do
 					[ -z "$execCandidate" ] || spawnMembers+=( "$execCandidate" )
@@ -284,8 +256,7 @@ case "$1" in
 						echo "$MDSC_CMD: spawn-session: ⛔ ERROR: $resolvedRoutineName's own executors ('$routineExecutorsLine') names a choice (<type>-?): name the one member to start -- nothing was started. Its candidates:" >&2
 						printf '%s\n' "$execRosterWhy" | LC_ALL=C sed -e '1d' -e 's/^/  /' >&2 ;;
 					none-of-type*)
-						## The star stands for a type, and fail on NONE: the hint names the type the caller wrote
-						## and the two things they can pass instead, as the validator's row does.
+						## the hint names the type the caller wrote and what can be passed instead
 						echo "$MDSC_CMD: spawn-session: ⛔ ERROR: $resolvedRoutineName's own executors ('$routineExecutorsLine') names no member of the type ${execRosterWhy#none-of-type$'\t'} on any workspace of this machine -- name the members to start instead, or write a <type>-* whose type has members; nothing was started" >&2 ;;
 					all-present-members)
 						echo "$MDSC_CMD: spawn-session: ⛔ ERROR: $resolvedRoutineName's own executors ('$routineExecutorsLine') names the participants-only word all-present-members -- name the members to start instead" >&2 ;;
@@ -296,8 +267,7 @@ case "$1" in
 			fi
 		fi
 
-		## A caller's own `<type>-*` names every member of the type and partitions the run; its `<type>-?` is a
-		## choice the caller makes, refused with its candidates, by the one rule (AgentsToolsSpawnRoutineEntryMembers).
+		## a caller's `<type>-*` partitions the run; `<type>-?` is refused with its candidates
 		local callerWild="false"
 		if [ "$rosterExpanded" = "false" ] ; then
 			local callerEntry callerOut callerOne callerExpanded=()
@@ -326,13 +296,9 @@ case "$1" in
 
 		## Who is in the session is the routine's own say; a coworking session also holds magic-coordinator, seated once the partition is decided.
 
-		## Every member is asked before the first is started, so a call that names one
-		## wrong member starts nobody and leaves no half of a session behind: that its
-		## name is a bare one; that it is a member at all, by the member directory, as
-		## a member of any workspace of this machine is; and that nothing runs as an
-		## identity record, the check every start makes (AgentsToolsTeamMemberStartCheck,
-		## which the spawn proxy asks of each spawn).
+		## every member is checked before the first starts, so a wrong name starts nobody
 		local spawnCheckMember spawnCheckFolder
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include" || { set +e ; return 1 ; }
 		for spawnCheckMember in ${spawnMembers[@]+"${spawnMembers[@]}"} ; do
 			AgentsToolsAssertBareName "$spawnCheckMember" "<team-member>" spawn-session || { set +e ; return 1 ; }
 			if ! spawnCheckFolder="$( AgentsToolsTeamMemberDirectory "$spawnCheckMember" )" ; then
@@ -342,9 +308,8 @@ case "$1" in
 			AgentsToolsTeamMemberStartCheck "$spawnCheckMember" "$spawnCheckFolder" "--spawn-session" || { set +e ; return 1 ; }
 		done
 
-		## The participants given, resolved by the invitees roster (AgentsToolsSpawnRoutineInviteesRoster): members, <type>-*,
-		## all-present-members; a <type>-? is a choice the caller makes, refused with its candidates. Nothing given is nothing checked.
-		local participantsList="" participantsWhy="" participantOne participantTrim
+		## the participants given, by the invitees roster
+		local participantsList="" participantsWhy="" participantTrim
 		if [ "$participantsGiven" = "true" ] ; then
 			participantTrim="$participantsValue"
 			participantTrim="${participantTrim#"${participantTrim%%[![:space:]]*}"}" ; participantTrim="${participantTrim%"${participantTrim##*[![:space:]]}"}"
@@ -365,14 +330,9 @@ case "$1" in
 				esac
 				set +e ; return 1
 			fi
-			## Each member once, in the order given.
-			while IFS= read -r participantOne ; do
-				[ -n "$participantOne" ] || continue
-				case " $participantsList " in *" $participantOne "*) ;; *) participantsList="$participantsList${participantsList:+ }$participantOne" ;; esac
-			done <<< "$participantsWhy"
+			participantsList="$( printf '%s\n' "$participantsWhy" | LC_ALL=C awk 'NF && ! isSeen[$0]++ { memberList = memberList ( memberList == "" ? "" : " " ) $0 ; } END { print memberList ; }' )"
 		fi
-		## The participants reach each start as MDAT_SPAWN_PARTICIPANTS, spaced, empty for none: the console makes each an agent type of its
-		## session, so the executor's `Agent` call can bring them in (AgentsConsoleShellScript.template.sh). Never one a caller's own environment held.
+		## the console makes each participant an agent type of its session; never one the caller's environment held
 		local -x MDAT_SPAWN_PARTICIPANTS="$participantsList"
 		## What the work likely needs, recorded for a later hint: a permission entry <tool>:<target>, a tool by its name.
 		local likelyOne likelyPermissionsLine="" likelyToolsLine=""
@@ -396,23 +356,16 @@ case "$1" in
 		[ -z "$likelyToolsLine" ] || recordNotes="${recordNotes}likely-tools"$'\t'"$likelyToolsLine"$'\n'
 		[ -z "$sessionHandedOverBy" ] || recordNotes="${recordNotes}handed-over-by"$'\t'"$sessionHandedOverBy"$'\n'
 
-		## A `<type>-*` among the routine's own executors or the caller's, and two or more members the
-		## caller names, partition the run: one session per member, under one agent-less parent session
-		## (the tooling's own new session) that owns the run as its caller, watches them, posts to Slack,
-		## and finishes itself once all are done. The routine's own concrete list of executors is one
-		## coworking session of all of them, as it always was.
+		## a `<type>-*`, or two or more members, partition the run: one session each under an agent-less parent
 		local partitionRoster="$callerWild" execEntry
 		if [ "$rosterExpanded" = "true" ] ; then
 			while IFS= read -r execEntry ; do
 				case "$execEntry" in *-'*') partitionRoster="true" ;; esac
 			done <<< "$( EXECUTORS_VALUE="$routineExecutorsLine" EXECUTORS_MEMBER="" LC_ALL=C awk -v mode=member-list -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsRoutineExecutorsParse.awk" < /dev/null | LC_ALL=C tr ' ' '\n' )"
 		elif [ ${#spawnMembers[@]} -ge 2 ] && [ "$participantsGiven" != "true" ] ; then
-			## Two or more members with no --participants partition the run, one session each. WITH --participants THE CALL IS ONE
-			## COWORKING SESSION: the first member starts it and every further one joins it, as the comment below the limit says and
-			## as the owner rules (a coworking session is one thread). Partitioning it gave two sessions, two threads and two
-			## session headers for one task (mgpu preset reach, 2026-11-09).
+			## with --participants the call is one coworking session; without it, one session each
 			partitionRoster="true"
-			## A COWORKING ROUTINE PARTITIONED IS SAID, never silent: the caller meant one session and got one each.
+			## a partitioned coworking routine is said, never silent
 			if AgentsToolsSpawnRoutineIsCoworking "$resolvedRoutineFile" ; then
 				echo "$MDSC_CMD: spawn-session: ⚠️ WARNING: ${#spawnMembers[@]} members of a coworking routine and no --participants start ${#spawnMembers[@]} sessions, one each. For ONE coworking session name the executor alone and give --participants <member>,<member>." >&2
 			fi
@@ -427,10 +380,9 @@ case "$1" in
 			case " ${spawnMembers[*]} " in *" magic-coordinator "*) ;; *) spawnMembers=( magic-coordinator ${spawnMembers[@]+"${spawnMembers[@]}"} ) ;; esac
 		fi
 
-		## THE SPAWN LIMIT: a start made while the limit of runs is reached is queued, never refused: filed as an inquiry for the coordinator and added to the CheckList of its
-		## running work-duty (AgentsToolsSpawnQueue). A work-duty's own start, a start that joins a session and a start whose own board item (MDAT_SPAWN_START_ITEM) is marked emergency
-		## are never turned away.
+		## at the limit of runs a start is queued, never refused; duty, join and emergency starts are not turned away
 		local spawnLimitLine="" spawnLimitRest="" spawnLimitRuns=""
+		type AgentsToolsSpawnSessionRecordNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.include" || { set +e ; return 1 ; }
 		type AgentsToolsDutyRoutineIs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.include"
 		if [ -z "$sessionJoinId" ] && ! AgentsToolsDutyRoutineIs "$resolvedRoutineName" && spawnLimitLine="$( AgentsToolsSpawnLimitReached "${MDAT_SPAWN_START_ITEM:-}" )" ; then
 			spawnLimitRest="${spawnLimitLine#* }" ; spawnLimitRuns="${spawnLimitRest#* }"
@@ -440,10 +392,7 @@ case "$1" in
 			set +e ; return 0
 		fi
 
-		## The first spawn starts the session; every further one joins it by the
-		## session id the first spawn's own output reports. An executor commands
-		## only the members it spawned itself (magic-team.coworking.routine's own
-		## rule), which is why this call never spawns the routine's invitees.
+		## the first spawn starts the session, the rest join it; the routine's invitees are never spawned here
 		local spawnSessionId="" spawnMember spawnOut
 		local spawnFirst="true"
 		## A session joined has no first spawn that starts it: every member goes in under its id.
@@ -470,8 +419,7 @@ case "$1" in
 			partitionSession="$( AgentsToolsSessionCurrentId )"
 			type AgentsToolsSessionCurrentThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
 			partitionThread="$( AgentsToolsSessionCurrentThreadFind 2> /dev/null )" || :
-			## A caller that is no member and names the member its runs report to (--parent-member: the schedule names
-			## magic-coordinator) is that member here, so the parent reports to it and never to the account at the console.
+			## a caller that is no member stands as --parent-member, so the parent reports to it
 			if [ -z "$partitionMember" ] && [ -n "${sessionParentMember:-}" ] ; then
 				partitionMember="$sessionParentMember"
 				partitionSession=""
@@ -487,18 +435,13 @@ case "$1" in
 				[ -z "$partitionReports" ] || partitionReports="user-$partitionReports"
 			fi
 			AgentsToolsRunRouteValid "$partitionReports" || partitionReports=""
-			## The parent session is minted here, agent-less, and the members are its children, each its
-			## own session (the same routine run on each, with its own scope), so their handbacks and
-			## escalations reach the parent and nobody's work blocks another's.
+			## the parent is minted agent-less; each member is its child with a session of its own
 			partitionParentId="$( uuidgen 2>/dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
 			if [ -z "$partitionParentId" ] ; then
 				echo "$MDSC_CMD: spawn-session: ⛔ ERROR: uuidgen produced no session id for the agent-less parent -- refusing to partition" >&2
 				set +e ; return 1
 			fi
-			## WHAT IDENTIFIES THIS SESSION, for a reader of its row: the name its caller gave it, else the board item
-			## its task names, else the head of its description, else its routine. Every row of the session carries
-			## that with the session's short id, so a parent and its members read as one session, and two sessions
-			## of one routine or one member tell apart.
+			## the name given, else the task item, else the description head, else the routine; every row carries it and the short id
 			type AgentsToolsTaskTextLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.include"
 			type AgentsToolsDecisionsItemFromRef > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			partitionLabel="$sessionNameOrComment"
@@ -531,8 +474,7 @@ case "$1" in
 				printf 'start-context: %s\n' "spawned"
 				printf 'parent-spawn-id: %s\n' "${MDAT_SPAWN_SESSION_ID:-none}"
 				printf 'routine: %s\n' "$resolvedRoutineName"
-				## The row's name: what the session is, then its short id, then what it does. The short id stands
-				## before the identifying part, since it is what tells two sessions of one routine apart.
+				## the short id stands before what identifies the session, to tell runs of one routine apart
 				printf 'session-comment: non-agent parent of %s (%s): %s\n' "$resolvedRoutineName" "$partitionShort" "$partitionLabel"
 				[ -z "$partitionThread" ] || printf 'session-thread: %s\n' "$partitionThread"
 				[ -z "$partitionReports" ] || printf 'reports-to: %s\n' "$partitionReports"
@@ -584,10 +526,9 @@ case "$1" in
 				## A partitioned run is started from its queue, below.
 				break
 			elif [ "$spawnFirst" = "true" ] ; then
-				## This operation starts a session, so its first spawn asks for one of its own:
-				## otherwise it would be brought into the calling session's.
+				## the first spawn asks for a session of its own, else it would join the caller's
 								spawnOut="$( printf '%s\n' "$spawnTaskText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include" --intern-op-agent-spawn-proxy ${spawnArgs[@]+"${spawnArgs[@]}"} --session-new --context --spawn-session )" || { set +e ; return 1 ; }
-				spawnSessionId="$( printf '%s\n' "$spawnOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" { print $2 ; exit ; }' )"
+				spawnSessionId="$( printf '%s\n' "$spawnOut" | LC_ALL=C awk -F= '$1 == "SESSION_ID" && ! hasId { print $2 ; hasId = 1 ; }' )"
 				if [ -z "$spawnSessionId" ] ; then
 					echo "$MDSC_CMD: spawn-session: ⛔ ERROR: the first spawn ($spawnMember) reported no SESSION_ID -- refusing to spawn the rest into no session" >&2
 					set +e ; return 1
@@ -600,9 +541,7 @@ case "$1" in
 			fi
 		done
 		if [ "$partitionRoster" = "true" ] ; then
-			## The first children, up to --workers, are started here; a start that fails is kept and the rest go on, as lib/parallel
-			## goes on past a failed job. The record then names them and the queue left, and its watcher, launched detached, writes
-			## it from there: it starts the rest as children close, and closes the parent once all are done.
+			## up to --workers start here, a failed start kept; the detached watcher starts the rest and closes the parent
 			partitionPending="$partitionQueue"
 			while [ -n "$partitionPending" ] && [ "$partitionCount" -lt "${partitionWorkers:-$agentsSpawnSessionParentWorkers}" ] ; do
 				read -r partitionEntry partitionRest <<< "$partitionPending"

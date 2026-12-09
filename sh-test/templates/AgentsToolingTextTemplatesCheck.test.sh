@@ -1,18 +1,5 @@
 #!/usr/bin/env bash
-## Behavioural check that the texts the tooling posts on its own are blocks of its templates
-## (sh-lib/templates/), filled by the one filler, and not texts written in code: the joined
-## line of a session, the two lines that say how a run ended (no handback, a question of its
-## own open), the readback note, the withdrawn note, the reminder line, the line a
-## forwarded request opens with, the line that hands a request to a holder, and the bodies of
-## the four report tools (SubagentHandback, ReportFindings, PushNotification, Artifact).
-## Three ways. Each block, filled, gives the words it is meant to give. No line of code
-## holds one of those texts. And through the tools and operations themselves, run from a
-## copy of the package whose two templates carry a mark on every block: what is posted
-## carries the mark, so the words posted are the template's and an edit of the template is
-## what changes them. The report tools are also run from the package as it is, and post what
-## they always posted. The line to a holder is run through its operation by
-## AgentsPermissionHoldsCheck and AgentsEscalationOneReplyCheck, which need a session with a
-## live holder. Offline: a Slack-shaped fake curl, first on PATH, answers every request.
+## Check that the texts the tooling posts on its own are blocks of its templates, offline on a fake Slack. See MAGIC.md.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents"
@@ -20,8 +7,6 @@ rigHere="$rigPackage/sh-lib"
 rigTest="$rigPackage/sh-test"
 rigMember="magic-tester"
 
-## The one store-write helper is sourced at the top level: a source inside rigRefuse runs only when that function runs,
-## and the checks below use the helper whether or not setup ever refused.
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -32,8 +17,7 @@ for rigNeed in "$rigMember" magic-coordinator keeper-myx ; do
 done
 
 mkdir -p "$MMDAPP/.local/temp" || exit 1
-## A spawn of this rig that is not waited for starts the control thread of its session, a detached process that
-## outlives this check: the rig ends it, before its tree is removed (the guard is in AgentsSessionControlStartCheck).
+## a spawn not waited for starts a detached control thread, which the rig ends before its tree is removed
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-copy.include.sh" || rigRefuse "the rig's copy helper is missing from the package: sh-test/check-fixtures/rig-copy.include.sh"
 rigTmp="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/AgentsToolingTextTemplatesCheck-XXXXXXXX" )" || exit 1
@@ -99,15 +83,15 @@ rigAssert "the line that hands a request to a holder: the holder named by the ad
 	'A permission request asked by keeper-rig is now yours to answer, keeper-holder. keeper-other does not hold WebSearch, so that answer is not applied. Answer it with the escalation answer operation, naming request `11111111-2222`.'
 rigAssert "what was not held, for a call with no target" \
 	"$( ASKP_F_by=keeper-other ASKP_F_tool=WebSearch rigBlock "$rigNote" Reasons/not-held )" 'keeper-other does not hold WebSearch'
-## The texts the contacts subsystem prints where a contact is used (F7.10): the two scenarios and the question to the human-owner.
+## The texts the contacts subsystem prints where a contact is used : the two scenarios and the question to the human-owner.
 rigAssert "the way to ask the human-owner about a contact: the refusal, the contact by name, the one call of the escalation path, what his answer opens" \
 	"$( ASKP_F_member=client-nrt ASKP_F_id=alice-one ASKP_F_name='Alice One' ASKP_F_asked='Alice wants a job.' ASKP_F_refusal=refusal-1 ASKP_F_session=sess-1 rigBlock "$rigNote" Contacts/escalation-ask )" \
 	$'The refusal refusal-1 is recorded for the contact alice-one (Alice One), in session sess-1. Ask the human-owner with `RequestPermission refusal_id=refusal-1 reason="client-nrt asks about the contact alice-one: Alice wants a job." task_ref=<the task this serves>`.\nHis click or word opens the grant: for this session, or, with 👤, for the contact whatever the session.'
 rigAssert "the same, for a contact with no name: the parenthesis goes with it" \
-	"$( ASKP_F_member=client-nrt ASKP_F_id=alice-one ASKP_F_asked='Alice wants a job.' ASKP_F_refusal=refusal-1 ASKP_F_session=sess-1 rigBlock "$rigNote" Contacts/escalation-ask | head -1 )" \
+	"$( ASKP_F_member=client-nrt ASKP_F_id=alice-one ASKP_F_asked='Alice wants a job.' ASKP_F_refusal=refusal-1 ASKP_F_session=sess-1 rigBlock "$rigNote" Contacts/escalation-ask | sed -n 1p )" \
 	$'The refusal refusal-1 is recorded for the contact alice-one, in session sess-1. Ask the human-owner with `RequestPermission refusal_id=refusal-1 reason="client-nrt asks about the contact alice-one: Alice wants a job." task_ref=<the task this serves>`.'
 rigAssert "being contacted by a sender nobody recorded: said so, with the next step" \
-	"$( ASKP_F_value=UX rigBlock "$rigNote" Contacts/contacted-unknown | head -1 )" \
+	"$( ASKP_F_value=UX rigBlock "$rigNote" Contacts/contacted-unknown | sed -n 1p )" \
 	'No contact is recorded for UX. It is met at Moot and Contact only: read the request, answer what needs no record, commit nothing.'
 rigAssert "being contacted by a recorded sender: the access first, the tiers the record gives, the calls to make (three lines hold the four)" \
 	"$( ASKP_F_id=alice-one ASKP_F_access='dispatch on job-18 (allowed by human-owner)' ASKP_F_tiers="$( rigBlock "$rigNote" Contacts/tier-none )" rigBlock "$rigNote" Contacts/contacted-known | LC_ALL=C grep -c -F -e 'Access of alice-one: dispatch on job-18 (allowed by human-owner)' -e 'Moot, always: read and understand it.' -e '--contact-access alice-one --tool <tool> --target <target>' -e '--escalate-contact alice-one' )" 3
@@ -132,8 +116,7 @@ rigAssert "reaching a contact, every part given: the contact, how to meet it, a 
 rigAssert "reaching a contact that has only a name: no organisation, no how-to, no Slack, no e-mail line" \
 	"$( ASKP_F_id=alice-one ASKP_F_name='Alice One' rigBlock "$rigNote" Contacts/reaching )" \
 	$'Reach alice-one, Alice One.\nA send to an address that is no coordinate of a contact you hold is refused. Record what an exchange brings with `DistroAgentsContacts.fn.sh --collect-contact`.'
-## Each report has the form the ask posts have: a title that says what it is, with its icon,
-## the task in words where one is known, then each field under a label of its own.
+## each report: a title with its icon, the task in words where known, then each field under its label
 rigHandbackFull=$'# 🏁 Handback\n\n**🗂 Task**\nT\n\n**📦 Outcome**\nO\n\n**🔍 Findings**\nF\n\n**⏳ Unfinished, and what was not checked**\nU\n\n**📬 Answers collected, and questions still open**\nC'
 rigAssert "a handback, every field given" \
 	"$( ASKP_F_task=T ASKP_F_outcome=O ASKP_F_findings=F ASKP_F_unfinished=U ASKP_F_collected=C rigBlock "$rigReport" Skeleton/SubagentHandback )" "$rigHandbackFull"
@@ -158,7 +141,7 @@ rigAssert "with the task as a handback gives it: on a line of its own under them
 rigAssert "no report block starts a line with a slot that holds an identifier" \
 	"$( LC_ALL=C awk '/^# Skeleton/ { on = 1 ; } /^# Severity/ { on = 0 ; } on && /^(\[\[)?`?\{\{(task-names|session-id|request-id|run)\}\}/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigHere/templates/$rigReport" )" 0
 rigAssert "a value is placed as it is: a slot mark, a group mark, an ampersand and a backslash in it pass through" \
-	"$( ASKP_F_member='k' ASKP_F_reason='a {{slot}} [[group]] & \1 %s' rigBlock "$rigNote" Ask/withdrawn | head -1 )" 'Withdrawn by k: a {{slot}} [[group]] & \1 %s'
+	"$( ASKP_F_member='k' ASKP_F_reason='a {{slot}} [[group]] & \1 %s' rigBlock "$rigNote" Ask/withdrawn | sed -n 1p )" 'Withdrawn by k: a {{slot}} [[group]] & \1 %s'
 
 echo "-- no line of code holds one of these texts --"
 ## Each text by words only it has; a comment line is no code.
@@ -173,9 +156,7 @@ done
 rigAssert "control: the same search does find a text that is written in code" "$( [ "$( rigInCode 'Nothing was sent.' )" -gt 0 ] && printf found || printf blind )" found
 
 ## ---- the tools and operations themselves ----
-## A copy of the package whose two templates carry a mark at the head of every block, the rest
-## of the origin linked: what is posted from there carries the mark only if its words are the
-## template's.
+## a copy of the origin whose two templates mark every block: a posted mark proves the words are the template's
 rigOrigin="$rigTmp/origin"
 mkdir -p "$rigOrigin/myx/myx.distro-agents"
 for rigEntry in "$MDLT_ORIGIN"/* ; do [ "${rigEntry##*/}" = myx ] || rigCopyTree "$rigEntry" "$rigOrigin/${rigEntry##*/}" ; done
@@ -187,7 +168,7 @@ for rigEntry in "$rigPackage"/* ; do
 	esac
 done
 for rigMarked in "$rigNote" "$rigReport" ; do
-	LC_ALL=C awk '/^```/ { fence = ! fence ; print ; first = fence ; next ; } first { print "RIGMARK " $0 ; first = 0 ; next ; } { print ; }' "$rigHere/templates/$rigMarked" \
+	LC_ALL=C awk '/^```/ { inFence = ! inFence ; print ; isFirst = inFence ; next ; } isFirst { print "RIGMARK " $0 ; isFirst = 0 ; next ; } { print ; }' "$rigHere/templates/$rigMarked" \
 		> "$rigOrigin/myx/myx.distro-agents/sh-lib/templates/$rigMarked" || rigRefuse "the template $rigMarked could not be marked"
 done
 [ "$( LC_ALL=C grep -c '^RIGMARK ' "$rigOrigin/myx/myx.distro-agents/sh-lib/templates/$rigNote" )" -ge 6 ] || rigRefuse "the marked copy of $rigNote holds no marked block"
@@ -198,8 +179,7 @@ rigStart(){ ## scenario directory name, origin (the package as it is, or the mar
 	rigScenarioDir="$rigTmp/$1"
 	rigScenarioOrigin="$2"
 	mkdir -p "$rigScenarioDir/ws/.local/.agents" "$rigScenarioDir/ws/.local/agents/pending" "$rigScenarioDir/ws/IN" "$rigScenarioDir/data"
-	## A handback takes no address: with no spawn record and no parent thread it goes to the session's own thread, so the
-	## session of rigTool has one recorded.
+	## a handback with no spawn record goes to the session's own thread, so rigTool's session has one
 	mkdir -p "$rigScenarioDir/ws/.local/agents/sessions/rig-tool-session"
 	printf '%s\n' "CRIG00001:1700000000.000500" > "$rigScenarioDir/ws/.local/agents/sessions/rig-tool-session/session.thread"
 	## It keeps a list that holds nothing open, so no handback of it says that no list was kept.
@@ -268,8 +248,7 @@ rigStart reports-task "$MDLT_ORIGIN"
 mkdir -p "$rigScenarioDir/ws/.local/agents/spawned/rig-report-session"
 rigOwnerData="$rigScenarioDir/data" rigOwnerBoardWrite running "task-20261012T0000Z-rig-widget.md" -- '---\ntype: task\nowner: %s\n---\n\n# Rework the rig widget\n\nThe widget drops its last line. Make it keep it.\n' "$rigMember"
 rigOwnerData="$rigScenarioDir/data" rigOwnerBoardWrite running "dispatch-20261012T0100Z-rig-widget.md" -- '---\ntype: dispatch\nowner: %s\nstatus: dispatch-started\nspawn-id: rig-report-session\ntracks: task-20261012T0000Z-rig-widget\n---\n\n# rig dispatch\n' "$rigMember"
-## Its run reports to magic-coordinator, as a start writes it now: the item, which names no
-## reviewer, is reviewed there, so no review prompt is posted among the posts counted below.
+## the run reports to magic-coordinator, so the item is reviewed there and no review prompt adds a post
 rigReportsTo="$( LC_ALL=C sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$rigHere/member/AgentsTools.RunRoute.include" )"
 [ -n "$rigReportsTo" ] || rigRefuse "the package names no field for where a run reports to (agentsRunRouteField)"
 printf -- '---\nsession-id: rig-report-session\nspawn-id: rig-report-session\nparent-spawn-id: none\n%s: magic-coordinator\nowner: %s\nstatus: spawn-started\nspawns: dispatch-20261012T0100Z-rig-widget\n---\n' "$rigReportsTo" "$rigMember" > "$rigScenarioDir/ws/.local/agents/spawned/rig-report-session/rig-report-session.spawn.md"

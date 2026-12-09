@@ -16,7 +16,7 @@
 
 shift
 local dutyCaller="${MDAT_SPAWN_AGENT:-}" dutyMember="" dutyWhere="" dutyGoal="" dutyActOn="" dutyReply="" dutyMissing="" dutyCap dutySent dutyNow
-local dutyName dutyBodyFile dutyText dutySendErr dutyChannel dutyThread dutyRc=0 dutyStore dutyRules
+local dutyName dutyBodyFile dutyText dutySendErr dutyChannel dutyThread dutyRc=0 dutyStore dutyRules dutyLock
 local dutySyntax="[--team-member <dispatcher>] <member> [<thread target>] --goal <text> --act-on <text> --reply <text>"
 while [ $# -gt 0 ] ; do
 	case "$1:${2:-}" in
@@ -79,10 +79,10 @@ if [ "$dutyRc" != 0 ] || [ -z "$dutyChannel" ] || [ -z "$dutyThread" ] ; then
 	echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the message to $dutyMember was not confirmed in a thread, so the dispatch is not recorded. The inquiry $dutyName stands in its inbox." >&2
 	set +e ; return 1
 fi
-type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 ## The store's one lock, shared with the Wait steps that rewrite it, so a row appended during a rewrite is not lost.
-{ mkdir -p "${dutyStore%/*}" && AgentsToolsLocalLockTake "duty-dispatch-$dutyCaller" 30 "the duty dispatches of $dutyCaller" ; } \
-	&& { printf '%s\tslack:%s:%s\t%s\t%s\topen\t%s\n' "$dutyNow" "$dutyChannel" "$dutyThread" "$dutyMember" "$dutyName" "$( date +%Y-%m-%d )" >> "$dutyStore" || dutyRc=$? ; AgentsToolsLocalLockGive "$agentsLocalLockPath" ; } \
+{ mkdir -p "${dutyStore%/*}" && AgentsToolsLocalLockTakeInto dutyLock "duty-dispatch-$dutyCaller" 30 "the duty dispatches of $dutyCaller" ; } \
+	&& { printf '%s\tslack:%s:%s\t%s\t%s\topen\t%s\n' "$dutyNow" "$dutyChannel" "$dutyThread" "$dutyMember" "$dutyName" "$( date +%Y-%m-%d )" >> "$dutyStore" || dutyRc=$? ; AgentsToolsLocalLockGive "$dutyLock" ; } \
 	&& [ "$dutyRc" = 0 ] \
 	|| echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the dispatch was posted, but its record could not be written, so no unanswered notice will come for it" >&2
 printf 'DUTY-DISPATCH-SENT: %s, inbox item %s\n' "$dutyMember" "$dutyName"

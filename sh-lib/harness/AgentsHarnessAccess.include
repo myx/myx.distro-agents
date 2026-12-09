@@ -488,11 +488,11 @@ AgentsHarnessCwdRefusalText(){ ## cwd
 
 ## One writer per target at a time, through the package's one local lock primitive
 ## (sh-lib/common/AgentsTools.LocalLock.include), keyed by the cksum of the resolved path.
-AgentsHarnessLockTake(){ ## resolved target
+AgentsHarnessLockTakeInto(){ ## variable, resolved target
 	local lockKey
-	lockKey="$( printf '%s' "$1" | LC_ALL=C cksum )" || return 1
+	lockKey="$( printf '%s' "$2" | LC_ALL=C cksum )" || return 1
 	lockKey="${lockKey// /-}"
-	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 	## 20 tries, inside the 30 s window of Edit and Write (AgentsHarnessToolWindow.include), so a held lock is refused within the call.
-	AgentsToolsLocalLockTake "$lockKey" 20 "$1"
+	AgentsToolsLocalLockTakeInto "$1" "$lockKey" 20 "$2"
 }

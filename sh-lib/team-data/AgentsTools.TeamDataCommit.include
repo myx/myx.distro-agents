@@ -10,13 +10,11 @@ AgentsToolsTeamDataThreadDir(){
 }
 
 AgentsToolsTeamDataSettleDirty(){ ## -- the store's uncommitted tracked paths, one a line, absolute
-	## `-z` prints no quotes at all, so a path holding a blank or a quote stays one word: the plain form wraps such a path in
-	## quotes, and the commit step then refuses the pieces of it as not under the store. Each entry reads `<XY> <path>`.
+	## `-z` quotes nothing, so a path holding a blank or a quote stays one word. Each entry is `<XY> <path>`.
 	git -C "$MDAT_DATA_ROOT" status --porcelain -z 2> /dev/null \
 		| while IFS= read -r -d '' settleEntry ; do
 			settleEntry="${settleEntry#???}"
-			## An untracked path is not this list's: a pull moves a tracked file, and the audit logs are no tracked file
-			## (AgentsToolsTeamDataAuditUntrack). A path the pull would still collide with is carried by PrepareSync itself.
+			## Untracked paths are not listed: PrepareSync carries one a pull would collide with.
 			case "$settleEntry" in ''|'??'*) continue ;; esac
 			printf '%s/%s\n' "${MDAT_DATA_ROOT%/}" "$settleEntry"
 		done
@@ -137,8 +135,7 @@ AgentsToolsTeamDataSyncWithRemoteLocked(){ ## where, repository root, origin url
 	shift 4
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	AgentsToolsTeamDataPrepareSync "$syncWhere" "$syncBranch" || return 1
-	## $MYXROOT is resolved here, as the two sync sites further down this file resolve it: a caller that runs this function
-	## with no PATH answering for myx.common has set neither, and an empty value would run /bin/git/cloneSync.Common.
+	## Resolved here: a caller with no myx.common on PATH has set neither, and an empty root would run /bin/git.
 	type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.include"
 	if [ -z "${MYXROOT:-}" ] || [ ! -f "$MYXROOT/bin/git/cloneSync.Common" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD: $syncWhere: myx.common git/cloneSync is not reachable on this machine, so the team-data store was not synced" >&2
@@ -157,8 +154,7 @@ AgentsToolsTeamDataCommitPaths(){ ## context, path...
 	local queueContext="$1" queueDir queueEntry queueStart
 	shift
 	[ "$#" -gt 0 ] && [ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "${MMDAPP:-}" ] || return 0
-	## A CALLER THAT HOLDS THE STORE LOCK COMMITS HERE: the thread takes that same lock for itself, so a request to it from inside a hold
-	## is a process waiting on a lock its own caller holds. The commit path is re-entrant, so it runs under the caller's hold.
+	## A caller that holds the store lock commits here: the thread would wait on that same lock.
 	type AgentsToolsTeamDataStoreLockHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
 	if AgentsToolsTeamDataStoreLockHeld ; then
 		AgentsToolsTeamDataCommitPathsNow "$queueContext" "$@"
@@ -186,9 +182,7 @@ AgentsToolsTeamDataCommitPaths(){ ## context, path...
 			return 0
 		;;
 	esac
-	## A writer that asked to wait holds the entry until the thread has committed it, half a minute at most, for a writer that deletes
-	## what it has just written: the history of a file is made before the file goes. Past the bound, or with no answer at all, the entry
-	## is the thread's alone, so the commit is made here as it would be after a failed one.
+	## A writer that deletes what it wrote waits for its commit, half a minute at most, else commits here.
 	if [ "${MDAT_TEAM_DATA_COMMIT_WAIT:-}" = "yes" ] ; then
 		if AgentsToolsOnDemandThreadAsk "$queueDir" 30 "commit" > /dev/null ; then
 			return 0
@@ -201,28 +195,11 @@ AgentsToolsTeamDataCommitPaths(){ ## context, path...
 	return 0
 }
 
-AgentsToolsTeamDataCommitOwedPath(){
-	[ -n "${MMDAPP:-}" ] || return 1
-	printf '%s\n' "${MMDAPP%/}/.local/agents/team-data-commit.owed"
-}
-
 AgentsToolsTeamDataCommitOwedAdd(){ ## the paths that could not be committed
-	local owedFile="" owedOne=""
-	owedFile="$( AgentsToolsTeamDataCommitOwedPath )" || return 0
-	[ -n "$owedFile" ] || return 0
-	mkdir -p "${owedFile%/*}" 2> /dev/null || return 0
-	for owedOne in "$@" ; do
-		grep -F -x -q -- "$owedOne" "$owedFile" 2> /dev/null || printf '%s\n' "$owedOne" >> "$owedFile" 2> /dev/null || :
-	done
-	return 0
-}
-
-AgentsToolsTeamDataCommitOwedTake(){
-	local owedFile=""
-	owedFile="$( AgentsToolsTeamDataCommitOwedPath )" || return 0
-	[ -f "$owedFile" ] || return 0
-	cat "$owedFile" 2> /dev/null || :
-	rm -f "$owedFile" 2> /dev/null || :
+	[ "$#" -gt 0 ] && [ -n "${MMDAPP:-}" ] || return 0
+	mkdir -p "${MMDAPP%/}/.local/agents" 2> /dev/null && { : >> "${MMDAPP%/}/.local/agents/team-data-commit.owed" ; } 2> /dev/null || return 0
+	## One pass over what is owed and what is added, so a large list costs one read.
+	printf '%s\n' "$@" | LC_ALL=C awk 'FILENAME != "-" { owedHeld[$0] = 1 ; next ; } ! ( $0 in owedHeld ) { owedHeld[$0] = 1 ; print ; }' "${MMDAPP%/}/.local/agents/team-data-commit.owed" - >> "${MMDAPP%/}/.local/agents/team-data-commit.owed" 2> /dev/null || :
 	return 0
 }
 
@@ -249,9 +226,7 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 	case "$commitContext" in '+ '*|'- '*|'* '*) commitSubject="$commitContext" ;; *) commitSubject="* $commitContext" ;; esac
 	repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || :
 	[ -n "$repoRoot" ] || return 0
-	## THE STORE'S OWN HISTORY, OR NONE. A data folder with no repository of its own, placed inside another repository's work tree, resolves
-	## that repository: committed there its files would become the other repository's history. A store that is no repository root commits
-	## nothing, and says so once.
+	## A store that is no repository root commits nothing: its files would become the outer repository's history.
 	if [ "$( cd "$MDAT_DATA_ROOT" 2> /dev/null && pwd -P )" != "$( cd "$repoRoot" 2> /dev/null && pwd -P )" ] ; then
 		echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: the store $MDAT_DATA_ROOT is no repository of its own, inside $repoRoot, so nothing is committed into that one: $commitContext" >&2
 		return 0
@@ -259,8 +234,7 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 	for commitPath in "$@" ; do
 		case "$commitPath" in
 			*/../*|*/..) echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: a path with .. is never committed: $commitPath" >&2 ;;
-			## THE STORE'S OWN .local IS NO TEAM DATA: it holds the local state of the workspace that runs the tooling. One already tracked
-			## is let through, and only so that its removal can be committed by this same step, which is how a stray leaves.
+			## The store's .local is local state: let through only where already tracked, so its removal commits.
 			"$MDAT_DATA_ROOT"/.local/*)
 				if git -C "$repoRoot" ls-files --error-unmatch -- "$commitPath" > /dev/null 2>&1 ; then
 					commitPaths+=( "$commitPath" )
@@ -272,18 +246,15 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 			*) echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: not under the team-data store, not committed: $commitPath" >&2 ;;
 		esac
 	done
-	## THE DEBT IS PAID FIRST: paths a previous run could not commit are carried with this one. A path named twice is classed once, below.
+	## What an earlier run could not commit is carried first; a path named twice is classed once below.
 	local owedPath=""
-	while IFS= read -r owedPath ; do
-		[ -z "$owedPath" ] || commitPaths+=( "$owedPath" )
-	done <<< "$( AgentsToolsTeamDataCommitOwedTake )"
-	## A path that is gone and that git never knew fails `git add -A` for the whole commit, and its entry would then be owed for good: a moved
-	## item names both of its places, an item created and trashed before its commit names one that is no more. Git is asked for the one it knew.
-	## A deletion already staged, gone from the index and held by HEAD, skips the add and is committed.
-	## THE AUDIT LOG FAMILY IS NO TEAM DATA A COMMIT CARRIES: it left the index and the store's
-	## .gitignore names it, so `git add` refuses it. Skipped and said, never owed: a debt for it would never be paid.
-	## Git is asked once per folder the paths sit in, and one awk pass classes every path, so a GC's thousands of deletions cost a few
-	## calls under the store lock. A store's folders are few, so their names fit git's arguments.
+	if [ -n "${MMDAPP:-}" ] && [ -f "${MMDAPP%/}/.local/agents/team-data-commit.owed" ] ; then
+		while IFS= read -r owedPath ; do
+			[ -z "$owedPath" ] || commitPaths+=( "$owedPath" )
+		done < "${MMDAPP%/}/.local/agents/team-data-commit.owed"
+		rm -f "${MMDAPP%/}/.local/agents/team-data-commit.owed" 2> /dev/null || :
+	fi
+	## Git is asked once per folder and one awk pass classes every path: a path git never knew would fail the add.
 	local knownPaths=() addPaths=() commitKind="" commitDir="" commitDirs=$'\n' commitDirList=()
 	for commitPath in ${commitPaths[@]+"${commitPaths[@]}"} ; do
 		commitDir="${commitPath#"${MDAT_DATA_ROOT%/}/"}" ; commitDir="${commitDir#"$repoRoot/"}"
@@ -345,8 +316,7 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 		echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: git add failed, so the commit is OWED and the next run carries it (${commitPaths[*]}): $gitOut" >&2
 		return 0
 	fi
-	## Nothing staged for these paths -- the write changed nothing -- is not a commit. And a path that changed nothing is left out of it: a
-	## pathspec of a commit that git knows no such path for, an index entry the staging has just taken away, fails the whole commit.
+	## Only staged paths are committed: a pathspec git knows no path for fails the whole commit.
 	local commitChanged=()
 	while IFS= read -r commitPath ; do
 		[ -z "$commitPath" ] || commitChanged+=( "$commitPath" )
@@ -376,10 +346,10 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 ## resolved-at keys, empty where it has none. The stamps are ISO forms, which compare as text.
 AgentsToolsTeamDataChangeStamp(){ ## file
 	LC_ALL=C awk '
-		NR == 1 && $0 == "---" { fm = 1 ; next ; }
-		fm && $0 == "---" { exit ; }
-		fm && /^(updated|updated-at|last-updated|last-change|changed-at|resolved-at):/ { value = $0 ; sub( /^[^:]*:[ ]*/, "", value ) ; if ( value > best ) best = value ; }
-		END { print best ; }
+		NR == 1 && $0 == "---" { inFront = 1 ; next ; }
+		inFront && $0 == "---" { exit ; }
+		inFront && /^(updated|updated-at|last-updated|last-change|changed-at|resolved-at):/ { stampValue = $0 ; sub( /^[^:]*:[ ]*/, "", stampValue ) ; if ( stampValue > bestStamp ) bestStamp = stampValue ; }
+		END { print bestStamp ; }
 	' "$1"
 }
 
@@ -487,10 +457,8 @@ AgentsToolsTeamDataMergeSettleLocked(){ ## where
 AgentsToolsTeamDataPushIfAhead(){ ## where
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	type AgentsToolsTeamDataStoreLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
-	local pushOwed="" pushTries=30
-	pushOwed="$( AgentsToolsTeamDataPushOwedPath )" || :
-	## A store already owed a push does not skip again: it waits the lock out, and the state
-	## check below clears the debt only when the store is not ahead any more.
+	local pushOwed="${MMDAPP:+${MMDAPP%/}/.local/agents/team-data-push.owed}" pushTries=30
+	## A store already owed a push waits the lock out instead of skipping.
 	[ -z "$pushOwed" ] || [ ! -e "$pushOwed" ] || pushTries=330
 	if ! AgentsToolsTeamDataStoreLockTake "$pushTries" "the team-data push" ; then
 		AgentsToolsTeamDataPushOwedMark
@@ -499,9 +467,7 @@ AgentsToolsTeamDataPushIfAhead(){ ## where
 	fi
 	AgentsToolsTeamDataPushIfAheadLocked "$1"
 	AgentsToolsTeamDataStoreLockGive
-	## The debt is the store being ahead: a push that failed, or one this configuration could
-	## not make, records it too, so the next call is patient rather than quick to give up. It
-	## goes only where the store is verified not ahead, or where nothing can be told.
+	## The debt is the store being ahead, so it goes only where it is verified not ahead, or cannot be told.
 	case "$( AgentsToolsTeamDataPushAheadState )" in
 		ahead) AgentsToolsTeamDataPushOwedMark ;;
 		*) [ -z "$pushOwed" ] || rm -f "$pushOwed" 2>/dev/null || : ;;
@@ -509,20 +475,11 @@ AgentsToolsTeamDataPushIfAhead(){ ## where
 	return 0
 }
 
-## Where the store's owed push is recorded: one marker in the workspace's own local state.
-## rc 1, printing nothing, where there is no workspace to keep it in.
-AgentsToolsTeamDataPushOwedPath(){
-	[ -n "${MMDAPP:-}" ] || return 1
-	printf '%s\n' "${MMDAPP%/}/.local/agents/team-data-push.owed"
-}
-
 ## Records that the store holds a commit no push has published, so that the next push waits
 ## the lock out rather than skipping. Idempotent, silent, and it never fails its caller.
 AgentsToolsTeamDataPushOwedMark(){
-	local owedFile=""
-	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
-	owedFile="$( AgentsToolsTeamDataPushOwedPath )" || return 0
-	[ ! -e "$owedFile" ] || return 0
+	local owedFile="${MMDAPP:+${MMDAPP%/}/.local/agents/team-data-push.owed}"
+	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -n "$owedFile" ] && [ ! -e "$owedFile" ] || return 0
 	mkdir -p "${owedFile%/*}" 2>/dev/null || return 0
 	: > "$owedFile" 2>/dev/null || :
 	return 0
@@ -573,20 +530,19 @@ AgentsToolsTeamDataPushIfAheadLocked(){ ## where
 		[ "$aheadCount" != "0" ] || return 0
 	fi
 	pushOut="$( LC_ALL=C git -C "$repoRoot" push origin HEAD 2>&1 )" || pushRc=$?
-	## Whether origin moved is read from state, never from the message: fetch, then ask
-	## whether origin's branch is still an ancestor of HEAD.
+	## Whether origin moved is read from state, never from the message.
 	if [ "$pushRc" -ne 0 ] && LC_ALL=C git -C "$repoRoot" fetch -q origin "$pushBranch" > /dev/null 2>&1 \
 		&& git -C "$repoRoot" rev-parse --verify --quiet "refs/remotes/origin/$pushBranch" > /dev/null 2>&1 \
 		&& ! git -C "$repoRoot" merge-base --is-ancestor "refs/remotes/origin/$pushBranch" HEAD 2>/dev/null ; then
 		## An operation already in progress is not ours to touch, and never integrated over.
-		local interrupted=""
-		[ ! -e "$gitDir/index.lock" ] || interrupted="$interrupted index.lock"
-		[ ! -e "$gitDir/MERGE_HEAD" ] || interrupted="$interrupted merge"
-		[ ! -e "$gitDir/CHERRY_PICK_HEAD" ] || interrupted="$interrupted cherry-pick"
-		[ ! -e "$gitDir/REVERT_HEAD" ] || interrupted="$interrupted revert"
-		[ ! -d "$gitDir/rebase-merge" ] && [ ! -d "$gitDir/rebase-apply" ] || interrupted="$interrupted rebase"
-		if [ -n "$interrupted" ] ; then
-			echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push rejected (origin moved) and the store shows an operation in progress:$interrupted -- not integrated, not touched; ${aheadCount:-some} commit(s) stay local, kept, and the next close retries" >&2
+		local pushInterrupted=""
+		[ ! -e "$gitDir/index.lock" ] || pushInterrupted="$pushInterrupted index.lock"
+		[ ! -e "$gitDir/MERGE_HEAD" ] || pushInterrupted="$pushInterrupted merge"
+		[ ! -e "$gitDir/CHERRY_PICK_HEAD" ] || pushInterrupted="$pushInterrupted cherry-pick"
+		[ ! -e "$gitDir/REVERT_HEAD" ] || pushInterrupted="$pushInterrupted revert"
+		[ ! -d "$gitDir/rebase-merge" ] && [ ! -d "$gitDir/rebase-apply" ] || pushInterrupted="$pushInterrupted rebase"
+		if [ -n "$pushInterrupted" ] ; then
+			echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push rejected (origin moved) and the store shows an operation in progress:$pushInterrupted -- not integrated, not touched; ${aheadCount:-some} commit(s) stay local, kept, and the next close retries" >&2
 			return 0
 		fi
 		if [ -n "$( git -C "$repoRoot" status --porcelain --untracked-files=all 2>/dev/null )" ] ; then
@@ -599,14 +555,11 @@ AgentsToolsTeamDataPushIfAheadLocked(){ ## where
 			return 0
 		fi
 		pushOut="$( GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=pull.rebase GIT_CONFIG_VALUE_0=false LC_ALL=C \
-			"$MYXROOT/bin/git/cloneSync.Common" --no-push "$repoRoot" "$originUrl" "$pushBranch" 2>&1 )" || {
-			if AgentsToolsTeamDataMergeAgain "$pushWhere" "$repoRoot" "$pushBranch" ; then
-				pushOut=""
-			else
+			"$MYXROOT/bin/git/cloneSync.Common" --no-push "$repoRoot" "$originUrl" "$pushBranch" 2>&1 )" \
+			|| AgentsToolsTeamDataMergeAgain "$pushWhere" "$repoRoot" "$pushBranch" || {
 				echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push rejected and integrating origin failed; ${aheadCount:-some} commit(s) stay local, kept, and the next close retries: $pushOut" >&2
 				return 0
-			fi
-		}
+			}
 		pushRc=0
 		pushOut="$( LC_ALL=C git -C "$repoRoot" push origin HEAD 2>&1 )" || pushRc=$?
 	fi
@@ -676,12 +629,11 @@ AgentsToolsTeamDataEnsureClone(){ ## where
 	[ -n "$cloneRemote" ] || return 0
 	export MDAT_TEAM_DATA_CLONE_TRIED=1
 	## Two first writers never both clone: the loser, once it holds the lock, finds the clone done.
-	type AgentsToolsLocalLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-	if ! AgentsToolsLocalLockTake "team-data-clone" 30 "the team-data clone" ; then
+	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
+	if ! AgentsToolsLocalLockTakeInto cloneLock "team-data-clone" 30 "the team-data clone" ; then
 		echo "⚠️ WARNING: $MDSC_CMD: $1: another writer holds the team-data clone lock, so this one did not clone" >&2
 		return 0
 	fi
-	cloneLock="$agentsLocalLockPath"
 	AgentsToolsTeamDataEnsureCloneLocked "$1" "$cloneRemote"
 	AgentsToolsLocalLockGive "$cloneLock"
 	return 0
@@ -735,7 +687,6 @@ AgentsToolsTeamDataPrepareStore(){
 			type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.include"
 			if [ -n "${MYXROOT:-}" ] && [ -f "$MYXROOT/bin/git/cloneSync.Common" ] && [ -d "$MDAT_DATA_ROOT" ] && [ -n "$( ls -A "$MDAT_DATA_ROOT" 2>/dev/null )" ] ; then
 				local prepareBranch=""
-				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 				prepareBranch="$( AgentsToolsConfigOption magic-team --select-default TEAM_DATA_BRANCH main 2>/dev/null )" || :
 				[ -n "$prepareBranch" ] || prepareBranch="main"
 				( GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0="$prepareBranch" \
@@ -752,11 +703,9 @@ AgentsToolsTeamDataPrepareStore(){
 		fi
 	fi
 	[ -z "$prepareRemote" ] || AgentsToolsTeamDataRemoteAlign "--owner-setup-storage" "$prepareRemote" || :
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 	prepareName="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_USER_NAME 2>/dev/null )" || :
 	prepareEmail="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_USER_EMAIL 2>/dev/null )" || :
-	## THE STORE'S OWN CONFIG IS THE STORE'S TREE'S: written under the one lock, as every commit and push is, so a writer that commits at
-	## the same moment never sees a half-written identity (AgentsTools.TeamDataStoreLock.include).
+	## Written under the store lock, so a concurrent commit never sees a half-written identity.
 	type AgentsToolsTeamDataStoreLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
 	if AgentsToolsTeamDataStoreLockTake 300 "--owner-setup-storage" ; then
 		[ -z "$prepareName" ] || git -C "$MDAT_DATA_ROOT" config user.name "$prepareName" || { AgentsToolsTeamDataStoreLockGive ; return 1 ; }
@@ -774,11 +723,10 @@ AgentsToolsTeamDataPrepareStore(){
 AgentsToolsTeamDataDirtyWarning(){ ## where
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
 	git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel > /dev/null 2>&1 || return 0
-	local dirtyList="" dirtyCount=0 dirtyBranch="" aheadCount=""
+	local dirtyList="" dirtyBranch="" aheadCount=""
 	dirtyList="$( git -C "$MDAT_DATA_ROOT" status --porcelain --untracked-files=all -- . 2>/dev/null )" || :
 	if [ -n "$dirtyList" ] ; then
-		dirtyCount="$( printf '%s\n' "$dirtyList" | awk 'END { print NR + 0 }' )"
-		echo "⚠️ WARNING: $MDSC_CMD: $1: the team-data store $MDAT_DATA_ROOT holds $dirtyCount uncommitted path(s) after the team's own ops -- a tooling writer did not commit. First ones:" >&2
+		echo "⚠️ WARNING: $MDSC_CMD: $1: the team-data store $MDAT_DATA_ROOT holds $( LC_ALL=C awk 'END { print NR + 0 ; }' <<< "$dirtyList" ) uncommitted path(s) after the team's own ops -- a tooling writer did not commit. First ones:" >&2
 		printf '%s\n' "$dirtyList" | sed -n 1,10p >&2
 	fi
 	## Measured against the last fetched origin/<branch>: `git rev-list --count origin/<branch>..HEAD`.
