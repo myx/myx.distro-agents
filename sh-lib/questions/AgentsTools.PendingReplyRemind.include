@@ -1,101 +1,37 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.PendingReplyRemind.include -- reminders for asks still waiting on a
-## person. Definitions only: AgentsToolsPendingReplyRemindRun is an in-context helper with no
-## operation of its own (MAGIC.md, section 1), which the main loop (AgentsTools.InternMainLoop.include)
-## runs every iteration right after its pending-reply collect, with this file and
-## AgentsTools.PendingReplyCollect.include sourced. A member's wait runs it too
-## (AgentsToolsPendingReplyRemindWaitRun, called by AgentsTools.MemberWait.include), for the
-## asks that wait stands for, so an ask is reminded while a member waits and no main loop runs.
-##
-## Pure tooling: no model is called, no skillset text drives it. It reads every
-## record in .local/agents/pending/ still `status: reply-pending`, of a live session or
-## an ended one alike, and NEVER closes, expires or deletes one -- a reminder only
-## stamps the record it reminded about (owner ruling: asks never expire by age).
-##
-## Schedule, per ask, the ask's age taken from its question ts, and for an ask that went on
-## to the human-owner from its forward, which is when he was asked:
-##   reminder-30m          once, 30 minutes after the ask: the one nudge
-## The 2-hour and daily stages are retired by the team rule dormancy-nudge-once-then-escalate
-## (see the stage choice below): their stamps, where an old record carries them, are read and
-## send nothing.
-## Stages due together send ONE reminder and are stamped together. Every send adds to
-## `reminders: <n>` and sets `last-reminder-at`. The stamps are what makes a repeat
-## send nothing: a stage stamped is never due again.
-## A run for named asks (a member's wait) has no window of its own: after 09:00 local the
-## ask's own stamps say whether it was reminded that day, and the main loop's window is
-## neither opened nor spent. Such a run acts on 5 asks at most, so it never holds its wait
-## long, and leaves the rest to its next run. One run at a time, whoever runs it (the lock
-## `pending-reply-remind`), so the main loop's run and a wait's send one reminder for a stage.
-##
-## Where, within one run: the due asks are grouped by addressee (`address-to`), and every
-## one is reminded by one reply in that ask's own thread, however many are due for one
-## person. A reminder is never a new top-level message: the question's thread is where its
-## whole conversation lives.
-## An ask that went on to the human-owner (a forward: `forward-channel` and `forward-ts` on
-## its record) is reminded where he has it: one reply under the forward, addressed to him,
-## as the team bot, by the member that forwarded it -- the identity the forward was posted with.
-##
-## Never over an answer. Right before a send the place is read once, with the read a wait
-## makes on that ask (for a forward, over the forward's own thread): a reply or a click of
-## its addressee that nobody has taken yet sends nothing, and the stages due are stamped as
-## passed, with `last-reminder-held`, so each stage is decided once. Where the place cannot
-## be read, the reminder is sent as it always was. So is that of an ask that went up to a
-## member with no forward (`rerouted-from`): what its thread holds is the answer of the one
-## it was first addressed to, which was not applied, and says nothing of who has it now.
-##
-## Sent through --slack-send-message, as the ask's own owner, under the
-## identity its record names (`ask-identity: bot`), addressed with the same
-## `--address-to` the ask used. A record with no thread, question ts, owner or
-## addressee is skipped and logged, never guessed at.
-##
-## One line per ask acted on, first word the outcome:
-##   REMINDED <id> <person> thread reminder=<n> stages=<stage,...>
-##   SKIPPED <id> | <why>                  -- unresolvable, nothing sent
-##   FAILED <id> <person> | <why>          -- the send failed; no stage stamped, due again next run
-##                                            (`last-reminder-failed` keeps when: a wait's run
-##                                            tries that ask again half an hour later, since a
-##                                            send that fails can take a minute to say so)
-##   HELD <id> <person> | <why> stages=<stage,...>  -- an answer stands there untaken; nothing sent
-## then `REMIND: reminded=<n> threads=<n> digests=<n> skipped=<n> failed=<n> held=<n>`, where
-## digests is always 0 now and stays in the line for the readers that parse it.
-##
+## AgentsTools.PendingReplyRemind.include -- reminders for asks still waiting on a person. Definitions only: AgentsToolsPendingReplyRemindRun is an in-context helper that the main loop runs after its pending-reply collect, and a member's wait runs through AgentsToolsPendingReplyRemindWaitRun for the asks it stands for.
+## Pure tooling, no model: it reads every record in .local/agents/pending/ still `status: reply-pending`, stamps the record it reminded about, and NEVER closes, expires or deletes one. The one nudge is at 30 minutes after the ask (after the forward, for an ask that went to the human-owner); the 2-hour and daily stages send nothing. Stages due together send one reminder, one reply in the ask's own thread, and a stamped stage is never due again.
+## It sends nothing over an answer that stands untaken in the place (that ask is stamped HELD), and prints one line per ask, REMINDED, SKIPPED, FAILED or HELD, then `REMIND: reminded=<n> threads=<n> digests=<n> skipped=<n> failed=<n> held=<n>` (digests stays 0 for the readers that parse it).
 
-## The question as it stands now: the posted body's first section after its kind heading,
-## up to the first formal field. Of a question asked again, changed, that of its latest
-## revision (`## Revision <n>`, the n its record counts in `revisions`). At most 40 lines.
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
+## The question as it stands now: the posted body's first section after its kind heading, up to the first formal field (40 lines at most); of a question asked again, the latest revision (`## Revision <n>`).
 AgentsToolsPendingReplyRemindQuestion(){ ## record file
 	LC_ALL=C awk '
-		dashes < 2 {
-			if ( $0 == "---" ) { dashes++ ; }
+		dashCount < 2 {
+			if ( $0 == "---" ) { dashCount++ ; }
 			else if ( index( $0, "revisions: " ) == 1 ) { liveHead = "## Revision " substr( $0, 12 ) ; }
 			next ;
 		}
-		liveHead != "" && $0 == liveHead { seenAsked = 1 ; started = 0 ; ended = 0 ; count = 0 ; next ; }
-		ended { next ; }
+		liveHead != "" && $0 == liveHead { seenAsked = 1 ; bodyStarted = 0 ; bodyEnded = 0 ; lineCount = 0 ; next ; }
+		bodyEnded { next ; }
 		! seenAsked && $0 == "# Question asked" { seenAsked = 1 ; next ; }
-		! started && /^# / { started = 1 ; next ; }
-		/^\*\*/ { ended = 1 ; next ; }
+		! bodyStarted && /^# / { bodyStarted = 1 ; next ; }
+		/^\*\*/ { bodyEnded = 1 ; next ; }
 		{
-			if ( ! started && $0 !~ /^[ \t]*$/ ) { started = 1 ; }
-			if ( started ) { lines[++count] = $0 ; }
+			if ( ! bodyStarted && $0 !~ /^[ \t]*$/ ) { bodyStarted = 1 ; }
+			if ( bodyStarted ) { lineList[++lineCount] = $0 ; }
 		}
 		END {
-			first = 1 ; while ( first <= count && lines[first] ~ /^[ \t]*$/ ) { first++ ; }
-			last = count ; while ( last >= first && lines[last] ~ /^[ \t]*$/ ) { last-- ; }
-			if ( last - first >= 40 ) { last = first + 39 ; }
-			for ( i = first ; i <= last ; i++ ) { print lines[i] ; }
+			firstAt = 1 ; while ( firstAt <= lineCount && lineList[firstAt] ~ /^[ \t]*$/ ) { firstAt++ ; }
+			lastAt = lineCount ; while ( lastAt >= firstAt && lineList[lastAt] ~ /^[ \t]*$/ ) { lastAt-- ; }
+			if ( lastAt - firstAt >= 40 ) { lastAt = firstAt + 39 ; }
+			for ( lineNo = firstAt ; lineNo <= lastAt ; lineNo++ ) { print lineList[lineNo] ; }
 		}
 	' "$1" 2>/dev/null
 }
 
-## Stamps the stages sent, under the record's own lock, the lock every close takes. A
-## record closed meanwhile is left as it is. Held: the stages are passed with no send, so
-## the count of reminders and the time of the last one stay as they were. Failed: called
-## with no stage, the record keeps when the send failed, in epoch seconds, and nothing else.
+## Stamps the stages sent, under the record's own lock (the one every close takes); a record closed meanwhile is left as it is. Held passes the stages with no send, failed (no stage) keeps only when the send failed.
 AgentsToolsPendingReplyRemindStamp(){ ## pending id, record file, stages (comma list), reminder number, stamp time, today, held|failed (empty: the reminder was sent)
 	type AgentsToolsPendingReplyCollectFieldOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.include"
 	local stampLock stampOps stampBody stampStage
@@ -130,27 +66,20 @@ AgentsToolsPendingReplyRemindStamp(){ ## pending id, record file, stages (comma 
 	return 0
 }
 
-## One block of the note template, filled (sh-lib/templates/tooling-note.post.format.md):
-## `<Section>/<heading>`, its slots in the caller's environment as ASKP_F_<slot>. The line a
-## reminder says, and the words it takes for a time its record does not name, are that
-## template's own. Nothing printed, rc not 0, where the template has no such block.
+## One block of the note template (sh-lib/templates/tooling-note.post.format.md), `<Section>/<heading>`, its slots in the caller's environment as ASKP_F_<slot>; nothing printed and rc not 0 where the template has no such block.
 AgentsToolsPendingReplyRemindNote(){ ## block `<Section>/<heading>`
-	(
-		type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
-		ASKP_BLOCK="$1" AgentsToolsAskPostFill block tooling-note.post.format.md ""
-	) 2> /dev/null
+	type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
+	( ASKP_BLOCK="$1" AgentsToolsAskPostFill block tooling-note.post.format.md "" ) 2> /dev/null
 }
 
-## One send through the team's send op, as the ask's owner and identity. The text goes
-## in on stdin. Prints the send's first error line on failure.
+## One send through the team's send op, as the ask's owner and identity, the text on stdin; prints the send's first error line on failure.
 AgentsToolsPendingReplyRemindSend(){ ## owner, identity, target, address to, text
 	local sendOut sendRc=0
 	sendOut="$( mktemp "$MMDAPP/.local/temp/mdat-pending-remind-send.XXXXXX" )" || { printf 'no work file\n' ; return 1 ; }
+	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	if [ "$2" = "bot" ] ; then
-		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		printf '%s' "$5" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$1" "$3" --address-to "$4" --identity-bot --from-stdin > "$sendOut" 2>&1 || sendRc=$?
 	else
-		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		printf '%s' "$5" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$1" "$3" --address-to "$4" --from-stdin > "$sendOut" 2>&1 || sendRc=$?
 	fi
 	if [ "$sendRc" != "0" ] ; then
@@ -162,12 +91,7 @@ AgentsToolsPendingReplyRemindSend(){ ## owner, identity, target, address to, tex
 	return 0
 }
 
-## Whether the place a reminder is about to go to holds an answer already: a reply or a
-## click of the ask's addressee that nobody has taken yet. One read, never a wait: the
-## zero-bound round a wait makes on that ask, and for a forward the same round over the
-## forward's own thread, since the forward, as the team bot that posted it, with no settle:
-## that anything stands there is all that is asked. rc 0 only when an answer stands there;
-## rc 1 when none does, and when the place could not be read.
+## Whether the place a reminder is about to go to holds an answer already, a reply or a click of the addressee that nobody has taken: one zero-bound read, over the forward's own thread for a forward. rc 0 only when an answer stands there; rc 1 when none does and when the place could not be read.
 AgentsToolsPendingReplyRemindAnswered(){ ## acting member, pending id, the place `<channel>:<thread ts>`, the forward's addressees (-: no forward; none: the place is not read)
 	local readOut readRc=0 readSaid=""
 	[ "$4" != "none" ] || return 1
@@ -183,17 +107,15 @@ AgentsToolsPendingReplyRemindAnswered(){ ## acting member, pending id, the place
 	[ "$readRc" = "0" ] && [ "$readSaid" = "WAIT-RESULT: RECEIVED" ]
 }
 
-## The whole run. Prints the outcome lines and the REMIND summary. With pending ids given it
-## is a run for those asks alone (a member's wait); with none, for every open ask (the main loop).
+## The whole run: prints the outcome lines and the REMIND summary, for the ids given alone (a member's wait) or for every open ask (the main loop).
 AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 	type AgentsToolsPendingReplyCollectFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.include"
 	local remindStore="$MMDAPP/.local/agents/pending" remindDaily="$MMDAPP/.local/agents/pending-remind.daily"
-	local remindNow remindToday remindHhmm remindStamp remindDailyOpen="" remindWork remindLock=""
+	local remindDailyOpen="" remindWork remindLock=""
 	local remindReminded=0 remindThreads=0 remindDigests=0 remindSkipped=0 remindFailed=0 remindHeld=0
 	## A wait that reads a place for this run (AgentsToolsPendingReplyRemindAnswered) starts no run of its own.
 	local remindOnly="$*" remindTries=5 remindBound="" agentsPendingReplyRemindRunning=1
-	## A wait's run never holds its wait long: it stands in no line behind another run, and it
-	## acts on 5 asks at most. What is left is due at its next run, a minute away.
+	## A wait's run never holds its wait long: it stands in no line behind another run and acts on a few asks at most; the rest is due at its next run.
 	[ -z "$remindOnly" ] || { remindTries=1 ; remindBound=5 ; }
 	[ -d "$remindStore" ] || { printf 'REMIND: reminded=0 threads=0 digests=0 skipped=0 failed=0 held=0\n' ; return 0 ; }
 	if [ ! -r "$remindStore" ] || [ ! -x "$remindStore" ] ; then
@@ -209,21 +131,15 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 		return 0
 	fi
 	remindWork="$( mktemp -d "$MMDAPP/.local/temp/mdat-pending-remind.XXXXXX" )" || { AgentsToolsLocalLockGive "$remindLock" ; return 1 ; }
-	remindNow="$( date +%s )"
-	remindToday="$( date +%Y-%m-%d )"
-	remindHhmm="$( date +%H%M )"
-	remindStamp="$( date +"%Y-%m-%d %H:%M %z" )"
-	## The daily window opens once a day, at the first run after 09:00 local. A run for named
-	## asks has none: after 09:00 each ask's own stamps say whether it was reminded that day.
-	if [ "$(( 10#$remindHhmm ))" -ge 900 ] && { [ -n "$remindOnly" ] || [ "$( cat "$remindDaily" 2>/dev/null )" != "$remindToday" ] ; } ; then
+	local remindNow="$( date +%s )" remindToday="$( date +%Y-%m-%d )" remindStamp="$( date +"%Y-%m-%d %H:%M %z" )"
+	## The daily window opens once a day, at the first run after 09:00 local; a run for named asks has none, and each ask's own stamps say whether it was reminded that day.
+	if [ "$(( 10#$( date +%H%M ) ))" -ge 900 ] && { [ -n "$remindOnly" ] || [ "$( cat "$remindDaily" 2>/dev/null )" != "$remindToday" ] ; } ; then
 		remindDailyOpen=1
 	fi
 
-	## Which asks are due, one tab-separated row each: person, ask epoch, id, file, stages,
-	## reminder number, owner, identity, channel, question ts, thread ts, asked-at, and the
-	## forward's addressees (-: the ask is where it was asked; none: it went up with no forward).
+	## Which asks are due, one tab-separated row each: person, ask epoch, id, file, stages, reminder number, owner, identity, channel, question ts, thread ts, asked-at, and the forward's addressees (-: the ask is where it was asked; none: it went up with no forward).
 	local remindFile remindKey remindValue remindId remindEpoch remindAge remindStages
-	local fStatus fOwner fChannel fQts fTts fAddr fAddressees fIdentity fAskedAt f30 f2h fDaily fCount fLastAt
+	local fStatus fOwner fChannel fQts fTts fAddr fIdentity fAskedAt f30 fCount
 	local fFwdChannel fFwdTs fFwdAddr fFwdBy fForward fFailedAt fRerouted fItem mootState mootReason
 	: > "$remindWork/due"
 	## Which records are looked at: every open one, or those of the ids given.
@@ -237,7 +153,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 	fi
 	while IFS= read -r remindFile ; do
 		[ -f "$remindFile" ] || continue
-		fStatus="" fOwner="" fChannel="" fQts="" fTts="" fAddr="" fAddressees="" fIdentity="" fAskedAt="" f30="" f2h="" fDaily="" fCount="" fLastAt=""
+		fStatus="" fOwner="" fChannel="" fQts="" fTts="" fAddr="" fIdentity="" fAskedAt="" f30="" fCount=""
 		fFwdChannel="" fFwdTs="" fFwdAddr="" fFwdBy="" fForward="-" fFailedAt="" fRerouted="" fItem=""
 		while IFS=$'\t' read -r remindKey remindValue ; do
 			case "$remindKey" in
@@ -247,14 +163,10 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 				question-ts) fQts="$remindValue" ;;
 				thread-ts) fTts="$remindValue" ;;
 				address-to) fAddr="$remindValue" ;;
-				addressees) fAddressees="$remindValue" ;;
 				ask-identity) fIdentity="$remindValue" ;;
 				asked-at) fAskedAt="$remindValue" ;;
 				reminder-30m) f30="$remindValue" ;;
-				reminder-2h) f2h="$remindValue" ;;
-				last-daily-reminder) fDaily="$remindValue" ;;
 				reminders) fCount="$remindValue" ;;
-				last-reminder-at) fLastAt="$remindValue" ;;
 				forward-channel) fFwdChannel="$remindValue" ;;
 				forward-ts) fFwdTs="$remindValue" ;;
 				forward-addressees) fFwdAddr="$remindValue" ;;
@@ -266,9 +178,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 		done < <( AgentsToolsPendingReplyCollectFields "$remindFile" )
 		[ "$fStatus" = "reply-pending" ] || continue
 		remindId="${remindFile##*/}" ; remindId="${remindId%.md}"
-		## A QUESTION WHOSE WORK IS GONE IS MOOT, AND IS CLOSED BEFORE ANY REMINDER (the human-owner's rule): where the board item it gates
-		## lies in processed, archived or retained, or on the board no more, nobody needs its answer. It is withdrawn with the reason, the
-		## withdraw posts its one-line note in the question's own thread, and no reminder goes.
+		## A question whose work is gone is moot and is closed before any reminder: where the board item it gates lies in processed, archived or retained, or is off the board, it is withdrawn with the reason, its one-line note goes in the question's thread, and no reminder goes.
 		type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 		if [ -n "$fItem" ] && [ -d "${MDAT_DATA_ROOT:-/nonexistent}/board" ] ; then
 			AgentsToolsBoardItemInto mootState "$fItem" ; mootState="${mootState%/*}" ; mootState="${mootState##*/}"
@@ -286,9 +196,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 				;;
 			esac
 		fi
-		## An ask that went on to the human-owner is his where he has it: the forward's own
-		## thread, a post of the team bot's made by the member that forwarded it, and the
-		## moment of the forward is when he was asked.
+		## An ask that went on to the human-owner is his where he has it: the forward's own thread, posted by the member that forwarded it, and the moment of the forward is when he was asked.
 		if [ -n "$fFwdChannel" ] && [ -n "$fFwdTs" ] ; then
 			fChannel="$fFwdChannel" ; fTts="$fFwdTs" ; fQts="$fFwdTs" ; fAskedAt="${fFwdTs%%.*}"
 			fAddr="human-owner" ; fIdentity="bot" ; fForward="${fFwdAddr:--}"
@@ -313,10 +221,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 		case "$fCount" in ''|*[!0123456789]*) fCount=0 ;; esac
 		remindAge=$(( remindNow - remindEpoch ))
 		remindStages=""
-		## ONE NUDGE, THEN NO REPEAT (the team rule dormancy-nudge-once-then-escalate: a quiet party gets one nudge restating the open matter,
-		## and after that the channel changes rather than the message repeats). The 30-minute stage is that one nudge. The 2-hour and the
-		## daily stages repeated the same question to the same person for days, a decision recorded elsewhere among them: they send nothing.
-		## The open ask stays open and listed, never closed by age, until its asker settles it or the answer lands.
+		## One nudge, then no repeat: the 30-minute stage is the one nudge, the 2-hour and daily stages send nothing, and the open ask stays open and listed until its asker settles it or the answer lands.
 		[ -n "$f30" ] || [ "$remindAge" -lt 1800 ] || remindStages="$remindStages,30m"
 		[ -n "$remindStages" ] || continue
 		printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$fAddr" "$remindEpoch" "$remindId" "$remindFile" "${remindStages#,}" \
@@ -326,20 +231,19 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 	## Grouped by person, oldest ask first.
 	LC_ALL=C sort -t $'\t' -k1,1 -k2,2n "$remindWork/due" > "$remindWork/due.sorted"
 	local remindPerson remindText remindQuote remindAsked remindWhy
-	local rPerson rEpoch rId rFile rStages rN rOwner rIdentity rChannel rQts rTts rAskedAt rForward
-	## When an ask was asked is said as a Slack date token, so each reader sees it in their own
-	## timezone (AgentsTools.SlackDate.include); a moment the helper cannot read stays as it was.
+	local rPerson rEpoch rId rFile rStages rNumber rOwner rIdentity rChannel rQts rTts rAskedAt rForward
+	## When an ask was asked is said as a Slack date token, so each reader sees it in their own timezone; a moment the helper cannot read stays as it was.
 	type AgentsToolsSlackDateToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackDate.include"
 	for remindPerson in $( LC_ALL=C cut -f1 "$remindWork/due.sorted" | LC_ALL=C uniq ) ; do
-		LC_ALL=C awk -F'\t' -v p="$remindPerson" '$1 == p' "$remindWork/due.sorted" > "$remindWork/group"
-		while IFS=$'\t' read -r rPerson rEpoch rId rFile rStages rN rOwner rIdentity rChannel rQts rTts rAskedAt rForward ; do
+		LC_ALL=C awk -F'\t' -v wantPerson="$remindPerson" '$1 == wantPerson' "$remindWork/due.sorted" > "$remindWork/group"
+		while IFS=$'\t' read -r rPerson rEpoch rId rFile rStages rNumber rOwner rIdentity rChannel rQts rTts rAskedAt rForward ; do
 			if [ -n "$remindBound" ] ; then
 				[ "$remindBound" -gt 0 ] || break
 				remindBound=$(( remindBound - 1 ))
 			fi
 			## Never over an answer: what the place holds is read once, right before the send.
 			if AgentsToolsPendingReplyRemindAnswered "$rOwner" "$rId" "$rChannel:$rTts" "$rForward" < /dev/null ; then
-				AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" "$rStages" "$rN" "$remindStamp" "$remindToday" held < /dev/null \
+				AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" "$rStages" "$rNumber" "$remindStamp" "$remindToday" held < /dev/null \
 					|| echo "⚠️ WARNING: $MDSC_CMD: $rId was not reminded over the answer in its thread, but its record could not be stamped, so its thread is read again next run" >&2
 				printf 'HELD %s %s | a reply or a click of its addressee stands in %s and nobody has taken it yet, so no reminder is sent stages=%s\n' "$rId" "$rPerson" "$rChannel:$rTts" "$rStages"
 				remindHeld=$(( remindHeld + 1 ))
@@ -349,21 +253,20 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 			if [ "$rAskedAt" = "-" ] ; then remindAsked="$( AgentsToolsPendingReplyRemindNote "Words/asked-earlier" < /dev/null )" || :
 			else remindAsked="$( AgentsToolsSlackDateToken "$rAskedAt" date-time 2> /dev/null )" || remindAsked="${rAskedAt:0:16}" ; fi
 			## A line that could not be filled is empty, and the send refuses an empty one: FAILED, due again.
-			remindText="$( ASKP_F_asked="$remindAsked" ASKP_F_number="$rN" ASKP_F_question="$remindQuote" ASKP_F_address_to="$rPerson" AgentsToolsPendingReplyRemindNote "Ask/reminder" < /dev/null )" || :
+			remindText="$( ASKP_F_asked="$remindAsked" ASKP_F_number="$rNumber" ASKP_F_question="$remindQuote" ASKP_F_address_to="$rPerson" AgentsToolsPendingReplyRemindNote "Ask/reminder" < /dev/null )" || :
 			if remindWhy="$( AgentsToolsPendingReplyRemindSend "$rOwner" "$rIdentity" "$rChannel:$rTts" "$rPerson" "$remindText" < /dev/null )" ; then
-				AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" "$rStages" "$rN" "$remindStamp" "$remindToday" < /dev/null \
+				AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" "$rStages" "$rNumber" "$remindStamp" "$remindToday" < /dev/null \
 					|| echo "⚠️ WARNING: $MDSC_CMD: $rId was reminded, but its record could not be stamped, so it may be reminded again" >&2
-				printf 'REMINDED %s %s thread reminder=%s stages=%s\n' "$rId" "$rPerson" "$rN" "$rStages"
+				printf 'REMINDED %s %s thread reminder=%s stages=%s\n' "$rId" "$rPerson" "$rNumber" "$rStages"
 				remindReminded=$(( remindReminded + 1 )) ; remindThreads=$(( remindThreads + 1 ))
 			else
-				AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" "" "$rN" "$remindNow" "$remindToday" failed < /dev/null || :
+				AgentsToolsPendingReplyRemindStamp "$rId" "$rFile" "" "$rNumber" "$remindNow" "$remindToday" failed < /dev/null || :
 				printf 'FAILED %s %s | %s\n' "$rId" "$rPerson" "$remindWhy"
 				remindFailed=$(( remindFailed + 1 ))
 			fi
 		done < "$remindWork/group"
 	done
-	## The day's window is spent once it has run, whatever was due in it. It is the main loop's:
-	## a run for named asks leaves it as it was.
+	## The day's window is spent once it has run, whatever was due in it; it is the main loop's, and a run for named asks leaves it as it was.
 	[ -z "$remindDailyOpen" ] || [ -n "$remindOnly" ] || printf '%s\n' "$remindToday" > "$remindDaily" || :
 	rm -rf "$remindWork"
 	AgentsToolsLocalLockGive "$remindLock"
@@ -371,14 +274,7 @@ AgentsToolsPendingReplyRemindRun(){ ## optional: pending ids
 	return 0
 }
 
-## The run of a member's wait: the asks that wait stands for, so an ask is reminded while a
-## member waits and no main loop runs. They are the asks the wait itself watches (its
-## ask:<pending-id> sources), and every open ask of the coworking session the waiting session
-## and those asks belong to (AgentsToolsPermissionShareStore), whoever of that session asked
-## it: an ask whose asker is in no wait, a Permission set asked from the session that leads,
-## is reminded by whichever member of its session waits. The same run, the same stamps and
-## the same lock as the main loop's. Prints what the run prints, and nothing at all when the
-## wait stands for no ask.
+## The run of a member's wait: the asks that wait stands for (its ask:<pending-id> sources) and every open ask of the coworking session they belong to, so an ask is reminded while a member waits and no main loop runs; the same run, stamps and lock as the main loop's, printing what it prints and nothing when the wait stands for no ask.
 AgentsToolsPendingReplyRemindWaitRun(){ ## the waiting session's id (may be empty), the wait's sources
 	type AgentsToolsPendingReplyCollectFieldOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.include"
 	local waitStore="$MMDAPP/.local/agents/pending" waitSource waitId waitSession waitCow waitIds="" waitCows=" " waitKnown=" " waitFile waitFiles=()

@@ -2,30 +2,20 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## AgentsTools.BoardHousekeeping.include -- the acting half of the board's pass, by the tooling and no agent: what a dead spawn
-## left open is closed. Sourced, never run; functions only. Called by the main loop at each iteration (the board is settled for the work-duty
-## session of the coordinator to read), and by the take of the advance lock (AgentsToolsRoutineLockTakeOwn: the call is idempotent).
+## AgentsTools.BoardHousekeeping.include -- the acting half of the board's pass, by the tooling and no agent: what a dead spawn left open is closed. Sourced, never run; functions only.
+## Called by the main loop at each iteration and by the take of the advance lock (AgentsToolsRoutineLockTakeOwn); the call is idempotent.
 ##
 
-## The acting half of the board's pass: the main loop runs it at each iteration, and the take of the advance lock once it is taken; the scans only read.
-## Closes what a dead spawn left open, silently on stdout, so the reads after it see the moved items: a started sandbox record whose session
-## is dead (a local one by process list, any other by age), the dispatch item it links, a running dispatch item whose own record already ended,
-## and a review item whose reviewer session has ended. And starts the control thread of each session that needs one and has none alive.
-## THE HANDBACK NOBODY READ: a review item still waiting for its verdict past the review
-## limit is a problem, and the scan says it from outside, by listing and checking, so a run parked
-## on a handback nobody looked at is told to the member that should have read it. Run before the
-## reviewer fallback, so an item whose reviewer is gone is escalated to the member the fallback
-## gives it, not to one that has ended. Prints one REVIEW-UNSEEN line per item raised.
+## A review item still waiting for its verdict past the review limit is told to the member that should have read it, before the reviewer fallback so that an item whose reviewer is gone goes to the fallback's member; prints one REVIEW-UNSEEN line per item raised.
 AgentsToolsReviewUnseenEscalate(){ ## the member the scan acts as
-	local unBy="$1" unPath unItem unSince unLimit unNow unReviewer unTold unSeen unMark
+	local unPath unItem unSince unLimit unNow unReviewer unTold unSeen unMark
 	type AgentsReviewWaitLimit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	type AgentsToolsSpawnProxyStaleHandbackTell > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
 	unLimit="$( AgentsReviewWaitLimit )"
 	unNow="$( date +%s )"
 	for unPath in "$MDAT_DATA_ROOT"/board/review/*.md ; do
 		[ -f "$unPath" ] || continue
 		unItem="${unPath##*/}"
+		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 		## An item already raised is left alone: one escalation per review entry, kept beside the item.
 		unSince="$( AgentsToolsFrontmatterKey "$unPath" review-since-epoch )"
 		case "$unSince" in ''|*[!0123456789]*) continue ;; esac
@@ -36,33 +26,29 @@ AgentsToolsReviewUnseenEscalate(){ ## the member the scan acts as
 		unMark="$MDAT_DATA_ROOT/board/review/.unseen-$unItem"
 		[ ! -f "$unMark" ] || continue
 		mkdir -p "${unMark%/*}" 2> /dev/null && : > "$unMark" 2> /dev/null || continue
-		## The mark is a write into the store like any other, and it outlives the pass that made it: it leaves an entry, and
-		## the one thread commits it. Without a committed entry it sat untracked until a person's --commit-pending.
+		## The mark is a write into the store like any other and outlives the pass: it leaves an entry, and the one thread commits it.
 		type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 		AgentsToolsTeamDataCommitPaths "review-unseen mark, ${unItem%.md}" "$unMark" > /dev/null 2>&1 || :
-		AgentsToolsSpawnProxyStaleHandbackTell "$unBy" "$unTold" "$unItem" "$unSeen" || :
+		type AgentsToolsSpawnProxyStaleHandbackTell > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
+		AgentsToolsSpawnProxyStaleHandbackTell "$1" "$unTold" "$unItem" "$unSeen" || :
 		printf 'REVIEW-UNSEEN: %s waited %ss for a verdict, told to %s\n' "$unItem" "$unSeen" "$unTold"
 	done
 	return 0
 }
 
-## An open ask whose asking run is gone is closed as that run's record is: withdrawn, with no verdict, once nothing
-## touched it for 15 minutes. An ask whose asker cannot be measured, or that names none, goes after the stale hours. The asker-live measure is
-## the pending read's own (AgentsToolsPendingReplyAskers); only asks of this host are measured. One line per ask withdrawn.
-## A permission set that names a board item is the item's and outlives its run (AgentsToolsPendingReplyOutlivesRun): it is left open.
+## An open ask whose asking run is gone is withdrawn, with no verdict, once nothing touched it for 15 minutes; an ask whose asker cannot be measured, or names none, goes after the stale hours. Only asks of this host are measured (AgentsToolsPendingReplyAskers), and a permission set that names a board item outlives its run and is left open. One line per ask withdrawn.
 AgentsToolsPendingAskHousekeeping(){ ## stale hours, calling member
-	local askHours="$1" askBy askRoot="$MMDAPP/.local/agents/pending" askFile askId askSession askHost askIds="" askLive askThisHost askQuiet
+	local askHours="$1" askBy askFile askId askSession askHost askIds="" askLive askThisHost askQuiet
 	askThisHost="$( hostname -s 2> /dev/null )"
-	for askFile in "$askRoot"/*.md ; do
+	for askFile in "$MMDAPP/.local/agents/pending"/*.md ; do
 		[ -f "$askFile" ] && LC_ALL=C grep -q -x 'status: reply-pending' "$askFile" || continue
 		askSession="$( LC_ALL=C sed -n '/^session-id: /{ s/^session-id: //p; q; }' "$askFile" )"
 		[ -z "$askSession" ] || [ "$askSession" = "-" ] || askIds="${askIds}${askSession}"$'\n'
 	done
 	## The records library is definitions-only: it runs nothing at load, only the asker measure is wanted.
 	type AgentsToolsPendingReplyAskers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
-	type AgentsToolsPendingReplyAskers > /dev/null 2>&1 || return 0
 	askLive="$( printf '%s' "$askIds" | LC_ALL=C sort -u | AgentsToolsPendingReplyAskers )"
-	for askFile in "$askRoot"/*.md ; do
+	for askFile in "$MMDAPP/.local/agents/pending"/*.md ; do
 		[ -f "$askFile" ] && LC_ALL=C grep -q -x 'status: reply-pending' "$askFile" || continue
 		askHost="$( LC_ALL=C sed -n '/^host: /{ s/^host: //p; q; }' "$askFile" )"
 		[ -z "$askHost" ] || [ "$askHost" = "$askThisHost" ] || continue
@@ -71,7 +57,7 @@ AgentsToolsPendingAskHousekeeping(){ ## stale hours, calling member
 		case "$askSession" in
 			''|-) askQuiet=$(( askHours * 60 )) ;;
 			*)
-				case "$( printf '%s\n' "$askLive" | LC_ALL=C awk -v want="$askSession" '$1 == want { print $2 ; exit ; }' )" in
+				case "$( printf '%s\n' "$askLive" | LC_ALL=C awk -v wantSession="$askSession" '$1 == wantSession && ! askSeen { print $2 ; askSeen = 1 ; }' )" in
 					no-process|session-ended) askQuiet=15 ;;
 					no-spawn-record) askQuiet=$(( askHours * 60 )) ;;
 					*) continue ;;
@@ -86,65 +72,62 @@ AgentsToolsPendingAskHousekeeping(){ ## stale hours, calling member
 		"$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh" --settle-pending-reply --team-member "$askBy" "$askId" \
 			--reason "the run that asked it has ended, so nobody is there to take the answer" --withdraw > /dev/null 2>&1 || :
 		## A post that could not be edited fails the call after the close: the record's own state says what happened.
-		if ! LC_ALL=C grep -q -x 'status: reply-pending' "$askRoot/$askId.md" 2> /dev/null ; then
+		if ! LC_ALL=C grep -q -x 'status: reply-pending' "$MMDAPP/.local/agents/pending/$askId.md" 2> /dev/null ; then
 			printf 'housekeeping: withdrew ask %s, its asker %s has ended\n' "$askId" "${askSession:-unrecorded}"
 		fi
 	done
 	return 0
 }
 
+## The acting half of the board's pass: closes what a dead spawn left open, silently on stdout, so the reads after it see the moved items (a started sandbox record whose session is dead, the dispatch item it links, a running dispatch item whose own record already ended, a review item whose reviewer session has ended), and starts the control thread of each session that needs one and has none alive.
 AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threads: the control threads are left to the caller's own check]
 	## This call is the housekeeping, so the registry read below starts no second pass: that one ends this pass's leftovers first and takes their lines.
 	local AGENTS_HOUSEKEEPING_PASS_RUNNING=1 prunedRuns="" prunedLive="" prunedSessions=""
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	type AgentsToolsHousekeepingReport > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
 	type AgentsToolsRegistryRenderSpawnedSessionsKept > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
-	type AgentsToolsRegistryPendingSessionOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistryPendingReplies.include"
-	type AgentsToolsRunRecordedSupervisor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
-	type AgentsToolsSpawnProxyCloseSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
-	local staleHours="$1" spawnRoot="$MMDAPP/.local/agents/spawned"
-	local measureText startedRows rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowSessionThread rowWorkspace rowLive rowState
-	local reviewBy reviewId reviewDir sessionKind housekeepingLog=""
-	type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
+	local staleHours="$1"
+	local measureText rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowSessionThread rowWorkspace rowLive rowState
+	local reviewBy reviewId reviewDir housekeepingLog=""
 	## The one place the outcome word of a closed-by-tooling spawn is spelled; the status values are `spawn-` and `dispatch-` plus it.
 	local endedOutcome="ended-without-close"
 	local recordPath recordCandidate recordStatus recordExit rowSide linkField linkStem itemName itemState itemPath itemSpawn itemOutput targetState closeOutcome
-	local controlLines controlSession controlWord controlPid controlWhy controlStarted="" controlCount=0
+	local controlSession controlWord controlPid controlWhy controlStarted="" controlCount=0
 	local leftoverSession leftoverEnded leftoverLine leftoverHandle
 	measureText="$( AgentsToolsRegistryRenderSpawnedSessionsKept agents "" "" "" live )"
 	case "$measureText" in
 		*"**NOTE:** no scan was made"*) return 0 ;;
 	esac
-	## A STALE PARK MARK GOES FIRST: a mark an accept left beside its run's settled record holds that
-	## session in `awaiting-review` for good, and this pass is the one that already closes what a dead spawn left open.
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+	type AgentsToolsHousekeepingReport > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
+	type AgentsToolsSpawnProxyCloseSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
+	## A stale park mark goes first: a mark an accept left beside its run's settled record holds that session in `awaiting-review` for good.
 	AgentsToolsSpawnProxyStaleParkClear
-	startedRows="$( printf '%s\n' "$measureText" | LC_ALL=C awk 'NF == 13 && $6 == "spawn-started" && $8 != "-" { print ; }' )"
-	type AgentsToolsSessionControlDeathHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlDeath.include"
-	type AgentsSessionStoreChangedWithin > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	while read -r rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowSessionThread rowWorkspace rowLive rowState ; do
 		[ -n "$rowTracking" ] || continue
-		recordPath="$spawnRoot/$rowTracking/$rowSpawn.spawn.md"
+		recordPath="$MMDAPP/.local/agents/spawned/$rowTracking/$rowSpawn.spawn.md"
 		[ -f "$recordPath" ] || continue
 		case "$rowLive" in
 			running) continue ;;
 			gone)
 				[ "$rowState" != waiting ] || continue
-				## A death that the control thread of its session keeps and has not settled is that thread's while it lives: it tells it and asks about it, and this pass
-				## neither closes nor tells that run (AgentsToolsSessionControlDeathHeld). With no thread alive the run is closed here as before.
+				type AgentsToolsSessionControlDeathHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlDeath.include"
+				type AgentsSessionStoreChangedWithin > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+				## A death that the control thread of its session keeps and has not settled is that thread's while it lives, and this pass neither closes nor tells that run; with no thread alive the run is closed here.
 				! AgentsToolsSessionControlDeathHeld "$rowSession" "$rowSpawn" 2> /dev/null || continue
 				! AgentsSessionStoreChangedWithin 15 files "$rowTracking" "$rowSpawn" "$rowSession" || continue
 				rowSide=local
 			;;
 			*)
+				type AgentsToolsRegistryPendingSessionOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.RegistryPendingReplies.include"
+				type AgentsSessionStoreChangedWithin > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 				if AgentsToolsRegistryPendingSessionOpen "$rowSession" ; then continue ; fi
 				! AgentsSessionStoreChangedWithin "$(( staleHours * 60 ))" files "$rowTracking" "$rowSpawn" "$rowSession" || continue
 				rowSide=foreign
 			;;
 		esac
 		[ "$( AgentsToolsFrontmatterKey "$recordPath" status )" = spawn-started ] || continue
-		## An agent-less parent whose watcher is gone is closed from its children's outcomes, once they all have closed and none is
-		## queued; else its watcher is started again, from its run-process and host (AgentsToolsSpawnSessionParentRevive).
+		## An agent-less parent whose watcher is gone is closed from its children's outcomes once they all have closed and none is queued; else its watcher is started again.
 		if [ "$( AgentsToolsFrontmatterKey "$recordPath" agent-less )" = true ] ; then
+			type AgentsToolsSpawnSessionParentClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSessionParent.include"
 			if AgentsToolsSpawnSessionParentClose "$recordPath" ; then
 				housekeepingLog="${housekeepingLog}housekeeping: closed agent-less parent $rowTracking $rowSpawn from its children"$'\n'
 			elif AgentsToolsSpawnSessionParentRevive "$recordPath" ; then
@@ -168,7 +151,7 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 			AgentsToolsBoardItemHeadersInto "$itemName" itemState || :
 			[ -n "$itemState" ] || continue
 			itemPath="$MDAT_DATA_ROOT/board/$itemState/$itemName"
-			## A closed dispatch carries the moment it closed, so the field is the open test (S16 stage 2 item 6: no board item stores its run's condition).
+			## A closed dispatch carries the moment it closed, so the field is the open test.
 			[ -z "$( AgentsToolsFrontmatterKey "$itemPath" resolved-at )" ] || continue
 			## An item that names a newer spawn belongs to that one, not to this dead record.
 			itemSpawn="$( AgentsToolsFrontmatterKey "$itemPath" spawn-id )"
@@ -180,20 +163,24 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 				housekeepingLog="${housekeepingLog}housekeeping: $itemName $itemState->$targetState $endedOutcome"$'\n'
 			fi
 		done
-		## Its end is told to the session that requested it, as its supervising shell would have told it (AgentsToolsSpawnProxyEndNotice): for a run of this host
-		## whose shell is not there to tell it. A shell that still lives tells it at its own close (AgentsToolsRunRecordedSupervisor). Once, since this pass
-		## closes a record once; behind the record and the item, and nothing of it in what the scan prints.
-		[ "$rowSide" != local ] || [ "$( AgentsToolsRunRecordedSupervisor "$recordPath" 2> /dev/null )" = "alive" ] || { type AgentsToolsSpawnProxyEndNotice > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.include" ; AgentsToolsSpawnProxyEndNotice "$recordPath" > /dev/null ; } || :
-	done <<< "$startedRows"
+		## Its end is told to the session that requested it, as its supervising shell would have told it, for a run of this host whose shell is not there to tell it; a shell that still lives tells it at its own close. Once, behind the record and the item, and nothing of it in what the scan prints.
+		if [ "$rowSide" = local ] ; then
+			type AgentsToolsRunRecordedSupervisor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
+			if [ "$( AgentsToolsRunRecordedSupervisor "$recordPath" 2> /dev/null )" != "alive" ] ; then
+				type AgentsToolsSpawnProxyEndNotice > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyNotices.include"
+				AgentsToolsSpawnProxyEndNotice "$recordPath" > /dev/null || :
+			fi
+		fi
+	done <<< "$( printf '%s\n' "$measureText" | LC_ALL=C awk 'NF == 13 && $6 == "spawn-started" && $8 != "-" { print ; }' )"
 	for itemPath in "$MDAT_DATA_ROOT"/board/running/dispatch-*.md ; do
 		[ -f "$itemPath" ] || continue
-		## A closed dispatch carries the moment it closed, so the field is the open test (S16 stage 2 item 6).
+		## A closed dispatch carries the moment it closed, so the field is the open test.
 		[ -z "$( AgentsToolsFrontmatterKey "$itemPath" resolved-at )" ] || continue
 		itemName="${itemPath##*/}"
 		itemSpawn="$( AgentsToolsFrontmatterKey "$itemPath" spawn-id )"
 		recordPath=""
 		if [ -n "$itemSpawn" ] && [ "$itemSpawn" != "-" ] ; then
-			for recordCandidate in "$spawnRoot"/*/"$itemSpawn.spawn.md" ; do
+			for recordCandidate in "$MMDAPP/.local/agents/spawned"/*/"$itemSpawn.spawn.md" ; do
 				[ ! -f "$recordCandidate" ] || { recordPath="$recordCandidate" ; break ; }
 			done
 		fi
@@ -217,42 +204,40 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 	## An open ask whose asker has ended is withdrawn, as its run's record is closed.
 	housekeepingLog="${housekeepingLog}$( AgentsToolsPendingAskHousekeeping "$staleHours" "$2" )
 "
-	## A started record that names no spawn id has no run to measure: it closes once nothing in it changed for the stale hours.
-	## A record newer than the store's stamp was written past the store's own writer (AgentsSpawnRecordWrite): it is told, and the stamp moved.
+	## A started record that names no spawn id has no run to measure: it closes once nothing in it changed for the stale hours; a record newer than the store's stamp was written past the store's own writer (AgentsSpawnRecordWrite), and is told and the stamp moved.
 	local missedWrites=""
-	for recordPath in "$spawnRoot"/*/*.spawn.md ; do
+	for recordPath in "$MMDAPP/.local/agents/spawned"/*/*.spawn.md ; do
 		[ -f "$recordPath" ] || continue
-		[ ! "$recordPath" -nt "$spawnRoot" ] || missedWrites="$missedWrites ${recordPath#$spawnRoot/}"
+		[ ! "$recordPath" -nt "$MMDAPP/.local/agents/spawned" ] || missedWrites="$missedWrites ${recordPath#"$MMDAPP/.local/agents/spawned"/}"
 		[ "$( AgentsToolsFrontmatterKey "$recordPath" status )" = spawn-started ] || continue
 		case "$( AgentsToolsFrontmatterKey "$recordPath" spawn-id )" in ''|-) ;; *) continue ;; esac
 		[ -z "$( find "${recordPath%/*}" -type f -mmin -"$(( staleHours * 60 ))" -print -quit 2> /dev/null )" ] || continue
 		AgentsToolsSpawnProxyCloseSandbox "$recordPath" "$endedOutcome" unknown > /dev/null 2>&1
-		[ "$( AgentsToolsFrontmatterKey "$recordPath" status )" != "spawn-$endedOutcome" ] || housekeepingLog="${housekeepingLog}housekeeping: closed record ${recordPath#$spawnRoot/}, which names no spawn id"$'\n'
+		[ "$( AgentsToolsFrontmatterKey "$recordPath" status )" != "spawn-$endedOutcome" ] || housekeepingLog="${housekeepingLog}housekeeping: closed record ${recordPath#"$MMDAPP/.local/agents/spawned"/}, which names no spawn id"$'\n'
 	done
 	if [ -n "$missedWrites" ] ; then
 		housekeepingLog="${housekeepingLog}housekeeping: ⚠️ missed write: newer than the store's stamp, so written past AgentsSpawnRecordWrite:$missedWrites"$'\n'
-		touch "$spawnRoot" 2> /dev/null || :
+		touch "$MMDAPP/.local/agents/spawned" 2> /dev/null || :
 	fi
-	## A sandbox whose launch never wrote its record is a failed launch: a launch writes it within minutes, so after an hour it gets a record saying so,
-	## so it stays listed, as every sandbox is, and reads failed rather than unclosed.
+	## A sandbox whose launch never wrote its record is a failed launch: after an hour it gets a record saying so, so it stays listed and reads failed rather than unclosed.
 	local emptyDir emptyName
-	type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
-	for emptyDir in "$spawnRoot"/*/ ; do
+	for emptyDir in "$MMDAPP/.local/agents/spawned"/*/ ; do
 		[ -d "$emptyDir" ] || continue
 		emptyName="${emptyDir%/}" ; emptyName="${emptyName##*/}"
 		ls "$emptyDir"*.spawn.md > /dev/null 2>&1 && continue
+		type AgentsSessionStoreChangedWithin > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+		type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 		! AgentsSessionStoreChangedWithin 60 entries "$emptyName" "$emptyName" || continue
 		printf -- '---\nsession-id: -\nspawn-id: -\ntracking-name: %s\nhost: %s\nstatus: spawn-failed\nexit-code: unknown\nstarted-at: %s\nsession-comment: launch never wrote its record\n---\n\nClosed by housekeeping: the launch made this sandbox and ended before writing its record.\n' \
 			"$emptyName" "$( hostname -s 2> /dev/null )" "$( date -r "$emptyDir" +"%Y-%m-%d %H:%M %z" 2> /dev/null )" 2> /dev/null | AgentsSpawnRecordWrite "$emptyName" \
 			&& housekeepingLog="${housekeepingLog}housekeeping: closed sandbox $emptyName as a failed launch, which wrote no record"$'\n'
 	done
-	## A review item that has waited past the limit for a verdict is raised to its reviewer.
 	## A wait folder no Wait has touched for 7 days is abandoned state, swept on this pass and never on a Wait round.
 	find "$MMDAPP/.local/agents/sessions" -maxdepth 2 -type d -name wait -mtime +7 -exec rm -rf {} + 2> /dev/null || :
+	## A review item that has waited past the limit for a verdict is raised to its reviewer.
 	housekeepingLog="${housekeepingLog}$( AgentsToolsReviewUnseenEscalate "$2" )
 "
-	## A review item whose named reviewer session has ended goes to the coordinator. A bare member name, `human-owner`, a live session and a missing review-by stay as they are.
-	## The rows of that pass, kept: the second read of them here would take the same kept copy and say the same thing.
+	## A review item whose named reviewer session has ended goes to the coordinator; a bare member name, `human-owner`, a live session and a missing review-by stay as they are. The rows of the pass are kept, so a second read of them would say the same thing.
 	for itemPath in "$MDAT_DATA_ROOT"/board/review/*.md ; do
 		[ -f "$itemPath" ] || continue
 		itemName="${itemPath##*/}"
@@ -263,19 +248,16 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 			*:*) reviewId="${reviewBy%%:*}" ;;
 			magic-*|keeper-*|warden-*|partner-*|client-*|oncall-*|expert-*) continue ;;
 			## A member of any workspace stays too (AgentsTools.TeamRegistry.include), not this one's own index alone.
-			*) if reviewDir="$( AgentsToolsTeamMemberDirectory "$reviewBy" )" && [ -f "$reviewDir/SKILL.md" ] ; then continue ; fi ; reviewId="$reviewBy" ;;
+			*) type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" ; if reviewDir="$( AgentsToolsTeamMemberDirectory "$reviewBy" )" && [ -f "$reviewDir/SKILL.md" ] ; then continue ; fi ; reviewId="$reviewBy" ;;
 		esac
 		## The live column is the twelfth word and the state the thirteenth: a live run reads its activity word, never `running`.
-		sessionKind="$( printf '%s\n' "$measureText" | LC_ALL=C awk -v wantSession="$reviewId" '
+		case "$( printf '%s\n' "$measureText" | LC_ALL=C awk -v wantSession="$reviewId" '
 			NF == 13 && $2 == wantSession { sawRow = 1 ; if ( $12 == "running" || $13 == "waiting" ) { sawLive = 1 ; } ; }
 			END { if ( sawLive ) { print "live" ; } else if ( sawRow ) { print "ended" ; } ; }
-		' )"
-		case "$sessionKind:$reviewId" in
+		' ):$reviewId" in
 			live:*) continue ;;
 			ended:*) ;;
-			## No row, and a store of its own (a root session among them): ended only when that store
-			## says so (AgentsToolsGrantsSessionEnded, its record, else the marker its SessionEnd hook
-			## writes), never by age. An id with no store at all, by age as before.
+			## No row, and a store of its own (a root session among them): ended only when that store says so (AgentsToolsGrantsSessionEnded), never by age; an id with no store at all, by age.
 			*/*|:.|:..|:) [ -z "$( find "$itemPath" -mmin -"$(( staleHours * 60 ))" -print -quit 2> /dev/null )" ] || continue ;;
 			*)
 				type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
@@ -292,15 +274,12 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 			housekeepingLog="${housekeepingLog}housekeeping: $itemName review-by -> magic-coordinator"$'\n'
 		fi
 	done
-	## AN END MARK A REFUSAL OR A RATE LIMIT LEFT: the root message of a session whose marks Slack did not take
-	## is asked again here, by the pass that already runs over the dead records. One that lands becomes the session's end.
+	## An end mark a refusal or a rate limit left: the root message of a session whose marks Slack did not take is asked again here, and one that lands becomes the session's end.
 	type AgentsToolsSpawnProxyRootMarkRetry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.include"
 	AgentsToolsSpawnProxyRootMarkRetry || :
-	## A CLOSED SESSION'S LEFTOVER PROCESSES: a detached command a run started is kept in its session's folder with the pid it began as, and nothing
-	## ended it when the session did. That folder is the harness's own part, so this pass names each session the rows above say has nothing alive and the
-	## harness ends what it holds, telling one line a process it ended.
-	type AgentsHarnessProcessLeftoversEnd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include"
+	## A closed session's leftover processes: a detached command a run started is kept in its session's folder, and nothing ended it when the session did; the harness ends what the sessions the rows above say have nothing alive still hold, telling one line a process it ended.
 	for leftoverSession in $( printf '%s\n' "$measureText" | LC_ALL=C awk 'NF == 13 && ($12 == "gone" || $12 == "remote") && $6 ~ /^spawn-/ && $8 != "-" { print $2 ; }' | LC_ALL=C sort -u ) ; do
+		type AgentsHarnessProcessLeftoversEnd > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsBash.include"
 		leftoverEnded="$( AgentsHarnessProcessLeftoversEnd "$leftoverSession" )" || :
 		[ -z "$leftoverEnded" ] || printf '%s\n' "$leftoverEnded"
 		while IFS= read -r leftoverLine ; do
@@ -313,30 +292,24 @@ AgentsToolsAdvanceSpawnHousekeeping(){ ## stale hours, calling member, [no-threa
 		AgentsToolsHousekeepingReport "$2" "${housekeepingLog%$'\n'}"
 		return 0
 	fi
-	## The on-demand check of the health of the sessions: the control thread of each session that is not finished and has none alive is started,
-	## detached and never waited for (AgentsToolsSessionControlCheck, AgentsTools.SessionControlStart.include). By the rows measured above, once
-	## the dead records are closed: nothing is measured for it. One line of the report says what was started, and only when a thread was;
-	## a thread that could not be started is one warning on the daemon line, and the pass goes on.
+	## The on-demand check of the health of the sessions: the control thread of each session that is not finished and has none alive is started, detached and never waited for (AgentsToolsSessionControlCheck), by the rows measured above once the dead records are closed. One line of the report says what was started, and only when a thread was; a thread that could not be started is one warning on the daemon line, and the pass goes on.
 	type AgentsToolsSessionControlCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include"
-	controlLines="$( printf '%s\n' "$measureText" | AgentsToolsSessionControlCheck 2> /dev/null )" || :
 	while read -r controlSession controlWord controlPid controlWhy ; do
 		case "$controlWord" in
 			started) controlStarted="$controlStarted $controlSession" ; controlCount=$(( controlCount + 1 )) ;;
 			failed) AgentsToolsDaemonLine "⚠️ WARNING: $MDSC_CMD routine lock take (advance): the control thread of session $controlSession could not be started: $controlWhy" ;;
 		esac
-	done <<< "$controlLines"
+	done <<< "$( printf '%s\n' "$measureText" | AgentsToolsSessionControlCheck 2> /dev/null )"
 	[ "$controlCount" -eq 0 ] || housekeepingLog="${housekeepingLog}housekeeping: started the control thread of $controlCount session(s):$controlStarted"$'\n'
 	type AgentsSpawnedRetentionPrune > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 	if prunedRuns="$( printf '%s\n' "$measureText" | AgentsSpawnedRetentionPrune "$( AgentsToolsStoreRetentionDays run )" 20 2> /dev/null )" && [ -n "$prunedRuns" ] ; then
 		housekeepingLog="${housekeepingLog}housekeeping: removed $prunedRuns dead run(s) past the retention"$'\n'
 	fi
-	## THE LIVE LIST'S OWN PRUNE: a line whose thread is gone, or whose pid is another process now, leaves here -- the one place that can
-	## afford the start-time test, since a reader of the list pays one builtin and nothing more.
-	type AgentsToolsSessionLivePrune > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
+	## The live list's own prune: a line whose thread is gone, or whose pid is another process now, leaves here, the one place that can afford the start-time test.
 	if prunedLive="$( AgentsToolsSessionLivePrune 2> /dev/null )" && [ -n "$prunedLive" ] ; then
 		housekeepingLog="${housekeepingLog}housekeeping: removed $prunedLive dead line(s) from the live list"$'\n'
 	fi
-	## THE SESSIONS STORE KEEPS ITS OWN DAYS, from its own key: a folder nothing has written for that long, whose thread is gone, is history.
+	## The sessions store keeps its own days, from its own key: a folder nothing has written for that long, whose thread is gone, is history.
 	if prunedSessions="$( AgentsToolsSessionStorePrune "$( AgentsToolsStoreRetentionDays session )" 20 2> /dev/null )" && [ -n "$prunedSessions" ] ; then
 		housekeepingLog="${housekeepingLog}housekeeping: removed $prunedSessions dead session folder(s) past the retention"$'\n'
 	fi

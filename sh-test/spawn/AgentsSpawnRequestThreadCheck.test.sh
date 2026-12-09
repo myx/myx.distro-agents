@@ -1,27 +1,9 @@
 #!/usr/bin/env bash
-## Behavioural check on the REQUEST THREAD of a start: the thread of the person's Slack message the session is for. Run rather than read, against
-## the real proxy in a rig tree, a fake console and a fake curl. Every row is an assertion, so one failure never hides another. Held:
-##   1. One conversation: the session thread opens as a reply inside it, no conversation is opened, and the brief, the record, session.thread and
-##      the dispatch item's `request-thread` all hold it. The item never carries `communication-channel-id`, which the sweeps read as a thread of its own.
-##   2. A reply ts is turned into its root by the answer's own message.thread_ts, in the brief, the record, session.thread and the item.
-##   3. A post that landed at the top is deleted by its own channel and ts, said, and the thread opens where it did. One root stays, and the item names no request.
-##      A delete Slack refuses is said as well, and the stray post stays.
-##   4. A token Slack refuses is retried once with the team's, the first post carrying the member's token and the second the team's.
-##      A refusal of both makes two posts to the request thread, then falls back loudly. An answer that names no thread is proved by conversations.replies.
-##   5. No bot token is said on stderr, and the brief says the request was not used.
-##   6. Several threads name no request. A thread of the event-track channel is dropped.
-##   7. The item carries the address: its header is the request where none is named, and an explicit word wins. A header with no thread, and an item of a
-##      Slack inbox item with no header, are said. An `# arrived on:` line is the request, a permalink and a `[reply-to:]` mark are not.
-##   8. A start that joins a session keeps its thread, says so, and the brief marks the request as not used.
-##   9. A member that owes a reply and spawns for no conversation is told once, for a spawn made by a run and a young line alone.
-##  10. A thread another owns takes no new root: an open question's own thread, and another session's for an event-track start, each said.
-##      An event-track start whose only request is dropped opens no session thread at all, as a start alone with no request.
-##      A person's thread a question was asked into still takes it.
+## Behavioural check on the request thread of a start, the thread of the person's Slack message the session is for. It runs the real proxy in a rig tree against a fake console and a fake curl, and every row is an assertion, so one failure never hides another.
 ## Offline: a fake console runs no model, a fake curl opens no socket, and every run is an `env -i` child of this rig's own trees.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
+rigTest="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -70,8 +52,7 @@ rigAssert(){ ## what is asserted, got, want
 rigBrief="RIG-TASK-TEXT"
 rigExtraEnv=()
 rigSpawn(){ ## member, extra proxy arguments...
-	local spawnMember="$1"
-	shift
+	local settleLeft=450
 	rm -f "$rigTmp/brief" "$rigTmp/last-spawn" "$rigTmp/spawn.out"
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" \
 		MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" ${rigExtraEnv[@]+"${rigExtraEnv[@]}"} \
@@ -79,67 +60,55 @@ rigSpawn(){ ## member, extra proxy arguments...
 			case "$MMDAPP" in "$RIG_SCENARIO"/*) ;; *) exit 99 ;; esac
 			case "$MDAT_DATA_ROOT" in "$RIG_SCENARIO"/*) ;; *) exit 99 ;; esac
 			cd "$MMDAPP" && exec bash "$0" --intern-op-agent-spawn-proxy "$@" --dispatch-doc:create --wait --context rig-request-thread
-		' "$rigTool" "$spawnMember" "$@" <<< "$rigBrief" > "$rigTmp/spawn.out" 2>&1 ) || :
-	rigSettle
-	rigOut="$( cat "$rigTmp/spawn.out" )"
-	rigItem="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' | head -1 )"
+		' "$rigTool" "$@" <<< "$rigBrief" > "$rigTmp/spawn.out" 2>&1 ) || :
+	while [ "$settleLeft" -gt 0 ] && [ -n "$( rigSpawnRunning )" ] ; do sleep 0.2 ; settleLeft=$(( settleLeft - 1 )) ; done
+	rigOut="$(< "$rigTmp/spawn.out")"
+	rigItem="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' | sed -n 1p )"
 }
 rigSpawnRunning(){ ## -- the pids of this check's own spawn proxies still running, one a line
-	ps -A -ww -o pid=,args= 2> /dev/null | LC_ALL=C awk -v self="$$" '$1 != self && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-request-thread/ { print $1 ; }'
-}
-rigSettle(){
-	local settleLeft=450
-	while [ "$settleLeft" -gt 0 ] ; do
-		if [ -z "$( rigSpawnRunning )" ] ; then return 0 ; fi
-		sleep 0.2 ; settleLeft=$(( settleLeft - 1 ))
-	done
-	return 0
+	ps -A -ww -o pid=,args= 2> /dev/null | LC_ALL=C awk -v selfPid="$$" '$1 != selfPid && /DistroAgentsTools.fn.sh --intern-op-agent-spawn-proxy/ && /--context rig-request-thread/ { print $1 ; }'
 }
 rigSpawnLeftEnd(){
 	local leftPids="$( rigSpawnRunning )"
 	[ -z "$leftPids" ] || rigProcSignalWithChildren KILL $leftPids
 	return 0
 }
-rigItemPath(){ ## item name
-	local itemFound="" itemStateDir
+rigItemHeader(){ ## header -- of the last spawn's dispatch item, or `-`
+	local itemFile="/dev/null" itemStateDir headerValue
 	for itemStateDir in "$rigData"/board/* ; do
-		[ -f "$itemStateDir/${1%.md}.md" ] || continue
-		itemFound="$itemStateDir/${1%.md}.md"
+		[ -f "$itemStateDir/${rigItem%.md}.md" ] || continue
+		itemFile="$itemStateDir/${rigItem%.md}.md"
 		break
 	done
-	printf '%s' "${itemFound:-/dev/null}"
-}
-rigHeader(){ ## item path, header -- its value, or `-`
-	LC_ALL=C awk -v wantField="$2" '
+	headerValue="$( LC_ALL=C awk -v wantField="$1" '
 		NR == 1 && $0 != "---" { exit ; }
-		$0 == "---" { dashes++ ; if ( dashes == 2 ) { exit ; } ; next ; }
-		index( $0, wantField ": " ) == 1 { print substr( $0, length( wantField ) + 3 ) ; found = 1 ; exit ; }
-		END { if ( ! found ) { print "-" ; } ; }
-	' "$1" 2> /dev/null || printf -- '-'
-}
-rigItemHeader(){ ## header -- of the last spawn's dispatch item
-	local headerValue
-	headerValue="$( rigHeader "$( rigItemPath "$rigItem" )" "$1" )"
+		$0 == "---" { dashCount++ ; if ( dashCount == 2 ) { exit ; } ; next ; }
+		index( $0, wantField ": " ) == 1 { print substr( $0, length( wantField ) + 3 ) ; fieldFound = 1 ; exit ; }
+		END { if ( ! fieldFound ) { print "-" ; } ; }
+	' "$itemFile" 2> /dev/null || printf -- '-' )"
 	printf '%s' "${headerValue:--}"
 }
 rigRecord(){ ## header -- of the newest spawn record
 	local recordFile recordValue
-	recordFile="$( ls -t "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | head -1 )"
+	recordFile="$( ls -t "$rigWs/.local/agents/spawned"/*/*.spawn.md 2> /dev/null | sed -n 1p )"
 	[ -n "$recordFile" ] || { printf '%s' "-" ; return 0 ; }
-	recordValue="$( LC_ALL=C sed -n "s/^$1: //p" "$recordFile" | head -1 )"
+	recordValue="$( LC_ALL=C sed -n "s/^$1: //p" "$recordFile" | sed -n 1p )"
 	printf '%s' "${recordValue:--}"
 }
 rigSessionThread(){ ## -- session.thread of the last spawn's session
-	local threadFile="$rigWs/.local/agents/sessions/$( cat "$rigTmp/last-spawn" 2> /dev/null )/session.thread" threadValue=""
-	[ ! -f "$threadFile" ] || IFS= read -r threadValue < "$threadFile" || :
+	local threadId="" threadValue=""
+	{ IFS= read -r threadId ; } 2> /dev/null < "$rigTmp/last-spawn" || :
+	{ IFS= read -r threadValue ; } 2> /dev/null < "$rigWs/.local/agents/sessions/$threadId/session.thread" || :
 	printf '%s' "${threadValue:--}"
 }
 rigSendLog(){ ## -- the rows of the monthly send log
 	cat "$rigWs"/.local/agents/comms-slack-send.*.log 2> /dev/null || :
 }
 rigRequestInto(){ ## -- the request thread of the last spawn's run, as a tool of that run reads it, or `none`
-	env -i HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="$( cat "$rigTmp/last-spawn" 2> /dev/null )" \
-		bash -c 'rigGot="" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include" && AgentsToolsRequestThreadInto rigGot && printf "%s" "$rigGot" || printf none' 2> /dev/null
+	local spawnId=""
+	{ IFS= read -r spawnId ; } 2> /dev/null < "$rigTmp/last-spawn" || :
+	env -i HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="$spawnId" \
+		bash -c 'rigGot="" ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include" || exit 99 ; AgentsToolsRequestThreadInto rigGot && printf "%s" "$rigGot" || printf none'
 }
 rigReset(){ ## clears what a scenario of the fake curl keeps
 	rm -f "$rigWs"/.local/agents/comms-slack-send.*.log
@@ -161,7 +130,7 @@ rigCalls(){ ## method -- how many calls of it the last spawn made
 rigSaid(){ ## text -- how many lines of the last spawn's output hold it
 	printf '%s\n' "$rigOut" | LC_ALL=C grep -c -F -- "$1" || :
 }
-rigThreadLine(){ LC_ALL=C sed -n 's/^session_thread_ts: //p' "$rigTmp/brief" 2> /dev/null | head -1 ; }
+rigThreadLine(){ LC_ALL=C sed -n 's/^session_thread_ts: //p' "$rigTmp/brief" 2> /dev/null | sed -n 1p ; }
 rigMark(){ LC_ALL=C grep -c '^request_thread_not_used: ' "$rigTmp/brief" 2> /dev/null || : ; }
 rigAsk(){ ## to, channel, question ts, thread ts -- one open question, by the asks concern's own writer
 	printf 'Rig question?\n' | ( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN" \
@@ -222,12 +191,12 @@ rigReset
 printf 'channel_not_found\nok\n' > "$rigTmp/post-errors"
 rigSpawn keeper-myx --conversation CRIGREQ01:1700000000.000500
 rigAssert "the retry lands in the request thread, and one root stands" "$( rigThreadLine ):$( rigRoots )" "CRIGREQ01:1700000000.000500:1"
-rigAssert "the first post carried the member's token and the second the team's" "$( LC_ALL=C grep '^chat.postMessage ' "$rigTmp/calls" | head -2 | tr '\n' ',' )" "chat.postMessage rig-bot-token-MEMBER,chat.postMessage rig-bot-token-TEAM,"
+rigAssert "the first post carried the member's token and the second the team's" "$( LC_ALL=C grep '^chat.postMessage ' "$rigTmp/calls" | sed -n 1,2p | tr '\n' ',' )" "chat.postMessage rig-bot-token-MEMBER,chat.postMessage rig-bot-token-TEAM,"
 rigReset
 printf 'channel_not_found\nchannel_not_found\nok\n' > "$rigTmp/post-errors"
 rigSpawn keeper-myx --conversation CRIGREQ01:1700000000.000500
 rigAssert "a refusal of both falls back loudly to the team channel" "$( rigThreadLine | LC_ALL=C cut -c1-10 ):$( rigSaid 'request thread CRIGREQ01:1700000000.000500 not used' )" "CRIGTEAM1::1"
-rigAssert "and it made two refused posts, the member's and the team's, before the fallback root" "$( LC_ALL=C grep '^chat.postMessage ' "$rigTmp/calls" | head -3 | tr '\n' ',' ):$( rigRoots )" "chat.postMessage rig-bot-token-MEMBER,chat.postMessage rig-bot-token-TEAM,chat.postMessage rig-bot-token-MEMBER,:1"
+rigAssert "and it made two refused posts, the member's and the team's, before the fallback root" "$( LC_ALL=C grep '^chat.postMessage ' "$rigTmp/calls" | sed -n 1,3p | tr '\n' ',' ):$( rigRoots )" "chat.postMessage rig-bot-token-MEMBER,chat.postMessage rig-bot-token-TEAM,chat.postMessage rig-bot-token-MEMBER,:1"
 rm -f "$rigWs/.local/.agents/keeper-myx.agent.env" "$rigWs/.local/cache/comms/slack/".resolve-*.txt
 echo "-- 4b. an answer that names no thread is proved by conversations.replies --"
 rigReset
@@ -292,10 +261,9 @@ rigBrief="RIG-TASK-TEXT"
 
 echo "-- 8. a start that joins a session keeps its thread, and says the request is not used --"
 rigReset
-mkdir -p "$rigWs/.local/agents/spawned/rig-old-session"
 printf '%s\n' '---' 'session-id: rig-old-session' 'spawn-id: rig-old-session' 'parent-spawn-id: none' 'tracking-name: rig-old-session' \
 	"host: $( hostname -s )" 'workspace: ws' 'owner: keeper-myx' 'status: spawn-failed' 'session-thread: CRIGOLD01:1700000000.000100' '---' \
-	> "$rigWs/.local/agents/spawned/rig-old-session/rig-old-session.spawn.md"
+	| rigOwnerSpawnPut rig-old-session || rigRefuse "the record of rig-old-session was not written"
 rigSpawn keeper-myx --session-id rig-old-session --conversation CRIGREQ01:1700000000.000500
 rigAssert "it keeps the session's thread" "$( rigThreadLine )" "CRIGOLD01:1700000000.000100"
 rigAssert "a loud line names both threads" "$( rigSaid 'request thread CRIGREQ01:1700000000.000500 is not used: this start keeps CRIGOLD01:1700000000.000100' )" "1"

@@ -1,31 +1,14 @@
 #!/usr/bin/env bash
-## Behavioural check on the interface settings of the console's user, run rather than read: the `interface` subject
-## of --manager-config-digest, which reads them, and --manager-config-set <key> <value>, which saves one
-## through the setting reader of the sibling package in its scope of the current user. Against a rig workspace
-## built here WITH ITS OWN USER SETTINGS: every call runs with MMDAPP at the rig, so the file of the user who runs
-## this check is the rig's own, and what that user saved in the real workspace is never read and never written,
-## which the last section asserts.
-## Held: with nothing saved the subject has one line, the interface style, with its key, the default as its value,
-## `default` as where it comes from and the values to choose from with their labels, its two own fields after the
-## six of the digest's row, and then the label every row ends with; the environment names a style ahead of a saved one, and a name that is no style counts
-## as not given wherever it stands; a setting of the same key in the workspace's own file is not read. The writer
-## saves a style in its colours, and another name of one as the value it means, prints one row with the key, the value now saved and the file, keeps every other
-## line of the user's file and leaves no temp file; a value that is no style, a key that is no interface setting
-## and a wrong count of arguments are each refused in one line with nothing changed, and nothing that was given is
-## repeated in a refusal, a pasted secret among it. The settings of another user of the workspace are never touched,
-## also where the environment names that user. From inside a member's session the writer is refused. The values
-## offered are the styles the screen declares. And the help pair, with the row forms the output is checked against.
-## Offline; only the rig's own tree is written.
+## Behavioural check on the interface settings of the console's user, run rather than read: the `interface` subject of --manager-config-digest, which reads them, and --manager-config-set <key> <value>, which saves one through the setting reader of the sibling package in its scope of the current user. Every call runs against a rig workspace built here with its own user settings, so what the user saved in the real workspace is never read and never written.
+## Held: the subject's default, the environment ahead of a saved style, the refusal in one line of a value that is no style, a key that is no interface setting and a wrong count of arguments (nothing changed, nothing given repeated), the settings of another user never touched, the writer refused from inside a member's session, the offered values equal to the styles the screen declares, and the help pair. Offline; only the rig's own tree is written.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigPackage="${rigHere%/sh-lib}"
-rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigCoreHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-.local/sh-lib"
-rigScreen="$rigCoreHere/manager/LocalManagerScreen.py"
-## The interface settings are .local's own: their declaration, the rows of the labels, the settings and the other
-## names, stands in its manager include, and the digest expands it.
-rigInterfaceInclude="${rigHere%/myx.distro-agents/sh-lib}/myx.distro-.local/sh-lib/manager/LocalTools.ManagerInterface.include"
+rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
+rigSettings="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSettings.include"
+rigStyles="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerScreen.Styles.py"
+## The interface settings are .local's own: their declaration, the label rows and the other names stand in its manager include, which the digest expands.
+rigInterfaceInclude="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalTools.ManagerInterface.include"
 rigRead="--manager-config-digest"
 rigWrite="--manager-config-set"
 rigKey="MDLT_MANAGER_STYLE"
@@ -37,16 +20,14 @@ rigRefuse(){
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 [ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin this workspace resolves: $rigScreen"
 [ -f "$rigInterfaceInclude" ] || rigRefuse "the declaration of the interface settings is not at the origin this workspace resolves: $rigInterfaceInclude"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerConfigInterfaceCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+rwX -- "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills"
 mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigWs/.local/home/rig-other-user" "$rigHome" "$rigSkills"
-rigTab="$( printf '\t' )"
 
-## THE USERS. The one who runs this check, by the name the operating system gives, whose settings file in the rig
-## does not exist yet; and another user of the rig workspace, who has saved a style and a setting of the console.
+## The users: the one who runs this check, by the name the operating system gives, whose settings file in the rig does not exist yet, and another user of the rig workspace, who has saved a style and a setting of the console.
 rigUser="$( id -un )" || rigRefuse "the name of the user who runs this check cannot be read"
 [ -n "$rigUser" ] && [ "$rigUser" != "rig-other-user" ] || rigRefuse "the user who runs this check has no name of its own"
 rigOwn="$rigWs/.local/home/$rigUser/MDLT.settings.env"
@@ -115,7 +96,7 @@ rigAssert "control: the workspace's own settings file holds the key, and another
 cp "$rigTmp/out" "$rigTmp/alone"
 rigRun "$rigRead"
 rigAssert "in the whole digest it stands after the scopes, with the same rows (the rig is no team rig: no main loop stands ahead of them)" "$rigRc $( LC_ALL=C awk -F'\t' '$1 == "subject" { printf "%s ", $2 ; }' "$rigTmp/out" )/ $( LC_ALL=C awk -F'\t' '$2 == "interface"' "$rigTmp/out" | cksum )" "0 workspace cli systems scopes interface console control knowledge / $( cksum < "$rigTmp/alone" )"
-rigAssert "every other line of the digest has the six fields it had, and its label" "$( LC_ALL=C awk -F'\t' '$1 == "line" && $2 != "interface" { rows++ ; if ( NF != 7 ) bad++ ; } END { printf "%s:%s", ( rows > 0 ? "rows" : "none" ), bad + 0 ; }' "$rigTmp/out" )" "rows:0"
+rigAssert "every other line of the digest has the six fields it had, and its label" "$( LC_ALL=C awk -F'\t' '$1 == "line" && $2 != "interface" { rowCount++ ; if ( NF != 7 ) badCount++ ; } END { printf "%s:%s", ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp/out" )" "rows:0"
 
 echo "-- 2. the environment names a style --"
 rigPre=( "$rigKey=magic" ) ; rigRun "$rigRead" interface ; rigPre=()
@@ -152,7 +133,7 @@ rigAssert "a name in the environment that is no style leaves the saved one" "$ri
 cp "$rigOwn" "$rigTmp/own.kept"
 printf '%s=zz\n' "$rigKey" > "$rigOwn"
 rigRun "$rigRead" interface
-rigAssert "a saved name that is no style, written by hand, counts as not saved: the default, and the name is not printed" "$rigRc [$( rigStyle )] $( LC_ALL=C grep -c -e 'zz' "$rigTmp/out" "$rigTmp/err" | LC_ALL=C awk -F: '{ n += $2 ; } END { print n + 0 ; }' )" "0 [tv-system default $rigChoices] 0"
+rigAssert "a saved name that is no style, written by hand, counts as not saved: the default, and the name is not printed" "$rigRc [$( rigStyle )] $( LC_ALL=C grep -c -e 'zz' "$rigTmp/out" "$rigTmp/err" | LC_ALL=C awk -F: '{ hitCount += $2 ; } END { print hitCount + 0 ; }' )" "0 [tv-system default $rigChoices] 0"
 printf '%s=mc\n' "$rigKey" > "$rigOwn"
 rigRun "$rigRead" interface
 rigAssert "so does a saved compact style, which is retired: the default" "$rigRc [$( rigStyle )]" "0 [tv-system default $rigChoices]"
@@ -174,6 +155,8 @@ for rigOne in zz mc TV "tv " " tv" "tv=Turbo Vision" "Turbo Vision,mc" "Turbo_Vi
 	[ "$( rigRefused "$rigNoValue" )" = "1 0 1 1" ] && [ "$( rigSum "$rigOwn" )" = "$rigOwnBefore" ] || rigBad="$rigBad [$rigOne: $( rigRefused "$rigNoValue" )]"
 done
 rigAssert "each is refused, rc 1, nothing on stdout, in one line that lists the values, and the user's file is as it was: a name that is none, the retired compact style, one in capitals, one with a space, a label, a pair, a pattern, a pasted secret, colours a style has not, a style with no colours after its dash, one by a name it has only now" "${rigBad:- each refused}" " each refused"
+mkdir -p "$rigTmp/probe" && printf '%s\n' "$rigSecret" > "$rigTmp/probe/copy" || rigRefuse "the control copy of the secret could not be planted"
+rigAssert "control: the scans for the secret find a planted copy, by file and by folder" "$( LC_ALL=C grep -c -F -e 'RIGSECRET' "$rigTmp/probe/copy" ) $( LC_ALL=C grep -r -l -F -e 'RIGSECRET' "$rigTmp/probe" | LC_ALL=C awk 'END { print NR ; }' )" "1 1"
 rigAssert "nothing that was given is repeated in a refusal: the pasted secret stands nowhere in what any call printed" "$( LC_ALL=C grep -c -F -e 'RIGSECRET' "$rigTmp/all" || : )" "0"
 
 echo "-- 6. a key that is no interface setting is refused, and so is a wrong count of arguments --"
@@ -210,27 +193,34 @@ rigPre=( "MDAT_SPAWN_AGENT=keeper-rig" )
 rigRun "$rigWrite" "$rigKey" tv
 rigPre=()
 rigAssert "from inside a member's session it is refused, rc 1, nothing on stdout, by the one rule of the family, and nothing is saved" "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" ) $( rigSum "$rigOwn" )" "1 0 1 $rigOwnBefore"
-rigAssert "the include of the settings names the writer of the scope of the current user once, among the six forms of the reader that save or remove a declared setting" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSettings.include" | LC_ALL=C grep -c -e '--upsert' -e '--delete' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSettings.include" | LC_ALL=C grep -c -F -e '--custom-config-option --upsert "$1" "$2"' || : )" "6 1"
-rigAssert "and the writer makes no temp file of its own: the include names no \$\$ and no mktemp" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/manager/AgentsTools.ManagerSettings.include" | LC_ALL=C grep -c -e '\$\$' -e 'mktemp' || : )" "0"
+rigAssert "the include of the settings names the writer of the scope of the current user once, among the six forms of the reader that save or remove a declared setting" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigSettings" | LC_ALL=C grep -c -e '--upsert' -e '--delete' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigSettings" | LC_ALL=C grep -c -F -e '--custom-config-option --upsert "$1" "$2"' || : )" "6 1"
+rigAssert "and the writer makes no temp file of its own: the include names no \$\$ and no mktemp" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigSettings" | LC_ALL=C grep -c -e '\$\$' -e 'mktemp' || : )" "0"
 
 echo "-- 9. the values offered are the styles of the screen, each in its colours --"
 rigAssert "each value and its label is a style the screen declares in its colours, by their own names, in the screen's order, and there is no other" "$( python3 -I -B -c '
 import importlib.util, sys
-spec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
-print(",".join("%s-%s=%s - %s" % (name, scheme, style["label"], module.COLOURS[place][1])
-               for name, style in module.STYLES for place, (scheme, changes) in enumerate(style["schemes"])).replace(" ", "_"))
+moduleSpec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
+screenModule = importlib.util.module_from_spec(moduleSpec)
+moduleSpec.loader.exec_module(screenModule)
+print(",".join("%s-%s=%s - %s" % (styleName, schemeName, styleDef["label"], screenModule.COLOURS[colourAt][1])
+               for styleName, styleDef in screenModule.STYLES for colourAt, (schemeName, schemeChanges) in enumerate(styleDef["schemes"])).replace(" ", "_"))
 ' "$rigScreen" )" "$rigChoices"
-rigAssert "a changeable setting cannot come without its label and its description: each row of the declaration of the settings, its own and the interface settings' of .local, has a row of its own in the declaration of the labels" "$( rigLacking="" ; rigCount=0 ; while IFS='|' read -r rigOwner rigGroup rigOne rigRest ; do [ -n "$rigOne" ] || continue ; rigCount=$(( rigCount + 1 )) ; { LC_ALL=C sed -n '/^agentsManagerConfigLabels="/,/"$/p' "$rigHere/manager/AgentsTools.ManagerSettings.include" ; LC_ALL=C sed -n '/^localManagerInterfaceLabels="/,/"$/p' "$rigInterfaceInclude" ; } | LC_ALL=C grep -q -e "^$rigOwner|$rigGroup|$rigOne|[A-Z][^|]*|[^|]*|[A-Z]" || rigLacking="$rigLacking $rigOne" ; done <<< "$( { LC_ALL=C sed -n '/^agentsManagerConfigSettings="/,/"$/p' "$rigHere/manager/AgentsTools.ManagerSettings.include" | LC_ALL=C sed -e 's/^agentsManagerConfigSettings="//' -e 's/"$//' ; LC_ALL=C sed -n '/^localManagerInterfaceSettings="/,/"$/p' "$rigInterfaceInclude" | LC_ALL=C sed -e 's/^localManagerInterfaceSettings="//' -e 's/"$//' ; } | LC_ALL=C grep -v '^\$' )" ; printf '%s%s' "$rigCount" "${rigLacking:- none-lacking}" )" "10 none-lacking"
-rigAssert "the default is the style the screen starts in, and the key is the variable of the environment the screen reads" "$( LC_ALL=C sed -n 's/^STYLE_FIRST = "\(.*\)"$/\1/p' "$rigHere/manager/AgentsManagerScreen.Styles.py" ) $( LC_ALL=C sed -n 's/^STYLE_VARIABLE = "\(.*\)"$/\1/p' "$rigHere/manager/AgentsManagerScreen.Styles.py" )" "tv-system $rigKey"
+rigLabelRows="$( { LC_ALL=C sed -n '/^agentsManagerConfigLabels="/,/"$/p' "$rigSettings" ; LC_ALL=C sed -n '/^localManagerInterfaceLabels="/,/"$/p' "$rigInterfaceInclude" ; } )"
+rigLacking="" ; rigCount=0
+while IFS='|' read -r rigOwner rigGroup rigOne rigRest ; do
+	[ -n "$rigOne" ] || continue
+	rigCount=$(( rigCount + 1 ))
+	[ "$( printf '%s\n' "$rigLabelRows" | LC_ALL=C grep -c -e "^$rigOwner|$rigGroup|$rigOne|[A-Z][^|]*|[^|]*|[A-Z]" )" != 0 ] || rigLacking="$rigLacking $rigOne"
+done <<< "$( { LC_ALL=C sed -n '/^agentsManagerConfigSettings="/,/"$/p' "$rigSettings" | LC_ALL=C sed -e 's/^agentsManagerConfigSettings="//' -e 's/"$//' ; LC_ALL=C sed -n '/^localManagerInterfaceSettings="/,/"$/p' "$rigInterfaceInclude" | LC_ALL=C sed -e 's/^localManagerInterfaceSettings="//' -e 's/"$//' ; } | LC_ALL=C grep -v '^\$' )"
+rigAssert "a changeable setting cannot come without its label and its description: each row of the declaration of the settings, its own and the interface settings' of .local, has a row of its own in the declaration of the labels" "$rigCount${rigLacking:- none-lacking}" "10 none-lacking"
+rigAssert "the default is the style the screen starts in, and the key is the variable of the environment the screen reads" "$( LC_ALL=C sed -n 's/^STYLE_FIRST = "\(.*\)"$/\1/p' "$rigStyles" ) $( LC_ALL=C sed -n 's/^STYLE_VARIABLE = "\(.*\)"$/\1/p' "$rigStyles" )" "tv-system $rigKey"
 
 echo "-- 10. the help pair --"
-rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"
-rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
+rigHelpInclude="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.include"
+rigHelpMd="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md"
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigWrite <key> <value>"
 rigEntry(){ ## heading -- that operation's entry in the help.md, from under its heading to the next operation's
-	LC_ALL=C awk -v head="$( printf '\t\t%s' "$1" )" '$0 == head { on = 1 ; next ; } on && /^\t\t--/ { exit ; } on { print ; }' "$rigHelpMd"
+	LC_ALL=C awk -v headText="$( printf '\t\t%s' "$1" )" '$0 == headText { onEntry = 1 ; next ; } onEntry && /^\t\t--/ { exit ; } onEntry { print ; }' "$rigHelpMd"
 }
 rigForm(){ ## heading, row kind -- the form line of that row in that entry, its back quotes and its indent taken off
 	rigEntry "$1" | LC_ALL=C sed -n -e 's/^[[:space:]]*`\('"$2"' <.*>\)`$/\1/p'
@@ -240,7 +230,7 @@ rigAssert "its entry gives the form of its row, which is the row it prints" "$( 
 rigAssert "its entry says whose setting it saves, that the others' are not touched, and names the refusals" "$( for rigWord in 'the user who runs' 'another user' 'nothing was saved' 'MDLT.settings.env' ; do rigEntry "$rigWrite <key> <value>" | LC_ALL=C tr -s ' \t\n' ' ' | LC_ALL=C grep -c -F -e "$rigWord" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "yyyy"
 rigAssert "the entry of the digest gives the form of a line of the interface, with its two fields after the value and its label the last" "$( rigForm "$rigRead [--full] [<subject>...]" 'line interface' )" "line interface <group> <key> <state> <value> <source> <choices> <label>"
 rigRun "$rigRead" interface
-rigAssert "and each line of the interface printed has exactly those fields" "$( LC_ALL=C awk -F'\t' -v wantFields="$( rigForm "$rigRead [--full] [<subject>...]" 'line interface' | LC_ALL=C awk '{ print NF ; }' )" '$1 == "line" { rows++ ; if ( NF != wantFields ) bad++ ; } END { printf "%s:%s", ( rows > 0 ? "rows" : "none" ), bad + 0 ; }' "$rigTmp/out" )" "rows:0"
+rigAssert "and each line of the interface printed has exactly those fields" "$( LC_ALL=C awk -F'\t' -v wantFields="$( rigForm "$rigRead [--full] [<subject>...]" 'line interface' | LC_ALL=C awk '{ print NF ; }' )" '$1 == "line" { rowCount++ ; if ( NF != wantFields ) badCount++ ; } END { printf "%s:%s", ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp/out" )" "rows:0"
 rigAssert "the entry of the digest names the subject, the three places a value comes from, and the key of the style" "$( for rigWord in interface user environment default "$rigKey" ; do rigEntry "$rigRead [--full] [<subject>...]" | LC_ALL=C grep -c -F -- "\`$rigWord\`" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "yyyyy"
 rigRun --help-syntax
 rigAssert "--help-syntax prints the writer's line, once" "$rigRc $( LC_ALL=C grep -c -x -F -- "$rigSyntax" "$rigTmp/err" || : )" "0 1"

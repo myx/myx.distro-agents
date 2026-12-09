@@ -1,73 +1,29 @@
 #!/usr/bin/env bash
-## Behavioural check on WHAT THE MCP SERVER ACTUALLY SERVES. A harness tool joins the
-## served floor by default -- the mirror renders the whole wire and the served set is a
-## subtraction, `mcpUnservedToolNames`, which is a list somebody has to remember. Nothing
-## asked whether a new tool belonged on it: the site check counts a tool's four structural
-## sites, the tools-JSON check parses its declaration, and the mirror renders it by design.
-## `Monitor` reached the floor that way, where it could not work at all -- the command ran,
-## no scratch survived the call, and the job was left running with its log already deleted.
-##
-## THE RULE, in two forms, because the first is evadable and the second is not:
-##   1. No HARNESS TOOL on the served floor declares a `command` argument. That is the rule
-##      as written in AgentsTools.InternMcpRequest.include and in MAGIC.md, and it is
-##      NAME-BASED: a tool running arbitrary code under `script`, `cmd` or `shell` passes it
-##      untouched.
-##   2. No harness tool on the served floor is one whose own function in the core executes a
-##      caller-supplied string as a shell command. That is read off the core, not off a
-##      parameter name, so renaming the parameter does not evade it.
-## Both are asserted. The first is what a reader of the rule expects to be held; the second
-## is what the rule is for.
-##
-## THE SCOPE IS THE HARNESS TOOLS, not everything served, and that is load-bearing rather
-## than a hedge. `execute` is served and declares a `command` of its own, deliberately: it
-## IS the sanctioned execution method here, which is the whole reason `Bash` is subtracted
-## and callers are sent to it instead. Written over the served set as a whole, rule 1 is
-## false against a design that is correct. The candidate population is therefore the floor
-## the mirror renders, and `execute` falls outside it by construction rather than by being
-## remembered as an exception.
-## A served entry is a harness tool only when it matches the mirror's own rendering of that
-## name, so a server-own tool sharing a harness name falls outside it too.
-##
-## NOT REACHED, and this is a limit rather than an omission: the other half of the
-## documented test -- a tool handing back a handle only its own process can resolve. That
-## is a fact about process lifetime, visible in neither a declaration nor a source scan.
-## A future tool minting a process-local handle and taking no command would pass this
-## check and still be unservable.
-##
-## The served set is read OFF THE WIRE, from the real server's own `tools/list` answer,
-## rather than by re-applying the subtraction here: a check that recomputes what it is
-## checking reports the two agree and nothing more.
-##
-## Offline, and self-contained in its scratch. The root under test is MMDAPP, and it is
-## relocated onto this check's own fixture, so the server's scratch stays inside there and
-## nothing is written outside it, with no gate stubbed. The tree under test is whatever
-## MDLT_ORIGIN names, so a red run needs the planted tree named there, not merely executed.
+## Behavioural check on what the MCP server actually serves: a harness tool joins the served floor by default, so no served harness tool may run a caller-supplied command. The rule is asserted in two forms: no served harness tool declares a `command` argument (name-based, so evadable), and no served harness tool is one whose own function in the core executes a caller-supplied string as a shell command (read off the core, so a renamed parameter does not evade it).
+## The scope is the harness tools only: the candidate population is the floor the mirror renders, so `execute`, the sanctioned execution method, falls outside it by construction, and a served entry counts as a harness tool only when it equals the mirror's own rendering of that name.
+## Not reached: a tool handing back a handle only its own process can resolve is a fact about process lifetime, visible in neither a declaration nor a source scan. The served set is read off the wire, from the real server's own `tools/list` answer, never by re-applying the subtraction here.
+## Offline, with MMDAPP relocated onto this check's own fixture so no scratch is written outside it; the tree under test is whatever MDLT_ORIGIN names.
 set -u
-## This check holds the numbered-job path of a server that has no session to own a task (epic S20: with a session, execute is a task underneath, held by
-## AgentsMcpToolTaskCheck). The session of the machine running the check must not reach the server.
+## The numbered-job path of a server with no session to own a task is held here, so the session of the machine running the check must not reach the server.
 export MDAT_TOOL_TASK_OFF=yes
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-reply.include.sh" || { echo "⛔ ERROR: the rig's reply fixture is missing from the package: sh-test/check-fixtures/rig-reply.include.sh -- refusing to report a result" >&2 ; exit 1 ; }
-rigCore="$rigHere/harness/AgentsUniversalHarness.sh"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-harness-text.include.sh" || exit 1
-rigSlice="$rigHere/harness/AgentsHarnessJsonField.awk"
-rigMirror="$rigHere/harness/AgentsHarnessMcpMirror.sh"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-harness-text.include.sh" || exit 1
+rigSlice="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
+rigMirror="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpMirror.sh"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-rigField="$rigHere/harness/AgentsHarnessJsonField.awk"
 
-## Refusing to report is this block's whole job: a run that exercised nothing must never
-## print a pass, and an empty extraction is a fault here rather than a clean floor.
+## Refusing to report is this block's whole job: a run that exercised nothing must never print a pass, and an empty extraction is a fault here rather than a clean floor.
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 
-for rigFile in "$rigCore" "$rigSlice" "$rigMirror" "$rigTool" "$rigField" ; do
+for rigFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" "$rigSlice" "$rigMirror" "$rigTool" ; do
 	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
 done
 
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessServedFloorCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
@@ -92,9 +48,7 @@ rigSliceRead(){ ## json path, mode -- reads the recorded catalogue
 	LC_ALL=C awk -v path="$1" -v mode="$2" -f "$rigSlice" < "$rigTmp/list" 2>/dev/null || :
 }
 
-## The candidate population: the harness tool floor as the mirror renders it, which is what
-## a tool joins by default. Read here rather than taken from the catalogue, so `execute` --
-## the server's own tool, which no mirror declares -- is outside the scope by construction.
+## The candidate population: the harness tool floor as the mirror renders it, which is what a tool joins by default, read here rather than taken from the catalogue, so `execute`, the server's own tool, is outside the scope by construction.
 bash "$rigMirror" > "$rigTmp/mirror.json" 2>/dev/null || :
 { printf '{"t":' ; cat "$rigTmp/mirror.json" ; printf '}' ; } > "$rigTmp/mirror.obj"
 LC_ALL=C awk '
@@ -107,10 +61,7 @@ LC_ALL=C awk '
 	}
 ' "$rigTmp/mirror.json" > "$rigTmp/mirror"
 
-## Every served name, and beside each one -- where it is a harness tool -- whether its own
-## schema declares `command`.
-## A harness tool by its declaration, not its name: the served entry must equal the mirror's
-## own rendering, or a server-own tool sharing that name would be counted as one.
+## Every served name, and beside each one, where it is a harness tool by its declaration (the served entry equals the mirror's own rendering, so a server-own tool sharing the name is not counted), whether its own schema declares `command`.
 : > "$rigTmp/served" ; : > "$rigTmp/commanded" ; : > "$rigTmp/harness"
 rigIndex=0
 while : ; do
@@ -120,7 +71,7 @@ while : ; do
 	printf '%s\n' "$rigName" >> "$rigTmp/served"
 	rigIndex=$(( rigIndex + 1 ))
 	LC_ALL=C grep -qx -- "$rigName" "$rigTmp/mirror" || continue
-	rigAt="$( LC_ALL=C grep -nx -- "$rigName" "$rigTmp/mirror" | head -n 1 | cut -d: -f1 )"
+	rigAt="$( LC_ALL=C grep -nx -- "$rigName" "$rigTmp/mirror" | sed -n 1p | cut -d: -f1 )"
 	rigAt=$(( rigAt - 1 ))
 	[ "\"$rigName\"" = "$( LC_ALL=C awk -v path="t.$rigAt.name" -v mode=raw -f "$rigSlice" < "$rigTmp/mirror.obj" 2>/dev/null )" ] \
 		|| rigRefuse "the mirror's name list is out of step with its own entries at $rigName"
@@ -130,11 +81,7 @@ while : ; do
 	! LC_ALL=C grep -qx 'command' "$rigTmp/props" || printf '%s\n' "$rigName" >> "$rigTmp/commanded"
 done
 
-## The tools whose own function executes a caller-supplied string as a shell command, read
-## off the core. Attribution is by the enclosing function header and a closing brace in
-## column one -- never by brace depth, which mis-attributes a top-level line to whichever
-## function it merely sits after. The AgentsHarnessTool<Name> naming this relies on is held
-## independently by AgentsHarnessSelfCheck.test.awk.
+## The tools whose own function executes a caller-supplied string as a shell command, read off the core: attributed by the enclosing function header and a closing brace in column one, never by brace depth, which mis-attributes a top-level line to the function it merely sits after. The AgentsHarnessTool<Name> naming this relies on is held by AgentsHarnessSelfCheck.test.awk.
 LC_ALL=C awk '
 	/^AgentsHarnessTool[A-Za-z]+\(\)/ {
 		toolName = $0
@@ -171,20 +118,15 @@ rigNonEmpty(){ ## record name -- yes when it holds more than nothing
 }
 
 rigServedCount="$( rigCount served )"
-rigMirrorCount="$( rigCount mirror )"
-rigExecutorCount="$( rigCount executors )"
 
 echo "-- the served floor, read off the server's own tools/list answer --"
-## The controls sit in the same block as the results they qualify: without them an empty
-## catalogue, an empty candidate population and an extraction that matched nothing each
-## pass every assertion below while having measured nothing at all.
+## The controls sit in the same block as the results they qualify: without them an empty catalogue, an empty candidate population and an extraction that matched nothing each pass every assertion below while having measured nothing at all.
 rigAssert "the server answered with a tool catalogue" "$( rigNonEmpty served )" "yes"
 rigAssert "the mirror rendered a harness tool floor to scope the rule to" "$( rigNonEmpty mirror )" "yes"
 rigAssert "the core declares at least one tool that runs a caller-supplied command" "$( rigNonEmpty executors )" "yes"
 rigAssert "a served entry matched the mirror's own rendering, so the harness population was observed" "$( rigNonEmpty harness )" "yes"
 
-## The rule as written. Name-based, and stated as such so a clean result is not read as
-## proof that nothing arbitrary is served.
+## The rule as written, name-based and stated as such, so a clean result is not read as proof that nothing arbitrary is served.
 rigAssert "no served harness tool declares a 'command' argument" "$( rigCount commanded )" "0"
 
 ## The same rule by what a tool DOES rather than by what it calls its argument.
@@ -196,8 +138,8 @@ done < "$rigTmp/executors"
 
 ## A typed ask served without its fields degrades to a plain question: a permission request
 ## would then read as one, and its answer would never be applied as a verdict.
-rigAskSchemaOf(){ ## served tool name -- its inputSchema as the catalogue carries it
-	LC_ALL=C awk -v askName="{\"name\":\"$1\"" '
+rigAskHolds(){ ## served tool name, field -- yes when its served schema declares the field
+	case "$( LC_ALL=C awk -v askName="{\"name\":\"$1\"" '
 		{
 			askAt = index( $0, askName ) ;
 			if ( askAt == 0 ) { next ; }
@@ -206,13 +148,12 @@ rigAskSchemaOf(){ ## served tool name -- its inputSchema as the catalogue carrie
 			nextAt = index( substr( askRest, 2 ), "{\"name\":\"" ) ;
 			if ( schemaAt > 0 && ( nextAt == 0 || schemaAt < nextAt ) ) { print substr( askRest, schemaAt, ( nextAt == 0 ? length( askRest ) : nextAt ) - schemaAt ) ; }
 		}
-	' "$rigTmp/list"
+	' "$rigTmp/list" )" in
+		*"\"$2\":{"*) printf 'yes' ;;
+		*) printf 'no' ;;
+	esac
 }
-rigAskHolds(){ ## served tool name, field -- yes when its served schema declares the field
-	rigAskSchemaOf "$1" | LC_ALL=C grep -q -F "\"$2\":{" && printf 'yes' || printf 'no'
-}
-## The read cap the descriptions state is the one the served path applies, filled from the
-## one constant (AgentsHarnessReadCap.include), never restated by hand.
+## The read cap the descriptions state is the one the served path applies, filled from the one constant (AgentsHarnessReadCap.include), never restated by hand.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReadCap.include"
 rigAssert "the served Read and Skill state the MCP cap" \
 	"$( LC_ALL=C grep -o -F "Content over the ${agentsReadCapMcp}-byte cap is cut" "$rigTmp/list" | wc -l | tr -d ' ' )" "2"
@@ -251,23 +192,14 @@ while : ; do
 	rigIndex=$(( rigIndex + 1 ))
 done
 rigAssert "every served tool was read for its description" "$( rigCount intent )" "$rigServedCount"
-## EVERY TOOL TAKES THE OPTIONAL INTENT DESCRIPTION, AND SAYS SO -- with one exception, and it is
-## the owner's own: ThisSession's description is dictated word for word in the epic's F7.2 spec
-## ("Post to your own session thread. ... A session with no thread is refused with ERROR."), so it
-## is not extended here to repeat the house sentence. The PARAMETER is still declared and still
-## optional; what is not asserted is the sentence, because the owner's text governs over the house
-## convention. Its row is dropped from this count and asserted separately below.
+## Every tool takes the optional intent description and says so, except ThisSession, whose description is its owner's own words without the house sentence: its parameter is still declared and optional, its row is dropped from this count and asserted separately below.
 rigAssert "every served tool takes the optional intent description, and says so" \
 	"$( LC_ALL=C grep -v '^ThisSession ' "$rigTmp/intent" | LC_ALL=C grep -c -v ' intent optional told$' )" "0"
 rigAssert "ThisSession takes it too, and its description is the owner's own words without the house sentence" \
 	"$( LC_ALL=C grep -c -x 'ThisSession intent optional untold' "$rigTmp/intent" )" "1"
 rigAssert "execute is one of them" "$( LC_ALL=C grep -c -x 'execute intent optional told' "$rigTmp/intent" )" "1"
 
-## The list is fixed for the run: no host is ever told to list again (no listChanged), whether
-## it listed before its first call or not. The call is a refused Bash: it renders
-## the floor and answers without running anything.
-## Each line is sent only once the answer to the one before is on the wire, as a host
-## waits for it; a fixed delay loses that order on a loaded machine. Bounded at 60 s.
+## The list is fixed for the run: no host is ever told to list again (no listChanged), whether it listed before its first call or not; the call is a refused Bash, which renders the floor and answers without running anything. Each line is sent only once the answer to the one before is on the wire, as a host waits for it, bounded at 60 s.
 rigListChanged(){ ## scenario name, then the request lines, each carrying its own id
 	local listScenario="$1" listLine listId listWait
 	shift
@@ -297,10 +229,7 @@ rigAssert "initialize declares no listChanged" \
 rigAssert "a call after listing the same floor sends none" \
 	"$( rigListChanged listed '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' '{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"Bash","arguments":{}}}' )" "1 answered, 0 notice(s)"
 
-## The job store, through a second run of the real server: `execute`'s own background jobs.
-## `Monitor` is removed (epic D3: `Wait` replaces the native Monitor), so what was its twin
-## now exercises the same out/pid/cursor store through the tool the server still serves.
-## Each call waits for the answer before it, because the server handles requests in parallel.
+## The job store, through a second run of the real server: `execute`'s own background jobs, exercising the out/pid/cursor store. Each call waits for the answer before it, because the server handles requests in parallel.
 rigCall(){ ## id, tool, arguments -- one tools/call request line
 	printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"%s","arguments":%s}}\n' "$1" "$2" "$3"
 }
@@ -354,7 +283,7 @@ echo "-- the harness and the MCP server list the same tools; a tool unserved on 
 rigParityMissing="$( while IFS= read -r rigFloorName ; do [ -n "$rigFloorName" ] || continue ; LC_ALL=C grep -qx -- "$rigFloorName" "$rigTmp/served" || printf '%s ' "$rigFloorName" ; done < "$rigTmp/mirror" )"
 rigAssert "every tool of the harness floor is listed over MCP" "[${rigParityMissing% }]" "[]"
 for rigUnserved in Bash WorkspaceContextExecute ; do
-	rigUnservedAt="$( LC_ALL=C grep -nx -- "$rigUnserved" "$rigTmp/served" | head -n 1 | cut -d: -f1 )"
+	rigUnservedAt="$( LC_ALL=C grep -nx -- "$rigUnserved" "$rigTmp/served" | sed -n 1p | cut -d: -f1 )"
 	rigUnservedAt=$(( ${rigUnservedAt:-0} - 1 ))
 	rigUnservedSays=silent
 	case "$( rigSliceRead "result.tools.$rigUnservedAt.description" raw )" in
@@ -363,29 +292,23 @@ for rigUnserved in Bash WorkspaceContextExecute ; do
 	rigAssert "$rigUnserved is listed over MCP with a description saying it runs in the harness, and takes no command" \
 		"$rigUnservedSays $( rigSliceRead "result.tools.$rigUnservedAt.inputSchema.properties" keys | LC_ALL=C grep -c -x 'command' || : )" "said 0"
 done
-. "$rigHere/harness/AgentsHarnessUnserved.include"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUnserved.include"
 rigHarnessUnserved="$( AgentsToolsUnservedInHarness )"
 rigAssert "every tool only the MCP server serves is listed over MCP: execute, RootSession and the secondary tools" \
 	"$( for rigName in execute $rigHarnessUnserved ; do LC_ALL=C grep -qx -- "$rigName" "$rigTmp/served" || printf '%s ' "$rigName" ; done )" ""
 rigAssert "the harness lists each of them, saying it runs over MCP" \
-	"$( LC_ALL=C grep -c -F -e 'AgentsToolsUnservedInHarness' -e 'AgentsToolsUnservedSays harness' "$rigHere/harness/AgentsHarnessMcpClient.sh" ) $( AgentsToolsUnservedSays harness RootSession | LC_ALL=C grep -c 'runs over MCP only' )" "2 1"
+	"$( LC_ALL=C grep -c -F -e 'AgentsToolsUnservedInHarness' -e 'AgentsToolsUnservedSays harness' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh" ) $( AgentsToolsUnservedSays harness RootSession | LC_ALL=C grep -c 'runs over MCP only' )" "2 1"
 
 echo "-- the job store of execute, exercised through the real server --"
 rigAssert "Monitor is not served: Wait replaces the native Monitor" "$( LC_ALL=C grep -qx 'Monitor' "$rigTmp/served" && printf 'served' || printf 'unserved' )" "unserved"
 rigAssert "execute is served, so a background job has a home" "$( LC_ALL=C grep -qx 'execute' "$rigTmp/served" && printf 'served' || printf 'unserved' )" "served"
 rigAssert "an execute start created out, pid and cursor in its job store" "$( LC_ALL=C sort "$rigTmp/jobfiles" | tr '\n' ' ' )" "cursor out pid "
-rigAssert "a poll returned the new lines" "$( rigAnswer 12 | LC_ALL=C grep -q 'one\\ntwo\\n\[job' && printf 'yes' || printf 'no' )" "yes"
-rigAssert "action kill stopped the job" "$( rigAnswer 14 | LC_ALL=C grep -q 'stopped before it could finish' && printf 'stopped' || printf 'not stopped' )" "stopped"
-rigAssert "a finished job reports its exit code" "$( rigAnswer 16 | LC_ALL=C grep -q 'finished, exit code 3' && printf 'yes' || printf 'no' )" "yes"
+rigAssert "a poll returned the new lines" "$( [ "$( rigAnswer 12 | LC_ALL=C grep -c 'one\\ntwo\\n\[job' )" != 0 ] && printf 'yes' || printf 'no' )" "yes"
+rigAssert "action kill stopped the job" "$( [ "$( rigAnswer 14 | LC_ALL=C grep -c 'stopped before it could finish' )" != 0 ] && printf 'stopped' || printf 'not stopped' )" "stopped"
+rigAssert "a finished job reports its exit code" "$( [ "$( rigAnswer 16 | LC_ALL=C grep -c 'finished, exit code 3' )" != 0 ] && printf 'yes' || printf 'no' )" "yes"
 
 
-## execute's own poll, one answer at a time, while its job is still writing: every token the
-## job wrote must come back exactly once across the polls. A cursor saved from the file's
-## size after the read skips whatever landed between the two. A poll hands out bytes, not
-## lines, so the answers are joined before anything is counted.
-rigCall(){ ## id, tool, arguments -- one tools/call request line
-	printf '{"jsonrpc":"2.0","id":%s,"method":"tools/call","params":{"name":"%s","arguments":%s}}\n' "$1" "$2" "$3"
-}
+## execute's own poll, one answer at a time, while its job is still writing: every token the job wrote must come back exactly once across the polls, so a cursor saved from the file's size after the read, which skips what landed between the two, fails. A poll hands out bytes, not lines, so the answers are joined before anything is counted.
 rigPollAnswer(){ ## id
 	LC_ALL=C grep "\"id\":$1," "$rigTmp/pollwire" 2>/dev/null || :
 }
@@ -408,18 +331,17 @@ rigPollLines=20000
 		while [ "$rigPollId" -lt 1000 ] ; do
 			rigCall "$rigPollId" execute "{\"job\":$rigJob}"
 			rigPollAwait "$rigPollId"
-			rigPollAnswer "$rigPollId" | LC_ALL=C grep -q 'finished, exit code' && break
+			[ "$( rigPollAnswer "$rigPollId" | LC_ALL=C grep -c 'finished, exit code' )" = 0 ] || break
 			rigPollId=$(( rigPollId + 1 ))
 		done
 	fi
 } | MMDAPP="$rigTmp" MDLT_ORIGIN="$MDLT_ORIGIN" \
 	bash "$rigTool" --intern-mcp-server --run > "$rigTmp/pollwire" 2> "$rigTmp/pollerr" || :
 LC_ALL=C grep -q 'finished, exit code 0' "$rigTmp/pollwire" || rigRefuse "the polled execute job was never seen to finish, so no count below would be complete"
-## Every poll answer's own output, in id order, joined with no separator: the status line
-## from its last "\n[job " on is dropped, and so is an empty poll's placeholder.
+## Every poll answer's own output, in id order, joined with no separator, its status line from the last "\n[job " on dropped, and an empty poll's placeholder too.
 rigPollText="" ; rigPollAt=22
 while [ -n "$( rigPollAnswer "$rigPollAt" )" ] ; do
-	rigPollPart="$( rigPollAnswer "$rigPollAt" | LC_ALL=C awk -v path=result.content.0.text -v optional=1 -v sentinel=1 -f "$rigField" 2>/dev/null )"
+	rigPollPart="$( rigPollAnswer "$rigPollAt" | LC_ALL=C awk -v path=result.content.0.text -v optional=1 -v sentinel=1 -f "$rigSlice" 2>/dev/null )"
 	rigPollPart="${rigPollPart%X}"
 	rigPollPart="$( printf '%s' "$rigPollPart" | rigReplyBare )"
 	rigPollPart="${rigPollPart%$'\n'\[job *}"
@@ -453,4 +375,4 @@ if [ "$rigFails" -ne 0 ] ; then
 	exit 1
 fi
 printf 'HARNESS_SERVED_FLOOR: OK (%s tools served off the wire of %s on the harness floor, %s command-running tool(s) in the core, none of them served)\n' \
-	"$rigServedCount" "$rigMirrorCount" "$rigExecutorCount"
+	"$rigServedCount" "$( rigCount mirror )" "$( rigCount executors )"

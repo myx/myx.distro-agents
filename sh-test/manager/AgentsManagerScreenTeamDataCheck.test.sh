@@ -1,36 +1,19 @@
 #!/usr/bin/env bash
-## Behavioural check on the root `Team Data` of the manager screen (sh-lib/manager/LocalManagerScreen.py) and on its
-## `Operations`, its cleanups and its sync, run in the big output dialog, run rather than read. The screen's own code runs through the stand-in
-## terminal of the driver (check-fixtures/manager-screen.driver.py), and where it would call the dispatcher it
-## calls a stand-in script (check-fixtures/manager-screen.tools.stub.sh), which notes each start and prints the
-## fixture, or becomes a script of the rig that writes on both streams over time and ends as it is told.
-## Held: the root stands after Team Members only where the dashboard says that the team data is there, the number
-## keys follow the list as it is shown, so where it is not the roots after it keep their numbers, and its item of the
-## menu Go says why it does nothing; its summary says where the team data is, the mode of the workspace from
-## the digest, the remote and the branch, the board by state, and the main loop where the read gives one, judged
-## only on a full team rig; a cleanup that needs a team rig is greyed in another mode, with the mode's label; a
-## cleanup is asked first, then runs as a child whose two streams are followed in order while the screen keeps
-## turning, its result said in a line of its own, by a status or by a signal, with OK alone after it; Esc while it
-## runs asks whether to stop it, and Stop it ends it by SIGTERM; the text follows its end until it is scrolled up.
-## The operations are called exactly as the tooling has them. Offline: no operation of the real tooling is called.
-## Reconciled for F11.0: `Launch / Spawn` is named `Launchpad`, `Consoles (Tools)` `Consoles`.
-## Reconciled for F11.0, the table lines: two spaces between the columns of the tables of the dashboard.
-## Reconciled for the margins of the big dialog, F11.0 (section 8): the big dialog of a 120 by 36 terminal stands at 4,2 and is 112 by 32, it was 2,1 and 116 by 34.
-## Reconciled for F11.5: Team Data stands under Magic-Team (Agents) (`at @teamdata`), and the root that holds it is Magic-Team (Agents).
+## Behavioural check on the root `Team Data` of the manager screen (sh-lib/manager/LocalManagerScreen.py), its `Operations`, its cleanups and its sync, run in the big output dialog. The screen's own code runs through the stand-in terminal of check-fixtures/manager-screen.driver.py, and where it would call the dispatcher it calls the stand-in check-fixtures/manager-screen.tools.stub.sh, which notes each start and prints the fixture, or becomes a script of the rig.
+## Offline: no operation of the real tooling is called.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
-rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
-rigDriver="$rigFixtures/manager-screen.driver.py"
-rigTools="$rigFixtures/manager-screen.tools.stub.sh"
+rigDriver="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py"
+rigTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools.stub.sh"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin: $rigScreen"
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
-rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+command -v python3 > /dev/null || rigRefuse "no python3 on PATH"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenTeamDataCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -50,10 +33,8 @@ rigRow(){ ## the fields of one row, joined by TAB
 	while [ $# -gt 0 ] ; do rowText="$rowText"$'\t'"$1" ; shift ; done
 	printf '%s\n' "$rowText"
 }
-## The dashboard of a team rig whose team data is there, with its board and its main loop; and the digest of the
-## settings in the two forms a mode takes: a full team rig, its team data with a git remote, and a workspace that
-## is just agents, with no remote.
-rigF="$rigTmp/fixture" ; mkdir -p "$rigF"
+## The dashboard of a team rig whose team data is there, and the digest of the settings in the two forms a mode takes: a full team rig with a git remote, and a workspace that is just agents with none.
+rigFixDir="$rigTmp/fixture" ; mkdir -p "$rigFixDir"
 rigDescribed="A_line_of_the_rig,_as_the_digest_describes_it."
 rigDeployed="no:set_at_deployment:_a_wizard_will_change_it"
 {
@@ -77,9 +58,9 @@ rigDeployed="no:set_at_deployment:_a_wizard_will_change_it"
 	rigRow figure loop main-loop-failures Main_Loop_Consecutive_Failures 1 count warn -
 	rigRow block machine The_Machine 1
 	rigRow figure machine processors Processors_Online 10 count - -
-} > "$rigF/dashboard.rig"
-LC_ALL=C grep -v -e $'\tloop\t' -e $'^block\tloop' "$rigF/dashboard.rig" > "$rigF/dashboard.agents"
-LC_ALL=C grep -v -e $'team-data' "$rigF/dashboard.agents" > "$rigF/dashboard.none"
+} > "$rigFixDir/dashboard.rig"
+LC_ALL=C grep -v -e $'\tloop\t' -e $'^block\tloop' "$rigFixDir/dashboard.rig" > "$rigFixDir/dashboard.agents"
+LC_ALL=C grep -v -e $'team-data' "$rigFixDir/dashboard.agents" > "$rigFixDir/dashboard.none"
 rigDigest(){ ## mode, full-team-rig state, full-team-rig value, remote state, remote value
 	rigRow subject workspace 2 Workspace_Paths
 	rigRow group workspace mode 2 Workspace_Role
@@ -89,22 +70,22 @@ rigDigest(){ ## mode, full-team-rig state, full-team-rig value, remote state, re
 	rigRow group scopes magic-team 1 magic-team
 	rigRow line scopes magic-team TEAM_DATA_GIT_REMOTE "$4" "$5" Team_Data_Git_Remote "$rigDescribed" "$rigDeployed" - - - - - configuration
 }
-rigDigest team-rig set yes set git@rig.invalid:team-data.git > "$rigF/digest.full"
-rigDigest team-rig missing no missing - > "$rigF/digest.plain"
-rigDigest just-agents missing no missing - > "$rigF/digest.agents"
+rigDigest team-rig set yes set git@rig.invalid:team-data.git > "$rigFixDir/digest.full"
+rigDigest team-rig missing no missing - > "$rigFixDir/digest.plain"
+rigDigest just-agents missing no missing - > "$rigFixDir/digest.agents"
 
 rigCase(){ ## name, dashboard (rig, agents or none), digest (full, plain or agents)
 	export MANAGER_SCREEN_RIG="$rigTmp/$1"
 	mkdir -p "$MANAGER_SCREEN_RIG"
-	LC_ALL=C grep -v -e 'team-data-git' "$rigF/dashboard.$2" > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read"
-	LC_ALL=C grep -v -e 'machine' "$rigF/dashboard.$2" > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read team-data team-data-git loop"
-	cp "$rigF/digest.$3" "$MANAGER_SCREEN_RIG/rows.--manager-config-digest --full"
+	LC_ALL=C grep -v -e 'team-data-git' "$rigFixDir/dashboard.$2" > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read"
+	LC_ALL=C grep -v -e 'machine' "$rigFixDir/dashboard.$2" > "$MANAGER_SCREEN_RIG/rows.--manager-dashboard-read team-data team-data-git loop"
+	cp "$rigFixDir/digest.$3" "$MANAGER_SCREEN_RIG/rows.--manager-config-digest --full"
 	: > "$MANAGER_SCREEN_RIG/calls"
 	: > "$MANAGER_SCREEN_RIG/words"
 	echo rows > "$MANAGER_SCREEN_RIG/mode"
 }
 rigScript(){ ## the commands of the driver on standard input, after the ones that name the stand-in, the time and the size; what it printed is kept in rigOut
-	rigOut="$( { printf 'tools bash %s\nwall 2026-10-13 02:30 +0000\nsize 120 36\nroot dashboard\n' "$rigTools" ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
+	rigOut="$( { printf 'tools bash %s\nwall 2026-10-13 02:30 +0000\nsize 120 36\nroot dashboard\n' "$rigTools" ; cat ; } | python3 -I -B "$rigDriver" "$rigScreen" script 2>&1 )"
 }
 rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1=//p" | sed -n 1p
@@ -115,22 +96,10 @@ rigFolderHolds(){ ## tag, text -- how many lines of that whole screen hold the t
 rigHolds(){ ## tag, text -- how many lines of that whole screen hold the text anywhere
 	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
 }
-rigLeft(){ ## tag -- what the left window of that screen holds: its lines that hold something, without the frame, a ` / ` between two
-	RIG_OUT="$rigOut" "$rigPython" -I -B -c '
-import os, re, sys
-held = []
-for line in os.environ["RIG_OUT"].split("\n"):
-    found = re.match(r"^%s\|[│║](.*?)[│║▒▲▼■]" % re.escape(sys.argv[1]), line)
-    if found and found.group(1).strip():
-        held.append(found.group(1).rstrip())
-print(" / ".join(held))
-' "$1"
-}
 rigWords(){ ## text -- how many starts of the stand-in had exactly these words, each between brackets
 	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/words" || :
 }
-## The way to the operations: the root by its number, with the digest read beside its list, then into `Operations`,
-## its first row selected.
+## The way to the operations: the root by its number, with the digest read beside its list, then into `Operations`, its first row selected.
 rigToCleanup='turn
 wait list 10
 at @teamdata
@@ -179,7 +148,6 @@ keys ESC
 at @magic-team
 turn
 rowids full
-## R16: Magic-Team (Agents) holds Activity, Launchpad, Team Members, Team Data and Routines, so Team Data is the fourth row below the one that goes up
 keys DOWN DOWN DOWN DOWN
 wait focus 10
 wait focus 10
@@ -205,7 +173,6 @@ turn
 wait list 10
 at @magic-team
 turn
-## R16: Magic-Team (Agents) holds Activity, Launchpad, Team Members, Team Data and Routines, so Team Data is the fourth row below the one that goes up
 keys DOWN DOWN DOWN DOWN
 wait focus 10
 wait focus 10
@@ -218,7 +185,6 @@ turn
 wait list 10
 at @magic-team
 turn
-## R16: Magic-Team (Agents) holds Activity, Launchpad, Team Members, Team Data and Routines, so Team Data is the fourth row below the one that goes up
 keys DOWN DOWN DOWN DOWN
 wait focus 10
 wait focus 10
@@ -378,10 +344,9 @@ get ended
 show ended
 RIGSCRIPT
 rigAssert "5300 lines in two bursts, a second apart, ended with status 0: the dialog shows the last line written, not the tail it had drawn at 5000" "$( rigHolds ended 'past: THE LAST LINE' ) $( rigHolds ended 'Ended with status 0' ) $( rigHolds ended 'past: line 5300' )" "1 1 1"
-rigAssert "and streaming them took under 1.8 seconds of the processor (0.8 as built, 3.1 when every chunk wrapped all the lines again): each line is broken once, when it comes" "$( printf '%s\n%s\n' "$( rigVal before.cpu )" "$( rigVal after.cpu )" | LC_ALL=C awk 'NR == 1 { first = $1 ; } NR == 2 { print ( $1 - first < 1.8 ) ? "bounded" : "spent " ( $1 - first ) ; }' )" "bounded"
+rigAssert "and streaming them took under 1.8 seconds of the processor (0.8 as built, 3.1 when every chunk wrapped all the lines again): each line is broken once, when it comes" "$( printf '%s\n%s\n' "$( rigVal before.cpu )" "$( rigVal after.cpu )" | LC_ALL=C awk 'NR == 1 { firstCpu = $1 ; } NR == 2 { print ( $1 - firstCpu < 1.8 ) ? "bounded" : "spent " ( $1 - firstCpu ) ; }' )" "bounded"
 
 echo "-- 8. the margins of a dialog: 4 cells from the sides and a line from the bars where the terminal holds it with them, none where it cannot; the big one capped at 190 by 56 --"
-## before F11.0 the big dialog stood 2 cells from each side and against the bars (no line); F11.0: two cells and one line more
 rigCase margins rig agents
 printf 'script margin.sh\n' > "$MANAGER_SCREEN_RIG/mode.--owner-cleanup-purge"
 printf 'echo "margin: the first line"\nsleep 1\n' > "$MANAGER_SCREEN_RIG/margin.sh"
@@ -396,7 +361,7 @@ wait follow 0.3
 get big
 RIGSCRIPT
 	for rigTag in ask big ; do
-		rigVal $rigTag.dialogBox | LC_ALL=C awk -F, -v columns="$1" -v lines="$2" '{ printf "%s:%d,%d,%d,%d/%d,%d,%d,%d ", "'"$rigTag"'", $1, $2, $3, $4, $1, columns - $1 - $3, $2 - 1, lines - 1 - $2 - $4 }'
+		rigVal $rigTag.dialogBox | LC_ALL=C awk -F, -v termColumns="$1" -v termLines="$2" '{ printf "%s:%d,%d,%d,%d/%d,%d,%d,%d ", "'"$rigTag"'", $1, $2, $3, $4, $1, termColumns - $1 - $3, $2 - 1, termLines - 1 - $2 - $4 ; }'
 	done
 }
 rigAssert "80x24: the terminal cannot hold the big dialog with its margins, nor the question: they take no margin at all, the whole width and the lines between the bars" "$( rigMargins 80 24 )" "ask:0,4,80,15/0,0,3,4 big:0,1,80,22/0,0,0,0 "

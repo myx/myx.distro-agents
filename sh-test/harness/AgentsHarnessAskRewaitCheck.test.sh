@@ -1,14 +1,9 @@
 #!/usr/bin/env bash
-## The two re-wait edges AgentsHarnessAskCheck does not cover: a re-wait from a resumed
-## session (a new process under the same session id) is accepted while one from another
-## session is refused, and the asker's own post naming a verdict is never the answer.
-## Offline: the Slack-shaped ask fixture is first on PATH; each scenario has its own
-## workspace under this rig's temp tree.
+## The two re-wait edges AgentsHarnessAskCheck does not cover: a re-wait from a resumed session (a new process under the same session id) is accepted while one from another session is refused, and the asker's own post naming a verdict is never the answer.
+## Offline: the Slack-shaped ask fixture is first on PATH, and each scenario has its own workspace under this rig's temp tree.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
+rigHarness="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh"
 rigMember="magic-tester"
 
 rigRefuse(){
@@ -16,14 +11,13 @@ rigRefuse(){
 }
 [ -f "$rigHarness" ] || rigRefuse "harness not found at the origin this workspace resolves: $rigHarness"
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so the tool would have no identity to send under"
-. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsHarnessAskRewaitCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
-cp "$rigTest/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
-export PATH
 [ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH"
 
 rigPassCount=0
@@ -42,27 +36,23 @@ rigCalls(){ ## method
 	LC_ALL=C awk -v wantMethod="$1" '$0 == wantMethod { hitCount++ ; } END { print hitCount + 0 ; }' "$RIG_CURL_LOG" 2>/dev/null
 }
 rigVerdictLine(){
-	LC_ALL=C awk '/^VERDICT: / { print ; found = 1 ; exit ; } END { if ( ! found ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
+	LC_ALL=C awk '/^VERDICT: / { print ; verdictFound = 1 ; exit ; } END { if ( ! verdictFound ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
+## A closed record is retained in pending/closed/, so both are tried, and where neither exists the open path is returned.
 rigRecordFile(){ ## pending id -- its record's path, open or retained-closed
-	## A closed record is retained, not deleted: it moves into pending/closed/
-	## (AgentsTools.InternOpPendingReply.include), so both are tried; where neither exists the
-	## open path is returned, so a missing record reads exactly as before.
-	local rf
-	for rf in "$rigScenarioDir/ws/.local/agents/pending/$1.md" "$rigScenarioDir/ws/.local/agents/pending/closed/$1.md" ; do
-		[ -f "$rf" ] && { printf '%s' "$rf" ; return 0 ; }
+	local recordPath
+	for recordPath in "$rigScenarioDir/ws/.local/agents/pending/$1.md" "$rigScenarioDir/ws/.local/agents/pending/closed/$1.md" ; do
+		[ -f "$recordPath" ] && { printf '%s' "$recordPath" ; return 0 ; }
 	done
 	printf '%s' "$rigScenarioDir/ws/.local/agents/pending/$1.md"
 }
+## Both stores are listed, the live one first, so an id read after a close is still found.
 rigRecordId(){ ## -- the id of the scenario's record, open or retained-closed
-	## A closed record is retained, not deleted: it moves into pending/closed/
-	## (AgentsTools.InternOpPendingReply.include), so both stores are listed, the live one
-	## first, and an id read after a close is still found.
 	{ ls "$rigScenarioDir/ws/.local/agents/pending" 2>/dev/null ; ls "$rigScenarioDir/ws/.local/agents/pending/closed" 2>/dev/null ; } \
-		| LC_ALL=C sed -n 's/\.md$//p' | head -1
+		| LC_ALL=C sed -n 's/\.md$//p' | sed -n 1p
 }
 rigRecordField(){ ## pending id, field
-	LC_ALL=C awk -v key="$2" '$0 == "---" { if ( ++fm == 2 ) exit ; next ; } fm == 1 && index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }' "$( rigRecordFile "$1" )" 2>/dev/null
+	LC_ALL=C awk -v fieldName="$2" '$0 == "---" { if ( ++dashCount == 2 ) exit ; next ; } dashCount == 1 && index( $0, fieldName ": " ) == 1 { print substr( $0, length( fieldName ) + 3 ) ; exit ; }' "$( rigRecordFile "$1" )" 2>/dev/null
 }
 rigRecordHolds(){ ## pending id, text
 	rigHolds "$( rigRecordFile "$1" )" "$2"
@@ -77,37 +67,28 @@ rigStart(){ ## scenario directory name
 	mkdir -p "$rigScenarioDir/ws/.local/.agents"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
 	printf 'SLACK_USER_TOKEN=rig-user-token-TESTER\n' > "$rigScenarioDir/ws/.local/.agents/$rigMember.agent.env"
-	RIG_CURL_LOG="$rigScenarioDir/curl.log"
-	export RIG_CURL_LOG
+	export RIG_CURL_LOG="$rigScenarioDir/curl.log"
 	: > "$RIG_CURL_LOG"
 }
-## The thread: the question, its root, then the scenario's later messages. The fixture's
-## own account, URIGSELF1, is the asker's.
+## The thread: the question, its root, then the scenario's later messages; the fixture's own account, URIGSELF1, is the asker's.
 rigReplies(){ ## later messages (may be empty)
 	printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"question"}%s],"has_more":false}\n' "$1" > "$rigScenarioDir/replies.json"
 }
-## One tool call under a stated session, in a process of its own, with a guard: an ask
-## nobody answers waits by design, so the guard ends it and says so.
-## The tool of the kind a payload names: a typed kind is asked by its own tool, which presets it, so the kind is not passed.
-rigKindTool(){ ## argument object
-	case "$1" in
-		*'"kind":"readback"'*) printf 'ConfirmReadback' ;;
-		*'"kind":"decision"'*) printf 'EscalateDecision' ;;
-		*'"kind":"permission"'*) printf 'RequestPermission' ;;
-		*) printf 'AskQuestion' ;;
-	esac
-}
-rigKindStrip(){ ## argument object -- without its kind
-	printf '%s' "$1" | LC_ALL=C sed -e 's/"kind":"[a-z]*",//' -e 's/,"kind":"[a-z]*"//'
-}
+## One tool call under a stated session, in a process of its own, with a guard: an ask nobody answers waits by design, so the guard ends it and says so. A typed kind is asked by its own tool, which presets it, so the kind is not passed.
 rigKilled=""
 rigAsk(){ ## session id, guard seconds, argument object, optional tool (default AskQuestion)
-	local askPid askLeft="$2"
+	local askPid askLeft="$2" askTool="${4:-}"
 	rigKilled="no"
+	[ -n "$askTool" ] || case "$3" in
+		*'"kind":"readback"'*) askTool="ConfirmReadback" ;;
+		*'"kind":"decision"'*) askTool="EscalateDecision" ;;
+		*'"kind":"permission"'*) askTool="RequestPermission" ;;
+		*) askTool="AskQuestion" ;;
+	esac
 	set -m
-	( cd "$rigScenarioDir/ws" && rigKindStrip "$3" | env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
+	( cd "$rigScenarioDir/ws" && printf '%s' "$3" | LC_ALL=C sed -e 's/"kind":"[a-z]*",//' -e 's/,"kind":"[a-z]*"//' | env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT \
 		MDAT_SPAWN_SESSION_ID="$1" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDAT_SPAWN_AGENT="$rigMember" MDAT_HARNESS_WAIT_TIMEOUT=1 \
-		bash "$rigHarness" --intern-tool "${4:-$( rigKindTool "$3" )}" ) > "$rigScenarioDir/out" 2> "$rigScenarioDir/err" &
+		bash "$rigHarness" --intern-tool "$askTool" ) > "$rigScenarioDir/out" 2> "$rigScenarioDir/err" &
 	askPid=$!
 	set +m
 	while kill -0 "$askPid" 2>/dev/null && [ "$askLeft" -gt 0 ] ; do sleep 1 ; askLeft=$(( askLeft - 1 )) ; done
@@ -162,7 +143,7 @@ rigRecordShape(){ ## scenario directory
 }
 rigWaitSet(){ ## scenario directory, session id
 	## The set of sources, in name order: the stored order carries no meaning (the floor is what the routine declares).
-	LC_ALL=C sed -n 's/^sources: //p' "$1/ws/.local/agents/sessions/$2/wait/state" 2>/dev/null | head -1 | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C awk 'NF { printf "%s ", $0 ; }'
+	LC_ALL=C sed -n 's/^sources: //p' "$1/ws/.local/agents/sessions/$2/wait/state" 2>/dev/null | sed -n 1p | LC_ALL=C tr ' ' '\n' | LC_ALL=C sort | LC_ALL=C awk 'NF { printf "%s ", $0 ; }'
 }
 rigAnswer=',{"ts":"1700000001.000200","user":"URIGOWNER","text":"RIG-ANSWER-MARKER","thread_ts":"1700000001.000101"}'
 
@@ -301,10 +282,7 @@ rigAssert "and no verdict"                            "$( rigRecordField "$rigRe
 rigAssert "a note in its own thread"                  "$( rigHolds "$rigScenarioDir/post.2" '"thread_ts":"1700000001.000101"' )$( rigHolds "$rigScenarioDir/post.2" 'no longer needs an answer' )" yesyes
 rigAssert "it left the Wait set"                      "$( rigWaitSet "$rigScenarioDir" rig-session-i )" ""
 rigAsk rig-session-i 30 "{\"pending_id\":\"$rigRewaitId\"}"
-## The record this scenario withdraws is retired into pending/closed/, and the re-wait's
-## retained-closed branch (AgentsUniversalHarness, retention T9) names the status as
-## `is closed (<status>)` -- the live-store branch's `is closed (status <status>)` is reached
-## only where the first read saw it open, so the word it carries is `withdrawn`.
+## The record this scenario withdraws is retired into pending/closed/, and the re-wait's retained-closed branch names its status as `is closed (<status>)`, here `withdrawn`.
 rigAssert "a re-wait finds it closed"                 "$( rigHolds "$rigScenarioDir/out" 'is closed (withdrawn)' )" yes
 rigStart withdraw-decision
 rigReplies ""
