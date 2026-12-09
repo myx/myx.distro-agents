@@ -1,28 +1,6 @@
 #!/usr/bin/env bash
-## Behavioural check on the contacts store and its reads (F7.10 of the refactorings epic): DistroAgentsContacts.fn.sh --collect-organisation,
-## --collect-contact, --find-contact, --all-contacts, --all-organisations and --contact-record, run rather than read, in a rig: a workspace with
-## its team data root, a HOME, the real tooling. The store is the data root's contacts/ (one file a person, one an organisation); the records are
-## written whole by the tool and read by its one reader, AgentsContactsIndex.awk. Held:
-##   1. AN ORGANISATION is recorded, filled where it is known already (an empty field is filled, a known one stays and is said to, --correct replaces
-##      it), unchanged where nothing is new (nothing is written), refused for an id that is none, no value, an option it does not know, a value too long.
-##   2. A CONTACT is recorded with every field and the calling member in `reached-by:`; the file is exactly what the tool writes (front matter in
-##      its order, an empty field left out, the title, the log with a dated line a change and a note). A second member's collect of the same id adds
-##      that member and fills what is empty, keeps what is known and says so, replaces with --correct; the lists (coordinates, who holds it) only
-##      grow, and --drop removes a coordinate. A key the tool does not know stays as it stands. Nothing is written for a call that adds nothing,
-##      no temp file or lock is left, the mode is 644.
-##   3. A CONTACT'S TIER (S6.17, S6.36) is `tier:` in the record, and the human-owner's to set: the console account mapped to him sets each of
-##      `ingest`, `basic`, `partner` and `recorded`, and a value that is none of the four is refused, naming them. A member's call writes nothing
-##      and asks him instead, which AgentsContactsTierWordCheck holds with a rig that can post the ask. A tier alone is something to record, and
-##      each set replaces the word the record stands at, the log saying which it was.
-##   4. WHAT IS REFUSED, with nothing written: an id that is none, an organisation that is not recorded, a coordinate of a wrong shape (a Slack
-##      id without its team, a team that is no bare name, an id in small letters, a handle without @, an e-mail that is none), --owner with a word
-##      that is not yes or no, a value too long, a call with nothing to record, a new contact with neither a name nor a coordinate, a call from no
-##      member's session without --reached-by, --reached-by naming another member than the session acts as, an option it does not know.
-##   5. THE READS. --find-contact finds a contact by its id, a name (equal, or contained from three characters), a Slack id or conversation (with or
-##      without its team, within --team), a handle (with or without @), an e-mail (without regard to case), and says what matched; --reached-by
-##      keeps the ones a member holds; a miss ends 1 and says what was searched. --all-contacts and --all-organisations list by id, with their filters;
-##      --contact-record prints the file whole and ends 1 for an id not recorded. A read creates nothing.
-##   6. TWO CALLS AT ONCE do not lose one another: two members collecting one contact at the same moment both end up in it.
+## Behavioural check on the contacts store and its reads: DistroAgentsContacts.fn.sh --collect-organisation, --collect-contact, --find-contact, --all-contacts, --all-organisations and --contact-record, run rather than read, in a rig: a workspace with its team data root, a HOME, the real tooling. The store is the data root's contacts/, one file a person and one an organisation, written whole by the tool and read by its one reader, AgentsContactsIndex.awk.
+## Held: what an organisation and a contact record (filled where empty, kept and said so where known, replaced by --correct, unchanged where nothing is new; the lists only grow, --drop removes a coordinate, a key the tool does not know stays), the tier of a contact being the human-owner's to set, what is refused with nothing written, the reads and their filters, and two calls at once not losing one another.
 ## Offline, rig tree only: nothing here reaches Slack or any endpoint.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -60,7 +38,7 @@ rigHas(){ ## fixed text, file -- how many lines of the file hold it
 rigSame(){ ## file, expected text (given with a line break at its end)
 	LC_ALL=C sed -E 's/^- [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} [+-][0-9]{4} -- /- <stamp> -- /' "$1" > "$rigTmp/actual.norm"
 	printf '%s' "$2" > "$rigTmp/expected.norm"
-	cmp -s "$rigTmp/actual.norm" "$rigTmp/expected.norm" && printf same || { printf 'DIFFERENT'; diff "$rigTmp/expected.norm" "$rigTmp/actual.norm" | head -8 | tr '\n' '~' ; }
+	cmp -s "$rigTmp/actual.norm" "$rigTmp/expected.norm" && printf same || { printf 'DIFFERENT'; diff "$rigTmp/expected.norm" "$rigTmp/actual.norm" | sed -n 1,8p | tr '\n' '~' ; }
 }
 rigPerson="$rigData/contacts/persons" rigOrg="$rigData/contacts/organisations"
 rigBegin=$( date +%s )
@@ -100,7 +78,7 @@ rigAssert "--correct replaces a known value, and the log says what it was and wh
 rigRun "$rigTmp/c5" --collect-contact --id alice-one --drop keeper-x:U999ZZZ --drop A2@nrt.example
 rigAssert "--drop removes a coordinate by the value as written, without regard to case; the others stay" "$( LC_ALL=C sed -n 's/^slack-id: //p' "$rigPerson/alice-one.md" ) | $( LC_ALL=C sed -n 's/^email: //p' "$rigPerson/alice-one.md" ) | $( rigHas 'changed: dropped keeper-x:U999ZZZ, A2@nrt.example' "$rigPerson/alice-one.md" )" "client-nrt:U111ABC | Alice@Nrt.example | 1"
 ## a key the tool does not know stays as it stands
-LC_ALL=C awk 'NR > 1 && $0 == "---" && ! done { print "custom-key: kept as it stands" ; done = 1 ; } { print ; }' "$rigPerson/alice-one.md" > "$rigTmp/alice.custom" && cp "$rigTmp/alice.custom" "$rigPerson/alice-one.md"
+LC_ALL=C awk 'NR > 1 && $0 == "---" && ! keyPlaced { print "custom-key: kept as it stands" ; keyPlaced = 1 ; } { print ; }' "$rigPerson/alice-one.md" > "$rigTmp/alice.custom" && cp "$rigTmp/alice.custom" "$rigPerson/alice-one.md"
 rigRun "$rigTmp/c6" --collect-contact --id alice-one --note "second note"
 rigAssert "a note alone is a log line and a rewrite, and a key the tool does not know stays: after the known ones, before the end of the front matter" "$( LC_ALL=C sed -n 1p "$rigTmp/c6.out" ) $( LC_ALL=C grep -n -x 'custom-key: kept as it stands' "$rigPerson/alice-one.md" | LC_ALL=C cut -d: -f1 ) $( LC_ALL=C grep -n -x -- '---' "$rigPerson/alice-one.md" | LC_ALL=C sed -n 2p | LC_ALL=C cut -d: -f1 ) $( rigHas 'note: second note' "$rigPerson/alice-one.md" )" "CONTACT: alice-one updated 16 17 1"
 rigAssert "the log is in the order it happened" "$( LC_ALL=C sed -n '/^## Log/,$p' "$rigPerson/alice-one.md" | LC_ALL=C grep -c '^- ' ) $( LC_ALL=C sed -n '/^## Log/,$p' "$rigPerson/alice-one.md" | LC_ALL=C grep '^- ' | LC_ALL=C tail -1 | LC_ALL=C sed 's/^.* -- //' )" "6 note: second note"
@@ -128,7 +106,7 @@ rigAssert "given the value it holds: unchanged, nothing written" "$( LC_ALL=C se
 
 echo "-- 4. what is refused --"
 rigAs=client-nrt
-before="$( ls -A "$rigPerson" | LC_ALL=C grep -c . )"
+rigPersonCount="$( ls -A "$rigPerson" | LC_ALL=C grep -c . )"
 rigRun "$rigTmp/x1" --collect-contact --id Bad_Id --name x
 rigRun "$rigTmp/x2" --collect-contact --id nobody-org --name x --organisation nowhere
 rigRun "$rigTmp/x3" --collect-contact --id wrong-shape --slack U111ABC
@@ -142,8 +120,8 @@ rigRun "$rigTmp/x10" --collect-contact --id wrong-shape
 rigRun "$rigTmp/x11" --collect-contact --id wrong-shape --role CTO
 rigRun "$rigTmp/x12" --collect-contact --id wrong-shape --name x --soon
 rigAssert "an id that is none, an organisation not recorded, a Slack id without its team, a team that is no bare name, an id in small letters, a handle without @, an e-mail that is none, --owner with another word, a name too long, nothing to record, a new contact with no name and no coordinate, an unknown option: each refused" \
-	"$( for rigN in 1 2 3 4 5 6 7 8 9 10 11 12 ; do rigRc="$( LC_ALL=C grep -c 'DistroAgentsContacts: ⛔ ERROR' "$rigTmp/x$rigN.err" )" ; printf '%s' "$rigRc" ; done )" "111111111111"
-rigAssert "and nothing was written for any of them" "$( ls -A "$rigPerson" | LC_ALL=C grep -c . ) $before" "$before $before"
+	"$( for rigN in 1 2 3 4 5 6 7 8 9 10 11 12 ; do LC_ALL=C grep -c 'DistroAgentsContacts: ⛔ ERROR' "$rigTmp/x$rigN.err" | LC_ALL=C tr -d '\n' ; done )" "111111111111"
+rigAssert "and nothing was written for any of them" "$( ls -A "$rigPerson" | LC_ALL=C grep -c . ) $rigPersonCount" "$rigPersonCount $rigPersonCount"
 rigAssert "the reasons are said: the shape wanted, the organisation to record first" "$( rigHas 'a Slack coordinate is <team>:<value>' "$rigTmp/x3.err" ) $( rigHas 'record it first: --collect-organisation --id nowhere' "$rigTmp/x2.err" ) $( rigHas 'a Slack id is letters and digits in capitals' "$rigTmp/x5.err" ) $( rigHas 'a Slack handle is <team>:@<handle>' "$rigTmp/x6.err" ) $( rigHas 'not an e-mail address' "$rigTmp/x7.err" )" "1 1 1 1 1"
 rigAs=""
 rigRun "$rigTmp/x13" --collect-contact --id from-console --name "Console One"
@@ -174,13 +152,13 @@ rigRun "$rigTmp/f16" --find-contact nobody-at-all
 rigAssert "a miss ends 1, prints nothing on stdout and says what was searched" "$rigRc $( LC_ALL=C grep -c . "$rigTmp/f16.out" ) $( rigHas 'no contact matches "nobody-at-all"' "$rigTmp/f16.err" ) $( rigHas '3 contact(s)' "$rigTmp/f16.err" )" "1 0 1 1"
 rigRun "$rigTmp/f17" --find-contact
 rigRun "$rigTmp/f18" --find-contact a b
-rigAssert "no value, or two: refused" "$( cat "$rigTmp/f17.rc" 2> /dev/null ) $( rigHas 'syntax is <value>' "$rigTmp/f17.err" ) $( rigHas 'one value, got a second' "$rigTmp/f18.err" )" " 1 1"
+rigAssert "no value, or two: refused" "$( rigHas 'syntax is <value>' "$rigTmp/f17.err" ) $( rigHas 'one value, got a second' "$rigTmp/f18.err" )" "1 1"
 rigRun "$rigTmp/l1" --all-contacts
 rigAssert "--all-contacts: a row each, by id: contact, id, name, organisation, who holds it" "$rigRc $( LC_ALL=C cut -f1-5 "$rigTmp/l1.out" | LC_ALL=C tr '\t' '|' | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "0 contact|alice-one|Alice One|nrt|client-nrt, keeper-x contact|bob-two|Bob Two|acme|keeper-x contact|from-console|Console One||keeper-y"
 rigRun "$rigTmp/l2" --all-contacts --organisation nrt
 rigRun "$rigTmp/l3" --all-contacts --reached-by keeper-y
 rigRun "$rigTmp/l4" --all-contacts --organisation nowhere
-rigAssert "the filters, and an empty answer that says so with rc 0" "$( LC_ALL=C cut -f2 "$rigTmp/l2.out" ) $( LC_ALL=C cut -f2 "$rigTmp/l3.out" ) $( LC_ALL=C grep -c . "$rigTmp/l4.out" ) $( rigHas 'no contact is recorded for the organisation nowhere' "$rigTmp/l4.err" ) $( cat "$rigTmp/l4.rc" 2> /dev/null )" "alice-one from-console 0 1 "
+rigAssert "the filters, and an empty answer that says so with rc 0" "$( LC_ALL=C cut -f2 "$rigTmp/l2.out" ) $( LC_ALL=C cut -f2 "$rigTmp/l3.out" ) $( LC_ALL=C grep -c . "$rigTmp/l4.out" ) $( rigHas 'no contact is recorded for the organisation nowhere' "$rigTmp/l4.err" )" "alice-one from-console 0 1"
 rigRun "$rigTmp/l5" --all-organisations
 rigAssert "--all-organisations: a row each, by id, with the number of contacts" "$rigRc $( LC_ALL=C tr '\t' '|' < "$rigTmp/l5.out" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' )" "0 organisation|acme|Acme||1 organisation|nrt|NRT Limited|nrt.example|1"
 rigRun "$rigTmp/r1" --contact-record alice-one
@@ -203,7 +181,7 @@ rm -rf "$rigData/contacts"
 rigRun "$rigTmp/n1" --all-contacts
 rigRun "$rigTmp/n2" --find-contact x
 rigRun "$rigTmp/n3" --all-organisations
-rigAssert "a read of a store that is not there creates nothing and says it is empty" "$( cat "$rigTmp/n1.rc" 2> /dev/null ) $( [ -e "$rigData/contacts" ] && printf made || printf nothing-made ) $( rigHas 'no contact is recorded' "$rigTmp/n1.err" ) $( rigHas 'no organisation is recorded' "$rigTmp/n3.err" )" " nothing-made 1 1"
+rigAssert "a read of a store that is not there creates nothing and says it is empty" "$( [ -e "$rigData/contacts" ] && printf made || printf nothing-made ) $( rigHas 'no contact is recorded' "$rigTmp/n1.err" ) $( rigHas 'no organisation is recorded' "$rigTmp/n3.err" )" "nothing-made 1 1"
 
 echo "-- 6. two calls at once --"
 rigAs=client-nrt
