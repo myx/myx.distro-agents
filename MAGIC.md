@@ -13231,3 +13231,59 @@ The provider caches an exact prefix from the first token, so a request is laid o
 4. An epic and a plain spawn carry the same team prefix and no + layer.
 5. A `+` layer appears only in a work-duty whose skillset holds an extended file.
 6. The system message is the team layer alone, and no per-run byte is before the session layer. A legacy console passing the sandbox roots leaks nothing, and the gate still reads `input/` and writes `output/`.
+
+## What AgentsManagerScreenChromeCheck holds
+
+The screen's own code draws through the stand-in terminal of `check-fixtures/manager-screen.driver.py`, which keeps the cells and the look of each. The last cases start the real screen on a pseudo-terminal. The only tool the screen calls is `check-fixtures/manager-screen.tools.stub.sh`.
+
+- **Frame.** The menu bar with the system mark, the menus, the workspace, the machine and the clock; the windows in frames, the active one double; a scroll bar on a list longer than its window; a status line naming the keys that work now.
+- **Menus.** F10 and Alt with a hot letter open a pull-down; arrows, Enter and the hot letter choose; Esc closes. A menu with no command of the view is not in the bar, and an item that does not apply is greyed and says why.
+- **Styles.** F9 takes the next of `STYLES`. A name that is no style is refused. Magic has its own pull-down edge, scroll bar and an empty line under the top of each window.
+- **Terminals.** With colours, with none, and with 256. A narrow top line cuts the workspace first, then the seconds, then the start of the machine's name.
+- **Exit.** Ctrl-X, Alt-X, Esc then x, and what Option types on a Mac; none of them works inside a field of a dialog.
+
+## The manager screen's terminal stand-in
+
+`sh-test/check-fixtures/manager-screen.vt.stub.py` keeps the cells of a terminal, so a check sees what stays on a real terminal and not only what the screen meant to draw.
+
+`<screen file> run <columns> <lines> <dump file> -- <command...>` runs the command on a pseudo-terminal of that size and draws what it writes as a Mac terminal does. Steps come on standard input, one a line, and print `<tag>.<name>=<value>` or, for a screen, `<tag>|<line>|`:
+
+- `keys <keys>` writes them (`\e`, `\r`, `\t`, `\xNN`) and waits until the screen is still; `mouse <press|release> <column> <line>` reports the first button as xterm does; `drag <column>` moves the border between the windows.
+- `size <columns> <lines>` resizes the terminal; `await <text>` waits for the text; `idle <seconds>` counts the bytes and frames of that time.
+- `check <tag>` compares each cell with what the screen drew last; `items <tag>` and `buttons <tag>` report the open menu items or dialog buttons; `cursor <tag>` reports the cursor and the field it stands in.
+- `cost <tag> <keys>` counts the answer's bytes; `advance <tag>` the cursor advance per emoji kind; `show <tag>` the screen; `drawn <tag>` what was meant.
+- `signal <name>` signals the command; `end <tag>` waits for its status; `left <tag>` reports what stands after the end.
+
+`<screen file> inner <dump file> -- <screen arguments...>` runs the real screen and keeps in the dump file what each frame drew, which `check` compares with. `MANAGER_SCREEN_VT_DIALOGS=all` opens every declared dialog at start; `MANAGER_SCREEN_VT_RAISE=1` fails the drawing after the third frame.
+
+## Numbered artifacts
+
+`sh-lib/common/AgentsTools.InternArtifact.include` (`--intern-artifact-publish`) publishes one document to the team's place. The harness Artifact tool calls it, then posts the link. The caller acts with its own Google or Confluence credentials. The one gate is the session's Artifact permission, which the harness checks first.
+
+- **A number is secured before anything is published.** Its record, one audit item per document, is committed and pushed first. A push that loses to another writer takes the next number. The record is completed once the document exists, or released when nothing was published.
+- **One lock.** The claim holds the store lock of `AgentsTools.TeamDataStoreLock.include`, which every commit and push of that checkout takes, since processes sharing a checkout share one HEAD.
+- **Committed here.** The claim turns the commit thread off: the queue would answer before its commit. The commit is read back by the record's path, never by HEAD, which another writer may have moved.
+- **Sharing.** On Google every folder the tooling makes and every file it publishes is readable by the caller's organisation, never by anyone with the link, so access never rests on inheritance. A document nobody else can open is not announced.
+- **Client side.** A `client-*` member's document goes to the place its own settings name, which are the other organisation's (`MDAT_COMMS_SIDE=client`).
+
+## What AgentsManagerRoutineListCheck holds
+
+`--manager-routine-list` against a rig machine: a workspace with its own member folders, a second workspace whose one member only the machine's members index names, and routine files of every kind. A fake `curl` first on `PATH` logs each request.
+
+- **The whole output, byte for byte.** One `routine` row for each routine file of every member's folder, by owner then selector. A file with no frontmatter, no executors or no maintainers is listed as broken, never left out. `trash`, a folder named like a routine file and a non-routine file are no rows.
+- **The rule is the spawner's.** Each row is asked of `--spawn-session`: a row reads startable exactly where the spawner starts it with no member named, and one that needs members starts once two are named, a wrong name starting nobody.
+- **It only reads**, makes no request, refuses a caller inside a member's session and any argument.
+- **Its place and help.** One arm and one include in the `--manager-*` family, and a help pair giving the row's form.
+- **State and last run** come from the Dispatcher's reader of the runs.
+
+## Session control requests
+
+`sh-lib/session/AgentsTools.SessionControlRequest.include` carries a console's control to the control thread of a coworking session (`--intern-session-control`) by files in `sessions/<session id>/control/` and one signal. No socket and no FIFO. `kill` is the one kind taken; any other is answered as refused and nothing is done.
+
+- **The files,** each a few `key: value` lines. `takes`: the kinds the thread takes, written once its wake trap is set, emptied before its shell is replaced, removed at its end; a thread with none is asked nothing. `request`: the one waiting request (`request`, `kind`, `for`, `session`, `by`, `at`, `asked`, `wait`), put in place whole by one link, which never replaces a standing request. `request.taken`: the same file moved there by the call that carries it out. `outcome`: the last four, newest last, with `result`, `reason`, `status`, `done-at`, `process`, then `row: ` and `note: ` lines.
+- **The wake is USR1,** which ends a process that does not hold it. It is sent only to a process shown at that moment to be the thread: the pid file names pid and start, a process with that pid began then, its command line is the thread of that session, and `takes` names the kind.
+- **A kill never depends on the thread.** With no thread, no take within `SESSION_CONTROL_REQUEST_SECONDS` (default 5), a refusal or a failure, the console carries the kill out itself and says why.
+- **Never twice, never late.** A request is taken by one rename, by the call or by its console. A request asked longer ago than its console waited is refused.
+- **The thread stays a monitor.** It carries a request by a separate bounded call (`--intern-session-control --request`) it never waits for, ended at `SESSION_CONTROL_KILL_SECONDS` (default 30). The thread itself sends no signal.
+- **Who carries a kill.** The session is read from the record of the id alone. The thread's own call comes back through the same function, marked by `agentsSessionControlCarried`, and kills only where that request stands taken, under the name the request gives.
+- **Killed or finished.** A session reads killed only where the last outcome is a done kill of the whole session and no state was set since, so a session started again is not called killed.

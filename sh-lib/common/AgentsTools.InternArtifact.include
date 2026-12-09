@@ -1,32 +1,9 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.InternArtifact.include -- --intern-artifact-publish: one document published
-## to the team own place, numbered per type and recorded in team data. The harness Artifact
-## tool calls it, then posts the link. The caller acts as itself, with its own Google
-## credentials (AgentsTools.MemberCommsGoogle.include) or its own Confluence ones
-## (AgentsTools.InternOpAtlassianCall.include), both reached in context. The one gate is the
-## session Artifact permission, which the harness checks before it calls.
-##
-## A number is secured before anything is published: its record, one audit item per document,
-## is committed and pushed first, and a push that loses to another writer takes the next
-## number (AgentsToolsArtifactClaim). The record is completed once the document exists.
-##
-## Exit: 0 published; 1 contract error, nothing published; 6 not set up, naming the setting;
-## any other code is the backend transport code (MAGIC.md, section 19).
-##
+## AgentsTools.InternArtifact.include -- --intern-artifact-publish: one document published to the team's place, numbered and recorded.
+## Exit: 0 published; 1 contract error; 6 not set up, naming the setting; else the backend's transport code. MAGIC.md, "Numbered artifacts".
 
-## THE TYPES: one row per numbered type, <code> TAB <name>. A new type is one more row.
-AgentsToolsArtifactTypes(){
-	printf '%s\t%s\n' \
-		IVR "investigation report" \
-		ADR "architecture decision record" \
-		APR "architecture proposal" \
-		SDD "solution design document" \
-		PRO "proposal" \
-		PLN "plan"
-}
 ## The place of a document of no numbered type, and the name of the Google team root folder.
 agentsArtifactUntyped="Documents"
 agentsArtifactGoogleRoot="magic-team"
@@ -47,34 +24,12 @@ AgentsToolsArtifactKeysSet(){ ## member, key...
 	return 0
 }
 
-## A team key from the scope the option catalogue names for it.
-AgentsToolsArtifactTeamOption(){ ## key
-	local teamSpec
-	type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include"
-	teamSpec="$( AgentsToolsOwnerSetupOptionSpec "$1" )"
-	AgentsToolsArtifactOption "${teamSpec%%|*}" "$1"
-}
-
 ## One field of a JSON file, or empty.
 AgentsToolsArtifactJson(){ ## path, file
 	LC_ALL=C awk -v path="$1" -v optional=1 -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$2" 2>/dev/null || :
 }
 
-## The highest number a type has been given, over the number: field of every record so far.
-AgentsToolsArtifactLastNumber(){ ## code
-	local lastFiles=( "$MDAT_DATA_ROOT/audit"/artifact-*.md )
-	[ -f "${lastFiles[0]}" ] || { printf '0' ; return 0 ; }
-	LC_ALL=C awk -v code="$1" '
-		FNR == 1 { front = 0 ; }
-		$0 == "---" { front++ ; next ; }
-		front == 1 && index( $0, "number: " code "-" ) == 1 { n = substr( $0, length( code ) + 10 ) ; if ( n ~ /^[0-9]+$/ && n + 0 > top ) { top = n + 0 ; } ; }
-		END { printf "%d", top ; }
-	' ${lastFiles[@]+"${lastFiles[@]}"}
-}
-
-## The record of this document, one audit item: artRecord, rewritten whole at each state.
-## Filled from the tool-side template (sh-lib/templates/audit-item.artifact.document.format.md) by the one
-## shared filler, so the record's shape and the code that writes it are the same version.
+## The document's audit record artRecord, rewritten whole at each state from the tooling's template.
 AgentsToolsArtifactRecordWrite(){ ## state, url
 	type AgentsToolsToolingTemplateFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.include"
 	local recordSlotsFile
@@ -98,8 +53,7 @@ AgentsToolsArtifactRecordWrite(){ ## state, url
 	rm -f "$recordSlotsFile"
 }
 
-## The store repository and, when the store is a clone of TEAM_DATA_GIT_REMOTE at its root,
-## its origin and branch -- the same test AgentsToolsTeamDataPushIfAheadLocked makes.
+## artRepo, and artOrigin with artBranch where the store is a clone of TEAM_DATA_GIT_REMOTE at its root.
 AgentsToolsArtifactStore(){
 	local storeRemote="" storeReal=""
 	artRepo="" artOrigin="" artBranch=""
@@ -114,23 +68,9 @@ AgentsToolsArtifactStore(){
 	artOrigin="$storeRemote"
 }
 
-## Takes this claim commit back out of the checkout, and its record off the disk.
-AgentsToolsArtifactClaimDrop(){ ## commit subject
-	if [ "$( git -C "$artRepo" log -1 --format=%s 2>/dev/null )" = "* $1" ] ; then
-		git -C "$artRepo" reset -q --soft HEAD~1 > /dev/null 2>&1
-		git -C "$artRepo" reset -q -- "${artRecord#"$artRepo"/}" > /dev/null 2>&1
-	fi
-	rm -f "$artRecord"
-}
-
-## The next number of the type, secured before anything is published: its record is written
-## and committed, and pushed where the store has an origin. The push is the race: one that
-## loses because origin moved drops this commit, resyncs, and takes the next number again.
-## Under the store's one lock (AgentsTools.TeamDataStoreLock.include), which every commit and
-## every push of this checkout takes, since processes sharing one checkout share one HEAD and
-## git cannot order them. Sets artNumber, artRecord.
+## Secures the next number before anything is published, under the store's one lock. Sets artNumber, artRecord.
 AgentsToolsArtifactClaim(){
-	local claimTry=0 claimSubject="" claimOut="" claimRc=0 claimSync="" claimSeen="" claimLockRc=0
+	local claimLockRc=0
 	type AgentsToolsTeamDataStoreLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
 	if ! AgentsToolsTeamDataStoreLockTake 300 "the numbered artifact claim" ; then
 		echo "⛔ ERROR: $artCmd: the store lock stayed held for 5 minutes, so no number could be secured. Nothing was published" >&2
@@ -142,22 +82,29 @@ AgentsToolsArtifactClaim(){
 }
 
 AgentsToolsArtifactClaimLocked(){
-	local claimTry=0 claimSubject="" claimOut="" claimRc=0 claimSync="" claimSeen=""
+	local claimTry=0 claimSubject="" claimOut="" claimRc=0 claimSync="" claimSeen="" lastFiles lastNumber
 	AgentsToolsArtifactStore
 	while [ "$claimTry" -lt 5 ] ; do
 		claimTry=$(( claimTry + 1 ))
-		printf -v artNumber '%s-%03d' "$artCode" $(( $( AgentsToolsArtifactLastNumber "$artCode" ) + 1 ))
+		## The next number is one above the highest `number:` of the type over every record.
+		lastFiles=( "$MDAT_DATA_ROOT/audit"/artifact-*.md )
+		lastNumber=0
+		[ ! -f "${lastFiles[0]}" ] || lastNumber="$( LC_ALL=C awk -v wantCode="$artCode" '
+			FNR == 1 { frontCount = 0 ; }
+			$0 == "---" { frontCount++ ; next ; }
+			frontCount == 1 && index( $0, "number: " wantCode "-" ) == 1 { numberText = substr( $0, length( wantCode ) + 10 ) ; if ( numberText ~ /^[0-9]+$/ && numberText + 0 > highestNumber ) { highestNumber = numberText + 0 ; } ; }
+			END { printf "%d", highestNumber ; }
+		' "${lastFiles[@]}" )"
+		printf -v artNumber '%s-%03d' "$artCode" $(( lastNumber + 1 ))
 		artFullTitle="$artNumber: $artTitle"
 		artRecord="$MDAT_DATA_ROOT/audit/artifact-$( date -u +%Y%m%dT%H%MZ )-$( printf '%s' "$artNumber" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' ).md"
 		AgentsToolsArtifactRecordWrite reserved - || break
 		if [ -n "$artRepo" ] ; then
 			claimSubject="intern-artifact-publish: $artNumber claimed by $artMember, ${artSession:-no session} $$"
-			## WHERE IT IS VERIFIED IT IS COMMITTED: the thread's queue would answer before its commit, and a number is secured only once its
-			## record is a commit. MDAT_TEAM_DATA_COMMIT_THREAD=off makes the commit here, and the commit seen is said, so a race is not a store fault.
+			## Committed here, not by the thread's queue: a number is secured only once its record is a commit.
+			type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 			MDAT_TEAM_DATA_COMMIT_THREAD=off AgentsToolsTeamDataCommitPaths "$claimSubject" "$artRecord"
-			## READ BACK BY THE RECORD, NEVER BY HEAD: another writer's commit, a thread's own among them, takes no lock
-			## against a claim, so HEAD may be somebody else's by the time this reads. The claim's commit is the newest one
-			## that touched its record, and that is what a secured number means.
+			## Read back by the record, never by HEAD, which another writer may have moved.
 			claimSeen="$( git -C "$artRepo" log -1 --format=%s -- "$artRecord" 2>/dev/null )" || :
 			if [ "$claimSeen" != "* $claimSubject" ] ; then
 				echo "⛔ ERROR: $artCmd: the claim of $artNumber could not be committed to the team data, so the number is not secured. Nothing was published. The last commit seen was: ${claimSeen:-none}" >&2
@@ -174,7 +121,11 @@ AgentsToolsArtifactClaimLocked(){
 			return 0
 		fi
 		## Lost or unreachable, this claim leaves the checkout: only a moved origin is retried.
-		AgentsToolsArtifactClaimDrop "$claimSubject"
+		if [ "$( git -C "$artRepo" log -1 --format=%s 2>/dev/null )" = "* $claimSubject" ] ; then
+			git -C "$artRepo" reset -q --soft HEAD~1 > /dev/null 2>&1
+			git -C "$artRepo" reset -q -- "${artRecord#"$artRepo"/}" > /dev/null 2>&1
+		fi
+		rm -f "$artRecord"
 		if ! LC_ALL=C git -C "$artRepo" fetch -q origin "$artBranch" > /dev/null 2>&1 \
 			|| git -C "$artRepo" merge-base --is-ancestor "refs/remotes/origin/$artBranch" HEAD 2>/dev/null ; then
 			echo "⛔ ERROR: $artCmd: the claim of $artNumber could not be pushed, and origin was not seen to move, so the number is not secured. Nothing was published: $claimOut" >&2
@@ -197,9 +148,9 @@ AgentsToolsArtifactClaimLocked(){
 	return 1
 }
 
-## The record completed, or released when nothing was published, and committed and pushed before the caller is told:
-## a record still in the thread's queue is in no clone, so a caller that reads the store back would not find it.
+## Completes or releases the record, committed and pushed before the caller is told.
 AgentsToolsArtifactRecordClose(){ ## published|released
+	type AgentsToolsTeamDataCommitPaths > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 	if [ "$1" = released ] ; then
 		rm -f "$artRecord"
 		MDAT_TEAM_DATA_COMMIT_WAIT=yes AgentsToolsTeamDataCommitPaths "intern-artifact-publish: $artNumber released, nothing was published, $artMember" "$artRecord"
@@ -222,32 +173,31 @@ AgentsToolsArtifactConfluenceTitled(){ ## title
 	type AgentsToolsAtlassianUrlEncode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.include"
 	AgentsToolsArtifactConfluence "$artWork/titled.json" GET "/wiki/api/v2/pages?space-id=$artSpaceId&status=current&limit=25&title=$( AgentsToolsAtlassianUrlEncode "$1" )" || return $?
 	LC_ALL=C awk -v array=results -v want='id,title' -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$artWork/titled.json" 2>/dev/null \
-		| LC_ALL=C awk -F'\t' -v want="$1" '$2 == want { print $1 ; }'
+		| WANT_TITLE="$1" LC_ALL=C awk -F'\t' '$2 == ENVIRON["WANT_TITLE"] { print $1 ; }'
 }
 
-## A page created through the create path, as the caller; its id into artCreatedId.
-AgentsToolsArtifactConfluenceCreate(){ ## title, body file, parent id (empty for the space top)
-	local createRc=0
-	artCreatedId=""
+## A page created as the caller; its id goes to the named variable.
+AgentsToolsArtifactConfluenceCreate(){ ## out variable, title, body file, parent id (empty for the space top)
+	local createRc=0 createdId
 	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	DistroAgentsTools --intern-op-atlassian-confluence-page-create --member "$artMember" --space-id "$artSpaceId" \
-		--title "$1" --body-storage-from-file "$2" ${3:+--parent-id "$3"} --context intern-artifact-publish > "$artWork/created.json" || createRc=$?
+		--title "$2" --body-storage-from-file "$3" ${4:+--parent-id "$4"} --context intern-artifact-publish > "$artWork/created.json" || createRc=$?
 	[ "$createRc" = 0 ] || return "$createRc"
-	artCreatedId="$( AgentsToolsArtifactJson id "$artWork/created.json" )"
-	case "$artCreatedId" in
+	createdId="$( AgentsToolsArtifactJson id "$artWork/created.json" )"
+	case "$createdId" in
 		''|*[!0123456789]*)
-			echo "⛔ ERROR: $artCmd: Confluence answered the create of $1 with no page id, so whether it exists is unknown" >&2
+			echo "⛔ ERROR: $artCmd: Confluence answered the create of $2 with no page id, so whether it exists is unknown" >&2
 			return 3
 		;;
 	esac
-	return 0
+	printf -v "$1" '%s' "$createdId"
 }
 
 ## The document, published to Confluence under its type index page.
 AgentsToolsArtifactConfluencePublish(){
 	local indexTitle="$artPlace index" indexId titledIds titledCount callRc=0 attachPath attachFailed="" listTry=0 listVersion
 	titledIds="$( AgentsToolsArtifactConfluenceTitled "$indexTitle" )" || return $?
-	titledCount="$( printf '%s' "$titledIds" | LC_ALL=C awk 'NF { n++ ; } END { print n + 0 ; }' )"
+	titledCount="$( printf '%s' "$titledIds" | LC_ALL=C awk 'NF { rowCount++ ; } END { print rowCount + 0 ; }' )"
 	if [ "$titledCount" -gt 1 ] ; then
 		echo "🙋 WARNING: $artCmd: the space $artSpace holds $titledCount pages titled $indexTitle (${titledIds//$'\n'/ }), so it is not known which one is the index -- keep one. Nothing was published" >&2
 		return 6
@@ -255,8 +205,7 @@ AgentsToolsArtifactConfluencePublish(){
 	indexId="$titledIds"
 	if [ -z "$indexId" ] ; then
 		printf '<p>The %s documents of the team, each a child page of this one. The tooling lists each one here as it is published.</p>' "$artPlaceName" > "$artWork/index.xhtml"
-		AgentsToolsArtifactConfluenceCreate "$indexTitle" "$artWork/index.xhtml" "" || return $?
-		indexId="$artCreatedId"
+		AgentsToolsArtifactConfluenceCreate indexId "$indexTitle" "$artWork/index.xhtml" "" || return $?
 		echo "# $artCmd: created the index page $indexTitle ($indexId) in $artSpace" >&2
 	fi
 	titledIds="$( AgentsToolsArtifactConfluenceTitled "$artFullTitle" )" || return $?
@@ -264,19 +213,17 @@ AgentsToolsArtifactConfluencePublish(){
 		echo "🙋 WARNING: $artCmd: the space $artSpace already holds a page titled $artFullTitle, and Confluence takes one page per title -- choose another title. Nothing was published" >&2
 		return 9
 	fi
-	AgentsToolsArtifactConfluenceCreate "$artFullTitle" "$artWork/body.xhtml" "$indexId" || return $?
-	artPageId="$artCreatedId"
-	artDocId="$artCreatedId"
+	AgentsToolsArtifactConfluenceCreate artDocId "$artFullTitle" "$artWork/body.xhtml" "$indexId" || return $?
 	artUrl="$( AgentsToolsArtifactJson _links.base "$artWork/created.json" )$( AgentsToolsArtifactJson _links.webui "$artWork/created.json" )"
 	case "$artUrl" in
 		https://*/*) ;;
-		*) artUrl="https://$( AgentsToolsArtifactOption "${artScope:-$artMember}" CONFLUENCE_SITE )/wiki/spaces/$artSpace/pages/$artPageId" ;;
+		*) artUrl="https://$( AgentsToolsArtifactOption "${artScope:-$artMember}" CONFLUENCE_SITE )/wiki/spaces/$artSpace/pages/$artDocId" ;;
 	esac
 	## From here the page exists: a later failure is said with its URL, never as nothing done.
 	while IFS= read -r attachPath ; do
 		[ -n "$attachPath" ] || continue
 		callRc=0
-		AgentsToolsArtifactConfluence "$artWork/attached.json" POST "/wiki/rest/api/content/$artPageId/child/attachment" "" "$attachPath" || callRc=$?
+		AgentsToolsArtifactConfluence "$artWork/attached.json" POST "/wiki/rest/api/content/$artDocId/child/attachment" "" "$attachPath" || callRc=$?
 		[ "$callRc" = 0 ] || attachFailed="$attachFailed ${attachPath##*/}"
 	done <<< "$artAttach"
 	if [ -n "$attachFailed" ] ; then
@@ -299,42 +246,22 @@ AgentsToolsArtifactConfluencePublish(){
 	return 0
 }
 
-## The Google worker, as the caller: one op, its output into a file.
-AgentsToolsArtifactGoogle(){ ## output file, op
+## One local file uploaded into a folder; its link and id go to the named variables.
+AgentsToolsArtifactGoogleUpload(){ ## link variable, id variable, path, name, folder id
+	googleUploadPath="$3" googleName="$4" googleParentId="$5"
 	type AgentsToolsGoogleCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/google/AgentsTools.MemberCommsGoogle.include"
-	AgentsToolsGoogleCall "$2" > "$1"
-}
-
-## The ids and links of the folders named so, under a parent when given, one TSV row each.
-AgentsToolsArtifactGoogleFolders(){ ## name, parent id (empty: anywhere visible)
-	googleName="$1" googleParentId="$2" googleUploadPath=""
-	AgentsToolsArtifactGoogle "$artWork/folders.tsv" folder-find || return $?
-	cat "$artWork/folders.tsv"
-}
-
-## One local file uploaded into a folder; its link into artUploadedUrl.
-AgentsToolsArtifactGoogleUpload(){ ## path, name, folder id
-	googleUploadPath="$1" googleName="$2" googleParentId="$3"
-	AgentsToolsArtifactGoogle "$artWork/uploaded.out" file-upload || return $?
-	artUploadedUrl="$( LC_ALL=C sed -n '/^FILE_URL=/{ s/^FILE_URL=//p; q; }' "$artWork/uploaded.out" )"
-	artUploadedId="$( LC_ALL=C sed -n '/^FILE_ID=/{ s/^FILE_ID=//p; q; }' "$artWork/uploaded.out" )"
-}
-
-## Readable by everyone in the caller own organisation, never by anyone with the link: each
-## folder the tooling makes and each file it publishes, so access never rests on inheritance.
-## A file left unshared is named in artUnshared.
-AgentsToolsArtifactGoogleShare(){ ## file id, its name for the report
-	googleFileId="$1"
-	AgentsToolsArtifactGoogle "$artWork/shared.out" permission-domain && return 0
-	artUnshared="$artUnshared $2"
-	return 1
+	AgentsToolsGoogleCall file-upload > "$artWork/uploaded.out" || return $?
+	printf -v "$1" '%s' "$( LC_ALL=C sed -n '/^FILE_URL=/{ s/^FILE_URL=//p; q; }' "$artWork/uploaded.out" )"
+	printf -v "$2" '%s' "$( LC_ALL=C sed -n '/^FILE_ID=/{ s/^FILE_ID=//p; q; }' "$artWork/uploaded.out" )"
 }
 
 ## The document, published to Google Drive in its type folder under the team root folder.
 AgentsToolsArtifactGooglePublish(){
-	local folderRows folderCount folderId callRc=0 linkPath linkUse linkName links="" artUnshared=""
-	folderRows="$( AgentsToolsArtifactGoogleFolders "$artPlace" "$artGoogleRoot" )" || return $?
-	folderCount="$( printf '%s' "$folderRows" | LC_ALL=C awk 'NF { n++ ; } END { print n + 0 ; }' )"
+	local folderRows folderCount folderId callRc=0 linkPath linkUse linkName linkUrl linkId links="" artUnshared=""
+	type AgentsToolsGoogleCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/google/AgentsTools.MemberCommsGoogle.include"
+	googleName="$artPlace" googleParentId="$artGoogleRoot" googleUploadPath=""
+	folderRows="$( AgentsToolsGoogleCall folder-find )" || return $?
+	folderCount="$( printf '%s' "$folderRows" | LC_ALL=C awk 'NF { rowCount++ ; } END { print rowCount + 0 ; }' )"
 	if [ "$folderCount" -gt 1 ] ; then
 		echo "🙋 WARNING: $artCmd: the team folder $agentsArtifactGoogleRoot holds $folderCount folders named $artPlace, so it is not known which one to use -- keep one. Nothing was published:" >&2
 		printf '%s\n' "$folderRows" >&2
@@ -343,39 +270,39 @@ AgentsToolsArtifactGooglePublish(){
 	folderId="${folderRows%%$'\t'*}"
 	if [ -z "$folderId" ] ; then
 		googleName="$artPlace" googleParentId="$artGoogleRoot" googleUploadPath=""
-		AgentsToolsArtifactGoogle "$artWork/folder.out" folder-create || return $?
+		AgentsToolsGoogleCall folder-create > "$artWork/folder.out" || return $?
 		folderId="$( LC_ALL=C sed -n '/^FILE_ID=/{ s/^FILE_ID=//p; q; }' "$artWork/folder.out" )"
 		echo "# $artCmd: created the folder $artPlace in $agentsArtifactGoogleRoot" >&2
-		AgentsToolsArtifactGoogleShare "$folderId" "the folder $artPlace" \
+		## Readable by the caller's organisation, never by anyone with the link: each folder made and each file published.
+		googleFileId="$folderId"
+		AgentsToolsGoogleCall permission-domain > "$artWork/shared.out" \
 			|| echo "🙋 WARNING: $artCmd: the folder $artPlace was made, but not shared with the organisation; each document in it is shared on its own" >&2
-		artUnshared=""
 	fi
 	## Images go inline; every other given file is uploaded beside the document and linked.
 	while IFS=$'\t' read -r linkName linkUse ; do
 		[ -n "$linkName" ] && [ "$linkUse" != img ] || continue
-		linkPath="$( printf '%s\n' "$artFiles" | LC_ALL=C awk -v want="$linkName" 'NF { n = $0 ; sub( /.*\//, "", n ) ; if ( n == want ) { print ; exit ; } ; }' )"
-		AgentsToolsArtifactGoogleUpload "$linkPath" "$artFilePrefix - $linkName" "$folderId" || return $?
-		AgentsToolsArtifactGoogleShare "$artUploadedId" "$linkName" || :
-		links="$links$linkName"$'\t'"$artUploadedUrl"$'\n'
+		linkPath="$( printf '%s\n' "$artFiles" | WANT_NAME="$linkName" LC_ALL=C awk 'NF && !pathFound { baseName = $0 ; sub( /.*\//, "", baseName ) ; if ( baseName == ENVIRON["WANT_NAME"] ) { print ; pathFound = 1 ; } ; }' )"
+		AgentsToolsArtifactGoogleUpload linkUrl linkId "$linkPath" "$artFilePrefix - $linkName" "$folderId" || return $?
+		googleFileId="$linkId"
+		AgentsToolsGoogleCall permission-domain > "$artWork/shared.out" || artUnshared="$artUnshared $linkName"
+		links="$links$linkName"$'\t'"$linkUrl"$'\n'
 	done <<< "$artUses"
 	if [ -n "$artHtml" ] ; then
 		ARTIFACT_FILES="$artFiles" ARTIFACT_LINKS="$links" python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsArtifactHtml.py" google "$artHtml" > "$artWork/document.google.html" || return 1
 		googleName="$artFullTitle" googleParentId="$folderId" googleUploadPath=""
-		type AgentsToolsGoogleCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/google/AgentsTools.MemberCommsGoogle.include"
 		AgentsToolsGoogleCall doc-import < "$artWork/document.google.html" > "$artWork/document.out" || return $?
 		artUrl="$( LC_ALL=C sed -n '/^FILE_URL=/{ s/^FILE_URL=//p; q; }' "$artWork/document.out" )"
 		artDocId="$( LC_ALL=C sed -n '/^FILE_ID=/{ s/^FILE_ID=//p; q; }' "$artWork/document.out" )"
 	else
-		AgentsToolsArtifactGoogleUpload "$artDocument" "$artFullTitle${artExtension:+.$artExtension}" "$folderId" || return $?
-		artUrl="$artUploadedUrl"
-		artDocId="$artUploadedId"
+		AgentsToolsArtifactGoogleUpload artUrl artDocId "$artDocument" "$artFullTitle${artExtension:+.$artExtension}" "$folderId" || return $?
 	fi
 	if [ -z "$artUrl" ] ; then
 		echo "⛔ ERROR: $artCmd: Google answered with no link to $artFullTitle, so whether it exists is unknown" >&2
 		return 3
 	fi
 	## From here the document exists: one nobody else can open is not announced.
-	AgentsToolsArtifactGoogleShare "$artDocId" "the document" || :
+	googleFileId="$artDocId"
+	AgentsToolsGoogleCall permission-domain > "$artWork/shared.out" || artUnshared="$artUnshared the document"
 	if [ -n "$artUnshared" ] ; then
 		echo "⛔ ERROR: $artCmd: $artFullTitle exists at $artUrl, but these are not shared with the organisation, so a reader cannot open them:$artUnshared" >&2
 		artPartial=3
@@ -383,29 +310,27 @@ AgentsToolsArtifactGooglePublish(){
 	return 0
 }
 
-## The whole publish, in a subshell of its own: its work folder and the team-data push lock
-## are given back on every way out, so those two are the subshell globals the EXIT trap sees.
+## The whole publish, in a subshell of its own, so its EXIT trap removes the work folder on every way out.
 AgentsToolsArtifactPublish(){
-	artWork="" artLock=""
-	type AgentsToolsLocalLockGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-	type AgentsToolsTeamDataThreadDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
+	artWork=""
 	local artBackend="" artSpace="" artSpaceId="" artGoogleRoot="" artHtml="" artUses="" artAttach=""
-	local artNumber="" artFullTitle="" artFilePrefix="" artUrl="" artPageId="" artPartial=0 artCreatedId="" artUploadedUrl=""
-	local artRecord="" artRepo="" artOrigin="" artBranch="" recordSlug="" artDocId="" artUploadedId=""
+	local artNumber="" artFullTitle="" artFilePrefix="" artUrl="" artPartial=0 spaceSpec
+	local artRecord="" artRepo="" artOrigin="" artBranch="" recordSlug="" artDocId=""
 	local artPlace artPlaceName artScope artExtension="" artFormat callRc=0 rootRows rootCount
 	local googleClientId="" googleClientSecret="" googleRefreshToken="" googleName="" googleParentId="" googleUploadPath="" googleFileId=""
-	trap 'rm -rf "$artWork" ; AgentsToolsLocalLockGive "$artLock"' EXIT
+	trap 'rm -rf "$artWork"' EXIT
 	mkdir -p "$MMDAPP/.local/temp" && artWork="$( mktemp -d "$MMDAPP/.local/temp/mdat-artifact.XXXXXX" )" || {
 		echo "⛔ ERROR: $artCmd: no work folder could be made under $MMDAPP/.local/temp. Nothing was published" >&2
 		return 1
 	}
 
-	## The team place: the Confluence space CONFLUENCE_SPACE names -- the caller own value first,
-	## then the team one -- else Google, whose root is the magic-team folder found by listing.
-	## The Confluence credentials are read in the same order as every other Atlassian call
-	## (AgentsToolsCommsScopeOf): the member's own scope here, else this rig's magic-team scope.
+	## The Confluence space CONFLUENCE_SPACE names (the caller's value, then the team's), else the Google team folder.
 	artSpace="$( AgentsToolsArtifactOption "$artMember" CONFLUENCE_SPACE )"
-	[ -n "$artSpace" ] || artSpace="$( AgentsToolsArtifactTeamOption CONFLUENCE_SPACE )"
+	if [ -z "$artSpace" ] ; then
+		type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include"
+		spaceSpec="$( AgentsToolsOwnerSetupOptionSpec CONFLUENCE_SPACE )"
+		artSpace="$( AgentsToolsArtifactOption "${spaceSpec%%|*}" CONFLUENCE_SPACE )"
+	fi
 	if [ -n "$artSpace" ] ; then
 		artBackend=confluence
 		type AgentsToolsCommsScopeOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsSide.include"
@@ -414,7 +339,6 @@ AgentsToolsArtifactPublish(){
 			echo "🙋 WARNING: $artCmd: CONFLUENCE_SPACE names the team space $artSpace, and neither $artMember's own scope nor this workspace's magic-team scope holds CONFLUENCE_SITE/CONFLUENCE_USER/CONFLUENCE_API_TOKEN -- set them in one of the two. Nothing was published" >&2
 			return 6
 		fi
-		type AgentsToolsAtlassianUrlEncode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.include"
 	elif ! AgentsToolsArtifactKeysSet "$artMember" GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_REFRESH_TOKEN ; then
 		echo "🙋 WARNING: $artCmd: no team place is set up for $artMember -- set CONFLUENCE_SPACE (its own scope or magic-team) with CONFLUENCE_SITE/CONFLUENCE_USER/CONFLUENCE_API_TOKEN in its own scope or in magic-team, or GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET/GOOGLE_REFRESH_TOKEN in its own scope with a Google folder named $agentsArtifactGoogleRoot shared with it. Nothing was published" >&2
 		return 6
@@ -424,8 +348,7 @@ AgentsToolsArtifactPublish(){
 		AgentsToolsGoogleResolveMember intern-artifact-publish "$artMember" || return 1
 	fi
 
-	## The document as HTML: Markdown through the document converter, HTML as it is; any other
-	## file is published as it is.
+	## Markdown is converted, HTML taken as it is, any other file published as it is.
 	artFormat=file
 	case "$artDocument" in
 		*.[mM][dD]|*.[mM][aA][rR][kK][dD][oO][wW][nN]) artFormat=markdown ;;
@@ -455,7 +378,7 @@ AgentsToolsArtifactPublish(){
 		type AgentsToolsAtlassianUrlEncode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.AtlassianRequest.include"
 		AgentsToolsArtifactConfluence "$artWork/space.json" GET "/wiki/api/v2/spaces?keys=$( AgentsToolsAtlassianUrlEncode "$artSpace" )" || return $?
 		artSpaceId="$( LC_ALL=C awk -v array=results -v want='id,key' -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$artWork/space.json" 2>/dev/null \
-			| LC_ALL=C awk -F'\t' -v want="$artSpace" '$2 == want { print $1 ; }' )"
+			| LC_ALL=C awk -F'\t' -v wantKey="$artSpace" '$2 == wantKey { print $1 ; }' )"
 		case "$artSpaceId" in
 			''|*[!0123456789]*)
 				echo "🙋 WARNING: $artCmd: the space $artSpace (CONFLUENCE_SPACE) is not one space $artMember can see -- check the key, and that its account may add pages there. Nothing was published" >&2
@@ -463,8 +386,10 @@ AgentsToolsArtifactPublish(){
 			;;
 		esac
 	else
-		rootRows="$( AgentsToolsArtifactGoogleFolders "$agentsArtifactGoogleRoot" "" )" || return $?
-		rootCount="$( printf '%s' "$rootRows" | LC_ALL=C awk 'NF { n++ ; } END { print n + 0 ; }' )"
+		type AgentsToolsGoogleCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/google/AgentsTools.MemberCommsGoogle.include"
+		googleName="$agentsArtifactGoogleRoot" googleParentId="" googleUploadPath=""
+		rootRows="$( AgentsToolsGoogleCall folder-find )" || return $?
+		rootCount="$( printf '%s' "$rootRows" | LC_ALL=C awk 'NF { rowCount++ ; } END { print rowCount + 0 ; }' )"
 		if [ "$rootCount" = 0 ] ; then
 			echo "🙋 WARNING: $artCmd: $artMember sees no Google folder named $agentsArtifactGoogleRoot -- create the team folder with that name and share it with every team account. Nothing was published" >&2
 			return 6
@@ -526,9 +451,7 @@ case "$1" in
 		shift
 		local artCmd="$MDSC_CMD --intern-artifact-publish" artMember="${1:-}" artTitle="" artDocument="" artKind="" artSession="" artFiles="" artFile artName artNames=" " artType artCode="" artTypeName=""
 		shift || :
-		## A client-* member's document goes to the place its own settings name, which are the
-		## other organisation's: the client side (MDAT_COMMS_SIDE, AgentsTools.CommsSide.include),
-		## as it has always been published. Which side a client's document belongs on is not ruled.
+		## A client-* member's document goes to the place its own settings name, on the client side.
 		case "$artMember" in
 			client-*) local -x MDAT_COMMS_SIDE=client ;;
 		esac
@@ -558,6 +481,7 @@ case "$1" in
 			echo "⛔ ERROR: $artCmd: syntax is <team-member> --title <text> --document <path> [--kind <kind>] [--file <path>]... [--session-id <id>]" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$artMember" "<team-member>" intern-artifact-publish || { set +e ; return 1 ; }
 		[ -z "$artSession" ] || AgentsToolsAssertBareName "$artSession" "--session-id" intern-artifact-publish || { set +e ; return 1 ; }
 		type AgentsToolsSlackMemberPresent > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
@@ -569,7 +493,16 @@ case "$1" in
 			echo "⛔ ERROR: $artCmd: --title is required: a published document needs a name. Nothing was published" >&2
 			set +e ; return 1
 		fi
-		artType="$( [ -n "$artKind" ] || return 0 ; AgentsToolsArtifactTypes | LC_ALL=C awk -F'\t' -v want="$artKind" 'tolower($1) == tolower(want) || tolower($2) == tolower(want) { print ; exit ; }' )"
+		## One row per numbered type, <code> TAB <name>.
+		artType=""
+		[ -z "$artKind" ] || artType="$( printf '%s\t%s\n' \
+			IVR "investigation report" \
+			ADR "architecture decision record" \
+			APR "architecture proposal" \
+			SDD "solution design document" \
+			PRO "proposal" \
+			PLN "plan" \
+			| WANT_KIND="$artKind" LC_ALL=C awk -F'\t' '!typeFound && ( tolower($1) == tolower(ENVIRON["WANT_KIND"]) || tolower($2) == tolower(ENVIRON["WANT_KIND"]) ) { print ; typeFound = 1 ; }' )"
 		if [ -n "$artType" ] ; then
 			artCode="${artType%%$'\t'*}" ; artTypeName="${artType#*$'\t'}"
 			case "$artTitle" in
@@ -579,8 +512,7 @@ case "$1" in
 				;;
 			esac
 		fi
-		## Absolute paths of readable files, each name once: a name is how the document refers to
-		## a file, and how it is stored beside the document.
+		## Absolute paths of readable files, each name once: a name is how the document refers to its file.
 		while IFS= read -r artFile ; do
 			[ -n "$artFile" ] || continue
 			case "$artFile" in

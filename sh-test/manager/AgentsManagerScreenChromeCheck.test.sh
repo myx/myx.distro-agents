@@ -1,38 +1,9 @@
 #!/usr/bin/env bash
-## Behavioural check on the look of the manager screen (sh-lib/manager/LocalManagerScreen.py) and on what draws it from its
-## declaration, run rather than read. The screen's own code draws through the stand-in terminal of the driver
-## (check-fixtures/manager-screen.driver.py), which keeps the cells it is given and the look of each, so each case
-## reads the screen back; the cases at the end start the real screen on a pseudo-terminal the driver makes. Held, in the
-## Turbo Vision style, which a screen starts in: the first line is the menu bar, the system mark and the menus of MENUS,
-## each with its hot letter in a look of its own, and at its right end the workspace, an `@` in a look of its own, the
-## machine the row of counters names, and the clock; the windows of WINDOWS stand in frames, the active one in a double
-## frame and the other in a single one, the title of each in the middle of its top border; a list longer than its
-## window has a scroll bar for its right border; the counters stand in the bottom border of the left window and the
-## load in that of the list; the last line names the keys that work now, each key in the look of a hot letter, and
-## changes with the window that is active and with the row that is selected. F10 opens the first menu and Alt with its
-## hot letter any menu: a pull-down in a frame with its items, their hot letters, their keys at the right, a line
-## between two groups, its shadow, and an item that does not apply greyed; the arrows move, Enter and the hot letter of
-## an item choose it, which does what the key of that command does, an item that does not apply is not chosen, and Esc
-## closes. The styles of STYLES: F9 takes the next one at once; Basic B/W draws what Turbo Vision draws but for the icons
-## of Turbo Vision in the frame of the active window; a name that is
-## no style is refused, the retired compact one among them, and named in the environment it leaves the default. On a
-## real terminal with colours the screen sets colours, on one with none it comes up all the same and sets none, a style
-## without colours sets none on a terminal that has them, Magic sets the shades of a terminal of 256 colours, and Alt-X
-## ends it with status 0. In Magic, in each of its colours, an empty line stands fixed under the top of each window and
-## its content under it, the list's first row beside the ↑ of its scroll bar; Turbo Vision and B/W have none.
-## The menus follow the view, the level the list is at: a menu with no command of the view is not in the bar, the commands
-## of a view all stand in its menus, and one that does not apply to the row selected is greyed and, tried, says why.
-## Offline: the only thing the screen calls here is the stand-in for the dispatcher (check-fixtures/manager-screen.tools.stub.sh).
-## Reconciled for F11.5: the list of sixty is Active Sessions of Activity (the `sessions` command of the driver; `..` and the sixty, so 61 rows); its title is the name of the
-## list; `Launchpad` and the team are levels of their own, put at with `at`; the key 2 is Pending Questions, 3 Magic-Team (Agents) and 6 Settings; the Go menu holds
-## the mounted levels, so the third item down is Activity; the row that goes up is the one that is no session, and its left window is the table of all sixty: a scroll bar, a count of rows in its bottom border, `/ Filter` and `t Sort`.
-## Reconciled for F11.0: the spacer under `Launchpad` moves each session row of the list one line down, so the
-## click on the first session lands a line lower in Turbo Vision and B/W.
-## Reconciled for F11.5, the lists of Activity: the key `a` (all or only the active) is not offered there, as it has nothing to take: not in the status line, and not in the menu View.
-## Reconciled for F11.6: the status line of a session names the send-message key too, `M Message`, between `k Kill` and `u Read`.
+## The look of the manager screen, run on the stand-in terminal of check-fixtures/manager-screen.driver.py and on a pseudo-terminal.
+## Offline. What it holds: MAGIC.md, "What AgentsManagerScreenChromeCheck holds".
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
+rigScreen="$( printf '%s' "$MDLT_ORIGIN"/myx/myx.distro-.local/sh-lib/*/LocalManagerScreen.py )"
 rigFixtures="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures"
 rigDriver="$rigFixtures/manager-screen.driver.py"
 rigRefuse(){
@@ -72,9 +43,6 @@ rigLine(){ ## tag, line counted from 1 -- that line of the screen, as drawn
 rigLines(){ ## tag -- how many lines that screen has
 	printf '%s\n' "$rigOut" | LC_ALL=C grep -c "^$1|" || :
 }
-rigBetween(){ ## number, low, high
-	if [ "$1" -ge "$2" ] 2> /dev/null && [ "$1" -le "$3" ] ; then printf yes ; else printf 'no (%s)' "$1" ; fi
-}
 rigRepeat(){ ## text, count
 	local repeatText="" repeatLeft="$2"
 	while [ "$repeatLeft" -gt 0 ] ; do repeatText="$repeatText$1" ; repeatLeft=$(( repeatLeft - 1 )) ; done
@@ -95,11 +63,11 @@ rigHas(){ ## tag, text -- how many lines of that screen hold the text
 rigSqueeze(){ ## a line with every run of spaces as one
 	LC_ALL=C sed -e 's/  */ /g'
 }
-rigStart(){ ## the commands every case starts with: the row of counters is read, then the list holds sixty sessions that run (Active Sessions of Activity) and is entered
-	printf 'tools %s\ntable list:pending none\nsize 120 40\nworkspace /somewhere/ws-rig\nclock 12:34:56\nwait sessions 30\ntable list:magic-team/activity none\nsessions %s\nroot active-sessions\nkeys ENTER\nturn\n' "$rigTmp/tools" "$( awk 'BEGIN { for ( i = 1 ; i <= 60 ; i++ ) printf "r%03d=n%03d ", i, i ; }' )"
-}
-rigRun(){ ## the commands of the driver on standard input, after the ones every case starts with; what it printed is kept in rigOut
-	rigOut="$( { rigStart ; cat ; } | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
+rigRun(){ ## driver commands on standard input, run with sixty running sessions listed and entered; the output is kept in rigOut
+	rigOut="$( {
+		printf 'tools %s\ntable list:pending none\nsize 120 40\nworkspace /somewhere/ws-rig\nclock 12:34:56\nwait sessions 30\ntable list:magic-team/activity none\nsessions %s\nroot active-sessions\nkeys ENTER\nturn\n' "$rigTmp/tools" "$( awk 'BEGIN { for ( sessionAt = 1 ; sessionAt <= 60 ; sessionAt++ ) printf "r%03d=n%03d ", sessionAt, sessionAt ; }' )"
+		cat
+	} | "$rigPython" -I -B "$rigDriver" "$rigScreen" script 2>&1 )" || rigOut="$rigOut"$'\n'"DRIVER-FAILED rc=$?"
 }
 
 echo "-- the menu bar, the windows in their frames, the status line --"
@@ -206,9 +174,7 @@ keys F10
 show sh
 roles shr
 RIGSCRIPT
-	## Turbo Vision's shadow is two cells wide, Magic's slim one a single cell; the right edge of the pull-down is read off
-	## its first item, and the line between two groups is a row of it whose text holds the left junction of the rule, in
-	## Magic the blank of its side with the line after it
+	## The shadow is two cells wide in Turbo Vision, one in Magic; the right edge is read off the first item.
 	rigWide=2 ; [ "$rigStyle" = tv ] || rigWide=1
 	rigEdge="$( rigLine shr 3 | LC_ALL=C sed -e 's/^\(...[mhoOx]*\).*/\1/' )" ; rigEdge="${#rigEdge}"
 	rigBeside="" ; rigRow=3
@@ -266,14 +232,14 @@ get nbPaged
 RIGSCRIPT
 rigBarColours="$( "$rigPython" -I -B - "$rigScreen" <<'RIGPY' 2>&1
 import importlib.util, sys
-spec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
-for name in ("nu-system", "nu-blue", "nu-gray"):
-    arrows, thumb, track, shadow = (module.STYLE_LOOKS[name][look] for look in (module.SCROLL, module.THUMB, module.TRACK, module.SHADOW))
-    shown = " ".join("%s/%s%s" % (look[:2] + ("b" if look[2] else "",) if look[3] is None else look[3:5] + ("b" if look[5] else "",))
-                     for look in (arrows, thumb, track))
-    print("%s %s %s" % (name, shown, arrows[1] == thumb[1] == track[1] == shadow[1] and arrows[4] == thumb[4] == track[4] == shadow[4]))
+screenSpec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
+screenModule = importlib.util.module_from_spec(screenSpec)
+screenSpec.loader.exec_module(screenModule)
+for styleName in ("nu-system", "nu-blue", "nu-gray"):
+    arrowLook, thumbLook, trackLook, shadowLook = (screenModule.STYLE_LOOKS[styleName][lookRole] for lookRole in (screenModule.SCROLL, screenModule.THUMB, screenModule.TRACK, screenModule.SHADOW))
+    shownText = " ".join("%s/%s%s" % (oneLook[:2] + ("b" if oneLook[2] else "",) if oneLook[3] is None else oneLook[3:5] + ("b" if oneLook[5] else "",))
+                     for oneLook in (arrowLook, thumbLook, trackLook))
+    print("%s %s %s" % (styleName, shownText, arrowLook[1] == thumbLook[1] == trackLook[1] == shadowLook[1] and arrowLook[4] == thumbLook[4] == trackLook[4] == shadowLook[4]))
 RIGPY
 )"
 rigAssert "Magic's scroll bar starts a line lower than Turbo Vision's: beside the window's first line the desktop, ↑ beside its second, ↓ on its last line, the thumb ▍ and the track blank" "$( rigVal style.refused )[$( rigVal nbFirst )][$( rigVal nbUp )][$( rigVal nbThumb )][$( rigVal nbTrack )][$( rigVal nbDown )] $( rigRole nbr 3 120 120 )$( rigRole nbr 4 120 120 )$( rigRole nbr 5 120 120 )$( rigRole nbr 31 120 120 )$( rigRole nbr 39 120 120 )" "[][↑][▍][][↓] Vs#|s"
@@ -405,9 +371,8 @@ rigAssert "and on a terminal of eight colours in the eight" "$( rigVal pty.frame
 echo "-- the machine's name stands whole: in a narrow top line the workspace gives way first, then the seconds, then the start of the machine's name --"
 mkdir -p "$rigTmp/long" ; : > "$rigTmp/long/calls" ; echo rows > "$rigTmp/long/mode"
 printf 'counters\t2\t0\t1\t2\t3\t0.42\tmagic-mac-studio.office.example.net\n' > "$rigTmp/long/rows.--manager-session-list"
-for rigStyle in tv ; do
-	MANAGER_SCREEN_RIG="$rigTmp/long" rigScript <<RIGSCRIPT
-style $rigStyle
+MANAGER_SCREEN_RIG="$rigTmp/long" rigScript <<RIGSCRIPT
+style tv
 tools bash $MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools.stub.sh
 workspace /rig/workspace.mdci
 clock 12:34:56
@@ -429,12 +394,10 @@ turn
 cells w60 0 0 40
 roles r60
 RIGSCRIPT
-	[ "$rigStyle" = tv ] || break
-	rigAssert "with room for all of it the workspace, the machine by its full name, and the clock stand whole" "[$( rigVal w120 | LC_ALL=C sed -e 's/^ *//' )]" "[workspace.mdci@magic-mac-studio.office.example.net  12:34:56]"
-	rigAssert "the workspace's name is cut first, from its left, with the cut mark" "[$( rigVal w96 | LC_ALL=C sed -e 's/^ *//' )]" "[…i@magic-mac-studio.office.example.net  12:34:56]"
-	rigAssert "then the clock loses its seconds, and only then the machine's name its start, never its end" "[$( rigVal w90 | LC_ALL=C sed -e 's/^ *//' )] [$( rigVal w60 )]" "[…@…ic-mac-studio.office.example.net  12:34] [ ≡  Go  View  Help  …@…ample.net  12:34]"
-	rigAssert "the @ keeps its own look"                                  "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^r60|//p' | LC_ALL=C sed -n '1p' | LC_ALL=C tr -d -c '@' )" "@"
-done
+rigAssert "with room for all of it the workspace, the machine by its full name, and the clock stand whole" "[$( rigVal w120 | LC_ALL=C sed -e 's/^ *//' )]" "[workspace.mdci@magic-mac-studio.office.example.net  12:34:56]"
+rigAssert "the workspace's name is cut first, from its left, with the cut mark" "[$( rigVal w96 | LC_ALL=C sed -e 's/^ *//' )]" "[…i@magic-mac-studio.office.example.net  12:34:56]"
+rigAssert "then the clock loses its seconds, and only then the machine's name its start, never its end" "[$( rigVal w90 | LC_ALL=C sed -e 's/^ *//' )] [$( rigVal w60 )]" "[…@…ic-mac-studio.office.example.net  12:34] [ ≡  Go  View  Help  …@…ample.net  12:34]"
+rigAssert "the @ keeps its own look"                                  "$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^r60|//p' | LC_ALL=C sed -n '1p' | LC_ALL=C tr -d -c '@' )" "@"
 
 echo "-- the exit: Esc and then x as a terminal sends it and as a hand types it, Ctrl-X, and what Option types on a Mac --"
 rigPty 100 30 "Magic-Team (Agents)" '\e\px' "$rigPython" -I -B "$rigScreen" --workspace "$rigTmp/ws-rig" --tools "$rigTmp/tools"
@@ -519,18 +482,18 @@ rigAssert "Esc closes a menu, and the x after it is a plain x; with the menu ope
 echo "-- the names of the keys: each style its own set, each name one cell, and a click on a name finds its key --"
 rigNames="$( "$rigPython" -I -B - "$rigScreen" 2>&1 <<'RIGPY'
 import importlib.util, sys
-spec = importlib.util.spec_from_file_location("screen", sys.argv[1])
-m = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(m)
-keys = ("ENTER", "TAB", "ESC", "LEFT", "RIGHT", "UP", "DOWN", "BACKSPACE", "PGUP", "PGDN")
-for style in ("tv", "bw", "symbols"):
-    if style == "symbols":
-        m.STYLE["names"] = "symbols"
+screenSpec = importlib.util.spec_from_file_location("screen", sys.argv[1])
+screenModule = importlib.util.module_from_spec(screenSpec)
+screenSpec.loader.exec_module(screenModule)
+keyNames = ("ENTER", "TAB", "ESC", "LEFT", "RIGHT", "UP", "DOWN", "BACKSPACE", "PGUP", "PGDN")
+for styleName in ("tv", "bw", "symbols"):
+    if styleName == "symbols":
+        screenModule.STYLE["names"] = "symbols"
     else:
-        m.setStyle(style)
-    names = [m.keyShown(key) for key in keys]
-    print(style, " ".join(names), "|", " ".join(str(m.textWidth(name)) for name in names), "|",
-          all(m.keyOfShown(m.keyShown(key)) == key for key in keys), m.keysShown("LEFT/RIGHT"), m.keysShown("UP/DOWN"))
+        screenModule.setStyle(styleName)
+    shownNames = [screenModule.keyShown(keyName) for keyName in keyNames]
+    print(styleName, " ".join(shownNames), "|", " ".join(str(screenModule.textWidth(shownName)) for shownName in shownNames), "|",
+          all(screenModule.keyOfShown(screenModule.keyShown(keyName)) == keyName for keyName in keyNames), screenModule.keysShown("LEFT/RIGHT"), screenModule.keysShown("UP/DOWN"))
 RIGPY
 )"
 rigAssert "Turbo Vision: capitals, and the arrows of the IBM PC set for Left and Right; a click on each finds its key" "$( printf '%s\n' "$rigNames" | LC_ALL=C grep '^tv ' )" "tv ENTER TAB ESC ← → UP DN BSP PgUp PgDn | 5 3 3 1 1 2 2 3 4 4 | True ←/→ UP/DN"

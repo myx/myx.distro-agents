@@ -7,28 +7,24 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd ${0%/*}/../../../.. ; pwd )"
+	export MMDAPP="$( cd "${0%/*}/../../../.." && pwd )"
 	echo "$0: Working in: $MMDAPP" >&2
 	[ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '.local' directory." >&2 && exit 1 )
 fi
-## No workspace is a relative path, the tooling tree itself, or a folder of its packages: the tooling writes its stores under
-## $MMDAPP/.local, and there they would stand in the source tree.
+## a relative path, or the tooling tree itself, is no workspace: the stores under $MMDAPP/.local would land in sources
 case "$MMDAPP" in /?*) ;; *) echo "⛔ ERROR: ${0##*/}: MMDAPP is not an absolute workspace path: $MMDAPP" >&2 ; return 1 2> /dev/null || exit 1 ;; esac
 case "${MMDAPP%/}/" in "${MDLT_ORIGIN:-/nonexistent}/"|"${MDLT_ORIGIN:-/nonexistent}/myx/"*) echo "⛔ ERROR: ${0##*/}: MMDAPP is inside the tooling tree, so it is no workspace: $MMDAPP" >&2 ; return 1 2> /dev/null || exit 1 ;; esac
 
 : "${MDLT_ORIGIN:=$MMDAPP/.local}"
 export MDLT_ORIGIN
 
-## Sourced into a console (`Distro DistroAgentsTools ...`), the context functions come from here. An origin with no
-## tooling is left to the executed arm below, which refuses it by name rather than here by a bare path.
+## sourced into a console, the context functions come from here; an origin with no tooling is refused below, by name
 type DistroAgentsContext > /dev/null 2>&1 || {
 	[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include" ] || \
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include"
 }
 
-## Every child finds the bash this runs in. Where the PATH holds no `bash`, the directory of the running one
-## goes at its END, once: where one is found nothing changes, and nothing on the PATH is ever shadowed. And a
-## starter that is no shell (python) is handed the running bash itself, to start a script with (MDAT_BASH).
+## a PATH with no bash gets the running one's folder at its end; a non-shell starter gets it as MDAT_BASH
 case "$BASH" in
 	/*/bash)
 		command -v bash > /dev/null 2>&1 || { PATH="${PATH:+$PATH:}${BASH%/*}" ; export PATH ; }
@@ -36,25 +32,9 @@ case "$BASH" in
 	;;
 esac
 
-## The operations that implement a harness or an MCP tool: the ones the harness's tools run, and the one behind
-## execute. --mdat-output-format json, before the operation word, prints one of them as one JSON object,
-## {"operation":<word>,"status":<rc>,"result":<its output>}; every other operation runs as without it. The list is in
-## that branch of the dispatcher, not at file scope. The ones of the tool files are in agentsFrontJsonOps
-## (sh-lib/harness/AgentsContext.FrontTable.include). sh-test/harness/AgentsBatchToolsCheck.test.sh holds both lists to the
-## words the harness runs, and reads this one out of its branch.
-
-## The tester family: every operation DistroAgentsTesting.fn.sh serves, by its own name, so `--tester-<operation>` is
-## that operation and nothing else. One list, in the family's own arm, held to the testing tool's help by
-## sh-test/member/AgentsTesterFamilyCheck.test.sh, which reads it out of that arm.
-
 DistroAgentsTools(){
 	local MDSC_CMD='DistroAgentsTools'
-	## THE SERVICE THREADS START CHEAP: --intern-session-control and --intern-session-comms are started by the dozen and restarted
-	## lazily, each the shell process of one session, so a start sources its own include alone -- never the front table, the option
-	## parser or the context setup, which neither of them reads.
-	## THE LIST READS START CHEAP TOO: --manager-session-list and its active and closed siblings are the screen's every-view reads,
-	## and none of the three takes a common option (--team-member, --session-id, ...), so each sources its own dispatcher alone,
-	## never the front table or the option parser, which it does not read.
+	## service threads and session lists start cheap: their own include alone, no front table, options or context
 	case "${1:-}" in
 		--intern-session-control)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionControl.include"
@@ -69,8 +49,7 @@ DistroAgentsTools(){
 			return $?
 		;;
 	esac
-	## The one rule for the operations of the tool files: a name of the table (sh-lib/harness/AgentsContext.FrontTable.include) runs in the file that owns it.
-	## The table holds no --intern-* name, so an internal operation never asks it.
+	## a name of the front table runs in the tool file that owns it; the table holds no --intern-* name
 	case "${1:-}" in
 		--intern-*) ;;
 		*)
@@ -106,9 +85,7 @@ DistroAgentsTools(){
 			;;
 		esac
 	fi
-	## The common option set: a run of --team-member, --session-id, --spawn-id, --select-workspace and --tooling-origin after the operation is taken here, and
-	## the call is made again under what they resolve; where the operation takes a team member first and none is given, the implied one is placed
-	## (sh-lib/common/AgentsTools.CommonOptions.include). Rc 9 is "nothing to do": the call goes on as it is.
+	## common options after the operation are taken here and the call made again; rc 9 is "nothing to do"
 	case "${agentsCommonFronted:-}:${1:-}:${2:-}" in
 		:--intern-context-show:--team-member|:--intern-context-show:--session-id|:--intern-context-show:--spawn-id|:--intern-context-show:--select-workspace|:--intern-context-show:--tooling-origin)
 			local commonRc=0
@@ -125,36 +102,23 @@ DistroAgentsTools(){
 			[ "$commonRc" = 9 ] || return "$commonRc"
 		;;
 	esac
-	## We run from here: a member named by an operation uses this workspace; one set up elsewhere only has its skillset brought (AgentsToolsMemberSkillsetBring).
-	## A re-call from AgentsToolsCommonRun has brought the member it placed already.
+	## a member set up only in another workspace has its skillset brought; a CommonRun re-call has done it already
 	if [ -z "${agentsCommonFronted:-}" ] ; then
 	case "$1:${2:-}" in
 		## The --intern-mcp-* operations take a process id second, never a member.
 		--intern-op-agent-spawn-proxy:*|--intern-op-routine-lock-*:*|--intern-merge-md-files:*|--intern-mcp-*:*|--intern-op-decisions-append:*|--intern-op-review-*:*|--intern-directory-*:*|--owner-workspace-*:*|--make-*:*|--manager-*:*|--session-floor-remove:*|--camunda-diagram-sync-stale:*|*:|*:-*) ;;
 		--*:*)
 			type AgentsToolsMemberSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
-			## An invited member, set up only in another workspace: its operation runs here; only its skillset, and the settings this workspace lacks, are read from there.
-			## NOTHING CARRIES ITS FOLDER: the bring answers whether the member can be brought at all, and which of its
-			## settings this workspace holds none of. Each reader of its folder resolves that folder from the member registries itself.
-			local memberBrought memberBroughtFrom
+			## nothing carries the member's folder: each reader resolves it from the member registries
+			local memberBrought
 			memberBrought="$( AgentsToolsMemberSkillsetBring "$2" "$1" )" || { set +e ; return 1 ; }
-			memberBroughtFrom="${memberBrought#*$'\t'}"
-			[ -z "$memberBrought" ] || AgentsToolsMemberSettingsBorrowedSay "$2" "$1" "$memberBroughtFrom"
+			[ -z "$memberBrought" ] || AgentsToolsMemberSettingsBorrowedSay "$2" "$1" "${memberBrought#*$'\t'}"
 		;;
 	esac
 	fi
 	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include"
 
-	## An operation of a tool file that was a --magic-* operation is magic-coordinator's, or the console's: asked in the tool file
-	## (AgentsContext.FrontDoor.include, AgentsToolsMagicCallerCheck).
-	## A --client-* op naming a client is that client's own session's, or the console's
-	## (AgentsToolsClientCallerCheck): one rule for the whole family, asked here and in no
-	## stub. magic-coordinator's own way to one is --client-operation-run (AgentDispatcherTools.fn.sh).
-	## A --manager-* op is the console's own, and no member's session's but magic-coordinator's
-	## (AgentsToolsManagerCallerCheck): one rule for the whole family, asked here
-	## and in no arm of it.
-	## The bare --manager is no --manager-* op: it starts the console app, and admits every
-	## caller. Its own rule, asked here.
+	## caller rules of whole families, asked here and in no arm: --client-* and --manager-*; bare --manager admits all
 	case "$1" in
 		--client-*)
 			type AgentsToolsClientCallerCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.CallerCheck.include"
@@ -167,15 +131,11 @@ DistroAgentsTools(){
 		;;
 	esac
 
-	## THE JUST-AGENTS GATE: a workspace whose mode is no team rig keeps no team data, and refuses the operations that create or change
-	## it. The list, and what that mode must not do, are in AgentsTools.TeamDataGate.include. One place, here, before an arm makes a folder
-	## or says a word; a write that reaches the team data another way asks the gate itself where it writes.
+	## a workspace that is no team rig refuses team-data operations here, before an arm makes a folder or says a word
 	type AgentsToolsTeamDataGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataGate.include"
 	AgentsToolsTeamDataGate "$1" || { set +e ; return 1 ; }
 
-	## A --client-* op reaches the other organisation of the client-* member it names. The
-	## prefix says so here, once, for everything the op calls: the side, and the op's own
-	## name for the heading of a refusal (AgentsTools.CommsSlack.include).
+	## a --client-* op names its side and operation once, for everything it calls
 	case "$1" in
 		--client-*) local -x MDAT_COMMS_SIDE=client MDAT_COMMS_OP="$1" ;;
 	esac
@@ -192,8 +152,7 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## No --member-config-option: a scope holds credentials, and no member reads one
-		## through the tooling, so config is the tooling's and the console's op above.
+		## no --member-config-option: a scope holds credentials, and no member reads one
 		--members)
 			shift
 			case "$1" in
@@ -210,9 +169,7 @@ DistroAgentsTools(){
 			esac
 		;;
 
-		## Each comms family: the --intern-op-comms-* implementation and the --client-* stubs; the stubs of the members are
-		## in the tool files (DistroAgentsSlack, DistroAgentsMail, DistroAgentsTrello, DistroAgentsGoogle, DistroAgentsAtlassian),
-		## and the --client-comms-* arm below holds Jira and Confluence.
+		## member stubs are in the tool files; here the --intern-op-comms-* implementations and the --client-* stubs
 		--client-comms-slack-*|--intern-op-comms-slack-*)
 			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 			AgentsToolsMemberCommsSlackRun "$@"
@@ -230,8 +187,7 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## The session's title and chapter: the implementation behind DistroAgentsSession.fn.sh's
-		## --set-session-topic / --set-session-chapter, in AgentsTools.ThisSession.include with the other ThisSession operations.
+		## behind DistroAgentsSession.fn.sh --set-session-topic and --set-session-chapter
 		--intern-op-set-session-topic|--intern-op-set-session-chapter)
 			type AgentsToolsThisSessionSetTopic > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ThisSession.include"
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternOpSetSessionTopic.include"
@@ -274,8 +230,7 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## The tester family: `--tester-<operation>` is DistroAgentsTesting.fn.sh `--<operation>`, one thin stub an operation,
-		## as the librarian family fronts its own. A name outside the list is refused with the list, so no stub is invented here.
+		## --tester-<operation> is DistroAgentsTesting.fn.sh --<operation>; a name outside the list is refused with it
 		--tester-*)
 			## One line, so every name in it is matched by the space-bounded test below.
 			local agentsTesterOperations="apply-tool retest-drain retest-queue retest-result run-all-nightly-regressions run-oldest-untested send-report skillset-validate-routine test-invalidate test-list test-register test-unregister test-update"
@@ -300,8 +255,7 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## The stub of the librarian's queue close, with no logic of its own: --queue-done is AgentLibrarianTools.fn.sh --queue-done, so a pending
-		## question's allow answer applies the edit through AgentsToolsAuthorityRequestAct (the action it keeps beside it).
+		## --queue-done is the librarian's own, fronted here so that an allow answer can apply the edit
 		--queue-done)
 			shift
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/AgentLibrarianTools.fn.sh"
@@ -347,8 +301,7 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## The manager screen of the agents console, the console app, in this terminal: what the
-		## console's --manager runs.
+		## the console app (the manager screen) in this terminal
 		--manager)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.InternManager.include"
 			return $?
@@ -360,7 +313,7 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## The installer of the knowledge store's Python environment, beside the other installs.
+		## the installer of the knowledge store's Python environment
 		--install-knowledge-store)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.InstallKnowledgeStore.include"
 			return $?
@@ -382,8 +335,7 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## The stray store of a workspace that keeps no team data: listed and returned by a tool, never a hand. These two
-		## stand ahead of the `--owner-*` family below, whose arm takes every owner name and refuses the ones its include does not serve.
+		## these two stand ahead of `--owner-*`, whose arm takes every owner name
 		--owner-stray-store-list)
 			shift
 			type AgentsToolsStrayStoreList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.StrayStore.include"
@@ -402,8 +354,7 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## The undo protocol: the record, its dry run, its run and its purge. A name of
-		## this dispatch that is no `--undo-*` one, and never a front-table name.
+		## the undo protocol; no name of it is in the front table
 		--undo-*)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoRecord.include"
 			return $?
@@ -522,9 +473,7 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## The background thread of the collection of the sources an input scan reads: one shell process of the tooling on a host
-		## that keeps the mail and the Trello notes of the members a scan reads up to date in their inboxes. A scan and the main loop
-		## want it and start it; no agent calls it.
+		## the one thread that keeps members' mail and Trello notes current in their inboxes; started by scans and the main loop
 		--intern-source-collect)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.InternSourceCollect.include"
 			return $?
@@ -536,8 +485,7 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## One pass of the comms source ingest for one source: the operation a comms service thread runs for each source it
-		## ingests, and the only way a source is read.
+		## one ingest pass for one source: the only way a source is read
 		--intern-comms-ingest)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.InternCommsIngest.include"
 			return $?
@@ -551,8 +499,7 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## The tooling commands of this workspace, each with the path the shell runs it by: the list a member reads to learn
-		## that a name is a command with a .fn.sh suffix, never a function, and where it stands.
+		## the tooling commands of this workspace, each with its path
 		--commands-list)
 			shift
 			type AgentsToolsCommandsList > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommandsList.include"
@@ -568,8 +515,7 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## The schedule as one service thread: the schedule's steps and the board's dependencies run in a process of the tooling, and a
-		## periodic place that already looks at the workspace asks for it. No agent calls it.
+		## the schedule service thread; no agent calls it
 		--intern-schedule)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.InternSchedule.include"
 			return $?
@@ -587,29 +533,25 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## Harness-layer sibling to --intern-main-loop above: bootstraps a root-harness
-		## instance, interactive or not, with an optional payload routine to run meanwhile.
+		## bootstraps a root-harness instance, with an optional payload routine
 		--intern-root-harness)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternRootHarness.include"
 			return $?
 		;;
 
-		## Markdown files merged into one document, each by a mixin naming its section. Its consumer is
-		## the Skill tool, which serves a member's basic and armed files as one read.
+		## Markdown files merged into one document, as the Skill tool serves a member
 		--intern-merge-md-files)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternMergeMdFiles.include"
 			return $?
 		;;
 
-		## The one validator of a document, a rule set for each kind (`routine`, and `document`, the
-		## self-check). Read-only; one row per fault, `<file>:<line>: <rule>: <text>`.
+		## the one document validator, read-only: one `<file>:<line>: <rule>: <text>` row per fault
 		--intern-doc-validate)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternDocValidate.include"
 			return $?
 		;;
 
-		## The tool index, .local/agents/tool-index.md: every tool, and who may use what. A
-		## member's Skill read of its own skill serves that member's section of it.
+		## the tool index: every tool, and who may use what
 		--intern-op-tool-index)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpToolIndex.include"
 			return $?
@@ -642,8 +584,7 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## The scan of the page comments still open (the reflection pass's gathering half): its pages are the ones the
-		## definition line names, else the workspace's own CONFLUENCE_PAGE_CHECK_PAGES.
+		## the open page comments of the named pages, else of CONFLUENCE_PAGE_CHECK_PAGES
 		--intern-op-doc-comments-input-scan)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.InternOpDocCommentsInputScan.include"
 			return $?
@@ -677,16 +618,13 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## A member's own delivery floor, removed for a while (timed): while the seconds last, the session chat floor is not delivered
-		## (AgentsToolsSessionChatFloorRemove, AgentsTools.SessionChat.include). The member is the run's own, as the served harness takes
-		## it; a native root caller is magic-coordinator's. Prints `FLOOR-REMOVED <member> <seconds>`.
+		## removes the member's session chat floor for the given seconds
 		--session-floor-remove)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OpSessionFloorRemove.include"
 			return $?
 		;;
 
-		## partner-nrt-camunda's diagram sync (routine-camunda-diagram-sync), made mechanical: the newest team-definition
-		## mtime against each diagram's, the stale diagrams printed. <definitions-dir> <diagrams-dir>. The agent only decides.
+		## <definitions-dir> <diagrams-dir>: prints the diagrams older than the newest team definition
 		--camunda-diagram-sync-stale)
 			shift
 			type AgentsToolsCamundaDiagramSyncStale > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.Dispatcher.include"
@@ -694,22 +632,20 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## The take and the giving back of the standing lock of a routine (advance, daily, grooming or retro) are the spawner's own: its functions, and these two
-		## operations for the shell and the checks. <routine word> <team-member> [<owner label>].
+		## <routine word> <team-member> [<owner label>]: the spawner's standing routine lock, for the shell and checks
 		--intern-op-routine-lock-take|--intern-op-routine-lock-close)
-			local routineLockOp="$1" routineLockFn
-			shift
-			type AgentsToolsRoutineLockTakeOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
-			case "$routineLockOp" in
+			local routineLockFn
+			case "$1" in
 				--intern-op-routine-lock-take) routineLockFn=AgentsToolsRoutineLockTakeOwn ;;
 				*) routineLockFn=AgentsToolsRoutineLockCloseOwn ;;
 			esac
+			shift
+			type AgentsToolsRoutineLockTakeOwn > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
 			"$routineLockFn" "$@"
 			return $?
 		;;
 
-		## The console's release of a lock whose holder has no record: <value> [<reason>]. Refuses where the lock
-		## is finished or holds no session, or where a spawn record still names its holder; else gives the lock back.
+		## <value> [<reason>]: the console releases a lock whose holder no spawn record names
 		--intern-op-routine-lock-release)
 			shift
 			type AgentsToolsRoutineLockReleaseConsole > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
@@ -733,17 +669,13 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## The per-member sync of a member's own incoming: its mailbox and Trello refilled at once into its inbox, and its tags, its
-		## DMs and its session chat force-read through their readers, whatever their TTLs, one line a source. The tooling's own; the
-		## spawner calls it at a member's start (the `start` scope, the personal mail alone), and a member or the console can call it to
-		## sync at once. Takes the member first.
+		## reads the member's incoming sources at once, whatever their TTLs
 		--intern-op-member-incoming-sync)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OpMemberIncomingSync.include"
 			return $?
 		;;
 
-		## The collection of the sources an input scan reads: a member's mailbox and Trello into its inbox, read-only. The tooling's
-		## own, called by the scans, the one background thread and the main loop; no agent calls it and no routine owns it.
+		## a member's mailbox and Trello into its inbox, read-only; no agent calls it
 		--intern-op-collect-sources)
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.InternOpCollect.include"
 			return $?
@@ -761,15 +693,14 @@ DistroAgentsTools(){
 			return $?
 		;;
 
-		## The context this call resolves, a line each, `<name>: <value>`: the common option set first, then the MDAT_* and MDLT_* variables. Read-only.
+		## prints the context this call resolves, `<name>: <value>` a line, read-only
 		--intern-context-show)
 			type AgentsToolsContextShow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ContextShow.include"
 			AgentsToolsContextShow "$@"
 			return $?
 		;;
 
-		## --help-setup-<domain> is routed by glob, so a domain gaining its own
-		## setup document becomes readable without an arm being added here.
+		## --help-setup-<domain> is routed by glob, so a new setup document needs no arm
 		--help|--help-syntax|--help-setup-*|'')
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.include"
 			return $?
@@ -782,20 +713,18 @@ DistroAgentsTools(){
 	esac
 }
 
-## A relative or symlinked path to this very file dispatches too: it is resolved to the real file before the match, and only a path that
-## resolves elsewhere is refused. Sourced ($0 differs from BASH_SOURCE[0]), nothing is resolved.
-selfPath="$0"
+## a relative or symlinked path to this file is resolved before the match; sourced, nothing is resolved
+agentsSelfPath="$0"
 case "$0" in
 	*/myx/myx.distro-agents/sh-scripts/*.fn.sh) ;;
-	*) [ "${BASH_SOURCE[0]:-}" != "$0" ] || selfPath="$( cd "${0%/*}" 2> /dev/null && pwd -P )/${0##*/}" ;;
+	*) [ "${BASH_SOURCE[0]:-}" != "$0" ] || agentsSelfPath="$( cd "${0%/*}" 2> /dev/null && pwd -P )/${0##*/}" ;;
 esac
-case "$selfPath" in
+case "$agentsSelfPath" in
 	*/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh)
 
 		set -e
 
-		## An exported MDLT_OPTION says the origin needs no resolution, and no resolution is what leaves that origin
-		## unchecked: the launch then loads every include from a tree nothing verified (MAGIC.md, "MDLT_OPTION").
+		## an exported MDLT_OPTION skips origin resolution, so the tree is verified here (MAGIC.md, "MDLT_OPTION")
 		if [ -n "$MDLT_OPTION" ] && { [ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.include" ] || [ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include" ] ; } ; then
 			printf '%s\n' "⛔ ERROR: DistroAgentsTools.fn.sh: MDLT_OPTION is set, so no origin resolution runs and MDLT_ORIGIN is taken as already resolved." >&2
 			printf '%s\n' "    origin: $MDLT_ORIGIN" >&2
@@ -810,9 +739,7 @@ case "$selfPath" in
 		DistroAgentsContext --run-from-detect
 		DistroAgentsContext --distro-path-auto
 
-		## A bare call takes the default syntax, not --help-syntax: the whole
-		## operation list is what --help-syntax is asked for by name. A bare call
-		## names no operation, so it ends 1; --help asked for the manual, so it ends 0.
+		## a bare call prints the default syntax and ends 1; --help prints the manual and ends 0
 		if [ -z "$1" ] ; then
 			DistroAgentsTools
 			exit 1
@@ -822,8 +749,7 @@ case "$selfPath" in
 			exit 0
 		fi
 
-		## AN ATLASSIAN WRITE RUNS ONLY BEHIND ITS GATED FRONT, in the process that front runs in: as a command of this
-		## file the internal write is refused, whoever calls it, the console included. The generic call writes with any method but GET.
+		## an Atlassian write called as a command of this file is refused; it runs only behind its gated front
 		agentsWriteOp=""
 		case "$1" in
 			--intern-op-atlassian-confluence-space-create|--intern-op-atlassian-confluence-page-create|--intern-op-atlassian-confluence-page-update|--intern-op-atlassian-confluence-page-move|--intern-op-atlassian-confluence-comment-add|--intern-op-atlassian-confluence-comment-resolve|--intern-op-atlassian-confluence-page-delete|--intern-op-atlassian-jira-issue-create|--intern-op-atlassian-jira-issue-update|--intern-op-atlassian-jira-issue-transition|--intern-op-atlassian-jira-comment-add|--intern-op-atlassian-jira-issue-link-page|--intern-op-atlassian-jira-issue-delete|--intern-op-atlassian-jira-project-delete)

@@ -1,43 +1,21 @@
 #!/usr/bin/env bash
-## Behavioural check on the layers of the prefix cache (F10.7 of the refactorings epic), run through the real core on the OpenAI
-## chat wire -- the wire DeepSeek speaks -- against a fake `curl` replaying canned streams, which records each request body. The
-## provider caches an exact prefix from the first token, so everything before the first differing byte of two requests is read from
-## the cache and everything after it is paid for again. The request is laid out most-shared first, each layer labelled:
-##   tools      the 95 KB floor, before the messages, identical for every member
-##   team       in the system message: the team's basic file, the team's armed file (the armed floor of every session kind) and the
-##              harness paragraph -- identical for every member and every session of the team
-##   member     in the first user message, after the tools: the member's basic file, the sentence of its armed file and its stable
-##              roots, then the prefetch block (the member's armed file, and the task's named reads) -- identical for every session of
-##              that member
-##   session    the routine where the spawn record declares `cache-prefix: routine`; a work-duty's dispatch (its routine, its member's
-##              static guidance and then its own variables) where the routine is `armed`; the task's reads and the run's own notes
-## Held:
-##   1. every kind's prefix carries team basic + team armed + tools; two sessions of DIFFERENT members share that whole team layer and
-##      first differ at the member label
-##   2. two sessions of ONE member share tools, team and member, and first differ in the session layer
-##   3. two work-duty runs of one member share the prefix, the routine and the member's static guidance before their variables: the
-##      dispatch's static head is byte-identical, and the first difference is in its `## This run` variables
-##   4. an epic and a plain spawn carry the same team prefix and no + layer; a routine-policy spawn still preloads its routine
-##   5. no `team+` or `member+` layer and no `armed-extended` marker is in a request of a session that is no work-duty, or where the skillset holds no
-##      extended file; a work-duty's request carries the team's extended file after the team layer and its member's after the member's armed content
-##   6. the system message is the team layer and nothing else; no per-run byte (spawn id, sandbox, dispatch, task) is before the
-##      session layer; a work-duty's run notes come after its variables
-## Offline by construction: no socket, no credential.
+## The layers of the prefix cache, through the real core on the OpenAI chat wire against a fake curl that records each request.
+## What is held: MAGIC.md, "What AgentsPromptCacheLayersCheck holds". Offline: no socket, no credential.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
+rigHarness="$( printf '%s' "$rigHere"/*/AgentsUniversalHarness.sh )"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigHarness" ] || rigRefuse "harness not found at the origin this workspace resolves: $rigHarness"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the rig's owner fixtures are missing from the package"
 rigTmp="$( rigTempDir AgentsPromptCacheLayersCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/home"
-cp "$rigTest/check-fixtures/harness-mcp-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-mcp-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 chmod +x "$rigTmp/bin/curl"
 [ "$( PATH="$rigTmp/bin:/usr/bin:/bin" command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check would issue real requests"
 
@@ -67,10 +45,7 @@ rigLastOffset(){ ## file, literal text -- the byte offset of its last occurrence
 	LC_ALL=C grep -b -o -F -- "$2" "$1" 2>/dev/null | tail -1 | LC_ALL=C cut -d: -f1
 }
 
-## The skillset of the rig: the team's common instruction and armed file, a second team file a task may name a section of, two
-## members with their own basic and armed files and references, the work-duty routine with its kind routine, an epic routine and a
-## routine that declares the routine prefix. The armed floors are long on purpose: they stand for the ~30 KB a real member carries,
-## so a layer is far larger than the model's own preamble.
+## The rig's skillset; its armed floors are long on purpose, so a layer is far larger than the model's own preamble.
 rigSkills="$rigTmp/skills"
 rigSectionA="RIG-TEAM-SECTION-ONE a section a task names"
 mkdir -p "$rigSkills/magic-team" "$rigSkills/rig-a" "$rigSkills/rig-b"
@@ -116,34 +91,32 @@ rigChatCall(){ ## stream file, tool name, arguments JSON
 	printf 'data: {"choices":[{"index":0,"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":1,"completion_tokens":1,"total_tokens":20}}\n' >> "$1"
 	printf 'data: [DONE]\n' >> "$1"
 }
-## The console's leg branch passes the member's roots and nothing of this run (AgentsConsoleShellScript.template.sh): the harness adds
-## the spawn's own sandbox after it has taken the roots the system text names. 1 runs a legacy console, which still passes them, to hold
-## the harness's own filter of them.
+## 1 runs a legacy console, which still passes the run's sandbox roots, to hold the harness's own filter of them.
 rigLegacyConsole=0
-rigSpawn(){ ## tag, member, policy, routine, dispatch, own routine (the record's `routine:`, as a work-duty's says) -- one spawn; its request body in $rigTmp/spawn.<tag>/req.1
-	local tag="$1" member="$2" policy="$3" routine="$4" dispatch="$5" ownRoutine="${6:-}"
-	local dir="$rigTmp/spawn.$tag" sandbox="$rigWs/.local/agents/spawned/$tag" sid="$tag"
+rigSpawn(){ ## tag, member, policy, routine, dispatch, own routine (the record's `routine:`, as a work-duty's says) -- one spawn, its status returned; its request body in $rigTmp/spawn.<tag>/req.1
+	local spawnTag="$1" spawnMember="$2" spawnPolicy="$3" spawnRoutine="$4" spawnDispatch="$5" spawnOwnRoutine="${6:-}" spawnRc
+	local spawnDir="$rigTmp/spawn.$1" spawnSandbox="$rigWs/.local/agents/spawned/$1"
 	local spawnRoots=( --access-read-root "$rigWs" --access-read-root "$rigSkills" --access-write-root "$rigSkills" )
-	[ "$rigLegacyConsole" != 1 ] || spawnRoots+=( --access-read-root "$sandbox/input" --access-write-root "$sandbox/output" )
-	mkdir -p "$dir" "$sandbox/input" "$sandbox/output"
-	printf '0' > "$dir/round"
+	[ "$rigLegacyConsole" != 1 ] || spawnRoots+=( --access-read-root "$spawnSandbox/input" --access-write-root "$spawnSandbox/output" )
+	mkdir -p "$spawnDir" "$spawnSandbox/input" "$spawnSandbox/output"
+	printf '0' > "$spawnDir/round"
 	{
-		printf -- '---\nspawn-id: %s\nparent-spawn-id: none\n' "$sid"
-		[ -z "$policy" ] || printf 'cache-prefix: %s\n' "$policy"
-		[ -z "$routine" ] || printf 'prefix-routine: %s\n' "$routine"
-		[ -z "$ownRoutine" ] || printf 'routine: %s\n' "$ownRoutine"
-		printf 'status: spawn-started\n---\n\n# Spawn session: %s\n' "$sid"
-	} > "$sandbox/$sid.spawn.md"
+		printf -- '---\nspawn-id: %s\nparent-spawn-id: none\n' "$spawnTag"
+		[ -z "$spawnPolicy" ] || printf 'cache-prefix: %s\n' "$spawnPolicy"
+		[ -z "$spawnRoutine" ] || printf 'prefix-routine: %s\n' "$spawnRoutine"
+		[ -z "$spawnOwnRoutine" ] || printf 'routine: %s\n' "$spawnOwnRoutine"
+		printf 'status: spawn-started\n---\n\n# Spawn session: %s\n' "$spawnTag"
+	} | rigOwnerSpawnPut "$spawnTag" || rigRefuse "the record of the $spawnTag run could not be written"
 	## A work-duty is a loop only a dismissal ends: its run is dismissed before it starts, so it ends after the one request measured here.
-	[ -z "$ownRoutine" ] || { mkdir -p "$rigWs/.local/agents/sessions/$sid" && : > "$rigWs/.local/agents/sessions/$sid/dismissed" ; } || rigRefuse "cannot mark the $tag run dismissed"
-	rigChatEnd "$dir/res.1"
+	[ -z "$spawnOwnRoutine" ] || { mkdir -p "$rigWs/.local/agents/sessions/$spawnTag" && : > "$rigWs/.local/agents/sessions/$spawnTag/dismissed" ; } || rigRefuse "cannot mark the $spawnTag run dismissed"
+	rigChatEnd "$spawnDir/res.1"
 	( cd "$rigWs" || exit 1
 		env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" \
 			MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
-			MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_SESSION_ID="$sid" MDAT_SPAWN_SANDBOX_ROOT="$sandbox" \
-			MDAT_SPAWN_AGENT="$member" MDAT_SESSION_ID="rig-cowork" \
+			MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_SESSION_ID="$spawnTag" MDAT_SPAWN_SANDBOX_ROOT="$spawnSandbox" \
+			MDAT_SPAWN_AGENT="$spawnMember" MDAT_SESSION_ID="rig-cowork" \
 			MDAT_HARNESS_CONTEXT_TOKENS=0 MDAT_HARNESS_MAX_RESTARTS=1 MDAT_HARNESS_PREFETCH=on \
-			RIG_SCENARIO="$dir" \
+			RIG_SCENARIO="$spawnDir" \
 			HARNESS_PROVIDER_NAME="spawn layers rig" HARNESS_SELF_NAME="AgentsPromptCacheLayersCheck.test.sh" \
 			HARNESS_WIRE="OpenAiChat" HARNESS_CREDENTIAL_NAMES="none" \
 			HARNESS_ENDPOINT="https://harness-spawn-layers.invalid/v1/chat/completions" HARNESS_HOST="harness-spawn-layers.invalid" \
@@ -151,48 +124,40 @@ rigSpawn(){ ## tag, member, policy, routine, dispatch, own routine (the record's
 			HARNESS_TOKEN_LIGHT="rig-not-a-credential" HARNESS_TOKEN_MAIN="rig-not-a-credential" \
 			HARNESS_OUTPUT_TOKENS_LIGHT="4101" HARNESS_OUTPUT_TOKENS_MAIN="4202" \
 			python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- \
-			bash "$rigHarness" --agent "$member" --tier normal --session-id "$sid" \
+			bash "$rigHarness" --agent "$spawnMember" --tier normal --session-id "$spawnTag" \
 				"${spawnRoots[@]}" \
-				"$dispatch" ) > "$dir/out" 2> "$dir/err" < /dev/null
-	rigRunStatus=$?
+				"$spawnDispatch" ) > "$spawnDir/out" 2> "$spawnDir/err" < /dev/null && spawnRc=0 || spawnRc=$?
 	## One spawn is bounded: past its alarm it ends, and the check says so rather than holding its whole limit.
-	[ "$rigRunStatus" != 142 ] || rigRefuse "the $tag spawn did not end within 120 seconds -- its stderr ends: $( tail -5 "$dir/err" )"
-	[ -f "$dir/req.1" ] || rigRefuse "the $tag spawn issued no request at all -- its stderr: $( head -5 "$dir/err" )"
+	[ "$spawnRc" != 142 ] || rigRefuse "the $spawnTag spawn did not end within 120 seconds -- its stderr ends: $( tail -5 "$spawnDir/err" )"
+	[ -f "$spawnDir/req.1" ] || rigRefuse "the $spawnTag spawn issued no request at all -- its stderr: $( head -5 "$spawnDir/err" )"
+	return "$spawnRc"
 }
-## A work-duty dispatch, as AgentsTools.WorkDutyDispatch.include builds it: the static head (routine + member static guidance) and
-## this run's variables. The head is the builder's, byte for byte, so two runs can be compared before their variables.
+## A work-duty dispatch as its builder makes it: the static head, then this run's variables, so two runs compare before them.
 rigWorkDutyHead(){ ## member
 	( export MMDAPP="$rigWs" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN"
-		. "$rigHere/schedule/AgentsTools.WorkDutyDispatch.include"
+		. "$( printf '%s' "$rigHere"/*/AgentsTools.WorkDutyDispatch.include )"
 		AgentsToolsWorkDutyDispatchHead "$rigSkills/magic-team/magic-team.work-duty.routine.md" "$rigSkills" "$1" )
 }
 rigWorkDutyDispatch(){ ## tag, member
 	local rigWdTag="$1" rigWdMember="$2" rigWdHead="" rigWdVars=""
 	rigWdHead="$( rigWorkDutyHead "$rigWdMember" )" || rigRefuse "the work-duty dispatch head could not be built for $rigWdMember"
 	rigWdVars="$( ( export MMDAPP="$rigWs" MDAT_SKILLSET_ROOT="$rigSkills" MDLT_ORIGIN="$MDLT_ORIGIN"
-		. "$rigHere/schedule/AgentsTools.WorkDutyDispatch.include"
+		. "$( printf '%s' "$rigHere"/*/AgentsTools.WorkDutyDispatch.include )"
 		AgentsToolsWorkDutyDispatchVariables "$rigWdTag" "$rigWdTag" "2026-10-26 14:00 UTC" "" ) )" || rigRefuse "the work-duty dispatch variables could not be built"
 	printf '%s\n\n%s' "$rigWdHead" "$rigWdVars"
 }
-rigToolsAt(){ rigOffset "$1" '"tools":[' ; }
-rigMessagesAt(){ rigOffset "$1" '"messages":[' ; }
-rigSystemEnd(){ rigOffset "$1" '"role":"user"' ; }
 rigSystemBytes(){ ## request file -- everything before the first message: model, the tool floor, the system message
-	head -c "$( rigSystemEnd "$1" )" "$1"
+	head -c "$( rigOffset "$1" '"role":"user"' )" "$1"
 }
 rigDiffAt(){ ## request file, request file -- the 0-based byte of their first difference
 	cmp -l "$1" "$2" 2>/dev/null | sed -n 1p | LC_ALL=C awk '{ print $1 - 1 ; }'
 }
-rigTeamEnd(){ ## request file -- the first byte of the member label, where the team layer ends
-	LC_ALL=C grep -b -o -F -- '## Your role -- the same for every session of ' "$1" 2>/dev/null | sed -n 1p | LC_ALL=C cut -d: -f1
-}
 rigSessionAt(){ ## request file -- the first byte of the session layer: the work-duty dispatch, the routine, the task's reads, the run notes
-	local at
-	at="$( rigOffset "$1" '## Work-duty dispatch --' )"
-	[ -n "$at" ] || at="$( rigOffset "$1" '## This session -- the routine' )"
-	[ -n "$at" ] || at="$( rigOffset "$1" '## This session -- what its task tells you to read' )"
-	[ -n "$at" ] || at="$( rigOffset "$1" '## This session -- what is yours for this run alone' )"
-	printf '%s' "$at"
+	local sessionStart="$( rigOffset "$1" '## Work-duty dispatch --' )"
+	[ -n "$sessionStart" ] || sessionStart="$( rigOffset "$1" '## This session -- the routine' )"
+	[ -n "$sessionStart" ] || sessionStart="$( rigOffset "$1" '## This session -- what its task tells you to read' )"
+	[ -n "$sessionStart" ] || sessionStart="$( rigOffset "$1" '## This session -- what is yours for this run alone' )"
+	printf '%s' "$sessionStart"
 }
 rigNoTeamPlus(){ ## request file -- 1 where no + layer and no extended marker is anywhere in it
 	[ "$( rigCount "$1" '## Team+' ):$( rigCount "$1" '## Member+' ):$( rigCount "$1" 'armed-extended' )" = "0:0:0" ] && printf 1 || printf 0
@@ -200,13 +165,13 @@ rigNoTeamPlus(){ ## request file -- 1 where no + layer and no extended marker is
 
 echo "-- 1. every kind starts with team basic + team armed + tools; two members share it whole --"
 rigSpawn a-armed-1 rig-a "" "" 'DISPATCH-A-ONE
-RIG-TASK-A1'
+RIG-TASK-A1' && rigFirstStatus=0 || rigFirstStatus=$?
 rigSpawn b-armed-1 rig-b "" "" 'DISPATCH-B-ONE
-RIG-TASK-B1'
+RIG-TASK-B1' && rigSecondStatus=0 || rigSecondStatus=$?
 rigA1="$rigTmp/spawn.a-armed-1/req.1" ; rigB1="$rigTmp/spawn.b-armed-1/req.1"
-rigTeamEndA="$( rigTeamEnd "$rigA1" )"
+rigTeamEndA="$( rigOffset "$rigA1" '## Your role -- the same for every session of ' )"
 rigDiffAB="$( rigDiffAt "$rigA1" "$rigB1" )"
-rigAssert "both spawns end normally on one request"                              "$rigRunStatus" 0
+rigAssert "both spawns end normally on one request"                              "$rigFirstStatus $rigSecondStatus" "0 0"
 rigAssert "the team layer opens with its own label"                             "$( rigCount "$rigA1" '## Team-wide -- the same for every member and every session of this team' )" 1
 rigAssert "the team layer holds the team's common instruction, the team's armed floor and the harness paragraph every run carries" \
 	"$( rigCount "$rigA1" 'RIG-TEAM-COMMON-LINE one two' ):$( rigCount "$rigA1" 'RIG-TEAM-ARMED-LINE-000' ):$( rigCount "$rigA1" 'RIG-TEAM-ARMED-LINE-059' ):$( rigCount "$rigA1" 'Use the given tools to accomplish the request' )" "1:1:1:1"
@@ -216,12 +181,12 @@ rigAssert "and it does not hold either member's own words: the member label is t
 	"$( [ "$rigDiffAB" -ge "$rigTeamEndA" ] && [ "$rigDiffAB" -lt "$( rigOffset "$rigA1" 'RIG-A-BASIC own words' )" ] && printf at-member )" at-member
 rigAssert "the member label names the member and follows the team layer"         "$( rigCount "$rigA1" '## Your role -- the same for every session of rig-a' ):$( rigCount "$rigB1" '## Your role -- the same for every session of rig-b' )" "1:1"
 rigAssert "the request puts the tool floor before the messages, so the floor is inside the shared prefix" \
-	"$( [ -n "$( rigToolsAt "$rigA1" )" ] && [ -n "$( rigMessagesAt "$rigA1" )" ] && [ "$( rigToolsAt "$rigA1" )" -lt "$( rigMessagesAt "$rigA1" )" ] && printf before )" before
+	"$( [ -n "$( rigOffset "$rigA1" '"tools":[' )" ] && [ -n "$( rigOffset "$rigA1" '"messages":[' )" ] && [ "$( rigOffset "$rigA1" '"tools":[' )" -lt "$( rigOffset "$rigA1" '"messages":[' )" ] && printf before )" before
 rigToolsA="$( LC_ALL=C sed -e 's/.*"tools":\[//' -e 's/\],"messages":.*//' "$rigA1" )"
 rigToolsB="$( LC_ALL=C sed -e 's/.*"tools":\[//' -e 's/\],"messages":.*//' "$rigB1" )"
 rigAssert "the tool floor is the same bytes for two different members"            "$( [ -n "$rigToolsA" ] && [ "$rigToolsA" = "$rigToolsB" ] && printf same || printf differ )" same
 rigAssert "the first difference of two members is after the tool floor and at the member label" \
-	"$( [ "$rigDiffAB" -ge "$( rigTeamEnd "$rigA1" )" ] && [ "$rigDiffAB" -ge "$( rigMessagesAt "$rigA1" )" ] && printf after-floor )" after-floor
+	"$( [ "$rigDiffAB" -ge "$( rigOffset "$rigA1" '## Your role -- the same for every session of ' )" ] && [ "$rigDiffAB" -ge "$( rigOffset "$rigA1" '"messages":[' )" ] && printf after-floor )" after-floor
 
 echo "-- 1b. a task's reads do not reach the system text: two sessions of one member differ only in the session layer --"
 rigSpawn a-armed-sec rig-a "" "" "DISPATCH-A-SEC
@@ -273,19 +238,18 @@ rigAssert "the member's reference is before the variables, and the variables are
 rigAssert "two work-duty runs share the whole prefix, the routine and the guidance before their variables" \
 	"$( { [ -n "$( rigDiffAt "$rigWd1" "$rigWd2" )" ] && [ "$( rigDiffAt "$rigWd1" "$rigWd2" )" -ge "$rigWdVars" ] ; } && printf shared || printf differ )" shared
 rigAssert "a work-duty's request carries team basic, team armed and the tools like every other kind" \
-	"$( rigCount "$rigWd1" 'RIG-TEAM-COMMON-LINE one two' ):$( rigCount "$rigWd1" 'RIG-TEAM-ARMED-LINE-000' ):$( [ -n "$( rigToolsAt "$rigWd1" )" ] && printf tools )" "1:1:tools"
+	"$( rigCount "$rigWd1" 'RIG-TEAM-COMMON-LINE one two' ):$( rigCount "$rigWd1" 'RIG-TEAM-ARMED-LINE-000' ):$( [ -n "$( rigOffset "$rigWd1" '"tools":[' )" ] && printf tools )" "1:1:tools"
 rigAssert "a work-duty's run notes come after its variables, so no per-run root splits the static bytes" \
 	"$( [ "$( rigOffset "$rigWd1" '## This session -- what is yours for this run alone' )" -gt "$rigWdVars" ] && printf after )" after
 rigAssert "two work-duty sessions of different members share the whole team layer and differ at the member label" \
-	"$( { [ -n "$( rigDiffAt "$rigWd1" "$rigWdBs" )" ] && [ "$( rigDiffAt "$rigWd1" "$rigWdBs" )" -ge "$( rigTeamEnd "$rigWd1" )" ] ; } && printf team-plus || printf more )" team-plus
+	"$( { [ -n "$( rigDiffAt "$rigWd1" "$rigWdBs" )" ] && [ "$( rigDiffAt "$rigWd1" "$rigWdBs" )" -ge "$( rigOffset "$rigWd1" '## Your role -- the same for every session of ' )" ] ; } && printf team-plus || printf more )" team-plus
 rigAssert "a work-duty and a plain spawn of one member differ at the Member+ layer, after the team layer and the member's armed content" \
 	"$( [ "$( rigDiffAt "$rigA1" "$rigWd1" )" -ge "$( rigOffset "$rigWd1" '## Member+ -- ' )" ] && printf member-plus || printf earlier )" member-plus
 rigAssert "a work-duty of cache-prefix: extended carries the Member+ layer once and no Team+ layer (it has no content), and no armed-extended marker" \
 	"$( rigCount "$rigWd1" '## Member+ -- ' ):$( rigCount "$rigWd1" '## Team+' ):$( rigCount "$rigWd1" 'armed-extended' )" "1:0:0"
 
 echo "-- 3b. the + layers: a work-duty carries the team's extended file and its member's reference files after the team and member layers; no other session does --"
-## The extended files are optional skillset files: magic-team/magic-team.armed-extended.md after the team layer, <member>/<member>.armed-extended.md after the
-## member's armed content. Written here, after the sections above, so none of them sees one.
+## The optional armed-extended files, written after the sections above so none of them sees one.
 printf 'RIG-TEAM-PLUS-LINE the team static knowledge only a work-duty preloads\n' > "$rigSkills/magic-team/magic-team.armed-extended.md"
 rigWdRoutine=magic-team.work-duty.routine.md
 rigSpawn a-plain-plus rig-a "" "" 'DISPATCH-A-PLAIN-PLUS
@@ -304,7 +268,7 @@ rigAssert "the system message is the team layer still: neither + layer is in it,
 rigAssert "two work-duty runs of one member share the + layers whole and first differ in the session layer" \
 	"$( [ "$( rigDiffAt "$rigWp1" "$rigWp2" )" -ge "$( rigSessionAt "$rigWp1" )" ] && [ "$( rigDiffAt "$rigWp1" "$rigWp2" )" -gt "$( rigOffset "$rigWp1" 'RIG-A-REFERENCE' )" ] && printf shared || printf earlier )" shared
 rigAssert "two work-duty runs of different members share the team layer and the team+ layer, and first differ at the member label" \
-	"$( [ "$( rigDiffAt "$rigWp1" "$rigWpB" )" -ge "$( rigTeamEnd "$rigWp1" )" ] && [ "$( rigDiffAt "$rigWp1" "$rigWpB" )" -gt "$( rigOffset "$rigWp1" 'RIG-TEAM-PLUS-LINE' )" ] && printf at-member || printf earlier )" at-member
+	"$( [ "$( rigDiffAt "$rigWp1" "$rigWpB" )" -ge "$( rigOffset "$rigWp1" '## Your role -- the same for every session of ' )" ] && [ "$( rigDiffAt "$rigWp1" "$rigWpB" )" -gt "$( rigOffset "$rigWp1" 'RIG-TEAM-PLUS-LINE' )" ] && printf at-member || printf earlier )" at-member
 rigAssert "another member has the team+ layer and its own Member+ layer: its reference, not the first member's" "$( rigCount "$rigWpB" 'RIG-TEAM-PLUS-LINE' ):$( rigCount "$rigWpB" '## Member+ -- ' ):$( rigCount "$rigWpB" 'RIG-B-REFERENCE' ):$( rigCount "$rigWpB" 'RIG-A-REFERENCE' )" "1:1:1:0"
 
 echo "-- 4. epic and routine: the same team prefix; only the routine policy preloads a routine --"
@@ -314,7 +278,7 @@ rigSpawn a-routine-1 rig-a routine magic-team.rigroutine.routine.md 'DISPATCH-R-
 RIG-TASK-R1'
 rigEpic1="$rigTmp/spawn.a-epic-1/req.1" ; rigRoutine1="$rigTmp/spawn.a-routine-1/req.1"
 rigAssert "an epic carries the same team basic, team armed and tools as a plain spawn" \
-	"$( rigCount "$rigEpic1" 'RIG-TEAM-COMMON-LINE one two' ):$( rigCount "$rigEpic1" 'RIG-TEAM-ARMED-LINE-000' ):$( [ -n "$( rigToolsAt "$rigEpic1" )" ] && printf tools )" "1:1:tools"
+	"$( rigCount "$rigEpic1" 'RIG-TEAM-COMMON-LINE one two' ):$( rigCount "$rigEpic1" 'RIG-TEAM-ARMED-LINE-000' ):$( [ -n "$( rigOffset "$rigEpic1" '"tools":[' )" ] && printf tools )" "1:1:tools"
 rigAssert "and no team+ or member+ layer: epic is cache-prefix: armed, its routine is read by the run" \
 	"$( rigNoTeamPlus "$rigEpic1" ):$( rigCount "$rigEpic1" 'RIG-EPIC-OPENING' )" "1:0"
 rigAssert "a routine-policy spawn preloads the routine into the member block, as before" \
@@ -354,7 +318,7 @@ printf 'RIG-SANDBOX-SECRET\n' > "$rigReadSandbox/input/secret.txt"
 rigGateDir="$rigTmp/spawn.gate" ; mkdir -p "$rigGateDir" ; printf '0' > "$rigGateDir/round"
 {
 	printf -- '---\nspawn-id: gate\nparent-spawn-id: none\nstatus: spawn-started\n---\n\n# Spawn session: gate\n'
-} > "$rigReadSandbox/gate.spawn.md"
+} | rigOwnerSpawnPut gate || rigRefuse "the record of the gate run could not be written"
 rigChatCall "$rigGateDir/res.1" Read "{\"file_path\":\"$rigReadSandbox/input/secret.txt\"}"
 rigChatCall "$rigGateDir/res.2" Write "{\"file_path\":\"$rigReadSandbox/output/written.txt\",\"content\":\"RIG-WRITTEN\"}"
 rigChatEnd "$rigGateDir/res.3"
@@ -374,25 +338,24 @@ rigChatEnd "$rigGateDir/res.3"
 		bash "$rigHarness" --agent rig-a --tier normal --session-id gate \
 			--access-read-root "$rigWs" --access-read-root "$rigSkills" --access-write-root "$rigSkills" \
 			'DISPATCH-GATE
-RIG-READ-TASK' ) > "$rigGateDir/out" 2> "$rigGateDir/err"
-rigGateStatus=$?
+RIG-READ-TASK' ) > "$rigGateDir/out" 2> "$rigGateDir/err" && rigGateStatus=0 || rigGateStatus=$?
 rigAssert "the Read of a file under the spawn's own sandbox is served, not refused"  "$( rigIn "$( cat "$rigGateDir/req.2" )" 'RIG-SANDBOX-SECRET' ):$( rigIn "$( cat "$rigGateDir/err" )" 'not granted' )" "yes:no"
 rigAssert "the Write under the spawn's own output/ lands"                            "$( cat "$rigReadSandbox/output/written.txt" 2>/dev/null )" "RIG-WRITTEN"
 rigAssert "the gate run still ends normally"                                         "$rigGateStatus" 0
 
 echo "-- 8. the console's leg branch: it hands the harness no per-run root --"
-rigConsoleTemplate="$rigHere/manager/AgentsConsoleShellScript.template.sh"
+rigConsoleTemplate="$( printf '%s' "$rigHere"/*/AgentsConsoleShellScript.template.sh )"
 rigLegStart="$( LC_ALL=C grep -n -F 'if [ -n "$DAGC_ACCESS_WRITE_FLAG" ] ; then' "$rigConsoleTemplate" 2>/dev/null | sed -n 1p | LC_ALL=C cut -d: -f1 )"
 rigLegEnd="$( LC_ALL=C grep -n -F 'elif [ -n "$DAGC_ACCESS_FLAG" ] ; then' "$rigConsoleTemplate" 2>/dev/null | sed -n 1p | LC_ALL=C cut -d: -f1 )"
 rigLegBranch="$( [ -n "$rigLegStart" ] && [ -n "$rigLegEnd" ] && [ "$rigLegEnd" -gt "$rigLegStart" ] && sed -n "${rigLegStart},$(( rigLegEnd - 1 ))p" "$rigConsoleTemplate" )"
 rigAssert "the leg branch of the console names no sandbox path on the access flags"  "$( printf '%s' "$rigLegBranch" | LC_ALL=C grep -c 'MDAT_SPAWN_SANDBOX_ROOT' )" 0
 rigAssert "the console still names it for a non-leg client CLI, which has no harness of ours"  "$( LC_ALL=C grep -c 'DagcAccessAppend .*MDAT_SPAWN_SANDBOX_ROOT/' "$rigConsoleTemplate" )" 2
 
-echo "-- the Team+ and Member+ layers are real: the harness says so, and reads the files where the skillset keeps them (sketch 8) --"
-## The comment at the layers said there is no + layer, against the code beside it. The files are the librarian's: they are optional, and a skillset without them has no such layer.
-rigAssert "the harness does not say there is no + layer" "$( LC_ALL=C grep -c -F 'There is no + layer' "$rigHere/harness/AgentsUniversalHarness.sh" || : )" 0
-rigAssert "the Team+ file is read beside magic-team.armed.md, where the skillset keeps the team's files" "$( LC_ALL=C grep -c -F '/magic-team/magic-team.armed-extended.md' "$rigHere/harness/AgentsUniversalHarness.sh" ):$( [ -f "${rigHere%/sh-lib}/skillset/magic-team/magic-team/magic-team.armed.md" ] && echo beside )" "2:beside"
-rigAssert "the Member+ layer is built from the member's reference files and reads no armed-extended file" "$( LC_ALL=C grep -c -F 'armed-extended' "$rigHere/harness/AgentsHarnessSkills.include" || : ):$( LC_ALL=C grep -c -F 'AgentsHarnessMemberPlusText' "$rigHere/harness/AgentsHarnessSkills.include" )" "0:2"
+echo "-- the Team+ and Member+ layers are real: the harness says so, and reads the files where the skillset keeps them --"
+## the Team+ and Member+ files are optional: a skillset without them has no such layer
+rigAssert "the harness does not say there is no + layer" "$( LC_ALL=C grep -c -F 'There is no + layer' "$rigHarness" || : )" 0
+rigAssert "the Team+ file is read beside magic-team.armed.md, where the skillset keeps the team's files" "$( LC_ALL=C grep -c -F '/magic-team/magic-team.armed-extended.md' "$rigHarness" ):$( [ -f "${rigHere%/sh-lib}/skillset/magic-team/magic-team/magic-team.armed.md" ] && echo beside )" "2:beside"
+rigAssert "the Member+ layer is built from the member's reference files and reads no armed-extended file" "$( LC_ALL=C grep -c -F 'armed-extended' "$rigHere"/*/AgentsHarnessSkills.include || : ):$( LC_ALL=C grep -c -F 'AgentsHarnessMemberPlusText' "$rigHere"/*/AgentsHarnessSkills.include )" "0:2"
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PROMPT CACHE LAYERS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

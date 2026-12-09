@@ -1,43 +1,9 @@
 #!/usr/bin/env bash
-## Behavioural check on the dialogs of the manager screen (sh-lib/manager/LocalManagerScreen.py) and on its status line, run
-## rather than read. The screen's own code runs through the stand-in terminal of the driver
-## (check-fixtures/manager-screen.driver.py), which opens a dialog of the rig's own with a control of every kind.
-## Held: a dialog is drawn from its declaration, framed, with its title, over the windows, and in the Turbo Vision
-## style with a shadow; it has the keys, so no key of a window, of a menu or of the screen works while it is open; Tab
-## and Shift-Tab move between its controls and its buttons; a field takes what is typed and Backspace; in a field of
-## several lines Enter is a new line; Space toggles a box and chooses a radio button; Up and Down pick in a list; Left
-## and Right go from button to button; Enter presses the first button, whose handler gets what every control holds;
-## what the handler refuses stands in the dialog, which stays open; Esc and Cancel close it and call nothing. The
-## message box holds a text whole, broken to the box, and one longer than its room scrolls; a box that comes while
-## another is open waits for it. The status line names only the keys that act for what has the keys: those of the
-## active window and of the selected row first and those of every window after them, the first to go where the line
-## is short; those of a menu while one is open; those of a dialog, by the control the keys are on, while one is open.
-## The dialogs are drawn in every style, in Magic with its own marks; each has an empty line under its top, and one
-## under its buttons where they cast no shadow; in Magic its lines are in the colour of the ground of its title tab,
-## that tab stands at its left, and its shadow at its right starts beside its second line. The keys every
-## terminal delivers: a plain key opens the menu bar, reads now, asks for help and takes the next style; Esc and
-## then a letter is Alt with that letter, for the menus and for the exit; and the key map is the style's: a bare q
-## ends the screen in none. Inside a container, with the selection on the row that goes
-## up, the left window shows the container itself and its keys act on it. A toggle of a view, the raw log in place
-## of the feed, all or active, is kept for the run of the screen whatever is selected. The help lists the keys
-## from the declaration.
-## And, with the real screen on a pseudo-terminal in front of a terminal that keeps its cells
-## (check-fixtures/manager-screen.vt.stub.py), in every style: while a field of a dialog, of one line or of several, has
-## the keys, the cursor shows, where what is typed goes, an emoji typed too, and stays there as the screen draws
-## again; while a button has them it shows nowhere; at the end it shows again.
-## Offline: nothing but the screen's own code runs, and no operation of the tooling is called.
-## Reconciled for F11.5: the list of two sessions that run is Active Sessions of Activity (the `sessions` command of the driver; `Launchpad`, the team and the participants are levels
-## of their own, put at with `at`); a session opens with Enter; the toggles of a view (the raw log, the log, all or active) are those of the transcript of a participant, the only thing
-## that has a log now; the roots are numbered 1 Dashboard, 2 Pending Questions, 3 Magic-Team (Agents); the menu View is one cell narrower.
-## Reconciled for F11.0: every dialog has bigger margins inside its frame (two empty lines under its top, one more
-## under its buttons, three blank cells at each side), so its box is four cells wider and two lines taller and what it
-## holds stands where it stood.
-## Reconciled for F11.5, the lists of Activity: the key `a` (all or only the active) is not offered there, as it has nothing to take: not in the status line, and not in the menu View.
-## Reconciled for the count of Pending Questions : the count of the asks is read whatever is shown, so the key that reads now forces it as well.
-## Reconciled for F11.6: the status line of a session names the send-message key too, `M Message`, between `k Kill` and `u Read`.
+## The manager screen's dialogs and status line, through a stand-in terminal and, for the cursor, a pseudo-terminal.
+## What is held: MAGIC.md, "What AgentsManagerScreenDialogCheck holds". Offline: no operation of the tooling is called.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigScreen="$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/manager/LocalManagerScreen.py"
+rigScreen="$( printf '%s' "$MDLT_ORIGIN"/myx/myx.distro-.local/sh-lib/*/LocalManagerScreen.py )"
 rigDriver="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -138,8 +104,7 @@ rigAssert "Right goes around to the first button, and Shift-Tab back to the cont
 rigAssert "no key of a window, of a menu or of the screen works while the dialog is open" "$( rigVal held.dialog ) $( rigVal held.quit ) [$( rigVal held.menu )] $( rigVal held.filter ) $( rigVal held.focus ) [$( rigVal held.notice )]" "rig:pick|p3 no [] all list []"
 rigAssert "the dialog shows what was chosen"                         "$( rigHas d2 '║   [X] alpha ' ) $( rigHas d2 '║   (•) one way ' ) $( rigHas d2 '║   > third ' ) $( rigHas d2 '║   b ' )" "1 1 1 1"
 rigAssert "Enter presses the first button: the dialog closes, and its handler has what every control holds" "[$( rigVal done.dialog )] [$( rigVal done.notice )]" "[] [pressed ok: name=typed notes=a\\nb who=b,a,c how=x pick=p3]"
-## The bottom line is the COMMAND LINE (the keys that act now); what a dialog's OK pressed
-## said is the screen's NOTICE, and that is where the assertion reads it.
+## what a dialog's OK handler said is the screen's notice, not the keys line at the bottom
 rigAssert "and the notice says it, as a short confirmation does" "[$( rigVal done.notice )]" "[pressed ok: name=typed notes=a\\nb who=b,a,c how=x pick=p3]"
 
 echo "-- a field of one line has a cursor, and Home, End, Left and Right move it: what is typed goes where it stands, Backspace takes the character before it --"
@@ -334,8 +299,7 @@ border inside 1 0 84
 cells st 39 0 120
 keys k
 get onUp
-## R3-era tree: the session holds its participants, and a participant holds its items, so the
-## transcript is two levels in: the participant, then its Transcript
+## the transcript is two levels in: the participant, then its Transcript
 keys DOWN
 turn
 keys ENTER
@@ -456,18 +420,18 @@ RIGSCRIPT
 rigGround(){ ## style, letter -- the look of that letter in that style as <text>/<ground> of the eight and, where they have their own shades, of the palette; then the ground of the dialog's text the same way
 	"$rigPython" -I -B - "$rigScreen" "$1" "$2" <<'RIGPY' 2>&1
 import importlib.util, sys
-spec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
-module.setStyle(sys.argv[2])
-own = module.STYLE_LOOKS.get(module.STYLE.get("looks"), {})
-def colours(look):
-    entry = own.get(look)
-    return (module.LOOKS[look][2], module.LOOKS[look][3], None, None) if entry is None else (entry[0], entry[1], entry[3], entry[4])
-text, ground, fineText, fineGround = colours([number for number, look in enumerate(module.LOOKS) if look[0] == sys.argv[3]][0])
-said = "%s/%s" % (text, ground) + ("" if fineText is None else " %d/%d" % (fineText, fineGround))
-text, ground, fineText, fineGround = colours(module.BOX)
-print(said + " dialog " + ground + ("" if fineGround is None else " %d" % fineGround))
+screenSpec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
+screenModule = importlib.util.module_from_spec(screenSpec)
+screenSpec.loader.exec_module(screenModule)
+screenModule.setStyle(sys.argv[2])
+ownLooks = screenModule.STYLE_LOOKS.get(screenModule.STYLE.get("looks"), {})
+def lookColours(lookIndex):
+    ownEntry = ownLooks.get(lookIndex)
+    return (screenModule.LOOKS[lookIndex][2], screenModule.LOOKS[lookIndex][3], None, None) if ownEntry is None else (ownEntry[0], ownEntry[1], ownEntry[3], ownEntry[4])
+textColour, groundColour, fineText, fineGround = lookColours([lookNumber for lookNumber, lookRow in enumerate(screenModule.LOOKS) if lookRow[0] == sys.argv[3]][0])
+saidText = "%s/%s" % (textColour, groundColour) + ("" if fineText is None else " %d/%d" % (fineText, fineGround))
+textColour, groundColour, fineText, fineGround = lookColours(screenModule.BOX)
+print(saidText + " dialog " + groundColour + ("" if fineGround is None else " %d" % fineGround))
 RIGPY
 }
 rigAssert "beside the face ▅ in the black of the shadow on the dialog, and under it, from one cell after its left, ▅ in the colour of the dialog on the black of the shadow: blocks on the cell's bottom edge, no half block, so the two meet into one shadow; in each of its colours" "$( for rigOne in s:tv-system b:tv-blue g:tv-gray ; do rigTag="t${rigOne%%:*}" ; printf '[%s %s %s %s %s %s %s]' "$( rigHas "$rigTag" ' »OK« ▅   Cancel  ▅' )" "$( rigHas "$rigTag" ' ▅▅▅▅▅▅  ▅▅▅▅▅▅▅▅▅▅' )" "$( rigHas "$rigTag" '▄' )" "$( rigHas "$rigTag" '▀' )" "$( rigRole "${rigTag}r" 30 22 40 )" "$( rigGround "${rigOne#*:}" "$( rigRole "${rigTag}r" 29 28 28 )" )" "$( rigGround "${rigOne#*:}" "$( rigRole "${rigTag}r" 30 23 23 )" )" ; done )" "[1 1 0 0 gZZZZZZggZZZZZZZZZZ black/white dialog white white/black dialog white][1 1 0 0 gZZZZZZggZZZZZZZZZZ black/white 16/248 dialog white 248 white/black 248/16 dialog white 248][1 1 0 0 gZZZZZZggZZZZZZZZZZ black/white 16/248 dialog white 248 white/black 248/16 dialog white 248]"
@@ -525,21 +489,21 @@ RIGSCRIPT
 rigLineOnTab(){ ## style, letter of a line, letter of a title tab -- "same" where the text of the line is the ground of the tab, on a terminal of eight colours and on one of 256, else the colours of both
 	"$rigPython" -I -B - "$rigScreen" "$1" "$2" "$3" <<'RIGPY' 2>&1
 import importlib.util, sys
-spec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
-module.setStyle(sys.argv[2])
-own = module.STYLE_LOOKS.get(module.STYLE.get("looks"), {})
-def colours(letter):
-    look = [number for number, entry in enumerate(module.LOOKS) if entry[0] == letter][0]
-    entry = own.get(look)
-    return (module.LOOKS[look][2], module.LOOKS[look][3], None, None) if entry is None else (entry[0], entry[1], entry[3], entry[4])
-line, tab = colours(sys.argv[3]), colours(sys.argv[4])
-print("same" if line[0] == tab[1] and line[2] == tab[3] else "%s/%s %s/%s on %s/%s %s/%s" % (line + tab))
+screenSpec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
+screenModule = importlib.util.module_from_spec(screenSpec)
+screenSpec.loader.exec_module(screenModule)
+screenModule.setStyle(sys.argv[2])
+ownLooks = screenModule.STYLE_LOOKS.get(screenModule.STYLE.get("looks"), {})
+def lookColours(lookLetter):
+    lookIndex = [lookNumber for lookNumber, ownEntry in enumerate(screenModule.LOOKS) if ownEntry[0] == lookLetter][0]
+    ownEntry = ownLooks.get(lookIndex)
+    return (screenModule.LOOKS[lookIndex][2], screenModule.LOOKS[lookIndex][3], None, None) if ownEntry is None else (ownEntry[0], ownEntry[1], ownEntry[3], ownEntry[4])
+lineColours, tabColours = lookColours(sys.argv[3]), lookColours(sys.argv[4])
+print("same" if lineColours[0] == tabColours[1] and lineColours[2] == tabColours[3] else "%s/%s %s/%s on %s/%s %s/%s" % (lineColours + tabColours))
 RIGPY
 }
 rigDown="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^nbd|//p' | LC_ALL=C grep -n '↓' | sed -n 1p | LC_ALL=C cut -d: -f1 )"
-rigAssert "every style: under the top of a dialog its empty lines, as under its buttons, its text on the line after them (F11.0: two lines under its top, one more under its buttons)" "$( for rigOne in tv bw nb ; do printf '[%s %s %s]' "$( rigVal "$rigOne.dialogBox" )" "$( rigVal "${rigOne}Under" )" "$( rigVal "${rigOne}Text" )" ; done )" "[30,4,60,32   What the rig asks.][30,4,60,32   What the rig asks.][30,4,60,32   What the rig asks.]"
+rigAssert "every style: under the top of a dialog its empty lines, as under its buttons, its text on the line after them (two lines under its top, one more under its buttons)" "$( for rigOne in tv bw nb ; do printf '[%s %s %s]' "$( rigVal "$rigOne.dialogBox" )" "$( rigVal "${rigOne}Under" )" "$( rigVal "${rigOne}Text" )" ; done )" "[30,4,60,32   What the rig asks.][30,4,60,32   What the rig asks.][30,4,60,32   What the rig asks.]"
 rigAssert "Basic B/W, whose buttons cast no shadow: an empty line under its buttons too" "[$( rigVal bwButtons | LC_ALL=C sed -e 's/^ *//' )] [$( rigVal bwFoot )]" "[[»OK«]  [ Cancel ]] []"
 rigAssert "Magic: the line over a dialog and the line at its foot in the colour of the ground of its title tab, in each of its colours; the marks of a scroll in the look they had" "$( for rigOne in nb:nu-blue ng:nu-gray ns:nu-system ; do rigTag="${rigOne%%:*}r" ; printf '[%s %s]' "$( rigLineOnTab "${rigOne#*:}" "$( rigRole "$rigTag" 1 2 2 )" T )" "$( rigLineOnTab "${rigOne#*:}" "$( rigRole "$rigTag" 32 2 2 )" T )" ; done ) $( rigRole nbs "${rigDown:-1}" 59 59 ) $( rigGround nu-blue G )" "[same same][same same][same same] G black/cyan 16/87 dialog cyan 87"
 rigAssert "Magic: the title tab of a dialog at its left, three cells in; a long one cut to leave three cells of the line at its right" "[$( rigVal nbTop )] [$( rigVal longTop )]" "[$( rigRepeat ▁ 3 ) A dialog of the rig $( rigRepeat ▁ 36 )] [$( rigRepeat ▁ 3 ) A title far longer than the box that holds it can s… $( rigRepeat ▁ 3 )]"
@@ -558,20 +522,18 @@ trap 'rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/rig" "$rigTmp/ws-rig"
 printf '#!/bin/sh\nexec bash "%s" "$@"\n' "$rigTools" > "$rigTmp/tools"
 chmod +x "$rigTmp/tools"
-## every dialog the screen declares is open at its start, each after the one before it closes: Esc up to the Free prompt,
-## whose prompt, of several lines, has the keys first; Tab to its name, of one line; Tab to OK; Shift-Tab back to the name
+## every declared dialog opens in turn: Esc up to the Free prompt, Tab to its name and to OK, Shift-Tab back
 rigPrompt="$( "$rigPython" -I -B - "$rigScreen" <<'RIGPY'
 import importlib.util, sys
-spec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
-screen = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(screen)
-print(list(screen.DIALOGS).index("prompt"))
+screenSpec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
+screenModule = importlib.util.module_from_spec(screenSpec)
+screenSpec.loader.exec_module(screenModule)
+print(list(screenModule.DIALOGS).index("prompt"))
 RIGPY
 )"
 rigSteps="await Dialog message
 cursor message"
-for rigOne in $( seq 1 "$rigPrompt" ) ; do rigSteps="$rigSteps
-keys \\e" ; done
+rigSteps="$rigSteps$( rigRepeat $'\nkeys \\e' "$rigPrompt" )"
 rigSteps="$rigSteps
 await Dialog prompt
 keys ab
