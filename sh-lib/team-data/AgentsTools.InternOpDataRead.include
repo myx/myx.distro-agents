@@ -122,11 +122,11 @@ AgentsToolsDataRead(){ ## <document-name> --lookup-folder <absolute-folder>... [
 			echo "$MDSC_CMD: data-read: ⛔ ERROR: --start-line and --end-line must be provided together" >&2
 			set +e ; return 1
 		fi
-		if ! printf '%s' "$startLine" | grep -Eq '^[0-9]+$' || [ "$startLine" -lt 1 ] ; then
+		if ! { case "$startLine" in ''|*[!0-9]*) false ;; esac ; } || [ "$startLine" -lt 1 ] ; then
 			echo "$MDSC_CMD: data-read: ⛔ ERROR: invalid --start-line: $startLine" >&2
 			set +e ; return 1
 		fi
-		if ! printf '%s' "$endLine" | grep -Eq '^[0-9]+$' || [ "$endLine" -lt 1 ] ; then
+		if ! { case "$endLine" in ''|*[!0-9]*) false ;; esac ; } || [ "$endLine" -lt 1 ] ; then
 			echo "$MDSC_CMD: data-read: ⛔ ERROR: invalid --end-line: $endLine" >&2
 			set +e ; return 1
 		fi

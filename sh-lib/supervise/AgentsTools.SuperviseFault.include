@@ -82,7 +82,7 @@ This fault blocks $faultItem, whose own Decisions carry a line about it."
 		--upsert-inbox-inquiry "$faultOwner" "$faultName" 2>&1 )" || faultSaid="$faultSaid
 $( printf '%s' "$?" )"
 	case "$faultSaid" in
-		*ERROR*) echo "$MDSC_CMD: ⛔ ERROR: --supervise-fault: the inquiry could not be filed in $faultOwner's inbox: $( printf '%s' "$faultSaid" | LC_ALL=C grep -m1 'ERROR' )" >&2 ; return 1 ;;
+		*ERROR*) echo "$MDSC_CMD: ⛔ ERROR: --supervise-fault: the inquiry could not be filed in $faultOwner's inbox: $( LC_ALL=C awk 'index($0, "ERROR") && !found { print ; found = 1; }' <<< "$faultSaid" )" >&2 ; return 1 ;;
 	esac
 	printf 'fault\t%s\t%s\t%s\t%s\n' "$faultRun" "$faultOwner" "$faultName" "${faultItem:--}"
 	## THE LINK, where a ruling on the work is read: one line in the item's own Decisions, naming the fault and the run.
@@ -93,7 +93,7 @@ $( printf '%s' "$?" )"
 		--intern-op-decisions-append magic-coordinator "$faultItem" --kind clarification --source "$faultName" --context agent-dispatcher-tools \
 		--text "tooling fault filed to $faultOwner: $faultName blocks run $faultRun" 2>&1 )" || faultLinked="ERROR $faultLinked"
 	case "$faultLinked" in
-		*ERROR*|*⛔*) echo "$MDSC_CMD: ⚠️ WARNING: --supervise-fault: the fault $faultName is filed, but $faultItem carries no line about it: $( printf '%s' "$faultLinked" | LC_ALL=C grep -m1 -e 'ERROR' -e '⛔' )" >&2 ; return 0 ;;
+		*ERROR*|*⛔*) echo "$MDSC_CMD: ⚠️ WARNING: --supervise-fault: the fault $faultName is filed, but $faultItem carries no line about it: $( LC_ALL=C awk '( index($0, "ERROR") || index($0, "⛔") ) && !found { print ; found = 1; }' <<< "$faultLinked" )" >&2 ; return 0 ;;
 	esac
 	printf 'linked\t%s\t%s\n' "$faultItem" "$faultName"
 	return 0

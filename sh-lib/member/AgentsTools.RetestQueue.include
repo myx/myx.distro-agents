@@ -137,8 +137,8 @@ AgentsToolsRetestQueue(){ ## operation, its arguments... -- one request into the
 	## each test and file once, however often it was named
 	queueTests="$( printf '%s' "$queueTests" | awk '! isSeen[$0]++' )"
 	queueFiles="$( printf '%s' "$queueFiles" | awk '! isSeen[$0]++' )"
-	queueTestCount="$( printf '%s' "$queueTests" | grep -c . || : )"
-	queueFileCount="$( printf '%s' "$queueFiles" | grep -c . || : )"
+	queueTestCount="$( printf '%s' "$queueTests" | LC_ALL=C awk 'length($0) > 0 { lineCount++; } END { print lineCount + 0; }' )"
+	queueFileCount="$( printf '%s' "$queueFiles" | LC_ALL=C awk 'length($0) > 0 { lineCount++; } END { print lineCount + 0; }' )"
 	mkdir -p "$retestStore/waiting" 2> /dev/null && [ -w "$retestStore/waiting" ] || {
 		echo "⛔ ERROR: $MDSC_CMD $queueOp: cannot use the machine's retest queue: $retestStore -- nothing was queued" >&2 ; return 1
 	}
@@ -261,7 +261,7 @@ AgentsToolsRetestRunTests(){ ## batch folder, number of the copy, its source roo
 		if [ -n "$runStopped" ] && [ -z "$runRc" ] ; then printf '%s\n' "$runTest" >> "$runWork/$runNo.stopped" ; continue ; fi
 		case "${runFolder:+$runRc}" in
 			0) printf '%s passed\n' "$runTest" ; printf '%s\n' "$runTest" >> "$runWork/$runNo.ran" ;;
-			'') printf '%s the runner gave no result for it: %s\n' "$runTest" "$( LC_ALL=C grep . "$runWork/$runNo.out" | tail -n 1 | LC_ALL=C cut -c1-200 )" ;;
+			'') printf '%s the runner gave no result for it: %s\n' "$runTest" "$( LC_ALL=C awk 'length($0) > 0 { last = $0; } END { if ( last != "" ) { print substr(last, 1, 200); } }' "$runWork/$runNo.out" )" ;;
 			*) printf '%s failed rc=%s log: %s\n' "$runTest" "$runRc" "$runFolder/$runTest.log" ; printf '%s\n' "$runTest" >> "$runWork/$runNo.ran" ;;
 		esac
 	done < "$runFile" >> "$runWork/$runNo.outcome"
@@ -464,7 +464,7 @@ AgentsToolsRetestDrain(){ ## operation, its arguments... -- everything that wait
 			printf 'RETEST rest %s -- about %s: %s passed, %s passed on this very state before and not run again%s\n' \
 				"$( grep -q -v -e ' passed$' -e ' before ' "$drainWork/1.outcome" && printf FAIL || printf PASS )" "$( AgentsToolsRetestCopyName "$drainOwn" )" \
 				"$( grep -c ' passed$' "$drainWork/1.outcome" )" "$( grep -c ' before ' "$drainWork/1.outcome" )" \
-				"$( LC_ALL=C grep -v -e ' passed$' -e ' before ' "$drainWork/1.outcome" | sed -e 's/ .*//' | LC_ALL=C tr '\n' ' ' | sed -e 's/ $//' -e 's/^\(..*\)$/, FAILED OR NOT RUN: \1/' )"
+				"$( LC_ALL=C awk '{ if ( $0 !~ / passed$/ && $0 !~ / before / ) { out = out ( out != "" ? " " : "" ) $1; } } END { if ( out != "" ) { printf ", FAILED OR NOT RUN: %s", out; } }' "$drainWork/1.outcome" )"
 		fi
 	fi
 	rm -rf "$drainWork"
@@ -491,7 +491,7 @@ AgentsToolsRetestResult(){ ## operation, request id... -- where each request sta
 			printf 'RETEST %s RUNNING -- asked by %s about %s: it is in the batch being run -- %s\n' "$resultId" "$( LC_ALL=C sed -n "/^by: /{ s/^by: //p; q; }" "$resultFile" 2> /dev/null )" "$( LC_ALL=C sed -n "/^about: /{ s/^about: //p; q; }" "$resultFile" 2> /dev/null )" "$( LC_ALL=C sed -n "/^why: /{ s/^why: //p; q; }" "$resultFile" 2> /dev/null )"
 		elif [ -f "$retestStore/waiting/$resultId.request" ] ; then
 			resultFile="$retestStore/waiting/$resultId.request"
-			resultAhead="$( ls "$retestStore/waiting" 2> /dev/null | LC_ALL=C grep '\.request$' | awk -v ownName="$resultId.request" '$0 < ownName { aheadCount++ ; } END { print aheadCount + 0 ; }' )"
+			resultAhead="$( LC_ALL=C awk -v ownName="$resultId.request" '$0 ~ /\.request$/ && $0 < ownName { aheadCount++ ; } END { print aheadCount + 0 ; }' < <( ls "$retestStore/waiting" 2> /dev/null ) )"
 			printf 'RETEST %s WAITING -- asked by %s about %s: the next batch takes it, with %s request(s) that came before it -- %s\n' "$resultId" "$( LC_ALL=C sed -n "/^by: /{ s/^by: //p; q; }" "$resultFile" 2> /dev/null )" "$( LC_ALL=C sed -n "/^about: /{ s/^about: //p; q; }" "$resultFile" 2> /dev/null )" "$resultAhead" "$( LC_ALL=C sed -n "/^why: /{ s/^why: //p; q; }" "$resultFile" 2> /dev/null )"
 		else
 			printf 'RETEST %s UNKNOWN -- no request of that id is in the queue of this machine (%s); a finished one is kept seven days\n' "$resultId" "$retestStore"

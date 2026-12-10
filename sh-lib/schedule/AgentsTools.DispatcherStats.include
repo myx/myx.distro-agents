@@ -101,7 +101,7 @@ AgentsToolsStatsCheck(){ ## the operation, its arguments...
 		if ! cmp -s "$MMDAPP/.local/agents/stats/$checkName.index" "$checkDir/$checkName.index" ; then
 			checkRc=1
 			printf 'STATS-CHECK: %s.index differs from the rebuild (< the store, > the rebuild):\n' "$checkName"
-			diff "$MMDAPP/.local/agents/stats/$checkName.index" "$checkDir/$checkName.index" | LC_ALL=C grep '^[<>]' | sed -n 1,10p
+			diff "$MMDAPP/.local/agents/stats/$checkName.index" "$checkDir/$checkName.index" | LC_ALL=C awk '/^[<>]/ { if ( ++n <= 10 ) { print } }'
 		fi
 	done
 	rm -rf "$checkDir"

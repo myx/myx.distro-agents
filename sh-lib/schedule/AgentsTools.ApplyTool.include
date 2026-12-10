@@ -319,7 +319,7 @@ DistroAgentsTestingApplyPlan(){ ## repository, scratch
 				echo "at base: $planFile (this work: $planChanged)"
 			else
 				planMerged="$( mktemp "$planScratch/stage.plan.XXXXXX" 2> /dev/null )" || :
-				if [ -n "$planMerged" ] && diff3 -m "$planMine" "$planBase" "$planLive" > "$planMerged" 2> /dev/null && [ "$( diff -u "$planBase" "$planMine" 2> /dev/null | LC_ALL=C grep -e '^[+-]' | LC_ALL=C grep -v -e '^+++' -e '^---' || : )" = "$( diff -u "$planLive" "$planMerged" 2> /dev/null | LC_ALL=C grep -e '^[+-]' | LC_ALL=C grep -v -e '^+++' -e '^---' || : )" ] ; then
+				if [ -n "$planMerged" ] && diff3 -m "$planMine" "$planBase" "$planLive" > "$planMerged" 2> /dev/null && [ "$( diff -u "$planBase" "$planMine" 2> /dev/null | LC_ALL=C awk '/^[+-]/ && !/^\+\+\+/ && !/^---/' || : )" = "$( diff -u "$planLive" "$planMerged" 2> /dev/null | LC_ALL=C awk '/^[+-]/ && !/^\+\+\+/ && !/^---/' || : )" ] ; then
 					echo "MOVED, merges clean and exact now: $planFile (this work: $planChanged)"
 				else
 					echo "🙋 WARNING: MOVED, DOES NOT MERGE: $planFile" ; planBad=1
@@ -408,7 +408,7 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 				printf 'base\n' > "$applyStageDir/kind.$applyStep"
 				cp -p "$applyMine" "$applyCand" 2> /dev/null || { echo "cannot copy $applyFile" ; applyBad=1 ; break 2 ; }
 			else
-				if diff3 -m "$applyMine" "$applyBase" "$applyLive" > "$applyCand.merge" 2> /dev/null && [ "$( diff -u "$applyBase" "$applyMine" 2> /dev/null | LC_ALL=C grep -e '^[+-]' | LC_ALL=C grep -v -e '^+++' -e '^---' || : )" = "$( diff -u "$applyLive" "$applyCand.merge" 2> /dev/null | LC_ALL=C grep -e '^[+-]' | LC_ALL=C grep -v -e '^+++' -e '^---' || : )" ] ; then
+				if diff3 -m "$applyMine" "$applyBase" "$applyLive" > "$applyCand.merge" 2> /dev/null && [ "$( diff -u "$applyBase" "$applyMine" 2> /dev/null | LC_ALL=C awk '/^[+-]/ && !/^\+\+\+/ && !/^---/' || : )" = "$( diff -u "$applyLive" "$applyCand.merge" 2> /dev/null | LC_ALL=C awk '/^[+-]/ && !/^\+\+\+/ && !/^---/' || : )" ] ; then
 					printf 'merged\n' > "$applyStageDir/kind.$applyStep"
 					cat "$applyCand.merge" > "$applyCand" || { rm -f "$applyCand.merge" ; echo "cannot copy $applyFile" ; applyBad=1 ; break 2 ; }
 					rm -f "$applyCand.merge"

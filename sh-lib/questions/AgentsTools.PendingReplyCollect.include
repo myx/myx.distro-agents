@@ -131,7 +131,7 @@ AgentsToolsPendingReplyCollectOne(){ ## record file
 					printf 'ANSWERED %s %s | %s | %s\n' "$oneId" "${oneTag:--}" "$oneFirst" "$oneVerdict"
 					## What he wrote with the verdict comes with it, under its line: the words on the
 					## verdict's own line, and each message beside it, as the read gave them.
-					printf '%s\n' "$oneRead" | LC_ALL=C grep -E '^(VERDICT-TEXT|CLARIFICATION): ' | sed 's/^/  /' || :
+					LC_ALL=C awk '/^(VERDICT-TEXT|CLARIFICATION): / { print "  " $0 }' <<< "$oneRead" || :
 				;;
 				*"ESCALATION: $oneId open"*)
 					collectOutcome="OPEN"

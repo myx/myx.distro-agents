@@ -196,7 +196,7 @@
 				--context --intern-op-agent-spawn-proxy )" || spawnCollected=""
 			echo "PENDING_ANSWERED=$( printf '%s\n' "$spawnCollected" | grep -c '^ANSWERED ' )"
 			echo "PENDING_OPEN=$( printf '%s\n' "$spawnCollected" | grep -c -E '^(OPEN|UNMATCHED|UNREADABLE) ' )"
-			printf '%s\n' "$spawnCollected" | LC_ALL=C grep -E '^(ANSWERED|OPEN|UNMATCHED|UNREADABLE) ' | sed 's/^/PENDING_REPLY=/' || :
+			LC_ALL=C awk '/^(ANSWERED|OPEN|UNMATCHED|UNREADABLE) / { print "PENDING_REPLY=" $0 }' <<< "$spawnCollected" || :
 			AgentsToolsSpawnProxyOpenQuestionWarn "${sessionThread:-$sessionPrintback}" "$callerName" "$spawnCollected" "$eventTrackThread" "$spawnerMember"
 			## Kept beside the status, never folded into it: this is what separates a real failure from a silent no-op.
 			echo "LAUNCHED=$( AgentsToolsSpawnProxySawSentinel "$MDAT_SPAWN_LAUNCH_MARKER" && echo true || echo false )"

@@ -6,12 +6,20 @@
 
 type AgentsReviewTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-local sendBy="$1" sendRecord="$2" sendBody="$3" sendSpawn="${2##*/}" sendMember sendThread="" sendOut
+local sendBy="$1" sendRecord="$2" sendBody="$3" sendSpawn="${2##*/}" sendMember="" sendThread="" sendOut sendFieldLine sendFirst
 sendSpawn="${sendSpawn%.spawn.md}"
-sendMember="$( AgentsToolsFrontmatterKey "$sendRecord" owner )"
+## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.
+sendMember="" ; sendThread="" ; sendFirst=""
+while IFS= read -r sendFieldLine || [ -n "$sendFieldLine" ] ; do
+	if [ -z "$sendFirst" ] ; then [ "$sendFieldLine" = "---" ] || break ; sendFirst=1 ; continue ; fi
+	[ "$sendFieldLine" != "---" ] || break
+	case "$sendFieldLine" in
+		'owner: '*) sendMember="${sendFieldLine#owner: }" ;;
+		'session-thread: '*) sendThread="${sendFieldLine#session-thread: }" ;;
+	esac
+done < "$sendRecord"
 [ -n "$sendMember" ] || { printf 'not sent: spawn %s names no owner member to address\n' "$sendSpawn" ; return 1 ; }
 [ "$sendMember" != "$sendBy" ] || { printf 'not sent: the sending member %s is the child member itself, and its own Wait ignores what it authored\n' "$sendBy" ; return 1 ; }
-sendThread="$( AgentsToolsFrontmatterKey "$sendRecord" session-thread )"
 if [ -z "$sendThread" ] || [ "$sendThread" = "-" ] ; then
 	type AgentsSpawnedThreadOfRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	sendThread="$( AgentsSpawnedThreadOfRecord "$sendRecord" )"

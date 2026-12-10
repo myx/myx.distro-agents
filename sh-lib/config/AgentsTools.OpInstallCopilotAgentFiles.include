@@ -27,9 +27,8 @@
 			set +e ; return 1
 		}
 
-		## One line so `local` masks grep's exit 1 on a legitimately empty member set.
 		local memberDirs ; memberDirs="$( AgentsToolsClientAccessRootsMembers acting )"
-		local memberCount="$( printf '%s' "$memberDirs" | grep -c '' )"
+		local memberCount="$( printf '%s' "$memberDirs" | LC_ALL=C awk 'END { print NR + 0; }' )"
 		if [ "$memberCount" -lt 1 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --install-copilot-agent-files: this workspace resolved no member skillset directories -- refusing to write copilot agent files for zero members" >&2
 			set +e ; return 1

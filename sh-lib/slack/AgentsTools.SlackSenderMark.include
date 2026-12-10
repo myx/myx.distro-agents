@@ -38,7 +38,7 @@ AgentsToolsMemberSlackSenderMark(){
 	}
 	markKnown="$( markLoad )"
 	## The accounts the read shows, taken once for the two passes below.
-	markIds="$( printf '%s\n' "$markIn" | { LC_ALL=C grep -o -E '^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|' | awk '{ print $3 ; }' ; printf '%s\n' "$markIn" | LC_ALL=C grep -o -E '"user":"U[A-Z0-9]+"' | sed 's/^"user":"//; s/"$//' ; } | LC_ALL=C sort -u )"
+	markIds="$( LC_ALL=C awk '{ while ( match($0, /^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|/) ) { split( substr($0, RSTART, RLENGTH), f, " " ) ; if ( !seen[f[3]]++ ) { print f[3] ; } ; $0 = substr($0, RSTART+RLENGTH) ; } ; while ( match($0, /"user":"U[A-Z0-9]+"/) ) { u = substr($0, RSTART+8, RLENGTH-9) ; if ( !seen[u]++ ) { print u ; } ; $0 = substr($0, RSTART+RLENGTH) ; } }' <<< "$markIn" )"
 	## A person with no record is recorded here, on contact, by --contacted-by (its Slack profile), once; the store is read again after.
 	for markId in $markIds ; do
 		[ "$markId" != "$markOwner" ] || continue

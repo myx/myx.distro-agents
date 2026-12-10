@@ -139,7 +139,7 @@ AgentsToolsSuperviseResume(){ ## [--workspace <path>]...
 				;;
 				*) printf 'held %s %s %s the return of %s did not start it again: %s\n' "${resumeWs##*/}" \
 					"${resumeRun:0:8}" "$resumeMember" "$resumeItem" \
-					"$( printf '%s' "$resumeOut" | LC_ALL=C grep -m1 -e 'ERROR' -e 'RETURN: ' | cut -c1-200 )" ;;
+					"$( LC_ALL=C awk '( index($0, "ERROR") || index($0, "RETURN: ") ) && !found { print substr($0, 1, 200) ; found = 1; }' <<< "$resumeOut" )" ;;
 			esac
 			resumeRc=0
 		done 3<<< "$( AgentsToolsSpawnedRecordRows "$resumeWs" status routine owner spawns spawned-by killed-at 2> /dev/null )"

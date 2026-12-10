@@ -326,7 +326,7 @@ AgentsToolsScheduleDutyKeptHeld(){ ## session
 
 ## Prints the member's live work-duty record, rc 1 for none; the answer is kept per pass until a start.
 AgentsToolsScheduleWorkDutyRecord(){ ## member
-	local dutyRecord dutySpawn dutyRoutineName dutyOwner dutyStatus dutyDetached dutyPass="${agentsSchedulePassNow:-}:${agentsSchedulePassStarted:-}"
+	local dutyRecord dutySpawn dutyRoutineName="" dutyOwner="" dutyStatus="" dutyDetached="" dutyPass="${agentsSchedulePassNow:-}:${agentsSchedulePassStarted:-}" dutyFieldLine dutyFirst
 	if [ -n "${agentsSchedulePassNow:-}" ] && [ "${agentsSchedulePassDutyAt:-}" = "$dutyPass" ] ; then
 		case "${agentsSchedulePassDuty:-}" in
 			*"|$1="*)
@@ -344,12 +344,20 @@ AgentsToolsScheduleWorkDutyRecord(){ ## member
 	while IFS= read -r dutyRecord ; do
 		[ -f "$dutyRecord" ] || continue
 		type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-		AgentsToolsFrontmatterKeyInto dutyRoutineName "$dutyRecord" routine
+		## The record's frontmatter is read once and the four fields taken from it, never a re-read per field.
+		dutyRoutineName="" ; dutyOwner="" ; dutyStatus="" ; dutyDetached="" ; dutyFirst=""
+		while IFS= read -r dutyFieldLine || [ -n "$dutyFieldLine" ] ; do
+			if [ -z "$dutyFirst" ] ; then [ "$dutyFieldLine" = "---" ] || break ; dutyFirst=1 ; continue ; fi
+			[ "$dutyFieldLine" != "---" ] || break
+			case "$dutyFieldLine" in
+				'routine: '*) dutyRoutineName="${dutyFieldLine#routine: }" ;;
+				'owner: '*) dutyOwner="${dutyFieldLine#owner: }" ;;
+				'status: '*) dutyStatus="${dutyFieldLine#status: }" ;;
+				'duty-detached: '*) dutyDetached="${dutyFieldLine#duty-detached: }" ;;
+			esac
+		done < "$dutyRecord"
 		AgentsToolsDutyRoutineIs "$dutyRoutineName" || continue
-		AgentsToolsFrontmatterKeyInto dutyOwner "$dutyRecord" owner
-		AgentsToolsFrontmatterKeyInto dutyStatus "$dutyRecord" status
 		[ "$dutyOwner" = "$1" ] && [ "$dutyStatus" = "spawn-started" ] || continue
-		AgentsToolsFrontmatterKeyInto dutyDetached "$dutyRecord" duty-detached
 		[ -z "$dutyDetached" ] || continue
 		dutySpawn="${dutyRecord##*/}" ; dutySpawn="${dutySpawn%.spawn.md}"
 		type AgentsToolsLivenessOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
@@ -395,14 +403,22 @@ AgentsToolsScheduleDutyRestartDue(){ ## member
 
 ## Closes an open record whose process and supervisor are both gone; unknown is never gone.
 AgentsToolsScheduleDutyStaleClose(){ ## work-duty or spawn record
-	local staleRecord="$1" staleSpawn staleAt staleStatus staleProcess
+	local staleRecord="$1" staleSpawn staleAt staleStatus="" staleProcess="" staleFieldLine staleFirst
 	[ -f "$staleRecord" ] || return 0
 	staleSpawn="${staleRecord##*/}" ; staleSpawn="${staleSpawn%.spawn.md}"
 	type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	AgentsToolsFrontmatterKeyInto staleStatus "$staleRecord" status
+	## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.
+	staleStatus="" ; staleProcess="" ; staleFirst=""
+	while IFS= read -r staleFieldLine || [ -n "$staleFieldLine" ] ; do
+		if [ -z "$staleFirst" ] ; then [ "$staleFieldLine" = "---" ] || break ; staleFirst=1 ; continue ; fi
+		[ "$staleFieldLine" != "---" ] || break
+		case "$staleFieldLine" in
+			'status: '*) staleStatus="${staleFieldLine#status: }" ;;
+			'run-process: '*) staleProcess="${staleFieldLine#run-process: }" ;;
+		esac
+	done < "$staleRecord"
 	[ "$staleStatus" = spawn-started ] || return 0
 	## No run-process means no console ever started, so there is nothing to wait for on any host.
-	AgentsToolsFrontmatterKeyInto staleProcess "$staleRecord" run-process
 	if [ -z "$staleProcess" ] ; then
 		staleAt="$( date '+%Y-%m-%d %H:%M %z' 2> /dev/null )" || staleAt="an unknown time"
 		type AgentsToolsSpawnProxyCloseSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
@@ -429,25 +445,33 @@ AgentsToolsScheduleDutyStaleClose(){ ## work-duty or spawn record
 
 ## Detaches a duty held inside another session past the bound: lock back and record marked, nothing signalled.
 AgentsToolsScheduleDutyBlockedDetach(){ ## the duty's spawn record
-	local blockedRecord="$1" blockedBound="${MDAT_DUTY_BLOCKED_SECONDS:-900}" blockedMember blockedRun blockedSession blockedSpawn blockedAt blockedValue blockedIn blockedFounder blockedStatus blockedDetached blockedStarted blockedFounderOwner blockedFounderRoutine
+	local blockedRecord="$1" blockedBound="${MDAT_DUTY_BLOCKED_SECONDS:-900}" blockedMember="" blockedRun blockedSession="" blockedSpawn="" blockedAt blockedValue="" blockedIn blockedFounder blockedStatus="" blockedDetached="" blockedStarted="" blockedFounderOwner blockedFounderRoutine blockedFieldLine blockedFirst=""
 	[ -f "$blockedRecord" ] || return 1
 	case "$blockedBound" in ''|*[!0-9]*|0) blockedBound=900 ;; esac
 	type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	AgentsToolsFrontmatterKeyInto blockedStatus "$blockedRecord" status
+	## The record's frontmatter is read once and its fields taken from it, never a re-read per field.
+	while IFS= read -r blockedFieldLine || [ -n "$blockedFieldLine" ] ; do
+		if [ -z "$blockedFirst" ] ; then [ "$blockedFieldLine" = "---" ] || break ; blockedFirst=1 ; continue ; fi
+		[ "$blockedFieldLine" != "---" ] || break
+		case "$blockedFieldLine" in
+			'status: '*) blockedStatus="${blockedFieldLine#status: }" ;;
+			'duty-detached: '*) blockedDetached="${blockedFieldLine#duty-detached: }" ;;
+			'session-id: '*) blockedSession="${blockedFieldLine#session-id: }" ;;
+			'spawn-id: '*) blockedSpawn="${blockedFieldLine#spawn-id: }" ;;
+			'started-at: '*) blockedStarted="${blockedFieldLine#started-at: }" ;;
+			'owner: '*) blockedMember="${blockedFieldLine#owner: }" ;;
+			'routine-lock: '*) blockedValue="${blockedFieldLine#routine-lock: }" ;;
+		esac
+	done < "$blockedRecord"
 	[ "$blockedStatus" = "spawn-started" ] || return 1
-	AgentsToolsFrontmatterKeyInto blockedDetached "$blockedRecord" duty-detached
 	[ -z "$blockedDetached" ] || return 1
-	AgentsToolsFrontmatterKeyInto blockedSession "$blockedRecord" session-id
-	AgentsToolsFrontmatterKeyInto blockedSpawn "$blockedRecord" spawn-id
 	[ -n "$blockedSession" ] && [ -n "$blockedSpawn" ] && [ "$blockedSession" != "$blockedSpawn" ] || return 1
-	AgentsToolsFrontmatterKeyInto blockedStarted "$blockedRecord" started-at
 	## No stamp, no age: an empty line must never reach the converter.
 	[ -n "$blockedStarted" ] || return 1
 	blockedAt="$( printf '%s\n' "$blockedStarted" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
 	case "$blockedAt" in ''|*[!0-9]*) return 1 ;; esac
 	blockedIn=$(( ${agentsSchedulePassNow:-$( date +%s )} - blockedAt ))
 	[ "$blockedIn" -ge "$blockedBound" ] || return 1
-	AgentsToolsFrontmatterKeyInto blockedMember "$blockedRecord" owner
 	## A session founded by a duty run of the same owner is the duty's own, since restarts join it.
 	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	type AgentsToolsDutyRoutineIs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.include"
@@ -458,7 +482,6 @@ AgentsToolsScheduleDutyBlockedDetach(){ ## the duty's spawn record
 		[ "$blockedFounderOwner" != "$blockedMember" ] || ! AgentsToolsDutyRoutineIs "$blockedFounderRoutine" || return 1
 	fi
 	blockedRun="${blockedRecord##*/}" ; blockedRun="${blockedRun%.spawn.md}"
-	AgentsToolsFrontmatterKeyInto blockedValue "$blockedRecord" routine-lock
 	if [ -n "$blockedValue" ] ; then
 		type AgentsToolsRoutineLockUnlock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineLock.include"
 		AgentsToolsRoutineLockUnlock "$blockedValue" "$blockedSession" "$blockedRun detached: inside session $blockedSession past its bound of $blockedBound s, $blockedIn s in" || :
@@ -804,18 +827,26 @@ AgentsToolsScheduleOffDutyEnd(){ ## the duty's spawn record, whether the flags a
 
 ## Dismisses a non-duty run whose CheckList holds nothing pending; the idle test is Dismiss's own.
 AgentsToolsScheduleIdleNoWorkEnd(){ ## the run's spawn record
-	local idleRecord="$1" idleSpawn idleList="" idleSession="" idleRoutine idleOwner
+	local idleRecord="$1" idleSpawn idleList="" idleSession="" idleRoutine="" idleOwner="" idleFieldLine idleFirst
 	idleSpawn="${idleRecord##*/}" ; idleSpawn="${idleSpawn%.spawn.md}"
 	type AgentsToolsDutyRoutineIs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.include"
 	type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	AgentsToolsFrontmatterKeyInto idleRoutine "$idleRecord" routine
+	## The record's frontmatter is read once and the three fields taken from it, never a re-read per field.
+	idleFirst=""
+	while IFS= read -r idleFieldLine || [ -n "$idleFieldLine" ] ; do
+		if [ -z "$idleFirst" ] ; then [ "$idleFieldLine" = "---" ] || break ; idleFirst=1 ; continue ; fi
+		[ "$idleFieldLine" != "---" ] || break
+		case "$idleFieldLine" in
+			'routine: '*) idleRoutine="${idleFieldLine#routine: }" ;;
+			'session-id: '*) idleSession="${idleFieldLine#session-id: }" ;;
+			'owner: '*) idleOwner="${idleFieldLine#owner: }" ;;
+		esac
+	done < "$idleRecord"
 	AgentsToolsDutyRoutineIs "$idleRoutine" && return 1
-	AgentsToolsFrontmatterKeyInto idleSession "$idleRecord" session-id
 	case "$idleSession" in ''|*[!A-Za-z0-9._-]*) idleSession="$idleSpawn" ;; esac
 	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 	AgentsToolsPendingKeys has "session-id: $idleSession" && return 1
 	type AgentsSessionChecklistOpenInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSeed.include"
-	AgentsToolsFrontmatterKeyInto idleOwner "$idleRecord" owner
 	AgentsSessionChecklistOpenInto idleList "$idleSpawn" "$idleOwner"
 	[ -z "$idleList" ] || return 1
 	AgentsToolsScheduleDismiss "$idleRecord" "its work is done: its list holds nothing pending and it waits"
@@ -836,7 +867,7 @@ AgentsToolsScheduleDutyCache(){ ## spawn record
 
 ## rc 0 where a live run needs this duty, or another non-duty run of the member is live.
 AgentsToolsScheduleInSession(){ ## the duty's spawn record, member
-	local sessionOther sessionOwner sessionStatus sessionRoutine
+	local sessionOther sessionOwner="" sessionStatus="" sessionRoutine="" sessionFieldLine sessionFirst
 	type AgentsToolsDutyRoutineIs > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.DutyRoutine.include"
 	type AgentsToolsSessionDismissHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 	! AgentsToolsSessionDismissHeld "$1" > /dev/null || return 0
@@ -844,11 +875,19 @@ AgentsToolsScheduleInSession(){ ## the duty's spawn record, member
 	while IFS= read -r sessionOther ; do
 		[ -f "$sessionOther" ] && [ "$sessionOther" != "$1" ] || continue
 		type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-		AgentsToolsFrontmatterKeyInto sessionOwner "$sessionOther" owner
+		## The record's frontmatter is read once and the three fields taken from it, never a re-read per field.
+		sessionOwner="" ; sessionStatus="" ; sessionRoutine="" ; sessionFirst=""
+		while IFS= read -r sessionFieldLine || [ -n "$sessionFieldLine" ] ; do
+			if [ -z "$sessionFirst" ] ; then [ "$sessionFieldLine" = "---" ] || break ; sessionFirst=1 ; continue ; fi
+			[ "$sessionFieldLine" != "---" ] || break
+			case "$sessionFieldLine" in
+				'owner: '*) sessionOwner="${sessionFieldLine#owner: }" ;;
+				'status: '*) sessionStatus="${sessionFieldLine#status: }" ;;
+				'routine: '*) sessionRoutine="${sessionFieldLine#routine: }" ;;
+			esac
+		done < "$sessionOther"
 		[ "$sessionOwner" = "$2" ] || continue
-		AgentsToolsFrontmatterKeyInto sessionStatus "$sessionOther" status
 		[ "$sessionStatus" = "spawn-started" ] || continue
-		AgentsToolsFrontmatterKeyInto sessionRoutine "$sessionOther" routine
 		AgentsToolsDutyRoutineIs "$sessionRoutine" && continue
 		type AgentsToolsSessionRecordLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 		AgentsToolsSessionRecordLive "$sessionOther" && return 0
@@ -860,7 +899,7 @@ AgentsToolsScheduleInSession(){ ## the duty's spawn record, member
 AgentsToolsScheduleDutyLifetime(){ ## the duty's spawn record, member, whether the flags allow (yes|no), whether the member is on vacation (yes|no)
 	local lifeRecord="$1" lifeMember="$2" lifeAllowed="$3" lifeVacation="${4:-no}" lifeSpawn lifeSince lifeIdle lifeLimit="" lifeWhy lifeSession=""
 	AgentsToolsScheduleOffDutyEnd "$lifeRecord" "$lifeAllowed" && return 0
-	local lifeCacheRound lifeCacheLife lifeCacheTurns lifeNow lifeOffset lifeRest lifeNextStart lifeKeep="" lifeRead
+	local lifeCacheRound lifeCacheLife lifeCacheTurns lifeNow lifeOffset lifeRest lifeNextStart lifeKeep="" lifeRead lifeFieldLine lifeFirst
 	lifeSpawn="${lifeRecord##*/}" ; lifeSpawn="${lifeSpawn%.spawn.md}"
 	if [ "$lifeVacation" = yes ] ; then
 		AgentsToolsScheduleDismiss "$lifeRecord" "the member is on vacation" now
@@ -891,10 +930,18 @@ AgentsToolsScheduleDutyLifetime(){ ## the duty's spawn record, member, whether t
 	fi
 	if [ "$lifeAllowed" != yes ] ; then
 		type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-		AgentsToolsFrontmatterKeyInto lifeCacheRound "$lifeRecord" duty-cache-round
+		## The record's frontmatter is read once and the three fields taken from it, never a re-read per field.
+		lifeCacheRound="" ; lifeCacheLife="" ; lifeCacheTurns="" ; lifeFirst=""
+		while IFS= read -r lifeFieldLine || [ -n "$lifeFieldLine" ] ; do
+			if [ -z "$lifeFirst" ] ; then [ "$lifeFieldLine" = "---" ] || break ; lifeFirst=1 ; continue ; fi
+			[ "$lifeFieldLine" != "---" ] || break
+			case "$lifeFieldLine" in
+				'duty-cache-round: '*) lifeCacheRound="${lifeFieldLine#duty-cache-round: }" ;;
+				'duty-cache-life: '*) lifeCacheLife="${lifeFieldLine#duty-cache-life: }" ;;
+				'duty-cache-turns: '*) lifeCacheTurns="${lifeFieldLine#duty-cache-turns: }" ;;
+			esac
+		done < "$lifeRecord"
 		if [ -n "$lifeCacheRound" ] ; then
-			AgentsToolsFrontmatterKeyInto lifeCacheLife "$lifeRecord" duty-cache-life
-			AgentsToolsFrontmatterKeyInto lifeCacheTurns "$lifeRecord" duty-cache-turns
 			type AgentsToolsScheduleClock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 			read -r lifeNow lifeOffset lifeRest <<< "$( AgentsToolsScheduleClock )"
 			lifeNextStart="$( AgentsToolsScheduleNextWorkStart "$lifeNow" "$lifeOffset" )"
@@ -947,7 +994,7 @@ AgentsToolsScheduleStartedDutyRecords(){
 
 ## Keeps the work-duty sessions by the flags (MAGIC.md, "The schedule include: starting the duties").
 AgentsToolsScheduleWorkDuty(){ ## [variable name: filled with each part's seconds]
-	local dutyFlags dutyWork=no dutyCoordinator=no dutyMember dutyDir dutyAllowed dutyRecord dutyLook="" dutyLookOut="" dutyWhy="" dutyTeamIds="" dutyStale dutyOwners dutyUrgent="" dutyMagic="" dutyNow dutyVacation dutyInbox="" dutyRoutine dutyKeptRoutine dutyKeptSession dutyKeptRecord dutyHold="" dutyDirectory dutyRows="" dutyStaleStatus dutyStaleOwner
+	local dutyFlags dutyWork=no dutyCoordinator=no dutyMember dutyDir dutyAllowed dutyRecord dutyLook="" dutyLookOut="" dutyWhy="" dutyTeamIds="" dutyStale dutyOwners dutyUrgent="" dutyMagic="" dutyNow dutyVacation dutyInbox="" dutyRoutine dutyKeptRoutine dutyKeptSession dutyKeptRecord dutyHold="" dutyDirectory dutyRows="" dutyStaleStatus="" dutyStaleOwner="" dutyStaleFieldLine dutyStaleFirst
 	## A step called alone is a pass of its own, with its own one refusal line.
 	[ -n "${agentsSchedulePassNow:-}" ] || agentsScheduleStartsRefused=""
 	AgentsToolsScheduleStartsAllowed || return 0
@@ -967,9 +1014,17 @@ AgentsToolsScheduleWorkDuty(){ ## [variable name: filled with each part's second
 	while IFS= read -r dutyStale ; do
 		[ -n "$dutyStale" ] && [ -f "$dutyStale" ] || continue
 		type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-		AgentsToolsFrontmatterKeyInto dutyStaleStatus "$dutyStale" status
+		## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.
+		dutyStaleStatus="" ; dutyStaleOwner="" ; dutyStaleFirst=""
+		while IFS= read -r dutyStaleFieldLine || [ -n "$dutyStaleFieldLine" ] ; do
+			if [ -z "$dutyStaleFirst" ] ; then [ "$dutyStaleFieldLine" = "---" ] || break ; dutyStaleFirst=1 ; continue ; fi
+			[ "$dutyStaleFieldLine" != "---" ] || break
+			case "$dutyStaleFieldLine" in
+				'status: '*) dutyStaleStatus="${dutyStaleFieldLine#status: }" ;;
+				'owner: '*) dutyStaleOwner="${dutyStaleFieldLine#owner: }" ;;
+			esac
+		done < "$dutyStale"
 		[ "$dutyStaleStatus" = "spawn-started" ] || continue
-		AgentsToolsFrontmatterKeyInto dutyStaleOwner "$dutyStale" owner
 		case "$dutyStaleOwner" in
 			magic-team|'') ;;
 			magic-*|keeper-*) continue ;;
@@ -1202,7 +1257,7 @@ AgentsToolsScheduleEmergencyConfirm(){ ## the emergency item's file name
 ## Keeps one supervision run alive while `supervised` is on (MAGIC.md, "The schedule include: supervision and learning").
 agentsScheduleSupervisionRoutine="magic-coordinator.supervision-session.routine.md"
 AgentsToolsScheduleSupervision(){ ## --
-	local supFlags supOn=no supLive supRecord supSpawn supKeptSession supNewest supNewestAt supWait supNow supDismissed supOwner supStatus
+	local supFlags supOn=no supLive supRecord supSpawn supKeptSession supNewest supNewestAt supWait supNow supDismissed supOwner="" supStatus="" supFieldLine supFirst
 	AgentsToolsScheduleStartsAllowed || return 0
 	type AgentsToolsSpawnedRecordsOfRoutine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.include"
 	type AgentsToolsSchedulePassFlagsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
@@ -1212,9 +1267,17 @@ AgentsToolsScheduleSupervision(){ ## --
 	while IFS= read -r supRecord ; do
 		[ -f "$supRecord" ] || continue
 		type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-		AgentsToolsFrontmatterKeyInto supOwner "$supRecord" owner
+		## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.
+		supOwner="" ; supStatus="" ; supFirst=""
+		while IFS= read -r supFieldLine || [ -n "$supFieldLine" ] ; do
+			if [ -z "$supFirst" ] ; then [ "$supFieldLine" = "---" ] || break ; supFirst=1 ; continue ; fi
+			[ "$supFieldLine" != "---" ] || break
+			case "$supFieldLine" in
+				'owner: '*) supOwner="${supFieldLine#owner: }" ;;
+				'status: '*) supStatus="${supFieldLine#status: }" ;;
+			esac
+		done < "$supRecord"
 		[ "$supOwner" = magic-coordinator ] || continue
-		AgentsToolsFrontmatterKeyInto supStatus "$supRecord" status
 		[ "$supStatus" = spawn-started ] || continue
 		supSpawn="${supRecord##*/}" ; supSpawn="${supSpawn%.spawn.md}"
 		type AgentsToolsLivenessOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
@@ -1386,14 +1449,22 @@ AgentsToolsScheduleLearning(){
 
 ## Whether a member runs a session now: a record it owns that is started and still a process.
 AgentsToolsScheduleMemberRuns(){ ## member
-	local runsRecord runsOwner runsStatus
+	local runsRecord runsOwner="" runsStatus="" runsFieldLine runsFirst
 	type AgentsToolsSpawnedStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.include"
 	while IFS= read -r runsRecord ; do
 		[ -f "$runsRecord" ] || continue
 		type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-		AgentsToolsFrontmatterKeyInto runsOwner "$runsRecord" owner
+		## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.
+		runsOwner="" ; runsStatus="" ; runsFirst=""
+		while IFS= read -r runsFieldLine || [ -n "$runsFieldLine" ] ; do
+			if [ -z "$runsFirst" ] ; then [ "$runsFieldLine" = "---" ] || break ; runsFirst=1 ; continue ; fi
+			[ "$runsFieldLine" != "---" ] || break
+			case "$runsFieldLine" in
+				'owner: '*) runsOwner="${runsFieldLine#owner: }" ;;
+				'status: '*) runsStatus="${runsFieldLine#status: }" ;;
+			esac
+		done < "$runsRecord"
 		[ "$runsOwner" = "$1" ] || continue
-		AgentsToolsFrontmatterKeyInto runsStatus "$runsRecord" status
 		[ "$runsStatus" = "spawn-started" ] || continue
 		type AgentsToolsSessionRecordLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 		AgentsToolsSessionRecordLive "$runsRecord" && return 0

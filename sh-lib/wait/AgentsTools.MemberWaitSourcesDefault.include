@@ -62,7 +62,7 @@ AgentsToolsWaitChildThreadSources(){
 	## the native CLI's session id where this run was never itself spawned, the coordinator's
 	## own root console included.
 	local childKey="${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}" childRecords childRecord
-	local childSeen=" " childSession childThread childList=""
+	local childSeen=" " childSession="" childThread="" childList="" childFieldLine childFirst
 	[ -n "$childKey" ] || return 1
 	case "$childKey" in */*|.|..) return 1 ;; esac
 	type AgentsToolsSpawnedChildRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
@@ -70,13 +70,21 @@ AgentsToolsWaitChildThreadSources(){
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	while IFS= read -r childRecord ; do
 		[ -n "$childRecord" ] && [ -f "$childRecord" ] || continue
-		childSession="$( AgentsToolsFrontmatterKey "$childRecord" session-id )"
+		## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.
+		childSession="" ; childThread="" ; childFirst=""
+		while IFS= read -r childFieldLine || [ -n "$childFieldLine" ] ; do
+			if [ -z "$childFirst" ] ; then [ "$childFieldLine" = "---" ] || break ; childFirst=1 ; continue ; fi
+			[ "$childFieldLine" != "---" ] || break
+			case "$childFieldLine" in
+				'session-id: '*) childSession="${childFieldLine#session-id: }" ;;
+				'session-thread: '*) childThread="${childFieldLine#session-thread: }" ;;
+			esac
+		done < "$childRecord"
 		AgentsToolsAssertBareName "$childSession" "the child session" AgentsToolsWaitChildThreadSources 2> /dev/null || continue
 		case "$childSeen" in *" $childSession "*) continue ;; esac
 		AgentsToolsSessionRecordLive "$childRecord" || continue
 		! AgentsToolsSessionRunSeatless "$childRecord" || continue
 		childSeen="$childSeen$childSession "
-		childThread="$( AgentsToolsFrontmatterKey "$childRecord" session-thread )"
 		[ -n "$childThread" ] || continue
 		AgentsToolsSpawnConversationThreadValid "$childThread" || continue
 		childList="$childList${childList:+ }$childThread"

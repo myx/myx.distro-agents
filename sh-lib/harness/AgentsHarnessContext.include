@@ -358,15 +358,15 @@ AgentsHarnessContextResume(){
 	while [ "$resumeIndex" -lt "$resumeCount" ] ; do
 		case "${harnessMessages[$resumeIndex]}" in
 			'{"role":"assistant"'*'"tool_calls"'*)
-				resumeCallIds="$resumeCallIds$( printf '%s' "${harnessMessages[$resumeIndex]}" | LC_ALL=C grep -o -E '"id":"[^"]+"' | sed -E 's/^"id":"//; s/"$//' )"$'\n'
+				resumeCallIds="$resumeCallIds$( LC_ALL=C awk '{ while ( match($0, /"id":"[^"]+"/) ) { printf "%s\n", substr($0, RSTART+6, RLENGTH-7) ; $0 = substr($0, RSTART+RLENGTH) ; } }' <<< "${harnessMessages[$resumeIndex]}" )"$'\n'
 			;;
 			'{"role":"assistant"'*'"type":"tool_use"'*)
-				resumeCallIds="$resumeCallIds$( printf '%s' "${harnessMessages[$resumeIndex]}" | LC_ALL=C grep -o -E '"type":"tool_use","id":"[^"]+"' | sed -E 's/^"type":"tool_use","id":"//; s/"$//' )"$'\n'
+				resumeCallIds="$resumeCallIds$( LC_ALL=C awk '{ while ( match($0, /"type":"tool_use","id":"[^"]+"/) ) { printf "%s\n", substr($0, RSTART+24, RLENGTH-25) ; $0 = substr($0, RSTART+RLENGTH) ; } }' <<< "${harnessMessages[$resumeIndex]}" )"$'\n'
 			;;
 			*'"tool_call_id":"'*|*'"tool_use_id":"'*)
 				while IFS= read -r resumeCallId ; do
 					[ -z "$resumeCallId" ] || resumeAnswered="$resumeAnswered $resumeCallId"
-				done <<< "$( printf '%s' "${harnessMessages[$resumeIndex]}" | LC_ALL=C grep -o -E '"(tool_call_id|tool_use_id)":"[^"]+"' | LC_ALL=C sed -E 's/^"[a-z_]+":"//; s/"$//' )"
+				done <<< "$( LC_ALL=C awk '{ while ( match($0, /"(tool_call_id|tool_use_id)":"[^"]+"/) ) { x = substr($0, RSTART, RLENGTH) ; sub(/^"[a-z_]+":"/, "", x) ; sub(/"$/, "", x) ; printf "%s\n", x ; $0 = substr($0, RSTART+RLENGTH) ; } }' <<< "${harnessMessages[$resumeIndex]}" )"
 			;;
 		esac
 		resumeIndex=$(( resumeIndex + 1 ))

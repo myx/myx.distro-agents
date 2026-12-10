@@ -74,7 +74,7 @@ AgentsToolsRunRouteMember(){ ## address
 ## founding record here, the asking run's initiator is that session itself: only its client can
 ## tell whether it lives, so it is taken as there.
 AgentsToolsRunRouteAvailable(){ ## session, member, the asking run's spawn record
-	local availRecord="$3" availOwn availCandidate availId
+	local availRecord="$3" availOwn availCandidate availId availOwner="" availAgentless="" availStatus="" availFieldLine availFirst
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$1" "the session" AgentsToolsRunRouteAvailable 2> /dev/null && AgentsToolsAssertBareName "$2" "the member" AgentsToolsRunRouteAvailable 2> /dev/null || return 1
 	availOwn="${availRecord##*/}" ; availOwn="${availOwn%.spawn.md}"
@@ -83,11 +83,21 @@ AgentsToolsRunRouteAvailable(){ ## session, member, the asking run's spawn recor
 	for availCandidate in $( AgentsToolsSpawnedSessionRecords "$1" own ) ; do
 		availId="${availCandidate##*/}" ; availId="${availId%.spawn.md}"
 		[ "$availId" != "$availOwn" ] || continue
-		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-		[ "$( AgentsToolsFrontmatterKey "$availCandidate" owner )" = "$2" ] || continue
+		## The record's frontmatter is read once and the three fields taken from it, never a re-read per field.
+		availOwner="" ; availAgentless="" ; availStatus="" ; availFirst=""
+		while IFS= read -r availFieldLine || [ -n "$availFieldLine" ] ; do
+			if [ -z "$availFirst" ] ; then [ "$availFieldLine" = "---" ] || break ; availFirst=1 ; continue ; fi
+			[ "$availFieldLine" != "---" ] || break
+			case "$availFieldLine" in
+				'owner: '*) availOwner="${availFieldLine#owner: }" ;;
+				'agent-less: '*) availAgentless="${availFieldLine#agent-less: }" ;;
+				'status: '*) availStatus="${availFieldLine#status: }" ;;
+			esac
+		done < "$availCandidate"
+		[ "$availOwner" = "$2" ] || continue
 		## An agent-less parent runs no member: it stands for its caller, and takes no matter itself.
-		[ "$( AgentsToolsFrontmatterKey "$availCandidate" agent-less )" != true ] || continue
-		[ "$( AgentsToolsFrontmatterKey "$availCandidate" status )" = spawn-started ] || continue
+		[ "$availAgentless" != true ] || continue
+		[ "$availStatus" = spawn-started ] || continue
 		AgentsToolsSpawnRuns "$availId" "$availCandidate" > /dev/null 2>&1 || continue
 		return 0
 	done

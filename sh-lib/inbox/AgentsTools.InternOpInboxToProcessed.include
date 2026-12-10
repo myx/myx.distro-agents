@@ -218,10 +218,17 @@ case "$1" in
 		## A reply-requested inquiry: its requester asked for the outcome, so marking it processed sends one note. Captured
 		## here, before the item moves; delivered after the write succeeds. A librarian update request is told by --queue-done,
 		## not here.
-		local replyWanted="" replyFrom="" replyKind=""
-		replyWanted="$( AgentsToolsFrontmatterKey "$sourcePath" reply-requested )"
-		replyFrom="$( AgentsToolsFrontmatterKey "$sourcePath" from )"
-		replyKind="$( AgentsToolsFrontmatterKey "$sourcePath" update-kind )"
+		local replyWanted="" replyFrom="" replyKind="" replyFieldLine replyFirst
+		## The record's frontmatter is read once and the three fields taken from it, never a re-read per field.
+		while IFS= read -r replyFieldLine || [ -n "$replyFieldLine" ] ; do
+			if [ -z "$replyFirst" ] ; then [ "$replyFieldLine" = "---" ] || break ; replyFirst=1 ; continue ; fi
+			[ "$replyFieldLine" != "---" ] || break
+			case "$replyFieldLine" in
+				'reply-requested: '*) replyWanted="${replyFieldLine#reply-requested: }" ;;
+				'from: '*) replyFrom="${replyFieldLine#from: }" ;;
+				'update-kind: '*) replyKind="${replyFieldLine#update-kind: }" ;;
+			esac
+		done < "$sourcePath"
 		[ "$noReplyNote" != yes ] || replyWanted=""
 
 		## Already marked: the item keeps its original processed-at (it is the GC's

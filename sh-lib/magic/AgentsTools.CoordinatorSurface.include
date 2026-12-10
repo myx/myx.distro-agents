@@ -212,7 +212,7 @@ AgentsToolsSurfaceLockTake(){ ## the operation, owner label, wait seconds
 		lockOut="$( AgentsToolsSurfaceTool DistroAgentsTools --state-note-lock-acquire --team-member magic-coordinator "$2" 2>&1 )" || lockRc=$?
 		[ "$lockRc" != 0 ] || return 0
 		if [ "$lockLeft" -le 0 ] ; then
-			echo "$MDSC_CMD: ⛔ ERROR: $1: the state-note is locked by a session that holds it, and stayed so for $3 second(s) -- nothing was written: $( printf '%s' "$lockOut" | LC_ALL=C grep -v -e 'SystemContext' -e 'SetInputSpec' | LC_ALL=C tr '\n' ' ' | LC_ALL=C cut -c1-240 )" >&2
+			echo "$MDSC_CMD: ⛔ ERROR: $1: the state-note is locked by a session that holds it, and stayed so for $3 second(s) -- nothing was written: $( LC_ALL=C awk '{ if ( $0 !~ /SystemContext/ && $0 !~ /SetInputSpec/ ) { out = out ( out != "" ? " " : "" ) $0; } } END { if ( out != "" ) { print substr(out, 1, 240); } }' <<< "$lockOut" )" >&2
 			return 1
 		fi
 		sleep 2 ; lockLeft=$(( lockLeft - 2 ))

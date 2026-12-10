@@ -472,7 +472,7 @@ AgentsReviewItemsForRoutine(){ ## routine short name, e.g. advance; the member w
 
 ## The thread a handback to session-parent goes to, never a tracking thread; rc 1 for none.
 AgentsToolsSpawnParentThread(){ ## parent session id, this spawn's own id
-	local ptParent="$1" ptOwn="$2" ptRecord ptThread="" ptBest="" ptBestRecord="" ptTrack="" ptSession="" ptOne ptOwner ptStatus ptAgentless
+	local ptParent="$1" ptOwn="$2" ptRecord ptThread="" ptBest="" ptBestRecord="" ptTrack="" ptSession="" ptOne ptOwner ptStatus ptAgentless ptFieldLine ptFirst
 	case "$ptParent" in ''|none|*/*|.|..) return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 1
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
@@ -496,14 +496,22 @@ AgentsToolsSpawnParentThread(){ ## parent session id, this spawn's own id
 	for ptRecord in $( AgentsToolsSpawnedStartedRecords 2> /dev/null ) ; do
 		[ -f "$ptRecord" ] || continue
 		case "${ptRecord##*/}" in "$ptOwn.spawn.md") continue ;; esac
-		AgentsToolsFrontmatterKeyInto ptOwner "$ptRecord" owner
+		## The record's frontmatter is read once and the four fields taken from it, never a re-read per field.
+		ptOwner="" ; ptStatus="" ; ptAgentless="" ; ptThread="" ; ptFirst=""
+		while IFS= read -r ptFieldLine || [ -n "$ptFieldLine" ] ; do
+			if [ -z "$ptFirst" ] ; then [ "$ptFieldLine" = "---" ] || break ; ptFirst=1 ; continue ; fi
+			[ "$ptFieldLine" != "---" ] || break
+			case "$ptFieldLine" in
+				'owner: '*) ptOwner="${ptFieldLine#owner: }" ;;
+				'status: '*) ptStatus="${ptFieldLine#status: }" ;;
+				'agent-less: '*) ptAgentless="${ptFieldLine#agent-less: }" ;;
+				'session-thread: '*) ptThread="${ptFieldLine#session-thread: }" ;;
+			esac
+		done < "$ptRecord"
 		[ "$ptOwner" = magic-coordinator ] || continue
-		AgentsToolsFrontmatterKeyInto ptStatus "$ptRecord" status
 		[ "$ptStatus" = spawn-started ] || continue
 		## An agent-less parent owned as the coordinator is no run of it.
-		AgentsToolsFrontmatterKeyInto ptAgentless "$ptRecord" agent-less
 		[ "$ptAgentless" != true ] || continue
-		AgentsToolsFrontmatterKeyInto ptThread "$ptRecord" session-thread
 		AgentsToolsSpawnConversationThreadValid "$ptThread" || continue
 		! AgentsToolsEventTrackThreadIs "$ptThread" "$ptTrack" || continue
 		if [ -z "$ptBestRecord" ] || [ "$ptRecord" -nt "$ptBestRecord" ] ; then
