@@ -216,12 +216,30 @@ AgentsToolsBoardItemDue(){ ## item file... | --rows rows
 
 ## The board path of an item in one named state, into the named variable, rc 1 where the state or the name is none:
 ## no process, and no caller builds a board state's path of its own.
-AgentsToolsBoardStatePathInto(){ ## variable, state, item file name
+## The board's own root folder, into the named variable. The one place the board's root is named; no other concern builds it.
+AgentsToolsBoardRootInto(){ ## variable
+	printf -v "$1" '%s' ""
+	[ -n "${MDAT_DATA_ROOT:-}" ] || return 1
+	printf -v "$1" '%s/board' "$MDAT_DATA_ROOT"
+	return 0
+}
+
+## One board state's folder, into the named variable. The one place a state folder is named; no other concern builds it.
+AgentsToolsBoardStateDirInto(){ ## variable, state
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|*/*|.|..) return 1 ;; esac
-	case "${3:-}" in ''|*/*|.|..) return 1 ;; esac
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 1
-	printf -v "$1" '%s/board/%s/%s' "$MDAT_DATA_ROOT" "$2" "$3"
+	printf -v "$1" '%s/board/%s' "$MDAT_DATA_ROOT" "$2"
+	return 0
+}
+
+AgentsToolsBoardStatePathInto(){ ## variable, state, item file name
+	local pathDir=""
+	printf -v "$1" '%s' ""
+	case "${3:-}" in ''|*/*|.|..) return 1 ;; esac
+	AgentsToolsBoardStateDirInto pathDir "${2:-}" || return 1
+	printf -v "$1" '%s/%s' "$pathDir" "$3"
+	return 0
 }
 
 ## THE BOARD'S ITEMS, into the named array, a path each: those whose file name starts with the prefix (empty for every item),

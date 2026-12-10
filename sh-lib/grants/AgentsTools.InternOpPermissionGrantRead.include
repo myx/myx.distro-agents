@@ -114,8 +114,9 @@
 			return 0
 		fi
 		## Planned allows: the access-control rows of the session's dispatch item and the item it tracks.
-		[ -n "${MDAT_DATA_ROOT:-}" ] && [ -d "$MDAT_DATA_ROOT/board" ] || { set +e ; return 1 ; }
-		local readItem readTracksItem="" readDispatch="" readTracks="" readPlanned="" readLine readState readItemSession readItemSpawn readItemOwner readItemAllows readItemTracks
+		local readItem readTracksItem="" readDispatch="" readTracks="" readPlanned="" readLine readState readItemSession readItemSpawn readItemOwner readItemAllows readItemTracks readBoardRoot=""
+		type AgentsToolsBoardRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
+		AgentsToolsBoardRootInto readBoardRoot && [ -d "$readBoardRoot" ] || { set +e ; return 1 ; }
 		## The dispatch item is named by a run record's `spawns:` (else `spawned-by:`); with no record, every dispatch item is read.
 		local readRecord readNamed readCandidates=()
 		type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"

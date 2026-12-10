@@ -766,7 +766,9 @@ AgentsToolsGrantsStoreTouchDir(){ ## session store directory
 
 AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 	local listWs="${1%/}" listStores listStore listUsed listFiles=() listTtl listRest listKind listRun listItem listCow listShared="" listRecords=()
-	local agentsGrantsEnded="" agentsGrantsUsed="" agentsGrantsBoard="${MDAT_DATA_ROOT:+$MDAT_DATA_ROOT/board}" agentsGrantsItemRuns=""
+	local agentsGrantsEnded="" agentsGrantsUsed="" agentsGrantsBoard="" agentsGrantsItemRuns=""
+	type AgentsToolsBoardRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
+	AgentsToolsBoardRootInto agentsGrantsBoard || :
 	type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsToolsGrantsIndexEnsure "$listWs" || return 1
 	if [ -n "$3" ] ; then

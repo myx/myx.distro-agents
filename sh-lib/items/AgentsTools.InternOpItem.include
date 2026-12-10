@@ -20,7 +20,8 @@ AgentsToolsItemResolvePaths(){
 	itemLookupFolders=()
 	case "$itemCategory" in
 		board)
-			itemWriteDir="$MDAT_DATA_ROOT/board/$boardState"
+			type AgentsToolsBoardStateDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
+			AgentsToolsBoardStateDirInto itemWriteDir "$boardState" || :
 			itemLookupFolders=( "$itemWriteDir" )
 			itemLockable="true"
 		;;

@@ -56,7 +56,7 @@ case "$1" in
 
 	--intern-op-morning-review-input-scan)
 		shift
-		local mrMember="${1:-}" mrContext="--intern-op-morning-review-input-scan"
+		local mrMember="${1:-}" mrContext="--intern-op-morning-review-input-scan" mrBoardRoot=""
 		shift || :
 		if [ "${1:-}" = "--context" ] && [ -n "${2:-}" ] ; then mrContext="$2" ; shift 2 ; fi
 		if [ -z "$mrMember" ] || [ $# -gt 0 ] ; then
@@ -72,7 +72,9 @@ case "$1" in
 				set +e ; return 1
 			;;
 		esac
-		if [ -z "${MDAT_DATA_ROOT:-}" ] || [ ! -d "$MDAT_DATA_ROOT/board" ] ; then
+		type AgentsToolsBoardRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
+		AgentsToolsBoardRootInto mrBoardRoot
+		if [ -z "$mrBoardRoot" ] || [ ! -d "$mrBoardRoot" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $mrContext: no board to read -- MDAT_DATA_ROOT is not set or has no board/" >&2
 			set +e ; return 1
 		fi
