@@ -217,7 +217,7 @@ case "$1" in
 						echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --spawn-cli-service requires <cli-name>" >&2
 						set +e ; return 1
 					fi
-					## Reaches a command line, so it is gated by explicit character enumeration: a bracket range answers by the host's collation.
+					## Reaches a command line, so only a bare name passes.
 					case "$2" in
 						*[!a-zA-Z0-9._-]*)
 							echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --spawn-cli-service is not a bare CLI name: $2" >&2
@@ -822,7 +822,7 @@ case "$1" in
 		local spawnerMember=""
 		type AgentsToolsTeamMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.CommonOptions.include"
 		spawnerMember="$( AgentsToolsTeamMember 2> /dev/null )" || :
-		## Who started it, as the posts say: a starter that is no member names itself, read once and dropped so the agent's spawns never inherit it.
+		## Who started it, as the posts say; read once and dropped, so the agent's spawns never inherit it.
 		local spawnStartedBy="${MDAT_SPAWN_STARTED_BY:-}" startedRecord="" startedRoutine="" spawnForMember=""
 		if [ -z "$spawnStartedBy" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 			type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
@@ -863,9 +863,9 @@ case "$1" in
 		local spawnRunId=""
 		if [ -n "${joinSessionId:-}" ] ; then
 			export MDAT_SPAWN_SESSION_ID="$joinSessionId"
-			spawnRunId="$( uuidgen 2>/dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
+			spawnRunId="$( uuidgen 2>/dev/null | LC_ALL=C tr 'A-F' 'a-f' )"
 		else
-			export MDAT_SPAWN_SESSION_ID="$( uuidgen 2>/dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
+			export MDAT_SPAWN_SESSION_ID="$( uuidgen 2>/dev/null | LC_ALL=C tr 'A-F' 'a-f' )"
 		fi
 		if [ -z "$MDAT_SPAWN_SESSION_ID" ] ; then
 			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: uuidgen produced no session id, so the dispatch record and the agent's own session could not be joined -- refusing to spawn rather than recording a session nothing reports" >&2
@@ -1026,7 +1026,6 @@ case "$1" in
 			if [ "$incomingSyncOk" != "yes" ] ; then
 				echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the incoming sync of $callerName did not run: $incomingSyncInclude defines no AgentsToolsIncomingSync, or could not be sourced -- this start reads only the incoming already in the inbox, and the spawn goes on" >&2
 			else
-				type AgentsToolsIncomingSyncBounded > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.Incoming.include"
 				AgentsToolsIncomingSyncBounded "$callerName" start > /dev/null \
 					|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the incoming sync of $callerName failed -- this start reads only the incoming already in the inbox, and the spawn goes on" >&2
 			fi
@@ -1066,7 +1065,6 @@ case "$1" in
 		spawnDescriptionKept="$( AgentsToolsTaskTextKept "$spawnDescription" )"
 		sessionCommentKept="$( AgentsToolsTaskTextKept "$sessionNameOrComment" )"
 		if [ -z "$sessionCommentKept" ] && [ "$sessionId" = "$MDAT_SPAWN_SESSION_ID" ] ; then
-			sessionTitleItem=""
 			if [ -n "$trackedItemName" ] ; then
 				type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 				sessionTitleItem="$( AgentsToolsDecisionsItemPath "$trackedItemName" )" || :
@@ -1082,7 +1080,7 @@ case "$1" in
 		fi
 		case "$sessionCommentKept" in
 			'') ;;
-			*"("[0-9abcdef][0-9abcdef][0-9abcdef][0-9abcdef][0-9abcdef][0-9abcdef][0-9abcdef][0-9abcdef]")"*) ;;
+			*"("[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]")"*) ;;
 			*) sessionCommentKept="$sessionCommentKept (${sessionId:0:8})" ;;
 		esac
 		local executingWorkspaceName="${MMDAPP%/}" payingWorkspaceName="${spawnPayingWorkspace%/}" memberWorkspaceName="${spawnMemberWorkspace%/}"
@@ -1327,7 +1325,7 @@ case "$1" in
 			AgentsSessionRunHeadersInto "$parentSessionId" parentPrefixWord=cache-prefix prefixRoutine=routine || :
 			if [ "$parentPrefixWord" = routine ] ; then spawnCachePrefix="$parentPrefixWord" ; else prefixRoutine="" ; fi
 		fi
-		## Written by the store's own writer, which moves the store's stamp (AgentsSpawnRecordWrite): the block runs in a subshell, so nothing it sets is kept.
+		## The store’s own writer moves its stamp; this block is a subshell, so nothing it sets is kept.
 		type AgentsSpawnRecordWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
 		{
 			printf '%s\n' "---"
@@ -1361,9 +1359,8 @@ case "$1" in
 			printf 'cli-session-id: %s\n' "$MDAT_SPAWN_SESSION_ID"
 			## The cache round, life and repaying wakes, kept because the schedule reads no spawn files.
 			local spawnCacheRow="" spawnCacheRound="" spawnCacheLife="" spawnCacheTurns=""
-			if type AgentsToolsCliServiceDutyCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.CliService.include" ; then
-				spawnCacheRow="$( AgentsToolsCliServiceDutyCache "$spawnCliResolved" 2> /dev/null )" || :
-			fi
+			type AgentsToolsCliServiceDutyCache > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.CliService.include"
+			spawnCacheRow="$( AgentsToolsCliServiceDutyCache "$spawnCliResolved" 2> /dev/null )" || :
 			if [ -n "$spawnCacheRow" ] ; then
 				read -r spawnCacheRound spawnCacheLife spawnCacheTurns <<< "$spawnCacheRow"
 				printf 'duty-cache-round: %s\n' "$spawnCacheRound"
@@ -1410,7 +1407,7 @@ case "$1" in
 		}
 		## The seat is taken at start; a live holder since the check leaves this run without it.
 		AgentsToolsSessionSeatTake "$sessionId" "$callerName" "$sandboxTracking" > /dev/null 2>&1 || :
-		## The parent now has this run as a seat to review: its permission files are written again here, once, so no check scans for it.
+		## The parent has a new seat to review, so its permission files are written again here, once.
 		case "${parentSessionId:-}" in ''|none|*/*|.|..) ;; *)
 			type AgentsToolsGrantsStoreTouch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 			AgentsToolsGrantsStoreTouch "$parentSessionId" "$MMDAPP" > /dev/null 2>&1 || :
@@ -1439,7 +1436,7 @@ case "$1" in
 			[ -z "${dispatchItemName:-$trackedItemState}" ] || AgentsTranscriptSetItem "$MDAT_SPAWN_SESSION_ID" "${dispatchItemName:-$trackedItemName}" || :
 		fi
 
-		## The item a schedule start works on comes after the brief and before the sandbox lines: per-run text, so the head of the dispatch is the same bytes as without it.
+		## Per-run text follows the brief, so the head of the dispatch stays the same bytes.
 		[ -z "$startItemBlock" ] || spawnContext+=$'\n\n'"$startItemBlock"
 		## The sandbox path goes into the dispatch text, after the dispatch document kept the brief as given.
 		spawnContext+=$'\n\n## Your sandbox\n\n'"Read-only input: $sandboxInput, this run's own and no other run's"$'\n'"Writable output, for deliverables and working files: $sandboxRoot/output"$'\n'"Your own scratch inside it: $sandboxRoot/output/$callerName"
@@ -1475,7 +1472,7 @@ case "$1" in
 			spawnContext+=$'\n\n'"$( AgentsToolsWorkDutyDispatchVariables "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$spawnStampUtc" "$inputScanFile" "$callerName" )"
 		fi
 		AgentsToolsSpawnSandboxFillInput "$sandboxInput" "$spawnContext" "$sandboxItem" "$callerName" "$conversationThreads" "$inputScanFile"
-		## A duty's first cycle gets its scan as its first input, never inside the start task (which a rewind restores and which holds no scan): the harness takes the file this names as the input of its first cycle.
+		## A duty's scan is its first cycle's input, never part of the start task, which a rewind restores.
 		if [ -n "$workDutyDispatchFile" ] && [ -f "$sandboxInput/input-scan.md" ] ; then
 			type AgentsToolsWorkDutyScanBlock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.WorkDutyDispatch.include"
 			{ printf 'Your first cycle starts here. Your scan file, %s, was taken for this start, and its first line gives the time. It is your current picture. The scan follows this text under a heading, whole unless the lines after it say where to read on. The file holds the same report. Work your duty as your start task says.' "$sandboxInput/input-scan.md" ; AgentsToolsWorkDutyScanBlock "$sandboxInput/input-scan.md" ; } > "$sandboxRoot/.first-input.$MDAT_SPAWN_SESSION_ID.md" && export MDAT_HARNESS_RESTART_ARRIVAL_FILE="$sandboxRoot/.first-input.$MDAT_SPAWN_SESSION_ID.md"
