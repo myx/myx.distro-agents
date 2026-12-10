@@ -532,7 +532,7 @@ AgentsToolsRegistryRenderSpawnedSessions(){ ## view, session-id filter, state fi
 	local viewWanted="${1:-agents}" filterSession="${2:-}" filterState="${3:-}"
 	local measureFile="$MMDAPP/.local/agents/spawned-sessions.registry"
 	local registryFile thisHost thisWorkspace rowState rowLive
-	local extendedRows="" registryRow sawRow="false" sawAny="false" measuredRows="" measuredDated="" measuredAny="false" liveIds liveId livePath liveRowsFile=""
+	local extendedRows="" registryRow sawRow="false" sawAny="false" measuredRows="" measuredDated="" measuredAny="false" liveIds liveId livePath liveFolder liveRowsFile=""
 	registryFile="$MMDAPP/.local/agents/spawned-sessions.registry"
 	printf '%s\n\n' "## spawned sessions"
 	if [ ! -d "$MMDAPP/.local/agents/spawned" ] ; then
@@ -569,6 +569,10 @@ AgentsToolsRegistryRenderSpawnedSessions(){ ## view, session-id filter, state fi
 				for liveId in $liveIds ; do
 					while IFS= read -r livePath ; do
 						[ -f "$livePath" ] || continue
+						## THE FOLDER IS NAMED BEFORE ITS RECORD, as the registry's own rows name it: a record is one row of a sandbox, and its folder
+						## name is the tracking name its row carries when the record names none.
+						liveFolder="${livePath%/*}"
+						AgentsToolsRegistryRowsEntry D "${liveFolder##*/}"
 						AgentsToolsRegistryRowsEntry S "$livePath"
 					done <<< "$( AgentsToolsSpawnedSessionRecords "$liveId" own 2> /dev/null )"
 				done

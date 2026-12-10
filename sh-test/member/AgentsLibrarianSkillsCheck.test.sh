@@ -4,17 +4,12 @@
 ## Proved through the real paths: served Edit, Write and Read calls decided by the harness gate, what the member holds (`--intern-op-permission-holds`), the grant read, and the session index (the native client's hook, which answers nothing for a call that is held). Offline: HOME, the workspaces and the team data are this rig's own; a Slack-shaped fake curl is first on PATH, which takes the prompt of a held change, and no request leaves the box.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 for rigHarness in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsUniversalHarness.sh ; do break ; done
 for rigHook in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/allow-granted-native-tool.sh ; do break ; done
-for rigGrantsInclude in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.Grants.include ; do break ; done
-rigFixture="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/change-approval.curl.stub.sh"
+for rigFile in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.Grants.include ; do break ; done
 
-rigRefuse(){
-	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-}
-for rigFile in "$rigFn" "$rigHarness" "$rigHook" "$rigFixture" "$rigGrantsInclude" ; do
-	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
+for rigFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$rigHarness" "$rigHook" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/change-approval.curl.stub.sh" "$rigFile" ; do
+	[ -f "$rigFile" ] || { echo "⛔ ERROR: not found at the origin this workspace resolves: $rigFile -- refusing to report a result" >&2 ; exit 1 ; }
 done
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsLibrarianSkillsCheck )" || exit 1
@@ -30,16 +25,15 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 mkdir -p "$rigTmp/bin" "$rigTmp/slack"
-cp "$rigFixture" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse "could not install the fake curl"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/change-approval.curl.stub.sh" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || { echo "⛔ ERROR: could not install the fake curl -- refusing to report a result" >&2 ; exit 1 ; }
 
 ## The machine: ws-main, the workspace the librarian runs from, and ws-other beside it, each holding members' skills in its source; HOME holds the machine's skills folder.
 rigHome="$rigTmp/home"
 rigMain="$rigTmp/ws-main"
-rigOther="$rigTmp/ws-other"
 rigData="$rigTmp/data"
 rigSkills="$rigHome/.claude/skills"
 rigHere="$rigMain/source/rig/rig-proj/skillset"
-rigThere="$rigOther/source/rig/rig-proj/skillset"
+rigThere="$rigTmp/ws-other/source/rig/rig-proj/skillset"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigOwnerWs="$rigTmp/ws" rigOwnerData="$rigData" rigOwnerHome="$rigHome" rigOwnerSkills="$rigSkills"
 mkdir -p "$rigSkills" "$rigHere" "$rigThere" "$rigMain/.local/agents/members" "$rigMain/.local/.agents" "$rigMain/source/rig/rig-proj/not-a-skillset/keeper-here"
@@ -91,11 +85,11 @@ rigCall(){ ## member, session, tool, argument object
 }
 ## What the last served call came to: `refused` by a gate, `held` for approval, else the word given when its output holds the text given.
 rigCame(){ ## word, text
-	case "$( cat "$rigTmp/call.out" )" in
+	case "$( < "$rigTmp/call.out" )" in
 		*'not in the allowed access-root set'*|*'not in the allowed write-root set'*) printf 'refused' ;;
 		'HELD: this change to '*' is held for the approval of the human-owner, and nothing is written yet.'*) printf 'held' ;;
 		*"$2"*) printf '%s' "$1" ;;
-		*) printf 'other:%s' "$( LC_ALL=C head -1 "$rigTmp/call.out" )" ;;
+		*) printf 'other:%s' "$( LC_ALL=C sed -n 1p "$rigTmp/call.out" )" ;;
 	esac
 }
 ## One operation of the tooling in ws-main, clean env; stdout in out.
@@ -105,21 +99,20 @@ rigOp(){ ## op and arguments...
 			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			case "$HOME" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			cd "$MMDAPP" && exec bash "$0" "$@"
-		' "$rigFn" "$@" > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
+		' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
 }
 rigHolds(){ ## member, tool, path -- the HOLDS or NOT-HOLDS line
 	rigOp --intern-op-permission-holds "$1" "$2" "$3" --session-id "s-$1"
-	LC_ALL=C grep -E '^(HOLDS|NOT-HOLDS)' "$rigTmp/out" | LC_ALL=C head -1
+	LC_ALL=C grep -m 1 -E '^(HOLDS|NOT-HOLDS)' "$rigTmp/out"
 }
 rigGrantRead(){ ## member, tool, path -- what grants that call, as its GRANT line says it, or empty
 	rigOp --intern-op-permission-grant-read "$1" --session-id "s-$1" --tool "$2" --target "$3"
-	LC_ALL=C sed -n 's/^GRANT: //p' "$rigTmp/out" | LC_ALL=C head -1
+	LC_ALL=C sed -n '/^GRANT: /{s///p;q;}' "$rigTmp/out"
 }
 ## The native client's PreToolUse hook asked about an Edit, as one member's run, deciding by the session index alone: `allow <what admitted it>`, `none` when no row does, else `deny`.
 rigHookEdit(){ ## member, path
-	local hookOut
 	printf '{"session_id":"s-%s","cwd":"%s","hook_event_name":"PreToolUse","tool_name":"Edit","tool_input":{"file_path":"%s","old_string":"a","new_string":"b"}}' "$1" "$rigMain" "$2" > "$rigTmp/hook.in"
-	hookOut="$( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigRunHome" PATH=/usr/bin:/bin:/usr/sbin:/sbin MMDAPP="$rigMain" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
+	local hookOut="$( env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigRunHome" PATH=/usr/bin:/bin:/usr/sbin:/sbin MMDAPP="$rigMain" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" \
 		MDAT_SPAWN_AGENT="$1" MDAT_SPAWN_SESSION_ID="s-$1" bash "$rigHook" < "$rigTmp/hook.in" 2> "$rigTmp/hook.err" )"
 	case "$hookOut" in
 		'') printf 'none' ;;
@@ -150,7 +143,7 @@ rigAssert "the Edit is held for approval, by its path under source" "$( rigCall 
 rigAssert "through the HOME link"                             "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigSkills/$rigFile\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' )" held
 rigAssert "through the workspace's member link, a file deeper in the skill" "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigMain/.local/agents/members/keeper-here/reference/notes.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' )" held
 rigAssert "a new .md file there is held too, through the link, and not written" "$( rigCall magic-librarian "s-magic-librarian" Write "{\"file_path\":\"$rigSkills/keeper-here/new-note.md\",\"content\":\"rig-seed written\\n\",\"sync\":true}" ; rigCame wrote 'OK: wrote' ):$( [ -e "$rigHere/keeper-here/new-note.md" ] && printf there || printf none )" "held:none"
-rigAssert "nothing is applied before he approves: the files are as they were" "$( cat "$rigHere/$rigFile" ):$( cat "$rigHere/keeper-here/reference/notes.md" )" "rig-seed armed:rig-seed notes"
+rigAssert "nothing is applied before he approves: the files are as they were" "$( < "$rigHere/$rigFile" ):$( < "$rigHere/keeper-here/reference/notes.md" )" "rig-seed armed:rig-seed notes"
 rigAssert "reading follows from editing"                      "$( rigCall magic-librarian "s-magic-librarian" Read "{\"file_path\":\"$rigSkills/$rigFile\",\"sync\":true}" ; rigCame read rig-seed )" read
 rigAssert "it is the librarian's standing access by approval: never asked for and never refused, read as its own, and not held to pass on" \
 	"$( rigHolds magic-librarian Edit "$rigHere/$rigFile" )|$( rigGrantRead magic-librarian Edit "$rigHere/$rigFile" )|$( rigHolds magic-librarian Read "$rigHere/$rigFile" )|$( LC_ALL=C grep -c 'REFUSAL-ID' "$rigTmp/call.out" )" "NOT-HOLDS||HOLDS standing|0"
@@ -194,7 +187,7 @@ echo "-- a call decided by this standing access is told from every other --"
 rigAssert "an Edit of a linked skill's .md: held for approval, origin skillset" "$( rigCheck magic-librarian Edit "$rigHere/magic-tester/magic-tester.armed.md" )" "4|approve standing|ws-main:skillset|yes"
 rigAssert "of a machine-local skill's .md: the same"         "$( rigCheck magic-librarian Write "$rigSkills/keeper-local/reference/new.md" )" "4|approve standing|ws-main:skillset|yes"
 rigAssert "of its own skill's .md too, though its own folder would admit it: no standing row comes ahead of the approval" "$( rigCheck magic-librarian Edit "$rigHere/magic-librarian/magic-librarian.armed.md" )" "4|approve standing|ws-main:skillset|yes"
-rigAssert "and through the served tool: its own skill's .md is held, never written at once" "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigHere/magic-librarian/magic-librarian.armed.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' ):$( cat "$rigHere/magic-librarian/magic-librarian.armed.md" )" "held:rig-seed armed"
+rigAssert "and through the served tool: its own skill's .md is held, never written at once" "$( rigCall magic-librarian "s-magic-librarian" Edit "{\"file_path\":\"$rigHere/magic-librarian/magic-librarian.armed.md\",\"old_string\":\"rig-seed\",\"new_string\":\"rig-seed edited\",\"sync\":true}" ; rigCame edited 'OK: replaced' ):$( < "$rigHere/magic-librarian/magic-librarian.armed.md" )" "held:rig-seed armed"
 rigAssert "a read of a skill's .md is admitted by the same standing access" "$( rigCheck magic-librarian Read "$rigHere/magic-tester/magic-tester.armed.md" )" "0|standing|ws-main:skillset|yes"
 rigAssert "another file of its own folder is its own folder's, not this" "$( rigCheck magic-librarian Edit "$rigHere/magic-librarian/resources/mark.txt" )" "0|standing|ws-main:member|no"
 rigAssert "the floor is the floor's"                           "$( rigCheck magic-librarian Write "$rigMain/.local/temp/x.txt" )" "0|floor|floor|no"

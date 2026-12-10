@@ -5,24 +5,16 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
-rigPackage="$rigOrigin/myx/myx.distro-agents"
-rigFixtures="$rigPackage/sh-test/check-fixtures"
-rigFront="$rigPackage/sh-scripts/AgentExecutorTools.fn.sh"
-rigSessionTool="$rigPackage/sh-scripts/DistroAgentsSession.fn.sh"
-rigDispatcher="$rigPackage/sh-scripts/DistroAgentsDispatcher.fn.sh"
-for rigHarness in "$rigPackage"/sh-lib/*/AgentsUniversalHarness.sh ; do break ; done
-for rigTable in "$rigPackage"/sh-lib/*/AgentsContext.FrontTable.include ; do break ; done
-for rigStore in "$rigPackage"/sh-lib/*/AgentsTools.SessionStore.include ; do break ; done
+rigFront="$rigOrigin/myx/myx.distro-agents/sh-scripts/AgentExecutorTools.fn.sh"
+for rigHarness in "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsUniversalHarness.sh ; do break ; done
+for rigTable in "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsContext.FrontTable.include ; do break ; done
 unset MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID MDAT_SESSION_THREAD MDAT_SPAWN_AGENT MDAT_SPAWN_SANDBOX_ROOT CLAUDE_CODE_SESSION_ID harnessSessionId harnessAgent
-rigRefuse(){
-	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-}
-for rigFile in "$rigSessionTool" "$rigDispatcher" "$rigHarness" "$rigTable" "$rigStore" "$rigFixtures/session-chat.curl.stub.sh" ; do
-	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
+for rigFile in "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh" "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" "$rigHarness" "$rigTable" "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsTools.SessionStore.include "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/session-chat.curl.stub.sh" ; do
+	[ -f "$rigFile" ] || { echo "⛔ ERROR: not found at the origin this workspace resolves: $rigFile -- refusing to report a result" >&2 ; exit 1 ; }
 done
-. "$rigFixtures/rig-temp.include.sh" || exit 1
-. "$rigFixtures/rig-control-threads.include.sh" || exit 1
-. "$rigFixtures/rig-owner-writes.include.sh" || exit 1
+. "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+. "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || exit 1
+. "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsExecutorToolsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
@@ -32,7 +24,7 @@ for rigMember in rig-chair rig-part rig-other ; do
 	printf '%s\n' "$rigMember" > "$rigTmp/skills/$rigMember/$rigMember.basic.md"
 	printf '%s\n' "$rigMember" > "$rigTmp/skills/$rigMember/SKILL.md"
 done
-cp "$rigFixtures/session-chat.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
+cp "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/session-chat.curl.stub.sh" "$rigTmp/bin/curl" || { echo "⛔ ERROR: the fake curl fixture is missing from the package -- refusing to report a result" >&2 ; exit 1 ; }
 chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH" ; export PATH
 
@@ -65,50 +57,35 @@ rigRecord(){ ## run id, owner, status, the extra header lines
 		[ -z "${4:-}" ] || printf '%s\n' "$4"
 		printf '%s\n' '---' ''
 	} | rigWs="$rigWs" rigData="$rigScn/data" rigSkills="$rigTmp/skills" rigOrigin="$rigOrigin" rigAs=rig-chair rigOwnerSpawnPut "$1" || exit 1
-	[ -f "$rigWs/.local/agents/spawned/$1/$1.spawn.md" ] || [ -n "$( find "$rigWs/.local/agents/spawned" -name "$1.spawn.md" 2> /dev/null )" ] || rigRefuse "the session store wrote no record for $1"
+	[ -f "$rigWs/.local/agents/spawned/$1/$1.spawn.md" ] || [ -n "$( find "$rigWs/.local/agents/spawned" -name "$1.spawn.md" 2> /dev/null )" ] || { echo "⛔ ERROR: the session store wrote no record for $1 -- refusing to report a result" >&2 ; exit 1 ; }
 }
 ## A member's queue, written through the CheckList tool itself: three items, pending, under way and done.
 rigQueue(){ ## member
-	local queueRc=0
 	( cd "$rigWs" && printf '%s' '{"todos":[{"content":"chair reads the queue","status":"pending","activeForm":"reading the queue"},{"content":"an item under way","status":"in_progress","activeForm":"working the item"},{"content":"an item already done","status":"completed","activeForm":"done"}]}' | env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
 		MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_DATA_ROOT="$rigScn/data" MDAT_SPAWN_AGENT="$1" MDAT_SESSION_ID="$rigSession" \
 		MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_WAIT_REMIND=off RIG_SCENARIO="$rigScn" \
-		python3 -I -B "$rigFixtures/rig-exec.py" --alarm 60 -- bash "$rigHarness" --intern-tool CheckList ) > /dev/null 2>&1 || queueRc=$?
-	[ "$queueRc" = 0 ] || rigRefuse "the queue of $1 could not be written by the CheckList tool"
-	[ -s "$( rigQueueFile "$1" )" ] || rigRefuse "the CheckList tool wrote no queue for $1"
+		python3 -I -B "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 60 -- bash "$rigHarness" --intern-tool CheckList ) > /dev/null 2>&1 \
+		|| { echo "⛔ ERROR: the queue of $1 could not be written by the CheckList tool -- refusing to report a result" >&2 ; exit 1 ; }
+	[ -s "$( rigQueueFile "$1" )" ] || { echo "⛔ ERROR: the CheckList tool wrote no queue for $1 -- refusing to report a result" >&2 ; exit 1 ; }
 }
 ## One call of a tool file, made as the member and session named: stdout in rigOut, stderr in rigErr, the status in rigRc.
 rigCall(){ ## script, member, session, then the arguments
-	local callScript="$1" callAs="$2" callSession="$3" ; shift 3
-	local callRc=0
+	local callScript="$1" callAs="$2" callSession="$3"
 	rigCallNo=$(( rigCallNo + 1 ))
 	rigOut="$rigTmp/call-$rigCallNo.out" rigErr="$rigTmp/call-$rigCallNo.err"
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
 		MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_DATA_ROOT="$rigScn/data" MDAT_SPAWN_AGENT="$callAs" MDAT_SESSION_ID="$callSession" \
 		MDAT_SPAWN_SESSION_ID="$callSession" MDAT_WAIT_REMIND=off RIG_SCENARIO="$rigScn" \
-		python3 -I -B "$rigFixtures/rig-exec.py" --alarm 60 -- bash "$callScript" "$@" ) > "$rigOut" 2> "$rigErr" < /dev/null || callRc=$?
-	rigRc="$callRc"
-}
-## One call of the harness tool ThisSession, its argument object on standard input, as the run of the session named.
-rigThisSession(){ ## member, session, the argument object
-	local callRc=0
-	rigCallNo=$(( rigCallNo + 1 ))
-	rigOut="$rigTmp/this-session-$rigCallNo.out" rigErr="$rigTmp/this-session-$rigCallNo.err"
-	( cd "$rigWs" && printf '%s' "$3" | env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
-		MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
-		MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_DATA_ROOT="$rigScn/data" MDAT_SPAWN_AGENT="$1" MDAT_SESSION_ID="$2" \
-		MDAT_SPAWN_SESSION_ID="$2" MDAT_WAIT_REMIND=off RIG_SCENARIO="$rigScn" \
-		python3 -I -B "$rigFixtures/rig-exec.py" --alarm 120 -- bash "$rigHarness" --intern-tool ThisSession ) > "$rigOut" 2> "$rigErr" < /dev/null || callRc=$?
-	rigRc="$callRc"
+		python3 -I -B "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 60 -- bash "$callScript" "${@:4}" ) > "$rigOut" 2> "$rigErr" < /dev/null && rigRc=0 || rigRc=$?
 }
 rigSaid(){ ## fixed text -- how many lines of stdout and stderr together hold it
 	LC_ALL=C grep -c -F -- "$1" "$rigOut" "$rigErr" 2> /dev/null | LC_ALL=C awk -F: '{ hitCount += $NF ; } END { print hitCount + 0 ; }'
 }
 rigQueueFile(){ ## member -- the file the CheckList tool keeps that member's list in
 	local queueOut=""
-	MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" . "$rigPackage"/sh-lib/*/AgentsTools.CheckListSeed.include
+	MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" . "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsTools.CheckListSeed.include
 	MMDAPP="$rigWs" AgentsSessionChecklistFileInto queueOut "$rigSession" "$1" || return 1
 	printf '%s' "$queueOut"
 }
@@ -136,28 +113,34 @@ if [ -f "$rigFront" ] ; then
 	rigAssert "control: a name the front has not is its invalid option" \
 		"$( rigSaid 'AgentExecutorTools: ⛔ ERROR: invalid option: --rig-no-such-operation' )" 1
 fi
-rigCall "$rigSessionTool" rig-chair "$rigSession" --get-uninvited-participants
+rigCall "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh" rig-chair "$rigSession" --get-uninvited-participants
 rigAssert "the old home of --get-uninvited-participants says where it went, and still answers" \
 	"$rigRc:$( rigSaid 'DistroAgentsSession: --get-uninvited-participants moved to AgentExecutorTools.fn.sh --get-uninvited-participants' ):$( LC_ALL=C grep -c -x -F 'rig-other' "$rigOut" )" "0:1:1"
-rigCall "$rigSessionTool" rig-chair "$rigSession" --set-session-topic 'rig topic two'
+rigCall "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh" rig-chair "$rigSession" --set-session-topic 'rig topic two'
 rigAssert "the old home of --set-session-topic says where it went" \
 	"$( rigSaid 'DistroAgentsSession: --set-session-topic moved to AgentExecutorTools.fn.sh --set-session-topic' )" 1
-rigCall "$rigSessionTool" rig-chair "$rigSession" --set-session-chapter 'rig chapter two'
+rigCall "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsSession.fn.sh" rig-chair "$rigSession" --set-session-chapter 'rig chapter two'
 rigAssert "the old home of --set-session-chapter says where it went" \
 	"$( rigSaid 'DistroAgentsSession: --set-session-chapter moved to AgentExecutorTools.fn.sh --set-session-chapter' )" 1
-rigCall "$rigDispatcher" rig-chair "$rigSession" --list-session-runs
+rigCall "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" rig-chair "$rigSession" --list-session-runs
 rigAssert "the old home of --list-session-runs says where it went" \
 	"$( rigSaid 'DistroAgentsDispatcher: --list-session-runs moved to AgentExecutorTools.fn.sh --list-session-runs' )" 1
 rigRows="$( . "$rigTable" && printf '%s\n' "$agentsFrontTable" )" || :
 rigAssert "the table gives each of the four moved names to the new front, its audience member" \
 	"$( printf '%s\n' "$rigRows" | LC_ALL=C awk -F'\t' '$1 == "AgentExecutorTools" && $3 == "member" && ($2 == "--set-session-topic" || $2 == "--set-session-chapter" || $2 == "--get-uninvited-participants" || $2 == "--list-session-runs") { hitCount++ ; } END { print hitCount + 0 ; }' )" 4
-rigStubs="$( . "$rigTable" && printf '%s\n' "$agentsFrontStubs" )" || :
 rigAssert "and each old home keeps its stub row" \
-	"$( printf '%s\n' "$rigStubs" | LC_ALL=C awk -F'\t' '$3 == "AgentExecutorTools" { print $1 ":" $2 ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" \
+	"$( ( . "$rigTable" && printf '%s\n' "$agentsFrontStubs" ) | LC_ALL=C awk -F'\t' '$3 == "AgentExecutorTools" { print $1 ":" $2 ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" \
 	"DistroAgentsDispatcher:--list-session-runs DistroAgentsSession:--get-uninvited-participants DistroAgentsSession:--set-session-chapter DistroAgentsSession:--set-session-topic "
 ## ThisSession keeps serving the words it served: each reaches its operation, and each is owned by the new front.
 for rigWord in get-uninvited-participants set-session-topic set-session-chapter ; do
-	rigThisSession rig-chair "$rigSession" "{\"operation\":\"$rigWord\",\"message\":\"rig words\"}"
+	## One call of the harness tool, its argument object on standard input, as the run of the chair.
+	rigCallNo=$(( rigCallNo + 1 ))
+	rigOut="$rigTmp/this-session-$rigCallNo.out" rigErr="$rigTmp/this-session-$rigCallNo.err"
+	( cd "$rigWs" && printf '{"operation":"%s","message":"rig words"}' "$rigWord" | env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+		MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
+		MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_DATA_ROOT="$rigScn/data" MDAT_SPAWN_AGENT=rig-chair MDAT_SESSION_ID="$rigSession" \
+		MDAT_SPAWN_SESSION_ID="$rigSession" MDAT_WAIT_REMIND=off RIG_SCENARIO="$rigScn" \
+		python3 -I -B "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 120 -- bash "$rigHarness" --intern-tool ThisSession ) > "$rigOut" 2> "$rigErr" < /dev/null || :
 	rigAssert "ThisSession still serves $rigWord, from the new front" \
 		"$( rigSaid 'unknown operation' ):$( rigSaid 'invalid option' ):$( printf '%s\n' "$rigRows" | LC_ALL=C awk -F'\t' -v wantWord="--$rigWord" '$2 == wantWord { print $1 ; }' )" \
 		"0:0:AgentExecutorTools"
@@ -232,7 +215,7 @@ rigScene resume
 rigRecord "$rigSession" rig-chair spawn-succeeded "participants: rig-chair rig-part
 start-context: spawned"
 rigAssert "the executor's run has ended, so nothing of it runs" \
-	"$( MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" bash -c '. "$0"/sh-lib/*/AgentsTools.SessionSeats.include ; AgentsToolsSessionMemberPresent "$1" rig-chair && printf present || printf absent' "$rigPackage" "$rigSession" 2> /dev/null )" absent
+	"$( MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" bash -c '. "$0"/sh-lib/*/AgentsTools.SessionSeats.include ; AgentsToolsSessionMemberPresent "$1" rig-chair && printf present || printf absent' "$rigOrigin/myx/myx.distro-agents" "$rigSession" 2> /dev/null )" absent
 rigCall "$rigFront" rig-chair "$rigSession" --executor-checklist-append --member rig-chair --item 'work for a stopped session'
 rigAssert "the item lands, and the append resumes the executor it found stopped" \
 	"$rigRc:$( rigSaid '1 item(s) added, as pending' ):$( rigSaid 'OK: --executor-resume' )" "0:1:1"
@@ -261,7 +244,7 @@ rigOut="$rigTmp/call-$rigCallNo.out" rigErr="$rigTmp/call-$rigCallNo.err" ; rigR
 ( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 	MMDAPP="$rigWs" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" \
 	MDAT_SKILLSET_ROOT="$rigTmp/skills" MDAT_DATA_ROOT="$rigScn/data" MDAT_SPAWN_AGENT=rig-chair MDAT_SESSION_ID=rig-no-such-session MDAT_WAIT_REMIND=off RIG_SCENARIO="$rigScn" \
-	python3 -I -B "$rigFixtures/rig-exec.py" --alarm 60 -- bash "$rigFront" --executor-resume ) > "$rigOut" 2> "$rigErr" < /dev/null || rigRc=$?
+	python3 -I -B "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --alarm 60 -- bash "$rigFront" --executor-resume ) > "$rigOut" 2> "$rigErr" < /dev/null || rigRc=$?
 rigAssert "a session this workspace does not hold has no place for a control thread, and is refused" \
 	"$rigRc:$( rigSaid 'is unknown in this workspace' )" "1:1"
 rigCall "$rigFront" rig-part "$rigSession" --executor-resume

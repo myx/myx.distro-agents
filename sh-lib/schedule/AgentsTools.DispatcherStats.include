@@ -7,30 +7,28 @@
 ## It is an index, never a source: every fact is read from the run records and the token files, so the store can be deleted and rebuilt. A reader refreshes it first (the records and token files newer than runs.index are read again); a removed run record is dropped only by --rebuild-stats, and --stats-check compares the store with a rebuild in a scratch place.
 ##
 
-agentsStatsHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule"
 agentsStatsFormat="myx.distro stats"
 
 ## Derives the store into a folder: full, or the rows of what changed since the folder's runs.index (refresh). Prints nothing.
 AgentsToolsStatsDerive(){ ## folder, full|refresh
-	local deriveDir="$1" deriveMode="$2" deriveRef deriveList deriveRows deriveOld deriveIds deriveChanged deriveRun deriveTokens deriveNewRuns deriveTokenRows deriveRec
+	local deriveDir="$1" deriveMode="$2" deriveRef deriveList deriveRows deriveChanged deriveRun deriveTokens deriveNewRuns deriveTokenRows deriveRec
 	mkdir -p "$deriveDir" "$MMDAPP/.local/temp" 2> /dev/null || return 1
 	deriveRef="$( mktemp "$MMDAPP/.local/temp/mdat-stats-ref.XXXXXX" )" || return 1
 	deriveList="$( mktemp "$MMDAPP/.local/temp/mdat-stats-list.XXXXXX" )" || { rm -f "$deriveRef" ; return 1 ; }
 	deriveRows="$( mktemp "$MMDAPP/.local/temp/mdat-stats-rows.XXXXXX" )" || { rm -f "$deriveRef" "$deriveList" ; return 1 ; }
 	deriveTokens="$( mktemp "$MMDAPP/.local/temp/mdat-stats-tokens.XXXXXX" )" || { rm -f "$deriveRef" "$deriveList" "$deriveRows" ; return 1 ; }
-	deriveOld="$deriveDir/runs.index"
 	## The token sums come from the transcript's own reading of them, never from a path built here.
 	type AgentsSessionTokensRowsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.include"
 	AgentsSessionTokensRowsInto deriveTokenRows "$MMDAPP"
 	## The run records come from the registry, never from a walk.
 	type AgentsSpawnedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-	if [ "$deriveMode" = refresh ] && [ -f "$deriveOld" ] ; then
+	if [ "$deriveMode" = refresh ] && [ -f "$deriveDir/runs.index" ] ; then
 		## The registry's rows are the candidates: a record is read again when it is newer than the index, as is the record of a run whose token sum was written after it.
 		type AgentsSessionTokensNewRunsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.include"
-		AgentsSessionTokensNewRunsInto deriveNewRuns "$deriveOld" "$MMDAPP"
+		AgentsSessionTokensNewRunsInto deriveNewRuns "$deriveDir/runs.index" "$MMDAPP"
 		deriveChanged="$( { AgentsSpawnedRecords 2> /dev/null | while IFS= read -r deriveRec ; do
 			[ -n "$deriveRec" ] || continue
-			[ ! "$deriveRec" -nt "$deriveOld" ] || printf '%s\n' "$deriveRec"
+			[ ! "$deriveRec" -nt "$deriveDir/runs.index" ] || printf '%s\n' "$deriveRec"
 			done
 			[ -z "$deriveNewRuns" ] || while IFS= read -r deriveRun ; do
 				[ -n "$deriveRun" ] || continue
@@ -44,12 +42,11 @@ AgentsToolsStatsDerive(){ ## folder, full|refresh
 		AgentsSpawnedRecords > "$deriveList"
 	fi
 	printf '%s' "$deriveTokenRows" > "$deriveTokens" || { rm -f "$deriveRef" "$deriveList" "$deriveRows" "$deriveTokens" ; return 1 ; }
-	LC_ALL=C awk -v list="$deriveList" -v rows="$deriveTokens" -f "$agentsStatsHere/AgentsDispatcherStatsRuns.awk" > "$deriveRows" || { rm -f "$deriveRef" "$deriveList" "$deriveRows" "$deriveTokens" ; return 1 ; }
+	LC_ALL=C awk -v listFile="$deriveList" -v tokenRowsFile="$deriveTokens" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsDispatcherStatsRuns.awk" > "$deriveRows" || { rm -f "$deriveRef" "$deriveList" "$deriveRows" "$deriveTokens" ; return 1 ; }
 	if [ "$deriveMode" = refresh ] ; then
 		## the rows of runs that were not read again stay as they are
-		deriveIds="$( LC_ALL=C cut -f1 "$deriveRows" )"
 		## The ids travel through the environment: they are one a line, and `-v` refuses a newline in its value.
-		DERIVE_IDS="$deriveIds" LC_ALL=C awk -F'\t' 'BEGIN { idCount = split( ENVIRON["DERIVE_IDS"], idParts, "\n" ) ; for ( idNo = 1 ; idNo <= idCount ; idNo++ ) { skipId[idParts[idNo]] = 1 ; } ; } NR > 1 && !( $1 in skipId ) { print ; }' "$deriveOld" >> "$deriveRows" \
+		DERIVE_IDS="$( LC_ALL=C cut -f1 "$deriveRows" )" LC_ALL=C awk -F'\t' 'BEGIN { idCount = split( ENVIRON["DERIVE_IDS"], idParts, "\n" ) ; for ( idNo = 1 ; idNo <= idCount ; idNo++ ) { skipId[idParts[idNo]] = 1 ; } ; } NR > 1 && !( $1 in skipId ) { print ; }' "$deriveDir/runs.index" >> "$deriveRows" \
 			|| { rm -f "$deriveRef" "$deriveList" "$deriveRows" "$deriveTokens" ; return 1 ; }
 	fi
 	{
@@ -58,11 +55,11 @@ AgentsToolsStatsDerive(){ ## folder, full|refresh
 	} > "$deriveDir/runs.index.new" || { rm -f "$deriveRef" "$deriveList" "$deriveRows" "$deriveTokens" ; return 1 ; }
 	{
 		printf '%s routines 1\n' "$agentsStatsFormat"
-		LC_ALL=C tail -n +2 "$deriveDir/runs.index.new" | LC_ALL=C awk -v want=routines -f "$agentsStatsHere/AgentsDispatcherStatsRoll.awk" | LC_ALL=C sort -t $'\t' -k1,1
+		LC_ALL=C tail -n +2 "$deriveDir/runs.index.new" | LC_ALL=C awk -v wantStore=routines -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsDispatcherStatsRoll.awk" | LC_ALL=C sort -t $'\t' -k1,1
 	} > "$deriveDir/routines.index.new"
 	{
 		printf '%s tokens 1\n' "$agentsStatsFormat"
-		LC_ALL=C tail -n +2 "$deriveDir/runs.index.new" | LC_ALL=C awk -v want=tokens -f "$agentsStatsHere/AgentsDispatcherStatsRoll.awk" | LC_ALL=C sort -t $'\t' -k1,5
+		LC_ALL=C tail -n +2 "$deriveDir/runs.index.new" | LC_ALL=C awk -v wantStore=tokens -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsDispatcherStatsRoll.awk" | LC_ALL=C sort -t $'\t' -k1,5
 	} > "$deriveDir/tokens.index.new"
 	## the index carries the moment the derivation began, so a record changed during it is read again next time
 	touch -r "$deriveRef" "$deriveDir/runs.index.new" 2> /dev/null || :
@@ -104,7 +101,7 @@ AgentsToolsStatsCheck(){ ## the operation, its arguments...
 		if ! cmp -s "$MMDAPP/.local/agents/stats/$checkName.index" "$checkDir/$checkName.index" ; then
 			checkRc=1
 			printf 'STATS-CHECK: %s.index differs from the rebuild (< the store, > the rebuild):\n' "$checkName"
-			diff "$MMDAPP/.local/agents/stats/$checkName.index" "$checkDir/$checkName.index" | LC_ALL=C grep '^[<>]' | LC_ALL=C head -10
+			diff "$MMDAPP/.local/agents/stats/$checkName.index" "$checkDir/$checkName.index" | LC_ALL=C grep '^[<>]' | LC_ALL=C sed -n 1,10p
 		fi
 	done
 	rm -rf "$checkDir"
@@ -156,8 +153,7 @@ AgentsToolsStatsHistory(){ ## the operation, its arguments...
 ## A date given to a filter is YYYY-MM-DD, or none.
 AgentsToolsStatsDatesCheck(){ ## the operation, dates...
 	local datesOp="$1" datesValue
-	shift
-	for datesValue in "$@" ; do
+	for datesValue in "${@:2}" ; do
 		case "$datesValue" in
 			''|[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
 			*) echo "$MDSC_CMD: ⛔ ERROR: $datesOp: a date is YYYY-MM-DD: $datesValue" >&2 ; return 1 ;;
@@ -181,7 +177,7 @@ AgentsToolsStatsRoutines(){ ## the operation, [routine]
 ## --token-stats --by day|weekday|hour|member|routine|preset|credential|session [--since <date>] [--until <date>] [--member <m>] [--routine <r>] [--preset <p>] [--credential <c>] [--average] [--share] [--cache]: the tokens summed by the key asked for, a row `tokens <key> <runs> <in> <cache-read> <cache-write> <out>`, by key.
 ## --average: the average of a run in whole tokens. --share: two more fields, the share of the `in` tokens in the total of all keys and in the largest, in whole percent. --cache: one field before the shares, the cache-hit in whole percent of the sums. --by session: one row for each session of the runs.
 AgentsToolsStatsTokens(){ ## the operation, its arguments...
-	local tokensOp="$1" tokensArgs=() tokensAverage="" tokensShare="" tokensCache="" tokensRows tokensRc=0
+	local tokensOp="$1" tokensArgs=() tokensAverage="" tokensShare="" tokensCache="" tokensRows
 	shift
 	while [ $# -gt 0 ] ; do
 		case "$1" in
@@ -191,8 +187,7 @@ AgentsToolsStatsTokens(){ ## the operation, its arguments...
 			*) tokensArgs+=( "$1" ) ; shift ;;
 		esac
 	done
-	tokensRows="$( AgentsToolsStatsTokensRows "$tokensOp" ${tokensArgs[@]+"${tokensArgs[@]}"} )" || tokensRc=$?
-	[ "$tokensRc" = 0 ] || return "$tokensRc"
+	tokensRows="$( AgentsToolsStatsTokensRows "$tokensOp" ${tokensArgs[@]+"${tokensArgs[@]}"} )" || return
 	[ -n "$tokensRows" ] || return 0
 	if [ -z "$tokensAverage" ] && [ -z "$tokensShare" ] && [ -z "$tokensCache" ] ; then
 		printf '%s\n' "$tokensRows"

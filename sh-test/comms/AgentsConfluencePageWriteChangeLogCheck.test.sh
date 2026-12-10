@@ -15,7 +15,7 @@ done
 rigTmp="$( rigTempDir AgentsConfluencePageWriteChangeLogCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
-MMDAPP="$rigTmp" ; export MMDAPP
+export MMDAPP="$rigTmp"
 mkdir -p "$rigTmp/.local/temp" "$rigTmp/pages" || exit 1
 MDSC_CMD='DistroAgentsAtlassian'
 
@@ -77,7 +77,7 @@ printf '%s\n' "$( < "$rigTmp/out" )" > "$rigTmp/update.stdin"
 AgentsToolsAssertBareName(){ return 0 ; }
 AgentsToolsAtlassianCall(){ printf '%s %s\n' "$3" "$4" >> "$rigTmp/write.calls" ; printf '%s' "$6" > "$rigTmp/write.body" ; return 0 ; }
 AgentsToolsAtlassianConfluencePageRead(){
-	printf '# page 5000000009: title=RMM2 — the plan version=%s spaceId=1 format=storage\n' "$rigLiveVersion" >&2
+	printf '# page 5000000009: title=RMM2 — the plan version=12 spaceId=1 format=storage\n' >&2
 	return 0
 }
 ## One write, its operation flags in $@ and its body on stdin from update.stdin; the include declares locals, so it is sourced inside a function with its words in $@, and the page stands at v12, so a write of it produces v13; the status is the operation's.
@@ -90,7 +90,6 @@ rigUpdateRun(){ ## operation flags...
 }
 
 ## The write path composes the line, and it is the last block of the body that is sent.
-rigLiveVersion=12
 rigUpdateRun --body-storage-from-stdin --if-version 12 ; rigRc=$?
 rigAssert "the write answers 0" "$rigRc" "0"
 rigAssert "it sends one PUT to that page" \
@@ -114,7 +113,7 @@ rigAssert "the plain --version arm composes the same line" \
 cp "$rigTmp/written.text" "$rigTmp/pages/5000000009.body"
 printf '# page 5000000009: title=RMM2 — the plan version=13 spaceId=4690313249 format=storage\n' > "$rigTmp/pages/5000000009.head"
 AgentsToolsAtlassianConfluencePageRead(){
-	rigFakeId="" rigFakeLast=""
+	local rigFakeId="" rigFakeLast="" rigFakeArg
 	for rigFakeArg in "$@" ; do
 		[ "$rigFakeLast" != --page-id ] || { rigFakeId="$rigFakeArg" ; break ; }
 		rigFakeLast="$rigFakeArg"
@@ -141,9 +140,9 @@ rigAssert "and the row names the version the change log stops short of" \
 	"$( LC_ALL=C grep -c "names v12, and the page stands at version 13" "$rigTmp/out" || : )" "1"
 
 ## The comparison sets the line aside, and reports the version the change log names.
-rigCompareVersion=13 rigLive=""
+rigLive=""
 AgentsToolsAtlassianConfluencePageRead(){
-	printf '# page 5000000009: title=RMM2 — the plan version=%s spaceId=4690313249 format=storage\n' "$rigCompareVersion" >&2
+	printf '# page 5000000009: title=RMM2 — the plan version=13 spaceId=4690313249 format=storage\n' >&2
 	printf '%s' "$rigLive"
 	return 0
 }
@@ -204,9 +203,9 @@ rigComposeTrimRun '\n' 13
 rigAssert "a body ending in a newline keeps exactly one composed line" \
 	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk '/^<p>v[0-9]+(\.[0-9]+)*<\/p>$/ { lineCount++ ; } END { print lineCount + 0 ; }' )" "1"
 rigAssert "and that line names the version this write produces" \
-	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk -v backCount=1 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' | LC_ALL=C tr -d '\n' )" "<p>v14</p>"
+	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk -v backCount=1 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>v14</p>"
 rigAssert "the change-log line stands straight before it" \
-	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk -v backCount=2 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' | LC_ALL=C tr -d '\n' )" "<p>2026-11-23, v12, one</p>"
+	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk -v backCount=2 '{ blockList[NR] = $0 ; } END { print blockList[NR - backCount + 1] ; }' )" "<p>2026-11-23, v12, one</p>"
 rigComposeTrimRun ' ' 13
 rigAssert "a body ending in a space keeps exactly one composed line too" \
 	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C awk '/^<p>v[0-9]+(\.[0-9]+)*<\/p>$/ { lineCount++ ; } END { print lineCount + 0 ; }' )" "1"
@@ -214,7 +213,7 @@ rigAssert "a body ending in a space keeps exactly one composed line too" \
 rigAssert "and no block of that body opens with whitespace" \
 	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C grep -c '^ ' || : )" "0"
 rigAssert "and its last block closes on the version line, with nothing between" \
-	"$( printf '%s' "$( < "$rigTmp/sent" )" | LC_ALL=C sed -n 's/.*\(<\/p><p>v14<\/p>\)$/\1/p' )" "</p><p>v14</p>"
+	"$( LC_ALL=C sed -n 's/.*\(<\/p><p>v14<\/p>\)$/\1/p' "$rigTmp/sent" )" "</p><p>v14</p>"
 ## The control for both: the body's own first block is untouched by the trim.
 rigAssert "and the caller's first block is still its own" \
 	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C sed -n '1p' )" "<p>Source: rmm2/docs/plan.md</p>"
@@ -225,7 +224,7 @@ rigAssert "a body argument ending in a newline keeps exactly one composed line" 
 rigAssert "and no block of it opens with whitespace" \
 	"$( rigBlocks "$rigTmp/sent" | LC_ALL=C grep -c '^ ' || : )" "0"
 rigAssert "and it closes on the version line this write produces" \
-	"$( printf '%s' "$( < "$rigTmp/sent" )" | LC_ALL=C sed -n 's/.*\(<\/p><p>v14<\/p>\)$/\1/p' )" "</p><p>v14</p>"
+	"$( LC_ALL=C sed -n 's/.*\(<\/p><p>v14<\/p>\)$/\1/p' "$rigTmp/sent" )" "</p><p>v14</p>"
 ## An empty body, and one holding only spaces, is sent as an empty body: a full replace that took a page's body away leaves it empty, and a body that trims to nothing keeps its own separator.
 : > "$rigTmp/update.stdin"
 rigUpdateRun --body-storage-from-stdin --version 12
@@ -283,4 +282,3 @@ rigAssert "the page check passes that body's R5" \
 
 printf '\n%s assertion(s) failed of %s\n' "$rigFail" "$(( rigPass + rigFail ))"
 [ "$rigFail" -eq 0 ] || exit 1
-exit 0

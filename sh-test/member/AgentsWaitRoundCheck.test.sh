@@ -8,23 +8,19 @@ set -u
 for rigHarness in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsUniversalHarness.sh ; do break ; done
 rigMember="magic-tester"
 
-rigRefuse(){
-	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-}
-[ -f "$rigHarness" ] || rigRefuse "harness not found at the origin this workspace resolves: $rigHarness"
-[ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so the tool would have no identity to send under"
+[ -f "$rigHarness" ] || { echo "⛔ ERROR: harness not found at the origin this workspace resolves: $rigHarness -- refusing to report a result" >&2 ; exit 1 ; }
+[ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || { echo "⛔ ERROR: MDAT_SKILLSET_ROOT does not hold $rigMember, so the tool would have no identity to send under -- refusing to report a result" >&2 ; exit 1 ; }
 
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsWaitRoundCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/tmp"
-cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl" || { echo "⛔ ERROR: the fake curl fixture is missing from the package -- refusing to report a result" >&2 ; exit 1 ; }
 chmod +x "$rigTmp/bin/curl"
 ## The rig's own process list: the ps first on PATH answers the whole-host listing from the rig's own list and hands every other call to the real ps.
-RIG_PS_REAL="$( command -v ps )" || rigRefuse "no ps on PATH to hand the other calls to"
-RIG_PS_LIST="$rigTmp/ps.list"
-export RIG_PS_REAL RIG_PS_LIST
+RIG_PS_REAL="$( command -v ps )" || { echo "⛔ ERROR: no ps on PATH to hand the other calls to -- refusing to report a result" >&2 ; exit 1 ; }
+export RIG_PS_REAL RIG_PS_LIST="$rigTmp/ps.list"
 : > "$RIG_PS_LIST"
 cat > "$rigTmp/bin/ps" <<'RIGPS'
 #!/bin/sh
@@ -40,10 +36,9 @@ esac
 exec "$RIG_PS_REAL" "$@"
 RIGPS
 chmod +x "$rigTmp/bin/ps"
-PATH="$rigTmp/bin:$PATH"
-export PATH
-[ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check could issue real requests"
-[ "$( command -v ps )" = "$rigTmp/bin/ps" ] || rigRefuse "the rig's own ps is not first on PATH, so this check would read the host's process list"
+export PATH="$rigTmp/bin:$PATH"
+[ "$( command -v curl )" = "$rigTmp/bin/curl" ] || { echo "⛔ ERROR: the fake curl is not first on PATH, so this check could issue real requests -- refusing to report a result" >&2 ; exit 1 ; }
+[ "$( command -v ps )" = "$rigTmp/bin/ps" ] || { echo "⛔ ERROR: the rig's own ps is not first on PATH, so this check would read the host's process list -- refusing to report a result" >&2 ; exit 1 ; }
 
 rigPassCount=0
 rigFailCount=0
@@ -90,8 +85,7 @@ rigStart(){ ## scenario directory name
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' \
 		> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
 	printf 'SLACK_USER_TOKEN=rig-user-token-TESTER\n' > "$rigScenarioDir/ws/.local/.agents/$rigMember.agent.env"
-	RIG_CURL_LOG="$rigScenarioDir/curl.log"
-	export RIG_CURL_LOG
+	export RIG_CURL_LOG="$rigScenarioDir/curl.log"
 	: > "$RIG_CURL_LOG"
 }
 
@@ -135,7 +129,7 @@ rigOp(){ ## operation and its arguments
 
 rigOptions='"options":"alpha -- the unit checks\nbeta -- the lint\ngamma -- the smoke run"'
 for rigInclude in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.CliService.include ; do break ; done
-[ -f "$rigInclude" ] || rigRefuse "the include that holds each CLI service's round is missing from the package: $rigInclude"
+[ -f "$rigInclude" ] || { echo "⛔ ERROR: the include that holds each CLI service's round is missing from the package: $rigInclude -- refusing to report a result" >&2 ; exit 1 ; }
 ## The service a scenario's launcher is said to have started its session on (none: no launch marker).
 rigLaunchedOn(){ ## cli service
 	mkdir -p "$rigScenarioDir/ws/.local/agents/sessions/rig-waitround-$rigScenarioName"
@@ -180,19 +174,19 @@ rigStart op-claude
 rigLaunchedOn claude-native
 printf 'RIG-PRESENT\n' > "$rigScenarioDir/drop.txt"
 rigOp --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "rig-waitround-$rigScenarioName" --wait-source "file:$rigScenarioDir/drop.txt" --wait-since-utime 1 --wait-timeout 14400
-rigAssert "a session on the vendor claude CLI, asked to wait four hours: its bound is that service's round" "$( rigFirstLine "$rigScenarioDir/op.out" ):$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of \(.*bound\), .*$/\1/p' "$rigScenarioDir/op.out" | LC_ALL=C sed -n 1p )" "WAIT-RESULT: RECEIVED:2700s bound"
+rigAssert "a session on the vendor claude CLI, asked to wait four hours: its bound is that service's round" "$( rigFirstLine "$rigScenarioDir/op.out" ):$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of \(.*bound\), .*$/\1/p' "$rigScenarioDir/op.out" )" "WAIT-RESULT: RECEIVED:2700s bound"
 rigStart op-unknown
 printf 'RIG-PRESENT\n' > "$rigScenarioDir/drop.txt"
 rigOp --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "rig-waitround-$rigScenarioName" --wait-source "file:$rigScenarioDir/drop.txt" --wait-since-utime 1 --wait-timeout 14400
-rigAssert "a session whose service is not known: the safe round" "$( rigFirstLine "$rigScenarioDir/op.out" ):$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of \(.*bound\), .*$/\1/p' "$rigScenarioDir/op.out" | LC_ALL=C sed -n 1p )" "WAIT-RESULT: RECEIVED:270s bound"
+rigAssert "a session whose service is not known: the safe round" "$( rigFirstLine "$rigScenarioDir/op.out" ):$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of \(.*bound\), .*$/\1/p' "$rigScenarioDir/op.out" )" "WAIT-RESULT: RECEIVED:270s bound"
 rigOp --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "rig-waitround-$rigScenarioName" --wait-source "file:$rigScenarioDir/drop.txt" --wait-since-utime 1
-rigAssert "with no bound named, the round is its bound" "$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of \(.*bound\), .*$/\1/p' "$rigScenarioDir/op.out" | LC_ALL=C sed -n 1p )" "270s bound"
+rigAssert "with no bound named, the round is its bound" "$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of \(.*bound\), .*$/\1/p' "$rigScenarioDir/op.out" )" "270s bound"
 rigOp --wait-for-input --team-member "$rigMember" --wait-default --wait-session-id "rig-waitround-$rigScenarioName" --wait-source "file:$rigScenarioDir/drop.txt" --wait-since-utime 1 --wait-timeout 30
-rigAssert "a shorter bound the call names stays" "$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of \(.*bound\), .*$/\1/p' "$rigScenarioDir/op.out" | LC_ALL=C sed -n 1p )" "30s bound"
+rigAssert "a shorter bound the call names stays" "$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of \(.*bound\), .*$/\1/p' "$rigScenarioDir/op.out" )" "30s bound"
 rigOp --wait-for-input --team-member "$rigMember" --wait-source "file:$rigScenarioDir/drop.txt" --wait-since-utime 1 --wait-timeout 14400
-rigAssert "control: a wait of no session keeps the bound it was given" "$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of \(.*bound\), .*$/\1/p' "$rigScenarioDir/op.out" | LC_ALL=C sed -n 1p )" "14400s bound"
+rigAssert "control: a wait of no session keeps the bound it was given" "$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of \(.*bound\), .*$/\1/p' "$rigScenarioDir/op.out" )" "14400s bound"
 rigOp --wait-for-input --team-member "$rigMember" --wait-source "file:$rigScenarioDir/drop.txt" --wait-since-utime 1
-rigAssert "control: and none where it names none" "$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of \(.*bound\), .*$/\1/p' "$rigScenarioDir/op.out" | LC_ALL=C sed -n 1p )" "no bound"
+rigAssert "control: and none where it names none" "$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of \(.*bound\), .*$/\1/p' "$rigScenarioDir/op.out" )" "no bound"
 rigStart op-round
 printf 'WAIT_ROUND_SECONDS=%s\n' 2 >> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
 : > "$rigScenarioDir/quiet.txt"
@@ -208,7 +202,7 @@ if kill -0 "$rigOpPid" 2> /dev/null ; then
 fi
 wait "$rigOpPid" 2> /dev/null || :
 rigAssert "with nothing arriving it comes back when the round is over, as a wait that found nothing" \
-	"$( rigFirstLine "$rigScenarioDir/op.out" ):$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of \(.*bound\), .*$/\1/p' "$rigScenarioDir/op.out" | LC_ALL=C sed -n 1p )" "WAIT-RESULT: TIMEOUT:2s bound"
+	"$( rigFirstLine "$rigScenarioDir/op.out" ):$( LC_ALL=C sed -n 's/^# waited: [0-9]*s of \(.*bound\), .*$/\1/p' "$rigScenarioDir/op.out" )" "WAIT-RESULT: TIMEOUT:2s bound"
 
 echo "-- the Wait tool: an empty round is one line, with the call that goes on --"
 rigStart tool-wait

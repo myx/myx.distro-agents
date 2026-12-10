@@ -1026,8 +1026,11 @@ def activeSessionRows(state, path):
 
 ## The sessions that are closed: every one the list gave a phase other than `active`.
 def closedSessionRows(state, path):
-    ## None UNTIL THE WINDOW ANSWERS: the live list holds no closed session to stand in for it.
+    ## THE LIVE LIST STANDS IN UNTIL THE WINDOW ANSWERS: the list carries the closed sessions of the store it read, so a screen that asked for the
+    ## window and has not its answer yet shows them rather than nothing.
     held = state.rows.get(CLOSED_OF)
+    if held is None:
+        held = state.rows.get(SESSIONS_OF)
     if held is None:
         return None
     ## `Closed Sessions` is the sessions this console has seen closed: another host's, `unknown-foreign`, is never one of them.
@@ -1074,7 +1077,10 @@ def waitingAgentRows(state, path):
 
 
 def closedAgentRows(state, path):
+    ## THE LIVE LIST STANDS IN UNTIL THE WINDOW ANSWERS, as it does for the sessions it holds.
     held = state.rows.get(CLOSED_OF)
+    if held is None:
+        held = state.rows.get(SESSIONS_OF)
     return None if held is None else agentRows(state, lambda run: run["state"] in RUN_CLOSED_STATES, held)
 
 

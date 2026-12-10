@@ -1,5 +1,5 @@
-# AgentsDispatcherStatsRuns.awk -- F7.11: the runs row of the stats store, derived from the run records. -v list=<file> names the records to read, one path a line,
-# so that no argument list limits it; -v rows=<file> names the token sums the session store reported, `<id><TAB><in><TAB><cache-read><TAB><cache-write><TAB><out>`
+# AgentsDispatcherStatsRuns.awk -- F7.11: the runs row of the stats store, derived from the run records. -v listFile=<file> names the records to read, one path a line,
+# so that no argument list limits it; -v tokenRowsFile=<file> names the token sums the session store reported, `<id><TAB><in><TAB><cache-read><TAB><cache-write><TAB><out>`
 # a line, the running sum kept in the folder of a session's id: a run takes its own id's, and the record named after its session that session's too. One TAB-separated row for each record:
 #   run session member routine status started-at resolved-at day workspace executing paying preset credential in cache-read cache-write out exit-code
 # An empty or absent field is `-`, absent tokens are 0. The day is the date part of started-at as the record writes it. The run is the record's `spawn-id:`
@@ -50,13 +50,13 @@ function readRecord(path,    line, front, run, session, member, routine, status,
 	printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n", run, dash( session ), dash( member ), dash( routine ), dash( status ), dash( started ), dash( resolved ), day, dash( workspace ), dash( executing ), dash( paying ), dash( preset ), dash( credential ), tokenText, dash( exitCode )
 }
 BEGIN {
-	if ( rows != "" ) { readTokens( rows ) ; }
+	if ( tokenRowsFile != "" ) { readTokens( tokenRowsFile ) ; }
 	count = 0
-	while ( ( getline path < list ) > 0 ) {
+	while ( ( getline path < listFile ) > 0 ) {
 		if ( path == "" ) { continue ; }
 		records[++count] = path
 	}
-	close( list )
+	close( listFile )
 	for ( at = 1 ; at <= count ; at++ ) { readRecord( records[at] ) ; }
 	exit
 }

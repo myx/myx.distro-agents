@@ -6,54 +6,45 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
-rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-for rigField in "$rigPackage"/sh-lib/*/AgentsHarnessJsonField.awk ; do break ; done
-for rigChatInclude in "$rigPackage"/sh-lib/*/AgentsTools.SessionChat.include ; do break ; done
-rigFixtures="$rigPackage/sh-test/check-fixtures"
+for rigField in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsHarnessJsonField.awk ; do break ; done
+for rigChatInclude in "$MDLT_ORIGIN/myx/myx.distro-agents"/sh-lib/*/AgentsTools.SessionChat.include ; do break ; done
 
 ## Refusing to report is this block's whole job: a run that exercised nothing must never print a pass.
-rigRefuse(){
-	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-}
-for rigFile in "$rigTool" "$rigField" "$rigChatInclude" ; do
-	[ -f "$rigFile" ] || rigRefuse "not found at the origin this workspace resolves: $rigFile"
+for rigFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$rigField" "$rigChatInclude" ; do
+	[ -f "$rigFile" ] || { echo "⛔ ERROR: not found at the origin this workspace resolves: $rigFile -- refusing to report a result" >&2 ; exit 1 ; }
 done
 
-. "$rigFixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSessionChatOneFileCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 
 ## The rig origin: a copy of the tree under test, and copies of the real siblings.
-rigOrigin="$rigTmp/origin"
 rigBin="$rigTmp/bin"
 rigHome="$rigTmp/home"
 rigSkills="$rigTmp/skills"
-mkdir -p "$rigOrigin/myx" "$rigBin" "$rigHome" "$rigSkills/magic-coordinator" \
-	|| rigRefuse "cannot make the rig's own tree"
-rigCopyTree "$rigPackage" "$rigOrigin/myx/myx.distro-agents" || rigRefuse "cannot copy the tree under test into the rig origin"
+mkdir -p "$rigTmp/origin/myx" "$rigBin" "$rigHome" "$rigSkills/magic-coordinator" \
+	|| { echo "⛔ ERROR: cannot make the rig's own tree -- refusing to report a result" >&2 ; exit 1 ; }
+rigCopyTree "$MDLT_ORIGIN/myx/myx.distro-agents" "$rigTmp/origin/myx/myx.distro-agents" || { echo "⛔ ERROR: cannot copy the tree under test into the rig origin -- refusing to report a result" >&2 ; exit 1 ; }
 for rigSibling in myx.distro-system myx.distro-.local ; do
-	[ -d "$MDLT_ORIGIN/myx/$rigSibling" ] || rigRefuse "this check runs the real $rigSibling read-only beside the package, and none is at $MDLT_ORIGIN/myx/$rigSibling"
-	rigCopyTree "$MDLT_ORIGIN/myx/$rigSibling" "$rigOrigin/myx/$rigSibling" || rigRefuse "cannot copy the real $rigSibling beside the rig's package"
+	[ -d "$MDLT_ORIGIN/myx/$rigSibling" ] || { echo "⛔ ERROR: this check runs the real $rigSibling read-only beside the package, and none is at $MDLT_ORIGIN/myx/$rigSibling -- refusing to report a result" >&2 ; exit 1 ; }
+	rigCopyTree "$MDLT_ORIGIN/myx/$rigSibling" "$rigTmp/origin/myx/$rigSibling" || { echo "⛔ ERROR: cannot copy the real $rigSibling beside the rig's package -- refusing to report a result" >&2 ; exit 1 ; }
 done
-rigRigPackage="$rigOrigin/myx/myx.distro-agents"
-rigRigTool="$rigRigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-cp "$rigFixtures/session-chat.curl.stub.sh" "$rigBin/curl" || rigRefuse "the fake curl fixture is missing from the package"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/session-chat.curl.stub.sh" "$rigBin/curl" || { echo "⛔ ERROR: the fake curl fixture is missing from the package -- refusing to report a result" >&2 ; exit 1 ; }
 chmod +x "$rigBin/curl"
 ## The person at the console, fixed, so the message's `from` is asserted whole.
 rigConsoleAccount="Rig.Acct_7"
 rigConsole="user-rig-acct-7"
 rigIdReal="$( command -v id 2> /dev/null )" || :
 case "$rigIdReal" in
-	/*) rigRealTool id "$rigBin/id.real" || rigRefuse "cannot place the real id beside the rig's own" ;;
-	*)  rigRefuse "no id on PATH to stand behind the rig's console account" ;;
+	/*) rigRealTool id "$rigBin/id.real" || { echo "⛔ ERROR: cannot place the real id beside the rig's own -- refusing to report a result" >&2 ; exit 1 ; } ;;
+	*)  { echo "⛔ ERROR: no id on PATH to stand behind the rig's console account -- refusing to report a result" >&2 ; exit 1 ; } ;;
 esac
 printf '#!/bin/sh\ncase "$*" in\n\t-un) echo %s ;;\n\t*) exec "%s" "$@" ;;\nesac\n' "$rigConsoleAccount" "$rigBin/id.real" > "$rigBin/id" \
-	|| rigRefuse "cannot write the rig's own id"
+	|| { echo "⛔ ERROR: cannot write the rig's own id -- refusing to report a result" >&2 ; exit 1 ; }
 chmod +x "$rigBin/id"
-[ "$( PATH="$rigBin:$PATH" command -v curl )" = "$rigBin/curl" ] || rigRefuse "the fake curl is not first on its PATH"
-[ "$( PATH="$rigBin:$PATH" id -un )" = "$rigConsoleAccount" ] || rigRefuse "the rig's id stub is not first on its PATH"
+[ "$( PATH="$rigBin:$PATH" command -v curl )" = "$rigBin/curl" ] || { echo "⛔ ERROR: the fake curl is not first on its PATH -- refusing to report a result" >&2 ; exit 1 ; }
+[ "$( PATH="$rigBin:$PATH" id -un )" = "$rigConsoleAccount" ] || { echo "⛔ ERROR: the rig's id stub is not first on its PATH -- refusing to report a result" >&2 ; exit 1 ; }
 printf -- '---\nname: magic-coordinator\n---\nrig root member\n' > "$rigSkills/magic-coordinator/magic-coordinator.basic.md"
 
 rigPassCount=0
@@ -82,12 +73,12 @@ rigReply(){ ## wire file, request id -- path of the line carrying that answer, e
 	printf '%s' "$rigReplyFile"
 }
 rigServer(){ ## wire file, workspace, scenario -- one real server run, its stdin read to the end
-	mkdir -p "$2/.local/temp" "$2/.local/.agents" || rigRefuse "cannot make the workspace $2"
+	mkdir -p "$2/.local/temp" "$2/.local/.agents" || { echo "⛔ ERROR: cannot make the workspace $2 -- refusing to report a result" >&2 ; exit 1 ; }
 	env -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_AGENT \
 		-u MDAT_DATA_ROOT -u MDAT_MCP_SERVED_MARKER -u SUDO_USER -u SLACK_USER_TOKEN \
-		MMDAPP="$2" MDLT_ORIGIN="$rigOrigin" HOME="$rigHome" \
+		MMDAPP="$2" MDLT_ORIGIN="$rigTmp/origin" HOME="$rigHome" \
 		MDAT_SKILLSET_ROOT="$rigSkills" RIG_SCENARIO="$3" RIG_CHAT="$3/chat" PATH="$rigBin:$PATH" \
-		bash "$rigRigTool" --intern-mcp-server --run > "$1" 2> "$1.err" || :
+		bash "$rigTmp/origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-mcp-server --run > "$1" 2> "$1.err" || :
 }
 rigSend(){ ## json line, id -- write it to the server, wait until that request is answered
 	local rigSendWaitAt=0
@@ -98,12 +89,11 @@ rigSend(){ ## json line, id -- write it to the server, wait until that request i
 	done
 }
 rigStarted(){ ## wire file, label -- refuse when the server never answered initialize
-	local rigStartedAnswer=""
-	rigStartedAnswer="$( rigReply "$1" 1 )"
+	local rigStartedAnswer="$( rigReply "$1" 1 )"
 	[ -s "$rigStartedAnswer" ] || {
 		echo "-- $2: the server answered no initialize, so its stderr follows --" >&2
 		LC_ALL=C sed 's/^/    /' "$1.err" >&2
-		rigRefuse "$2: the server never started"
+		{ echo "⛔ ERROR: $2: the server never started -- refusing to report a result" >&2 ; exit 1 ; }
 	}
 }
 
@@ -128,8 +118,7 @@ rigIndex(){ ## chat file, N -- its index line, fields 1..6 tab-separated, space-
 	LC_ALL=C awk -F'\t' -v wantNo="$2" '$1 == wantNo { print $1, $2, $3, $4, $5, $6 ; foundRow = 1 ; exit ; } END { if ( ! foundRow ) { print "no-such-block" ; } ; }' "$1.index"
 }
 rigCount(){ ## file, pattern -- matching lines, 0 when the file is absent
-	local rigCountText=""
-	rigCountText="$( LC_ALL=C grep -c "$2" "$1" 2> /dev/null )" || :
+	local rigCountText="$( LC_ALL=C grep -c "$2" "$1" 2> /dev/null )"
 	printf '%s' "${rigCountText:-0}"
 }
 
@@ -140,7 +129,7 @@ rigS1Ws="$rigS1/ws"
 rigS1Sc="$rigS1/slack"
 rigS1Wire="$rigS1/wire"
 rigS1Body="RIG-FIRST-MESSAGE"
-mkdir -p "$rigS1Ws/.local/.agents" "$rigS1Sc" || rigRefuse "cannot make the S1 workspace"
+mkdir -p "$rigS1Ws/.local/.agents" "$rigS1Sc" || { echo "⛔ ERROR: cannot make the S1 workspace -- refusing to report a result" >&2 ; exit 1 ; }
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigS1Ws/.local/.agents/magic-team.agent.env"
 
 : > "$rigS1Wire"
@@ -154,8 +143,8 @@ rigStarted "$rigS1Wire" "S1 server"
 
 rigMintAnswer="$( rigReply "$rigS1Wire" 2 )"
 rigMintText="$( LC_ALL=C awk -v path=result.content.0.text -v optional=1 -f "$rigField" < "$rigMintAnswer" 2> /dev/null || : )"
-rigS1Id="$( printf '%s\n' "$rigMintText" | LC_ALL=C sed -n 's/^SESSION: //p' | LC_ALL=C head -n 1 )"
-rigS1Token="$( printf '%s\n' "$rigMintText" | LC_ALL=C sed -n 's/^TOKEN: //p' | LC_ALL=C head -n 1 )"
+rigS1Id="$( printf '%s\n' "$rigMintText" | LC_ALL=C sed -n 's/^SESSION: //p' | LC_ALL=C sed -n 1p )"
+rigS1Token="$( printf '%s\n' "$rigMintText" | LC_ALL=C sed -n 's/^TOKEN: //p' | LC_ALL=C sed -n 1p )"
 rigSendAnswer="$( rigReply "$rigS1Wire" 3 )"
 rigS1Chat="$rigS1Ws/.local/agents/sessions/$rigS1Id/session.chat"
 rigAssert "the RootSession mint is not an error" "$( rigIsError "$rigMintAnswer" )" no
@@ -191,7 +180,7 @@ rigS2Slack="RIG-SLACK-MESSAGE"
 rigS2Chat="$rigS2Ws/.local/agents/sessions/$rigS2Session/session.chat"
 mkdir -p "$rigS2Ws/.local/.agents" "$rigS2Ws/.local/temp" "$rigS2Ws/.local/agents/sessions/$rigS2Session" \
 	"$rigS2Ws/.local/agents/spawned/$rigS2Session" "$rigS2Ws/.local/agents/pending" "$rigS2Sc" \
-	|| rigRefuse "cannot make the S2 workspace"
+	|| { echo "⛔ ERROR: cannot make the S2 workspace -- refusing to report a result" >&2 ; exit 1 ; }
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigS2Ws/.local/.agents/magic-team.agent.env"
 ## A session the console may leave a message for: a recorded run of it, and its own folder with no thread.
 printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: rig\nworkspace: rigws\nowner: magic-coordinator\nstatus: spawn-succeeded\nstarted-at: 2026-10-13 10:00 +0300\nresolved-at: 2026-10-13 10:30 +0300\n---\n\n# Spawn session: %s\n' \
@@ -200,9 +189,9 @@ printf '%s\n' "$rigS2Local" > "$rigS2/message"
 
 rigPre=()
 rigDirect(){ ## scenario, then the tool's arguments -- one call from the rig workspace, no console and no host env
-	( cd "$rigS2Ws" && env -i HOME="$rigHome" PATH="$rigBin:$PATH" MMDAPP="$rigS2Ws" MDLT_ORIGIN="$rigOrigin" \
+	( cd "$rigS2Ws" && env -i HOME="$rigHome" PATH="$rigBin:$PATH" MMDAPP="$rigS2Ws" MDLT_ORIGIN="$rigTmp/origin" \
 		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_COMMS_READER=off RIG_SCENARIO="$1" ${rigPre[@]+"${rigPre[@]}"} \
-		bash "$rigRigTool" "${@:2}" )
+		bash "$rigTmp/origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "${@:2}" )
 }
 rigWaitOut(){ ## output basename -- one chat:-only Wait, in the session, at its own bound of zero
 	rigPre=( "MDAT_SESSION_ID=$rigS2Session" )
@@ -214,10 +203,9 @@ rigWaitOut(){ ## output basename -- one chat:-only Wait, in the session, at its 
 
 ## The reader's pointer starts before the message: first contact with an empty file is block 0, so its own Wait must return the message that follows.
 rigWaitOut before
-rigAssert "the session's Wait reads its empty chat file and returns TIMEOUT" "$( LC_ALL=C head -n 1 "$rigS2/before.out" ):$( cat "$rigS2/before.rc" )" "WAIT-RESULT: TIMEOUT:0"
+rigAssert "the session's Wait reads its empty chat file and returns TIMEOUT" "$( LC_ALL=C head -n 1 "$rigS2/before.out" ):$( < "$rigS2/before.rc" )" "WAIT-RESULT: TIMEOUT:0"
 
 ## The console's message, with no external channel.
-rigPre=()
 rigDirect "$rigS2Sc" --manager-session-message --session-id "$rigS2Session" < "$rigS2/message" > "$rigS2/local.out" 2> "$rigS2/local.err"
 rigS2LocalRc=$?
 rigAssert "the console's message succeeds" "$rigS2LocalRc" 0
@@ -233,7 +221,7 @@ rigAssert "the message body is in the chat file and in no other file of the work
 
 ## The session's own reader serves it from that file, once.
 rigWaitOut after-local
-rigAssert "the session's Wait returns the message RECEIVED" "$( LC_ALL=C head -n 1 "$rigS2/after-local.out" ):$( cat "$rigS2/after-local.rc" )" "WAIT-RESULT: RECEIVED:0"
+rigAssert "the session's Wait returns the message RECEIVED" "$( LC_ALL=C head -n 1 "$rigS2/after-local.out" ):$( < "$rigS2/after-local.rc" )" "WAIT-RESULT: RECEIVED:0"
 rigAssert "it says the message arrived on the local conversation" "$( rigCount "$rigS2/after-local.out" '^# arrived on: local$' )" 1
 rigAssert "it carries the message read from the chat file" "$( rigCount "$rigS2/after-local.out" "$rigS2Local" )" 1
 rigWaitOut after-local-again

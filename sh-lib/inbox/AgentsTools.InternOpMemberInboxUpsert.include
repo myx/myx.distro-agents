@@ -325,24 +325,24 @@ case "$1" in
 				printf '%s\n' "$content" | LC_ALL=C awk -v opsFile="$headerOpsFile" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk"
 			)" || { set +e ; return 1 ; }
 		fi
-		## A WRITE THAT DROPS AN EARLIER BODY NAMES IT: every `## ` section the earlier body held that does not stand in what was written.
-		## A patch names its own change and is left out. The appended reply above keeps every earlier section, so nothing is said of it.
-		## A pass over the earlier item and the new text together, forked only where a whole item is already stored.
-		local droppedSections=""
-		if [ -n "$existingPath" ] && [ -z "$writeNote" ] && [ "$bodyMode" != "patch" ] ; then
-			droppedSections="$( printf '%s\n' "$content" | LC_ALL=C awk '
-				NR == FNR { if ( $0 == "---" ) { fences++ ; next } ; if ( fences >= 2 ) { body = body $0 "\n" ; if ( $0 ~ /^## / ) earlier[++earlierCount] = $0 ; } ; next }
-				{ written = written $0 "\n" ; if ( $0 ~ /^## / ) stands[$0] = 1 }
-				END {
-					if ( earlierCount == 0 ) { if ( body == "" || index( written, body ) > 0 ) exit ; print "none" ; exit }
-					for ( sectionAt = 1 ; sectionAt <= earlierCount ; sectionAt++ ) if ( !( earlier[sectionAt] in stands ) ) gone = gone ( gone == "" ? "" : ", " ) earlier[sectionAt]
-					if ( gone != "" ) print gone
-				}
-			' "$existingPath" - )" || droppedSections=""
-			case "$droppedSections" in
-				"") ;;
-				none) writeNote=", replacing the earlier body, which held no ## section" ;;
-				*) writeNote=", replacing the earlier body and dropping the sections: $droppedSections" ;;
+		## A WRITE THAT DROPS AN EARLIER BODY NAMES IT: one read and one pattern test on the ordinary path, which finds the
+		## earlier body still carried and says nothing. Only a write that loses it forks once to name each `## ` section it drops.
+		## A patch names its own change and is left out.
+		if [ -n "$existingPath" ] && [ "$bodyMode" != "patch" ] && [ "$writeNote" = "" ] ; then
+			local earlierBody="$( < "$existingPath" )"
+			case "$earlierBody" in '---'$'\n'*) earlierBody="${earlierBody#---$'\n'*$'\n'---$'\n'}" ;; esac
+			case "$content" in
+				*"$earlierBody"*) ;;
+				*) writeNote="$( printf '%s\n' "$content" | LC_ALL=C awk '
+					NR == FNR { if ( $0 == "---" ) { fences++ ; next } ; if ( fences >= 2 && $0 ~ /^## / ) earlier[++earlierCount] = $0 ; next }
+					{ if ( $0 ~ /^## / ) stands[$0] = 1 }
+					END {
+						for ( sectionAt = 1 ; sectionAt <= earlierCount ; sectionAt++ )
+							if ( !( earlier[sectionAt] in stands ) ) gone = gone ( gone == "" ? "" : ", " ) earlier[sectionAt]
+						if ( gone != "" ) print ", replacing the earlier body and dropping the sections: " gone
+					}
+				' "$existingPath" - )" || writeNote=""
+			;;
 			esac
 		fi
 		## The folder the item's stamp picks, as written: an item whose stamp changes its

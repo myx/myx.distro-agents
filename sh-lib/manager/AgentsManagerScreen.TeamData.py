@@ -2,22 +2,6 @@
 ## AgentsManagerScreen.TeamData.py -- the root Team Data of the manager screen: its board, its audit and its vault, its figures and its cleanups. A part of the screen (LocalManagerScreen.py of `myx.distro-.local`), executed by that file in its own namespace in the order of its PARTS; never run by itself.
 ##
 
-## What `--manager-team-data-read <store>` printed: the rows of its folders (each with how many items it holds) and its items, and the store itself, whether it is there and how much it holds.
-def parseStoreRows(storeText):
-    storeRows = []
-    storeHeld = []
-    for storeLine in storeText.splitlines():
-        storeFields = storeLine.split("\t")
-        if storeFields[0] == "store" and len(storeFields) >= 5:
-            storeHeld = [{"state": storeFields[2], "folders": storeFields[3], "items": storeFields[4]}]
-        elif storeFields[0] == "folder" and len(storeFields) >= 4:
-            storeRow = newRow(storeFields[2], storeFields[2], "folder", True, storeFields)
-            storeRow["tail"] = storeFields[3]
-            storeRow["folder"] = {"items": storeFields[3]}
-            storeRows.append(storeRow)
-    return storeRows + parseItemRows(storeText), storeHeld
-
-
 ## The `item` rows of a read of the team data, each by its name with its size at the end of its line, and what the read gives of its front matter (type, status, owner, date).
 def parseItemRows(itemText):
     itemRows = []
@@ -26,7 +10,7 @@ def parseItemRows(itemText):
         if itemFields[0] == "item" and len(itemFields) >= 6:
             itemRow = newRow(itemFields[3], itemFields[3], "item", False, itemFields)
             itemRow["item"] = {"name": itemFields[3], "bytes": itemFields[4], "stamp": itemFields[5]}
-            itemRow["item"].update((frontName, unspaced(frontValue)) for frontName, frontValue in zip(ITEM_FRONT, itemFields[6:10]))
+            itemRow["item"].update((frontName, unspaced(frontValue)) for frontName, frontValue in zip(("type", "status", "owner", "date"), itemFields[6:10]))
             itemRow["tail"] = shortBytes(itemFields[4])
             itemRows.append(itemRow)
     return itemRows
@@ -49,8 +33,6 @@ def storeSummary(summaryState, summaryPath, summaryRow, summaryForm):
                              + [[summaryHeld["label"], "-"] for summaryHeld in summaryItems], ("key", "text"))
 
 
-## What the read of a folder gives of each item's front matter, in its order after the stamp.
-ITEM_FRONT = ("type", "status", "owner", "date")
 ## The columns of the table of a folder's items: its name, its front matter, its date (or the stamp of its name), its size; a column no item has a word for is left out.
 ITEM_COLUMNS = (
     ("NAME", lambda columnItem: columnItem["name"], "key"),
@@ -150,8 +132,7 @@ def modeShown(modeState):
 ## A figure for the eye: its value short by its unit, and the level of a figure that has one beyond the first, in words.
 def figureShown(shownFigure):
     shownOrder = [shownName for shownName, shownLevel in DASHBOARD["levels"]]
-    shownWorse = shownFigure["level"] in shownOrder and shownOrder.index(shownFigure["level"]) > 0
-    return figureValue(shownFigure) + ("  (%s)" % shownFigure["level"] if shownWorse else "")
+    return figureValue(shownFigure) + ("  (%s)" % shownFigure["level"] if shownFigure["level"] in shownOrder and shownOrder.index(shownFigure["level"]) > 0 else "")
 
 
 ## The summary of `Team Data`: as its caption whether it is there and its size; as facts the mode, the remote and the branch; its other figures, its git state (gitLines), its board and its main loop, each as a table in the look of its level (the main loop judged on a full team rig alone), from the blocks the dashboard gave and the digest of the settings, each where it was read.
@@ -239,17 +220,6 @@ def cleanupRefusal(refusalState, refusalRow):
     return ""
 
 
-## What the left window shows of a cleanup: what it does, the operation it runs, what it needs, and whether it is offered here, in the look of what is well or what to look at.
-def cleanupLines(linesState, linesRow):
-    linesCleanup = (dict(CLEANUPS).get(linesRow["id"]) if linesRow is not None and linesRow["kind"] == "operation" else None)
-    linesRefusal = cleanupRefusal(linesState, linesRow)
-    linesText = wrapToCells(linesCleanup["does"], max(10, linesState.viewWidth - 1)) + [""]
-    linesText.extend(factLines([("runs", commandText(linesCleanup["operation"])),
-                            ("needs", {"rig": "a team rig", "remote": "a git remote of the team data"}.get(linesCleanup["needs"], "nothing more")),
-                            ("here", ("not offered: " + linesRefusal) if linesRefusal else "offered", LEVEL_WARN if linesRefusal else LEVEL_OK)], linesState.viewWidth))
-    return linesText
-
-
 ## The summary of `Operations`: how many there are and how many run here as its caption, then each as a row: whether it runs here, in its look, and why not.
 def cleanupsSummary(cleanupsState, cleanupsPath, cleanupsRow, cleanupsForm):
     cleanupsRows = [newRow(cleanupId, cleanupsEntry["label"], "operation") for cleanupId, cleanupsEntry in CLEANUPS]
@@ -287,9 +257,17 @@ def submitCleanup(submitState, submitDialog, submitButton):
 DIALOG_HANDLERS["cleanup"] = submitCleanup
 
 
-## What the left pane shows of the operation selected among the cleanups of the team data.
-def cleanupsFocus(focusState, focusRow):
-    return cleanupLines(focusState, focusRow) if focusRow["kind"] == "operation" else None
+## What the left window shows of a cleanup: what it does, the operation it runs, what it needs, and whether it is offered here, in the look of what is well or what to look at.
+def cleanupsFocus(linesState, linesRow):
+    if linesRow["kind"] != "operation":
+        return None
+    linesCleanup = (dict(CLEANUPS).get(linesRow["id"]) if linesRow is not None else None)
+    linesRefusal = cleanupRefusal(linesState, linesRow)
+    linesText = wrapToCells(linesCleanup["does"], max(10, linesState.viewWidth - 1)) + [""]
+    linesText.extend(factLines([("runs", commandText(linesCleanup["operation"])),
+                            ("needs", {"rig": "a team rig", "remote": "a git remote of the team data"}.get(linesCleanup["needs"], "nothing more")),
+                            ("here", ("not offered: " + linesRefusal) if linesRefusal else "offered", LEVEL_WARN if linesRefusal else LEVEL_OK)], linesState.viewWidth))
+    return linesText
 
 
 ## The root `Team Data`: its own blocks of the dashboard, its git state among them, read only while the root is selected or opened (TEAM_DATA), and the digest of the settings read beside them ("also") for the mode and the remote; its `Operations` reads the digest.
@@ -361,10 +339,20 @@ def blocksLevels(readKey, blocksLevel, blocksText):
 ROW_FORMS["blocks"] = {"parse": blocksLevels}
 
 
-## The levels of the `data-store` read: its rows, and the store it names beside them.
+## What `--manager-team-data-read <store>` printed: the rows of its folders (each with how many items it holds) and its items, and the store itself, whether it is there and how much it holds.
 def dataStoreLevels(readKey, storeLevel, storeText):
-    storeRows, storeHeld = parseStoreRows(storeText)
-    return {storeLevel: storeRows, STORE_OF + storeLevel: storeHeld}
+    storeRows = []
+    storeHeld = []
+    for storeLine in storeText.splitlines():
+        storeFields = storeLine.split("\t")
+        if storeFields[0] == "store" and len(storeFields) >= 5:
+            storeHeld = [{"state": storeFields[2], "folders": storeFields[3], "items": storeFields[4]}]
+        elif storeFields[0] == "folder" and len(storeFields) >= 4:
+            storeRow = newRow(storeFields[2], storeFields[2], "folder", True, storeFields)
+            storeRow["tail"] = storeFields[3]
+            storeRow["folder"] = {"items": storeFields[3]}
+            storeRows.append(storeRow)
+    return {storeLevel: storeRows + parseItemRows(storeText), STORE_OF + storeLevel: storeHeld}
 
 
 ROW_FORMS["data-store"] = {"parse": dataStoreLevels}

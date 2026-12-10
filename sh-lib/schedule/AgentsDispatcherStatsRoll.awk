@@ -1,4 +1,4 @@
-# AgentsDispatcherStatsRoll.awk -- F7.11: the two summaries of the stats store, rolled from its runs rows (AgentsDispatcherStatsRuns.awk's columns), -v want=:
+# AgentsDispatcherStatsRoll.awk -- F7.11: the two summaries of the stats store, rolled from its runs rows (AgentsDispatcherStatsRuns.awk's columns), -v wantStore=:
 #   routines  one row for each routine, the routine being the entity and its runs attached:
 #             routine runs succeeded failed running last-run-at last-run-status last-succeeded-at in cache-read cache-write out members
 #             WHEN IT LAST SUCCEEDED is not when it last ran: a routine failing every night still has a recent run. A run succeeded with
@@ -11,7 +11,7 @@ BEGIN { FS = "\t" ; OFS = "\t" ; }
 {
 	run = $1 ; member = $3 ; routine = $4 ; status = $5 ; started = $6 ; day = $8 ; preset = $12 ; credential = $13
 	tin = $14 + 0 ; tcr = $15 + 0 ; tcw = $16 + 0 ; tout = $17 + 0
-	if ( want == "tokens" ) {
+	if ( wantStore == "tokens" ) {
 		key = day OFS member OFS routine OFS preset OFS credential
 		tRuns[key]++ ; tIn[key] += tin ; tCr[key] += tcr ; tCw[key] += tcw ; tOut[key] += tout
 		next
@@ -23,7 +23,7 @@ BEGIN { FS = "\t" ; OFS = "\t" ; }
 	if ( index( "," rMembers[routine] ",", "," member "," ) == 0 ) { rMembers[routine] = rMembers[routine] ( rMembers[routine] == "" ? "" : "," ) member ; }
 }
 END {
-	if ( want == "tokens" ) {
+	if ( wantStore == "tokens" ) {
 		for ( key in tRuns ) { print key, tRuns[key], tIn[key], tCr[key], tCw[key], tOut[key] ; }
 		exit
 	}

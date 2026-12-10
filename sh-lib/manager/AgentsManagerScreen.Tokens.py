@@ -17,15 +17,9 @@ TOKEN_VIEWS = (("distribution", "Tokens, Distribution", "day"), ("trendview", "T
                ("agent", "Tokens By Agent", "member"), ("routine", "Tokens By Routine", "routine"))
 ## The fields of a `tokens` row after its first, and the columns they show as.
 TOKEN_FIELDS = ("key", "runs", "in", "cacheRead", "cacheWrite", "out")
-## The two fields `--share` adds after them: the share of the key's `in` tokens in the total of all keys, and in the largest key, each in whole percent.
-TOKEN_SHARE_FIELDS = ("share", "peak")
 TOKEN_HEADS = ("RUNS", "IN", "CACHE READ", "CACHE WRITE", "OUT")
 ## Whether the views show the average per run in place of the sum: one switch for all of them, `s`.
 TOKENS_AVERAGE = [False]
-## The height of a column of the charts, in cells, not counting its label line.
-TOKEN_CHART_HEIGHT = 6
-## The tallest the chart may stand: it takes what the pane has, up to this.
-TOKEN_CHART_MAX = 12
 ## Whether the views show a chart in place of the table: one switch for all of them, `c`.
 TOKENS_CHART = [True]
 ## The second chart view: a column divided by token kind; one key cycles the plain chart, the stacked chart and the table.
@@ -45,7 +39,8 @@ def parseTokenRows(readKey, parseLevel, parseText):
         if parseFields[0] != "tokens" or len(parseFields) <= len(TOKEN_FIELDS):
             continue
         parseToken = dict(zip(TOKEN_FIELDS, parseFields[1:1 + len(TOKEN_FIELDS)]))
-        parseToken.update(zip(TOKEN_SHARE_FIELDS, parseFields[1 + len(TOKEN_FIELDS):]))
+        ## the two fields `--share` adds: the share of the key's `in` tokens in the total of all keys, and in the largest key, in whole percent
+        parseToken.update(zip(("share", "peak"), parseFields[1 + len(TOKEN_FIELDS):]))
         parseRow = newRow(parseToken["key"], parseToken["key"], "record", False, parseFields)
         parseRow["tokens"] = parseToken
         parseRow["tail"] = "%s run%s" % (parseToken["runs"], "" if parseToken["runs"] == "1" else "s")
@@ -59,7 +54,7 @@ ROW_FORMS["tokens"] = {"parse": parseTokenRows}
 ## The tokens of a view as a chart, in place of the table: two panels of the Dashboard's own drawing, the distribution of the `in` tokens over the keys (each a share of their total) and their trend (each a share of the largest), a bar for every key, drawn by the block drawing the Dashboard uses (blockGrid, the bar of a share).
 def tokensChart(plotState, plotTokens, plotLabel, plotView=None):
     ## Vertical bar charts fitted to the room the pane has: a column per key, as many as fit, each cut to its width, so a narrow pane or many keys only shortens what a column can say.
-    def plotColumns(plotTitle, plotNames, plotNumbers, plotLabels, plotPercents, plotRoom, plotHeight=TOKEN_CHART_HEIGHT, plotKinds=None):
+    def plotColumns(plotTitle, plotNames, plotNumbers, plotLabels, plotPercents, plotRoom, plotHeight=6, plotKinds=None):
         plotCount = max(1, len(plotNames))
         plotGap = 1 if plotCount > 1 else 0
         ## A column is a band that never grows past a readable width and shrinks to fit many keys; with wrap off it is drawn wide and the pane pans over it (LEFT/RIGHT).
@@ -74,10 +69,7 @@ def tokensChart(plotState, plotTokens, plotLabel, plotView=None):
         plotBar = "\u2588" * min(2, plotWidth)
         plotPad = " " * ((plotWidth - len(plotBar)) // 2)
         ## The axis is never a full name: the interval is said on top, and the legend below maps a number to its key.
-        plotInterval = ""
-        if len(plotNames) > 1:
-            plotInterval = " -- %s .. %s" % (str(plotNames[0])[:24], str(plotNames[-1])[:24])
-        plotOut = [looked(plotTitle + plotInterval, BOLD)]
+        plotOut = [looked(plotTitle + (" -- %s .. %s" % (str(plotNames[0])[:24], str(plotNames[-1])[:24]) if len(plotNames) > 1 else ""), BOLD)]
         plotFiller = " " * plotWidth
         plotKindCells = []
         for plotIndex in range(len(plotNumbers)):
@@ -171,7 +163,7 @@ def tokensChart(plotState, plotTokens, plotLabel, plotView=None):
     plotLabels = [plotToken["in"] for plotToken in plotTokens]
     plotNames = [plotToken.get("key") or plotToken.get("member") or "" for plotToken in plotTokens]
     ## a taller pane, a taller chart: six cells is a strip, not a plot
-    chartHeight = max(6, min(TOKEN_CHART_MAX, (getattr(plotState, "viewHeight", 0) or 0) - 9))
+    chartHeight = max(6, min(12, (getattr(plotState, "viewHeight", 0) or 0) - 9))
     plotChart = [looked("%s, %s" % (plotLabel, "the average of a run" if TOKENS_AVERAGE[0] else "summed over its runs"), BOLD)]
     plotKinds = [[int(plotHeld) if str(plotHeld).isdigit() else 0 for plotHeld in (
         plotToken.get("in", "0"), plotToken.get("cacheRead", "0"), plotToken.get("cacheWrite", "0"), plotToken.get("out", "0"))] for plotToken in plotTokens]

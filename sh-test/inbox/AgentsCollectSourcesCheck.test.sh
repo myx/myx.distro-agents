@@ -3,11 +3,8 @@
 ## the pointer and the TTL (a source inside its TTL is not asked again, a forced pass finds nothing twice, a message read elsewhere keeps its note, one the member has processed is not collected again, a pass collects 64 at most); a failure is said, leaves the source due and prints no secret; Trello is collected the same way with reads only; who and what (a member with nothing configured, a client-* member on our own side, the members a scan reads, a bad call); what is stale is named; a pass is one commit; the mail TTL in worktime is three minutes with no stretch. Offline: every tree is this rig's own.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigRefuse(){
-	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-}
 for rigFixture in collect-sources.imaplib.stub.py collect-sources.curl.stub.sh rig-temp.include.sh ; do
-	[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/$rigFixture" ] || rigRefuse "the fixture $rigFixture is missing from the package"
+	[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/$rigFixture" ] || { echo "⛔ ERROR: the fixture $rigFixture is missing from the package -- refusing to report a result" >&2 ; exit 1 ; }
 done
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsCollectSourcesCheck )" || exit 1
@@ -26,7 +23,7 @@ printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n
 printf 'EMAIL_IMAP_HOST=imap.rig.invalid\nEMAIL_USER=rig@rig.invalid\nEMAIL_APP_PASSWORD=%s\nTRELLO_KEY=%s\nTRELLO_TOKEN=%s\n' "$rigSecret" "$rigTrelloKey" "$rigTrelloToken" > "$rigTmp/ws/.local/.agents/rig-member.agent.env"
 printf 'EMAIL_IMAP_HOST=imap.rig.invalid\nEMAIL_USER=client@rig.invalid\nEMAIL_APP_PASSWORD=%s\n' "$rigSecret" > "$rigTmp/ws/.local/.agents/client-rig.agent.env"
 ## A clock of the rig's own: `date +%s` reads the fixed instant in now.epoch (a Sunday out of worktime by default), every other call goes to the real date; MDAT_SCHEDULE_TIMEZONE=UTC makes the offset 0, so worktime is decided by now.epoch alone (AgentsToolsSourceTtlOf).
-rigRealTool date "$rigTmp/bin/date.real" 2> /dev/null || rigRefuse "no real date on PATH"
+rigRealTool date "$rigTmp/bin/date.real" 2> /dev/null || { echo "⛔ ERROR: no real date on PATH -- refusing to report a result" >&2 ; exit 1 ; }
 cat > "$rigTmp/bin/date" <<'RIGDATE'
 #!/bin/sh
 ## +%s reads the fixed instant in now.epoch; every other call goes to the real date (TZ is the caller's).
@@ -68,7 +65,7 @@ rigRun(){ ## options of the operation -- output in $rigTmp/out and $rigTmp/err, 
 			case "$( command -v curl )" in "$RIG_TMP"/*) ;; *) exit 99 ;; esac
 			cd "$MMDAPP" && exec bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-collect-sources "$@"
 		' rig "$@" > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null || runRc=$?
-	[ "$runRc" != 99 ] || rigRefuse "the call was not contained in the rig tree"
+	[ "$runRc" != 99 ] || { echo "⛔ ERROR: the call was not contained in the rig tree -- refusing to report a result" >&2 ; exit 1 ; }
 	return "$runRc"
 }
 rigKey(){ ## state name (<kind>.<member>), key -- the value of a key of a source's state
@@ -101,7 +98,7 @@ echo "-- the pointer, the TTL, the mail read elsewhere --"
 rigRun --member rig-member --kind mail
 rigAssert "inside its TTL the source is not asked again" "$( LC_ALL=C grep -c -E -- '^collect: mail:rig-member: fresh \(checked [0-9]+s ago, ttl 180s\)$' "$rigTmp/out" 2> /dev/null || : ):$( LC_ALL=C grep -c -E -- '^CONNECT ' "$rigTmp/fix/imap.log" 2> /dev/null || : )" "1:0"
 rigRun --member rig-member --kind mail --force
-rigAssert "a forced pass finds nothing new, fetches nothing, and writes nothing twice" "$( LC_ALL=C grep -c -E -- '^collect: mail:rig-member: 0 new$' "$rigTmp/out" 2> /dev/null || : ):$( LC_ALL=C grep -c -E -- '^UID FETCH ' "$rigTmp/fix/imap.log" 2> /dev/null || : ):$( find "$rigTmp/data/inboxes/rig-member/incoming" -maxdepth 1 -name 'note-*-email-u*.md' 2> /dev/null | LC_ALL=C sort | LC_ALL=C sed 's|.*/||' | LC_ALL=C wc -l | LC_ALL=C tr -d '[:space:]' )" "1:0:2"
+rigAssert "a forced pass finds nothing new, fetches nothing, and writes nothing twice" "$( LC_ALL=C grep -c -E -- '^collect: mail:rig-member: 0 new$' "$rigTmp/out" 2> /dev/null || : ):$( LC_ALL=C grep -c -E -- '^UID FETCH ' "$rigTmp/fix/imap.log" 2> /dev/null || : ):$( find "$rigTmp/data/inboxes/rig-member/incoming" -maxdepth 1 -name 'note-*-email-u*.md' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d '[:space:]' )" "1:0:2"
 rigMailbox "201 seen" "202 unseen" "203 seen" "204 unseen"
 rigRun --member rig-member --kind mail --force
 rigAssert "a new message is collected" "$( LC_ALL=C grep -c -E -- '^collect: mail:rig-member: 1 new$' "$rigTmp/out" 2> /dev/null || : )" "1"
@@ -110,14 +107,14 @@ rigMailbox "202 unseen" "204 unseen"
 ## the member processes the note of the mail 202 (what its ordinary tool does: the note leaves incoming/ for processed/)
 mkdir -p "$rigTmp/data/inboxes/rig-member/processed" && mv "$rigTmp/data/inboxes/rig-member/incoming/note-20261006T1022Z-email-u202.md" "$rigTmp/data/inboxes/rig-member/processed/"
 rigRun --member rig-member --kind mail --force
-rigAssert "a message the member has processed is not collected again" "$( find "$rigTmp/data/inboxes/rig-member/incoming" -maxdepth 1 -name 'note-*-email-u202.md' 2> /dev/null | LC_ALL=C sort | LC_ALL=C sed 's|.*/||' | LC_ALL=C wc -l | LC_ALL=C tr -d '[:space:]' ):$( LC_ALL=C grep -c -E -- '^UID FETCH 202 ' "$rigTmp/fix/imap.log" 2> /dev/null || : )" "0:0"
+rigAssert "a message the member has processed is not collected again" "$( find "$rigTmp/data/inboxes/rig-member/incoming" -maxdepth 1 -name 'note-*-email-u202.md' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d '[:space:]' ):$( LC_ALL=C grep -c -E -- '^UID FETCH 202 ' "$rigTmp/fix/imap.log" 2> /dev/null || : )" "0:0"
 rigRun --member rig-member --kind mail --force --since 06-Oct-2026
 rigAssert "a bounded pass searches since the date" "$( LC_ALL=C grep -c -E -- '^UID SEARCH UNSEEN SINCE 06-Oct-2026$' "$rigTmp/fix/imap.log" 2> /dev/null || : ):$( LC_ALL=C grep -c -E -- ' 0 new$' "$rigTmp/out" 2> /dev/null || : )" "1:1"
 rigMailbox ; for rigUid in $(seq 301 370) ; do printf '%s unseen\n' "$rigUid" >> "$rigTmp/fix/mailbox" ; done
 rigRun --member rig-member --kind mail --force
-rigAssert "a pass collects 64 at most" "$( LC_ALL=C grep -c -E -- '^collect: mail:rig-member: 64 new$' "$rigTmp/out" 2> /dev/null || : ):$( find "$rigTmp/data/inboxes/rig-member/incoming" -maxdepth 1 -name 'note-*-email-u3*.md' 2> /dev/null | LC_ALL=C sort | LC_ALL=C sed 's|.*/||' | LC_ALL=C wc -l | LC_ALL=C tr -d '[:space:]' )" "1:64"
+rigAssert "a pass collects 64 at most" "$( LC_ALL=C grep -c -E -- '^collect: mail:rig-member: 64 new$' "$rigTmp/out" 2> /dev/null || : ):$( find "$rigTmp/data/inboxes/rig-member/incoming" -maxdepth 1 -name 'note-*-email-u3*.md' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d '[:space:]' )" "1:64"
 rigRun --member rig-member --kind mail --force
-rigAssert "the pointer carries the rest to the next pass" "$( LC_ALL=C grep -c -E -- '^collect: mail:rig-member: 6 new$' "$rigTmp/out" 2> /dev/null || : ):$( find "$rigTmp/data/inboxes/rig-member/incoming" -maxdepth 1 -name 'note-*-email-u3*.md' 2> /dev/null | LC_ALL=C sort | LC_ALL=C sed 's|.*/||' | LC_ALL=C wc -l | LC_ALL=C tr -d '[:space:]' )" "1:70"
+rigAssert "the pointer carries the rest to the next pass" "$( LC_ALL=C grep -c -E -- '^collect: mail:rig-member: 6 new$' "$rigTmp/out" 2> /dev/null || : ):$( find "$rigTmp/data/inboxes/rig-member/incoming" -maxdepth 1 -name 'note-*-email-u3*.md' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d '[:space:]' )" "1:70"
 
 echo "-- a failure --"
 rigMailbox "401 unseen"
@@ -169,7 +166,7 @@ rigRun --member rig-member --kind mail --force ; rigRc=$?
 rigAssert "a source another collection holds is busy, not read twice" "$rigRc:$( LC_ALL=C grep -c -E -- '^collect: mail:rig-member: busy -- ' "$rigTmp/out" 2> /dev/null || : ):$( LC_ALL=C grep -c -E -- '^CONNECT ' "$rigTmp/fix/imap.log" 2> /dev/null || : )" "0:1:0"
 rm -f "$rigTmp/ws/.local/agents/locks/collect.mail.rig-member"
 
-rigAssert "the client-* member's mail is in its own inbox, collected as the client's" "$( find "$rigTmp/data/inboxes/client-rig/incoming" -maxdepth 1 -name 'note-*-email-u*.md' 2> /dev/null | LC_ALL=C sort | LC_ALL=C sed 's|.*/||' | LC_ALL=C wc -l | LC_ALL=C tr -d '[:space:]' ):$( rigField "$rigTmp/data/inboxes/client-rig/incoming/$( find "$rigTmp/data/inboxes/client-rig/incoming" -maxdepth 1 -name 'note-*-email-u*.md' 2> /dev/null | LC_ALL=C sort | LC_ALL=C sed 's|.*/||' | LC_ALL=C sed -n 1p )" owner )" "1:client-rig"
+rigAssert "the client-* member's mail is in its own inbox, collected as the client's" "$( find "$rigTmp/data/inboxes/client-rig/incoming" -maxdepth 1 -name 'note-*-email-u*.md' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d '[:space:]' ):$( rigField "$rigTmp/data/inboxes/client-rig/incoming/$( find "$rigTmp/data/inboxes/client-rig/incoming" -maxdepth 1 -name 'note-*-email-u*.md' 2> /dev/null | LC_ALL=C sort | LC_ALL=C sed 's|.*/||' | LC_ALL=C sed -n 1p )" owner )" "1:client-rig"
 rigRun --all --force
 rigRun --report-stale ; rigRc=$?
 rigAssert "a source just checked is not stale" "$rigRc:$( LC_ALL=C grep -c -E -- '^stale: ' "$rigTmp/out" 2> /dev/null || : )" "0:0"

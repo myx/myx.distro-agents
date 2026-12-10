@@ -240,7 +240,7 @@ AgentsSessionRefusalHeadersInto(){ ## session, refusal id, variable=key...
 	case "$refusalSession" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	case "$refusalId" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	refusalFile="${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$refusalSession/$refusalId.md"
-	[ -f "$refusalFile" ] || return 1
+	[ -f "$refusalFile" ] || { AgentsSessionFolderInto refusalFile "${MMDAPP:-}" "$refusalSession" || return 1 ; refusalFile="$refusalFile/$refusalId.md" ; [ -f "$refusalFile" ] || return 1 ; }
 	[ $# -gt 0 ] || return 0
 	while IFS= read -r refusalLine ; do
 		case "$refusalFront:$refusalLine" in
@@ -378,12 +378,12 @@ AgentsSessionFolderStartedRecords(){ ## spawned folder name
 }
 
 ## the sessions store, a session's folder and a run's record: no other part builds a path into the store
+## This run's own session resolves to the folder the spawn proxy handed, so MMDAPP pointing elsewhere does not move it.
 AgentsSessionFolderInto(){ ## variable, workspace, session
-	local folderStore=""
 	printf -v "$1" '%s' ""
-	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	AgentsSessionStoreDirInto folderStore "${2:-}" || return 1
-	printf -v "$1" '%s/%s' "$folderStore" "$3"
+	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; "${MDAT_SPAWN_SESSION_ID:-}") [ -z "${MDAT_SESSION_FOLDER:-}" ] || { printf -v "$1" '%s' "${MDAT_SESSION_FOLDER%/}" ; return 0 ; } ;; esac
+	case "${2:-}" in ''|/) return 1 ;; esac
+	printf -v "$1" '%s/%s/%s' "${2%/}" "$agentsSessionStoreLeaf" "$3"
 }
 
 AgentsSpawnRecordInto(){ ## variable, workspace, sandbox, run

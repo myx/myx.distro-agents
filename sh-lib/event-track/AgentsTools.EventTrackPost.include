@@ -9,12 +9,11 @@
 ## Renders the posts into a directory, each as its files (000001.blocks, 000001.text, 000001.plain.001, ...); rc 3 for a kind the template has no block for, 1 when nothing could be rendered.
 AgentsEventTrackPostRender(){ ## kind, member, session id, out dir, lines file, name=value...
 	local renderKind="$1" renderMember="$2" renderSession="$3" renderDir="$4" renderLines="$5" renderFields="" renderField
-	shift 5
 	type AgentsToolsToolingTemplate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.include"
 	local renderTemplate="$( AgentsToolsToolingTemplate event-track.post.format.md )"
 	[ -f "$renderTemplate" ] || return 1
 	## One field per line: a newline or CR in a value is sent as %0A or %0D, so it can never open another field.
-	for renderField in "$@" ; do
+	for renderField in "${@:6}" ; do
 		renderField="${renderField//$'\n'/%0A}"
 		renderFields="$renderFields${renderField//$'\r'/%0D}"$'\n'
 	done
@@ -66,7 +65,8 @@ AgentsEventTrackPostOriginInto(){ ## variable, run id
 
 ## One line in the monthly send log, in the member send's columns: time, member, target, channel, identity, ok|failed, reason, session id ('-' when none).
 AgentsEventTrackPostLog(){ ## member, target, channel, ok|failed, reason
-	local logDir="$MMDAPP/.local/agents" logStamp="$( date -u +%Y%m%dT%H%M%SZ )" logSession="$( printf '%s' "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" | LC_ALL=C tr '\t\n\r' '___' )"
+	local logDir="$MMDAPP/.local/agents" logStamp="$( date -u +%Y%m%dT%H%M%SZ )" logSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
+	logSession="${logSession//[$'\t\n\r']/_}"
 	{ mkdir -p "$logDir" && printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$logStamp" "$1" "$2" "$3" bot "$4" "$( printf '%s' "$5" | LC_ALL=C tr -c 'A-Za-z0-9_.:=/ -' '_' )" "${logSession:--}" \
 		>> "$logDir/comms-slack-send.${logStamp:0:4}-${logStamp:4:2}.log" ; } 2> /dev/null \
 		|| echo "⚠️ WARNING: $MDSC_CMD --intern-op-event-track-post: could not append this post's outcome to the send log" >&2
@@ -75,23 +75,23 @@ AgentsEventTrackPostLog(){ ## member, target, channel, ok|failed, reason
 
 ## The parts of several records packed into messages in order, a message taking the next part while its weight stays within 50 blocks: writes <out dir>/NNNNNN.blocks, .text and .plain.NNN.
 AgentsEventTrackPostPack(){ ## out dir, .blocks files...
-	local packOut="$1" packNo=0 packWeight=0 packBlocks="" packText="" packPlain=() packPart packBody packWeightOne packTextOne packPlainOne packPlainNo packName
-	shift
+	local packOut="$1" packNo=0 packWeight=0 packBlocks="" packText="" packPlain=() packPart packBody packWeightOne packTextOne packPlainOne packPlainNo packName packPlainName
 	mkdir -p "$packOut" || return 1
 	AgentsEventTrackPostPackFlush(){
 		[ -n "$packBlocks" ] || return 0
 		packNo=$(( packNo + 1 ))
-		packName="$packOut/$( printf '%06d' "$packNo" )"
+		printf -v packName '%s/%06d' "$packOut" "$packNo"
 		printf '[%s]\n' "$packBlocks" > "$packName.blocks"
 		printf '%s' "$packText" > "$packName.text"
 		packPlainNo=0
 		for packPlainOne in ${packPlain[@]+"${packPlain[@]}"} ; do
 			packPlainNo=$(( packPlainNo + 1 ))
-			cp "$packPlainOne" "$packName.plain.$( printf '%03d' "$packPlainNo" )"
+			printf -v packPlainName '%s.plain.%03d' "$packName" "$packPlainNo"
+			cp "$packPlainOne" "$packPlainName"
 		done
 		packBlocks="" ; packText="" ; packWeight=0 ; packPlain=()
 	}
-	for packPart in "$@" ; do
+	for packPart in "${@:2}" ; do
 		packBody="$( < "$packPart" )"
 		packBody="${packBody#[}" ; packBody="${packBody%]}"
 		packWeightOne="$( LC_ALL=C awk '{ blockCount += gsub( /\{"type":"(container|section|context|divider|header|actions|image|rich_text)"/, "&" ) ; } END { print blockCount + 0 ; }' "$packPart" )"
@@ -136,18 +136,17 @@ AgentsEventTrackPostQueueLines(){ ## member, session id, channel, thread, lines 
 AgentsEventTrackPostSend(){ ## record dir
 	type AgentsToolsEventTrackSendPace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackSend.include"
 	local postRec="$1" postMember="" postKind="" postSession="" postTarget="" postChannel="" postThread=""
-	local postDir="" postRc=0 postLineCount postLine postFields=() postFieldsFile=""
+	local postDir="" postRc=0 postLineCount postLine postFields=()
 	[ -n "$postRec" ] && [ -f "$postRec/meta" ] || {
 		echo "⛔ ERROR: $MDSC_CMD --intern-op-event-track-post: no such queued post: ${postRec:-none}" >&2
 		return 1
 	}
 	IFS=$'\t' read -r postMember postKind postSession postTarget postChannel postThread < "$postRec/meta" || :
 	## One field per name=value, ended by a NUL and never a line break, so a value that holds one is the same value here as given.
-	postFieldsFile="$postRec/fields"
-	if [ -s "$postFieldsFile" ] ; then
+	if [ -s "$postRec/fields" ] ; then
 		while IFS= read -r -d '' postLine ; do
 			[ -z "$postLine" ] || postFields+=( "$postLine" )
-		done < "$postFieldsFile"
+		done < "$postRec/fields"
 	fi
 	postDir="$( mkdir -p "$MMDAPP/.local/temp" && mktemp -d "$MMDAPP/.local/temp/mdat-event-track-post.XXXXXX" )" || {
 		echo "⛔ ERROR: $MDSC_CMD --intern-op-event-track-post: could not create a scratch directory under $MMDAPP/.local/temp -- nothing was posted" >&2

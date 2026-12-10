@@ -32,7 +32,7 @@ AgentsToolsRoutineKey(){ ## routine file path, key
 
 ## The security tier a routine names: its own `security-tier:`, else its kind routine's; one of `private`, `system`, `shared` or `public`; rc 1 with nothing printed where neither names one or the word is none of the four (the last default belongs to the start that asks).
 AgentsToolsRoutineSecurityTier(){ ## routine file path
-	local tierWord=""
+	local tierWord
 	tierWord="$( AgentsToolsRoutineKey "${1:-}" security-tier )"
 	case "$tierWord" in
 		private|system|shared|public) printf '%s\n' "$tierWord" ;;
@@ -147,15 +147,6 @@ AgentsToolsRoutineStartAsk(){ ## the member the run is, the routine file, the re
 	return 0
 }
 
-## The closure lines a start-context mode keeps in the Closure steps, one text each.
-AgentsToolsRoutineClosureLines(){ ## mode (inline, spawned or any)
-	case "$1" in
-		inline) printf '%s\n' 'Run inline:' ;;
-		spawned) printf '%s\n' 'Run as its own session:' ;;
-		any) printf '%s\n%s\n' 'Run inline:' 'Run as its own session:' ;;
-	esac
-}
-
 ## One requirement of a routine at one site. Prints `<verb><TAB><why>`; rc 1 for reject, else 0. The fact a site knows is its fourth word: at `spawn`, `item=attached|none` for tracking-item and `context=spawned|inline|joined` for start-context (joined counts as spawned); a caller that already read the requirement's key passes its value as the fifth word and the key is not read again.
 AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routine file path, [fact], [pre-read value]
 	local reqName="$1" reqSite="$2" reqFile="$3" reqFact="${4:-}" reqValue reqLine reqMissing=""
@@ -213,12 +204,12 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 		operations)
 			## One line a finding, `<verb><TAB><why>`; rc 1 where one is a reject. Reported, never enforced: this row predicts another system's refusal, so no site stops a start on it, and it is not overridable.
 			[ -n "$reqValue" ] || { printf 'validate\t%s\n' "operations is left out, which means any" ; return 0 ; }
-			local opsPrefix opsOps opsExecutors opsExecutor opsHolds opsWho opsTooling opsKnown opsRc=0 opsAnnotated opsFound=""
-			opsOps="$( printf '%s\n' "$reqValue" | LC_ALL=C tr ',' ' ' )"
-			opsExecutors="$( AgentsToolsRoutineKey "$reqFile" executors | LC_ALL=C tr ',' ' ' )"
+			local opsPrefix opsExecutors opsExecutor opsHolds opsWho opsTooling opsKnown opsRc=0 opsAnnotated opsFound=""
+			opsExecutors="$( AgentsToolsRoutineKey "$reqFile" executors )"
+			opsExecutors="${opsExecutors//,/ }"
 			opsTooling="$( LC_ALL=C awk -v SECTION="Routine-specific tooling" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineHeadings.awk" "$reqFile" )"
 			opsKnown="$( AgentsToolsRoutineOperationWords )"
-			for opsPrefix in $opsOps ; do
+			for opsPrefix in ${reqValue//,/ } ; do
 				case "$opsPrefix" in
 					--?*) ;;
 					*) printf 'reject\t%s\n' "operations: $opsPrefix is no operation prefix; an operation word starts with --" ; opsRc=1 ; continue ;;
@@ -231,19 +222,22 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 					;;
 				esac
 				## Each prefix exists: an operation of the tooling answers to it.
-				if [ -z "$( printf '%s\n' "$opsKnown" | LC_ALL=C awk -v wantPrefix="${opsPrefix%\*}" 'index( $0, wantPrefix ) == 1 { print ; exit ; }' )" ] ; then
-					printf 'reject\t%s\n' "operations: no operation of the tooling answers to the prefix $opsPrefix"
-					opsRc=1 ; continue
-				fi
+				case $'\n'"$opsKnown" in
+					*$'\n'"${opsPrefix%\*}"*) ;;
+					*)
+						printf 'reject\t%s\n' "operations: no operation of the tooling answers to the prefix $opsPrefix"
+						opsRc=1 ; continue
+					;;
+				esac
 				## The declared executors can hold it; an unannotated mismatch is the only fault, as an annotation in the routine's own tooling list that narrows who runs a call of that prefix is the routine saying so itself.
-				opsAnnotated="$( printf '%s\n' "$opsTooling" | LC_ALL=C awk -v wantPrefix="${opsPrefix%\*}" 'index( $0, "- `" wantPrefix ) == 1 && $0 ~ / only$/ { print "yes" ; exit ; }' )"
+				opsAnnotated="$( printf '%s\n' "$opsTooling" | LC_ALL=C awk -v wantPrefix="${opsPrefix%\*}" 'index( $0, "- `" wantPrefix ) == 1 && $0 ~ / only$/ { annotatedFound = 1 ; } END { if ( annotatedFound ) print "yes" ; }' )"
 				[ -z "$opsAnnotated" ] || continue
 				for opsExecutor in $opsExecutors ; do
 					opsHolds="yes"
-					type AgentsToolsFrontPrefixAudience > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
 					case "${opsPrefix%\*}" in
 						--client-*) case "$opsExecutor" in client-*) ;; *) opsHolds="no" ;; esac ;;
-						*) [ "$( AgentsToolsFrontPrefixAudience "${opsPrefix%\*}" )" != coordinator ] || [ "$opsExecutor" = "magic-coordinator" ] || opsHolds="no" ;;
+						*) type AgentsToolsFrontPrefixAudience > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include"
+							[ "$( AgentsToolsFrontPrefixAudience "${opsPrefix%\*}" )" != coordinator ] || [ "$opsExecutor" = "magic-coordinator" ] || opsHolds="no" ;;
 					esac
 					[ "$opsHolds" = "yes" ] || {
 						case "${opsPrefix%\*}" in
@@ -337,7 +331,13 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 					while IFS= read -r closureLine ; do
 						[ -n "$closureLine" ] || continue
 						case "$closureText" in *"$closureLine"*) ;; *) reqMissing="$reqMissing${reqMissing:+ }$closureLine" ;; esac
-					done <<< "$( AgentsToolsRoutineClosureLines "$reqValue" )"
+					done <<< "$(
+						case "$reqValue" in
+							(inline) printf '%s\n' 'Run inline:' ;;
+							(spawned) printf '%s\n' 'Run as its own session:' ;;
+							(any) printf '%s\n%s\n' 'Run inline:' 'Run as its own session:' ;;
+						esac
+					)"
 					if [ -n "$reqMissing" ] ; then
 						printf 'reject\t%s\n' "start-context: $reqValue keeps its closure line in the Closure steps, and \`$reqMissing\` is not there"
 						return 1

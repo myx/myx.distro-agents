@@ -4,13 +4,10 @@
 ## Offline: a fake `curl` first on PATH answers as the Atlassian site and opens no socket; the rig's own team data and workspace sit under this workspace's scratch.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigRefuse(){
-	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-}
 for rigNeed in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsAtlassian.fn.sh" "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team/magic-team.investigate.routine.md" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/investigate-publish.curl.stub.py" ; do
-	[ -f "$rigNeed" ] || rigRefuse "not at the origin this workspace resolves: $rigNeed"
+	[ -f "$rigNeed" ] || { echo "⛔ ERROR: not at the origin this workspace resolves: $rigNeed -- refusing to report a result" >&2 ; exit 1 ; }
 done
-command -v python3 > /dev/null 2>&1 || rigRefuse "no python3 on PATH, so the fake site cannot answer"
+command -v python3 > /dev/null 2>&1 || { echo "⛔ ERROR: no python3 on PATH, so the fake site cannot answer -- refusing to report a result" >&2 ; exit 1 ; }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsInvestigatePublishCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -42,12 +39,12 @@ mkdir -p "$rigTmp/ws/.local/temp" "$rigTmp/ws/.local/.agents" "$rigTmp/home" "$r
 for rigMember in magic-coordinator magic-tester ; do
 	printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigTmp/skills/$rigMember/$rigMember.basic.md"
 done
-cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/investigate-publish.curl.stub.py" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse "the fake site fixture could not be put on the rig's PATH"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/investigate-publish.curl.stub.py" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || { echo "⛔ ERROR: the fake site fixture could not be put on the rig's PATH -- refusing to report a result" >&2 ; exit 1 ; }
 ## The read half of the Atlassian front calls `DistroAgentsTools` as a command, so the rig holds one that runs the package's own file.
 printf '#!/bin/sh\nexec bash "%s" "$@"\n' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" > "$rigTmp/bin/DistroAgentsTools"
 chmod +x "$rigTmp/bin/DistroAgentsTools"
 export PATH="$rigTmp/bin:/usr/bin:/bin"
-[ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake site is not first on PATH, so this check would reach a real site"
+[ "$( command -v curl )" = "$rigTmp/bin/curl" ] || { echo "⛔ ERROR: the fake site is not first on PATH, so this check would reach a real site -- refusing to report a result" >&2 ; exit 1 ; }
 
 ## The identities travel in the environment, which the Atlassian layer reads before any scope; a call that must see none leaves them out (rigWithIdentities empty).
 rigCall(){ ## result prefix, caller, tool script name, words... -- returns the call's status; its stdout and stderr land in <result prefix>.out and .err
@@ -78,7 +75,7 @@ rigAssert "and it says an absent configuration is recorded rather than retried" 
 	"$( printf '%s\n' "$rigStep" | LC_ALL=C grep -c -- 'no Confluence or Jira configured, record that' )" 1
 
 echo "-- control that the reading can fail: a copy whose step 10 names another operation --"
-LC_ALL=C sed 's/--confluence-page-create/--confluence-comment-add/' "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team/magic-team.investigate.routine.md" > "$rigTmp/renamed.md" || rigRefuse "the routine could not be copied for its own control"
+LC_ALL=C sed 's/--confluence-page-create/--confluence-comment-add/' "$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-team/magic-team.investigate.routine.md" > "$rigTmp/renamed.md" || { echo "⛔ ERROR: the routine could not be copied for its own control -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "the same reading on the copy does not find the page create" \
 	"$( rigStepText "$rigTmp/renamed.md" 10 | LC_ALL=C grep -c -- '--confluence-page-create' )" 0
 

@@ -288,20 +288,12 @@ AgentsHarnessRootsIndexUse(){ ## workspace, member name, write roots already giv
 	## The write set first, since an empty one is the harness's own refusal to make.
 	local useWriteRoots=() useWriteReals=()
 	if [ "$useWriteGiven" = 0 ] ; then
-		useIdx=0
-		while [ "$useIdx" -lt "${#useWrefRoots[@]}" ] ; do
-			useWriteRoots+=( "${useWrefRoots[$useIdx]}" ) ; useWriteReals+=( "${useWrefReals[$useIdx]}" )
-			useIdx=$(( useIdx + 1 ))
-		done
+		useWriteRoots=( ${useWrefRoots[@]+"${useWrefRoots[@]}"} ) ; useWriteReals=( ${useWrefReals[@]+"${useWrefReals[@]}"} )
 		## The member's own two scopes, where the producer prints them: after the team's.
 		if [ -n "$useMember" ] ; then
 			useWriteRoots+=( "$useWorkspace/.local/temp/member/$useMember" "$useWorkspace/.local/temp/task/$useMember" ) ; useWriteReals+=( "" "" )
 		fi
-		useIdx=0
-		while [ "$useIdx" -lt "${#useGrantRoots[@]}" ] ; do
-			useWriteRoots+=( "${useGrantRoots[$useIdx]}" ) ; useWriteReals+=( "${useGrantReals[$useIdx]}" )
-			useIdx=$(( useIdx + 1 ))
-		done
+		useWriteRoots+=( ${useGrantRoots[@]+"${useGrantRoots[@]}"} ) ; useWriteReals+=( ${useGrantReals[@]+"${useGrantReals[@]}"} )
 		[ "${#useWriteRoots[@]}" -gt 0 ] || return 1
 	fi
 	## The read set: this origin's skillset and, with a member named, its two scopes join the sorted-unique set as the producer's own `sort -u` places them; every other root keeps its stored resolution.

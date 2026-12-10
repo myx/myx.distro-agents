@@ -5,33 +5,26 @@
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-rigTest="${rigHere%/sh-lib}/sh-test"
-rigToolFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-for rigHarness in "$rigHere"/*/AgentsUniversalHarness.sh ; do break ; done
+for rigHarness in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsUniversalHarness.sh ; do break ; done
 rigMember="magic-tester"
 
-rigRefuse(){
-	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-}
-[ -f "$rigHarness" ] || rigRefuse "harness not found at the origin this workspace resolves: $rigHarness"
-[ -f "$rigToolFile" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigToolFile"
-[ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so the tool would have no identity to send under"
+[ -f "$rigHarness" ] || { echo "⛔ ERROR: harness not found at the origin this workspace resolves: $rigHarness -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || { echo "⛔ ERROR: the tool is not at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh -- refusing to report a result" >&2 ; exit 1 ; }
+[ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || { echo "⛔ ERROR: MDAT_SKILLSET_ROOT does not hold $rigMember, so the tool would have no identity to send under -- refusing to report a result" >&2 ; exit 1 ; }
 
-. "$rigTest/check-fixtures/rig-temp.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsPendingReplyOwnWordsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'chmod -R u+w "$rigTmp" 2> /dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin"
-cp "$rigTest/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-ask-forms.curl.stub.sh" "$rigTmp/bin/curl" || { echo "⛔ ERROR: the fake curl fixture is missing from the package -- refusing to report a result" >&2 ; exit 1 ; }
 ## A model call anywhere would reach one of these first, and it only logs.
 for rigModel in claude codex ; do
 	printf '#!/bin/sh\necho "%s $*" >> "%s/model-calls"\nexit 1\n' "$rigModel" "$rigTmp" > "$rigTmp/bin/$rigModel"
 done
 chmod +x "$rigTmp/bin/"*
-PATH="$rigTmp/bin:$PATH"
-export PATH
-[ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check could issue real requests"
+export PATH="$rigTmp/bin:$PATH"
+[ "$( command -v curl )" = "$rigTmp/bin/curl" ] || { echo "⛔ ERROR: the fake curl is not first on PATH, so this check could issue real requests -- refusing to report a result" >&2 ; exit 1 ; }
 
 rigPassCount=0
 rigFailCount=0
@@ -50,51 +43,44 @@ rigReply='1700000001.000200 | URIGOWNER |'
 rigLater='1700000001.000300 | URIGOWNER |'
 
 echo "-- the filter alone: a member's send header is taken off, every other line is left as it is --"
-rigAssert "the header on the answer's line: the answer is left"   "$( printf '%s\n' "$rigReply $rigHeader yes, keep it" | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk 2>&1 | LC_ALL=C tr '\n' '#' )" "$rigReply yes, keep it#"
-rigAssert "the header on a line of its own: the head is left empty, the lines under it as they are" "$( printf '%s\n' "$rigReply $rigHeader" 'yes, keep it' 'but rename it first' | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk 2>&1 | LC_ALL=C tr '\n' '#' )" "$rigReply #yes, keep it#but rename it first#"
-rigAssert "the formatter's own annotation ahead of the header stays" "$( printf '%s\n' "$rigReply [sender: magic-coordinator] $rigHeader yes, keep it" | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk 2>&1 | LC_ALL=C tr '\n' '#' )" "$rigReply [sender: magic-coordinator] yes, keep it#"
-rigAssert "a person's reply is left as it is, an arrow in its own words too" "$( printf '%s\n' "$rigReply yes, keep it" 'see a → b. fine' "$rigLater see a → b. fine" | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk 2>&1 | LC_ALL=C tr '\n' '#' )" "$rigReply yes, keep it#see a → b. fine#$rigLater see a → b. fine#"
-rigAssert "a header quoted under a reply is that reply's own line" "$( printf '%s\n' "$rigReply as the coordinator wrote:" "$rigHeader go on" | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk 2>&1 | LC_ALL=C tr '\n' '#' )" "$rigReply as the coordinator wrote:#$rigHeader go on#"
+rigAssert "the header on the answer's line: the answer is left"   "$( printf '%s\n' "$rigReply $rigHeader yes, keep it" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk 2>&1 | LC_ALL=C tr '\n' '#' )" "$rigReply yes, keep it#"
+rigAssert "the header on a line of its own: the head is left empty, the lines under it as they are" "$( printf '%s\n' "$rigReply $rigHeader" 'yes, keep it' 'but rename it first' | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk 2>&1 | LC_ALL=C tr '\n' '#' )" "$rigReply #yes, keep it#but rename it first#"
+rigAssert "the formatter's own annotation ahead of the header stays" "$( printf '%s\n' "$rigReply [sender: magic-coordinator] $rigHeader yes, keep it" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk 2>&1 | LC_ALL=C tr '\n' '#' )" "$rigReply [sender: magic-coordinator] yes, keep it#"
+rigAssert "a person's reply is left as it is, an arrow in its own words too" "$( printf '%s\n' "$rigReply yes, keep it" 'see a → b. fine' "$rigLater see a → b. fine" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk 2>&1 | LC_ALL=C tr '\n' '#' )" "$rigReply yes, keep it#see a → b. fine#$rigLater see a → b. fine#"
+rigAssert "a header quoted under a reply is that reply's own line" "$( printf '%s\n' "$rigReply as the coordinator wrote:" "$rigHeader go on" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk 2>&1 | LC_ALL=C tr '\n' '#' )" "$rigReply as the coordinator wrote:#$rigHeader go on#"
 rigAssert "a line that is no reply is left as it is" \
-	"$( printf '%s\n' 'reaction on the question: [reactions: +1 x1 (URIGOWNER)]' "AMBIGUOUS-REPLY $rigReply $rigHeader late" '# pending reply 1 is closed: reply-received' | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk 2>&1 | LC_ALL=C tr '\n' '#' )" \
+	"$( printf '%s\n' 'reaction on the question: [reactions: +1 x1 (URIGOWNER)]' "AMBIGUOUS-REPLY $rigReply $rigHeader late" '# pending reply 1 is closed: reply-received' | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk 2>&1 | LC_ALL=C tr '\n' '#' )" \
 	"reaction on the question: [reactions: +1 x1 (URIGOWNER)]#AMBIGUOUS-REPLY $rigReply $rigHeader late## pending reply 1 is closed: reply-received#"
 
 echo "-- ahead of the two readers: the answer is the answer, a clarification is never the header --"
-rigAssert "the answer of a member's reply, its header on a line of its own" "$( printf '%s\n' "$rigReply $rigHeader" 'yes, keep it' 'but rename it first' | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -f "$rigHere"/*/AgentsPendingReplyAnswerText.awk 2>&1 )" "yes, keep it"
-rigAssert "the answer of a member's reply, its header on the answer's line" "$( printf '%s\n' "$rigReply $rigHeader yes, keep it" 'but rename it first' | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -f "$rigHere"/*/AgentsPendingReplyAnswerText.awk 2>&1 )" "yes, keep it"
-rigAssert "the answer under a header and a quote of the question" "$( printf '%s\n' "$rigReply $rigHeader" '&gt; May the rig keep it?' 'yes, keep it' | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -f "$rigHere"/*/AgentsPendingReplyAnswerText.awk 2>&1 )" "yes, keep it"
-rigAssert "control: a person's answer is read as before"   "$( printf '%s\n' "$rigReply yes, keep it" 'but rename it first' | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -f "$rigHere"/*/AgentsPendingReplyAnswerText.awk 2>&1 )" "yes, keep it"
+rigAssert "the answer of a member's reply, its header on a line of its own" "$( printf '%s\n' "$rigReply $rigHeader" 'yes, keep it' 'but rename it first' | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyAnswerText.awk 2>&1 )" "yes, keep it"
+rigAssert "the answer of a member's reply, its header on the answer's line" "$( printf '%s\n' "$rigReply $rigHeader yes, keep it" 'but rename it first' | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyAnswerText.awk 2>&1 )" "yes, keep it"
+rigAssert "the answer under a header and a quote of the question" "$( printf '%s\n' "$rigReply $rigHeader" '&gt; May the rig keep it?' 'yes, keep it' | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyAnswerText.awk 2>&1 )" "yes, keep it"
+rigAssert "control: a person's answer is read as before"   "$( printf '%s\n' "$rigReply yes, keep it" 'but rename it first' | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyAnswerText.awk 2>&1 )" "yes, keep it"
 rigAssert "the clarifications of a member's reply: what follows its answer, and its later reply, in its own words" \
-	"$( printf '%s\n' "$rigReply $rigHeader" 'yes, keep it' 'but rename it first' "$rigLater $rigHeader to report-final" | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -v answerTs=1700000001.000200 -f "$rigHere"/*/AgentsPendingReplyClarifications.awk 2>&1 | LC_ALL=C tr '\t\n' '|#' )" \
+	"$( printf '%s\n' "$rigReply $rigHeader" 'yes, keep it' 'but rename it first' "$rigLater $rigHeader to report-final" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -v answerTs=1700000001.000200 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyClarifications.awk 2>&1 | LC_ALL=C tr '\t\n' '|#' )" \
 	"1700000001.000200|URIGOWNER|but rename it first#1700000001.000300|URIGOWNER|to report-final#"
 rigAssert "a later reply with its header on a line of its own: its lines, and no header" \
-	"$( printf '%s\n' "$rigReply $rigHeader yes, keep it" "$rigLater $rigHeader" 'to report-final' 'in the docs folder' | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -v answerTs=1700000001.000200 -f "$rigHere"/*/AgentsPendingReplyClarifications.awk 2>&1 | LC_ALL=C tr '\t\n' '|#' )" \
+	"$( printf '%s\n' "$rigReply $rigHeader yes, keep it" "$rigLater $rigHeader" 'to report-final' 'in the docs folder' | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -v answerTs=1700000001.000200 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyClarifications.awk 2>&1 | LC_ALL=C tr '\t\n' '|#' )" \
 	"1700000001.000300|URIGOWNER|to report-final / in the docs folder#"
 rigAssert "control: a person's clarifications are read as before" \
-	"$( printf '%s\n' "$rigReply yes, keep it" 'but rename it first' "$rigLater to report-final" | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -v answerTs=1700000001.000200 -f "$rigHere"/*/AgentsPendingReplyClarifications.awk 2>&1 | LC_ALL=C tr '\t\n' '|#' )" \
+	"$( printf '%s\n' "$rigReply yes, keep it" 'but rename it first' "$rigLater to report-final" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -v answerTs=1700000001.000200 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyClarifications.awk 2>&1 | LC_ALL=C tr '\t\n' '|#' )" \
 	"1700000001.000200|URIGOWNER|but rename it first#1700000001.000300|URIGOWNER|to report-final#"
 
 echo "-- the two readers: a line belongs to the reply above it, whatever it starts with --"
 rigAssert "a comment is kept whole: lines that start like a heading, a reaction line and an ambiguous-reply mark are the person's own" \
-	"$( printf '%s\n' "$rigReply yes, keep it" '# why' 'reaction on the question: I saw it' 'AMBIGUOUS-REPLY is a word I use' 'it is the final one' "$rigLater rename it" '# to' 'report-final' | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -v answerTs=1700000001.000200 -f "$rigHere"/*/AgentsPendingReplyClarifications.awk 2>&1 | LC_ALL=C tr '\t\n' '|#' )" \
+	"$( printf '%s\n' "$rigReply yes, keep it" '# why' 'reaction on the question: I saw it' 'AMBIGUOUS-REPLY is a word I use' 'it is the final one' "$rigLater rename it" '# to' 'report-final' | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -v answerTs=1700000001.000200 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyClarifications.awk 2>&1 | LC_ALL=C tr '\t\n' '|#' )" \
 	"1700000001.000200|URIGOWNER|# why / reaction on the question: I saw it / AMBIGUOUS-REPLY is a word I use / it is the final one#1700000001.000300|URIGOWNER|rename it / # to / report-final#"
 rigAssert "the lines ahead of the first reply are the question's own, and no comment" \
-	"$( printf '%s\n' 'reaction on the question: [reactions: +1 x1 (URIGOWNER)]' "$rigReply yes, keep it" '# why' | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -v answerTs=1700000001.000101 -f "$rigHere"/*/AgentsPendingReplyClarifications.awk 2>&1 | LC_ALL=C tr '\t\n' '|#' )" \
+	"$( printf '%s\n' 'reaction on the question: [reactions: +1 x1 (URIGOWNER)]' "$rigReply yes, keep it" '# why' | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -v answerTs=1700000001.000101 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyClarifications.awk 2>&1 | LC_ALL=C tr '\t\n' '|#' )" \
 	"1700000001.000200|URIGOWNER|yes, keep it / # why#"
-rigAssert "the answer is the first line that is no quote, a heading too" "$( printf '%s\n' "$rigReply &gt; May the rig keep it?" '# Yes' 'keep it' | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -f "$rigHere"/*/AgentsPendingReplyAnswerText.awk 2>&1 )" "# Yes"
-rigAssert "and what follows that line is what is kept with it" "$( printf '%s\n' "$rigReply &gt; May the rig keep it?" '# Yes' 'keep it' | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -v answerTs=1700000001.000200 -f "$rigHere"/*/AgentsPendingReplyClarifications.awk 2>&1 | LC_ALL=C tr '\t\n' '|#' )" "1700000001.000200|URIGOWNER|keep it#"
-rigAssert "a heading under the answer leaves the answer as it is" "$( printf '%s\n' "$rigReply yes, keep it" '# why' 'it is the final one' | LC_ALL=C awk -f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigHere"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -f "$rigHere"/*/AgentsPendingReplyAnswerText.awk 2>&1 )" "yes, keep it"
+rigAssert "the answer is the first line that is no quote, a heading too" "$( printf '%s\n' "$rigReply &gt; May the rig keep it?" '# Yes' 'keep it' | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyAnswerText.awk 2>&1 )" "# Yes"
+rigAssert "and what follows that line is what is kept with it" "$( printf '%s\n' "$rigReply &gt; May the rig keep it?" '# Yes' 'keep it' | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -v answerTs=1700000001.000200 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyClarifications.awk 2>&1 | LC_ALL=C tr '\t\n' '|#' )" "1700000001.000200|URIGOWNER|keep it#"
+rigAssert "a heading under the answer leaves the answer as it is" "$( printf '%s\n' "$rigReply yes, keep it" '# why' 'it is the final one' | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsDismissalMatch.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyOwnWords.awk | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsPendingReplyAnswerText.awk 2>&1 )" "yes, keep it"
 
 rigFirstLine(){ ## file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
 	LC_ALL=C awk 'NR == 1 { firstLine = $0 ; } END { if ( NR == 0 ) { firstLine = "empty-output" ; } print firstLine ; }' "$1"
-}
-rigHolds(){ ## file, text
-	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C grep -q -F -- "$2" "$1" && printf 'yes' || printf 'no'
-}
-rigVerdictLine(){
-	LC_ALL=C awk '/^VERDICT: / { print ; foundVerdict = 1 ; exit ; } END { if ( ! foundVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out"
 }
 ## The scenario's one record: its file, its id, one header field of it, and how many of its lines hold a text.
 rigRecordFile(){
@@ -103,11 +89,6 @@ rigRecordFile(){
 		[ ! -f "$recordFile" ] || { printf '%s' "$recordFile" ; return 0 ; }
 	done
 	printf '%s' "$rigScenarioDir/no-record"
-}
-rigRecordId(){
-	local recordId
-	recordId="$( rigRecordFile )" ; recordId="${recordId##*/}"
-	printf '%s' "${recordId%.md}"
 }
 rigRecordField(){ ## field
 	LC_ALL=C awk -v recordKey="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, recordKey ": " ) == 1 { print substr( $0, length( recordKey ) + 3 ) ; foundField = 1 ; exit ; } END { if ( ! foundField ) { print "none" ; } ; }' "$( rigRecordFile )" 2> /dev/null || printf 'no-record'
@@ -122,8 +103,7 @@ rigStart(){ ## scenario directory name
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' \
 		> "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
 	printf 'SLACK_USER_TOKEN=rig-user-token-TESTER\n' > "$rigScenarioDir/ws/.local/.agents/$rigMember.agent.env"
-	RIG_CURL_LOG="$rigScenarioDir/curl.log"
-	export RIG_CURL_LOG
+	export RIG_CURL_LOG="$rigScenarioDir/curl.log"
 	: > "$RIG_CURL_LOG"
 }
 ## The question's own thread as conversations.replies returns it: the question, its root, then the later messages; a reply comes from the account the question is addressed to, a member's being that account's text opening with the member's send header.
@@ -151,7 +131,7 @@ rigCall(){ ## guard seconds, tool, argument object
 rigTool(){ ## operation and its arguments...
 	( cd "$rigScenarioDir/ws" && env -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u ANTHROPIC_API_KEY -u OPENAI_API_KEY \
 		RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigScenarioDir/data" \
-		bash "$rigToolFile" "$@" )
+		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" )
 }
 
 rigAsk='"to":"magic-team","address_to":"URIGOWNER"'
@@ -172,7 +152,7 @@ rigAssert "and the record holds no send header"        "$( LC_ALL=C grep -c -F -
 echo "-- a later message of the member arriving on Wait: kept in its own words --"
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$rigMemberAnswer$( printf ',{"ts":"1700000001.%s","user":"URIGOWNER","text":"%s","thread_ts":"1700000001.000101"}' 000500 "$rigHeader\\ncorrection: keep a copy too" )" > "$rigScenarioDir/replies.json"
 rigCall 60 Wait '{"mode":"continue"}'
-rigAssert "it arrives as a clarification on the answer" "$rigKilled:$( rigHolds "$rigScenarioDir/out" 'ASK-RESULT: CLARIFIED' )" "no:yes"
+rigAssert "it arrives as a clarification on the answer" "$rigKilled:$( LC_ALL=C grep -q -F -- 'ASK-RESULT: CLARIFIED' "$rigScenarioDir/out" && printf yes || printf no )" "no:yes"
 rigAssert "and is kept without its header"             "$( LC_ALL=C grep -c -F -- '- 1700000001.000500 URIGOWNER: correction: keep a copy too' "$( rigRecordFile )" 2> /dev/null || : ):$( LC_ALL=C grep -c -F -- '*_magic-coordinator_*' "$( rigRecordFile )" 2> /dev/null || : )" "1:0"
 rigAssert "the recorded answer is left as it was"      "$( rigRecordField verdict )" "yes, keep it"
 
@@ -183,7 +163,7 @@ rigCall 30 AskQuestion "{$rigAsk,\"question\":\"May the rig keep its report file
 rigAssert "control: posted, not waited on"             "$( rigFirstLine "$rigScenarioDir/out" ):$( rigRecordField status )" "ASK-RESULT: POSTED:reply-pending"
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$rigMemberAnswer" > "$rigScenarioDir/replies.json"
 rigTool --intern-op-pending-reply-collect --session-id "rig-words-$rigScenarioName" > "$rigScenarioDir/collect" 2> "$rigScenarioDir/collect.err"
-rigAssert "the collect says answered, with the member's answer" "$( LC_ALL=C grep -c "^ANSWERED $( rigRecordId ) .* | yes, keep it\$" "$rigScenarioDir/collect" ):$( rigRecordField status )" "1:reply-received"
+rigAssert "the collect says answered, with the member's answer" "$( LC_ALL=C grep -c "^ANSWERED $( basename "$( rigRecordFile )" .md ) .* | yes, keep it\$" "$rigScenarioDir/collect" ):$( rigRecordField status )" "1:reply-received"
 rigAssert "the recorded answer is the member's answer, not its send header" "$( rigRecordField verdict )" "yes, keep it"
 rigAssert "the rest of that reply is kept, and the later reply, each in the member's own words" \
 	"$( LC_ALL=C grep -c -F -- '- 1700000001.000200 URIGOWNER: but rename it first' "$( rigRecordFile )" 2> /dev/null || : ):$( LC_ALL=C grep -c -F -- '- 1700000001.000300 URIGOWNER: to report-final' "$( rigRecordFile )" 2> /dev/null || : )" "1:1"
@@ -193,7 +173,7 @@ echo "-- the escalation read of a question with an answer form: its clarificatio
 rigStart read-form
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$( printf ',{"ts":"1700000001.%s","user":"URIGOWNER","text":"%s","thread_ts":"1700000001.000101"}' 000200 "$rigHeader\\nbeta\\nbecause it is quick" )$( printf ',{"ts":"1700000001.%s","user":"URIGOWNER","text":"%s","thread_ts":"1700000001.000101"}' 000300 "$rigHeader and tell ops first" )" > "$rigScenarioDir/replies.json"
 rigCall 60 AskQuestion "{$rigAsk,\"question\":\"Which check first?\",\"select\":\"one\",\"options\":\"alpha -- the unit checks\\nbeta -- the lint\\ngamma -- the smoke run\"}"
-rigAssert "the member's answer under its header is the verdict" "$rigKilled:$( rigVerdictLine ):$( rigRecordField verdict )" "no:VERDICT: beta:beta"
+rigAssert "the member's answer under its header is the verdict" "$rigKilled:$( LC_ALL=C awk '/^VERDICT: / { print ; foundVerdict = 1 ; exit ; } END { if ( ! foundVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out" ):$( rigRecordField verdict )" "no:VERDICT: beta:beta"
 rigAssert "what follows the answer is kept, and the later reply, each in the member's own words" \
 	"$( LC_ALL=C grep -c -F -- '- 1700000001.000200 URIGOWNER: because it is quick' "$( rigRecordFile )" 2> /dev/null || : ):$( LC_ALL=C grep -c -F -- '- 1700000001.000300 URIGOWNER: and tell ops first' "$( rigRecordFile )" 2> /dev/null || : )" "1:1"
 rigAssert "the answer is not kept as a clarification, and the record holds no send header" "$( LC_ALL=C grep -c -F -- 'URIGOWNER: beta' "$( rigRecordFile )" 2> /dev/null || : ):$( LC_ALL=C grep -c -F -- '*_magic-coordinator_*' "$( rigRecordFile )" 2> /dev/null || : )" "0:0"
@@ -214,10 +194,10 @@ printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","tex
 rigCall 30 AskQuestion "{$rigAsk,\"question\":\"May the rig keep its report file?\",\"wait\":false}"
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$rigComment" > "$rigScenarioDir/replies.json"
 rigCall 60 Wait '{"mode":"continue"}'
-rigAssert "the answer taken by Wait: the answer, and both replies whole" "$rigKilled:$( rigHolds "$rigScenarioDir/out" 'ASK-RESULT: RECEIVED' ):$( rigRecordField verdict ):$( rigCommentKept )" "no:yes:yes, keep it:1:1"
+rigAssert "the answer taken by Wait: the answer, and both replies whole" "$rigKilled:$( LC_ALL=C grep -q -F -- 'ASK-RESULT: RECEIVED' "$rigScenarioDir/out" && printf yes || printf no ):$( rigRecordField verdict ):$( rigCommentKept )" "no:yes:yes, keep it:1:1"
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$rigComment$( printf ',{"ts":"1700000001.%s","user":"URIGOWNER","text":"%s","thread_ts":"1700000001.000101"}' 000500 'one more thing\n# note\nkeep a copy' )" > "$rigScenarioDir/replies.json"
 rigCall 60 Wait '{"mode":"continue"}'
-rigAssert "a later message arriving on Wait is kept whole" "$rigKilled:$( rigHolds "$rigScenarioDir/out" 'ASK-RESULT: CLARIFIED' ):$( LC_ALL=C grep -c -F -- '- 1700000001.000500 URIGOWNER: one more thing / # note / keep a copy' "$( rigRecordFile )" 2> /dev/null || : )" "no:yes:1"
+rigAssert "a later message arriving on Wait is kept whole" "$rigKilled:$( LC_ALL=C grep -q -F -- 'ASK-RESULT: CLARIFIED' "$rigScenarioDir/out" && printf yes || printf no ):$( LC_ALL=C grep -c -F -- '- 1700000001.000500 URIGOWNER: one more thing / # note / keep a copy' "$( rigRecordFile )" 2> /dev/null || : )" "no:yes:1"
 
 rigStart comment-collect
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "" > "$rigScenarioDir/replies.json"
@@ -230,17 +210,17 @@ rigStart comment-read
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$( printf ',{"ts":"1700000001.%s","user":"URIGOWNER","text":"%s","thread_ts":"1700000001.000101"}' 000200 'beta\n# why\nit is quick' )$( printf ',{"ts":"1700000001.%s","user":"URIGOWNER","text":"%s","thread_ts":"1700000001.000101"}' 000300 'rename it\n# to\nreport-final' )" > "$rigScenarioDir/replies.json"
 rigCall 60 AskQuestion "{$rigAsk,\"question\":\"Which check first?\",\"select\":\"one\",\"options\":\"alpha -- the unit checks\\nbeta -- the lint\\ngamma -- the smoke run\"}"
 rigAssert "the escalation read: the verdict, and both replies whole" \
-	"$rigKilled:$( rigVerdictLine ):$( LC_ALL=C grep -c -F -- '- 1700000001.000200 URIGOWNER: # why / it is quick' "$( rigRecordFile )" 2> /dev/null || : ):$( LC_ALL=C grep -c -F -- '- 1700000001.000300 URIGOWNER: rename it / # to / report-final' "$( rigRecordFile )" 2> /dev/null || : )" "no:VERDICT: beta:1:1"
+	"$rigKilled:$( LC_ALL=C awk '/^VERDICT: / { print ; foundVerdict = 1 ; exit ; } END { if ( ! foundVerdict ) { print "no-verdict-line" ; } ; }' "$rigScenarioDir/out" ):$( LC_ALL=C grep -c -F -- '- 1700000001.000200 URIGOWNER: # why / it is quick' "$( rigRecordFile )" 2> /dev/null || : ):$( LC_ALL=C grep -c -F -- '- 1700000001.000300 URIGOWNER: rename it / # to / report-final' "$( rigRecordFile )" 2> /dev/null || : )" "no:VERDICT: beta:1:1"
 
 ## The wait's own line is no part of a comment: a question closed elsewhere while it is waited on, with no floor to watch its thread from, is said by the wait in a line of its own under the replies it read, kept on no record.
 rigStart comment-closed-elsewhere
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "" > "$rigScenarioDir/replies.json"
 rigCall 30 AskQuestion "{$rigAsk,\"question\":\"May the rig keep its report file?\",\"wait\":false}"
-rigTool --intern-op-pending-reply-close "$( rigRecordId )" --if-open --status reply-received --verdict 'taken elsewhere' --answered-by URIGOWNER --no-decision --quiet --context rig > "$rigScenarioDir/close" 2> "$rigScenarioDir/close.err"
+rigTool --intern-op-pending-reply-close "$( basename "$( rigRecordFile )" .md )" --if-open --status reply-received --verdict 'taken elsewhere' --answered-by URIGOWNER --no-decision --quiet --context rig > "$rigScenarioDir/close" 2> "$rigScenarioDir/close.err"
 rigAssert "control: closed elsewhere, with no floor to watch its thread from" "$( rigRecordField status ):$( rigRecordField follow-floor )" "reply-received:none"
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGSELF1","text":"the question"}%s],"has_more":false}\n' "$rigComment" > "$rigScenarioDir/replies.json"
 rigCall 60 Wait '{"mode":"continue"}'
-rigAssert "control: the wait says the question is closed, in its own line under the replies" "$rigKilled:$( LC_ALL=C grep -c "^# pending reply $( rigRecordId ) is closed: reply-received\$" "$rigScenarioDir/out" )" "no:1"
+rigAssert "control: the wait says the question is closed, in its own line under the replies" "$rigKilled:$( LC_ALL=C grep -c "^# pending reply $( basename "$( rigRecordFile )" .md ) is closed: reply-received\$" "$rigScenarioDir/out" )" "no:1"
 rigAssert "the replies are kept whole, and the wait's own line is kept nowhere" "$( rigCommentKept ):$( LC_ALL=C grep -c -F -- 'is closed: reply-received' "$( rigRecordFile )" 2> /dev/null || : )" "1:1:0"
 
 rigUnknown="$( cat "$rigTmp"/*/curl.log 2> /dev/null | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )"

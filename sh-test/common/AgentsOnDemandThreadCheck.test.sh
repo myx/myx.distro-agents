@@ -8,12 +8,9 @@ set -u
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
 for rigInc in "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/AgentsTools.OnDemandThread.include ; do break ; done
 
-rigRefuse(){
-	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-}
-[ -f "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || rigRefuse "the tooling is not at the origin this workspace resolves: $rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-[ -f "$rigInc" ] || rigRefuse "the on-demand thread include is not at the origin this workspace resolves: $rigOrigin/myx/myx.distro-agents/sh-lib/*/AgentsTools.OnDemandThread.include"
-command -v git > /dev/null || rigRefuse "git is not installed"
+[ -f "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || { echo "⛔ ERROR: the tooling is not at the origin this workspace resolves: $rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$rigInc" ] || { echo "⛔ ERROR: the on-demand thread include is not at the origin this workspace resolves: $rigOrigin/myx/myx.distro-agents/sh-lib/*/AgentsTools.OnDemandThread.include -- refusing to report a result" >&2 ; exit 1 ; }
+command -v git > /dev/null || { echo "⛔ ERROR: git is not installed -- refusing to report a result" >&2 ; exit 1 ; }
 . "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 . "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
@@ -53,7 +50,6 @@ RIGOWNER
 rigThreadsStop(){
 	[ -z "${rigThreadPids:-}" ] || rigProcSignal TERM $rigThreadPids
 	rigThreadPids=""
-	return 0
 }
 rigThreadPids=""
 rigServe(){ ## folder, idle seconds, handler, tick -- starts a serving thread there
@@ -70,7 +66,6 @@ rigWaitForFifo(){ ## folder -- up to 20s, then says so loudly
 	local fifoWaited=0
 	while [ "$fifoWaited" -lt 20 ] && [ ! -p "$1/request.fifo" ] ; do sleep 1 ; fifoWaited=$(( fifoWaited + 1 )) ; done
 	[ -p "$1/request.fifo" ] || { echo "⛔ ERROR: the thread never made its request fifo: $1" >&2 ; exit 1 ; }
-	return 0
 }
 rigAsk(){ ## folder, bound, the request's fields... -- the answer, and the caller's own rc beside it
 	(
@@ -222,11 +217,11 @@ mkdir -p "$rigWs/.local/.agents" "$rigWs/.local/agents" "$rigTmp/home" "$rigSkil
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nNO_PROXY=*\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf -- '---\nname: rig-member\nstatus: active\n---\nrig member\n' > "$rigSkills/rig-member/SKILL.md"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigSkills/rig-member/rig-member.basic.md"
-git -C "$rigData" init -q || rigRefuse "could not init the rig store"
+git -C "$rigData" init -q || { echo "⛔ ERROR: could not init the rig store -- refusing to report a result" >&2 ; exit 1 ; }
 git -C "$rigData" config user.email rig@example.invalid
 git -C "$rigData" config user.name rig
 printf 'seed\n' > "$rigData/README.md"
-git -C "$rigData" add -A && git -C "$rigData" commit -q -m seed || rigRefuse "could not seed the rig store"
+git -C "$rigData" add -A && git -C "$rigData" commit -q -m seed || { echo "⛔ ERROR: could not seed the rig store -- refusing to report a result" >&2 ; exit 1 ; }
 rigThreadFolder="$rigData/.git/team-data-commit"
 rigOwnerBoardWrite running "note-rig-s12.md" -- '---\ntype: note\nowner: rig-member\n---\n\nRIG-S12\n'
 (
@@ -261,11 +256,11 @@ rigAssert "the rig's own thread is ended, with no lock left" "$( [ -f "$rigThrea
 echo "-- a request written the moment a thread is started is answered --"
 rigData10="$rigTmp/store10"
 mkdir -p "$rigTmp/ws10/.local/agents" "$rigData10"
-git -C "$rigData10" init -q || rigRefuse "could not init the store of the birth request"
+git -C "$rigData10" init -q || { echo "⛔ ERROR: could not init the store of the birth request -- refusing to report a result" >&2 ; exit 1 ; }
 git -C "$rigData10" config user.email rig@example.invalid
 git -C "$rigData10" config user.name rig
 printf 'seed\n' > "$rigData10/README.md"
-git -C "$rigData10" add -A && git -C "$rigData10" commit -q -m seed || rigRefuse "could not seed the store of the birth request"
+git -C "$rigData10" add -A && git -C "$rigData10" commit -q -m seed || { echo "⛔ ERROR: could not seed the store of the birth request -- refusing to report a result" >&2 ; exit 1 ; }
 rigAnswered=0
 rigRound=1
 while [ "$rigRound" -le 3 ] ; do
@@ -313,7 +308,7 @@ rigAssert "and nothing was started there" "$( [ -p "$rigDir11/request.fifo" ] &&
 echo "-- a lock whose holder is gone is taken over, and the start says so --"
 rigDir12="$rigTmp/t12" ; mkdir -p "$rigDir12"
 ## The holder: a process that ended, its pid and start kept as the lock names them.
-rigGone12="$( sleep 0 & echo $! )" ; wait "$rigGone12" 2> /dev/null || :
+rigGone12="$( sleep 0 & echo $! )"
 printf '%s %s\n' "$rigGone12" "Sun_Nov__1_00:00:00_2026" > "$rigDir12/thread.lock"
 rigSaid12="$( . "$rigInc" || exit 1 ; . "$rigOwner" || exit 1 ; AgentsToolsOnDemandThreadStart "$rigDir12" --intern-team-data-commit --one )"
 rigAssert "the first line is the start, as its readers match it" "$( printf '%s\n' "$rigSaid12" | LC_ALL=C sed -n '1s/^started [0-9][0-9]*$/started/p' )" started
@@ -333,11 +328,11 @@ rigAssert "control: outside a rig the same thread is still there" "$( [ -e "$rig
 echo "-- of two starts at once, one claims the start and starts the thread, and the other reads the claim and says alive --"
 rigData14="$rigTmp/store14"
 mkdir -p "$rigTmp/ws14/.local/agents" "$rigData14"
-git -C "$rigData14" init -q || rigRefuse "could not init the store of the two starts"
+git -C "$rigData14" init -q || { echo "⛔ ERROR: could not init the store of the two starts -- refusing to report a result" >&2 ; exit 1 ; }
 git -C "$rigData14" config user.email rig@example.invalid
 git -C "$rigData14" config user.name rig
 printf 'seed\n' > "$rigData14/README.md"
-git -C "$rigData14" add -A && git -C "$rigData14" commit -q -m seed || rigRefuse "could not seed the store of the two starts"
+git -C "$rigData14" add -A && git -C "$rigData14" commit -q -m seed || { echo "⛔ ERROR: could not seed the store of the two starts -- refusing to report a result" >&2 ; exit 1 ; }
 rigFolder14="$rigData14/.git/team-data-commit"
 (
 	cd "$rigTmp" || exit 1

@@ -5,10 +5,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="${RIG_PACKAGE:-$MDLT_ORIGIN/myx/myx.distro-agents}"
-rigRefuse(){
-	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-}
-[ -f "$rigPackage/sh-scripts/AgentDispatcherTools.fn.sh" ] || rigRefuse "the supervising tool is not at $rigPackage/sh-scripts/AgentDispatcherTools.fn.sh"
+[ -f "$rigPackage/sh-scripts/AgentDispatcherTools.fn.sh" ] || { echo "⛔ ERROR: the supervising tool is not at $rigPackage/sh-scripts/AgentDispatcherTools.fn.sh -- refusing to report a result" >&2 ; exit 1 ; }
 . "$rigPackage/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
 . "$rigPackage/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
@@ -18,7 +15,7 @@ trap 'chmod -R u+wX -- "$rigTmp" 2> /dev/null ; rigProcSignal TERM "${rigPidA:-0
 trap 'exit 1' INT TERM
 case "$rigPackage" in
 	*/myx/myx.distro-agents) rigOrigin="${rigPackage%/myx/myx.distro-agents}" ;;
-	*) rigRefuse "the package under test is not at <origin>/myx/myx.distro-agents: $rigPackage" ;;
+	*) { echo "⛔ ERROR: the package under test is not at <origin>/myx/myx.distro-agents: $rigPackage -- refusing to report a result" >&2 ; exit 1 ; } ;;
 esac
 rigWs="$rigTmp/ws"
 rigSkills="$rigTmp/skills"
@@ -34,13 +31,12 @@ rigAssert(){ ## what is asserted, got, want
 		rigFailCount=$(( rigFailCount + 1 ))
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3"
 	fi
-	return 0
 }
 for rigInclude in Registries RunProcesses RunProcessesBegan RunState RunLeft RunRecords SessionStore SpawnSandbox ; do
-	. "$rigPackage"/sh-lib/*/AgentsTools.$rigInclude.include || rigRefuse "the registries' functions could not be sourced: $rigInclude"
+	. "$rigPackage"/sh-lib/*/AgentsTools.$rigInclude.include || { echo "⛔ ERROR: the registries' functions could not be sourced: $rigInclude -- refusing to report a result" >&2 ; exit 1 ; }
 done
-type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || rigRefuse "AgentsToolsRunProcessesBegan is not defined"
-type AgentsSessionRigTermNoteInto > /dev/null 2>&1 || rigRefuse "AgentsSessionRigTermNoteInto is not defined"
+type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || { echo "⛔ ERROR: AgentsToolsRunProcessesBegan is not defined -- refusing to report a result" >&2 ; exit 1 ; }
+type AgentsSessionRigTermNoteInto > /dev/null 2>&1 || { echo "⛔ ERROR: AgentsSessionRigTermNoteInto is not defined -- refusing to report a result" >&2 ; exit 1 ; }
 ## One sleeper and its pid file: `<pid> <began>` as the tooling writes it, or the rest the caller gives.
 rigControlThread(){ ## the pid-file path, the rest of the line or `began` for the real one, the variable that takes the pid
 	local controlRest="$2" controlPid
@@ -65,21 +61,18 @@ rigDeafThread(){ ## the pid-file path, the variable that takes the pid
 }
 rigClosedRun(){ ## the spawn id -- its output folder, its closed record and its control pid file, no thread yet
 	mkdir -p "$rigWs/.local/agents/spawned/$1/sessions/run-a/output/control" || exit 1
-	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: rig-keeper\nstatus: spawn-succeeded\nstarted-at: 2026-11-06 10:00 +0000\nresolved-at: 2026-11-06 10:30 +0000\n---\n' "$1" "$1" | rigOwnerSpawnPut "$1" || rigRefuse "the spawn record of $1 could not be written by its owner"
+	printf -- '---\nsession-id: %s\nspawn-id: %s\nowner: rig-keeper\nstatus: spawn-succeeded\nstarted-at: 2026-11-06 10:00 +0000\nresolved-at: 2026-11-06 10:30 +0000\n---\n' "$1" "$1" | rigOwnerSpawnPut "$1" || { echo "⛔ ERROR: the spawn record of $1 could not be written by its owner -- refusing to report a result" >&2 ; exit 1 ; }
 }
 rigClose(){ ## the workspace, the options...
-	local closeWs="$1" ; shift
 	## A supervisor write runs as magic-coordinator's session, as the hands check calls one.
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp" PATH="${rigClosePath:-/usr/bin:/bin:/usr/sbin:/sbin}" RIG_SURVIVOR="${rigSurvivor:-}" RIG_SURVIVOR_BEGAN="${rigSurvivorBegan:-}" RIG_GONE_AFTER="${rigGoneAfter:-}" \
 		MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$rigOrigin" MDLT_OPTION="--run-from-path $rigOrigin" MDSC_CMD=AgentDispatcherTools \
 		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_TEAM_DATA_COMMIT_THREAD=off MDAT_COMMS_READER=off MDAT_COLLECT_THREAD=off MDAT_SPAWN_AGENT=magic-coordinator ${rigOwnSession:+"MDAT_SPAWN_SESSION_ID=$rigOwnSession"} \
 		MDAT_SUPERVISE_RIG_WALK_SECONDS=0 \
-		bash "$rigPackage/sh-scripts/AgentDispatcherTools.fn.sh" --supervise-close-orphans --workspace "$closeWs" "$@" 2>&1
+		bash "$rigPackage/sh-scripts/AgentDispatcherTools.fn.sh" --supervise-close-orphans --workspace "$1" "${@:2}" 2>&1
 }
 rigRow(){ ## the output, the spawn id -- that row's verdict, or `absent`
-	local rowVerdict
-	rowVerdict="$( printf '%s\n' "$1" | LC_ALL=C awk -v spawnId="$2" '$1 == "rig-orphan" && $3 == spawnId && ! foundRow { print $NF ; foundRow = 1 ; }' )"
-	printf '%s' "${rowVerdict:-absent}"
+	printf '%s\n' "$1" | LC_ALL=C awk -v spawnId="$2" '$1 == "rig-orphan" && $3 == spawnId && ! foundRow { print $NF ; foundRow = 1 ; } END { if ( ! foundRow ) { print "absent" ; } ; }'
 }
 
 echo "-- the rig: two closed runs, each with a control thread in its output folder --"
@@ -138,7 +131,7 @@ echo "-- a note naming another process is removed and is not obeyed --"
 rigClosedRun rig-efgh
 rigControlThread "$rigWs/.local/agents/spawned/rig-efgh/sessions/run-a/output/control/pid" began rigPidD
 rigNoteE="$rigWs/.local/agents/spawned/rig-efgh/sessions/run-a/output/control/pid.term"
-MMDAPP="$rigWs" AgentsSessionRigTermNoteSet rig-efgh sessions/run-a/output/control/pid "$$" 'Mon_Jan_1_00:00:00_2001' || rigRefuse "the note could not be written for the rig"
+MMDAPP="$rigWs" AgentsSessionRigTermNoteSet rig-efgh sessions/run-a/output/control/pid "$$" 'Mon_Jan_1_00:00:00_2001' || { echo "⛔ ERROR: the note could not be written for the rig -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "a note naming another process stood beside its pid file" "$( [ -f "$rigNoteE" ] && echo kept || echo none )" "kept"
 rigOut="$( rigClose "$rigWs" )"
 rigAssert "the row reads would-close, as for a rig no pass has signalled yet" "$( rigRow "$rigOut" rig-efgh )" "would-close"
@@ -167,9 +160,9 @@ rigOut="$( rigClose "$rigWs" --execute )"
 rigAssert "the deaf one reads still-alive first" "$( rigRow "$rigOut" rig-lmno )" "still-alive"
 rigAssert "and a note stands for it" "$( [ -f "$rigNoteF" ] && echo kept || echo none )" "kept"
 mkdir -p "$rigTmp/bin" || exit 1
-cp "$rigPackage/sh-test/check-fixtures/supervise-close-orphans.ps.stub.sh" "$rigTmp/bin/ps" && chmod +x "$rigTmp/bin/ps" || rigRefuse "the stand-in ps fixture is missing from the package"
+cp "$rigPackage/sh-test/check-fixtures/supervise-close-orphans.ps.stub.sh" "$rigTmp/bin/ps" && chmod +x "$rigTmp/bin/ps" || { echo "⛔ ERROR: the stand-in ps fixture is missing from the package -- refusing to report a result" >&2 ; exit 1 ; }
 rigSurvivorBegan="$( LC_ALL=C awk '{ print $2 ; }' "$rigNoteF" 2> /dev/null )"
-[ -n "$rigSurvivorBegan" ] || rigRefuse "the note names no began moment, so the stand-in has nothing to show"
+[ -n "$rigSurvivorBegan" ] || { echo "⛔ ERROR: the note names no began moment, so the stand-in has nothing to show -- refusing to report a result" >&2 ; exit 1 ; }
 rigOut="$( rigClosePath="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" rigSurvivor="$rigPidF" rigSurvivorBegan="$rigSurvivorBegan" rigClose "$rigWs" --execute )"
 rigAssert "the pass whose reader still sees it after KILL reads survived-kill" "$( rigRow "$rigOut" rig-lmno )" "survived-kill"
 rigAssert "and its note stays for the next pass" "$( [ -f "$rigNoteF" ] && echo kept || echo none )" "kept"
@@ -183,9 +176,9 @@ for rigSpid in rig-nost rig-word rig-none rig-open ; do
 	mkdir -p "$rigWs/.local/agents/spawned/$rigSpid/sessions/run-a/output/control" || exit 1
 	rigControlThread "$rigWs/.local/agents/spawned/$rigSpid/sessions/run-a/output/control/pid" began rigPidNext ; rigPidsK="$rigPidsK $rigPidNext"
 done
-printf -- '---\nsession-id: rig-nost\nspawn-id: rig-nost\nowner: rig-keeper\nstarted-at: 2026-11-06 10:00 +0000\n---\n' | rigOwnerSpawnPut rig-nost || rigRefuse "the spawn record of rig-nost could not be written by its owner"
-printf -- '---\nsession-id: rig-word\nspawn-id: rig-word\nowner: rig-keeper\nstatus: spawn-awaiting-review\nstarted-at: 2026-11-06 10:00 +0000\n---\n' | rigOwnerSpawnPut rig-word || rigRefuse "the spawn record of rig-word could not be written by its owner"
-printf -- '---\nsession-id: rig-open\nspawn-id: rig-open\nowner: rig-keeper\nstatus: spawn-started\nstarted-at: 2026-11-06 10:00 +0000\n---\n' | rigOwnerSpawnPut rig-open || rigRefuse "the spawn record of rig-open could not be written by its owner"
+printf -- '---\nsession-id: rig-nost\nspawn-id: rig-nost\nowner: rig-keeper\nstarted-at: 2026-11-06 10:00 +0000\n---\n' | rigOwnerSpawnPut rig-nost || { echo "⛔ ERROR: the spawn record of rig-nost could not be written by its owner -- refusing to report a result" >&2 ; exit 1 ; }
+printf -- '---\nsession-id: rig-word\nspawn-id: rig-word\nowner: rig-keeper\nstatus: spawn-awaiting-review\nstarted-at: 2026-11-06 10:00 +0000\n---\n' | rigOwnerSpawnPut rig-word || { echo "⛔ ERROR: the spawn record of rig-word could not be written by its owner -- refusing to report a result" >&2 ; exit 1 ; }
+printf -- '---\nsession-id: rig-open\nspawn-id: rig-open\nowner: rig-keeper\nstatus: spawn-started\nstarted-at: 2026-11-06 10:00 +0000\n---\n' | rigOwnerSpawnPut rig-open || { echo "⛔ ERROR: the spawn record of rig-open could not be written by its owner -- refusing to report a result" >&2 ; exit 1 ; }
 rigOut="$( rigClose "$rigWs" )"
 rigAssert "the readout still sees the rigs: the mismatched one reads kept-mismatch" "$( rigRow "$rigOut" rig-bmis )" "kept-mismatch"
 for rigSpid in rig-nost rig-word rig-none rig-open ; do
@@ -214,9 +207,7 @@ rigSessionThread(){ ## session id, deaf (yes|no), log age in minutes, its record
 	[ -z "${5:-}" ] || printf -v "$5" '%s' "$threadPid"
 }
 rigCtlRow(){ ## the output, the session id -- that row's verdict, or `absent`
-	local ctlVerdict
-	ctlVerdict="$( printf '%s\n' "$1" | LC_ALL=C awk -v sessionId="$2" '$1 == "control-stuck" && $3 == sessionId && ! foundRow { print $NF ; foundRow = 1 ; }' )"
-	printf '%s' "${ctlVerdict:-absent}"
+	printf '%s\n' "$1" | LC_ALL=C awk -v sessionId="$2" '$1 == "control-stuck" && $3 == sessionId && ! foundRow { print $NF ; foundRow = 1 ; } END { if ( ! foundRow ) { print "absent" ; } ; }'
 }
 rigSessionThread rig-sq01 no 120 spawn-succeeded rigPidSq
 rigSessionThread rig-sd01 yes 120 spawn-failed rigPidSd

@@ -5,13 +5,10 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigOrigin="$( cd "$MDLT_ORIGIN" && pwd -P )" || exit 1
-rigRefuse(){
-	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-}
 for rigNeed in "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsKnowledge.fn.sh" "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/knowledge-store.python.stub.sh" "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/knowledge-store-lancedb.stub/lancedb/__init__.py" "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/knowledge-store-model2vec.stub/model2vec/__init__.py" ; do
-	[ -f "$rigNeed" ] || rigRefuse "not at the origin: $rigNeed"
+	[ -f "$rigNeed" ] || { echo "⛔ ERROR: not at the origin: $rigNeed -- refusing to report a result" >&2 ; exit 1 ; }
 done
-rigPythonDir="$( command -v python3 )" || rigRefuse "no python3 on this machine, which the Python stand-in runs"
+rigPythonDir="$( command -v python3 )" || { echo "⛔ ERROR: no python3 on this machine, which the Python stand-in runs -- refusing to report a result" >&2 ; exit 1 ; }
 rigPythonDir="${rigPythonDir%/*}"
 . "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/rig-distro-workspace.include.sh" || exit 1
 rigTmp="$( rigDistroTmp AgentsKnowledgeStoreCheck )" || exit 1
@@ -25,18 +22,18 @@ rigAssert(){ ## what is asserted, got, want
 }
 
 echo "-- the rig: a distro workspace, its MAGIC.md, and the store beside it --"
-rigDistroPath > /dev/null 2>&1 || rigRefuse "no myx.common on PATH, which the source scan needs"
-rigDistroWorkspace "$rigTmp/dws" rig || rigRefuse "cannot make the rig workspace"
-rigDistroProject "$rigTmp/dws" rig rig.alpha "" || rigRefuse "cannot make the rig project"
-rigDistroProject "$rigTmp/dws" rig util.workspace-rig "" || rigRefuse "cannot make the rig workspace project"
-rigDistroProject "$rigTmp/dws" rig util.repository-rig "" || rigRefuse "cannot make the rig repository project"
+rigDistroPath > /dev/null 2>&1 || { echo "⛔ ERROR: no myx.common on PATH, which the source scan needs -- refusing to report a result" >&2 ; exit 1 ; }
+rigDistroWorkspace "$rigTmp/dws" rig || { echo "⛔ ERROR: cannot make the rig workspace -- refusing to report a result" >&2 ; exit 1 ; }
+rigDistroProject "$rigTmp/dws" rig rig.alpha "" || { echo "⛔ ERROR: cannot make the rig project -- refusing to report a result" >&2 ; exit 1 ; }
+rigDistroProject "$rigTmp/dws" rig util.workspace-rig "" || { echo "⛔ ERROR: cannot make the rig workspace project -- refusing to report a result" >&2 ; exit 1 ; }
+rigDistroProject "$rigTmp/dws" rig util.repository-rig "" || { echo "⛔ ERROR: cannot make the rig repository project -- refusing to report a result" >&2 ; exit 1 ; }
 mkdir -p "$rigTmp/dws/source/rig/rig.alpha/docs"
 printf '# Alpha\n\n## Alpha rules\n\nThe RIGDOCWORD in a rule.\n\n## Alpha spread me\n\nThe RIGSPREADWORD stands in the file.\n\n## Alpha other\n\nNothing.\n' > "$rigTmp/dws/source/rig/rig.alpha/MAGIC.md"
 printf 'The RIGDOCWORD of a readme.\n' > "$rigTmp/dws/source/rig/rig.alpha/README.md"
 printf '# Workspace\n\nThe RIGDOCWORD of the workspace.\n' > "$rigTmp/dws/source/rig/util.workspace-rig/README.md"
 printf '# Repository\n\nThe RIGDOCWORD of the repository.\n' > "$rigTmp/dws/source/rig/util.repository-rig/README.md"
 mkdir -p "$rigTmp/dws/.local/lancedb/venv/bin"
-cp "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/knowledge-store.python.stub.sh" "$rigTmp/dws/.local/lancedb/venv/bin/python" && chmod +x "$rigTmp/dws/.local/lancedb/venv/bin/python" || rigRefuse "cannot put the Python stand-in in the rig store"
+cp "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/knowledge-store.python.stub.sh" "$rigTmp/dws/.local/lancedb/venv/bin/python" && chmod +x "$rigTmp/dws/.local/lancedb/venv/bin/python" || { echo "⛔ ERROR: cannot put the Python stand-in in the rig store -- refusing to report a result" >&2 ; exit 1 ; }
 : > "$rigTmp/dws/.local/lancedb/lancedb.env"
 
 rigQuery(){ ## result name, words... -- returns the query's status; its output lands in <result name>.out and .err
@@ -119,17 +116,16 @@ rigAssert "the index build refuses with no team data root, and builds nothing" "
 echo "-- the index engine: one row a section, keyed by source and heading path --"
 ## The engine's own Python is the store's stand-in, so its `lancedb` and `model2vec` are staged side by side and imported through PYTHONPATH (the model stand-in's encode logs every text it was given).
 mkdir -p "$rigTmp/pylib" "$rigTmp/model"
-cp -R "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/knowledge-store-lancedb.stub/lancedb" "$rigTmp/pylib/lancedb" || rigRefuse "cannot stage the lancedb stand-in"
-cp -R "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/knowledge-store-model2vec.stub/model2vec" "$rigTmp/pylib/model2vec" || rigRefuse "cannot stage the model2vec stand-in"
+cp -R "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/knowledge-store-lancedb.stub/lancedb" "$rigTmp/pylib/lancedb" || { echo "⛔ ERROR: cannot stage the lancedb stand-in -- refusing to report a result" >&2 ; exit 1 ; }
+cp -R "$rigOrigin/myx/myx.distro-agents/sh-test/check-fixtures/knowledge-store-model2vec.stub/model2vec" "$rigTmp/pylib/model2vec" || { echo "⛔ ERROR: cannot stage the model2vec stand-in -- refusing to report a result" >&2 ; exit 1 ; }
 rigRunner(){ ## -- the engine's own Python, over the store's environment
 	env -i HOME="$rigTmp/home" PATH="/usr/bin:/bin:/usr/sbin:/sbin:$rigPythonDir" RIG_LANCEDB_STUB="$rigTmp/pylib" RIG_MODEL_LOG="$rigTmp/model.log" \
 		"$rigTmp/dws/.local/lancedb/venv/bin/python" "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsKnowledgeStore.py "$@"
 }
 rigBuild(){ ## stamp, files... -- one index build over those files; returns the build's status, 1 where the scan failed
-	local buildSections buildRc=0
+	local buildSections
 	buildSections="$( printf '%s\n' "${@:2}" | LC_ALL=C awk -v format=index -v wsRoot="$rigTmp/dws/" -f "$rigOrigin/myx/myx.distro-agents"/sh-lib/*/AgentsKnowledgeScan.awk )" || return 1
-	printf '%s' "$buildSections" | rigRunner build --index "$rigTmp/index" --model-dir "$rigTmp/model" --model-stamp "$1" > "$rigTmp/build.out" 2> "$rigTmp/build.err" || buildRc=$?
-	return "$buildRc"
+	printf '%s' "$buildSections" | rigRunner build --index "$rigTmp/index" --model-dir "$rigTmp/model" --model-stamp "$1" > "$rigTmp/build.out" 2> "$rigTmp/build.err"
 }
 rigIndexField(){ ## field -- that field of every stored row, one a line
 	python3 -I -c 'import json, os, sys
@@ -158,13 +154,13 @@ indexRows = json.load( open( sys.argv[1] ) )
 print( "".join( "%d:%s:%d\n" % ( len( indexRow ), sorted( indexRow ) == sorted( wantColumns ), len( indexRow.get( "vector", [] ) ) ) for indexRow in indexRows ), end = "" )' "$rigTmp/index/sections.json" | LC_ALL=C sort -u | LC_ALL=C tr '\n' '|' )" "11:True:2|"
 rigAssert "the build makes the full-text index the fusion needs" "$( [ -f "$rigTmp/index/sections.fts" ] && LC_ALL=C cat "$rigTmp/index/sections.fts" || printf 'none' )" "text"
 rigAssert "a repeat of one heading path inside a file takes ~2" "$( rigIndexField section-id | LC_ALL=C grep -c -e '#One>Twice$' || : ):$( rigIndexField section-id | LC_ALL=C grep -c -e '#One>Twice~2$' || : )" "1:1"
-rigIndexPairs > "$rigTmp/pairs.before" || rigRefuse "cannot read the index the first build wrote"
+rigIndexPairs > "$rigTmp/pairs.before" || { echo "⛔ ERROR: cannot read the index the first build wrote -- refusing to report a result" >&2 ; exit 1 ; }
 : > "$rigTmp/model.log"
 printf '# One\n\n## Shared\n\nThe ONESHAREDWORD is now changed.\n\n## Twice\n\nThe first TWICEWORD.\n\n## Twice\n\nThe second TWICEWORD.\n' > "$rigTmp/dws/source/rig/rig.alpha/docs/one.md"
 rigBuild 'potion-base-8M@aaa111@2' "$rigTmp/dws/source/rig/rig.alpha/docs/one.md" "$rigTmp/dws/source/rig/rig.alpha/docs/two.md" ; rigRc=$?
 rigAssert "an incremental pass succeeds" "$rigRc" "0"
 rigAssert "it embeds one text, and that text is the changed section" "$( rigEmbeds )" "1:1"
-rigIndexPairs > "$rigTmp/pairs.after" || rigRefuse "cannot read the index the second build wrote"
+rigIndexPairs > "$rigTmp/pairs.after" || { echo "⛔ ERROR: cannot read the index the second build wrote -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "only the changed row's hash differs, and no other row moved" "$( LC_ALL=C comm -3 "$rigTmp/pairs.before" "$rigTmp/pairs.after" | LC_ALL=C grep -c -e 'one.md#One>Shared' || : ):$( LC_ALL=C comm -3 "$rigTmp/pairs.before" "$rigTmp/pairs.after" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" "2:2"
 : > "$rigTmp/model.log"
 rigBuild 'potion-base-8M@aaa111@2' "$rigTmp/dws/source/rig/rig.alpha/docs/two.md" ; rigRc=$?

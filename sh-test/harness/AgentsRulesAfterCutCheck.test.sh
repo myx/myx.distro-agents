@@ -7,13 +7,10 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 for rigHarness in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsUniversalHarness.sh ; do break ; done
 for rigHook in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/floor-after-compact.sh ; do break ; done
-rigRefuse(){
-	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-}
-[ -f "$rigHarness" ] && [ -x "$rigHook" ] || rigRefuse "the harness or the hook is missing from the package: $rigHarness $rigHook"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-reply.include.sh" || rigRefuse "the reply fixture is missing"
+[ -f "$rigHarness" ] && [ -x "$rigHook" ] || { echo "⛔ ERROR: the harness or the hook is missing from the package: $rigHarness $rigHook -- refusing to report a result" >&2 ; exit 1 ; }
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-reply.include.sh" || { echo "⛔ ERROR: the reply fixture is missing -- refusing to report a result" >&2 ; exit 1 ; }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the owner-writes fixture is missing"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || { echo "⛔ ERROR: the owner-writes fixture is missing -- refusing to report a result" >&2 ; exit 1 ; }
 rigTmp="$( rigTempDir AgentsRulesAfterCutCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
@@ -50,10 +47,9 @@ rigEnv=( HARNESS_PROVIDER_NAME="rules-cut check rig" HARNESS_SELF_NAME="AgentsRu
 	HARNESS_MODEL_MAIN="rig-main" HARNESS_TOKEN_MAIN="rig-not-a-credential" )
 ## One served tool call as the MCP server makes it: session (may be empty), tool, argument object. The tool's own result on stdout.
 rigServed(){
-	local rigServedOut
-	rigServedOut="$( printf '%s' "$3" | env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
-		MDAT_SPAWN_AGENT=rig-member ${1:+MDAT_CLIENT_SESSION_ID="$1"} "${rigEnv[@]}" bash "$rigHarness" --intern-tool "$2" 2> /dev/null )" || :
-	[ -n "$rigServedOut" ] || rigRefuse "no output from $2 $3, so the tool was never exercised"
+	local rigServedOut="$( printf '%s' "$3" | env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
+		MDAT_SPAWN_AGENT=rig-member ${1:+MDAT_CLIENT_SESSION_ID="$1"} "${rigEnv[@]}" bash "$rigHarness" --intern-tool "$2" 2> /dev/null )"
+	[ -n "$rigServedOut" ] || { echo "⛔ ERROR: no output from $2 $3, so the tool was never exercised -- refusing to report a result" >&2 ; exit 1 ; }
 	printf '%s\n' "$rigServedOut" | rigReplyBare
 }
 ## A script of the tooling run as a member's session runs it: session, then the command words.
@@ -68,7 +64,7 @@ rigCompact(){ ## session, the spawn run it belongs to (optional)
 }
 
 rigFresh="rig-fresh-1"
-rigOwnerSessionFolder "$rigFresh" || rigRefuse "the session folder could not be made by the store's owner"
+rigOwnerSessionFolder "$rigFresh" || { echo "⛔ ERROR: the session folder could not be made by the store's owner -- refusing to report a result" >&2 ; exit 1 ; }
 
 echo "-- 1. a fresh session records no cut and is not gated; after a compaction its Edit of code is refused --"
 printf 'x=1\n' > "$rigWs/.local/temp/team/code3.sh"
@@ -133,8 +129,7 @@ rigAssert "no record: the accept is not refused" "$( case "$( rigCmd rig-never-s
 rigAssert "no record, none made by the acts above" "$( [ -e "$rigWs/.local/agents/sessions/rig-never-seen/rules.cut" ] && printf record || printf none )" "none"
 
 echo "-- 7. a harness run's cut (a start, a restart leg, a rewind): the team's armed file is sent again, and so is each whole read of its prefetch --"
-rigLegReads=$'123 45\tmagic-developer\treference/code-craft.md\t\n12 3\tmagic-developer\treference/shell.md\tsection one'
-rigLegNote="$( env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="rig-leg-1" harnessAgent=rig-member RIG_READS="$rigLegReads" \
+rigLegNote="$( env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SPAWN_SESSION_ID="rig-leg-1" harnessAgent=rig-member RIG_READS=$'123 45\tmagic-developer\treference/code-craft.md\t\n12 3\tmagic-developer\treference/shell.md\tsection one' \
 	bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionRules.include && AgentsToolsSessionRulesCut restart rig-member "$RIG_READS" && AgentsToolsSessionRulesSayInto legNote note && printf "%s" "$legNote"' )"
 rigAssert "after a restart the file the prefetch carried whole and the team's armed file are served, a read of sections is not" \
 	"$( case "$rigLegNote" in (*"magic-team.armed.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigLegNote" in (*"code-craft.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigLegNote" in (*"shell.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigLegNote" in (*"code-review.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigLegNote" in (*"rig-member.armed.md"*) printf y ;; (*) printf n ;; esac )" "nnyyy"
@@ -175,8 +170,8 @@ echo "-- 9. a run's own set: the team's armed file, its own and the references o
 printf -- '---\ntype: routine\nexecutors: rig-member\nreferences: magic-tester/reference/rig-plan.md\nreferences: magic-developer/reference/shell.md\n---\n\n# rig refs\n' > "$rigOwners/rig-member/rig-member.refs.routine.md"
 printf 'plan 1\nplan 2\n' > "$rigOwners/magic-tester/reference/rig-plan.md"
 for rigName in code4 code5 ; do printf 'x=1\n' > "$rigWs/.local/temp/team/$rigName.sh" ; done
-printf -- '---\nspawn-id: rig-refs-run\nsession-id: rig-refs-run\nowner: rig-member\nroutine: rig-member.refs.routine.md\nstatus: spawn-started\n---\n' | rigOwnerSpawnPut rig-refs-run || rigRefuse "the spawn record of rig-refs-run could not be written"
-rigOwnerSessionFolder rig-refs-1 || rigRefuse "the session folder could not be made by the store's owner"
+printf -- '---\nspawn-id: rig-refs-run\nsession-id: rig-refs-run\nowner: rig-member\nroutine: rig-member.refs.routine.md\nstatus: spawn-started\n---\n' | rigOwnerSpawnPut rig-refs-run || { echo "⛔ ERROR: the spawn record of rig-refs-run could not be written -- refusing to report a result" >&2 ; exit 1 ; }
+rigOwnerSessionFolder rig-refs-1 || { echo "⛔ ERROR: the session folder could not be made by the store's owner -- refusing to report a result" >&2 ; exit 1 ; }
 rigCompact rig-refs-1 rig-refs-run > /dev/null
 rigOut="$( rigServed rig-refs-1 Edit "{\"file_path\":\"$rigWs/.local/temp/team/code4.sh\",\"old_string\":\"x=1\",\"new_string\":\"x=2\"}" )"
 rigAssert "a run whose routine names two references: the Edit of code is refused, naming them and its armed files, and no fixed-list file the routine does not name" \
@@ -191,7 +186,7 @@ rigAssert "serving the two references and the armed files lifts the refusal" "$(
 env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_CLIENT_SESSION_ID="rig-refs-1" MDAT_SPAWN_SESSION_ID="rig-refs-run" MDAT_SKILLSET_ROOT="$rigSkills" harnessAgent=rig-member \
 	bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionRules.include && AgentsToolsSessionRulesCut rewind rig-member "" never-kept' > /dev/null 2>&1
 rigAssert "a rewind cut keeps the set it has" "$( LC_ALL=C tr '\n' ' ' 2> /dev/null < "$rigWs/.local/agents/sessions/rig-refs-1/rules.wanted" )" "magic-team/magic-team.armed.md magic-tester/reference/rig-plan.md magic-developer/reference/shell.md "
-rigOwnerSessionFolder rig-refs-2 || rigRefuse "the session folder could not be made by the store's owner"
+rigOwnerSessionFolder rig-refs-2 || { echo "⛔ ERROR: the session folder could not be made by the store's owner -- refusing to report a result" >&2 ; exit 1 ; }
 rigCompact rig-refs-2 > /dev/null
 rigAssert "a run with no routine known: the set is the fixed list" "$( LC_ALL=C tr '\n' ' ' 2> /dev/null < "$rigWs/.local/agents/sessions/rig-refs-2/rules.wanted" )" "magic-team/magic-team.armed.md magic-developer/reference/code-craft.md magic-developer/reference/shell.md magic-tester/reference/code-review.md "
 rm -f "$rigWs/.local/agents/sessions/rig-refs-2/rules.wanted"

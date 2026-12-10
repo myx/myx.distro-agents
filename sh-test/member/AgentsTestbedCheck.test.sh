@@ -4,12 +4,9 @@
 ## Offline, rig tree only: nothing here reaches Slack or any endpoint.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
-rigRefuse(){
-	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-}
-[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || rigRefuse "the tool is not at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/AgentsRunTests.sh" ] || rigRefuse "the test runner is not at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents/sh-test/AgentsRunTests.sh"
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package"
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || { echo "⛔ ERROR: the tool is not at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/AgentsRunTests.sh" ] || { echo "⛔ ERROR: the test runner is not at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents/sh-test/AgentsRunTests.sh -- refusing to report a result" >&2 ; exit 1 ; }
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || { echo "⛔ ERROR: the rig's process helper is missing from the package -- refusing to report a result" >&2 ; exit 1 ; }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsTestbedCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -23,7 +20,7 @@ rigAssert(){ ## what is asserted, got, want
 		printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 ))
 	fi
 }
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-retest-machine.include.sh" || rigRefuse "the rig of the testing system is missing from the package: sh-test/check-fixtures/rig-retest-machine.include.sh"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-retest-machine.include.sh" || { echo "⛔ ERROR: the rig of the testing system is missing from the package: sh-test/check-fixtures/rig-retest-machine.include.sh -- refusing to report a result" >&2 ; exit 1 ; }
 rigMachineSetup
 rigProject=myx/myx.distro-agents
 rigDir="$rigWs/.local/agents/testing/tests"
@@ -105,7 +102,7 @@ rigAssert "it is RigOne, registered first, asked by the console user, with the p
 rigScript=DistroAgentsTools rigOp "$rigTmp/d6" --retest-drain
 rigAssert "the batch runs it, once" "$rigRc [$( rigBegun )]" "0 [live:RigOne]"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/l6" --test-list
-rigAssert "the list says RigOne passed on this state (a date, not a dash), one run, one pass, no fail, and shows the run; the other has not" "$( [ "$( LC_ALL=C awk -F'\t' -v wantId=RigOne -v wantColumn=7 '$1 == "test" && $2 == wantId { print $wantColumn ; exit ; }' "$rigTmp/l6.out" )" = - ] || printf passed ) $( LC_ALL=C awk -F'\t' -v wantId=RigOne -v wantColumn=9 '$1 == "test" && $2 == wantId { print $wantColumn ; exit ; }' "$rigTmp/l6.out" ) $( LC_ALL=C awk -F'\t' -v wantId=RigOne -v wantColumn=10 '$1 == "test" && $2 == wantId { print $wantColumn ; exit ; }' "$rigTmp/l6.out" ) $( LC_ALL=C awk -F'\t' -v wantId=RigOne -v wantColumn=11 '$1 == "test" && $2 == wantId { print $wantColumn ; exit ; }' "$rigTmp/l6.out" ) $( LC_ALL=C awk -F'\t' '$1 == "run" && $2 == "RigOne" && $4 == "PASS" { passRunCount++ ; } END { print passRunCount + 0 ; }' "$rigTmp/l6.out" ) $( LC_ALL=C awk -F'\t' -v wantId=RigTwo -v wantColumn=7 '$1 == "test" && $2 == wantId { print $wantColumn ; exit ; }' "$rigTmp/l6.out" ) $( LC_ALL=C tail -n 1 "$rigTmp/l6.out" | LC_ALL=C tr '\t' '|' )" "passed 1 1 0 1 - tests|2|1|1"
+rigAssert "the list says RigOne passed on this state (a date, not a dash), one run, one pass, no fail, and shows the run; the other has not" "$( LC_ALL=C awk -F'\t' '$1 == "test" && $2 == "RigOne" { passedWord = ( $7 == "-" ? "" : "passed" ) ; runColumns = $9 " " $10 " " $11 ; } $1 == "test" && $2 == "RigTwo" { otherPassed = $7 ; } $1 == "run" && $2 == "RigOne" && $4 == "PASS" { passRunCount++ ; } { lastLine = $0 ; } END { gsub( /\t/, "|", lastLine ) ; print passedWord " " runColumns " " ( passRunCount + 0 ) " " otherPassed " " lastLine ; }' "$rigTmp/l6.out" )" "passed 1 1 0 1 - tests|2|1|1"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/o6b" --run-oldest-untested
 rigAssert "the next oldest untested is the other: RigOne has passed" "$rigRc $( rigField "$rigQueue/waiting/$( LC_ALL=C sed -n 1p "$rigTmp/o6b.out" ).request" test )" "0 RigTwo"
 rigScript=DistroAgentsTools rigOp "$rigTmp/d6b" --retest-drain
@@ -113,7 +110,7 @@ rigScript=DistroAgentsTesting rigOp "$rigTmp/o6c" --run-oldest-untested
 rigAssert "with every test passed, nothing is put in the queue, and it says so" "$rigRc $( LC_ALL=C grep -c . "$rigTmp/o6c.out" ) $( rigHolds waiting ) $( LC_ALL=C grep -c -F -- 'every registered test has passed' "$rigTmp/o6c.err" || : )" "0 0 0 1"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/v6" --test-invalidate RigOne
 rigScript=DistroAgentsTesting rigOp "$rigTmp/l6b" --test-list
-rigAssert "an invalidation drops the pass record: RigOne is not passed and says when it was invalidated, RigTwo is still passed" "$rigRc $( cat "$rigTmp/v6.out" ) $( LC_ALL=C awk -F'\t' -v wantId=RigOne -v wantColumn=7 '$1 == "test" && $2 == wantId { print $wantColumn ; exit ; }' "$rigTmp/l6b.out" ) $( [ "$( LC_ALL=C awk -F'\t' -v wantId=RigOne -v wantColumn=8 '$1 == "test" && $2 == wantId { print $wantColumn ; exit ; }' "$rigTmp/l6b.out" )" = - ] || printf dated ) $( LC_ALL=C tail -n 1 "$rigTmp/l6b.out" | LC_ALL=C tr '\t' '|' )" "0 invalidated: RigOne - dated tests|2|1|1"
+rigAssert "an invalidation drops the pass record: RigOne is not passed and says when it was invalidated, RigTwo is still passed" "$rigRc $( cat "$rigTmp/v6.out" ) $( LC_ALL=C awk -F'\t' '$1 == "test" && $2 == "RigOne" { passedColumn = $7 ; datedWord = ( $8 == "-" ? "" : "dated" ) ; } { lastLine = $0 ; } END { gsub( /\t/, "|", lastLine ) ; print passedColumn " " datedWord " " lastLine ; }' "$rigTmp/l6b.out" )" "0 invalidated: RigOne - dated tests|2|1|1"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/o6d" --run-oldest-untested
 rigAssert "so the invalidated test is the oldest untested again" "$( rigField "$rigQueue/waiting/$( LC_ALL=C sed -n 1p "$rigTmp/o6d.out" ).request" test )" "RigOne"
 rigScript=DistroAgentsTools rigOp "$rigTmp/d6c" --retest-drain
@@ -135,7 +132,7 @@ rigAssert "with none eligible, nothing is put in the queue, and it says so" "$ri
 rigScript=DistroAgentsTesting rigOp "$rigTmp/u6c" --test-update RigOne --nightly yes
 rigScript=DistroAgentsTesting rigOp "$rigTmp/v6c" --test-invalidate RigOne
 rigScript=DistroAgentsTesting ; rigCall "$rigTmp/w6" --run-all-nightly-regressions --wait ; rigWaitPid="$rigLast" ; rigScript=DistroAgentsTools
-rigUntil "retest-" "$rigTmp/w6.out" || rigRefuse "the call with --wait did not say its request id"
+rigUntil "retest-" "$rigTmp/w6.out" || { echo "⛔ ERROR: the call with --wait did not say its request id -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "with --wait the priority of the request is wait, and the call has not ended" "$( rigField "$( rigWaitingFile )" priority ) $( ! kill -0 "$rigWaitPid" 2> /dev/null || printf staying )" "wait staying"
 rigScript=DistroAgentsTools rigOp "$rigTmp/d6f" --retest-drain
 rigEnd "$rigWaitPid"
@@ -163,7 +160,7 @@ rigScript=DistroAgentsTesting rigOp "$rigTmp/v6d" --test-invalidate RigTwo
 rigScript=DistroAgentsTesting rigOp "$rigTmp/e5" --run-oldest-untested
 rigAssert "and the oldest untested is again one of it: RigTwo" "$rigRc $( rigField "$rigQueue/waiting/$( LC_ALL=C sed -n 1p "$rigTmp/e5.out" ).request" test )" "0 RigTwo"
 rigScript=DistroAgentsTools rigOp "$rigTmp/d6h" --retest-drain
-rigAssert "one reader of the verb: only one include cuts magic-team:testing out of the declares, and the testbed calls it" "$( LC_ALL=C grep -rl -F "filter-and-cut 'magic-team:testing'" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c 'AgentsToolsTestingFolders' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.Testbed.include | LC_ALL=C awk '$1 > 0 { print "called" ; }' )" "1 called"
+rigAssert "one reader of the verb: only one include cuts magic-team:testing out of the declares, and the testbed calls it" "$( LC_ALL=C grep -rl -F "filter-and-cut 'magic-team:testing'" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' ) $( ! LC_ALL=C grep -q 'AgentsToolsTestingFolders' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.Testbed.include || printf called )" "1 called"
 
 echo "-- nothing registered --"
 rigFresh
