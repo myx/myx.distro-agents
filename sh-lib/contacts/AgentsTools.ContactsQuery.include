@@ -56,7 +56,7 @@ AgentsToolsContactsSlackIndex(){
 	csiList="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsSlackIndex.awk" "$contactsPersons"/*.md 2>/dev/null )" || :
 	csiMark="$( mktemp "$csiKept.XXXXXX" 2>/dev/null )" || :
 	if [ -n "$csiMark" ] ; then
-		{ printf 'stamp:- fields:slack-id,mark-record,tier,scope-tiers,organisation\n' ; [ -z "$csiList" ] || printf '%s\n' "$csiList" ; } > "$csiMark" 2>/dev/null \
+		{ printf 'stamp:- fields:slack-id,mark-record,tier,scope-tiers,organisation,email,contact-id\n' ; [ -z "$csiList" ] || printf '%s\n' "$csiList" ; } > "$csiMark" 2>/dev/null \
 			&& [ "$csiMark" -nt "$contactsPersons" ] && mv -f "$csiMark" "$csiKept" 2>/dev/null || :
 		rm -f "$csiMark" 2>/dev/null || :
 	fi

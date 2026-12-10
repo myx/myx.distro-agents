@@ -1289,6 +1289,24 @@ AgentsToolsScheduleLearningStep(){
 }
 
 ## Reads the append-only closed index past a kept byte offset; the first look sends nothing.
+## The `from-session: ` lines of every reflection in the inboxes, from a kept index rebuilt only when the inboxes move (the -nt check),
+## like pending-keys.kept and records.kept. The learning look reads this, never a recursive walk of the inboxes.
+AgentsToolsReflectionsFromSession(){
+	local rfsKept="${MMDAPP:-/nonexistent}/.local/agents/reflections.kept" rfsList="" rfsMark=""
+	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -d "$MDAT_DATA_ROOT/inboxes" ] || return 0
+	if [ -f "$rfsKept" ] && [ "$rfsKept" -nt "$MDAT_DATA_ROOT/inboxes" ] ; then
+		awk 'NR > 1 && $0 != ""' "$rfsKept" ; return 0
+	fi
+	rfsList="$( LC_ALL=C grep -r -h --include='reflection-*.md' -E '^from-session: ' "$MDAT_DATA_ROOT/inboxes" 2> /dev/null )" || :
+	rfsMark="$( mktemp "$rfsKept.XXXXXX" 2>/dev/null )" || :
+	if [ -n "$rfsMark" ] ; then
+		{ printf 'stamp:- fields:from-session\n' ; [ -z "$rfsList" ] || printf '%s\n' "$rfsList" ; } > "$rfsMark" 2>/dev/null \
+			&& [ "$rfsMark" -nt "$MDAT_DATA_ROOT/inboxes" ] && mv -f "$rfsMark" "$rfsKept" 2>/dev/null || :
+		rm -f "$rfsMark" 2>/dev/null || :
+	fi
+	[ -z "$rfsList" ] || printf '%s\n' "$rfsList"
+}
+
 AgentsToolsScheduleLearning(){
 	local learnStore="$MMDAPP/.local/agents/schedule/learned" learnIndex="$MMDAPP/.local/agents/closed-sessions.index" learnAt="" learnChunk="" learnFailed=""
 	local learnOn=no learnFlags="" learnSeq learnId learnMember learnRoutine learnHost learnEnded learnWord learnStart learnTokens learnRuns learnRun learnRecord
@@ -1334,7 +1352,7 @@ AgentsToolsScheduleLearning(){
 		type AgentsSlackLearnMarked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackSenderMark.include"
 		if ! AgentsSlackLearnMarked "$learnId" ; then
 			## The inboxes are read once a look, at the first session that needs them.
-			[ -n "$learnReflected" ] || learnReflected=$'\n'"$( LC_ALL=C grep -r -h --include='reflection-*.md' -E '^from-session: ' "${MDAT_DATA_ROOT:-/nonexistent}/inboxes" 2> /dev/null || : )"$'\n'
+			[ -n "$learnReflected" ] || learnReflected=$'\n'"$( AgentsToolsReflectionsFromSession )"$'\n'
 			case "$learnReflected" in
 				*$'\n'"from-session: $learnId"$'\n'*) ;;
 				*)

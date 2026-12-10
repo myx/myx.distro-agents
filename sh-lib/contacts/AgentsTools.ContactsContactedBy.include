@@ -119,7 +119,8 @@ AgentsToolsContactsContactedBy(){ ## the operation, its arguments...
 					while ! mkdir "$byLock" 2> /dev/null ; do
 						byLockTries=$(( byLockTries + 1 )) ; [ "$byLockTries" -lt 20 ] || break ; sleep 1
 					done
-					if LC_ALL=C grep -l -E "^slack-id:.*:$byValue(,|\$| )" "$contactsPersons"/*.md > /dev/null 2>&1 ; then
+					type AgentsToolsContactsSlackIndex > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include"
+					if AgentsToolsContactsSlackIndex 2>/dev/null | LC_ALL=C grep -q "^$byValue"$'\t' ; then
 						rmdir "$byLock" 2> /dev/null || :
 						MDAT_CONTACT_RECORDED_ON_CONTACT=1 "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsContacts.fn.sh" --contacted-by "$byValue" ${byScope:+--team "$byScope"} ${bySlackTeam:+--slack-team "$bySlackTeam"} < /dev/null
 						return $?
@@ -128,7 +129,8 @@ AgentsToolsContactsContactedBy(){ ## the operation, its arguments...
 					## that holds no Slack account yet (one recorded by hand). Only a record of the same name holding another account is another
 					## person, and the new one takes an id of its own.
 					local byMailRecord=""
-					[ -z "$byProfileMail" ] || byMailRecord="$( LC_ALL=C grep -l -i -E "^email:.*(^|[ ,:])$( printf '%s' "$byProfileMail" | sed 's/[.[\*^$]/\\&/g' )(,|\$| )" "$contactsPersons"/*.md 2> /dev/null | sed -n '1p' )" || :
+					[ -z "$byProfileMail" ] || byMailRecord="$( AgentsToolsContactsSlackIndex | LC_ALL=C awk -F'\t' -v want="$byProfileMail" 'BEGIN { want = tolower( want ) ; } { n = split( $6, em, /, */ ) ; for ( i = 1 ; i <= n ; i++ ) if ( tolower( em[i] ) == want ) { print $7 ; exit ; } }' )" || :
+					[ -z "$byMailRecord" ] || byMailRecord="$contactsPersons/$byMailRecord.md"
 					## Two records may turn out to be one person (two addresses, met apart). Where the e-mail names one record and the name
 					## another, the person is recorded on the e-mail's, and the other is named as a likely same person, for a merge.
 					local byMaybeSame=""

@@ -284,15 +284,16 @@
 					[ "${#owedFiles[@]}" -eq 0 ] || [ ! -s "$MMDAPP/.local/agents/schedule/duty-dispatch/$memberName" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitDutyDispatchAnswered.include"
 				fi
 				## A person outside the team is marked with who they are, asked of the contact store once per account.
-				local waitSenderMark="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSenderMark.awk" waitSenderOwner="" waitSenderMap="$waitDir/senders.map" waitSenderId waitSenderRow waitSenderTab=$'\t'
+				local waitSenderMark="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitSenderMark.awk" waitSenderOwner="" waitSenderMap="$waitDir/senders.map" waitSenderId waitSenderRow waitSenderTab=$'\t' waitSenderIndex=""
 				if [ -f "$waitSenderMark" ] ; then
 					## The owner's account is the rig's own, as the send reads it: magic-team's SLACK_CHANNEL_HUMAN_OWNER where that is an account id, else the mention cache.
 					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 					waitSenderOwner="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || :
 					case "$waitSenderOwner" in [UW][[:upper:][:digit:]]*) ;; *) type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" ; waitSenderOwner="$( AgentsSlackIdentityId human-owner )" ;; esac
 					: > "$waitSenderMap"
-					type AgentsToolsContactsFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include" || return 1
+					type AgentsToolsContactsSlackIndex > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include" || return 1
 					type AgentsToolsContactsContactedBy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsContactedBy.include" || return 1
+					waitSenderIndex="$( AgentsToolsContactsSlackIndex 2>/dev/null )" || :
 					for waitHit in $waitHits ; do
 						waitHitIndex="${waitHit%%=*}"
 						waitHitKind="${waitHit#*=}" ; waitHitKind="${waitHitKind%%:*}"
@@ -300,20 +301,18 @@
 						for waitSenderId in $( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| U[A-Z0-9]+ \|/ && ! ( $3 in senderSeen ) { senderSeen[$3] ; if ( ++senderCount <= 8 ) { print $3 ; } ; }' "$waitDir/addr.$waitHitIndex" 2> /dev/null ) ; do
 							[ "$waitSenderId" != "$waitSenderOwner" ] || continue
 							! LC_ALL=C grep -q "^$waitSenderId$waitSenderTab" "$waitSenderMap" || continue
-							waitSenderRow="$( AgentsToolsContactsFind --find-contact "$waitSenderId" 2> /dev/null )" || :
-							waitSenderRow="${waitSenderRow%%$'\n'*}"
+							## The mark record and scope, looked up in the kept index read once above, never a per-sender walk of the contacts.
+							waitSenderRow="$( printf '%s\n' "$waitSenderIndex" | LC_ALL=C awk -F'\t' -v senderId="$waitSenderId" '$1 == senderId { print $2 ( $4 != "-" ? " (" $4 ")" : "" ) ; exit ; }' )"
 							## A person with no record is recorded on contact, from the Slack profile (--contacted-by), and read again.
-							case "$waitSenderRow" in contact"$waitSenderTab"*) ;; *)
+							if [ -z "$waitSenderRow" ] ; then
 								## In a subshell: the recorder keeps the contact store's state in globals, which stay out of the wait.
 								if ( AgentsToolsContactsContactedBy --contacted-by "$waitSenderId" ) > /dev/null 2>&1 < /dev/null ; then
-									waitSenderRow="$( AgentsToolsContactsFind --find-contact "$waitSenderId" 2> /dev/null )" || :
-									waitSenderRow="${waitSenderRow%%$'\n'*}"
-									case "$waitSenderRow" in contact"$waitSenderTab"*) waitSenderRow="$waitSenderRow"$'\t'"recorded-now" ;; esac
+									waitSenderIndex="$( AgentsToolsContactsSlackIndex 2>/dev/null )" || :
+									waitSenderRow="$( printf '%s\n' "$waitSenderIndex" | LC_ALL=C awk -F'\t' -v senderId="$waitSenderId" '$1 == senderId { print $2 ( $4 != "-" ? " (" $4 ")" : "" ) ; exit ; }' )"
+									[ -z "$waitSenderRow" ] || waitSenderRow="$waitSenderRow, first contact: recorded now from the Slack profile alone (tier-contact where it has an organisation); DistroAgentsContacts.fn.sh --contacted-by $waitSenderId gives the rules and the next step"
 								fi
-							;; esac
-							case "$waitSenderRow" in
-								contact"$waitSenderTab"*) printf '%s\t%s\n' "$waitSenderId" "$( printf '%s' "$waitSenderRow" | awk -F'\t' -v senderId="$waitSenderId" '{ print $3 ", " $4 ", contact " $2 ( $9 != "" && $9 != "-" ? ", " $9 ( $7 != "" && $7 != "-" ? " (" $7 ")" : "" ) : "" ) ( $8 != "" && $8 != "-" ? ", writes in " $8 : "" ) ( $NF == "recorded-now" ? ", first contact: recorded now from the Slack profile alone (tier-contact where it has an organisation); DistroAgentsContacts.fn.sh --contacted-by " senderId " gives the rules and the next step" : "" ) ; }' )" >> "$waitSenderMap" ;;
-							esac
+							fi
+							[ -z "$waitSenderRow" ] || printf '%s\t%s\n' "$waitSenderId" "$waitSenderRow" >> "$waitSenderMap"
 						done
 						LC_ALL=C awk -v map="$waitSenderMap" -v owner="$waitSenderOwner" -f "$waitSenderMark" < "$waitDir/addr.$waitHitIndex" > "$waitDir/addr.$waitHitIndex.sender" 2> /dev/null && mv -f "$waitDir/addr.$waitHitIndex.sender" "$waitDir/addr.$waitHitIndex" 2> /dev/null || rm -f "$waitDir/addr.$waitHitIndex.sender"
 					done

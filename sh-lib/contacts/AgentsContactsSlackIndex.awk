@@ -1,8 +1,8 @@
 # AgentsContactsSlackIndex.awk -- the kept contacts index: one row a Slack id, TAB-separated:
-#   <slack-id> <TAB> <mark record> <TAB> <tier> <TAB> <scope-tiers> <TAB> <organisation>
+#   <slack-id> <TAB> <mark record> <TAB> <tier> <TAB> <scope-tiers> <TAB> <organisation> <TAB> <email> <TAB> <contact-id>
 # mark record is what the sender mark shows for the id: <name or id>, <org or "no organisation">, contact <id>[, <tier>][, writes in <lang>].
 # tier, scope-tiers and organisation are the record's own words, `-` with none. Read by AgentsToolsContactsSlackIndex, kept in contacts-keys.kept.
-function reset() { id = "" ; name = "" ; org = "" ; tier = "" ; scope = "" ; lang = "" ; slack = "" ; front = 0 ; seen = 0 ; }
+function reset() { id = "" ; name = "" ; org = "" ; tier = "" ; scope = "" ; lang = "" ; email = "" ; slack = "" ; front = 0 ; seen = 0 ; }
 function flush(   count, parts, at, entry, colon, value, mark) {
 	if (! seen || id == "") return
 	count = split(slack, parts, /, */)
@@ -14,7 +14,7 @@ function flush(   count, parts, at, entry, colon, value, mark) {
 		mark = (name != "" ? name : id) ", " (org != "" ? org : "no organisation") ", contact " id
 		if (tier != "") mark = mark ", " tier
 		if (lang != "" && lang != "-") mark = mark ", writes in " lang
-		printf "%s\t%s\t%s\t%s\t%s\n", value, mark, (tier == "" ? "-" : tier), (scope == "" ? "-" : scope), (org == "" ? "-" : org)
+		printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", value, mark, (tier == "" ? "-" : tier), (scope == "" ? "-" : scope), (org == "" ? "-" : org), (email == "" ? "-" : email), id
 	}
 }
 BEGIN { reset() ; }
@@ -33,6 +33,7 @@ FNR == 1 { flush() ; reset() ; }
 		else if (key == "tier") tier = value
 		else if (key == "scope-tiers") scope = value
 		else if (key == "language") lang = value
+		else if (key == "email") email = value
 		else if (key == "slack-id") slack = slack ", " value
 	}
 }
