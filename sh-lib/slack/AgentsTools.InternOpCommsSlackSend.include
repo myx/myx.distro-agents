@@ -93,7 +93,7 @@ case "$1" in
 			case " $* " in *" --told "*) dutyTold="argv" ;; esac
 			if [ -z "$dutyTold" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -f "${MDAT_SPAWN_SANDBOX_ROOT:-}/${MDAT_SPAWN_SESSION_ID:-}.spawn.md" ] \
 				&& grep -q -x 'day-first: yes' "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.spawn.md" 2> /dev/null \
-				&& ! awk -F '\t' -v wantRun="$MDAT_SPAWN_SESSION_ID" '$3 == "magic-team" && $NF == wantRun { hitFound = 1 ; exit ; } END { exit hitFound ? 0 : 1 ; }' "$MMDAPP/.local/agents/comms-slack-send.$( date -u +%Y-%m ).log" 2> /dev/null ; then
+				&& [ ! -f "$MMDAPP/.local/agents/sessions/${MDAT_SPAWN_SESSION_ID}/.magic-team-sent.$( date -u +%Y%m%d )" ] ; then
 				dutyTold="day-first"
 			fi
 			if [ -z "$dutyTold" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
@@ -1063,6 +1063,7 @@ case "$1" in
 			local logReason="${2//[!a-zA-Z0-9_.:=\/ -]/_}"
 			{ { [ -d "$sendLogDir" ] || mkdir -p "$sendLogDir" ; } && printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$logStamp" "$memberName" "$sendTarget" "$sendChannel" "$sendIdentity" "$1" "$logReason" "${logSession:--}" >> "$sendLog" ; } 2>/dev/null \
 				|| echo "⚠️ WARNING: $MDSC_CMD --slack-send-message: could not append this send's outcome to $sendLog" >&2
+			[ "$sendTarget" != "magic-team" ] || [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || { mkdir -p "$MMDAPP/.local/agents/sessions/$MDAT_SPAWN_SESSION_ID" 2>/dev/null && : > "$MMDAPP/.local/agents/sessions/$MDAT_SPAWN_SESSION_ID/.magic-team-sent.${logStamp:0:8}" 2>/dev/null ; } || :
 		}
 		AgentsToolsSlackSendChatKeep(){ ## retry|unknown|refused, why
 			[ -n "$chatRecord" ] || return 0

@@ -35,13 +35,19 @@ AgentsSlackIdentityRows(){
 	awk 'index( $0, "=" ) > 1' "$rowsFile"
 }
 AgentsSlackIdentityId(){ ## member
-	AgentsSlackIdentityRows | awk -F= -v who="$1" '$1 == who && $2 != "-" && $2 != "" { print $2 ; exit ; }'
+	local rowsFile ; AgentsSlackIdentitiesFileInto rowsFile
+	[ -s "$rowsFile" ] || return 0
+	awk -F= -v who="$1" 'index( $0, "=" ) > 1 && $1 == who && $2 != "-" && $2 != "" { print $2 ; exit ; }' "$rowsFile"
 }
 AgentsSlackIdentityMember(){ ## user id, --not-owner to pass the human-owner by
-	AgentsSlackIdentityRows | awk -F= -v id="$1" -v notOwner="${2:-}" '$2 == id && !( notOwner != "" && $1 == "human-owner" ) { print $1 ; exit ; }'
+	local rowsFile ; AgentsSlackIdentitiesFileInto rowsFile
+	[ -s "$rowsFile" ] || return 0
+	awk -F= -v id="$1" -v notOwner="${2:-}" 'index( $0, "=" ) > 1 && $2 == id && !( notOwner != "" && $1 == "human-owner" ) { print $1 ; exit ; }' "$rowsFile"
 }
 AgentsSlackIdentityTeamIds(){
-	AgentsSlackIdentityRows | LC_ALL=C awk -F= '$2 ~ /^U[A-Z0-9]+$/ { print $2 ; }'
+	local rowsFile ; AgentsSlackIdentitiesFileInto rowsFile
+	[ -s "$rowsFile" ] || return 0
+	LC_ALL=C awk -F= 'index( $0, "=" ) > 1 && $2 ~ /^U[A-Z0-9]+$/ { print $2 ; }' "$rowsFile"
 }
 AgentsSlackIdentityOwnIdsInto(){ ## variable, --not-owner (optional)
 	local idsFile idsName idsId idsRest idsOwner="" idsList=" " idsToken
