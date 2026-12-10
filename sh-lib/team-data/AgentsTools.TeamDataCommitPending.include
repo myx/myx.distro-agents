@@ -23,12 +23,7 @@ AgentsToolsTeamDataCommitPendingRun(){
 			echo "⛔ ERROR: $MDSC_CMD --commit-pending: syntax is <team-member> [--commit-message <message>] [--no-push]" >&2
 			set +e ; return 1
 		fi
-		## A team-wide write: one owner, and a caller passing any other name fails loud.
-		if [ "$callingMember" != "magic-coordinator" ] ; then
-			echo "⛔ ERROR: $MDSC_CMD --commit-pending: <team-member> must be magic-coordinator -- this commits the whole team-data store and has no other owner (got: $callingMember)" >&2
-			set +e ; return 1
-		fi
-		local commitMessage="* team-data pending, magic-coordinator" noPush="false"
+		local commitMessage="* team-data pending, $callingMember" noPush="false"
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--commit-message)

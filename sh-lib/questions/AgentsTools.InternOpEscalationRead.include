@@ -60,7 +60,7 @@
 				0|5) printf '%s\n' "$readResumed" ; return 0 ;;
 			esac
 		fi
-		## Read the question's thread, then a forward's; a rerouted ask takes no verdict from its first thread.
+		## Read the question's thread, then a forward's; the addressee filter already drops the old address's answers, so a rerouted ask's own thread is read normally.
 		local readOut="" readRerouted=""
 		readRerouted="$( AgentsToolsEscalationField "$readFile" rerouted-from )"
 		## A contact's ask is read as the client-* member that reached it (Q970).
@@ -70,7 +70,7 @@
 		readOut="$( AgentsToolsEscalationThreadVerdict "$readBy" "$readFile" "$readId" \
 			"$( AgentsToolsEscalationField "$readFile" channel )" "$( AgentsToolsEscalationField "$readFile" question-ts )" \
 			"$( AgentsToolsEscalationField "$readFile" thread-ts )" "$( AgentsToolsEscalationField "$readFile" addressees )" \
-			"$( [ "$( AgentsToolsEscalationField "$readFile" ask-identity )" != "bot" ] || printf 'true' )" "$readRerouted" )"
+			"$( [ "$( AgentsToolsEscalationField "$readFile" ask-identity )" != "bot" ] || printf 'true' )" )"
 		readVerdict="${readOut%%$'\n'*}"
 		local readReason="" readForward="" readUnreadable="" readForwardOut=""
 		[ "${readVerdict%%$'\t'*}" != "UNREADABLE" ] || readUnreadable="${readVerdict##*$'\t'}"

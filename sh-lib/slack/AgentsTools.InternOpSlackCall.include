@@ -549,6 +549,8 @@
 			return 0
 		fi
 		AgentsToolsInternOpSlackCallEmitFields "$sendIdentity" on-stdout
+		## A write's own user is the bot, never a person to mark, so the marks run on reads alone.
+		case "$apiMethod" in chat.postMessage|chat.update) printf '%s\n' "$response" ; return 0 ;; esac
 		## every response naming a person gets its user_record here, and a reaction on the team's own post is a learning signal
 		case "$response" in *'"reactions":['*)
 			if [ -z "${MDAT_SENDER_MARKING:-}" ] ; then

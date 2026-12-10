@@ -93,7 +93,8 @@
 		esac
 		answerAccount="$( AgentsToolsManagerPendingAccount )"
 		## What an allow may reach from the console is what magic-coordinator holds (agentsEscalationCapacity); the human-owner's own answer is bounded by nothing of it.
-		answerOut="$( [ "$answerAs" = human-owner ] || agentsEscalationCapacity="magic-coordinator"
+		type AgentsToolsPermissionIsHumanOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
+		answerOut="$( AgentsToolsPermissionIsHumanOwner "$answerAs" || agentsEscalationCapacity="magic-coordinator"
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" \
 			"$answerOp" "$answerAs" "$managerPendingId" "$answerTyped" "$answerWords" "$answerAccount" "$answerMode" )" || answerRc=$?
 		## A close moves the record to the closed store, so the row reads it where it is now.

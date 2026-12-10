@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on --commit-pending against temp git stores and temp bare remotes only, never the real team data.
+## A caller that is not magic-coordinator commits: the operation carries no owner, and the commit names the caller it ran as.
 ## The gating case is shaped like the real store: its own repository root, nested in plain folders, origin equal to TEAM_DATA_GIT_REMOTE, added, changed and deleted paths pending, two commits ahead of origin. The sync case is two clones of one bare remote, as two workspaces.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
@@ -65,6 +66,14 @@ rigOp(){ ## store path, result file, member, extra args...
 		bash "$rigFn" --commit-pending "${@:3}" ) > "$2" 2> "$2.err"
 	printf '%s' "$?" > "$2.rc"
 }
+## The console: no member session stands anyone up, so the call acts as user-<account>, as the human-owner's own console did.
+rigOpConsole(){ ## store path, result file
+	( cd "$rigTmp/ws" && env -u CLAUDE_CODE_ENTRYPOINT -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_AGENT \
+		MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$1" MDLT_ORIGIN="$MDLT_ORIGIN" \
+		MDAT_WORKSPACE_MODE=team-rig \
+		bash "$rigFn" --commit-pending ) > "$2" 2> "$2.err"
+	printf '%s' "$?" > "$2.rc"
+}
 rigCount(){ git -C "$1" rev-list --count HEAD ; }
 rigHolds(){ ## file, fixed text
 	grep -q -F -- "$2" "$1" && printf yes || printf no
@@ -99,11 +108,22 @@ rigOp "$rigGateStore" "$rigTmp/n" magic-coordinator
 rigAssert "it says nothing is pending"                 "$( LC_ALL=C grep -c "^TEAM-DATA-NOTHING-PENDING: $rigGateStore$" "$rigTmp/n" )" 1
 rigAssert "and makes no commit"                        "$( rigCount "$rigGateStore" )" "$rigCountBefore"
 
+echo "-- a caller that is not the coordinator --"
+rigRemote ""
+rigPending "$rigGateStore"
+rigCountBefore="$( rigCount "$rigGateStore" )"
+rigOpConsole "$rigGateStore" "$rigTmp/c0"
+rigAssert "the console is not refused: it exits 0"       "$(< "$rigTmp/c0.rc")" 0
+rigAssert "and makes the one commit of 3 paths"         "$( LC_ALL=C grep -c "^TEAM-DATA-COMMITTED: [0-9a-f]* 3 path(s) under $rigGateStore$" "$rigTmp/c0" )" 1
+rigAssert "the commit names the caller it ran as"       "$( git -C "$rigGateStore" log -1 --format=%s )" "* team-data pending, user-$( id -un )"
+rigAssert "and the store is one commit further on"      "$( rigCount "$rigGateStore" )" "$(( rigCountBefore + 1 ))"
+rigRemote "$rigBare"
+
 echo "-- refusals --"
 rigPending "$rigGateStore"
 rigCountBefore="$( rigCount "$rigGateStore" )"
 rigOp "$rigGateStore" "$rigTmp/r1" magic-tester
-rigAssert "a member other than the coordinator is refused" "$(< "$rigTmp/r1.rc")" 1
+rigAssert "a spawned member's call is refused before this operation runs" "$(< "$rigTmp/r1.rc")" 1
 rigAssert "and nothing is committed"                   "$( rigCount "$rigGateStore" )" "$rigCountBefore"
 mkdir -p "$rigTmp/notrepo"
 ## With a remote configured the dispatcher clones a missing local board, so this store is outside any repository only with none.
