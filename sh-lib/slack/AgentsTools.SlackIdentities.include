@@ -81,7 +81,9 @@ AgentsSlackIdentityOwn(){ ## user id
 	return 1
 }
 AgentsSlackIdentityPairs(){
-	AgentsSlackIdentityRows | LC_ALL=C awk -F= '$1 ~ /^[A-Za-z0-9_.-]+$/ && $2 ~ /^[A-Z0-9]+$/ { print $2 "=" $1 ; }'
+	local rowsFile ; AgentsSlackIdentitiesFileInto rowsFile
+	[ -s "$rowsFile" ] || return 0
+	LC_ALL=C awk -F= 'index( $0, "=" ) > 1 && $1 ~ /^[A-Za-z0-9_.-]+$/ && $2 ~ /^[A-Z0-9]+$/ { print $2 "=" $1 ; }' "$rowsFile"
 }
 
 ## The account columns of one cache row: "handle=real name=display name=workspace
@@ -172,5 +174,7 @@ AgentsToolsCommsSlackMentionUserId(){
 }
 ## The cached person whose handle, real name or display name is the text, ASCII case-insensitive: "<member> TAB <id>" per match.
 AgentsToolsCommsSlackMentionFindByName(){ ## text
-	AgentsSlackIdentityRows | LC_ALL=C awk -F= -v want="$1" 'BEGIN { want = tolower( want ) ; } NF >= 6 && $2 != "-" && ( tolower( $3 ) == want || tolower( $4 ) == want || tolower( $5 ) == want ) { printf "%s\t%s\n", $1, $2 ; }'
+	local rowsFile ; AgentsSlackIdentitiesFileInto rowsFile
+	[ -s "$rowsFile" ] || return 0
+	LC_ALL=C awk -F= -v want="$1" 'BEGIN { want = tolower( want ) ; } index( $0, "=" ) > 1 && NF >= 6 && $2 != "-" && ( tolower( $3 ) == want || tolower( $4 ) == want || tolower( $5 ) == want ) { printf "%s\t%s\n", $1, $2 ; }' "$rowsFile"
 }

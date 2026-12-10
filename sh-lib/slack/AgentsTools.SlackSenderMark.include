@@ -30,20 +30,11 @@ AgentsToolsMemberSlackSenderMark(){
 	case "$markOwner" in [UW][A-Z0-9]*) ;; *) markOwner="$( AgentsSlackIdentityId human-owner )" ;; esac
 	markOwn=" $( AgentsSlackIdentityTeamIds | LC_ALL=C tr '
 ' ' ' ) "
-	## The store is read once, in one awk pass over its records' headers: each Slack id they hold maps to "name, organisation, contact id".
-	local markStore="${MDAT_DATA_ROOT:-${MMDAPP%/}/.local/agents/team-data-root}/contacts/persons" markKnown="" markNew=""
+	## Each Slack id maps to "name, organisation, contact id", read from the kept contacts index, never a walk of the person files.
+	local markKnown="" markNew=""
 	markLoad(){
-		[ -d "$markStore" ] || return 0
-		LC_ALL=C awk 'FNR == 1 { if ( started ) emit() ; started = 1 ; id = "" ; nm = "" ; org = "" ; lang = "" ; tier = "" ; ids = "" ; hdr = 0 ; }
-			/^---$/ { hdr++ ; next ; }
-			hdr == 1 && /^contact-id: / { id = substr( $0, 13 ) ; }
-			hdr == 1 && /^display-name: / { nm = substr( $0, 15 ) ; }
-			hdr == 1 && /^organisation: / { org = substr( $0, 15 ) ; }
-			hdr == 1 && /^language: / { lang = substr( $0, 11 ) ; }
-			hdr == 1 && /^tier: / { tier = substr( $0, 7 ) ; }
-			hdr == 1 && /^slack-id: / { ids = ids " " substr( $0, 11 ) ; }
-			function emit(   partAt, partCount, parts, slackId ) { partCount = split( ids, parts, /[ ,]+/ ) ; for ( partAt = 1 ; partAt <= partCount ; partAt++ ) { slackId = parts[partAt] ; sub( /^[^:]*:/, "", slackId ) ; if ( slackId ~ /^U[A-Z0-9]+$/ ) printf "%s\t%s, %s, contact %s%s%s\n", slackId, ( nm != "" ? nm : id ), ( org != "" ? org : "no organisation" ), id, ( tier != "" ? ", " tier : "" ), ( lang != "" && lang != "-" ? ", writes in " lang : "" ) ; } ; }
-			END { if ( started ) emit() ; }' "$markStore"/*.md 2> /dev/null || :
+		type AgentsToolsContactsSlackIndex > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include"
+		AgentsToolsContactsSlackIndex | LC_ALL=C awk -F'\t' '{ print $1 "\t" $2 ; }'
 	}
 	markKnown="$( markLoad )"
 	## The accounts the read shows, taken once for the two passes below.
@@ -150,7 +141,6 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 	type AgentsToolsScheduleCurrentFlags > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
 	[ "$( AgentsToolsScheduleCurrentFlags --current-flags 2> /dev/null | sed -n 's/^learning: //p' )" != yes ] || sigLearning=yes
 	type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-	sigStore="${MDAT_DATA_ROOT:-${MMDAPP%/}/.local/agents/team-data-root}/contacts/persons"
 	sigLog="$MMDAPP/.local/agents/comms-slack-send.$( date -u +%Y-%m ).log"
 	while IFS=$'\t' read -r sigConv sigTs sigEmoji sigUser sigTo ; do
 		[ -n "$sigTs" ] && [ -n "$sigUser" ] || continue
@@ -186,11 +176,8 @@ AgentsToolsSlackReactionSignals(){ ## the Slack response
 		elif [ -n "$sigMember" ] ; then
 			sigTier="member $sigMember"
 		else
-			sigTier="$( LC_ALL=C awk -v want="$sigUser" 'FNR == 1 { hdr = 0 ; hit = 0 ; tierText = "" ; orgText = "" ; scopeText = "" ; }
-				/^---$/ { hdr++ ; if ( hdr == 2 && hit ) { if ( tierText == "" && orgText != "" ) tierText = "tier-contact" ; print tierText " " scopeText ; exit ; } ; next ; }
-				hdr == 1 && /^slack-id: / && index( $0, ":" want ) { hit = 1 ; }
-				hdr == 1 && /^tier: / { tierText = substr( $0, 7 ) ; } hdr == 1 && /^organisation: / { orgText = substr( $0, 15 ) ; }
-				hdr == 1 && /^scope-tiers: / { scopeText = substr( $0, 14 ) ; }' "$sigStore"/*.md 2> /dev/null )"
+			type AgentsToolsContactsSlackIndex > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include"
+			sigTier="$( AgentsToolsContactsSlackIndex | LC_ALL=C awk -F'\t' -v want="$sigUser" '$1 == want { tier = $3 ; if ( tier == "-" && $5 != "-" ) tier = "tier-contact" ; print tier " " $4 ; exit ; }' )"
 			case "$sigTier" in *tier-owner*) sigTier=tier-owner ;; *tier-admin*) sigTier=tier-admin ;; *tier-client*) sigTier=tier-client ;; *) sigTier="" ;; esac
 		fi
 		## The learning signal, by the learning flag (long-term): with it on, tier-client and above; off, tier-owner and the human-owner.

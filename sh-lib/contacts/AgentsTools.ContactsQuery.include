@@ -42,6 +42,27 @@ AgentsToolsContactsIndex(){ ## mode, want, team, member, organisation, [scope or
 	LC_ALL=C awk -v mode="$indexMode" -v want="$indexWant" -v team="$indexTeam" -v member="$indexMember" -v orgfilter="$indexOrg" -v scopefilter="$indexScope" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsIndex.awk" "$@"
 }
 
+## The kept contacts index: one row a Slack id (`<id><TAB><mark record><TAB><tier><TAB><scope-tiers><TAB><organisation>`), read from
+## contacts-keys.kept and rebuilt only when the persons store moves (the -nt check), like pending-keys.kept and records.kept. The sender
+## mark and the reaction tier read this, never a walk of the person files.
+AgentsToolsContactsSlackIndex(){
+	local csiKept="${MMDAPP:-/nonexistent}/.local/agents/contacts-keys.kept" csiList="" csiMark=""
+	type AgentsToolsContactsStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.include"
+	AgentsToolsContactsStore "${MDSC_CMD:-contacts}" || return 1
+	[ -d "$contactsPersons" ] || return 0
+	if [ -f "$csiKept" ] && [ "$csiKept" -nt "$contactsPersons" ] ; then
+		awk 'NR > 1 && $0 != ""' "$csiKept" ; return 0
+	fi
+	csiList="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsContactsSlackIndex.awk" "$contactsPersons"/*.md 2>/dev/null )" || :
+	csiMark="$( mktemp "$csiKept.XXXXXX" 2>/dev/null )" || :
+	if [ -n "$csiMark" ] ; then
+		{ printf 'stamp:- fields:slack-id,mark-record,tier,scope-tiers,organisation\n' ; [ -z "$csiList" ] || printf '%s\n' "$csiList" ; } > "$csiMark" 2>/dev/null \
+			&& [ "$csiMark" -nt "$contactsPersons" ] && mv -f "$csiMark" "$csiKept" 2>/dev/null || :
+		rm -f "$csiMark" 2>/dev/null || :
+	fi
+	[ -z "$csiList" ] || printf '%s\n' "$csiList"
+}
+
 ## The Slack account ids of the contacts at tier-admin and above, one a line: the accounts whose own message may call a duty while the schedule holds. The id alone, without its team.
 AgentsToolsContactsAdminIds(){
 	type AgentsToolsContactsStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsRecord.include"
