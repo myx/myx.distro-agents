@@ -247,13 +247,13 @@ rigScalewayRun(){ ## this round's total_tokens, a preset threshold in PRESET_CON
 	[ "$rigRoundCount" != 0 ] || rigRefuse "the Scaleway leaf issued no request at all, so this scenario exercised nothing"
 }
 rigStart scaleway-under-window
-## The boundary moves with the growth reserve: the trigger fires at the prompt plus the growth one round adds, so on this 256000 window with a 32768 reserve the prompt that trips it is 256000 less 32768 less 8192 (HARNESS_SUMMARY_TOKENS) = 215040, not 223232.
-rigScalewayRun 215039
+## The boundary moves with the growth reserve: the trigger fires at the prompt plus the growth one round adds, and the threshold is capped 5% of the window under the window less the output: on this 256000 window with a 32768 output that is 210432, so the prompt that trips it is 210432 less 8192 (HARNESS_SUMMARY_TOKENS) = 202240.
+rigScalewayRun 202239
 rigAssert "a round just under the growth reserve does not trip"  "$( rigHolds "$rigScenarioDir/err" 'context threshold reached' )" no
 rigAssert "the Scaleway leaf is the one that ran"    "$( rigHolds "$rigScenarioDir/err" 'Scaleway' )" yes
 rigStart scaleway-at-window
-rigScalewayRun 215040
-rigAssert "a round at the reserve plus one round's growth trips"  "$( rigHolds "$rigScenarioDir/err" 'at or over 223232' )" yes
+rigScalewayRun 202240
+rigAssert "a round at the reserve plus one round's growth trips"  "$( rigHolds "$rigScenarioDir/err" 'at or over 210432' )" yes
 rigAssert "and the leg restarted onto its summary"   "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigVerdict "the Scaleway leaf's own 256000 window governs, not a chosen 900000"
 

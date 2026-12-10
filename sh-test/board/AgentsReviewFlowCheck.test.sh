@@ -2,6 +2,7 @@
 ## Behavioural check on the review flow (AgentsTools.ReviewFlow.include): the ways into review, its limit, the verdicts, a routine as
 ## reviewer and the endings the tooling orders. Offline: a fake curl, a ps of the rig's own runs and a fake console in a temp tree.
 ## Guards: sh-lib/board/AgentsTools.ReviewFlow.include
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 export RIG_HOLD="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-hold.py"
@@ -32,24 +33,7 @@ cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/slack-send-identit
 ## The rig's ps answers the whole-host listing from the rig's own list of its live stand-ins; ppid reads go to the real ps.
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
-cat > "$rigTmp/bin/ps" <<'RIGPS'
-#!/bin/sh
-case " $* " in
-	*" -A "*)
-		case "$*" in *ppid=*) exec "${0%/*}/ps.real" "$@" ;; esac
-		while read -r rigPsPid rigPsLine ; do
-			kill -0 "$rigPsPid" 2> /dev/null || continue
-			case "$*" in
-				*pid=*) printf '%s %s\n' "$rigPsPid" "$rigPsLine" ;;
-				*) printf '%s\n' "$rigPsLine" ;;
-			esac
-		done < "${0%/*}/../ps.list"
-		exit 0
-	;;
-esac
-exec "${0%/*}/ps.real" "$@"
-RIGPS
-chmod +x "$rigTmp/bin/ps"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/review-flow-check.ps.stub.sh" "$rigTmp/bin/ps" && chmod +x "$rigTmp/bin/ps" || rigRefuse "could not install the fake ps"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\nSPAWN_TIER_NORMAL=claude-native\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 printf 'PRESET_CLI_SERVICE=claude-native\n' > "$rigWs/.local/.agents/preset-claude-native.agent.env"
 for rigMember in magic-coordinator keeper-myx magic-tester ; do
@@ -57,9 +41,7 @@ for rigMember in magic-coordinator keeper-myx magic-tester ; do
 	printf -- '---\nname: %s\ndescription: rig member\n---\n' "$rigMember" > "$rigWs/.local/agents/members/$rigMember/SKILL.md"
 	printf 'rig\n' > "$rigWs/.local/agents/members/$rigMember/$rigMember.basic.md"
 done
-## The fake console writes the launch marker the proxy reads as proof, and keeps its stdin per spawn.
-printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\n[ -z "$MDAT_SPAWN_LAUNCH_MARKER" ] || printf "claude-native\\n" > "$MDAT_SPAWN_LAUNCH_MARKER"\ncat >> "$RIG_TMP/console-in.$MDAT_SPAWN_SESSION_ID"\necho rig-child-output\nexit 0\n' > "$rigWs/DistroAgentsConsole.sh"
-chmod +x "$rigWs/DistroAgentsConsole.sh"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/review-flow-check.console.stub.sh" "$rigWs/DistroAgentsConsole.sh" && chmod +x "$rigWs/DistroAgentsConsole.sh" || rigRefuse "could not install the fake console"
 rigHost="$( hostname -s 2> /dev/null )" || rigHost="unknown"
 
 rigPassCount=0
@@ -568,7 +550,7 @@ rigAdvanceLock(){ ## result file -- the advance routine takes its lock, and the 
 	[ "$( < "$1.release.rc" )" = 0 ] || rigRefuse "the advance lock was not given back in the rig: $( tail -2 "$1.release" | LC_ALL=C tr '\n' ' ' )"
 }
 rigAdvanceLock "$rigTmp/s2l"
-rigSectionCount(){ awk -v wantHead="$2" -v wantLine="$3" '$0 == wantHead { inSection = 1 ; next ; } inSection && /^## / { exit ; } inSection && $0 ~ wantLine { hitCount++ ; } END { printf "%d", hitCount ; }' "$1" ; }
+rigSectionCount(){ awk -v wantHead="$2" -v wantLine="$3" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/board/AgentsReviewSectionCount.awk" "$1" ; }
 rigAssert "grooming lists both of its items"               "$( rigSectionCount "$rigTmp/s1" '## review items addressed to grooming.routine' '^- dispatch-20261008T1200Z-gr[12] ' )" 2
 rigAssert "and not advance's"                              "$( rigSectionCount "$rigTmp/s1" '## review items addressed to grooming.routine' 'dispatch-20261008T1200Z-adv' )" 0
 rigAssert "advance lists its own"                          "$( rigSectionCount "$rigTmp/s2" '## review items addressed to advance.routine' '^- dispatch-20261008T1200Z-adv ' )" 1
@@ -1122,7 +1104,7 @@ rigOp "$rigTmp/ck1" --accept-review --team-member magic-coordinator dispatch-202
 rigAssert "an accept with no --claim-checked is refused, the item stays in review, no accepted line is written" \
 	"$( < "$rigTmp/ck1.rc" ):$( rigLoc dispatch-20261008T1800Z-ck1 ):$( rigDecisions "$rigData/board/review/dispatch-20261008T1800Z-ck1.md" 'verdict: accepted' )" 1:review:0
 rigAssert "the refusal says what was wrong, then the working call, then where an unchecked claim goes, in that order" \
-	"$( awk 'BEGIN { wrongAt = 0 ; callAt = 0 ; backAt = 0 ; } { if ( ! wrongAt ) wrongAt = index( $0, "has no --claim-checked line" ) ; if ( ! callAt ) callAt = index( $0, "--accept-review --team-member magic-coordinator dispatch-20261008T1800Z-ck1 --claim-checked" ) ; if ( ! backAt ) backAt = index( $0, "returned with --return-review" ) ; } END { print ( wrongAt > 0 && callAt > wrongAt && backAt > callAt ) ; }' "$rigTmp/ck1" )" 1
+	"$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/board/AgentsReviewRefusalOrder.awk" "$rigTmp/ck1" )" 1
 rigAssert "the refusal asks for what the reviewer read itself for each claim, since a review runs nothing" \
 	"$( grep -c -F 'what you read yourself for one claim' "$rigTmp/ck1" ):$( grep -c -F 'read or ran' "$rigTmp/ck1" )" 1:0
 rigOp "$rigTmp/ck2" --accept-review --team-member magic-coordinator dispatch-20261008T1800Z-ck1 --claim-checked "   " --summary "a blank claim line"

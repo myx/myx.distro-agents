@@ -281,7 +281,7 @@ AgentsWireStreamConsume(){
 				esac
 			;;
 		esac
-	done < <( agentsWireStreamScratch="$harnessScratch" agentsWireStreamSeen="$blockSeen" agentsWireStreamFlags="$-" awk \
+	done < <( agentsWireStreamScratch="$harnessScratch" agentsWireStreamSeen="$blockSeen" agentsWireStreamFlags="$-" LC_ALL=C awk \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsAnthropicMessagesStream.awk" )
 }

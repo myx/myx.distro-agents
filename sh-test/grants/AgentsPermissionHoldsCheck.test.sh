@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the team permission model (AgentsTools.PermissionHolds.include): layers, approval routing, passing on,
 ## sets, task expiry, write roots, read-only rows and tracking posts. Offline: a fake curl and a ps of the rig's own runs are first on PATH.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 ## The runner's default workspace mode, so a run by hand gives the same result.
@@ -423,7 +424,7 @@ rigHarnessWrite(){ ## acting member (empty: none), path
 		MDAT_SPAWN_SESSION_ID=rig-harness RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" ${1:+MDAT_SPAWN_AGENT="$1"} \
 		bash "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsUniversalHarness.sh --intern-tool Write 2>/dev/null ) | awk 'NR == 1 { print $1 ; }'
 }
-. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ClientAccessRoots.include
+. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ClientAccessRoots.include || rigRefuse "the access-root library does not load"
 rigAssert "the developer's own row is its write root"      "$( MMDAPP="$rigWs" AgentsToolsClientAccessGrantRoots magic-developer | grep -c -x -F "$rigWs/DEV" )" 1
 rigAssert "and not the tester's"                           "$( MMDAPP="$rigWs" AgentsToolsClientAccessGrantRoots magic-tester | grep -c -x -F "$rigWs/DEV" )" 0
 rigAssert "the developer's harness writes its domain"     "$( rigHarnessWrite magic-developer "$rigWs/DEV/h.txt" )" "OK:"
@@ -792,7 +793,7 @@ rigSetCounts(){ ## -> "<grant lines>:<set records>:<Decisions lines naming the r
 rigSetBefore="$( rigSetCounts )"
 rigAssert "control: the set was applied once, and its note is marked applied" "$( [ "${rigSetBefore%%:*}" -gt 0 ] && printf granted || printf none ):$( [ -f "${rigSetFileC%.md}.answered/verdict.applied" ] && printf applied || printf none )" "granted:applied"
 mv "${rigSetFileC%.md}.answered/verdict.applied" "${rigSetFileC%.md}.answered/verdict"
-## An apply that stops before its record closes leaves the record and its sidecars in pending/: the rig puts them back there, as a stop at that point would have left them.
+## A stopped apply leaves its record and sidecars in pending/, so the rig puts them back there.
 for rigBackOne in "$rigWs/.local/agents/pending/closed/$rigSetIdC".* ; do
 	[ ! -e "$rigBackOne" ] || mv -f "$rigBackOne" "$rigWs/.local/agents/pending/${rigBackOne##*/}"
 done

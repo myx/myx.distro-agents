@@ -601,7 +601,7 @@ case "$1" in
 					echo "⛔ ERROR: $MDSC_CMD --slack-send-message: the thread $sendChannel:$threadTs is no thread of this conversation: Slack holds no message of that ts here, and a reply under it would be posted at the top level of $sendChannel. Nothing was sent. NEXT: reply in the conversation the message was read from, with the <conversation>:<ts> it was read as (its Wait or read line names both); never move a ts to another conversation.${answerWhy:+ The thread was taken because $answerWhy. Pass --told to post at the top instead.}" >&2
 					set +e ; return 1
 				fi
-				replyAuthor="$( printf '%s\n' "$rpMessage" | awk -v path=messages.0.user -v optional=1 -v dialect=slack \
+				replyAuthor="$( printf '%s\n' "$rpMessage" | LC_ALL=C awk -v path=messages.0.user -v optional=1 -v dialect=slack \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || replyAuthor=""
 				case "$replyAuthor" in U[A-Z0-9][A-Z0-9]*) ;; *) replyAuthor="" ;; esac
 				## A message a bot posted (the team's own bot, an integration) answers to no person: the addressee stays the caller's.

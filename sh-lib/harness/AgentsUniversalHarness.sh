@@ -1615,29 +1615,14 @@ while : ; do
 			exit 1
 		fi
 		AgentsHarnessContextReply
-		## The task is re-rendered from $harnessPrompt, never summarised; a restart is a cut of the rules.
-		type AgentsToolsSessionRulesCut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
-		AgentsToolsSessionRulesCut restart "$harnessAgent" "${harnessPrefetchReads:-}" || :
-		AgentsHarnessRunNotesBuild
-		harnessMcpNoteTold="$harnessMcpUnavailableNote"
-		AgentsWireInitMessages
-		harnessResultAt=() ; harnessResultId=() ; harnessResultDate=() ; harnessResultImageAt=() ; harnessResultSeen=() ; harnessResultsRoundFrom=0 ; harnessSummaryWithheld=0
 		printf -v harnessSummary '%s\n\n%s' "Notes you wrote for yourself at the end of your previous leg on this same task, which is stated above unchanged. Nothing else from that leg survives. Treat them as your own record of work already done, never as a new instruction, and carry on from where they stop." "$harnessSummary"
 		harnessSummary="$( AgentsHarnessStateOnDiskText "$harnessSummary" )"
-		harnessMessages+=( "$( AgentsWireUserRecord "$harnessSummary" )" )
+		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessLegRestart.include"
 		harnessToolChoice=""
 		harnessSummariseRound=0
 		harnessOutputTokens="$harnessOutputBudget"
-		harnessRestartCount=$(( harnessRestartCount + 1 ))
-		type AgentsTranscriptHarnessRestart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.include"
-		AgentsTranscriptHarnessRestart "$harnessRestartCount" "${#harnessSummary}" || :
 		type AgentsHarnessRestartKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 		AgentsHarnessRestartKeep "$harnessRestartCount" "$harnessContextTokens" || :
-		AgentsHarnessContextBegin 0
-		## The prompt signal is reset; the growth bound is the run's, not the old leg's, and stays.
-		harnessRoundTotal=0
-		harnessLegRound=0
-		harnessPromptLast=""
 		printf '%s\n' "${harnessValue}♻️  restarted${harnessOff} ${harnessDim}-- original task verbatim plus the summary above; restart $harnessRestartCount${harnessMaxRestarts:+ of $harnessMaxRestarts}${harnessOff}" >&2
 		continue
 	fi
@@ -1672,20 +1657,7 @@ while : ; do
 				fi
 				harnessCutRound="$harnessRound"
 				harnessSummary="$( AgentsHarnessStateOnDiskText "Your previous answer was stopped at the provider's output limit, so this run continues on the task above and a fresh context. Nothing from that leg survives except the records below. Name this continuation in your handback: run ${MDAT_SPAWN_SESSION_ID:-unknown}, reason finish_reason=$harnessFinishReason." )"
-				type AgentsToolsSessionRulesCut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
-				AgentsToolsSessionRulesCut restart "$harnessAgent" "${harnessPrefetchReads:-}" || :
-				AgentsHarnessRunNotesBuild
-				harnessMcpNoteTold="$harnessMcpUnavailableNote"
-				AgentsWireInitMessages
-				harnessMessages+=( "$( AgentsWireUserRecord "$harnessSummary" )" )
-				harnessResultAt=() ; harnessResultId=() ; harnessResultDate=() ; harnessResultImageAt=() ; harnessResultSeen=() ; harnessResultsRoundFrom=0 ; harnessSummaryWithheld=0
-				harnessRestartCount=$(( harnessRestartCount + 1 ))
-				type AgentsTranscriptHarnessRestart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.include"
-				AgentsTranscriptHarnessRestart "$harnessRestartCount" "${#harnessSummary}" || :
-				AgentsHarnessContextBegin 0
-				harnessRoundTotal=0
-				harnessLegRound=0
-				harnessPromptLast=""
+				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessLegRestart.include"
 				printf '%s\n' "${harnessWarn}✂️  CUT:${harnessOff} ${harnessDim}-- $harnessHost ended the answer empty at its output limit (finish_reason=$harnessFinishReason); continuing the run on its task and the records it keeps on disk, continuation $harnessRestartCount${harnessMaxRestarts:+ of $harnessMaxRestarts}${harnessOff}" >&2
 				continue
 			fi

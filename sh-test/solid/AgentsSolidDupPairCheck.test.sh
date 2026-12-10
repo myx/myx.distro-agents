@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 ## Check on the `duplicate` class of AgentsSolidBreachScan.sh: the same awk program written in more than one file is one
-## row, whether the program stands on one physical line or is split over several. It runs on a constructed package
+## row. A program of ten lines or fewer is a trivial, repeated inline where it is used, and is never a row. It runs on a constructed package
 ## holding one fixture of each kind, so the result is about the detector and never about the live tree's own code.
 ## Held, in the order they are read:
 ##   1. control: the scan reads the constructed package and prints rows for it
-##   2. a program split over three lines, in two files, is one row at the second file's opening line
-##   3. a program on one line, in two files, is still one row -- the shape the class already reported
+##   2. a program of more than ten lines, in two files, is one row at the second file's opening line
+##   3. a program on one line, in two files, is no row: a trivial is repeated inline where it is used
 ##   4. red: the arm as it stood before this feature reports the one-line row and no row for the split program
 ##   5. the red copy carries the arm this feature replaced, and none of its own text
-##   6. a program under 80 characters in two files is no row
+##   6. a program of ten lines or fewer in two files is no row, and the long pair beside it is found
 ##   7. two programs differing by one line are no row, and that difference is the pair they are not
 ##   8. three files carrying one program raise a row per copy after the first, and removing one still raises one
 ## Usage: AgentsSolidDupPairCheck.test.sh [<package root>]   (default: the package at $MDLT_ORIGIN). Offline: it writes only its own rig.
@@ -39,12 +39,32 @@ mkdir -p "$scanBuilt/sh-lib/alpha" "$scanBuilt/sh-lib/beta" "$scanBuilt/sh-lib/g
 scanSplitProg='	LC_ALL=C awk '\''
 		$0 == "---" { fences++ ; if ( fences == 2 ) { exit ; } next ; }
 		fences == 1 && index($0, "owner: ") == 1 { print substr($0, 8) ; exit ; }
+		fences == 1 && index($0, "state: ") == 1 { stateText = substr($0, 8) ; }
+		fences == 1 && index($0, "type: ") == 1 { typeText = substr($0, 7) ; }
+		fences == 1 && index($0, "date: ") == 1 { dateText = substr($0, 7) ; }
+		fences == 1 && index($0, "key1: ") == 1 { key1Text = substr($0, 7) ; }
+		fences == 1 && index($0, "key2: ") == 1 { key2Text = substr($0, 7) ; }
+		fences == 1 && index($0, "key3: ") == 1 { key3Text = substr($0, 7) ; }
+		fences == 1 && index($0, "key4: ") == 1 { key4Text = substr($0, 7) ; }
+		fences == 1 && index($0, "key5: ") == 1 { key5Text = substr($0, 7) ; }
+		fences == 1 && index($0, "key6: ") == 1 { key6Text = substr($0, 7) ; }
+		END { if ( stateText != "" ) print stateText, typeText, dateText ; }
 	'\'' "$1"'
 scanLineProg='	LC_ALL=C awk '\''{ word = $1 ; if ( length(word) > 0 ) { seen[word]++ ; } } END { for ( k in seen ) print k, seen[k] ; }'\'' "$1"'
 scanShortProg='	LC_ALL=C awk '\''{ print $1 }'\'' "$1"'
 scanOtherProg='	LC_ALL=C awk '\''
 		$0 == "---" { fences++ ; if ( fences == 2 ) { nextfile ; } next ; }
 		fences == 1 && index($0, "owner: ") == 1 { print substr($0, 8) ; exit ; }
+		fences == 1 && index($0, "state: ") == 1 { stateText = substr($0, 8) ; }
+		fences == 1 && index($0, "type: ") == 1 { typeText = substr($0, 7) ; }
+		fences == 1 && index($0, "date: ") == 1 { dateText = substr($0, 7) ; }
+		fences == 1 && index($0, "key1: ") == 1 { key1Text = substr($0, 7) ; }
+		fences == 1 && index($0, "key2: ") == 1 { key2Text = substr($0, 7) ; }
+		fences == 1 && index($0, "key3: ") == 1 { key3Text = substr($0, 7) ; }
+		fences == 1 && index($0, "key4: ") == 1 { key4Text = substr($0, 7) ; }
+		fences == 1 && index($0, "key5: ") == 1 { key5Text = substr($0, 7) ; }
+		fences == 1 && index($0, "key6: ") == 1 { key6Text = substr($0, 7) ; }
+		END { if ( stateText != "" ) print stateText, typeText, dateText ; }
 	'\'' "$1"'
 scanFile(){ ## path, function name, program
 	printf '## A fixture function: the program below it is the whole subject of its assertion.\n%s(){ ## record file\n%b\n}\n' "$2" "$3" > "$1" || exit 1
@@ -58,7 +78,7 @@ scanFile "$scanBuilt/sh-lib/beta/short-copy.include" ScanBetaShort "$scanShortPr
 scanFile "$scanBuilt/sh-lib/gamma/other.include" ScanGammaOther "$scanOtherProg"
 
 ## The red arm: the same scan with this feature's arm put back as it stood, one grep over a quoted one-line program.
-scanArmStart='## duplicate: an awk program of 80+ characters'
+scanArmStart='## duplicate: an awk program of more than ten lines'
 scanArmStop='## the internal contracts: unreached calls'
 for scanMark in "$scanArmStart" "$scanArmStop" ; do
 	scanMarkCount="$( grep -cF "$scanMark" "$scanTool" )" || :
@@ -101,14 +121,14 @@ scanRows="$( scanRun "$scanTool" "$scanBuilt" )" || scanRefuse "the scan failed 
 scanAssert "control: the scan printed rows for the constructed package at all" \
 	"$( [ -n "$scanRows" ] && printf rows || printf none )" rows
 
-echo "-- 2. a program split over three lines, in two files, is one row --"
+echo "-- 2. a program of more than ten lines, in two files, is one row --"
 scanAssert "the split program's second copy is a row, naming the first" \
 	"$( scanDupOf "$scanRows" sh-lib/beta/split-copy.include:3 )" \
 	"sh-lib/beta/split-copy.include:3 same awk program as sh-lib/alpha/split.include:3"
 
-echo "-- 3. a program on one line is still a row --"
-scanAssert "the one-line pair is one row, naming both files" \
-	"$( awk -F'\t' '$2 == "duplicate" { site = $3 " " $4 ; if (index(site, "line-copy.include:3") > 0 && index(site, "line.include:3") > 0) { n++ ; } } END { print n + 0 ; }' <<< "$scanRows" )" 1
+echo "-- 3. a program on one line, in two files, is no row: a trivial is repeated inline --"
+scanAssert "the one-line pair is no row" \
+	"$( awk -F'\t' '$2 == "duplicate" { site = $3 " " $4 ; if (index(site, "line-copy.include:3") > 0 && index(site, "line.include:3") > 0) { n++ ; } } END { print n + 0 ; }' <<< "$scanRows" )" 0
 
 echo "-- 4. red: the arm as it stood reports the one-line row and no row for the split program --"
 scanRedRows="$( scanRun "$scanRedTool" "$scanBuilt" )" || scanRefuse "the red copy of the scan failed on the constructed package: $( tail -n 3 "$scanRig/scan.err" )"
@@ -119,11 +139,11 @@ scanAssert "red: the split program is no row at all" \
 
 echo "-- 5. the red copy carries the arm this feature replaced --"
 scanAssert "the red copy holds the old one-line pattern once, and none of the new arm's own marking" \
-	"$( grep -cF "awk [^|]{0,40}'[^']{80,}'" "$scanRedTool" )/$( grep -cF 'minProgram' "$scanRedTool" )" "1/0"
+	"$( grep -cF "awk [^|]{0,40}'[^']{80,}'" "$scanRedTool" )/$( grep -cF 'trivialLines' "$scanRedTool" )" "1/0"
 
-echo "-- 6. a program under 80 characters in two files is no row --"
+echo "-- 6. a program of ten lines or fewer in two files is no row --"
 scanAssert "one filter finds the pair over the floor and nothing for the pair under it" \
-	"$( awk -F'\t' '$2 == "duplicate" { if (index($3 $4, "line-copy.include:3") > 0) { print "found" ; } }' <<< "$scanRows" )/$( awk -F'\t' '$2 == "duplicate" { if (index($3 $4, "short") > 0) { print "found" ; } }' <<< "$scanRows" )" "found/"
+	"$( awk -F'\t' '$2 == "duplicate" { if (index($3 $4, "split-copy.include:3") > 0) { print "found" ; } }' <<< "$scanRows" )/$( awk -F'\t' '$2 == "duplicate" { if (index($3 $4, "short") > 0) { print "found" ; } }' <<< "$scanRows" )" "found/"
 
 echo "-- 7. two programs differing by one line are no row --"
 scanAssert "the near-miss program raises nothing" \

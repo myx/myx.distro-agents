@@ -128,7 +128,7 @@ AgentsToolsCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-bot] | -
 		rawResponseState="$( sed -n '/^RESPONSE_BODY_STATE=/{ s/^RESPONSE_BODY_STATE=//p; q; }' <<< "$diag" )"
 		if [ "$rawResponseState" = "in-diagnostic" ] ; then
 			failBody="$( sed -n '/^RESPONSE_BODY=/{ s/^RESPONSE_BODY=//p; q; }' <<< "$diag" )"
-			failError="$( printf '%s\n' "$failBody" | awk -v path=error -v optional=1 \
+			failError="$( printf '%s\n' "$failBody" | LC_ALL=C awk -v path=error -v optional=1 \
 				-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || failErrorRc=$?
 		fi
 		if [ "$failErrorRc" = "0" ] ; then
@@ -151,7 +151,7 @@ AgentsToolsCommsSlackFileInfo(){ ## <team-member> <file-id> [--identity-bot] | -
 		return 0
 	fi
 	local parseProbeRc=0
-	printf '%s\n' "$response" | awk -v path=ok \
+	printf '%s\n' "$response" | LC_ALL=C awk -v path=ok \
 		-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" >/dev/null || parseProbeRc=$?
 	if [ "$parseProbeRc" != "0" ] ; then
 		echo "⛔ ERROR: $MDSC_CMD --slack-file-info: COULD NOT PARSE THE files.info RESPONSE for $fileId (field reader rc=$parseProbeRc; its own one-line reason is above). Slack reported this call as successful, so this is a malformed, truncated or non-JSON body rather than an API refusal. NO metadata was emitted -- nothing at all was printed on stdout -- and nothing is known from this call about the file. Use --raw to see the body as it arrived." >&2

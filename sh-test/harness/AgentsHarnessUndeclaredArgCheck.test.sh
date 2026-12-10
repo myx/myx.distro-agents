@@ -43,7 +43,7 @@ rigCount(){ ## text, fixed string -- the lines of the text holding it
 echo "-- 1. CheckList: operation and text are refused --"
 rigOut="$( rigCall CheckList '{"operation":"append","text":"write the check"}' )"
 rigAssert "the call is refused, naming both keys" "${rigOut%%:*}:$( rigCount "$rigOut" 'ERROR: CheckList: operation is not a parameter of CheckList. Nor are: text.' )" "ERROR:1"
-rigAssert "the refusal names the tool's own parameters" "$( rigCount "$rigOut" 'todos member append session' )" 1
+rigAssert "the refusal names the tool's own parameters" "$( rigCount "$rigOut" 'todos member item status activeForm append session' )" 1
 rigOut="$( rigCall CheckList '{}' )"
 rigAssert "no item was written" "$( rigCount "$rigOut" 'write the check' ):$( rigCount "$rigOut" '(empty)' )" "0:1"
 
@@ -63,7 +63,7 @@ echo "-- 4. the cache --"
 rigCache="$rigWs/.local/temp/mdat-harness-tool-args"
 rigCacheFrom="" ; [ ! -f "$rigCache" ] || { IFS= read -r rigCacheFrom < "$rigCache" ; } || :
 rigAssert "the cache names the wire it was read from, first" "$rigCacheFrom" "$rigHere/harness/AgentsOpenAiChatWire.sh"
-rigAssert "and holds the CheckList row" "$( [ -f "$rigCache" ] && awk -F '\t' '$1 == "CheckList" { print $2 ; }' "$rigCache" )" "background timeout timeout_action sync async todos member append session description"
+rigAssert "and holds the CheckList row" "$( [ -f "$rigCache" ] && awk -F '\t' '$1 == "CheckList" { print $2 ; }' "$rigCache" )" "background timeout timeout_action sync async todos member item status activeForm append session description"
 
 echo "-- 5. a fresh cache is read; an old one, or another origin's, is built again --"
 printf '%s\n%s\t%s\n' "$rigHere/harness/AgentsOpenAiChatWire.sh" ListAgents "view bogus" > "$rigCache"

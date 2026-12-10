@@ -20,6 +20,7 @@ Companions: `evidence-discipline.md`, on what makes a check able to fail, and `l
 - A load that serves a path the file never takes
 - A guarded load whose name or file is wrong
 - An operation in a file of many operations
+- An insert of another language that is neither short nor its own file
 - A family of operations written as copies
 - An unnecessary function
 - A variable derived from another
@@ -98,6 +99,18 @@ Look for:
 - an operation's body reached as a function called once.
 
 A finding is an operation whose body sits in the dispatcher instead of its own file. A finding is also a per-operation file whose whole content is one function called once. A branch of a few lines stays inline, and that is no finding.
+
+## An insert of another language that is neither short nor its own file
+
+Rule: `insert-short-or-own-file`, `insert-file-is-a-real-file`. Shell form: `shell.md`, `insert-own-file-form`, `heredoc-two-shapes`.
+
+Look for, in any host language:
+
+- a program of another language held in a string: awk in shell, a query in a program, a script in a template.
+- a long constant of another format: XML, JSON, HTML, a heredoc body.
+- an insert indented or quoted to fit the host.
+
+Put the rule's five questions to the insert, in order. A finding is an insert left inline that answers yes to one of the first four: it needs a host escape, it is over 20 lines, it carries know-how, or it is over 10 lines and not a plain list. A finding the other way is a file made for an insert that reaches question 5. A finding is also a file with no header comment saying what it takes and gives. The finding names the insert, the file it becomes, and every site that reads it.
 
 ## A family of operations written as copies
 

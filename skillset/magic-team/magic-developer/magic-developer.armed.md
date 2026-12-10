@@ -89,6 +89,7 @@ Read the ones the task needs:
 - A file is loaded only on the path that calls into it, once, right before the use: `guarded-load`, `load-right-before-use`, `load-after-early-exits`.
 - Nothing is parsed and nothing is run that the path does not use: `own-path-only`, `no-needless-parse-or-process`.
 - Files are cut so that a call reads its own operation and no other: `one-operation-one-file`, `path-gain-not-text`.
+- Text of another language is inline or a file of its own, by five questions on its size and its know-how: `insert-short-or-own-file`, `insert-file-is-a-real-file`.
 
 **The rest, by name.**
 

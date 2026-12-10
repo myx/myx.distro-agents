@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the tools that ask (AskQuestion, ConfirmReadback, EscalateDecision, RequestPermission), run through
 ## --intern-tool as the MCP serves them: posts, answer forms, revisions, withdrawals, permissions and event-track. Offline, rig tree only.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:=$MMDAPP/.local}"
@@ -70,7 +71,7 @@ rigRecordCount(){
 	printf '%s' "$recordCount"
 }
 rigRecordField(){ ## field
-	LC_ALL=C awk -v wantKey="$1" '$0 == "---" { if ( ++fenceCount == 2 ) { exit ; } next ; } fenceCount == 1 && index( $0, wantKey ": " ) == 1 { print substr( $0, length( wantKey ) + 3 ) ; fieldSeen = 1 ; exit ; } END { if ( ! fieldSeen ) { print "none" ; } ; }' "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskRecordField.awk" "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
 }
 rigRefusal(){ ## output file -> the refusal id it printed
 	LC_ALL=C sed -n '/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/{s//\1/p;q;}' "$1"
@@ -88,7 +89,7 @@ rigReacted(){ ## reactions|reactions.removed, ts suffix
 ## The text a post or an edit carries, as sent.
 rigTextOf(){ ## body file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk '{ textAt = index( $0, "\"text\":\"" ) ; if ( ! textAt ) { next ; } lineRest = substr( $0, textAt + 8 ) ; cutAt = 0 ; endMarks[1] = "\",\"thread_ts\":" ; endMarks[2] = "\",\"ts\":" ; endMarks[3] = "\",\"blocks\":" ; for ( markNo = 1 ; markNo <= 3 ; markNo++ ) { markAt = index( lineRest, endMarks[markNo] ) ; if ( markAt > 0 && ( cutAt == 0 || markAt < cutAt ) ) { cutAt = markAt ; } ; } if ( cutAt > 0 ) { print substr( lineRest, 1, cutAt - 1 ) ; } exit ; }' "$1"
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskTextOf.awk" "$1"
 }
 ## What an edit must carry: the post's text less How to answer; a permission's refusal line stays.
 rigClosedOf(){ ## the body file of the post
@@ -476,7 +477,7 @@ rigWaitId(){ ## -> the pending id the last call left to wait on
 	sed -n '/^WAIT-ID: ask:/{s///p;q;}' "$rigScenarioDir/out"
 }
 rigFieldOf(){ ## pending id, field
-	LC_ALL=C awk -v wantKey="$2" '$0 == "---" { if ( ++fenceCount == 2 ) { exit ; } next ; } fenceCount == 1 && index( $0, wantKey ": " ) == 1 { print substr( $0, length( wantKey ) + 3 ) ; fieldSeen = 1 ; exit ; } END { if ( ! fieldSeen ) { print "none" ; } ; }' \
+	LC_ALL=C awk -v wantKey="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskRecordField.awk" \
 		"$( [ -f "$rigScenarioDir/ws/.local/agents/pending/$1.md" ] && printf '%s' "$rigScenarioDir/ws/.local/agents/pending/$1.md" || printf '%s' "$rigScenarioDir/ws/.local/agents/pending/closed/$1.md" )" 2>/dev/null || printf 'no-record'
 }
 ## The shared thread with both questions and the update, then the person's replies, each "<ts suffix>|<text>".
@@ -1046,7 +1047,7 @@ rigAssert "the record is left open, and the result names the way to wait for the
 	"$( rigRecordField status ):$( grep -c -x -F "WAIT-ID: ask:$( rigRecordId )" "$rigScenarioDir/out" ):$( grep -c '^NEXT: ' "$rigScenarioDir/out" )" "reply-pending:1:1"
 rigAssert "no result of this check names an outcome UNCLASSIFIED" "$( awk '/UNCLASSIFIED/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/out )" 0
 rigAssert "and the tool description names every outcome it can give" \
-	"$( awk 'BEGIN { outcomeCount = split( "RECEIVED POSTED ALREADY-OPEN DISMISSED TIMEOUT CLOSED CLARIFIED", outcomeList, " " ) ; } { for ( outcomeAt = 1 ; outcomeAt <= outcomeCount ; outcomeAt++ ) if ( index( $0, "ASK-RESULT: " outcomeList[outcomeAt] ) ) outcomeSeen[outcomeAt] = 1 ; } END { for ( outcomeAt = 1 ; outcomeAt <= outcomeCount ; outcomeAt++ ) if ( ! ( outcomeAt in outcomeSeen ) ) printf "missing:%s ", outcomeList[outcomeAt] ; }' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsOpenAiChatWire.sh ):$( grep -c 'UNCLASSIFIED' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsOpenAiChatWire.sh )" ":0"
+	"$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskOutcomeNames.awk" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsOpenAiChatWire.sh ):$( grep -c 'UNCLASSIFIED' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsOpenAiChatWire.sh )" ":0"
 
 echo "-- the plain-language floor: a correction to make, never a refusal or a denial --"
 rigLong='one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix.'

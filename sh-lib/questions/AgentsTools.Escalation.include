@@ -986,7 +986,7 @@ AgentsToolsEscalationAskDirect(){ ## record file, channel
 	type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 	directInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$( AgentsToolsEscalationField "$1" owner )" --api conversations.info \
 		--resolve-target "$directChannel" ${directIdentity:+--identity "$directIdentity"} --context "--intern-op-escalation-read" 2> /dev/null )" || return 1
-	directIsIm="$( printf '%s\n' "$directInfo" | awk -v path=channel.is_im -v dialect=slack \
+	directIsIm="$( printf '%s\n' "$directInfo" | LC_ALL=C awk -v path=channel.is_im -v dialect=slack \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || return 1
 	[ "$directIsIm" = "true" ]
 }

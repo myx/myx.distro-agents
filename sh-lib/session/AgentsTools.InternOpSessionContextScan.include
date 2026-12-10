@@ -683,7 +683,7 @@ case "$1" in
 
 			## Named blocks are framed as the sweep sections are, one process a batch.
 			if [ ${#namedEmit[@]} -gt 0 ] ; then
-				awk \
+				LC_ALL=C awk \
 					-v bodyByteCap="$sessionContextCapInboxItemBytes" \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxItemBlockPrint.awk" \
 					${namedEmit[@]+"${namedEmit[@]}"}

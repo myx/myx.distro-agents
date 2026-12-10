@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+## AgentsHarnessLegRestart.include -- sourced by the core's round loop: a fresh leg on the task, carrying $harnessSummary.
+## Loaded unguarded on purpose: every load resets the leg's own state again.
+type AgentsToolsSessionRulesCut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
+AgentsToolsSessionRulesCut restart "$harnessAgent" "${harnessPrefetchReads:-}" || :
+AgentsHarnessRunNotesBuild
+harnessMcpNoteTold="$harnessMcpUnavailableNote"
+AgentsWireInitMessages
+harnessMessages+=( "$( AgentsWireUserRecord "$harnessSummary" )" )
+harnessResultAt=() ; harnessResultId=() ; harnessResultDate=() ; harnessResultImageAt=() ; harnessResultSeen=() ; harnessResultsRoundFrom=0 ; harnessSummaryWithheld=0
+harnessRestartCount=$(( harnessRestartCount + 1 ))
+type AgentsTranscriptHarnessRestart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.include"
+AgentsTranscriptHarnessRestart "$harnessRestartCount" "${#harnessSummary}" || :
+AgentsHarnessContextBegin 0
+## The prompt signal is reset; the growth bound is the run's, not the old leg's, and stays.
+harnessRoundTotal=0
+harnessLegRound=0
+harnessPromptLast=""

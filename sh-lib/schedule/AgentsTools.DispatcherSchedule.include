@@ -982,7 +982,7 @@ AgentsToolsScheduleStartedDutyRecords(){
 
 ## Keeps the work-duty sessions by the flags (MAGIC.md, "The schedule include: starting the duties").
 AgentsToolsScheduleWorkDuty(){ ## [variable name: filled with each part's seconds]
-	local dutyFlags dutyWork=no dutyCoordinator=no dutyMember dutyDir dutyAllowed dutyRecord dutyLook="" dutyLookOut="" dutyWhy="" dutyTeamIds="" dutyStale dutyOwners dutyUrgent="" dutyMagic="" dutyNow dutyVacation dutyInbox="" dutyRoutine dutyKeptRoutine dutyKeptSession dutyKeptRecord dutyHold="" dutyDirectory
+	local dutyFlags dutyWork=no dutyCoordinator=no dutyMember dutyDir dutyAllowed dutyRecord dutyLook="" dutyLookOut="" dutyWhy="" dutyTeamIds="" dutyStale dutyOwners dutyUrgent="" dutyMagic="" dutyNow dutyVacation dutyInbox="" dutyRoutine dutyKeptRoutine dutyKeptSession dutyKeptRecord dutyHold="" dutyDirectory dutyRows=""
 	## A step called alone is a pass of its own, with its own one refusal line.
 	[ -n "${agentsSchedulePassNow:-}" ] || agentsScheduleStartsRefused=""
 	AgentsToolsScheduleStartsAllowed || return 0
@@ -1027,7 +1027,7 @@ AgentsToolsScheduleWorkDuty(){ ## [variable name: filled with each part's second
 	dutyNow="${agentsSchedulePassNow:-$( date +%s )}"
 	## Mentions are looked for: allowed members with no duty running, and every standing member out of flags.
 	type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-	dutyDirectory="$( AgentsToolsTeamMemberDirectoryText )"
+	dutyDirectory="$( AgentsToolsTeamMemberDirectoryText | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleDutyStartOrder.awk" )"
 	while IFS=$'\t' read -r dutyMember dutyDir ; do
 		[ -n "$dutyDir" ] || continue
 		type AgentsToolsScheduleStanding > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleMemberFlags.include"
@@ -1042,7 +1042,10 @@ AgentsToolsScheduleWorkDuty(){ ## [variable name: filled with each part's second
 		## Only an inquiry from magic-coordinator is a direct task; a note it sent starts nobody.
 		[ "$dutyAllowed" = yes ] || [ -z "$dutyUrgent" ] || [ -z "$dutyInbox" ] || ! grep -q -x -F 'from: magic-coordinator' "$dutyInbox"/inquiry-*.md 2> /dev/null || dutyAllowed=yes
 		[ "$dutyAllowed" = yes ] || [ -z "$( AgentsToolsScheduleMemberFlag overtime "$dutyMember" "$dutyNow" )" ] || dutyAllowed=yes
-		[ -z "$( AgentsToolsScheduleMemberFlag vacation "$dutyMember" "$dutyNow" )" ] || continue
+		dutyVacation=""
+		[ -z "$( AgentsToolsScheduleMemberFlag vacation "$dutyMember" "$dutyNow" )" ] || { dutyAllowed=no ; dutyVacation=yes ; }
+		dutyRows="$dutyRows$dutyMember"$'\t'"$dutyDir"$'\t'"$dutyAllowed"$'\t'"$dutyVacation"$'\n'
+		[ -z "$dutyVacation" ] || continue
 		[ -z "$dutyHold" ] || [ "$dutyMember" = magic-coordinator ] || continue
 		if [ "$dutyAllowed" = yes ] ; then
 			! AgentsToolsScheduleWorkDutyRecord "$dutyMember" > /dev/null || continue
@@ -1056,20 +1059,8 @@ AgentsToolsScheduleWorkDuty(){ ## [variable name: filled with each part's second
 	dutyTimes="$dutyTimes, team-tags $(( SECONDS - dutyAt ))s" ; dutyAt="$SECONDS"
 	AgentsToolsScheduleDmTags "${dutyLook# }" "${dutyLookOut# }"
 	dutyTimes="$dutyTimes, dms $(( SECONDS - dutyAt ))s" ; dutyAt="$SECONDS"
-	while IFS=$'\t' read -r dutyMember dutyDir ; do
+	while IFS=$'\t' read -r dutyMember dutyDir dutyAllowed dutyVacation ; do
 		[ -n "$dutyDir" ] || continue
-		AgentsToolsScheduleStanding "$dutyMember" "$dutyDir" || continue
-		dutyInbox=""
-		dutyAllowed="$dutyWork"
-		[ "$dutyAllowed" = yes ] || [ -z "$dutyMagic" ] || case "$dutyMember" in magic-*) dutyAllowed=yes ;; esac
-		[ "$dutyMember" != magic-coordinator ] || dutyAllowed="$dutyCoordinator"
-		[ "$dutyAllowed" = yes ] || [ -z "$dutyUrgent" ] || case "$dutyOwners" in *$'\n'"$dutyMember"$'\n'*) dutyAllowed=yes ;; esac
-		type AgentsToolsInboxFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
-		[ "$dutyAllowed" = yes ] || [ -z "$dutyUrgent" ] || AgentsToolsInboxFolderInto dutyInbox "$dutyMember" incoming || dutyInbox=""
-		[ "$dutyAllowed" = yes ] || [ -z "$dutyUrgent" ] || [ -z "$dutyInbox" ] || ! grep -q -x -F 'from: magic-coordinator' "$dutyInbox"/inquiry-*.md 2> /dev/null || dutyAllowed=yes
-		[ "$dutyAllowed" = yes ] || [ -z "$( AgentsToolsScheduleMemberFlag overtime "$dutyMember" "$dutyNow" )" ] || dutyAllowed=yes
-		dutyVacation=""
-		[ -z "$( AgentsToolsScheduleMemberFlag vacation "$dutyMember" "$dutyNow" )" ] || { dutyAllowed=no ; dutyVacation=yes ; }
 		dutyRecord="$( AgentsToolsScheduleWorkDutyRecord "$dutyMember" )" || :
 		if [ -n "$dutyRecord" ] ; then
 			if [ -n "$dutyHold" ] ; then
@@ -1187,11 +1178,7 @@ AgentsToolsScheduleWorkDuty(){ ## [variable name: filled with each part's second
 			agentsSchedulePassStarted="work-duty.$dutyMember"
 			break
 		fi
-	## Start order: the coordinator, then magic-*, then the rest, each in directory order.
-	done <<< "$( awk -F'\t' '
-		{ if ( $1 == "magic-coordinator" ) coordRows[++coordCount] = $0 ; else if ( index( $1, "magic-" ) == 1 ) magicRows[++magicCount] = $0 ; else otherRows[++otherCount] = $0 ; }
-		END { for ( rowAt = 1 ; rowAt <= coordCount ; rowAt++ ) print coordRows[rowAt] ; for ( rowAt = 1 ; rowAt <= magicCount ; rowAt++ ) print magicRows[rowAt] ; for ( rowAt = 1 ; rowAt <= otherCount ; rowAt++ ) print otherRows[rowAt] ; }
-	' <<< "$dutyDirectory" )"
+	done <<< "$dutyRows"
 	[ -z "${1:-}" ] || printf -v "$1" '%s' "$dutyTimes, starts $(( SECONDS - dutyAt ))s"
 	return 0
 }

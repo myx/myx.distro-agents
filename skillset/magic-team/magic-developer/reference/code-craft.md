@@ -31,7 +31,7 @@ Answer each question for every line written or changed. An answer of "I did not 
 1. Which path runs this line, and how often does that path run? (`own-path-only`)
 2. For each loop: how many turns, and what does one turn load, scan or start? (`loop-body-holds-only-its-own-work`)
 3. Is the answer one record? Then is it one lookup? (`one-lookup-not-a-scan`)
-4. What does this call make the interpreter parse, and does the call use all of it? (`load-right-before-use`, `one-operation-one-file`)
+4. What does this call make the interpreter parse, and does the call use all of it? (`load-right-before-use`, `one-operation-one-file`, `insert-short-or-own-file`)
 5. Is any function called from one place, or any variable read once? (`no-single-caller-function`, `no-single-use-variable`)
 6. Does every failure reach the caller as a failure? (`failure-ends-run`, `error-exits-nonzero`)
 7. Was every new check watched to fail? (`red-before-green`)
@@ -57,6 +57,7 @@ It is one subject seen from several sides, and this section, "Loads and contract
 - a file is loaded only on the path that calls into it, once, right before the use.
 - nothing is parsed and nothing is run that the path does not use.
 - files are cut so that a call reads its own operation and no other.
+- text of another language is short and inline, or a file of its own.
 
 A review requires this whole section. Code that breaks it is sent back, whatever else it fixes.
 
@@ -87,6 +88,13 @@ The first costs names x (one parse + one full scan). The second costs one parse,
 ### How files are cut
 
 - `one-operation-one-file`: a multi-operation file is a compact dispatcher whose branch loads the operation's own file. That file is the operation's body, never a function called once. A branch of a few lines stays inline. The parser never reads a 1000-line file for a 2-line operation.
+- `insert-short-or-own-file`: text of another language or format inside a source file is inline, or a file of its own. The test is the one for a function: its size, and what it knows. This holds whatever the two languages are: a program in a script, a query in a program, a template, an XML, JSON or HTML constant, a heredoc body. Ask in this order and stop at the first yes:
+  1. Does it need an escape of the host's quoting? Then it is a file.
+  2. Is it more than 20 lines? Then it is a file.
+  3. Does it carry know-how: a step that needs a comment, a loop, a function, or state kept from one record to the next? Then it is a file, at any size.
+  4. Is it more than 10 lines? Then it is a file, unless every line is plain and of one shape, such as a list of values.
+  5. Otherwise it is inline, written where it is used, and repeated at each site that needs it. No file is made for it.
+- `insert-file-is-a-real-file`: a file made for an insert is written in that language's own standard, under its own extension, beside the code that reads it, and read where it is used. It carries a header comment that says what it takes and what it gives. The file is what gives the text its own formatting and indentation, comments on its lines, its own syntax check, and a name every scan and editor can find. Inline it has none of these, and the host's parser reads it on every load, for every call, whether or not that call uses it.
 - `split-by-feature`: split a file per source, per feature or per operation, never into trivial pieces. Five or more includes of about 1 kB each, loaded on the path, beat one 3000-line file loaded once and run again in many calls inside it. One long algorithm may be one large file, where the most common path threads through all of it.
 - `file-in-its-subsystem`: a subsystem has its own folder, and a file lives in the folder of the subsystem it serves.
 - `internal-step-loads-include`: a command script is for an external call. An internal step loads the exact include it needs, and reaches a tool through its loaded functions. It never re-enters a whole command script. An operator calls the command.

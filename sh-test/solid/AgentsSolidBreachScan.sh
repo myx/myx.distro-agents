@@ -22,7 +22,8 @@
 ##   foreign-store   a file names a store another concern owns, or one only the distro tooling owns (system-index, project.inf).
 ##                   The owner of a file is the one concern whose state it records, wherever it sits: a path into a session
 ##                   folder is matched to its most specific part first (sessionParts), and a concern reading its own part is no row.
-##   duplicate       one awk program text written in more than one file.
+##   duplicate       one awk program of more than ten lines written in more than one file. A shorter one is a trivial, and a
+##                   trivial is repeated inline where it is used.
 ##   trivial         a function of one simple command, or a printf of its arguments, with no API and no comment to
 ##                   keep; a variable of one value read once nearby. Kept for an API, a trap or similar mechanism, or
 ##                   a comment that states why: AgentsSolidTrivials.py names the reason for each name it leaves out.
@@ -216,12 +217,12 @@ rows(){
 				}
 				close(file)
 			}'
-	## duplicate: an awk program of 80+ characters, one row per extra file carrying it. The files selected are those
+	## duplicate: an awk program of more than ten lines, one row per extra file carrying it. A shorter one is a trivial, repeated inline where it is used. The files selected are those
 	## whose awk invocation opens its program quote within 40 characters, and each is read whole so that a program
 	## split over several lines is read on to its closing quote rather than being cut at the line end.
 	grep -rlE --include='*.include' --include='*.sh' "awk [^|]{0,40}'" sh-lib | LC_ALL=C sort |
 		LC_ALL=C awk '
-			BEGIN { quoteChar = "\x27" ; minProgram = 80 ; headMost = 40 }
+			BEGIN { quoteChar = "\x27" ; trivialLines = 10 ; headMost = 40 }
 			{
 				bodyFile = $0 ; lineCount = 0
 				while ((getline bodyText < bodyFile) > 0) { lineCount++ ; bodyLine[lineCount] = bodyText }
@@ -240,7 +241,9 @@ rows(){
 							if ((closeAt = index(bodyLine[aheadLine], quoteChar)) > 0) programText = programText "\n" substr(bodyLine[aheadLine], 1, closeAt - 1)
 							else programText = programText "\n" bodyLine[aheadLine]
 						}
-						if (!closeAt || length(programText) < minProgram) continue
+						if (!closeAt) continue
+						programLines = 0 ; partCount = split(programText, programPart, "\n") ; for (partAt = 1 ; partAt <= partCount ; partAt++) if (programPart[partAt] ~ /[^[:space:]]/) programLines++
+						if (programLines <= trivialLines) continue
 						if (!(programText in firstFile)) { firstFile[programText] = bodyFile ; firstLine[programText] = lineAt ; continue }
 						if (firstFile[programText] == bodyFile) continue
 						printf "duplicate\t%s:%d\tsame awk program as %s:%d\n", bodyFile, lineAt, firstFile[programText], firstLine[programText]

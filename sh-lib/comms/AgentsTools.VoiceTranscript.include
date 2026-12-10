@@ -59,7 +59,7 @@ AgentsToolsVoiceWords(){ ## member, file id -- the annotation standing in the fi
 		elif [ -z "$voiceJson" ] ; then
 			voiceWhy="the speech server gave no answer for the clip"
 		else
-			voiceText="$( printf '%s' "$voiceJson" | awk -v path=text -v optional=1 \
+			voiceText="$( printf '%s' "$voiceJson" | LC_ALL=C awk -v path=text -v optional=1 \
 				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || voiceText=""
 			[ -n "$voiceText" ] || voiceWhy="the speech server gave no words for the clip"
 		fi

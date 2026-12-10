@@ -32,7 +32,7 @@ rigLift="$( awk '
 	inFn { print ; }
 	inFn && /^\}$/ { inFn = 0 ; seen++ ; }
 	END { if ( seen != 4 ) exit 1 ; }
-' <( rigHarnessCat ) "$rigHere/harness/AgentsHarnessModelRound.include" )" || rigRefuse "the five tool-call reading functions were not all found in $rigHarness and AgentsHarnessModelRound.include"
+' <( rigHarnessCat ) )" || rigRefuse "the five tool-call reading functions were not all found in $rigHarness and AgentsHarnessModelRound.include"
 
 rigPass=0
 rigFail=0

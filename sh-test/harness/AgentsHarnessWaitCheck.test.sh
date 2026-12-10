@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check that --wait-for-input and the Wait tool really return, run rather than read. Offline:
 ## a fake curl and file: sources under the rig's tree. What each row guards: MAGIC.md, "AgentsHarnessWaitCheck".
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -143,23 +144,7 @@ rigAtLeast(){ ## value, floor
 rigToolResult(){ ## request-body file, destination file
 	[ -f "$1" ] || { printf 'no-such-request\n' > "$2" ; return 0 ; }
 	## Keeps the first tool result across lines, without the date part.
-	rigReplyBare < "$1" | LC_ALL=C awk '
-		foundResult == 0 {
-			roleAt = index($0, "\"role\":\"tool\"") ;
-			if ( roleAt > 0 ) {
-				bodyText = substr($0, roleAt) ;
-				contentAt = index(bodyText, "\"content\":\"") ;
-				if ( contentAt > 0 ) {
-					bodyText = substr(bodyText, contentAt + 11) ;
-					endAt = index(bodyText, "\"}") ;
-					if ( endAt > 0 ) { bodyText = substr(bodyText, 1, endAt - 1) ; }
-					resultText = bodyText ;
-					foundResult = 1 ;
-				}
-			}
-		}
-		END { if ( foundResult == 0 ) { resultText = "no-tool-result-in-this-request" ; } print resultText ; }
-	' > "$2"
+	rigReplyBare < "$1" | LC_ALL=C awk -f "$rigTest/harness/AgentsHarnessWaitFirstResult.awk" > "$2"
 }
 
 rigPrefix(){ ## file, prefix
@@ -649,24 +634,8 @@ rigNewState(){ ## session id -- the stored wait state directory, present or abse
 rigNewStateFile(){ ## session id
 	[ -f "$rigNewDir/ws/.local/agents/sessions/$1/wait/state" ] && printf present || printf absent
 }
-## The two logs are written in lockstep, one reactions.add per reactions line.
 rigReactionOrder(){ ## "<ts> <name>"
-	awk -v wantLine="$1" '
-		FILENAME == ARGV[1] {
-			if ( $0 == "reactions.add" ) { reactCount++ ; reactAt[reactCount] = FNR ; }
-			if ( $0 == "conversations.replies" && firstRead == 0 ) { firstRead = FNR ; }
-			next
-		}
-		FILENAME == ARGV[2] {
-			lineCount++
-			if ( $0 == wantLine && hitAt == 0 ) { hitAt = lineCount ; }
-		}
-		END {
-			if ( ! hitAt ) { print "absent" ; }
-			else if ( firstRead == 0 ) { print "no-read" ; }
-			else if ( reactAt[hitAt] < firstRead ) { print "before-first-read" ; }
-			else { print "after-first-read" ; }
-		}' "$rigNewDir/curl.log" "$rigNewDir/reactions"
+	awk -v wantLine="$1" -f "$rigTest/harness/AgentsHarnessWaitReactionOrder.awk" "$rigNewDir/curl.log" "$rigNewDir/reactions"
 }
 
 ## 10a. Two or more modes together are ERROR.

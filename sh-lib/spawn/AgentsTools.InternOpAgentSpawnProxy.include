@@ -779,9 +779,10 @@ case "$1" in
 			set +e ; return 1
 		fi
 
-		local spawnCliArgs=( --cli-configured )
+		local spawnCliArgs=( --cli-configured ) spawnConsoleArms=""
+		spawnConsoleArms=" $( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnConsoleArmsScan.awk" "$MMDAPP/DistroAgentsConsole.sh" 2>/dev/null ) "
 		if [ -n "$spawnCliService" ] ; then
-			if ! grep -q -- '--cli)' "$MMDAPP/DistroAgentsConsole.sh" 2>/dev/null ; then
+			if [[ "$spawnConsoleArms" != *' cli '* ]] ; then
 				echo "SETUP_STATUS=console-stale"
 				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --spawn-cli-service $spawnCliService was asked for, but $MMDAPP/DistroAgentsConsole.sh carries no --cli arm, so the service could not be selected and this spawn would have run the console's own default while reporting success. Regenerate it with: DistroAgentsTools.fn.sh --make-console-command" >&2
 				set +e ; return 1
@@ -802,13 +803,13 @@ case "$1" in
 			resumeContextFile=""
 		fi
 
-		if ! awk 'index( $0, "cli-configured" ) { configuredSeen = 1 ; } index( $0, "MDAT_SPAWN_LAUNCH_MARKER" ) { markerSeen = 1 ; } END { exit ! ( configuredSeen && markerSeen ) ; }' "$MMDAPP/DistroAgentsConsole.sh" 2>/dev/null ; then
+		if [[ "$spawnConsoleArms" != *' configured '* ]] ; then
 			echo "SETUP_STATUS=console-stale"
 			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $MMDAPP/DistroAgentsConsole.sh predates --cli-configured or MDAT_SPAWN_LAUNCH_MARKER, so a configured spawn cannot be started here, or its launch could not be told apart from a silent no-op. Spawn an internal agent instead, or regenerate it with: DistroAgentsTools.fn.sh --make-console-command" >&2
 			set +e ; return 1
 		fi
 		## A console predating MDAT_SPAWN_PARTICIPANTS would silently drop them, so refuse.
-		if [ -n "${MDAT_SPAWN_PARTICIPANTS:-}" ] && ! grep -q 'MDAT_SPAWN_PARTICIPANTS' "$MMDAPP/DistroAgentsConsole.sh" 2>/dev/null ; then
+		if [ -n "${MDAT_SPAWN_PARTICIPANTS:-}" ] && [[ "$spawnConsoleArms" != *' participants '* ]] ; then
 			echo "SETUP_STATUS=console-stale"
 			echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $MMDAPP/DistroAgentsConsole.sh predates MDAT_SPAWN_PARTICIPANTS, so the participants of this session ($MDAT_SPAWN_PARTICIPANTS) would not be offered to its executor. Regenerate it with: DistroAgentsTools.fn.sh --make-console-command" >&2
 			set +e ; return 1

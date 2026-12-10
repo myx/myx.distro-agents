@@ -65,7 +65,7 @@ AgentsToolsSlackReadPagedConversation(){
 		## A thread: one call, and `has_more` decides pass-or-fail, never a merge.
 		if [ "$pagedSingleCall" = "true" ] ; then
 			pagedFieldRc=0
-			pagedHasMore="$( printf '%s\n' "$pagedBody" | awk -v path=has_more \
+			pagedHasMore="$( printf '%s\n' "$pagedBody" | LC_ALL=C awk -v path=has_more \
 				-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || pagedFieldRc=$?
 			case "$pagedFieldRc" in
 				0|3)	;;
@@ -86,7 +86,7 @@ AgentsToolsSlackReadPagedConversation(){
 			return 0
 		fi
 		pagedFieldRc=0
-		pagedCursor="$( printf '%s\n' "$pagedBody" | awk -v path=response_metadata.next_cursor \
+		pagedCursor="$( printf '%s\n' "$pagedBody" | LC_ALL=C awk -v path=response_metadata.next_cursor \
 			-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || pagedFieldRc=$?
 		case "$pagedFieldRc" in
 			0)
@@ -553,7 +553,7 @@ AgentsToolsSlackCheck(){ ## <team-member> <magic-team|human-owner|event-track|ev
 					break
 				fi
 				legDmRc=0
-				legDm="$( awk -v path=channel.id \
+				legDm="$( LC_ALL=C awk -v path=channel.id \
 					-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 					<<< "$legInfo" )" || legDmRc=$?
 				if [ "$legDmRc" = "3" ] ; then
