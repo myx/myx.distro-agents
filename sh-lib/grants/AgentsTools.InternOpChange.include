@@ -208,7 +208,7 @@ case "$1" in
 			return 0
 		fi
 		local holdId holdDir holdTotal=0 holdShown=0 holdCounts holdAct="change" holdDiff="" holdCut="" holdPurpose="" holdItem="" holdItemPath="" holdTask="" holdName holdNames="" holdTaskText=""
-		local holdRecord="" holdLine holdCow="" holdThread="" holdSessionText="" holdWhere holdByText holdFileShown holdBody holdOut holdChannel holdTs holdAddressees holdAsking holdAskThread holdPending holdFields
+		local holdRecord="" holdLine holdCow="" holdThread="" holdSessionText="" holdWhere holdByText holdFileShown holdBody holdOut holdChannel holdTs holdAddressees holdAsking holdAskThread holdPending holdFields holdDescription="" holdFieldLine holdFirst
 		local holdDetail="" holdDetailOut="" holdDetailTs=""
 		holdId="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )"
 		if [ -z "$holdId" ] ; then
@@ -268,20 +268,28 @@ case "$1" in
 		type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		AgentsSessionRunRecordInto holdRecord "$holdSession" || :
 		[ -f "$holdRecord" ] || holdRecord=""
-		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-		[ -z "$holdRecord" ] || holdCow="$( AgentsToolsFrontmatterKey "$holdRecord" session-id )"
+		## The record's frontmatter is read once and the three fields taken from it, never a re-read per field.
+		holdCow="" ; holdThread="" ; holdDescription="" ; holdFirst=""
+		if [ -n "$holdRecord" ] ; then
+			while IFS= read -r holdFieldLine || [ -n "$holdFieldLine" ] ; do
+				if [ -z "$holdFirst" ] ; then [ "$holdFieldLine" = "---" ] || break ; holdFirst=1 ; continue ; fi
+				[ "$holdFieldLine" != "---" ] || break
+				case "$holdFieldLine" in
+					'session-id: '*) holdCow="${holdFieldLine#session-id: }" ;;
+					'session-thread: '*) holdThread="${holdFieldLine#session-thread: }" ;;
+					'description: '*) holdDescription="${holdFieldLine#description: }" ;;
+				esac
+			done < "$holdRecord"
+		fi
 		if [ -n "$holdCow" ] ; then
-			type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-			holdThread="$( AgentsToolsFrontmatterKey "$holdRecord" session-thread )"
 			if [ -z "$holdThread" ] || [ "$holdThread" = "-" ] ; then
 				type AgentsSpawnedThreadOfRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 				holdThread="$( AgentsSpawnedThreadOfRecord "$holdRecord" )"
 			fi
 			type AgentsToolsPermissionSetThreadShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetPost.include"
 			type AgentsToolsTaskTextLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.include"
-			type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 			holdSessionText="$( ASKP_F_session_id="${holdCow:0:8}" ASKP_F_session_thread="$( AgentsToolsPermissionSetThreadShown "$holdMember" "$holdThread" )" \
-				ASKP_F_session_description="$( AgentsToolsTaskTextLine "$( AgentsToolsFrontmatterKey "$holdRecord" description )" )" AgentsChangeFill block "Lines/session" 2> /dev/null )" || holdSessionText=""
+				ASKP_F_session_description="$( AgentsToolsTaskTextLine "$holdDescription" )" AgentsChangeFill block "Lines/session" 2> /dev/null )" || holdSessionText=""
 		fi
 		type AgentsToolsPermissionRefusalWhere > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 		holdWhere="$( AgentsToolsPermissionRefusalWhere )"

@@ -53,7 +53,7 @@ type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 		routeRunning="$( AgentsToolsPermissionSessionRunning "$routeSession" )"
 		if ! AgentsToolsPermissionHolds "$routeTo" "$routeTool" "$routeTarget" "$routeSession" > /dev/null 2>&1 ; then
 			routeWhy="$routeTo does not hold $routeTool ${routeTarget:-(any target)}"
-		elif [ "$routeTo" != "magic-coordinator" ] && ! printf '%s\n' "$routeRunning" | grep -q -x -F -- "$routeTo" ; then
+		elif [ "$routeTo" != "magic-coordinator" ] && ! case $'\n'"$routeRunning"$'\n' in *$'\n'"$routeTo"$'\n'*) true ;; *) false ;; esac ; then
 			routeWhy="$routeTo has no live run in this session"
 		fi
 		if [ -z "$routeWhy" ] ; then
@@ -63,7 +63,7 @@ type AgentsToolsPermissionField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.dist
 		while IFS= read -r routeOne ; do
 			routeOne="${routeOne%% *}"
 			[ -n "$routeOne" ] && [ "$routeOne" != "human-owner" ] || continue
-			printf '%s\n' "$routeRunning" | grep -q -x -F -- "$routeOne" || continue
+			case $'\n'"$routeRunning"$'\n' in *$'\n'"$routeOne"$'\n'*) ;; *) continue ;; esac
 			printf 'ROUTE: %s\n' "$routeOne"
 			printf 'ROUTE-REASON: %s, and %s holds it and runs in this session\n' "$routeWhy" "$routeOne"
 			return 0

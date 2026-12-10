@@ -163,7 +163,7 @@ AgentsToolsInquiryMayClose(){ ## member, inquiry item name, reason (may be empty
 ## An inquiry that is open, that is an update request, that has no sender, or that has its answer on record already, is left as it is.
 ## The answer is recorded in the inquiry's `references`. A step that cannot be done prints one line, and the close goes on: this never fails.
 AgentsToolsInquiryNotifyClose(){ ## board item name, with or without .md
-	local closeItem="${1%.md}" closePath="" closeState="" closeNames="" closeName="" closeFile="" closeInbox="" closeAsker="" closeAnswer="" closeStem="" closeRefs="" closeResolution="" closeText="" closeOut="" closeRc=0
+	local closeItem="${1%.md}" closePath="" closeState="" closeNames="" closeName="" closeFile="" closeInbox="" closeAsker="" closeAnswer="" closeStem="" closeRefs="" closeResolution="" closeText="" closeOut="" closeRc=0 closeUpdateKind="" closeFieldLine closeFirst
 	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	[ -n "${MDAT_DATA_ROOT:-}" ] || return 0
@@ -184,16 +184,25 @@ AgentsToolsInquiryNotifyClose(){ ## board item name, with or without .md
 		[ -n "$closeName" ] || continue
 		for closeFile in "$MDAT_DATA_ROOT"/inboxes/*/processed/"$closeName.md" ; do
 			[ -f "$closeFile" ] || continue
-			[ -z "$( AgentsToolsFrontmatterKey "$closeFile" update-kind )" ] || continue
+			## The record's frontmatter is read once and the three fields taken from it, never a re-read per field.
+			closeUpdateKind="" ; closeAsker="" ; closeRefs="" ; closeFirst=""
+			while IFS= read -r closeFieldLine || [ -n "$closeFieldLine" ] ; do
+				if [ -z "$closeFirst" ] ; then [ "$closeFieldLine" = "---" ] || break ; closeFirst=1 ; continue ; fi
+				[ "$closeFieldLine" != "---" ] || break
+				case "$closeFieldLine" in
+					'update-kind: '*) closeUpdateKind="${closeFieldLine#update-kind: }" ;;
+					'from: '*) closeAsker="${closeFieldLine#from: }" ;;
+					'references: '*) closeRefs="${closeFieldLine#references: }" ;;
+				esac
+			done < "$closeFile"
+			[ -z "$closeUpdateKind" ] || continue
 			closeInbox="${closeFile%/processed/*}" ; closeInbox="${closeInbox##*/}"
-			closeAsker="$( AgentsToolsFrontmatterKey "$closeFile" from )"
 			if [ -z "$closeAsker" ] ; then
 				echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: $closeName names no sender in its from header, so its asker is not told of the close of $closeItem -- the close goes on" >&2
 				continue
 			fi
 			closeAnswer="$( AgentsToolsInquiryAnswerName "$closeName.md" )"
 			closeStem="${closeAnswer%.md}"
-			closeRefs="$( AgentsToolsFrontmatterKey "$closeFile" references )"
 			case ",${closeRefs//[[:space:]]/}," in *",$closeStem,"*) continue ;; esac
 			if ! closeOut="$( AgentsToolsInquiryAnswerWrite "$closeInbox" "$closeName.md" "$closeAsker" "$( AgentsToolsInquiryTitle "$closeFile" "$closeName.md" )" "$closeText" 2>&1 )" ; then
 				printf '%s\n' "$closeOut" >&2

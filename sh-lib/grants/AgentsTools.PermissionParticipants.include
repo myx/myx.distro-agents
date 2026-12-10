@@ -123,12 +123,12 @@ AgentsToolsPermissionSessionRunning(){ ## session id (a spawn's own, or the cowo
 	type AgentsToolsRegistryMeasureRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 	runCow="$( AgentsToolsPermissionShareStore "${1:-}" )"
 	[ -n "$runCow" ] || return 0
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+	type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	type AgentsToolsSpawnedRegistryFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || return 1
 	## The registry as it stands (AgentsToolsSpawnedRegistryFileInto), measured for this session's rows: this
 	## runs on each ask routed, so it never rebuilds the registry from every record itself. The measure is
 	## the render's own (AgentsToolsRegistryMeasureRows): one process list, live is never stored.
-	local runRegistry measuredRows="" measuredDated="" measuredAny="false" runRecord=""
+	local runRegistry measuredRows="" measuredDated="" measuredAny="false" runRecord="" runAgentless=""
 	AgentsToolsSpawnedRegistryFileInto runRegistry
 	[ -n "$runRegistry" ] || return 0
 	AgentsToolsRegistryMeasureRows "$runRegistry" "" "$runCow"
@@ -137,7 +137,8 @@ AgentsToolsPermissionSessionRunning(){ ## session id (a spawn's own, or the cowo
 		NF == 13 && $2 == cow && $12 == "running" { print $1 "\t" $8 "\t" $5 ; }' \
 	| while IFS=$'\t' read -r runTracking runSpawn runOwner ; do
 		AgentsSpawnRecordInto runRecord "$MMDAPP" "$runTracking" "$runSpawn" || continue
-		[ "$( AgentsToolsFrontmatterKey "$runRecord" agent-less )" != true ] || continue
+		AgentsToolsFrontmatterKeyInto runAgentless "$runRecord" agent-less
+		[ "$runAgentless" != true ] || continue
 		printf '%s\n' "$runOwner"
 	done | awk '! seen[$0]++'
 }

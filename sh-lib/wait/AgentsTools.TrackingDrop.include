@@ -18,14 +18,15 @@
 ## ONLY THE RUNS THE RENDERING NAMES ARE LOOKED UP: the `[session: <spawn id>]` marks in it, each one's own record read, never every
 ## record the member ever launched (251 on MDV: 261 s for one 9-line rendering, on every read of every Wait round).
 AgentsToolsTrackingDrop(){ ## member
-	local dropText="" dropId dropRecord dropRoute dropMember dropAway=""
+	local dropText="" dropId dropRecord dropRoute dropMember dropAway="" dropParent=""
 	IFS= read -r -d '' dropText || :
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
 	for dropId in $( LC_ALL=C awk '{ while ( match($0, /\[session: [A-Za-z0-9-]*\]/) ) { id = substr($0, RSTART+10, RLENGTH-11) ; if ( !seen[id]++ ) { print id ; } ; $0 = substr($0, RSTART+RLENGTH) ; } }' <<< "$dropText" ) ; do
 		AgentsSessionRunRecordInto dropRecord "$dropId" || continue
-		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-		[ "$( AgentsToolsFrontmatterKey "$dropRecord" parent-member 2> /dev/null )" = "$1" ] || continue
+		type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+		AgentsToolsFrontmatterKeyInto dropParent "$dropRecord" parent-member
+		[ "$dropParent" = "$1" ] || continue
 		dropRoute="$( AgentsToolsRunRoute "$dropRecord" 2> /dev/null )" || :
 		dropMember="$( AgentsToolsRunRouteMember "$dropRoute" 2> /dev/null )" || :
 		[ "$dropMember" = "$1" ] || dropAway="$dropAway $dropId"

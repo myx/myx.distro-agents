@@ -5,7 +5,7 @@
 ## Sourced by the handback branch of AgentsReviewOp, inside a function, with: who handed back, item file name, its spawn id, outcome line (may be empty)
 
 type AgentsReviewTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
-local rpWho="$1" rpItem="${2%.md}" rpSpawn="${3:-}" rpOutcome="${4:-}" rpPath rpRecord="" rpLine rpTask rpName rpNames="" rpTaskText rpCow rpThread rpSessionText=""
+local rpWho="$1" rpItem="${2%.md}" rpSpawn="${3:-}" rpOutcome="${4:-}" rpPath rpRecord="" rpLine rpTask rpName rpNames="" rpTaskText rpCow="" rpThread="" rpSessionText="" rpDescription="" rpFieldLine rpFirst
 local rpBody rpOut rpChannel="" rpTs="" rpAddressees="" rpAsking rpId rpDeliverablesText="" rpDeliverable
 type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 rpPath="$( AgentsToolsDecisionsItemPath "$rpItem" )" || return 0
@@ -28,15 +28,26 @@ rpTaskText="$( ASKP_F_task_title="$( AgentsToolsTaskTextValue "$rpTask" title )"
 type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 AgentsSessionRunRecordInto rpRecord "${rpSpawn:-none}" || :
 [ -f "$rpRecord" ] || rpRecord=""
-rpCow="$( [ -z "$rpRecord" ] || AgentsToolsFrontmatterKey "$rpRecord" session-id )"
+## The record's frontmatter is read once and the three fields taken from it, never a re-read per field.
+rpCow="" ; rpThread="" ; rpDescription="" ; rpFirst=""
+if [ -n "$rpRecord" ] ; then
+	while IFS= read -r rpFieldLine || [ -n "$rpFieldLine" ] ; do
+		if [ -z "$rpFirst" ] ; then [ "$rpFieldLine" = "---" ] || break ; rpFirst=1 ; continue ; fi
+		[ "$rpFieldLine" != "---" ] || break
+		case "$rpFieldLine" in
+			'session-id: '*) rpCow="${rpFieldLine#session-id: }" ;;
+			'session-thread: '*) rpThread="${rpFieldLine#session-thread: }" ;;
+			'description: '*) rpDescription="${rpFieldLine#description: }" ;;
+		esac
+	done < "$rpRecord"
+fi
 if [ -n "$rpCow" ] ; then
-	rpThread="$( AgentsToolsFrontmatterKey "$rpRecord" session-thread )"
 	if [ -z "$rpThread" ] || [ "$rpThread" = "-" ] ; then
 		rpThread="$( AgentsSpawnedThreadOfRecord "$rpRecord" )"
 	fi
 	type AgentsToolsPermissionSetThreadShown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetPost.include"
 	rpSessionText="$( ASKP_F_session_id="${rpCow:0:8}" ASKP_F_session_thread="$( AgentsToolsPermissionSetThreadShown "$rpWho" "$rpThread" )" \
-		ASKP_F_session_description="$( AgentsToolsTaskTextLine "$( AgentsToolsFrontmatterKey "$rpRecord" description )" )" AgentsReviewPromptFill block "Lines/session" 2> /dev/null )" || rpSessionText=""
+		ASKP_F_session_description="$( AgentsToolsTaskTextLine "$rpDescription" )" AgentsReviewPromptFill block "Lines/session" 2> /dev/null )" || rpSessionText=""
 fi
 rpOutcome="$( AgentsToolsTaskTextKept "$rpOutcome" )"
 ## A verdict asked without the declared deliverables is asked blind.

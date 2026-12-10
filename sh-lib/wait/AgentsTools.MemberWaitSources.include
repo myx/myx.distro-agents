@@ -324,7 +324,7 @@
 		fi
 
 		## Every source is resolved to its probe before the wait starts, so a kind this build does not carry is an error at second zero.
-		local checkSource checkKind checkTarget checkFn
+		local checkSource checkKind checkTarget checkFn checkNames=""
 		for checkSource in $waitSources ; do
 			checkKind="${checkSource%%:*}"
 			checkTarget="${checkSource#*:}"
@@ -380,9 +380,10 @@
 				## A scan is one of the tooling's own scans (AgentsToolsInputScanNames); the tags are the member's own; the session chat is a session's.
 				scan:*)
 					type AgentsToolsInputScanNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
-					if ! AgentsToolsInputScanNames | grep -q -x -F -- "$checkTarget" ; then
+					checkNames="$( AgentsToolsInputScanNames )"
+					if ! case $'\n'"$checkNames"$'\n' in *$'\n'"$checkTarget"$'\n'*) true ;; *) false ;; esac ; then
 						echo "WAIT-RESULT: ERROR"
-						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names no scan of the tooling: scan:<scan> takes one of $( AgentsToolsInputScanNames | awk 'NF { if (n++) printf " " ; printf "%s", $0 }' ). Nothing was waited on." >&2
+						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names no scan of the tooling: scan:<scan> takes one of $( printf '%s\n' "$checkNames" | awk 'NF { if (n++) printf " " ; printf "%s", $0 }' ). Nothing was waited on." >&2
 						set +e ; return 1
 					fi
 				;;

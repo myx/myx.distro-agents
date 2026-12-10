@@ -93,16 +93,18 @@ DistroAgentsTestingApplyFloor "$applyRepo" "$applyScratch" "Fix each in the scra
 
 ## mark: records the base of each file and lists it. A file is marked before it is edited; a differing scratch copy is refused.
 DistroAgentsTestingApplyMark(){ ## repository, scratch, package/relative...
-	local markRepo="$1" markScratch="$2" markFile markPkg markRel
+	local markRepo="$1" markScratch="$2" markFile markPkg markRel markSeen=""
 	shift 2
 	[ $# -gt 0 ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: syntax is mark [--repository <path>] [--scratch <path>] <namespace>/<package>/<relative-path>..." >&2 ; return 1 ; }
 	touch "$markScratch/changed-files.txt" 2> /dev/null
+	## The changed-files list is read once and membership tested by a case, never a grep of the growing list per file.
+	markSeen=$'\n'"$( < "$markScratch/changed-files.txt" 2>/dev/null )"$'\n'
 	for markFile in "$@" ; do
 		markPkg="$( DistroAgentsTestingApplyKey "$markFile" )" || : ; markRel="${markFile#"$markPkg"/}"
 		if [ -z "$markPkg" ] || [ -z "$markRel" ] ; then
 			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: not <namespace>/<package>/<relative-path>: $markFile" >&2 ; continue
 		fi
-		if grep -Fxq -- "$markFile" "$markScratch/changed-files.txt" ; then echo "already marked: $markFile" ; continue ; fi
+		if case "$markSeen" in *$'\n'"$markFile"$'\n'*) true ;; *) false ;; esac ; then echo "already marked: $markFile" ; continue ; fi
 		if [ -f "$markRepo/source/$markPkg/$markRel" ] ; then
 			if [ -f "$markScratch/source/$markPkg/$markRel" ] && ! cmp -s "$markRepo/source/$markPkg/$markRel" "$markScratch/source/$markPkg/$markRel" ; then
 				echo "🙋 WARNING: REFUSED: $markFile -- the scratch copy is not live's text now: level it before marking, and mark before editing" >&2
@@ -113,7 +115,7 @@ DistroAgentsTestingApplyMark(){ ## repository, scratch, package/relative...
 				cp -p "$markRepo/source/$markPkg/$markRel" "$markScratch/base/$markPkg/$markRel" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: could not record the base of $markFile" >&2 ; return 1 ; }
 			fi
 		fi
-		printf '%s\n' "$markFile" >> "$markScratch/changed-files.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: could not list $markFile" >&2 ; return 1 ; }
+		printf '%s\n' "$markFile" >> "$markScratch/changed-files.txt" && markSeen="$markSeen$markFile"$'\n' || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: could not list $markFile" >&2 ; return 1 ; }
 		echo "marked: $markFile"
 	done
 	return 0
@@ -121,7 +123,7 @@ DistroAgentsTestingApplyMark(){ ## repository, scratch, package/relative...
 
 ## level: brings unmarked scratch files level with live, never over an edit of this work or of anybody else. See MAGIC.md.
 DistroAgentsTestingApplyLevel(){ ## repository, scratch
-	local levelRepo="$1" levelScratch="$2" levelPkg levelPkgName levelFile levelLive levelCopy levelConflict=0 levelKept levelSum levelList levelLine levelItem
+	local levelRepo="$1" levelScratch="$2" levelPkg levelPkgName levelFile levelLive levelCopy levelConflict=0 levelKept levelSum levelList levelLine levelItem levelSeen=""
 	[ -f "$levelScratch/packages.txt" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: $levelScratch/packages.txt is not there" >&2 ; return 1 ; }
 	touch "$levelScratch/changed-files.txt" "$levelScratch/levelled.sums" 2> /dev/null
 	while IFS= read -r levelPkg ; do
@@ -138,6 +140,8 @@ DistroAgentsTestingApplyLevel(){ ## repository, scratch
 		levelList="$( rsync -rtpiOn8 --delete --out-format='%i %n' --exclude='.DS_Store' --exclude='Icon?' --exclude='._*' --exclude='.Spotlight-V100' --exclude='.Trashes' --exclude='.*' --exclude='CVS' --exclude='node_modules/' --exclude='__pycache__/' "$levelLive/" "$levelCopy/" 2>&1 )" || {
 			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool level: the dry run of $levelPkg failed, so nothing is levelled: $levelList" >&2 ; return 1
 		}
+		## The changed-files list is read once and membership tested by a case, never a grep per file.
+		levelSeen=$'\n'"$( < "$levelScratch/changed-files.txt" 2>/dev/null )"$'\n'
 		while IFS= read -r levelLine ; do
 			[ -n "$levelLine" ] || continue
 			levelItem="${levelLine%% *}" ; levelFile="${levelLine#* }"
@@ -145,7 +149,7 @@ DistroAgentsTestingApplyLevel(){ ## repository, scratch
 			case "$levelItem" in
 				'*deleting')
 					[ -f "$levelCopy/$levelFile" ] || continue
-					if grep -Fxq -- "$levelPkg/$levelFile" "$levelScratch/changed-files.txt" ; then
+					if case "$levelSeen" in *$'\n'"$levelPkg/$levelFile"$'\n'*) true ;; *) false ;; esac ; then
 						[ -f "$levelScratch/base/$levelPkg/$levelFile" ] || echo "mine, new in the scratch: $levelPkg/$levelFile"
 					## Removed only where a level put it there and it is still what that level left: else it is a builder's new file, and is kept.
 					elif [ "$( awk -v sumKey="$levelPkg/$levelFile" '$1 == sumKey { print $2 ; }' "$levelScratch/levelled.sums" | tail -1 )" = "$( cksum < "$levelCopy/$levelFile" 2> /dev/null | awk '{ print $1 "-" $2 ; }' )" ] ; then
@@ -159,7 +163,7 @@ DistroAgentsTestingApplyLevel(){ ## repository, scratch
 				*) continue ;;
 			esac
 			if [ -f "$levelCopy/$levelFile" ] && cmp -s "$levelLive/$levelFile" "$levelCopy/$levelFile" ; then continue ; fi
-			if grep -Fxq -- "$levelPkg/$levelFile" "$levelScratch/changed-files.txt" ; then
+			if case "$levelSeen" in *$'\n'"$levelPkg/$levelFile"$'\n'*) true ;; *) false ;; esac ; then
 				if [ -f "$levelScratch/base/$levelPkg/$levelFile" ] && cmp -s "$levelLive/$levelFile" "$levelScratch/base/$levelPkg/$levelFile" ; then
 					echo "mine, live still at its base: $levelPkg/$levelFile"
 				else

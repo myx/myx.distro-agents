@@ -147,9 +147,10 @@ AgentsWaitScanInputKeep(){ ## scan, the file holding the report
 ## already. The run's own file of the scan is still kept current. A report that says `# ready: <N>` above 0, and a read that waits for no session -- a
 ## mode once, a call with no mode, the wait of a start with no session -- return the report as they always did.
 AgentsWaitProbeScan(){
-	local probeMember="$1" probeScan="$2" probeOut="$4" probeKept probeSum probeKey probeStored="" probeViewFile=""
+	local probeMember="$1" probeScan="$2" probeOut="$4" probeKept probeSum probeKey probeStored="" probeViewFile="" probeNames=""
 	type AgentsToolsInputScanNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include" || return 2
-	AgentsToolsInputScanNames | LC_ALL=C grep -q -x -- "$probeScan" || return 2
+	probeNames="$( AgentsToolsInputScanNames )"
+	case $'\n'"$probeNames"$'\n' in *$'\n'"$probeScan"$'\n'*) ;; *) return 2 ;; esac
 	## The scan's own include, never the dispatcher, which is no command on a console.
 	local probeScanRc=0
 	case "$probeScan" in

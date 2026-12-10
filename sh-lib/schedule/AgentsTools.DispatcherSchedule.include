@@ -1593,7 +1593,7 @@ AgentsToolsScheduleStartPending(){
 						AgentsToolsSpawnedAllRecordsInto pendRecords
 						pendVerdict=fresh
 						case "$( grep -l -F "Board item $pendName" ${pendRecords[@]+"${pendRecords[@]}"} /dev/null 2> /dev/null \
-							| LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleRunStarts.awk" 2> /dev/null | LC_ALL=C sort | tail -n 1 )" in
+							| LC_ALL=C tr '\n' '\0' | LC_ALL=C xargs -0 awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsScheduleRunStarts.awk" 2> /dev/null | LC_ALL=C awk 'NR == 1 || $0 > maxStart { maxStart = $0; } END { print maxStart; }' )" in
 							*$'\t'*.verify.routine.md*) pendVerdict=stale ;;
 						esac
 						{ mkdir -p "$MMDAPP/.local/agents/schedule/verify-stale" && printf '%s\n' "$pendVerdict" > "$MMDAPP/.local/agents/schedule/verify-stale/$pendName" ; } 2> /dev/null || :
