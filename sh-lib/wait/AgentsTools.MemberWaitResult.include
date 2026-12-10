@@ -105,7 +105,7 @@
 
 		## Committed before it is said: floors are stored before the first result line. A failed seen reaction never stops the wait.
 		if [ "$waitOutcome" = "RECEIVED" ] ; then
-			local commitHit commitIndex commitTs
+			local commitHit commitIndex commitTs waitNowLine
 			for commitHit in $waitHits ; do
 				commitIndex="${commitHit%%=*}"
 				case "${commitHit#*=}" in
@@ -120,7 +120,7 @@
 					mentions:*) type AgentsWaitMentionsCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitMentions.include" ; AgentsWaitMentionsCommit "$memberName" "$waitDir/now.$commitIndex.newest" ;;
 					dms:*) type AgentsWaitDmsCommit > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.include" ; AgentsWaitDmsCommit "$memberName" "$waitDir/now.$commitIndex.newest" ;;
 					slack:*)
-						commitTs="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { newestStamp = $1; } END { if (newestStamp != "") print newestStamp; }' "$waitDir/now.$commitIndex" )"
+						commitTs="" ; while IFS= read -r waitNowLine ; do case "$waitNowLine" in [0-9]*.[0-9]*' | '*) commitTs="${waitNowLine%% *}" ;; esac ; done < "$waitDir/now.$commitIndex"
 						[ -z "$commitTs" ] || waitFloorNew[$commitIndex]="$commitTs"
 					;;
 				esac
@@ -302,13 +302,13 @@
 							[ "$waitSenderId" != "$waitSenderOwner" ] || continue
 							! LC_ALL=C grep -q "^$waitSenderId$waitSenderTab" "$waitSenderMap" || continue
 							## The mark record and scope, looked up in the kept index read once above, never a per-sender walk of the contacts.
-							waitSenderRow="$( printf '%s\n' "$waitSenderIndex" | LC_ALL=C awk -F'\t' -v senderId="$waitSenderId" '$1 == senderId { print $2 ( $4 != "-" ? " (" $4 ")" : "" ) ; exit ; }' )"
+							waitSenderRow="$( LC_ALL=C awk -F'\t' -v senderId="$waitSenderId" '$1 == senderId { print $2 ( $4 != "-" ? " (" $4 ")" : "" ) ; exit ; }' <<< "$waitSenderIndex" )"
 							## A person with no record is recorded on contact, from the Slack profile (--contacted-by), and read again.
 							if [ -z "$waitSenderRow" ] ; then
 								## In a subshell: the recorder keeps the contact store's state in globals, which stay out of the wait.
 								if ( AgentsToolsContactsContactedBy --contacted-by "$waitSenderId" ) > /dev/null 2>&1 < /dev/null ; then
 									waitSenderIndex="$( AgentsToolsContactsSlackIndex 2>/dev/null )" || :
-									waitSenderRow="$( printf '%s\n' "$waitSenderIndex" | LC_ALL=C awk -F'\t' -v senderId="$waitSenderId" '$1 == senderId { print $2 ( $4 != "-" ? " (" $4 ")" : "" ) ; exit ; }' )"
+									waitSenderRow="$( LC_ALL=C awk -F'\t' -v senderId="$waitSenderId" '$1 == senderId { print $2 ( $4 != "-" ? " (" $4 ")" : "" ) ; exit ; }' <<< "$waitSenderIndex" )"
 									[ -z "$waitSenderRow" ] || waitSenderRow="$waitSenderRow, first contact: recorded now from the Slack profile alone (tier-contact where it has an organisation); DistroAgentsContacts.fn.sh --contacted-by $waitSenderId gives the rules and the next step"
 								fi
 							fi
@@ -415,7 +415,7 @@
 					## The newest ts of a Slack rendering is the floor a continued wait takes; other listings name none.
 					case "${waitHit#*=}" in
 						slack:*)
-							waitLastTs="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { newestStamp = $1; } END { if (newestStamp != "") print newestStamp; }' "$waitDir/now.$waitHitIndex" )"
+							waitLastTs="" ; while IFS= read -r waitNowLine ; do case "$waitNowLine" in [0-9]*.[0-9]*' | '*) waitLastTs="${waitNowLine%% *}" ;; esac ; done < "$waitDir/now.$waitHitIndex"
 							[ -n "$waitLastTs" ] || continue
 							waitFloorNew[$waitHitIndex]="$waitLastTs"
 							## One hit reads as it always did; several name the source each ts belongs to.

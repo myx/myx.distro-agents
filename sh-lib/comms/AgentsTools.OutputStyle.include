@@ -138,7 +138,7 @@ AgentsToolsOutputStyleRefusal(){ ## acting member, declared group, destination, 
 		## the declaration queue alone, so a full queue stops a declared send and
 		## never an ordinary one.
 		## The queue is the day's declarations of every machine: the union of the day's files, those of the days before this change included.
-		if [ "$( cat "$MDAT_DATA_ROOT/audit/declaration-$( date -u +%Y%m%dT0000Z )"-output-style.md "$MDAT_DATA_ROOT/audit/declaration-$( date -u +%Y%m%dT0000Z )"-*-output-style.md 2>/dev/null | awk 'END { print NR ; }' )" -ge 1000 ] ; then
+		if [ "$( awk 'END { print NR ; }' "$MDAT_DATA_ROOT/audit/declaration-$( date -u +%Y%m%dT0000Z )"-output-style.md "$MDAT_DATA_ROOT/audit/declaration-$( date -u +%Y%m%dT0000Z )"-*-output-style.md 2>/dev/null )" -ge 1000 ] ; then
 			echo "⛔ ERROR: $MDSC_CMD: THE DECLARATION QUEUE IS FULL at 1000 entries, so this declared send was refused and NOTHING WAS SENT. This is NOT a style refusal and the text passed the floor. magic-librarian drains the queue; until it does, a --text-group send cannot be recorded, and recording it is what makes the declaration real. An ordinary message-group send is unaffected." >&2
 			return 1
 		fi

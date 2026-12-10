@@ -39,30 +39,44 @@ AgentsToolsEscalationUpsert(){ ## record file, key, value, ...
 
 ## The result lines of an answered record, as it was recorded.
 AgentsToolsEscalationRecorded(){ ## record file, request id
-	local recordedValue
+	## The frontmatter is read once and every field taken from it, never a re-read of the file per field.
+	local recordedLine recordedField="" recordedText="" recordedBy="" recordedClosed="" recordedGrant="" recordedChange=""
+	while IFS= read -r recordedLine ; do
+		case "$recordedLine" in
+			'# '*) break ;;
+			'verdict: '*) recordedField="${recordedLine#verdict: }" ;;
+			'verdict-text: '*) recordedText="${recordedLine#verdict-text: }" ;;
+			'answered-by: '*) recordedBy="${recordedLine#answered-by: }" ;;
+			'closed-by: '*) recordedClosed="${recordedLine#closed-by: }" ;;
+			'grant: '*) recordedGrant="${recordedLine#grant: }" ;;
+			'change-outcome: '*) recordedChange="${recordedLine#change-outcome: }" ;;
+		esac
+	done < "$1"
 	printf 'ESCALATION: %s answered\n' "$2"
-	printf 'VERDICT: %s\n' "$( AgentsToolsEscalationField "$1" verdict )"
-	recordedValue="$( AgentsToolsEscalationField "$1" verdict-text )"
-	[ -z "$recordedValue" ] || printf 'VERDICT-TEXT: %s\n' "$recordedValue"
-	printf 'ANSWERED-BY: %s\n' "$( AgentsToolsEscalationField "$1" answered-by )"
-	recordedValue="$( AgentsToolsEscalationField "$1" closed-by )"
-	[ -z "$recordedValue" ] || printf 'CLOSED-BY: %s\n' "$recordedValue"
-	recordedValue="$( AgentsToolsEscalationField "$1" grant )"
-	[ -z "$recordedValue" ] || printf 'GRANT: %s\n' "$recordedValue"
-	recordedValue="$( AgentsToolsEscalationField "$1" change-outcome )"
-	[ -z "$recordedValue" ] || printf 'CHANGE: %s\n' "$recordedValue"
+	printf 'VERDICT: %s\n' "$recordedField"
+	[ -z "$recordedText" ] || printf 'VERDICT-TEXT: %s\n' "$recordedText"
+	printf 'ANSWERED-BY: %s\n' "$recordedBy"
+	[ -z "$recordedClosed" ] || printf 'CLOSED-BY: %s\n' "$recordedClosed"
+	[ -z "$recordedGrant" ] || printf 'GRANT: %s\n' "$recordedGrant"
+	[ -z "$recordedChange" ] || printf 'CHANGE: %s\n' "$recordedChange"
 }
 
 ## What an allow would approve, as `<tool>\t<target>` lines: a permission's refused call, a set's every entry.
 AgentsToolsEscalationAsked(){ ## record file
-	local askedKind askedSession askedRefusal askedLine askedTool="" askedTarget=""
-	askedKind="$( AgentsToolsEscalationField "$1" kind )"
+	local askedKind="" askedSession="" askedRefusal="" askedLine askedTool="" askedTarget=""
+	## The frontmatter is read once and the three fields taken from it, never a re-read of the file per field.
+	while IFS= read -r askedLine ; do
+		case "$askedLine" in
+			'# '*) break ;;
+			'kind: '*) askedKind="${askedLine#kind: }" ;;
+			'session-id: '*) askedSession="${askedLine#session-id: }" ;;
+			'refusal-id: '*) askedRefusal="${askedLine#refusal-id: }" ;;
+		esac
+	done < "$1"
 	case "$askedKind" in
 		permission)
 			type AgentsToolsPermissionRecordDecode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 			type AgentsSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-			askedSession="$( AgentsToolsEscalationField "$1" session-id )"
-			askedRefusal="$( AgentsToolsEscalationField "$1" refusal-id )"
 			AgentsSessionRefusalHeadersInto "$askedSession" "$askedRefusal" askedTool=tool askedTarget=target || return 0
 			[ -n "$askedTool" ] || return 0
 			printf '%s\t%s\n' "$askedTool" "$( AgentsToolsPermissionRecordDecode "$askedTarget" )"
@@ -88,13 +102,19 @@ AgentsToolsEscalationFolderOffered(){ ## record file, optional: project (default
 
 ## What the folder or project answer grants, worked out from the refusal record when asked; rc 1 for none.
 AgentsToolsEscalationFolder(){ ## record file, optional: project (default: folder)
-	local folderSession folderRefusal folderTool folderTarget folderEntry=AgentsToolsPermissionFolderEntry
+	local folderSession="" folderRefusal="" folderFieldLine folderTool folderTarget folderEntry=AgentsToolsPermissionFolderEntry
 	[ "${2:-folder}" != "project" ] || folderEntry=AgentsToolsPermissionProjectEntry
 	[ -n "$( AgentsToolsEscalationFolderOffered "$1" "${2:-folder}" )" ] || return 1
 	type AgentsToolsPermissionRecordDecode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 	type AgentsSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-	folderSession="$( AgentsToolsEscalationField "$1" session-id )"
-	folderRefusal="$( AgentsToolsEscalationField "$1" refusal-id )"
+	## The frontmatter is read once and both fields taken from it, never a re-read per field.
+	while IFS= read -r folderFieldLine ; do
+		case "$folderFieldLine" in
+			'# '*) break ;;
+			'session-id: '*) folderSession="${folderFieldLine#session-id: }" ;;
+			'refusal-id: '*) folderRefusal="${folderFieldLine#refusal-id: }" ;;
+		esac
+	done < "$1"
 	AgentsSessionRefusalHeadersInto "$folderSession" "$folderRefusal" folderTool=tool folderTarget=target || return 1
 	type "$folderEntry" > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 	"$folderEntry" "$folderTool" "$( AgentsToolsPermissionRecordDecode "$folderTarget" )" "$folderSession"
@@ -125,18 +145,31 @@ AgentsToolsEscalationNote(){ ## block `<Section>/<heading>`
 ## Says once, in the thread an answer was read in, what was read and done; never fails its caller.
 AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denied|edit|taken|applied|rejected|not-applied|not-yet|sent-up), verdict, answered by, read in the forward's thread (non-empty|empty), reason or the answer's text, who it goes to now (sent-up)
 	local cfFile="$1" cfId="$2" cfBlock="$3" cfVerdict="$4" cfBy="$5" cfForward="${6:-}" cfReason="${7:-}" cfHolder="${8:-}"
-	local cfKind cfChannel cfThread cfBot="" cfMark cfText="" cfOwner cfWho cfAsked cfTool="" cfTarget="" cfScope="" cfParts="" cfCount=0 cfLine cfArgs
-	cfKind="$( AgentsToolsEscalationField "$cfFile" kind )"
-	cfChannel="$( AgentsToolsEscalationField "$cfFile" channel )" ; cfThread="$( AgentsToolsEscalationField "$cfFile" thread-ts )"
-	[ "$( AgentsToolsEscalationField "$cfFile" ask-identity )" != "bot" ] || cfBot=1
+	local cfKind="" cfChannel="" cfThread="" cfAskIdentity="" cfForwardChannel="" cfForwardThread="" cfOwner="" cfSession="" cfRefusal="" cfBot="" cfMark cfText="" cfWho cfAsked cfTool="" cfTarget="" cfScope="" cfParts="" cfCount=0 cfLine cfArgs cfFieldLine
+	## The frontmatter is read once and every field taken from it, never a re-read of the file per field.
+	while IFS= read -r cfFieldLine ; do
+		case "$cfFieldLine" in
+			'# '*) break ;;
+			'kind: '*) cfKind="${cfFieldLine#kind: }" ;;
+			'channel: '*) cfChannel="${cfFieldLine#channel: }" ;;
+			'thread-ts: '*) cfThread="${cfFieldLine#thread-ts: }" ;;
+			'ask-identity: '*) cfAskIdentity="${cfFieldLine#ask-identity: }" ;;
+			'forward-channel: '*) cfForwardChannel="${cfFieldLine#forward-channel: }" ;;
+			'forward-ts: '*) cfForwardThread="${cfFieldLine#forward-ts: }" ;;
+			'owner: '*) cfOwner="${cfFieldLine#owner: }" ;;
+			'session-id: '*) cfSession="${cfFieldLine#session-id: }" ;;
+			'refusal-id: '*) cfRefusal="${cfFieldLine#refusal-id: }" ;;
+		esac
+	done < "$cfFile"
+	[ "$cfAskIdentity" != "bot" ] || cfBot=1
 	if [ -n "$cfForward" ] ; then
-		cfChannel="$( AgentsToolsEscalationField "$cfFile" forward-channel )" ; cfThread="$( AgentsToolsEscalationField "$cfFile" forward-ts )" ; cfBot=1
+		cfChannel="$cfForwardChannel" ; cfThread="$cfForwardThread" ; cfBot=1
 	fi
 	[ -n "$cfChannel" ] && [ -n "$cfThread" ] || return 0
 	cfMark="$( printf '%s' "$cfBlock:$cfVerdict:$cfBy" | cksum )"
 	cfMark="${cfFile%.md}.confirmed.${cfMark//[$' \t']/}"
 	( set -o noclobber ; : > "$cfMark" ) 2> /dev/null || return 0
-	cfOwner="$( AgentsToolsEscalationField "$cfFile" owner )" ; cfWho="$cfOwner"
+	cfWho="$cfOwner"
 	type AgentsToolsPermissionPartyName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 	case "$cfKind" in
 		permission)
@@ -144,7 +177,7 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 			cfTool="${cfAsked%%$'\t'*}" ; cfTarget="${cfAsked#*$'\t'}"
 			## A call refused for a contact is granted to the contact, not to the member that asked.
 			type AgentsSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-			AgentsSessionRefusalHeadersInto "$( AgentsToolsEscalationField "$cfFile" session-id )" "$( AgentsToolsEscalationField "$cfFile" refusal-id )" cfLine=owner || :
+			AgentsSessionRefusalHeadersInto "$cfSession" "$cfRefusal" cfLine=owner || :
 			case "$cfLine" in contact:?*) cfWho="$cfLine" ;; esac
 			case "$cfVerdict" in
 				## For a folder or project answer, what was granted is what its set keeps.
@@ -243,11 +276,19 @@ AgentsToolsEscalationForwardPost(){ ## record file, request id, forwarded by, wh
 AgentsToolsEscalationReroute(){ ## record file, request id, approver, what is not held, the verdict that is not applied, read in the forward's thread (non-empty|empty)
 	type AgentsToolsPermissionPartyName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 	type AgentsToolsPermissionShownTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
-	local rrFile="$1" rrId="$2" rrBy="$3" rrWhat="$4" rrVerdict="${5:-}" rrFromForward="${6:-}" rrTool rrTarget rrHolder="" rrTo rrOut="" rrSession rrRunning rrOne rrThread="" rrWhy rrOwner rrSaid="" rrNote=""
+	local rrFile="$1" rrId="$2" rrBy="$3" rrWhat="$4" rrVerdict="${5:-}" rrFromForward="${6:-}" rrTool rrTarget rrHolder="" rrTo="" rrOut="" rrSession="" rrRunning rrOne rrThread="" rrWhy rrOwner="" rrSaid="" rrNote="" rrItem="" rrForwardTs="" rrFieldLine
 	rrTool="${rrWhat%%$'\t'*}" ; rrTarget="${rrWhat#*$'\t'}"
-	rrTo="$( AgentsToolsEscalationField "$rrFile" address-to )"
-	rrOwner="$( AgentsToolsEscalationField "$rrFile" owner )"
-	rrSession="$( AgentsToolsEscalationField "$rrFile" session-id )"
+	## The record's fields are read once, never a re-read per field.
+	while IFS= read -r rrFieldLine ; do
+		case "$rrFieldLine" in
+			'# '*) break ;;
+			'address-to: '*) rrTo="${rrFieldLine#address-to: }" ;;
+			'owner: '*) rrOwner="${rrFieldLine#owner: }" ;;
+			'session-id: '*) rrSession="${rrFieldLine#session-id: }" ;;
+			'item: '*) rrItem="${rrFieldLine#item: }" ;;
+			'forward-ts: '*) rrForwardTs="${rrFieldLine#forward-ts: }" ;;
+		esac
+	done < "$rrFile"
 	rrWhy="$rrBy does not hold $rrTool ${rrTarget:-(any target)}"
 	type AgentsToolsPermissionSessionRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionParticipants.include"
 	## The reason as a post says it; the record keeps the exact target.
@@ -256,7 +297,7 @@ AgentsToolsEscalationReroute(){ ## record file, request id, approver, what is no
 	while IFS= read -r rrOne ; do
 		[ -n "$rrOne" ] && [ "$rrOne" != "human-owner" ] || continue
 		case $'\n'"$rrRunning"$'\n' in *$'\n'"$rrOne"$'\n'*) rrHolder="$rrOne" ; break ;; esac
-	done <<< "$( AgentsToolsPermissionHoldersPrint "$rrTool" "$rrTarget" --session-id "$rrSession" --task "$( AgentsToolsEscalationField "$rrFile" item )" \
+	done <<< "$( AgentsToolsPermissionHoldersPrint "$rrTool" "$rrTarget" --session-id "$rrSession" --task "$rrItem" \
 		--exclude "$rrOwner" --exclude "$rrBy" --exclude "$rrTo" 2>/dev/null | sed -n 's/^HOLDER: \([^ ]*\) .*$/\1/p' )"
 	## A holder is told in the session's thread, or it cannot be reached.
 	[ -z "$rrHolder" ] || rrThread="$( AgentsToolsPermissionSessionThread "$rrSession" )"
@@ -273,7 +314,7 @@ AgentsToolsEscalationReroute(){ ## record file, request id, approver, what is no
 	if [ -z "$rrHolder" ] ; then
 		rrHolder="human-owner"
 		## Posted to the human-owner once, by whoever the request is addressed to now: for a routine, the executor answering.
-		if [ "$rrTo" != "human-owner" ] && [ -z "$( AgentsToolsEscalationField "$rrFile" forward-ts )" ] ; then
+		if [ "$rrTo" != "human-owner" ] && [ -z "$rrForwardTs" ] ; then
 			local rrForwardBy="$rrTo"
 			case "$rrTo" in *.routine) rrForwardBy="$rrBy" ;; esac
 			rrOut="$( AgentsToolsEscalationForwardPost "$rrFile" "$rrId" "$rrForwardBy" "${rrSaid:-$rrWhy}" 2>&1 )" || {
@@ -430,8 +471,17 @@ AgentsToolsEscalationNoteFieldInto(){ ## variable, note file, key
 
 ## After the record closed: keeps the note's fields on it, writes Decisions once, marks the note applied.
 AgentsToolsEscalationApplyFinish(){ ## record file, request id
-	local finishFile="$1" finishId="$2" finishNote="$( AgentsToolsEscalationClaimDir "$1" )/verdict" finishValue finishItem finishPath
+	local finishFile="$1" finishId="$2" finishNote="$( AgentsToolsEscalationClaimDir "$1" )/verdict" finishValue finishItem="" finishPath finishChannel="" finishQuestionTs="" finishFieldLine
 	[ -f "$finishNote" ] || return 0
+	## The record's fields are read once, never a re-read per field.
+	while IFS= read -r finishFieldLine ; do
+		case "$finishFieldLine" in
+			'# '*) break ;;
+			'channel: '*) finishChannel="${finishFieldLine#channel: }" ;;
+			'question-ts: '*) finishQuestionTs="${finishFieldLine#question-ts: }" ;;
+			'item: '*) finishItem="${finishFieldLine#item: }" ;;
+		esac
+	done < "$finishFile"
 	## Kept on the record, so a later read reports the same result the answer did.
 	set --
 	AgentsToolsEscalationNoteFieldInto finishValue "$finishNote" text
@@ -446,13 +496,12 @@ AgentsToolsEscalationApplyFinish(){ ## record file, request id
 	[ -z "$finishValue" ] || set -- "$@" change-outcome "$finishValue"
 	## The thread stays watched: later messages are clarifications.
 	AgentsToolsEscalationNoteFieldInto finishValue "$finishNote" floor
-	[ -z "$( AgentsToolsEscalationField "$finishFile" channel )" ] \
-		|| set -- "$@" follow-floor "${finishValue:-$( AgentsToolsEscalationField "$finishFile" question-ts )}"
+	[ -z "$finishChannel" ] \
+		|| set -- "$@" follow-floor "${finishValue:-$finishQuestionTs}"
 	[ $# -eq 0 ] || AgentsToolsEscalationUpsert "$finishFile" "$@" \
 		|| echo "⚠️ WARNING: $MDSC_CMD: the verdict is applied, but its text or grant line is not kept on $finishId" >&2
 	## The verdict, with its text, on the ask's item, where a reopened task reads it: once.
 	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-	finishItem="$( AgentsToolsEscalationField "$finishFile" item )"
 	AgentsToolsEscalationNoteFieldInto finishValue "$finishNote" verdict
 	if [ -n "$finishItem" ] && finishPath="$( AgentsToolsDecisionsItemPath "$finishItem" 2>/dev/null )" \
 		&& askMark="($finishId" verdictMark=" -> $finishValue" awk 'index( $0, ENVIRON["askMark"] ) && index( $0, ENVIRON["verdictMark"] ) { verdictFound = 1 ; exit ; } END { exit ! verdictFound ; }' "$finishPath" 2>/dev/null ; then
@@ -465,10 +514,23 @@ AgentsToolsEscalationApplyFinish(){ ## record file, request id
 
 ## Applies one verdict to one open record under the claim; rc 5 not applied, rc 4 nothing noted. Prints result lines.
 AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text, answered by, optional answering session, optional closed-by (readback), optional follow floor, optional: read in the forward's thread (non-empty), optional: ts of the answer message in the question's own thread
-	local applyFile="$1" applyId="$2" applyVerdict="$3" applyText="$4" applyBy="$5" applyAnswerSession="${6:-}" applyClosedBy="${7:-}" applyFloor="${8:-}" applyFromForward="${9:-}" applyAnswerTs="${10:-}" applyKind applySession applyDir applyRefusal applyGrant=""
+	local applyFile="$1" applyId="$2" applyVerdict="$3" applyText="$4" applyBy="$5" applyAnswerSession="${6:-}" applyClosedBy="${7:-}" applyFloor="${8:-}" applyFromForward="${9:-}" applyAnswerTs="${10:-}" applyKind="" applySession="" applyDir applyRefusal="" applyGrant="" applyAddressTo="" applyItem="" applyOwner="" applyQuestionTs="" applyFieldLine
 	## allow-folder and allow-project grant what is worked out now; where none can be, the request stays open.
 	local applyFolder="" applyWide=""
-	case "$( AgentsToolsEscalationField "$applyFile" kind ):$applyVerdict" in
+	## The record's immutable fields are read once up front; only status/answered-by/verdict, which a rival answer may change, are read again after the claim.
+	while IFS= read -r applyFieldLine ; do
+		case "$applyFieldLine" in
+			'# '*) break ;;
+			'kind: '*) applyKind="${applyFieldLine#kind: }" ;;
+			'session-id: '*) applySession="${applyFieldLine#session-id: }" ;;
+			'refusal-id: '*) applyRefusal="${applyFieldLine#refusal-id: }" ;;
+			'address-to: '*) applyAddressTo="${applyFieldLine#address-to: }" ;;
+			'item: '*) applyItem="${applyFieldLine#item: }" ;;
+			'owner: '*) applyOwner="${applyFieldLine#owner: }" ;;
+			'question-ts: '*) applyQuestionTs="${applyFieldLine#question-ts: }" ;;
+		esac
+	done < "$applyFile"
+	case "$applyKind:$applyVerdict" in
 		permission:allow-folder|permission:allow-project) applyWide="${applyVerdict#allow-}" ;;
 	esac
 	if [ -n "$applyWide" ] ; then
@@ -483,10 +545,9 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 		fi
 	fi
 	## An allow counts only from a holder; a console's answer is held to agentsEscalationCapacity.
-	case "$( AgentsToolsEscalationField "$applyFile" kind ):$applyVerdict" in
+	case "$applyKind:$applyVerdict" in
 		permission:allow-*|permission-set:allow-set)
-			local applyAsked applySession="" applyHolder="${agentsEscalationCapacity:-$applyBy}"
-			applySession="$( AgentsToolsEscalationField "$applyFile" session-id )"
+			local applyAsked applyHolder="${agentsEscalationCapacity:-$applyBy}"
 			while IFS= read -r applyAsked ; do
 				[ -n "$applyAsked" ] || continue
 				case "$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-holds "$applyHolder" "${applyAsked%%$'\t'*}" "${applyAsked#*$'\t'}" \
@@ -509,7 +570,6 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 		printf 'ESCALATION: %s not-applied\n' "$applyId"
 		return 3
 	fi
-	applyKind="$( AgentsToolsEscalationField "$applyFile" kind )"
 	## A note left by a gone holder is completed in place of this call's answer.
 	local applyNote="$( AgentsToolsEscalationClaimDir "$applyFile" )/verdict" applyOwn="$applyVerdict"$'\t'"$applyBy" applyStamp="" applyWhy=""
 	if [ -f "$applyNote" ] ; then
@@ -532,8 +592,6 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 	## The grant is written before the record closes, under a stamp noted first, so no line is written twice.
 	case "$applyKind:$applyVerdict" in
 		permission:allow-once|permission:allow-session|permission:allow-task|permission:allow-contact)
-			applySession="$( AgentsToolsEscalationField "$applyFile" session-id )"
-			applyRefusal="$( AgentsToolsEscalationField "$applyFile" refusal-id )"
 			AgentsToolsEscalationNoteFieldInto applyStamp "$applyNote" grant-stamp
 			local applyGrants=""
 			type AgentsSessionGrantLinesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
@@ -544,9 +602,9 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			fi
 			## A task grant is for the ask's own item, and lives while it is open.
 			[ -z "$applyStamp" ] || applyGrant="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-grant-open "$applyBy" --session-id "$applySession" \
-				--refusal-id "$applyRefusal" --kind "${applyVerdict#allow-}" --asked "$( AgentsToolsEscalationField "$applyFile" address-to )" --stamp "$applyStamp" \
+				--refusal-id "$applyRefusal" --kind "${applyVerdict#allow-}" --asked "$applyAddressTo" --stamp "$applyStamp" \
 				${agentsEscalationCapacity:+--holds-as "$agentsEscalationCapacity"} \
-				$( [ "$applyVerdict" != "allow-task" ] || printf -- '--task %s' "$( AgentsToolsEscalationField "$applyFile" item )" ) 2>&1 )"
+				$( [ "$applyVerdict" != "allow-task" ] || printf -- '--task %s' "$applyItem" ) 2>&1 )"
 			applyWhy="$applyGrant"
 			case $'\n'"$applyGrant" in
 				*$'\nGRANT: '*) applyGrant=$'\n'"$applyGrant" ; applyGrant="GRANT: ${applyGrant#*$'\nGRANT: '}" ; applyGrant="${applyGrant%%$'\n'*}" ;;
@@ -561,8 +619,8 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 				{
 					printf 'scope: session\n'
 					printf 'item: \n'
-					printf 'session-id: %s\n' "$( AgentsToolsEscalationField "$applyFile" session-id )"
-					printf 'participants: %s\n' "$( AgentsToolsEscalationField "$applyFile" owner )"
+					printf 'session-id: %s\n' "$applySession"
+					printf 'participants: %s\n' "$applyOwner"
 					printf 'entry: %s\n' "$applyFolder"
 				} > "${applyFile%.md}.set.$$" && mv -f "${applyFile%.md}.set.$$" "${applyFile%.md}.set" || rm -f "${applyFile%.md}.set.$$"
 			fi
@@ -689,28 +747,26 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			## A denial is said in the asking session's tracking thread.
 			deny)
 				local applyDenied=""
-				applySession="$( AgentsToolsEscalationField "$applyFile" session-id )"
 				applyDenied="$( AgentsToolsEscalationAsked "$applyFile" )" ; applyDenied="${applyDenied%%$'\n'*}"
 				type AgentsToolsPermissionAnswerPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 				type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 				applyDir=""
 				case "$applySession" in ''|*/*) ;; *) AgentsSessionFolderInto applyDir "$MMDAPP" "$applySession" || applyDir="" ;; esac
-				[ -z "$applyDir" ] || AgentsToolsPermissionAnswerPost denial "$( AgentsToolsEscalationField "$applyFile" owner )" "$applyDir" "$applySession" \
-					"$( AgentsToolsEscalationField "$applyFile" refusal-id )" "${applyDenied%%$'\t'*}" "${applyDenied#*$'\t'}" "$applyBy" "" "$( AgentsToolsEscalationField "$applyFile" address-to )" || :
+				[ -z "$applyDir" ] || AgentsToolsPermissionAnswerPost denial "$applyOwner" "$applyDir" "$applySession" \
+					"$applyRefusal" "${applyDenied%%$'\t'*}" "${applyDenied#*$'\t'}" "$applyBy" "" "$applyAddressTo" || :
 			;;
 		esac
 	fi
 	## A denied set is said in the thread its grants would have gone to.
 	if [ "$applyKind" = "permission-set" ] && [ "$applyVerdict" = "deny" ] ; then
-		applySession="$( AgentsToolsEscalationField "$applyFile" session-id )"
 		type AgentsToolsPermissionAnswerPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 		type AgentsToolsPermissionShareStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 		case "$applySession" in
 			''|*/*) ;;
 			*)
 				type AgentsToolsPermissionSessionDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
-				AgentsToolsPermissionAnswerPost denial "$( AgentsToolsEscalationField "$applyFile" owner )" "$( AgentsToolsPermissionSessionDir "$( AgentsToolsPermissionShareStore "$applySession" )" )" "$applySession" \
-					"" "" "" "$applyBy" "" "$( AgentsToolsEscalationField "$applyFile" address-to )" \
+				AgentsToolsPermissionAnswerPost denial "$applyOwner" "$( AgentsToolsPermissionSessionDir "$( AgentsToolsPermissionShareStore "$applySession" )" )" "$applySession" \
+					"" "" "" "$applyBy" "" "$applyAddressTo" \
 					"permission set $applyId, $( AgentsToolsEscalationAsked "$applyFile" | grep -c . ) permission(s)" || :
 			;;
 		esac
@@ -759,7 +815,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			AgentsToolsEscalationConfirm "$applyFile" "$applyId" taken "$applyVerdict" "$applyBy" "$applyFromForward" "$applyText"
 			## An answered post loses its `How to answer` group; best effort.
 			type AgentsToolsAskPostClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
-			AgentsToolsAskPostClose "$applyFile" "$( AgentsToolsEscalationField "$applyFile" question-ts )" "" edit "$applyVerdict"
+			AgentsToolsAskPostClose "$applyFile" "$applyQuestionTs" "" edit "$applyVerdict"
 		;;
 	esac
 	## A noted answer completed in place of the one this call brought: that one is not applied.
@@ -785,7 +841,17 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 	type AgentsToolsAskAnsweringAccountsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskThread.include"
 	AgentsToolsAskAnsweringAccountsInto threadAuthors "$threadAuthors"
 	local threadWork threadRc=0 threadVerdict threadAuthor threadAsking threadOptions="" threadVerdictTs="" threadClarify=""
-	local threadErrFile="" threadErr="" threadAs="member $threadMember" threadFilterRc=0
+	local threadErrFile="" threadErr="" threadAs="member $threadMember" threadFilterRc=0 threadQuestionTs="" threadRevisionTs="" threadKind="" threadAskingAccounts="" threadFieldLine
+	## The record's immutable fields are read once, never a re-read per field.
+	while IFS= read -r threadFieldLine ; do
+		case "$threadFieldLine" in
+			'# '*) break ;;
+			'question-ts: '*) threadQuestionTs="${threadFieldLine#question-ts: }" ;;
+			'revision-ts: '*) threadRevisionTs="${threadFieldLine#revision-ts: }" ;;
+			'kind: '*) threadKind="${threadFieldLine#kind: }" ;;
+			'asking-accounts: '*) threadAskingAccounts="${threadFieldLine#asking-accounts: }" ;;
+		esac
+	done < "$threadFile"
 	[ -z "$threadAsBot" ] || threadAs="the team bot"
 	[ -n "$threadChannel" ] && [ -n "$threadQuestion" ] && [ -n "$threadRoot" ] && [ -n "$threadAuthors" ] || { printf 'OPEN\t\n' ; return 0 ; }
 	threadErrFile="$( mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && mktemp "$MMDAPP/.local/temp/mdat-escalation-thread.XXXXXX" 2> /dev/null )" || :
@@ -808,13 +874,12 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 	local threadOthers=""
 	[ "${threadStanding#*$'\t'}" = "0" ] || [ "${threadStanding#*$'\t'}" = "1" ] || threadOthers="$( AgentsToolsAskThreadOthers "$threadChannel" "$threadQuestion" )"
 	## A revised question is answered on its live revision.
-	local threadLive="$threadQuestion" threadKind=""
-	[ "$threadQuestion" != "$( AgentsToolsEscalationField "$threadFile" question-ts )" ] || threadLive="$( AgentsToolsEscalationField "$threadFile" revision-ts )"
+	local threadLive="$threadQuestion"
+	[ "$threadQuestion" != "$threadQuestionTs" ] || threadLive="$threadRevisionTs"
 	[ -n "$threadLive" ] || threadLive="$threadQuestion"
 	## Where the question has its own thread, a click on its first post still answers.
 	local threadAlso=""
 	[ "$threadLive" = "$threadQuestion" ] || [ "$threadRoot" != "$threadQuestion" ] || threadAlso="$threadQuestion"
-	threadKind="$( AgentsToolsEscalationField "$threadFile" kind )"
 	## An ask with its own options takes only one of them.
 	type AgentsToolsPendingReplyAnswerForm > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyOptionAsk.include"
 	local threadForm=""
@@ -826,7 +891,7 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 	fi
 	threadAnswers="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 	-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMessagesFormat.awk" <<< "$threadWork" 2>/dev/null \
-		| awk -v rootTs="$threadLive" -v alsoTs="$threadAlso" -v askingUsers="$( AgentsToolsEscalationField "$threadFile" asking-accounts )" -v fromUsers="$threadAuthors" -v whichMark=1 -v tag="${threadStanding%%$'\t'*}" -v threadCount="${threadStanding#*$'\t'}" -v others="$threadOthers" \
+		| awk -v rootTs="$threadLive" -v alsoTs="$threadAlso" -v askingUsers="$threadAskingAccounts" -v fromUsers="$threadAuthors" -v whichMark=1 -v tag="${threadStanding%%$'\t'*}" -v threadCount="${threadStanding#*$'\t'}" -v others="$threadOthers" \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswers.awk" 2>/dev/null )" || threadFilterRc=$?
 	## A rendering that does not hold the question's own message is not known to be its thread: nothing is known from it, which is never the same as nobody having answered.
 	if [ "$threadFilterRc" != "0" ] ; then
@@ -851,7 +916,7 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 			${threadAsBot:+--identity-bot} 2> /dev/null )" || threadDirectRc=$?
 		if [ "$threadDirectRc" = "0" ] ; then
 			threadAnswers="$( printf '%s\n' "$threadDirect" | awk 'NR == 1 && /^## target=/ { next ; } { print ; }' \
-				| LC_ALL=C awk -v rootTs="$threadLive" -v askingUsers="$( AgentsToolsEscalationField "$threadFile" asking-accounts )" -v fromUsers="$threadAuthors" \
+				| LC_ALL=C awk -v rootTs="$threadLive" -v askingUsers="$threadAskingAccounts" -v fromUsers="$threadAuthors" \
 					-v mode=conversation -v callerName="$threadMember" -v includeOwn=0 \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswers.awk" 2>/dev/null )" || threadAnswers=""
@@ -863,7 +928,7 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 		| MDAT_VERDICT_WORDS=1 MDAT_VERDICT_KIND="${threadKind:-question}" MDAT_VERDICT_OPTIONS="$threadOptions" MDAT_VERDICT_AUTHORS="$threadAuthors" \
 			MDAT_VERDICT_FOLDER="$( AgentsToolsEscalationFolderOffered "$threadFile" )" MDAT_VERDICT_PROJECT="$( AgentsToolsEscalationFolderOffered "$threadFile" project )" \
 			MDAT_VERDICT_CONTACT="$( AgentsToolsEscalationFolderOffered "$threadFile" contact )" \
-			MDAT_VERDICT_SELECT="$threadForm" MDAT_VERDICT_ASKING="$( AgentsToolsEscalationField "$threadFile" asking-accounts )" \
+			MDAT_VERDICT_SELECT="$threadForm" MDAT_VERDICT_ASKING="$threadAskingAccounts" \
 			LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" 2>/dev/null )" || threadVerdict=""
 	## The verdict reader's third field is the reply it was read from; the line ends at the author.
 	case "$threadVerdict" in
@@ -879,7 +944,7 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 	threadAuthor="${threadVerdict#*$'\t'}"
 	## An answer from the asking account, or with no asking account known, is never taken.
 	[ "${threadVerdict%%$'\t'*}" != "RETURNED" ] || { printf 'RETURNED\t\n' ; [ -z "$threadClarify" ] || printf '%s\n' "$threadClarify" ; return 0 ; }
-	threadAsking=" $( AgentsToolsEscalationField "$threadFile" asking-accounts ) "
+	threadAsking=" $threadAskingAccounts "
 	case "$threadAsking" in
 		'  '|'   ') printf 'RETURNED\t\tthe asking account could not be established, so no answer can be told apart from its own\n' ; return 0 ;;
 		*" $threadAuthor "*) printf 'RETURNED\t\tthe answer came from the account that asked, so it is not taken\n' ; return 0 ;;
@@ -969,12 +1034,22 @@ AgentsToolsEscalationWhichAsk(){ ## record file, channel, thread root, "<reply t
 
 ## rc 0 for an ask that is one top-level post of a direct conversation; unreadable is not one.
 AgentsToolsEscalationAskDirect(){ ## record file, channel
-	local directChannel="$2" directIdentity="" directInfo="" directIsIm=""
+	local directChannel="$2" directIdentity="" directInfo="" directIsIm="" directThreadTs="" directQuestionTs="" directAskIdentity="" directOwner="" directFieldLine
 	[ -n "$directChannel" ] || return 1
-	[ "$( AgentsToolsEscalationField "$1" thread-ts )" = "$( AgentsToolsEscalationField "$1" question-ts )" ] || return 1
-	[ "$( AgentsToolsEscalationField "$1" ask-identity )" != "bot" ] || directIdentity="bot"
+	## The record's fields are read once, never a re-read per field.
+	while IFS= read -r directFieldLine ; do
+		case "$directFieldLine" in
+			'# '*) break ;;
+			'thread-ts: '*) directThreadTs="${directFieldLine#thread-ts: }" ;;
+			'question-ts: '*) directQuestionTs="${directFieldLine#question-ts: }" ;;
+			'ask-identity: '*) directAskIdentity="${directFieldLine#ask-identity: }" ;;
+			'owner: '*) directOwner="${directFieldLine#owner: }" ;;
+		esac
+	done < "$1"
+	[ "$directThreadTs" = "$directQuestionTs" ] || return 1
+	[ "$directAskIdentity" != "bot" ] || directIdentity="bot"
 	type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
-	directInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$( AgentsToolsEscalationField "$1" owner )" --api conversations.info \
+	directInfo="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$directOwner" --api conversations.info \
 		--resolve-target "$directChannel" ${directIdentity:+--identity "$directIdentity"} --context "--intern-op-escalation-read" 2> /dev/null )" || return 1
 	directIsIm="$( printf '%s\n' "$directInfo" | LC_ALL=C awk -v path=channel.is_im -v dialect=slack \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || return 1
@@ -999,16 +1074,24 @@ AgentsToolsEscalationTypedVerdict(){ ## record file, the line as typed
 
 ## One bot line in the question's thread saying a console answered; never fails its caller.
 AgentsToolsEscalationConsoleTrace(){ ## record file, request id, block (console-answered|console-rejected), account, verdict, its text (may be empty)
-	local traceChannel traceThread traceTo traceText traceArgs
-	traceChannel="$( AgentsToolsEscalationField "$1" channel )" ; traceThread="$( AgentsToolsEscalationField "$1" thread-ts )"
+	local traceChannel="" traceThread="" traceTo="" traceOwner="" traceFieldLine traceText traceArgs
+	## The record's fields are read once, never a re-read per field.
+	while IFS= read -r traceFieldLine ; do
+		case "$traceFieldLine" in
+			'# '*) break ;;
+			'channel: '*) traceChannel="${traceFieldLine#channel: }" ;;
+			'thread-ts: '*) traceThread="${traceFieldLine#thread-ts: }" ;;
+			'owner: '*) traceOwner="${traceFieldLine#owner: }" ;;
+			'address-to: '*) traceTo="${traceFieldLine#address-to: }" ;;
+		esac
+	done < "$1"
 	[ -n "$traceChannel" ] && [ -n "$traceThread" ] || return 0
 	traceText="$( ASKP_F_by="$4" ASKP_F_option="$5" ASKP_F_text="$6" AgentsToolsEscalationNote "Ask/$3" )" || :
 	if [ -z "$traceText" ] ; then
 		echo "⚠️ WARNING: $MDSC_CMD: $2 is answered from the console, but the line that says so could not be filled from its template (tooling-note.post.format.md, Ask/$3)" >&2
 		return 0
 	fi
-	traceArgs=( "$( AgentsToolsEscalationField "$1" owner )" "$traceChannel:$traceThread" --from-stdin --identity-bot )
-	traceTo="$( AgentsToolsEscalationField "$1" address-to )"
+	traceArgs=( "$traceOwner" "$traceChannel:$traceThread" --from-stdin --identity-bot )
 	[ -z "$traceTo" ] || traceArgs=( ${traceArgs[@]+"${traceArgs[@]}"} --address-to "$traceTo" )
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	printf '%s\n' "$traceText" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${traceArgs[@]+"${traceArgs[@]}"} > /dev/null 2>&1 \

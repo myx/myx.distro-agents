@@ -126,12 +126,13 @@ AgentsToolsCommsSlackMentionUserId(){
 	## none, and nothing is read or cached for it (AgentsToolsCommsOwnSettingsApply).
 	AgentsToolsCommsOwnSettingsApply "$1" || return 0
 	local cacheFile ; AgentsSlackIdentitiesFileInto cacheFile
-	local lockGen lockAdvanceNote lockHeartbeatNote
+	local lockGen lockAdvanceNote lockHeartbeatNote cachedFirst
 	type AgentsToolsInboxNotePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	lockAdvanceNote="$( AgentsToolsInboxNotePath magic-coordinator note-20260809T154715Z-advance-state-and-lock.md )"
 	lockHeartbeatNote="$( AgentsToolsInboxNotePath magic-coordinator note-20260809T155000Z-heartbeat-state-and-lock.md )"
 	lockGen="$( cat "$lockAdvanceNote" "$lockHeartbeatNote" 2> /dev/null | cksum )"
-	if [ "$lockGen" != "$( head -n 1 "$cacheFile" 2> /dev/null )" ] ; then
+	IFS= read -r cachedFirst < "$cacheFile" 2> /dev/null || :
+	if [ "$lockGen" != "$cachedFirst" ] ; then
 		printf '%s\n' "$lockGen" > "$cacheFile" 2> /dev/null || :
 		## A cache, not a config scope, so it does not take the scope mode; a plain redirect would leave it at the umask.
 		chmod 600 "$cacheFile" 2> /dev/null || :
