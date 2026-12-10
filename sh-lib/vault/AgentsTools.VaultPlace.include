@@ -47,7 +47,7 @@ if ! type AgentsToolsVaultItemPath > /dev/null 2>&1 ; then
 			eval "$filesVar+=( \"\$filesOne\" )"
 			[ -n "$filesNewestVar" ] || continue
 			filesStamp="$( date -r "$filesOne" +%s 2> /dev/null )" || continue
-			case "$filesStamp" in ''|*[!0123456789]*) continue ;; esac
+			case "$filesStamp" in ''|*[!0-9]*) continue ;; esac
 			[ "$filesNewest" != "-" ] && [ "$filesNewest" -ge "$filesStamp" ] || filesNewest="$filesStamp"
 		done
 		[ -z "$filesNewestVar" ] || printf -v "$filesNewestVar" '%s' "$filesNewest"

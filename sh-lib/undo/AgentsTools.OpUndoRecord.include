@@ -1,17 +1,10 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.OpUndoRecord.include -- the operation `--undo-record`, sourced by AgentsTools.UndoRecord.include with the operation's arguments.
-## --undo-record <kind> <target> [--from-state <state>] [--to-state <state>] [--entity <id>]
-##               [--base <file>] [--result <file>] [--session-id <id>] [--actor <member>]
-##               [--change <record-id>]
-## Keeps the inverse of one act, and holds the acting run's sandbox material until the owner
-## answers. `--change` appends that act to a change already open, as its next part, so one logical
-## change carries one record, one hold line and one prompt whatever its part count. Prints
-## `RECORDED <record-id> <state>`, and `PART <record-id> <n>` where a part was appended; rc 1 where
-## the kind is not on the list, or the change names no open record of this workspace.
+## AgentsTools.OpUndoRecord.include -- the operation `--undo-record`, sourced by AgentsTools.UndoRecord.include with the arguments.
+## Keeps the inverse of one act and its hold; `--change` appends the act as the next part of an open change.
 		shift
-		local undoRecKind="" undoRecTarget="" undoRecFrom="" undoRecTo="" undoRecEntity="" undoRecBase="" undoRecResult="" undoRecSession="${MDAT_SPAWN_SESSION_ID:-}" undoRecActor="${MDAT_SPAWN_AGENT:-}" undoHoldDir="" undoRecChange="" undoRecPartDir="" undoRecPartN=0 undoRecOp flatFrom flatTo flatEntity
+		local undoRecKind="" undoRecTarget="" undoRecFrom="" undoRecTo="" undoRecEntity="" undoRecBase="" undoRecResult="" undoRecSession="${MDAT_SPAWN_SESSION_ID:-}" undoRecActor="${MDAT_SPAWN_AGENT:-}" undoHoldDir="" undoRecChange="" undoRecPartDir="" undoRecPartN=0 undoRecOp flatFrom flatTo flatEntity undoRecRow="" undoRecDir="" undoRecState="" undoRecWhy="" undoRecId="" undoRecAsk=""
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--from-state) undoRecFrom="${2:-}" ; shift 2 ;;
@@ -34,26 +27,24 @@
 		done
 		if [ -z "$undoRecKind" ] || [ -z "$undoRecTarget" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --undo-record: syntax is <kind> <target> [--from-state <state>] [--to-state <state>] [--entity <id>] [--base <file>] [--result <file>]" >&2
-			echo "  kinds: $( AgentsToolsUndoKinds | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (n++ ? " " : ""), $1 }' )" >&2
+			echo "  kinds: $( AgentsToolsUndoKinds | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (kindCount++ ? " " : ""), $1 ; }' )" >&2
 			set +e ; return 1
 		fi
-		undoRecRow="$( AgentsToolsUndoKindRow "$undoRecKind" )" || :
+		undoRecRow="$( AgentsToolsUndoKinds | WANT_KIND="$undoRecKind" LC_ALL=C awk -F'\t' '$1 == ENVIRON["WANT_KIND"] && ! rowFound { print ; rowFound = 1 ; }' )"
 		if [ -z "$undoRecRow" ] ; then
-			echo "⛔ ERROR: $MDSC_CMD --undo-record: $undoRecKind is no inverse of this lane, so no promise of undo is made for it. The kinds are: $( AgentsToolsUndoKinds | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (n++ ? " " : ""), $1 }' )" >&2
+			echo "⛔ ERROR: $MDSC_CMD --undo-record: $undoRecKind is no inverse of this lane, so no promise of undo is made for it. The kinds are: $( AgentsToolsUndoKinds | LC_ALL=C awk -F'\t' 'NF { printf "%s%s", (kindCount++ ? " " : ""), $1 ; }' )" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$undoRecSession" "--session-id" undo-record || { set +e ; return 1 ; }
-		## A part appended to a change already open: the record keeps its keys, its hold and its
-		## prompt, and the act becomes the change's next part.
+		## An appended part keeps the record, hold and prompt of its change.
 		if [ -n "$undoRecChange" ] ; then
 			undoRecDir="$( AgentsToolsUndoFind "$undoRecChange" "$undoRecSession" )" || { set +e ; return 1 ; }
 			case "$( AgentsToolsUndoField "$undoRecDir" state )" in
 				open) ;;
 				*) echo "⛔ ERROR: $MDSC_CMD --undo-record: $undoRecChange is $( AgentsToolsUndoField "$undoRecDir" state ), so no part is added to it" >&2 ; set +e ; return 1 ;;
 			esac
-			## The first part appended gives the change its parts folder: part 1 is what the record itself
-			## held, and its operands move into that part's folder. The record keeps its own keys, its
-			## hold and its ask, and from here on the parts folder is what a reader walks.
+			## On the first append the record's own operands move into parts/1/.
 			if [ ! -d "$undoRecDir/parts" ] ; then
 				mkdir -p "$undoRecDir/parts/1" || { echo "⛔ ERROR: $MDSC_CMD --undo-record: could not keep the first part" >&2 ; set +e ; return 1 ; }
 				{
@@ -82,10 +73,9 @@
 				[ -z "$undoRecTo" ] || printf 'to-state: %s\n' "$undoRecTo"
 				[ -z "$undoRecEntity" ] || printf 'entity: %s\n' "$undoRecEntity"
 			} > "$undoRecPartDir/record" || { rm -rf "$undoRecPartDir" ; echo "⛔ ERROR: $MDSC_CMD --undo-record: could not write part $undoRecPartN" >&2 ; set +e ; return 1 ; }
-			[ -z "$undoRecBase" ] || cp -p "$undoRecBase" "$undoRecPartDir/base" || :
-			[ -z "$undoRecResult" ] || cp -p "$undoRecResult" "$undoRecPartDir/result" || :
-			## The change's one prompt takes the new part, in its own thread and under its own ask, so
-			## his answer carries the whole change. A prompt already answered is left as it stands.
+			{ [ -z "$undoRecBase" ] || cp -p "$undoRecBase" "$undoRecPartDir/base" ; } && { [ -z "$undoRecResult" ] || cp -p "$undoRecResult" "$undoRecPartDir/result" ; } \
+				|| { rm -rf "$undoRecPartDir" ; echo "⛔ ERROR: $MDSC_CMD --undo-record: could not keep the files of part $undoRecPartN" >&2 ; set +e ; return 1 ; }
+			## The change's one prompt takes the new part; an answered one stands.
 			AgentsToolsUndoAskRevise "$undoRecDir" "${undoRecActor:-none}" > /dev/null || :
 			printf 'PART %s %s\n' "$undoRecChange" "$undoRecPartN"
 			return 0
@@ -96,8 +86,7 @@
 		undoRecDir="${MMDAPP%/}/.local/agents/sessions/$undoRecSession/undo/$undoRecId"
 		mkdir -p "$undoRecDir" || { echo "⛔ ERROR: $MDSC_CMD --undo-record: could not keep the record" >&2 ; set +e ; return 1 ; }
 		undoHoldDir=""
-		undoRecState="$( printf '%s' "$undoRecRow" | LC_ALL=C cut -f2 )"
-		undoRecWhy="$( printf '%s' "$undoRecRow" | LC_ALL=C cut -f3 )"
+		IFS=$'\t' read -r undoRecOp undoRecState undoRecWhy <<< "$undoRecRow"
 		case "$undoRecState" in
 			runnable) undoRecState=open ; undoRecWhy="" ;;
 			*) undoRecState=refused ;;
@@ -123,11 +112,14 @@
 			[ -z "$undoHoldDir" ] || printf 'hold-dir: %s\n' "$undoHoldDir"
 			[ -z "$undoRecWhy" ] || printf 'why: %s\n' "$undoRecWhy"
 		} > "$undoRecDir/record" || { rm -rf "$undoRecDir" ; echo "⛔ ERROR: $MDSC_CMD --undo-record: could not write the record" >&2 ; set +e ; return 1 ; }
-		[ -z "$undoRecBase" ] || cp -p "$undoRecBase" "$undoRecDir/base" || :
-		[ -z "$undoRecResult" ] || cp -p "$undoRecResult" "$undoRecDir/result" || :
-		## An open record is a promise, and a promise nobody was asked about is none: the prompt is
-		## posted and recorded as this run's ask, and a prompt that cannot be posted takes the
-		## record and its hold away again.
+		{ [ -z "$undoRecBase" ] || cp -p "$undoRecBase" "$undoRecDir/base" ; } && { [ -z "$undoRecResult" ] || cp -p "$undoRecResult" "$undoRecDir/result" ; } || {
+			type AgentsToolsUndoHoldDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoHold.include"
+			[ -z "$undoHoldDir" ] || AgentsToolsUndoHoldDrop "$undoHoldDir" "$undoRecSession" "$undoRecId"
+			rm -rf "$undoRecDir"
+			echo "⛔ ERROR: $MDSC_CMD --undo-record: the files of the act could not be kept, so nothing is promised" >&2
+			set +e ; return 1
+		}
+		## A promise nobody was asked about is none: a prompt that cannot be posted removes record and hold.
 		if [ "$undoRecState" = open ] ; then
 			undoRecAsk="$( AgentsToolsUndoAskOpen "$undoRecDir" "${undoRecActor:-none}" "$undoRecSession" 2> "$undoRecDir/ask.failed" )" || :
 			if [ -z "$undoRecAsk" ] ; then
@@ -139,7 +131,7 @@
 				set +e ; return 1
 			fi
 			rm -f "$undoRecDir/ask.failed" 2> /dev/null || :
-			AgentsToolsUndoSet "$undoRecDir" ask "$undoRecAsk" || :
+			AgentsToolsUndoSet "$undoRecDir" ask "$undoRecAsk" || echo "⚠️ WARNING: $MDSC_CMD --undo-record: the prompt is posted, but its ask is not kept on $undoRecId" >&2
 		fi
 		printf 'RECORDED %s %s\n' "$undoRecId" "$undoRecState"
 		[ "$undoRecState" != refused ] || printf '  refused: %s\n' "$undoRecWhy" >&2

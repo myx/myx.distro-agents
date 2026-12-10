@@ -27,7 +27,7 @@
 				local nowEpoch=""
 				nowEpoch="$( date +%s )" || :
 				case "$nowEpoch" in
-					''|*[!0123456789]*)
+					''|*[!0-9]*)
 						echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: no cut-off was given and date +%s did not return epoch seconds ($nowEpoch) -- refusing to fall back to an unbounded scan" >&2
 						set +e ; contextScanCommsFailed=1 ; return 1
 					;;
@@ -44,22 +44,22 @@
 			## Each source reads from its own floor where the caller stated one for its key, else the pass cut-off.
 			local floorAt
 			for (( floorAt = ${#commsSourceFloorKeys[@]} - 1 ; floorAt >= 0 ; floorAt-- )) ; do
-				local "agentsSweepFloor_${commsSourceFloorKeys[floorAt]//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/_}=${commsSourceFloorValues[floorAt]}"
+				local "agentsSweepFloor_${commsSourceFloorKeys[floorAt]//[!A-Za-z0-9]/_}=${commsSourceFloorValues[floorAt]}"
 			done
 			## THE SLACK LEG HAS ITS OWN BOUND, inside the caller's window.
 			local slackLegSeconds="${ENV_MAGIC_SWEEP_SLACK_LEG_SECONDS:-240}"
 			case "$slackLegSeconds" in
-				*[!0123456789]*|''|0) slackLegSeconds=240 ;;
+				*[!0-9]*|''|0) slackLegSeconds=240 ;;
 			esac
 			local slackLegDeadline=$(( SECONDS + slackLegSeconds ))
 			## Email and Trello legs have launch bounds: past one the call is not made and the section says so.
 			local emailLegSeconds="${ENV_MAGIC_SWEEP_EMAIL_LEG_SECONDS:-240}"
 			case "$emailLegSeconds" in
-				*[!0123456789]*|''|0) emailLegSeconds=240 ;;
+				*[!0-9]*|''|0) emailLegSeconds=240 ;;
 			esac
 			local trelloLegSeconds="${ENV_MAGIC_SWEEP_TRELLO_LEG_SECONDS:-120}"
 			case "$trelloLegSeconds" in
-				*[!0123456789]*|''|0) trelloLegSeconds=120 ;;
+				*[!0-9]*|''|0) trelloLegSeconds=120 ;;
 			esac
 			local emailLegDeadline=$(( SECONDS + emailLegSeconds )) trelloLegDeadline=$(( SECONDS + trelloLegSeconds ))
 			local emailOutOfTime="false" trelloOutOfTime="false"
@@ -259,7 +259,7 @@
 									-v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || mentionPagesRc=$?
 								case "$mentionPagesRc:$mentionPages" in
 									0:0|0:1)	;;
-									0:[23456789]|0:[123456789][0123456789]*)
+									0:[23456789]|0:[123456789][0-9]*)
 										mentionMore=" -- TRUNCATED, THIS IS PAGE 1 OF $mentionPages: that is page 1's hits, NOT the number of mentions; the later pages were not read and nothing here says what is on them"
 									;;
 									*)
@@ -305,7 +305,7 @@
 					fetchLabel="${fetchLabel%%|*}"
 					fetchTarget="${fetchTarget%%|*}"
 					fetchFloorName="agentsSweepFloor_${fetchSpec##*|}"
-					fetchFloorName="${fetchFloorName//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/_}"
+					fetchFloorName="${fetchFloorName//[!A-Za-z0-9]/_}"
 					fetchFloor="${!fetchFloorName-$cutoffEpoch}"
 					type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
 					fetchResolved="$( DistroAgentsToolsResolveTarget "$fetchTarget" )" || {
@@ -365,7 +365,7 @@
 				## A member with many channels outruns the Parallel default, so the workers are higher and overridable.
 				local sourceFetchWorkers="${ENV_MAGIC_SWEEP_SOURCE_WORKERS:-8}"
 				case "$sourceFetchWorkers" in
-					*[!0123456789]*|''|0)
+					*[!0-9]*|''|0)
 						sourceFetchWorkers=8
 					;;
 				esac
@@ -391,7 +391,7 @@
 						*"|"*) specKey="${specRest#*|}" ;;
 						*) specKey="" ;;
 					esac
-					specFloorName="agentsSweepFloor_${specKey//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/_}"
+					specFloorName="agentsSweepFloor_${specKey//[!A-Za-z0-9]/_}"
 				specFloor="${!specFloorName-$cutoffEpoch}"
 					specOrigin="pass cut-off"
 					[ -z "$specKey" ] || [ "$specFloor" = "$cutoffEpoch" ] || specOrigin="this source's own floor"
@@ -422,7 +422,7 @@
 					[ ! -f "$sourcePrefetchDir/channel.$sourceIndex" ] || read -r slackChannel < "$sourcePrefetchDir/channel.$sourceIndex" || slackChannel=""
 
 					## The source's resume point; the scan keeps no position of its own and writes none.
-					imSourceResume="$imSourceResume$slackName	$slackChannel	$specIdentity	$specFloor	$specOrigin"$'\n'
+					imSourceResume="$imSourceResume$slackName"$'\t'"$slackChannel"$'\t'"$specIdentity"$'\t'"$specFloor"$'\t'"$specOrigin"$'\n'
 
 					## Read by this source's worker above, under the identity its spec names.
 					local slackCheckRc=1
@@ -437,7 +437,7 @@
 						imAnySourceFailed="true"
 					fi
 					[ ! -s "$sourcePrefetchDir/idmap.$sourceIndex" ] || while read -r dmChannel dmIdentity ; do
-						dmIdentityName="agentsSweepIdentity_${dmChannel//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/_}"
+						dmIdentityName="agentsSweepIdentity_${dmChannel//[!A-Za-z0-9]/_}"
 						[ -n "${!dmIdentityName:-}" ] || local "$dmIdentityName=$dmIdentity"
 					done < "$sourcePrefetchDir/idmap.$sourceIndex"
 					sourceFail=""
@@ -466,7 +466,7 @@
 						local dropAll="" dropKept="" dropCount=""
 						read -r dropAll dropKept dropCount < "$sourcePrefetchDir/dropped.$sourceIndex" || :
 						case "$dropCount" in
-							''|*[!0123456789]*) : ;;
+							''|*[!0-9]*) : ;;
 							0) : ;;
 							*)
 								imDroppedTotal=$(( imDroppedTotal + dropCount ))
@@ -513,7 +513,7 @@
 				## Default 6, overridable -- unbounded fan-out risks Slack 429s.
 				local threadFetchWorkers="${ENV_MAGIC_SWEEP_THREAD_WORKERS:-6}"
 				case "$threadFetchWorkers" in
-					*[!0123456789]*|''|0)
+					*[!0-9]*|''|0)
 						threadFetchWorkers=6
 					;;
 				esac
@@ -602,7 +602,7 @@
 					done
 					(
 						dmIdentityName="${threadTarget%%:*}"
-						dmIdentityName="agentsSweepIdentity_${dmIdentityName//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/_}"
+						dmIdentityName="agentsSweepIdentity_${dmIdentityName//[!A-Za-z0-9]/_}"
 						## Paged only back as far as this thread's own floor needs.
 						threadArgs=()
 						[ -z "$dtFloor" ] || threadArgs=( --page-until "$dtFloor" )

@@ -7,7 +7,7 @@
 ## one line a rule file, `<n> <file> <reach> <total>`: n is the cut it was served after, reach the last line served in one run from line 1.
 ## rules.wanted has one `<skill>/<file>` a line: the run's set besides its own armed file, the team's armed file and the references of its routine, written at the cut
 ## (a rewind keeps it); where it is absent (no routine known, an old record) the set is agentsRulesKeys. A line of rules.served of another n is stale, so a new
-## cut re-arms every file with no write to it. A session with no rules.cut has no record and is never gated. The gate (AgentsToolsSessionRulesSayInto) reads the files with builtins and walks no store.
+## cut re-arms every file with no write to it. A rule file written since the session last had its rules is a cut of its own (rule-files-changed): the mark it is compared with is rules.cut, else rules.seen, which the first gate call of a session with no cut leaves. A session with neither is not gated. The gate (AgentsToolsSessionRulesSayInto) reads the files with builtins and walks no store.
 ## The session is MDAT_CLIENT_SESSION_ID (the client's own id, which is the id of a hook payload) before the harness's own key.
 ##
 
@@ -46,7 +46,7 @@ AgentsToolsSessionRulesCut(){ ## reason, member (harness runs), prefetch reads, 
 	local cutLock
 	AgentsToolsLocalLockTakeInto cutLock "rules-$cutKey" 10 || return 1
 	{ IFS=' ' read -r cutCount cutRest < "$cutFile" ; } 2> /dev/null || :
-	case "$cutCount" in ''|*[!0123456789]*) cutCount=0 ;; esac
+	case "$cutCount" in ''|*[!0-9]*) cutCount=0 ;; esac
 	cutCount=$(( cutCount + 1 ))
 	if [ -n "${4:-}" ] && [ -f "$cutServed-at-$4" ] ; then
 		while IFS=' ' read -r cutRest cutName cutReach cutTotal ; do
@@ -78,12 +78,12 @@ AgentsToolsSessionRulesServe(){ ## file, the text the read returned, also
 	serveShown="${serveFoot#... read }" ; serveShown="${serveShown%% *}"
 	serveFirst="${serveFoot#*from line }" ; serveFirst="${serveFirst%%;*}"
 	serveTotal="${serveFoot#*the file has }" ; serveTotal="${serveTotal%% *}"
-	case "$serveShown$serveFirst$serveTotal" in ''|*[!0123456789]*) return 0 ;; esac
+	case "$serveShown$serveFirst$serveTotal" in ''|*[!0-9]*) return 0 ;; esac
 	[ "$serveShown" -gt 0 ] || return 0
 	AgentsToolsSessionRulesKeyInto serveKey
 	AgentsSessionMarkerFileInto serveCutFile "$serveKey" rules.cut && AgentsSessionMarkerFileInto serveFile "$serveKey" rules.served || return 0
 	{ IFS=' ' read -r serveCount serveRest < "$serveCutFile" ; } 2> /dev/null || return 0
-	case "$serveCount" in ''|*[!0123456789]*) return 0 ;; esac
+	case "$serveCount" in ''|*[!0-9]*) return 0 ;; esac
 	{ while IFS= read -r serveName ; do serveWanted="$serveWanted $serveName" ; done ; } 2> /dev/null < "${serveCutFile%/*}/rules.wanted" || :
 	case "$1" in bundle/*) ;; *) case " ${serveWanted:-$agentsRulesKeys} $serveMember/$serveMember.armed.md " in *" $1 "*) ;; *) return 0 ;; esac ;; esac
 	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
@@ -138,7 +138,7 @@ AgentsToolsSessionRulesNamesCode(){ ## text
 	local codeWord codeWords=()
 	read -r -d '' -a codeWords <<< "$1" || :
 	for codeWord in ${codeWords[@]+"${codeWords[@]}"} ; do
-		while case "$codeWord" in *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]) true ;; *) false ;; esac ; do codeWord="${codeWord%?}" ; done
+		while case "$codeWord" in *[!A-Za-z0-9]) true ;; *) false ;; esac ; do codeWord="${codeWord%?}" ; done
 		case "$codeWord" in *.*) ;; *) continue ;; esac
 		case " $agentsRulesCodeKinds " in *" ${codeWord##*.} "*) return 0 ;; esac
 	done
@@ -151,18 +151,31 @@ AgentsToolsSessionRulesNamesCode(){ ## text
 AgentsToolsSessionRulesSayInto(){ ## variable, act
 	local sayKey sayMember="${harnessAgent:-${MDAT_SPAWN_AGENT:-${MDAT_TEAM_MEMBER:-magic-coordinator}}}" sayCutFile sayServedFile sayCount="" sayStamp sayReason=""
 	local sayRow sayName sayReach sayTotal sayServed=" " sayReaches=" " sayMissing="" sayCalls="" sayOffset sayList="" sayLine sayState sayOpen=0 sayActive="" sayNext="" sayWanted=""
-	case "$sayMember" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) return 1 ;; esac
+	case "$sayMember" in ''|*[!A-Za-z0-9._-]*) return 1 ;; esac
 	AgentsToolsSessionRulesKeyInto sayKey
 	AgentsSessionMarkerFileInto sayCutFile "$sayKey" rules.cut && AgentsSessionMarkerFileInto sayServedFile "$sayKey" rules.served || return 1
+	{ while IFS= read -r sayName ; do sayWanted="$sayWanted $sayName" ; done ; } 2> /dev/null < "${sayCutFile%/*}/rules.wanted" || :
+	## A RULE FILE WRITTEN SINCE THE MARK IS A CUT: the run works on the rules it loaded. A mark still older after the cut (a file dated ahead) takes that file's time, so one write cuts once.
+	local saySince="$sayCutFile" sayCutNow=""
+	[ -f "$saySince" ] || saySince="${sayCutFile%/*}/rules.seen"
+	if [ -f "$saySince" ] ; then
+		for sayName in "$sayMember/$sayMember.armed.md" ${sayWanted:-$agentsRulesKeys} ; do
+			[ "${MDAT_SKILLSET_ROOT:-}/$sayName" -nt "$saySince" ] || continue
+			[ -n "$sayCutNow" ] || { AgentsToolsSessionRulesCut rule-files-changed || return 1 ; sayCutNow=yes ; saySince="$sayCutFile" ; }
+			[ ! "${MDAT_SKILLSET_ROOT:-}/$sayName" -nt "$saySince" ] || touch -r "${MDAT_SKILLSET_ROOT:-}/$sayName" "$saySince" 2> /dev/null || :
+		done
+		[ -z "$sayCutNow" ] || { sayWanted="" ; { while IFS= read -r sayName ; do sayWanted="$sayWanted $sayName" ; done ; } 2> /dev/null < "${sayCutFile%/*}/rules.wanted" || : ; }
+	elif [ -d "${sayCutFile%/*}" ] ; then
+		{ : >| "$saySince" ; } 2> /dev/null || :
+	fi
 	{ IFS=' ' read -r sayCount sayStamp sayReason < "$sayCutFile" ; } 2> /dev/null || return 1
-	case "$sayCount" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$sayCount" in ''|*[!0-9]*) return 1 ;; esac
 	if [ -f "$sayServedFile" ] ; then
 		while IFS=' ' read -r sayRow sayName sayReach sayTotal ; do
 			[ "$sayRow" = "$sayCount" ] || continue
 			if [ "$sayReach" -ge "$sayTotal" ] 2> /dev/null ; then sayServed="$sayServed$sayName " ; else sayReaches="$sayReaches$sayName=$sayReach " ; fi
 		done < "$sayServedFile"
 	fi
-	{ while IFS= read -r sayName ; do sayWanted="$sayWanted $sayName" ; done ; } 2> /dev/null < "${sayCutFile%/*}/rules.wanted" || :
 	for sayName in "$sayMember/$sayMember.armed.md" ${sayWanted:-$agentsRulesKeys} ; do
 		case "$sayServed, $sayMissing," in *" $sayName "*|*", $sayName,"*) continue ;; esac
 		sayMissing="$sayMissing${sayMissing:+, }$sayName"

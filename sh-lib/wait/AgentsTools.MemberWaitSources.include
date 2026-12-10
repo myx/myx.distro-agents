@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
-type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
-type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 
-## AgentsTools.MemberWaitSources.include -- the sources of a wait: what it can wait on, the stored wait, the defaults, the checks and the no-wait modes. A comment here is one line, since every Wait lexes them: its longer text goes whole to MAGIC.md, "The Wait includes", under the code line it stands above.
+## AgentsTools.MemberWaitSources.include -- the sources of a wait: what it can wait on, the stored wait, the defaults, the checks and the no-wait modes. A comment here is one line, since every Wait lexes them. A longer one is cut, never moved to a document.
 
 		## Asked what it can wait on, it answers and waits on nothing, so a caller has no second list to keep in step.
 		if [ "$waitListOnly" = "true" ] ; then
@@ -129,6 +126,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 				done < "$waitStateDir/state"
 			fi
 			## The session's own last post, "<channel> <ts>": the floor of a thread source with none stored.
+			type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
 			waitOwnPost="$( AgentsOwnPostsLast "$waitSessionId" )"
 			## Its first two words only, the thread and the ts of the latest post: the rest of the line is the floor's.
 			case "$waitOwnPost" in
@@ -138,7 +136,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 			if [ -n "${MDAT_SPAWN_LAUNCH_MARKER:-}" ] && [ -f "$MDAT_SPAWN_LAUNCH_MARKER" ] ; then
 				type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 				AgentsToolsFileMtimeInto waitSessionStart "$MDAT_SPAWN_LAUNCH_MARKER" || waitSessionStart=""
-				case "$waitSessionStart" in ''|*[!0123456789]*) waitSessionStart="" ;; esac
+				case "$waitSessionStart" in ''|*[!0-9]*) waitSessionStart="" ;; esac
 			fi
 		fi
 
@@ -197,7 +195,9 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 			floorChatKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 			## The chat file is no substitute for the replies: a reply to one of the run's own posts elsewhere is the replies source's.
 			local floorOwnElsewhere="" floorOwnLine floorOwnThread=""
+			type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
 			if AgentsOwnPostsHas "$waitSessionId" ; then
+				type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 				floorOwnThread="$( AgentsSessionThread "$waitSessionId" )" || :
 				while IFS= read -r floorOwnLine ; do
 					case "$floorOwnLine" in ''|' '*) continue ;; esac
@@ -269,7 +269,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 
 		case "$waitTimeout" in
 			'') ;;
-			*[!0123456789]*)
+			*[!0-9]*)
 				echo "WAIT-RESULT: ERROR"
 				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-timeout must be a whole number of seconds, got: $waitTimeout" >&2
 				set +e ; return 1
@@ -285,14 +285,14 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 					type AgentsToolsCliServiceWaitRound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.CliService.include"
 					waitRound="$( AgentsToolsCliServiceWaitRound "$( AgentsToolsCliServiceOfSession "$waitSessionId" )" )"
 					case "$waitRound" in
-						''|*[!0123456789]*) ;;
+						''|*[!0-9]*) ;;
 						*) [ -n "$waitTimeout" ] && [ "$waitTimeout" -le "$waitRound" ] || waitTimeout="$waitRound" ;;
 					esac
 				;;
 			esac
 		fi
 		case "$waitPoll" in
-			''|*[!0123456789]*)
+			''|*[!0-9]*)
 				echo "WAIT-RESULT: ERROR"
 				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-poll-interval must be a whole number of seconds, got: $waitPoll" >&2
 				set +e ; return 1
@@ -306,7 +306,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 		if [ -n "$waitSince" ] ; then
 			case "$waitSince" in
 				## A Slack message ts is epoch seconds with microseconds, the same <epoch>[.<micros>] shape --oldest takes on the read side.
-				''|.*|*.|*[!0123456789.]*|*.*.*)
+				''|.*|*.|*[!0-9.]*|*.*.*)
 					echo "WAIT-RESULT: ERROR"
 					echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-since-utime: not epoch seconds, and not a Slack message ts either -- pass <epoch>[.<micros>]: $waitSince" >&2
 					set +e ; return 1
@@ -315,6 +315,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 			## A floor is a moment that has passed, so a floor ahead of the present is refused at second zero with both moments named.
 			local waitSinceNow
 			waitSinceNow="$( date +%s )"
+			type AgentsWaitTsNewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 			if AgentsWaitTsNewer "$waitSince" "$(( waitSinceNow + agentsWaitFloorAhead ))" ; then
 				echo "WAIT-RESULT: ERROR"
 				echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-since-utime: $waitSince is ahead of the present, which is $waitSinceNow in epoch seconds on this host. A floor is a moment that has passed: nothing at or before it counts, so from this one nothing that arrives would be returned until then. Nothing was waited on: pass the ts of a message already posted, or epoch seconds at or before the present, or leave it out to wait from the floor stored for the source, else from now." >&2
@@ -353,6 +354,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 				set +e ; return 1
 			fi
 			## A board source is one of the nine states, or one item by its own name; inbox:<member> and inquiries:<member> are the own inbox only.
+			[ "$checkKind" != board ] || { type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
 			case "$checkKind:$checkTarget" in
 				inbox:"$memberName"|inquiries:"$memberName"|board:backlog|board:pending|board:running|board:review|board:blocked|board:parked|board:processed|board:archived|board:retained) ;;
 				board:*)
@@ -378,7 +380,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 				## A scan is one of the tooling's own scans (AgentsToolsInputScanNames); the tags are the member's own; the session chat is a session's.
 				scan:*)
 					type AgentsToolsInputScanNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InputScanDef.include"
-					if ! AgentsToolsInputScanNames | LC_ALL=C grep -q -x -- "$checkTarget" ; then
+					if ! AgentsToolsInputScanNames | grep -q -x -F -- "$checkTarget" ; then
 						echo "WAIT-RESULT: ERROR"
 						echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source '$checkSource' names no scan of the tooling: scan:<scan> takes one of $( AgentsToolsInputScanNames | LC_ALL=C awk 'NF { if (n++) printf " " ; printf "%s", $0 }' ). Nothing was waited on." >&2
 						set +e ; return 1
@@ -478,9 +480,9 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 				editIndex=$(( editIndex + 1 ))
 				if [ "$waitMode" = "drop" ] && case " $waitSources " in *" $editSource "*) true ;; *) false ;; esac ; then
 					rm -f "$waitStateDir/base.$editIndex"
-					editFloors="$( printf '%s' "$editFloors" | LC_ALL=C awk -v gone="$editSource" '$1 == "floor" && $2 == gone { next ; } { print ; }' )"
+					editFloors="$( printf '%s' "$editFloors" | LC_ALL=C awk -v goneSource="$editSource" '$1 == "floor" && $2 == goneSource { next ; } { print ; }' )"
 					[ -z "$editFloors" ] || editFloors="$editFloors"$'\n'
-					editModes="$( printf '%s' "$editModes" | LC_ALL=C awk -v gone="$editSource" '( $1 == "mode" || $1 == "ttl" ) && $2 == gone { next ; } { print ; }' )"
+					editModes="$( printf '%s' "$editModes" | LC_ALL=C awk -v goneSource="$editSource" '( $1 == "mode" || $1 == "ttl" ) && $2 == goneSource { next ; } { print ; }' )"
 					[ -z "$editModes" ] || editModes="$editModes"$'\n'
 					continue
 				fi
@@ -498,7 +500,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 				## The form an added source was added in is kept with it, a new one replacing an old.
 				for editSource in $waitSources ; do
 					case "$waitModes$waitTtls" in *" $editSource="*) ;; *) continue ;; esac
-					editModes="$( printf '%s' "$editModes" | LC_ALL=C awk -v gone="$editSource" '( $1 == "mode" || $1 == "ttl" ) && $2 == gone { next ; } { print ; }' )"
+					editModes="$( printf '%s' "$editModes" | LC_ALL=C awk -v goneSource="$editSource" '( $1 == "mode" || $1 == "ttl" ) && $2 == goneSource { next ; } { print ; }' )"
 					[ -z "$editModes" ] || editModes="$editModes"$'\n'
 					case "$waitModes" in *" $editSource="*) editRest="${waitModes#* $editSource=}" ; editModes="${editModes}mode $editSource ${editRest%% *}"$'\n' ;; esac
 					case "$waitTtls" in *" $editSource="*) editRest="${waitTtls#* $editSource=}" ; editModes="${editModes}ttl $editSource ${editRest%% *}"$'\n' ;; esac
@@ -518,8 +520,12 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 					echo "include-own: $editIncludeOwn"
 					printf '%s' "$editFloors"
 					printf '%s' "$editModes"
-				} > "$editTmp"
-				mv -f "$editTmp" "$waitStateDir/state"
+				} > "$editTmp" && mv -f "$editTmp" "$waitStateDir/state" || {
+					rm -f "$editTmp"
+					echo "WAIT-RESULT: ERROR"
+					echo "⛔ ERROR: $MDSC_CMD --wait-for-input: the stored wait under $waitStateDir could not be written, so it is unchanged." >&2
+					set +e ; return 1
+				}
 			fi
 			[ "$waitMode" = "add" ] && echo "WAIT-RESULT: ADDED" || echo "WAIT-RESULT: DROPPED"
 			echo "WAIT-MODE: $waitMode"
@@ -574,7 +580,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 			set +e ; return 1
 		fi
 		## Reactions follow every check and precede the wait; a failed one is listed and never stops it.
-		local reactSet reactId reactEmoji reactOk reactFailed="" reactSummary="" reactNew="" reactSlack=0 reactChannel=""
+		local reactSet reactWord reactId reactEmoji reactOk reactFailed="" reactSummary="" reactNew="" reactSlack=0 reactChannel=""
 		if [ -n "$waitReactions" ] ; then
 			for checkSource in $waitSources ; do
 				case "$checkSource" in

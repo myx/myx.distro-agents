@@ -47,7 +47,7 @@ AgentsToolsBatchCalls(){ ## raw arguments, call number (optional)
 		;;
 	esac
 	callsCount="$( AgentsToolsBatchArg "$callsDoc" calls.__count )"
-	case "$callsCount" in ''|*[!0123456789]*|0) return 0 ;; esac
+	case "$callsCount" in ''|*[!0-9]*|0) return 0 ;; esac
 	while [ "$callsAt" -lt "$callsCount" ] ; do
 		callsTool="$( AgentsToolsBatchArg "$callsDoc" "calls.$callsAt.tool" )"
 		[ -n "$callsTool" ] || callsTool="$( AgentsToolsBatchArg "$callsDoc" "calls.$callsAt.name" )"
@@ -95,7 +95,7 @@ AgentsToolsBatchStart(){ ## runner, folder, call number
 AgentsToolsBatchWhole(){ ## folder, call number
 	local wholeStart=""
 	{ IFS= read -r wholeStart < "$1/$2.started" ; } 2> /dev/null || wholeStart=""
-	case "$wholeStart" in ''|*[!0123456789]*) return 0 ;; esac
+	case "$wholeStart" in ''|*[!0-9]*) return 0 ;; esac
 	[ -f "$1/$2.whole" ] || printf '%s\n' "$(( ( $( date +%s ) - wholeStart ) * 1000 ))" > "$1/$2.whole" 2> /dev/null || :
 }
 
@@ -149,7 +149,7 @@ AgentsToolsBatchRun(){ ## runner, served test, raw arguments, the function that 
 	batchWorkers="$( AgentsToolsBatchArg "$batchArgs" workers )"
 	case "$batchWorkers" in
 		'') batchWorkers=4 ;;
-		*[!0123456789]*|0) printf 'ERROR: BatchTools: workers takes a whole number above nought, got: %s -- nothing was run.\n' "$batchWorkers" ; return 0 ;;
+		*[!0-9]*|0) printf 'ERROR: BatchTools: workers takes a whole number above nought, got: %s -- nothing was run.\n' "$batchWorkers" ; return 0 ;;
 	esac
 	batchFormat="$( AgentsToolsBatchArg "$batchArgs" format )"
 	case "$batchFormat" in
@@ -159,7 +159,7 @@ AgentsToolsBatchRun(){ ## runner, served test, raw arguments, the function that 
 	batchArgs="$( AgentsToolsBatchCalls "$batchArgs" )"
 	batchCount="$( AgentsToolsBatchArg "$batchArgs" calls.__count )"
 	case "$batchCount" in
-		''|*[!0123456789]*|0)
+		''|*[!0-9]*|0)
 			## What came in place of the list, read from the arguments as they were sent.
 			batchGot="$( AgentsToolsBatchArg "$3" calls raw )"
 			case "$batchGot" in
@@ -289,9 +289,9 @@ AgentsToolsBatchRun(){ ## runner, served test, raw arguments, the function that 
 		batchWhole="" ; { IFS= read -r batchWhole < "$batchDir/$batchAt.whole" ; } 2> /dev/null || batchWhole=""
 		batchRan=0 ; { IFS= read -r batchRan < "$batchDir/$batchAt.ran" ; } 2> /dev/null || batchRan=0
 		case "$batchWhole" in
-			''|*[!0123456789]*) ;;
+			''|*[!0-9]*) ;;
 			*)
-				case "$batchRan" in ''|*[!0123456789]*) batchRan=0 ;; esac
+				case "$batchRan" in ''|*[!0-9]*) batchRan=0 ;; esac
 				batchMach=$(( batchWhole - batchRan )) ; [ "$batchMach" -ge 0 ] || batchMach=0
 				batchMachList="$batchMachList${batchMachList:+,}$batchMach"
 			;;

@@ -110,7 +110,7 @@ Read the ones the task needs:
 - Sourcing: `sourced-file-returns`, `sourcer-tests-the-status`.
 - Quoting: `capture-waits-on-the-pipe`, `one-layer-parses`, `no-apostrophe-in-single-quotes`, `heredoc-two-shapes`.
 - Scratch files: `variable-not-file-form`, `no-system-temp`, `temp-beside-target`, `trap-in-subshell`.
-- Portability: `base-install-only`, `sed-alternation-is-e`, `no-bracket-range-whitelist`, `no-match-on-human-output`.
+- Portability: `base-install-only`, `sed-alternation-is-e`, `one-result-in-every-locale`, `ranges-are-exact-by-entry`, `locale-pin-only-where-it-decides`, `no-match-on-human-output`.
 - awk: `awk-semicolon-before-brace`, `awk-no-builtin-names`, `awk-environ-not-v`, `awk-pin-locale`.
 
 ## The language modules at a glance

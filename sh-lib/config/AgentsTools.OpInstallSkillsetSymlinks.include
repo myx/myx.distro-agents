@@ -4,7 +4,7 @@
 ## AgentsTools.OpInstallSkillsetSymlinks.include -- the operation `--install-skillset-symlinks`, sourced by AgentsTools.Install.include with the operation's arguments.
 		shift
 
-		local scope="workspace" workspaceArg scopeExplicit="false" removeMode="false" targetRootArg
+		local installScope="workspace" workspaceArg scopeExplicit="false" removeMode="false" targetRootArg
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--remove)
@@ -19,7 +19,7 @@
 							set +e ; return 1
 						;;
 					esac
-					scope="$2" ; scopeExplicit="true" ; shift 2
+					installScope="$2" ; scopeExplicit="true" ; shift 2
 				;;
 				--workspace)
 					if [ -z "$2" ] ; then
@@ -42,16 +42,16 @@
 			esac
 		done
 
-		local workspace="${workspaceArg:-$MMDAPP}"
-		[ -d "$workspace" ] && workspace="$( cd "$workspace" && pwd )"
+		local workspaceRoot="${workspaceArg:-$MMDAPP}"
+		[ -d "$workspaceRoot" ] && workspaceRoot="$( cd "$workspaceRoot" && pwd )"
 
-		if [ ! -f "$workspace/.local/myx/myx.distro-.local/sh-lib/LocalContext.include" ] ; then
-			if [ "$scope" = "workspace" ] ; then
+		if [ ! -f "$workspaceRoot/.local/myx/myx.distro-.local/sh-lib/LocalContext.include" ] ; then
+			if [ "$installScope" = "workspace" ] ; then
 				if [ "$scopeExplicit" = "true" ] ; then
-					echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: not a set-up myx.distro workspace: $workspace" >&2
+					echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: not a set-up myx.distro workspace: $workspaceRoot" >&2
 					set +e ; return 1
 				fi
-				scope="user-home"
+				installScope="user-home"
 			fi
 		fi
 
@@ -70,12 +70,12 @@
 		local targetRoot
 		if [ -z "$targetRootArg" ] ; then
 			local fanRoots fanRoot fanStatus=0
-			case "$scope" in
+			case "$installScope" in
 				user-home)
 					fanRoots="$HOME/.agents/skills"$'\n'"$HOME/.copilot/skills"$'\n'"$HOME/.claude/skills"
 				;;
 				workspace)
-					fanRoots="$workspace/.agents/skills"$'\n'"$workspace/.claude/skills"
+					fanRoots="$workspaceRoot/.agents/skills"$'\n'"$workspaceRoot/.claude/skills"
 				;;
 			esac
 			local ownsReport="false"
@@ -89,7 +89,7 @@
 			local ownsPrescan="false"
 			if [ -z "$MDSC_SKILLSET_PRESCAN" ] ; then
 				local scanMemberNames scanMemberSources scanDiscoveryTrusted scanDiscoveryError
-				AgentsToolsInstallScanMembers "$workspace" "$removeMode" "$bundleRoot"
+				AgentsToolsInstallScanMembers "$workspaceRoot" "$removeMode" "$bundleRoot"
 				export MDSC_SKILLSET_MEMBERNAMES="$scanMemberNames"
 				export MDSC_SKILLSET_MEMBERSOURCES="$scanMemberSources"
 				export MDSC_SKILLSET_DISCOVERY_TRUSTED="$scanDiscoveryTrusted"
@@ -100,9 +100,9 @@
 			while IFS= read -r fanRoot ; do
 				[ -n "$fanRoot" ] || continue
 				if [ "$removeMode" = "true" ] ; then
-					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-skillset-symlinks --remove --scope "$scope" --workspace "$workspace" --target-root "$fanRoot" || fanStatus=1
+					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-skillset-symlinks --remove --scope "$installScope" --workspace "$workspaceRoot" --target-root "$fanRoot" || fanStatus=1
 				else
-					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-skillset-symlinks --scope "$scope" --workspace "$workspace" --target-root "$fanRoot" || fanStatus=1
+					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Install.include" --install-skillset-symlinks --scope "$installScope" --workspace "$workspaceRoot" --target-root "$fanRoot" || fanStatus=1
 				fi
 			done <<< "$fanRoots"
 
@@ -114,12 +114,12 @@
 				rm -f "$MDSC_SKILLSET_REPORT" ; unset MDSC_SKILLSET_REPORT
 			fi
 			## The member index follows every registry change, whichever scope made it.
-			if [ -d "$workspace/.local" ] ; then
-				type AgentsToolsTeamMemberKindIcon > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-				if AgentsToolsTeamMemberIndexWrite "$workspace" ; then
+			if [ -d "$workspaceRoot/.local" ] ; then
+				type AgentsToolsTeamMemberIndexWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
+				if AgentsToolsTeamMemberIndexWrite "$workspaceRoot" ; then
 					echo "🧭 member index written: .local/agents/members.index" >&2
 				else
-					echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: could not write the member index in $workspace/.local/agents" >&2
+					echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: could not write the member index in $workspaceRoot/.local/agents" >&2
 					fanStatus=1
 				fi
 			fi
@@ -145,7 +145,7 @@
 			[ "$MDSC_SKILLSET_DISCOVERY_ERROR" != "true" ] || hadError="true"
 		else
 			local scanMemberNames scanMemberSources scanDiscoveryTrusted scanDiscoveryError
-			AgentsToolsInstallScanMembers "$workspace" "$removeMode" "$bundleRoot"
+			AgentsToolsInstallScanMembers "$workspaceRoot" "$removeMode" "$bundleRoot"
 			memberNames="$scanMemberNames"
 			memberSources="$scanMemberSources"
 			discoveryTrusted="$scanDiscoveryTrusted"
@@ -168,7 +168,7 @@
 				fi
 			elif [ -L "$memberTarget" ] ; then
 				memberActual="$( readlink "$memberTarget" )"
-				case "$( AgentsToolsInstallSlotClaim "$scope" "$workspace" "$memberTarget" "$memberBundled" "$memberName" )" in
+				case "$( AgentsToolsInstallSlotClaim "$installScope" "$workspaceRoot" "$memberTarget" "$memberBundled" "$memberName" )" in
 					claim)
 						if ! rm -f "$memberTarget" ; then
 							echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: failed to remove the link to claim: $memberTarget" >&2
@@ -190,7 +190,7 @@
 				ownedMembers="${ownedMembers}${memberName} ${memberBundled}"$'\n' ; ownedNames="$ownedNames $memberName"
 				continue
 			elif [ -e "$memberTarget" ] ; then
-				[ "$scope" = "workspace" ] || { echo "🙋 WARNING: $MDSC_CMD --install-skillset-symlinks: real content at $memberTarget, left untouched (outside the workspace)" >&2 ; continue ; }
+				[ "$installScope" = "workspace" ] || { echo "🙋 WARNING: $MDSC_CMD --install-skillset-symlinks: real content at $memberTarget, left untouched (outside the workspace)" >&2 ; continue ; }
 				[ ! -d "$memberTarget" ] || case "$( cd -P "$memberBundled" && pwd -P )/" in "$( cd -P "$memberTarget" && pwd -P )"/*)
 					echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: $memberTarget holds $memberBundled itself, not removed" >&2
 					errorMembers="${errorMembers}${memberName} " ; hadError="true" ; continue ;;
@@ -214,10 +214,9 @@
 
 		local registryFile compositeRoot originRoot
 		## The registry is our own data, per scope; rows are TAB-separated: member, workspace root, link kind, relative path, member directory.
-		type AgentsToolsTeamMemberKindIcon > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-		case "$scope" in
+		case "$installScope" in
 			user-home) registryFile="${HOME:-}/.agents/magic-team/members.registry" ;;
-			*) registryFile="${workspace%/}/.local/agents/members.registry" ;;
+			*) registryFile="${workspaceRoot%/}/.local/agents/members.registry" ;;
 		esac
 		mkdir -p "${registryFile%/*}" || {
 			echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: cannot create the registry directory: ${registryFile%/*}" >&2
@@ -225,19 +224,18 @@
 		}
 		## Every vendor folder of this scope: a member no workspace registers any more is unlinked from all of them.
 		local scopeRoots
-		case "$scope" in
+		case "$installScope" in
 			user-home) scopeRoots="$HOME/.agents/skills"$'\n'"$HOME/.copilot/skills"$'\n'"$HOME/.claude/skills" ;;
-			*) scopeRoots="$workspace/.agents/skills"$'\n'"$workspace/.claude/skills" ;;
+			*) scopeRoots="$workspaceRoot/.agents/skills"$'\n'"$workspaceRoot/.claude/skills" ;;
 		esac
 		case $'\n'"$scopeRoots"$'\n' in *$'\n'"$targetRoot"$'\n'*) ;; *) scopeRoots="$targetRoot"$'\n'"$scopeRoots" ;; esac
-		compositeRoot="$workspace/.local/agents/magic-team-composite"
+		compositeRoot="$workspaceRoot/.local/agents/magic-team-composite"
 		originRoot="${MDLT_ORIGIN:-}"
 		[ -n "$originRoot" ] || originRoot="$compositeRoot"
 
-		local dcMember dcSources dcCount dcLinkTarget dcSrc
+		local dcMember dcSources dcLinkTarget dcSrc
 		for dcMember in $( printf '%s' "$memberSources" | LC_ALL=C awk 'NF { print $1 ; }' | sort -u ) ; do
 			dcSources="$( printf '%s\n' "$memberSources" | LC_ALL=C awk -v rowMember="$dcMember" '$1 == rowMember { sub(/^[^ ]+ /, "") ; print ; }' )"
-			dcCount="$( printf '%s' "$dcSources" | grep -c '' )"
 
 			if [[ " $ownedNames " == *" $dcMember "* ]] ; then
 				## Every declared source resolving to the slot's own folder is one member declared twice, not a collision.
@@ -260,10 +258,10 @@
 				continue
 			fi
 
-			if [ "$dcCount" = "1" ] ; then
+			if [[ $dcSources != *$'\n'* ]] ; then
 				dcLinkTarget="$dcSources"
 			else
-				echo "# $MDSC_CMD --install-skillset-symlinks: composite team-member $dcMember from $dcCount source project(s)" >&2
+				echo "# $MDSC_CMD --install-skillset-symlinks: composite team-member $dcMember from $( printf '%s' "$dcSources" | grep -c '' ) source project(s)" >&2
 
 				local dcCollisions dcCollision
 				dcCollisions="$(
@@ -321,7 +319,7 @@
 					continue
 				fi
 			elif [ -L "$dcSlot" ] ; then
-				if [ "$( AgentsToolsInstallSlotClaim "$scope" "$workspace" "$dcSlot" "$dcLinkTarget" "$dcMember" )" != claim ] ; then
+				if [ "$( AgentsToolsInstallSlotClaim "$installScope" "$workspaceRoot" "$dcSlot" "$dcLinkTarget" "$dcMember" )" != claim ] ; then
 					ownedMembers="${ownedMembers}${dcMember} ${dcLinkTarget}"$'\n' ; ownedNames="$ownedNames $dcMember"
 					continue
 				fi
@@ -335,7 +333,7 @@
 				ownedMembers="${ownedMembers}${dcMember} ${dcLinkTarget}"$'\n' ; ownedNames="$ownedNames $dcMember"
 				continue
 			elif [ -e "$dcSlot" ] ; then
-				[ "$scope" = "workspace" ] || { echo "🙋 WARNING: $MDSC_CMD --install-skillset-symlinks: real content at $dcSlot, left untouched (outside the workspace)" >&2 ; continue ; }
+				[ "$installScope" = "workspace" ] || { echo "🙋 WARNING: $MDSC_CMD --install-skillset-symlinks: real content at $dcSlot, left untouched (outside the workspace)" >&2 ; continue ; }
 				[ ! -d "$dcSlot" ] || case "$( cd -P "$dcLinkTarget" && pwd -P )/" in "$( cd -P "$dcSlot" && pwd -P )"/*)
 					echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: $dcSlot holds $dcLinkTarget itself, not removed" >&2
 					errorMembers="${errorMembers}${dcMember} " ; hadError="true" ; continue ;;
@@ -370,8 +368,8 @@
 			done
 		fi
 
-		if [ "$scope" = "workspace" ] && [ "$targetRoot" = "$workspace/.claude/skills" ] && [ "$removeMode" != "true" ] ; then
-			local rulesDir="$workspace/.claude/rules"
+		if [ "$installScope" = "workspace" ] && [ "$targetRoot" = "$workspaceRoot/.claude/skills" ] && [ "$removeMode" != "true" ] ; then
+			local rulesDir="$workspaceRoot/.claude/rules"
 			mkdir -p "$rulesDir" || {
 				echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: cannot create rules directory: $rulesDir" >&2
 				hadError="true"
@@ -464,7 +462,7 @@
 				local regRulesMatch="false" regRulesEntry regBundled regSlot
 				## The slot this entry links from: a rules file's beside the workspace's skills, a member's in this target root.
 				case " $rulesNames " in
-					*" $regName "*) regSlot="$workspace/.claude/rules/$regName" ;;
+					*" $regName "*) regSlot="$workspaceRoot/.claude/rules/$regName" ;;
 					*)              regSlot="$targetRoot/$regName" ;;
 				esac
 				for regRulesEntry in $rulesFiles ; do
@@ -478,9 +476,9 @@
 					regType="rules-symlink" ; regRel="${regResolved#$originRoot/}"
 				else
 					case "$regResolved" in
-						"$compositeRoot"/*)      regType=".local-merged"   ; regRel="${regResolved#$workspace/.local/}" ;;
-						"$workspace/.local/"*)   regType=".local-symlink"  ; regRel="${regResolved#$workspace/.local/}" ;;
-						"$workspace/source/"*)   regType="source-symlink"  ; regRel="${regResolved#$workspace/source/}" ;;
+						"$compositeRoot"/*)      regType=".local-merged"   ; regRel="${regResolved#$workspaceRoot/.local/}" ;;
+						"$workspaceRoot/.local/"*)   regType=".local-symlink"  ; regRel="${regResolved#$workspaceRoot/.local/}" ;;
+						"$workspaceRoot/source/"*)   regType="source-symlink"  ; regRel="${regResolved#$workspaceRoot/source/}" ;;
 						## last known-good arm: a vendored copy matches one above first, so this speaks only for an origin outside the workspace
 						"$originRoot"/*)         regType="origin-symlink"  ; regRel="${regResolved#$originRoot/}" ;;
 						*)
@@ -516,9 +514,9 @@
 										;;
 										*)
 											case "$regBundled" in
-												"$compositeRoot"/*)      regType=".local-merged"   ; regRel="${regBundled#$workspace/.local/}" ;;
-												"$workspace/.local/"*)   regType=".local-symlink"  ; regRel="${regBundled#$workspace/.local/}" ;;
-												"$workspace/source/"*)   regType="source-symlink"  ; regRel="${regBundled#$workspace/source/}" ;;
+												"$compositeRoot"/*)      regType=".local-merged"   ; regRel="${regBundled#$workspaceRoot/.local/}" ;;
+												"$workspaceRoot/.local/"*)   regType=".local-symlink"  ; regRel="${regBundled#$workspaceRoot/.local/}" ;;
+												"$workspaceRoot/source/"*)   regType="source-symlink"  ; regRel="${regBundled#$workspaceRoot/source/}" ;;
 												"$originRoot"/*)         regType="origin-symlink"  ; regRel="${regBundled#$originRoot/}" ;;
 												*)
 													if AgentsToolsInstallRigWorkspacePlace "$regBundled" ; then
@@ -558,7 +556,7 @@
 									if AgentsToolsInstallRigWorkspacePlace "$regResolved" ; then
 										continue
 									fi
-									echo "🙋 WARNING: $MDSC_CMD --install-skillset-symlinks: not registered, points outside both workspace $workspace and origin $originRoot (pre-existing link kept, not ours to claim): $regName -> $regResolved" >&2
+									echo "🙋 WARNING: $MDSC_CMD --install-skillset-symlinks: not registered, points outside both workspace $workspaceRoot and origin $originRoot (pre-existing link kept, not ours to claim): $regName -> $regResolved" >&2
 									continue
 								;;
 							esac
@@ -567,12 +565,12 @@
 				fi
 				regDir="$regResolved"
 				case "$regVerdict" in same|rigown) regDir="$regBundled" ;; esac
-				regLine="$regName"$'\t'"$workspace"$'\t'"$regType"$'\t'"$regRel"$'\t'"$regDir"
+				regLine="$regName"$'\t'"$workspaceRoot"$'\t'"$regType"$'\t'"$regRel"$'\t'"$regDir"
 
 				case "$regContent" in *$'\n'"$regLine"$'\n'*) continue ;; esac
-				if [[ "$regContent" == *$'\n'"$regName"$'\t'"$workspace"$'\t'* ]] ; then
+				if [[ "$regContent" == *$'\n'"$regName"$'\t'"$workspaceRoot"$'\t'* ]] ; then
 					regTmp="$registryFile.tmp.$$"
-					if LC_ALL=C awk -F'\t' -v rowMember="$regName" -v rowWorkspace="$workspace" '!( $1 == rowMember && $2 == rowWorkspace )' "$registryFile" > "$regTmp" ; then
+					if ROW_WORKSPACE="$workspaceRoot" LC_ALL=C awk -F'\t' -v rowMember="$regName" '!( $1 == rowMember && $2 == ENVIRON["ROW_WORKSPACE"] )' "$registryFile" > "$regTmp" ; then
 						printf '%s\n' "$regLine" >> "$regTmp" || {
 							echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: registry rewrite failed for $regLine" >&2
 							rm -f "$regTmp" 2>/dev/null || :
@@ -614,11 +612,11 @@
 			else
 				local rcOwned rcName rcType rcRel rcPath rcSlot rcTmp
 				rcOwned="$(
-					LC_ALL=C awk -F'\t' -v rowWorkspace="$workspace" '
-						$2 == rowWorkspace && NF >= 5 { printf "%s\t%s\t%s\n", $1, $3, $5 ; }
+					ROW_WORKSPACE="$workspaceRoot" LC_ALL=C awk -F'\t' '
+						$2 == ENVIRON["ROW_WORKSPACE"] && NF >= 5 { printf "%s\t%s\t%s\n", $1, $3, $5 ; }
 					' "$registryFile"
 				)" || {
-					echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: registry read failed while listing $workspace's entries -- removing NOTHING" >&2
+					echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: registry read failed while listing $workspaceRoot's entries -- removing NOTHING" >&2
 					rcOwned="" ; hadError="true"
 				}
 				while IFS=$'\t' read -r rcName rcType rcRel ; do
@@ -627,7 +625,7 @@
 
 					## rcRel is the member directory the row recorded.
 					case "$rcType" in
-						rules-symlink)  rcPath="$workspace/.claude/rules/$rcName" ;;
+						rules-symlink)  rcPath="$workspaceRoot/.claude/rules/$rcName" ;;
 						*)              rcPath="$rcRel" ;;
 					esac
 					if [ "$removeMode" != "true" ] && [ -e "$rcPath" ] ; then
@@ -635,14 +633,14 @@
 					fi
 
 					rcTmp="$registryFile.tmp.$$"
-					if ! LC_ALL=C awk -F'\t' -v rowMember="$rcName" -v rowWorkspace="$workspace" '!( $1 == rowMember && $2 == rowWorkspace )' "$registryFile" > "$rcTmp" ; then
-						echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: registry read failed while removing $rcName of $workspace -- registry left untouched" >&2
+					if ! ROW_WORKSPACE="$workspaceRoot" LC_ALL=C awk -F'\t' -v rowMember="$rcName" '!( $1 == rowMember && $2 == ENVIRON["ROW_WORKSPACE"] )' "$registryFile" > "$rcTmp" ; then
+						echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: registry read failed while removing $rcName of $workspaceRoot -- registry left untouched" >&2
 						rm -f "$rcTmp" 2>/dev/null || :
 						hadError="true"
 						continue
 					fi
 					if ! mv -f "$rcTmp" "$registryFile" ; then
-						echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: registry rewrite failed removing $rcName of $workspace" >&2
+						echo "⛔ ERROR: $MDSC_CMD --install-skillset-symlinks: registry rewrite failed removing $rcName of $workspaceRoot" >&2
 						rm -f "$rcTmp" 2>/dev/null || :
 						hadError="true"
 						continue
@@ -655,7 +653,7 @@
 					## A rules link lives beside .claude/skills; a member link is unlinked from every folder of this scope.
 					local rcSlots="" rcScopeRoot
 					case "$rcType" in
-						rules-symlink) rcSlots="$workspace/.claude/rules/$rcName" ;;
+						rules-symlink) rcSlots="$workspaceRoot/.claude/rules/$rcName" ;;
 						*)
 							while IFS= read -r rcScopeRoot ; do
 								[ -n "$rcScopeRoot" ] || continue
@@ -694,10 +692,10 @@
 				case " $rulesNames " in *" $regLineName "*) continue ;; esac
 				case " $ownedNames " in *" $regLineName "*) continue ;; esac
 				foreignMembers="${foreignMembers}${regLineName} "
-			done < <( ROW_WORKSPACE="$workspace" LC_ALL=C awk -F'\t' '$1 != "" && $2 != ENVIRON["ROW_WORKSPACE"] && ! rowSeen[$1]++ { print $1 ; }' "$registryFile" )
+			done < <( ROW_WORKSPACE="$workspaceRoot" LC_ALL=C awk -F'\t' '$1 != "" && $2 != ENVIRON["ROW_WORKSPACE"] && ! rowSeen[$1]++ { print $1 ; }' "$registryFile" )
 		fi
 		case "$shortRoot" in
-			"$workspace"/*) shortRoot=".${shortRoot#$workspace}" ;;
+			"$workspaceRoot"/*) shortRoot=".${shortRoot#$workspaceRoot}" ;;
 			"$HOME"/*) shortRoot="~${shortRoot#$HOME}" ;;
 		esac
 
@@ -712,7 +710,7 @@
 						case " $rulesNames " in *" $reportName "*) continue ;; esac
 						## the slot is read back after any relink this run, so the row says where the link resolves now
 						reportTarget="$( readlink "$targetRoot/$reportName" 2>/dev/null )" || :
-						case "$reportTarget" in "$workspace"/.local/*) reportWspace=".local" ; reportHome="yes" ;; "$workspace"/source/*) reportWspace="source" ; reportHome="yes" ;; '') reportWspace="-" ; reportHome="-" ;; *) reportWspace="extern" ; reportHome="no" ;; esac
+						case "$reportTarget" in "$workspaceRoot"/.local/*) reportWspace=".local" ; reportHome="yes" ;; "$workspaceRoot"/source/*) reportWspace="source" ; reportHome="yes" ;; '') reportWspace="-" ; reportHome="-" ;; *) reportWspace="extern" ; reportHome="no" ;; esac
 						case " $newLinks " in
 							*" $reportName "*) AgentsToolsInstallReportRow "$reportName" "updated" "$reportHome" "$reportWspace" ;;
 							*) AgentsToolsInstallReportRow "$reportName" "kept" "$reportHome" "$reportWspace" ;;
@@ -729,19 +727,20 @@
 					for reportName in $foreignMembers ; do
 						case " $rulesNames " in *" $reportName "*) continue ;; esac
 						reportTarget="$( readlink "$targetRoot/$reportName" 2>/dev/null )" || :
-						case "$reportTarget" in "$workspace"/.local/*) reportWspace=".local" ; reportHome="yes" ;; "$workspace"/source/*) reportWspace="source" ; reportHome="yes" ;; '') reportWspace="-" ; reportHome="-" ;; *) reportWspace="extern" ; reportHome="no" ;; esac
+						case "$reportTarget" in "$workspaceRoot"/.local/*) reportWspace=".local" ; reportHome="yes" ;; "$workspaceRoot"/source/*) reportWspace="source" ; reportHome="yes" ;; '') reportWspace="-" ; reportHome="-" ;; *) reportWspace="extern" ; reportHome="no" ;; esac
 						AgentsToolsInstallReportRow "$reportName" "kept" "$reportHome" "$reportWspace"
 					done
 				} >> "$MDSC_SKILLSET_REPORT"
 			fi
 			## Progress per root; the table lands once, after all of them. A rules row counts toward neither term.
-			local reportRulesOwnedCount=0 reportRulesEntry reportRulesName
+			local reportMemberCount=0 reportRulesEntry reportRulesName
 			while IFS= read -r reportRulesEntry ; do
 				[ -n "$reportRulesEntry" ] || continue
 				reportRulesName="${reportRulesEntry%% *}"
-				case " $rulesNames " in *" $reportRulesName "*) reportRulesOwnedCount=$(( reportRulesOwnedCount + 1 )) ;; esac
+				case " $rulesNames " in *" $reportRulesName "*) ;; *) reportMemberCount=$(( reportMemberCount + 1 )) ;; esac
 			done <<< "$ownedMembers"
-			echo "🔗 $shortRoot: $(( $( printf '%s' "$ownedMembers" | grep -c '' ) - reportRulesOwnedCount + $( printf '%s' "$foreignMembers" | wc -w ) )) members" >&2
+			for reportName in $foreignMembers ; do reportMemberCount=$(( reportMemberCount + 1 )) ; done
+			echo "🔗 $shortRoot: $reportMemberCount members" >&2
 		fi
 
 		if [ "$hadError" = "true" ] ; then

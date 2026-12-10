@@ -23,7 +23,7 @@ AgentsMcpExecuteRun(){
 						process-*)
 							AgentsMcpSendResult "$mcpId" "$( printf '{"content":[{"type":"text","text":"%s"}%s],"isError":false}' "$( AgentsMcpReplyText "$mcpToolName" "$mcpJob is a task, not a numbered job: read it with TaskOutput handle=$mcpJob, wait on it with Wait sources=process:$mcpJob, cancel it with TaskStop handle=$mcpJob." )" "$( AgentsMcpReplyBesidePart )" )"
 						;;
-						*[!0123456789]*) AgentsMcpSendError "$mcpId" -32602 "job must be the numeric id returned by a background start: $mcpJob" ;;
+						*[!0-9]*) AgentsMcpSendError "$mcpId" -32602 "job must be the numeric id returned by a background start: $mcpJob" ;;
 						*)
 							if [ ! -d "$mcpJobsDir/$mcpJob" ] ; then
 								AgentsMcpSendError "$mcpId" -32602 "no such job in this server: $mcpJob"
@@ -57,7 +57,7 @@ AgentsMcpExecuteRun(){
 									## Only what is NEW since the last poll, so polling a long build does
 									## not re-deliver everything each time.
 									mcpCursor="" ; [ ! -f "$mcpJobsDir/$mcpJob/cursor" ] || mcpCursor="$( < "$mcpJobsDir/$mcpJob/cursor" )"
-									case "$mcpCursor" in ''|*[!0123456789]*) mcpCursor=0 ;; esac
+									case "$mcpCursor" in ''|*[!0-9]*) mcpCursor=0 ;; esac
 									mcpJobRunning=''
 									[ -z "$mcpJobPid" ] || ! kill -0 "$mcpJobPid" 2>/dev/null || mcpJobRunning=1
 									mcpJobLabel=''
@@ -169,7 +169,7 @@ AgentsMcpExecuteRun(){
 					## failing the call, so a caller that never knew this argument exists
 					## keeps working; the cap stops one call holding the server for an hour.
 					case "$mcpTimeout" in
-						''|*[!0123456789]*) mcpTimeout=600 ;;
+						''|*[!0-9]*) mcpTimeout=600 ;;
 						*) [ "$mcpTimeout" -ge 1 ] 2>/dev/null || mcpTimeout=600 ;;
 					esac
 					[ "$mcpTimeout" -le 3600 ] || mcpTimeout=3600

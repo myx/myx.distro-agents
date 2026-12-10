@@ -2,7 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.SessionComms.include -- the workspace’s reader and writer between the session chat files and Slack.
-## Functions only, run by --intern-session-comms. Its files, outbox states and cadence: MAGIC.md, this file’s section.
+## Functions only, run by --intern-session-comms. Its files, outbox states and cadence: MAGIC.md, `session-comms-reader`.
 
 ## The reads a minute the whole reader is held to; the gaps of the cadence, in seconds.
 agentsSessionCommsReadsPerMinute=20
@@ -61,11 +61,7 @@ AgentsToolsCommsActivityPass(){ ## now, variable for `yes` where it posted
 	touch -r "$MMDAPP/.local/agents/spawned" "$actStore/.idle" 2> /dev/null || :
 	type AgentsSpawnedStoreStampInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	AgentsSpawnedStoreStampInto actStamp "$MMDAPP"
-	case "$actStamp:$actClock" in *[!0123456789:]*|:*|*:) actStamp="" ;; esac
-	type AgentsEventTrackPostQueueLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackPost.include"
-	type AgentsToolsEventTrackThreadOfInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include"
-	type AgentsEventTrackFeedPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include"
-	type AgentsToolsSessionRecordLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
+	case "$actStamp:$actClock" in *[!0-9:]*|:*|*:) actStamp="" ;; esac
 	## The stamp was read before the list: a record made while it is read moves it. A stamp of the second it was read in is not kept.
 	type AgentsToolsSpawnedStartedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.StartedRecords.include"
 	actListed="$( AgentsToolsSpawnedStartedRecords )"
@@ -77,7 +73,7 @@ AgentsToolsCommsActivityPass(){ ## now, variable for `yes` where it posted
 		actSpawn="${actRecord##*/}" ; actSpawn="${actSpawn%.spawn.md}"
 		actLast=0 ; actLines=0
 		{ read -r actLast actLines < "$actStore/$actSpawn" ; } 2> /dev/null || :
-		case "$actLast:$actLines" in *[!0123456789:]*|:*|*:) actLast=0 ; actLines=0 ;; esac
+		case "$actLast:$actLines" in *[!0-9:]*|:*|*:) actLast=0 ; actLines=0 ;; esac
 		[ $(( actNow - actLast )) -ge 60 ] || continue
 		[ "$actDone" -lt 8 ] || break
 		actRow="$( LC_ALL=C awk -F': ' '
@@ -90,10 +86,12 @@ AgentsToolsCommsActivityPass(){ ## now, variable for `yes` where it posted
 		actMember="${actRow%%|*}" ; actRow="${actRow#*|}" ; actThread="${actRow%%|*}" ; actLog="${actRow#*|}"
 		## The session’s record of the tracking thread wins over the run record’s; a run with none is noted and skipped.
 		actTrack=""
+		type AgentsToolsEventTrackThreadOfInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include"
 		AgentsToolsEventTrackThreadOfInto actTrack "$actSpawn"
 		[ -z "$actTrack" ] || actThread="$actTrack"
 		case "$actThread" in ?*:?*) ;; *) printf '%s %s\n' "$actNow" "$actLines" > "$actStore/$actSpawn" 2> /dev/null ; continue ;; esac
 		[ -n "$actMember" ] || continue
+		type AgentsToolsSessionRecordLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 		AgentsToolsSessionRecordLive "$actRecord" || continue
 		## A run with a feed posts the feed, never its log: taken in one window, posted in the next, so a late writer lands.
 		actFeed=""
@@ -102,6 +100,7 @@ AgentsToolsCommsActivityPass(){ ## now, variable for `yes` where it posted
 			actTaken="$actFeed.posting"
 			printf '%s %s\n' "$actNow" "$actLines" > "$actStore/$actSpawn" 2> /dev/null || continue
 			if [ -s "$actTaken" ] ; then
+				type AgentsEventTrackPostQueueLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackPost.include"
 				actTmp="$( mktemp "$actStore/.lines.XXXXXX" 2> /dev/null )" || continue
 				tail -n 400 "$actTaken" > "$actTmp" 2> /dev/null
 				if [ -s "$actTmp" ] && AgentsEventTrackPostQueueLines "$actMember" "$actSpawn" "${actThread%%:*}" "${actThread#*:}" "$actTmp" feed ; then
@@ -117,7 +116,7 @@ AgentsToolsCommsActivityPass(){ ## now, variable for `yes` where it posted
 		case "$actLog" in "$MMDAPP/.local/agents/"*) ;; *) continue ;; esac
 		actRead="$( tail -n +"$(( actLines + 1 ))" "$actLog" 2> /dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionToolRows.awk" )"
 		actCount="${actRead##*$'\037'}"
-		case "$actCount" in ''|*[!0123456789]*) continue ;; esac
+		case "$actCount" in ''|*[!0-9]*) continue ;; esac
 		actNew="${actRead%$'\037'*}"
 		actNew="${actNew%$'\n'}"
 		## Advanced first: a window that cannot be rendered is dropped, never read again.
@@ -125,6 +124,7 @@ AgentsToolsCommsActivityPass(){ ## now, variable for `yes` where it posted
 		[ -n "$actNew" ] || continue
 		actTmp="$( mktemp "$actStore/.lines.XXXXXX" 2> /dev/null )" || continue
 		printf '%s\n' "$actNew" | tail -n 100 > "$actTmp" 2> /dev/null
+		type AgentsEventTrackPostQueueLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackPost.include"
 		if AgentsEventTrackPostQueueLines "$actMember" "$actSpawn" "${actThread%%:*}" "${actThread#*:}" "$actTmp" ; then
 			printf -v "$2" '%s' yes
 		fi
@@ -141,7 +141,7 @@ AgentsToolsSessionCommsLogBound(){
 	if [ -z "${agentsCommsLogBytes:-}" ] || [ "$(( SECONDS - ${agentsCommsLogReadAt:--100} ))" -ge 60 ] ; then
 		agentsCommsLogReadAt="$SECONDS"
 		boundSize="$( { LC_ALL=C wc -c < "$boundDir/log" ; } 2> /dev/null )" || boundSize=0
-		boundSize="${boundSize//[!0123456789]/}"
+		boundSize="${boundSize//[!0-9]/}"
 		agentsCommsLogBytes="${boundSize:-0}"
 	fi
 	[ "$agentsCommsLogBytes" -gt 131072 ] || return 0
@@ -204,7 +204,7 @@ AgentsToolsSessionCommsStart(){ ## what (optional: `restart` for the reader repl
 		local startMarkAt
 		type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 		AgentsToolsFileMtimeInto startMarkAt "$startDir/.starting" || startMarkAt=""
-		case "$startMarkAt" in ''|*[!0123456789]*) startMarkAt=0 ;; esac
+		case "$startMarkAt" in ''|*[!0-9]*) startMarkAt=0 ;; esac
 		if [ $(( $( date +%s ) - startMarkAt )) -lt "$agentsSessionCommsStartGap" ] ; then printf 'recent %s\n' "$startMarkAt" ; return 0 ; fi
 		rmdir "$startDir/.starting" 2> /dev/null ; mkdir "$startDir/.starting" 2> /dev/null || :
 	fi
@@ -233,7 +233,7 @@ AgentsToolsSessionCommsStart(){ ## what (optional: `restart` for the reader repl
 	startPid="$!"
 	case "$startMonitor" in 0:*m*) ;; *) set +m ;; esac
 	case "$startPid" in
-		''|*[!0123456789]*)
+		''|*[!0-9]*)
 			printf 'failed - %s\n' "the process of the reader could not be started"
 			return 1
 		;;
@@ -351,7 +351,7 @@ AgentsToolsSessionCommsActive(){ ## session, now
 	else
 		type AgentsToolsSessionControlWritten > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include" || return 1
 		activeAt="$( AgentsToolsSessionControlWritten "$activeDir/session.chat.waiting" )"
-		case "$activeAt" in ''|*[!0123456789]*) ;; *) [ $(( $2 - activeAt )) -gt 15 ] || return 0 ;; esac
+		case "$activeAt" in ''|*[!0-9]*) ;; *) [ $(( $2 - activeAt )) -gt 15 ] || return 0 ;; esac
 	fi
 	if [ -n "${agentsCommsBeat60:-}" ] && [ -f "${agentsCommsBeat60:-}" ] ; then
 		if [ -e "$activeDir/session.chat" ] && [ "$activeDir/session.chat" -nt "$agentsCommsBeat60" ] ; then
@@ -360,7 +360,7 @@ AgentsToolsSessionCommsActive(){ ## session, now
 	else
 		type AgentsToolsSessionControlWritten > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include" || return 1
 		activeAt="$( AgentsToolsSessionControlWritten "$activeDir/session.chat" )"
-		case "$activeAt" in ''|*[!0123456789]*) ;; *) [ $(( $2 - activeAt )) -gt 60 ] || return 0 ;; esac
+		case "$activeAt" in ''|*[!0-9]*) ;; *) [ $(( $2 - activeAt )) -gt 60 ] || return 0 ;; esac
 	fi
 	return 1
 }
@@ -372,8 +372,8 @@ AgentsToolsSessionCommsDue(){ ## session, now
 	dueDir="$MMDAPP/.local/agents/comms"
 	{ IFS= read -r dueLine < "$dueDir/looked/$1" ; } 2> /dev/null || return 0
 	read -r dueLast dueGap _ <<< "$dueLine" || :
-	case "$dueLast" in ''|*[!0123456789]*) return 0 ;; esac
-	case "$dueGap" in ''|*[!0123456789]*) dueGap="$agentsSessionCommsActiveGap" ;; esac
+	case "$dueLast" in ''|*[!0-9]*) return 0 ;; esac
+	case "$dueGap" in ''|*[!0-9]*) dueGap="$agentsSessionCommsActiveGap" ;; esac
 	[ $(( $2 - dueLast )) -lt "$dueGap" ] || return 0
 	[ $(( $2 - dueLast )) -ge "$agentsSessionCommsActiveGap" ] || return 1
 	AgentsToolsSessionCommsActive "$1" "$2"
@@ -385,7 +385,7 @@ AgentsToolsSessionCommsLookedSet(){ ## session, now
 	[ -n "${MMDAPP:-}" ] || return 0 ; setDir="$MMDAPP/.local/agents/comms"
 	{ IFS= read -r setLine < "$setDir/looked/$1" ; } 2> /dev/null || :
 	read -r _ _ setQuiet <<< "$setLine" || :
-	case "$setQuiet" in ''|*[!0123456789]*) setQuiet="$2" ;; esac
+	case "$setQuiet" in ''|*[!0-9]*) setQuiet="$2" ;; esac
 	if AgentsToolsSessionCommsActive "$1" "$2" ; then
 		setNext="$agentsSessionCommsActiveGap" setQuiet="$2"
 	else
@@ -408,7 +408,7 @@ AgentsToolsSessionCommsBudgetTake(){ ## now
 	if [ -f "$budgetDir/calls" ] ; then
 		while read -r budgetLine _ ; do
 			budgetRead=$(( budgetRead + 1 ))
-			case "$budgetLine" in ''|*[!0123456789]*) continue ;; esac
+			case "$budgetLine" in ''|*[!0-9]*) continue ;; esac
 			[ "$budgetLine" -gt $(( $1 - 60 )) ] || continue
 			budgetKept="$budgetKept${budgetKept:+$'\n'}$budgetLine" ; budgetCount=$(( budgetCount + 1 ))
 		done 2> /dev/null < "$budgetDir/calls"
@@ -487,7 +487,7 @@ AgentsToolsSessionCommsRead(){ ## session, conversation:thread, member, added-co
 AgentsToolsSessionCommsOutboxKeep(){ ## session, block number, state (retry|unknown|refused), member, identity, method, payload, why (may be empty)
 	local keepDir keepWhy
 	case "$3" in retry|unknown|refused) ;; *) return 1 ;; esac
-	case "$2" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$2" in ''|*[!0-9]*) return 1 ;; esac
 	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	keepDir="$( AgentsToolsSessionChatDir "$1" )/chat.outbox" || return 1
 	mkdir -p "$keepDir" 2> /dev/null || return 1
@@ -511,7 +511,7 @@ AgentsToolsSessionCommsOutboxMark(){ ## session, outbox file `<n>.retry`, state 
 		|| { rm -f "$markDir/$markNo.$3.aside" 2> /dev/null ; return 1 ; }
 	type AgentsToolsSessionChatStamp > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	AgentsToolsSessionChatStamp "$1" "$markNo" - "$3"
-	case "$markLine" in ''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-]*) return 0 ;; esac
+	case "$markLine" in ''|*[!a-zA-Z0-9_-]*) return 0 ;; esac
 	type AgentsToolsSessionChatAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	printf '%s\n' "your post of block $markNo was not posted, $3: ${markWhy:-no reason was given}" \
 		| AgentsToolsSessionChatAppend "$1" tooling "$markLine" - "printback:$1" own > /dev/null 2>&1 || :
@@ -525,7 +525,7 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 	## Line 2 is the post's kept reason, which the posting line reports rather than claiming a failure.
 	{ IFS= read -r postMeta && { IFS= read -r postWhy || : ; } ; } < "$postFile" 2> /dev/null || return 1
 	IFS=$'\t' read -r postMember postIdentity postApi postLocal <<< "$postMeta" || :
-	case "$postLocal" in ''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-]*) postLocal="" ;; esac
+	case "$postLocal" in ''|*[!a-zA-Z0-9-]*) postLocal="" ;; esac
 	if [ -z "$postMember" ] || [ "$postApi" != "chat.postMessage" ] ; then
 		AgentsToolsSessionCommsOutboxMark "$postSession" "$postFile" refused "the outbox file names no member, or a method the writer does not post"
 		return 2
@@ -570,7 +570,7 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 		return 2
 	fi
 	if [ "$postStatus" = "429" ] || [[ "$postResponse" == *'"error":"ratelimited"'* || "$postResponse" == *'"error":"rate_limited"'* ]] ; then
-		case "$postWait" in ''|*[!0123456789]*) postWait=30 ;; esac
+		case "$postWait" in ''|*[!0-9]*) postWait=30 ;; esac
 		{ mkdir -p "$MMDAPP/.local/agents/comms" && printf '%s\n' "$(( postNow + postWait ))" > "$MMDAPP/.local/agents/comms/pause.aside" && mv -f "$MMDAPP/.local/agents/comms/pause.aside" "$MMDAPP/.local/agents/comms/pause" ; } 2> /dev/null || rm -f "$MMDAPP/.local/agents/comms/pause.aside" 2> /dev/null
 		AgentsToolsSessionCommsSay "Slack asked for ${postWait}s before the next post (Retry-After): the posts that wait are held until then"
 		return 1
@@ -700,9 +700,9 @@ AgentsToolsSessionCommsTick(){ ## session, conversation:thread (may be empty: th
 			## Posts go oldest first, none overtaking one that must wait, and this pass takes its share only.
 			for tickFile in "$tickDir"/chat.outbox/*.retry ; do
 				[ -e "$tickFile" ] || break
-				for tickName in $( LC_ALL=C ls "$tickDir/chat.outbox" 2> /dev/null | LC_ALL=C grep '^[0123456789][0123456789]*\.retry$' | LC_ALL=C sort -n ) ; do
+				for tickName in $( LC_ALL=C ls "$tickDir/chat.outbox" 2> /dev/null | LC_ALL=C grep '^[0-9][0-9]*\.retry$' | LC_ALL=C sort -n ) ; do
 					tickPaused="" ; { IFS= read -r tickPaused < "$MMDAPP/.local/agents/comms/pause" ; } 2> /dev/null || tickPaused=""
-					case "$tickPaused" in ''|*[!0123456789]*) ;; *) [ "$( date +%s )" -ge "$tickPaused" ] || break ;; esac
+					case "$tickPaused" in ''|*[!0-9]*) ;; *) [ "$( date +%s )" -ge "$tickPaused" ] || break ;; esac
 					[ -e "$tickDir/chat.outbox/$tickName" ] || continue
 					tickRc=0 ; AgentsToolsSessionCommsPost "$tickSession" "$tickDir/chat.outbox/$tickName" || tickRc=$?
 					[ "$tickRc" != 1 ] || break
@@ -717,7 +717,7 @@ AgentsToolsSessionCommsTick(){ ## session, conversation:thread (may be empty: th
 	[ -n "$tickThread" ] || return 0
 	## The pass's own moment where the reader keeps one (commsPassNow): one date a pass, not one a session.
 	tickNow="${commsPassNow:-}"
-	case "$tickNow" in ''|*[!0123456789]*) tickNow="$( date +%s )" ;; esac
+	case "$tickNow" in ''|*[!0-9]*) tickNow="$( date +%s )" ;; esac
 	[ "${3:-}" = "force" ] || AgentsToolsSessionCommsDue "$tickSession" "$tickNow" || return 0
 	if ! AgentsToolsSessionCommsBudgetTake "$tickNow" ; then
 		AgentsToolsSessionCommsOnce "budget" "the reads of the last minute are at the budget of $agentsSessionCommsReadsPerMinute: a session waits for the minute to pass"
@@ -750,7 +750,7 @@ AgentsToolsSessionCommsInject(){ ## session, from, to (comma-joined; empty for a
 		return 1
 	fi
 	case "$2" in
-		''|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*)
+		''|*[!a-z0-9-]*)
 			echo "⛔ ERROR: $MDSC_CMD --intern-session-comms --inject: --from names a member by its name, got '$2'" >&2
 			return 1
 		;;

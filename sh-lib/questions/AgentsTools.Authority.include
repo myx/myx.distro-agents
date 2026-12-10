@@ -338,7 +338,7 @@ AgentsToolsAuthorityFlags(){ ## arguments...
 			--escalate-stop) agentsAuthorityStop="yes" ; shift ;;
 			--timeout)
 				case "${2:-}" in
-					''|*[!0123456789]*) echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: --timeout needs a whole number of seconds, got: ${2:-}" >&2 ; return 1 ;;
+					''|*[!0-9]*) echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: --timeout needs a whole number of seconds, got: ${2:-}" >&2 ; return 1 ;;
 				esac
 				agentsAuthorityTimeout="$2" ; shift 2
 			;;
@@ -390,7 +390,7 @@ AgentsToolsAuthorityRefuse(){ ## what is asked (words), holder, session of the r
 	[ "${agentsAuthorityStream:-err}" != out ] || refuseFd=1
 	refuseOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-refusal-log "$agentsAuthorityCallerId" \
 		--session-id "${3:-none}" --tool authority --target "$2" --reason "$1" )" || refuseOut=""
-	[[ ! "$refuseOut" =~ refusal-[0123456789abcdef-]+ ]] || refuseId="${BASH_REMATCH[0]}"
+	[[ ! "$refuseOut" =~ refusal-[0-9abcdef-]+ ]] || refuseId="${BASH_REMATCH[0]}"
 	{
 		printf '🙋 WARNING: %s: %s needs the authority of %s, which %s does not hold, so nothing was done.\n' "${MDSC_CMD:-DistroAgentsTools}" "$1" "$2" "$agentsAuthorityCallerId"
 		if [ "${4:-console}" = tool ] ; then
@@ -459,7 +459,7 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 	type AgentsToolsAskAboutLine > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.include"
 	openRefusal="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-refusal-log "$agentsAuthorityCallerId" \
 		--session-id "${openSession:-none}" --tool authority --target "$openTo" --reason "$openWhat" )" || :
-	[[ "$openRefusal" =~ refusal-[0123456789abcdef-]+ ]] && openRefusal="${BASH_REMATCH[0]}" || openRefusal=""
+	[[ "$openRefusal" =~ refusal-[0-9abcdef-]+ ]] && openRefusal="${BASH_REMATCH[0]}" || openRefusal=""
 	if [ -z "$openRefusal" ] ; then
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: the request could not be posted: its refusal could not be logged, so nothing was asked" >&2
 		return 1
@@ -540,8 +540,7 @@ AgentsToolsAuthorityRequestSettle(){ ## request record, verdict, answered by
 					settleChosen="$2" ; settleVerdict="text"
 				else
 					[ "$( AgentsToolsAuthorityField "$settleFile" kind )" = decision ] && [ -f "${settleFile%.md}.options" ] || { printf 'NOT-AN-ANSWER %s\n' "$settleVerdict" ; return 1 ; }
-					## An option's word is read by the one reader of an answer (AgentsEscalationVerdict.awk),
-					## so its number and its first word alike name it here.
+					## An option's word, by number or first word, is read by AgentsEscalationVerdict.awk.
 					settleOption="$( printf '1.000001 | authority | %s\n' "$settleVerdict" | MDAT_VERDICT_KIND=decision MDAT_VERDICT_AUTHORS=authority \
 						MDAT_VERDICT_OPTIONS="$( < "${settleFile%.md}.options" )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" 2>/dev/null )" || settleOption=""
 					settleOption="${settleOption%%$'\t'*}"
@@ -612,7 +611,7 @@ AgentsToolsAuthorityGrantSession(){ ## request record, answered by
 	grantSession="$( AgentsToolsAuthorityField "$grantFile" session-id )"
 	grantRefusal="$( AgentsToolsAuthorityField "$grantFile" refusal-id )"
 	[ -n "$grantSession" ] && [ "$grantSession" != none ] && [ -n "$grantRefusal" ] || { echo "# $grantId: no session grant was written: the request names no session or no refusal" >&2 ; return 1 ; }
-	case "$grantBy" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-]*) echo "# $grantId: the answer names nobody to sign the grant" >&2 ; return 1 ;; esac
+	case "$grantBy" in ''|*[!A-Za-z0-9_.-]*) echo "# $grantId: the answer names nobody to sign the grant" >&2 ; return 1 ;; esac
 	grantOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-grant-open "$grantBy" --session-id "$grantSession" --refusal-id "$grantRefusal" --kind session --holds-as human-owner 2>&1 )" || {
 		echo "# $grantId: no session grant was written: $( LC_ALL=C grep -m1 'ERROR' <<< "$grantOut" )" >&2
 		return 1
@@ -663,19 +662,9 @@ AgentsToolsAuthorityRequestWait(){ ## request id, bound in seconds (empty: none)
 	[ -z "${agentsAuthorityStop:-}" ] || trap - USR1
 	return "$waitRc"
 }
-## Marks a discarded request's post cancelled, best effort, after the record is closed.
-AgentsToolsAuthorityRequestDiscardPost(){ ## request record
-	local discFile="$1" discChannel discTs
-	discChannel="$( AgentsToolsAuthorityField "$discFile" channel )"
-	discTs="$( AgentsToolsAuthorityField "$discFile" question-ts )"
-	[ -n "$discChannel" ] && [ -n "$discTs" ] || return 0
-	type AgentsToolsAskPostClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
-	AgentsToolsAskPostClose "$discFile" "$discTs" cancelled edit
-}
-
 AgentsToolsAuthorityRequestWaitLoop(){ ## request id, bound in seconds (empty: none)
-	local waitFile waitBegan waitSecs waitReadAt=0 waitNow waitChecks=0 waitErrors=0 waitProgressAt waitProgressEvery="${MDAT_AUTHORITY_WAIT_PROGRESS_SECONDS:-300}" waitStatus waitLine waitActive="" waitQuiet waitOutcome
-	case "$waitProgressEvery" in ''|*[!0123456789]*) waitProgressEvery=300 ;; esac
+	local waitFile waitTs waitBegan waitSecs waitReadAt=0 waitNow waitChecks=0 waitErrors=0 waitProgressAt waitProgressEvery="${MDAT_AUTHORITY_WAIT_PROGRESS_SECONDS:-300}" waitStatus waitLine waitActive="" waitQuiet waitOutcome
+	case "$waitProgressEvery" in ''|*[!0-9]*) waitProgressEvery=300 ;; esac
 	waitFile="${MMDAPP:-/nonexistent}/.local/questions/$1.md"
 	waitBegan="$( date +%s )" ; waitSecs=$SECONDS ; waitProgressAt="$waitSecs"
 	AgentsToolsAuthorityWaitActivityInto waitActive "$waitFile" "$waitBegan"
@@ -692,7 +681,12 @@ AgentsToolsAuthorityRequestWaitLoop(){ ## request id, bound in seconds (empty: n
 		case "${agentsAuthorityStopSaid:-}" in
 			withdraw)
 				AgentsToolsAuthorityFieldSet "$waitFile" status withdrawn withdrawn-by "tooling (the wait was cancelled)" withdrawn-at "$( date +"%Y-%m-%d %H:%M %z" )" || :
-				AgentsToolsAuthorityRequestDiscardPost "$waitFile" || :
+				## The discarded request's post is marked cancelled, best effort, after the record is closed.
+				waitTs="$( AgentsToolsAuthorityField "$waitFile" question-ts )"
+				if [ -n "$( AgentsToolsAuthorityField "$waitFile" channel )" ] && [ -n "$waitTs" ] ; then
+					type AgentsToolsAskPostClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
+					AgentsToolsAskPostClose "$waitFile" "$waitTs" cancelled edit || :
+				fi
 				return 130
 			;;
 			enqueue)
@@ -735,7 +729,7 @@ AgentsToolsAuthorityWaitActivityInto(){ ## variable, request record, the time th
 			---) actDashes=$(( actDashes + 1 )) ; [ "$actDashes" -lt 2 ] || break ;;
 			'question-ts: '*|'told-unclear: '*|'told-unthreaded: '*)
 				actStamp="${actLine#*: }" ; actStamp="${actStamp%%.*}"
-				case "$actStamp" in ''|*[!0123456789]*) continue ;; esac
+				case "$actStamp" in ''|*[!0-9]*) continue ;; esac
 				case "$actLine" in 'question-ts: '*) [ "$actStamp" -ge "${3:-0}" ] || actStamp="${3:-0}" ;; esac
 				[ -n "$actNewest" ] && [ "$actStamp" -le "$actNewest" ] || actNewest="$actStamp"
 			;;
@@ -755,7 +749,7 @@ AgentsToolsAuthoritySpan(){ ## seconds
 
 ## THE GATE of every action on another run: sets agentsAuthorityOutcome.
 AgentsToolsAuthorityGate(){ ## what (words), original (pending id or spawn id), run record acted on (or empty), original question record (or empty), how options are named (console|tool), action words...
-	local gateWhat="$1" gateOriginal="$2" gateRecord="$3" gateQuestion="$4" gateNamed="$5" gateHolder gateSession="" gateTo gateOpened gateId gateRc=0 gateConfirm="" gateExisting gateAge
+	local gateWhat="$1" gateOriginal="$2" gateRecord="$3" gateQuestion="$4" gateNamed="$5" gateHolder gateSession="" gateTo gateOpened gateId gateRc=0 gateConfirm="" gateExisting gateAge gateSweepAt=""
 	shift 5
 	agentsAuthorityOutcome="act" agentsAuthorityChosenNow=""
 	## A refusal the caller says it is (agentsAuthorityRefusing, taken once) grants nothing: it is not gated.
@@ -818,13 +812,13 @@ AgentsToolsAuthorityGate(){ ## what (words), original (pending id or spawn id), 
 		printf '%s\n' "$gateOpened"
 		if [ "${agentsAuthorityMode:-}" != wait ] ; then
 			## An enqueued request is acted on by the sweep of the main loop: where none has run on this host, that is said, and how else it is acted on.
-			gateAge="$( AgentsToolsAuthoritySweepAge )"
-			case "$gateAge" in never|[0123456789]*)
-				if [ "$gateAge" = never ] || [ "$gateAge" -gt "${MDAT_AUTHORITY_SWEEP_STALE_SECONDS:-900}" ] ; then
-					printf 'NOTE: no main loop has swept the requests on this host (%s), so %s is acted on by the next sweep, or by a wait on it: the same call with --escalate-wait finds it and waits\n' \
-						"$( [ "$gateAge" = never ] && printf 'never' || printf 'last %s ago' "$( AgentsToolsAuthoritySpan "$gateAge" )" )" "${gateOpened#PENDING }"
-				fi
-			;; esac
+			gateAge="never"
+			{ IFS= read -r gateSweepAt < "${MMDAPP:-/nonexistent}/.local/temp/mdat-authority-sweep-at" ; } 2> /dev/null || :
+			case "$gateSweepAt" in ''|*[!0-9]*) ;; *) gateAge=$(( $( date +%s ) - gateSweepAt )) ;; esac
+			if [ "$gateAge" = never ] || [ "$gateAge" -gt "${MDAT_AUTHORITY_SWEEP_STALE_SECONDS:-900}" ] ; then
+				printf 'NOTE: no main loop has swept the requests on this host (%s), so %s is acted on by the next sweep, or by a wait on it: the same call with --escalate-wait finds it and waits\n' \
+					"$( [ "$gateAge" = never ] && printf 'never' || printf 'last %s ago' "$( AgentsToolsAuthoritySpan "$gateAge" )" )" "${gateOpened#PENDING }"
+			fi
 			agentsAuthorityOutcome="pending"
 			return 0
 		fi
@@ -1007,7 +1001,7 @@ AgentsToolsAuthorityRequestsPollOwn(){
 	while IFS=$'\x1c' read -r pollFile pollOf pollBy pollChecked pollWhat <&3 ; do
 		[ -n "$pollFile" ] && [ "$pollBy" = "$agentsAuthorityCallerId" ] || continue
 		pollNow="$( date +%s )"
-		case "$pollChecked" in ''|*[!0123456789]*) pollChecked=0 ;; esac
+		case "$pollChecked" in ''|*[!0-9]*) pollChecked=0 ;; esac
 		AgentsToolsAuthorityWaitActivityInto pollActive "$pollFile" 0
 		pollQuiet=0
 		[ -z "$pollActive" ] || pollQuiet=$(( pollNow - pollActive ))
@@ -1016,13 +1010,6 @@ AgentsToolsAuthorityRequestsPollOwn(){
 		AgentsToolsAuthorityFieldSet "$pollFile" checked-at "$pollNow" || :
 		AgentsToolsAuthorityRequestRead "$pollFile" || :
 	done 3<<< "$( AgentsToolsAuthorityOpenRows )"
-}
-
-## How long ago the sweep last ran on this host, in seconds, or `never`: a sweep is the main loop's pass.
-AgentsToolsAuthoritySweepAge(){
-	local sweepAt=""
-	{ IFS= read -r sweepAt < "${MMDAPP:-/nonexistent}/.local/temp/mdat-authority-sweep-at" ; } 2> /dev/null || :
-	case "$sweepAt" in ''|*[!0123456789]*) printf 'never\n' ;; *) printf '%d\n' $(( $( date +%s ) - sweepAt )) ;; esac
 }
 
 ## The open request this caller made for that very action on that original, if any: its id. A call asks once; asked again it finds the request it made.

@@ -51,7 +51,7 @@ AgentsHarnessToolCheckList(){ ## raw arguments
 		printf 'ERROR: member reads a list and takes no todos, and you write only your own list: give todos, or member, not both. Nothing was written.\n' ; return 0
 	fi
 	todoCount="$harnessArgFound"
-	case "$todoCount" in ''|*[!0123456789]*) printf 'ERROR: todos could not be read as a list. Nothing was written.\n' ; return 0 ;; esac
+	case "$todoCount" in ''|*[!0-9]*) printf 'ERROR: todos could not be read as a list. Nothing was written.\n' ; return 0 ;; esac
 	while [ "$todoIndex" -lt "$todoCount" ] ; do
 		todoWhere="todos item $(( todoIndex + 1 )) of $todoCount"
 		for todoField in content status activeForm ; do

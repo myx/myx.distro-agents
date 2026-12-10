@@ -97,8 +97,8 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	read -r lookWhere lookTs lookAddr lookThreadFloor lookChanFloor lookSibs lookReact lookChecked lookRest <<< "$3"
 	lookAddr="${lookAddr:--}" ; lookThreadFloor="${lookThreadFloor:--}" ; lookChanFloor="${lookChanFloor:--}"
 	lookSibs="${lookSibs:-0}" ; lookReact="${lookReact:--}" ; lookChecked="${lookChecked:-0}"
-	case "$lookTs" in ''|.*|*.|*.*.*|*[!0123456789.]*) return 1 ;; esac
-	case "$lookSibs$lookChecked" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$lookTs" in ''|.*|*.|*.*.*|*[!0-9.]*) return 1 ;; esac
+	case "$lookSibs$lookChecked" in ''|*[!0-9]*) return 1 ;; esac
 	## After its check time a line may carry the identity the post was made under (`bot` or `user`, the send's own word) and the word `unseen`, set where Slack refused its thread
 	## as not visible: such a post is left alone, read no more. A post made under the bot is read as the bot, whose conversation it is.
 	case " $lookRest " in *" unseen "*) return 1 ;; *" bot "*) lookId="bot" ; lookAsBot="true" ;; *" user "*) lookId="user" ;; esac
@@ -106,12 +106,12 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 		*:*) lookChannel="${lookWhere%:*}" ; lookThread="${lookWhere##*:}" ;;
 		*) return 1 ;;
 	esac
-	case "$lookThread" in ''|.*|*.|*.*.*|*[!0123456789.]*) return 1 ;; esac
+	case "$lookThread" in ''|.*|*.|*.*.*|*[!0-9.]*) return 1 ;; esac
 	## Quiet since its newest message seen: the TTL grows with it.
 	lookActivity="${lookTs%%.*}"
 	for lookRest in "$lookThreadFloor" "$lookChanFloor" ; do
 		lookRest="${lookRest%%.*}"
-		case "$lookRest" in ''|*[!0123456789]*) continue ;; esac
+		case "$lookRest" in ''|*[!0-9]*) continue ;; esac
 		[ "$lookRest" -le "$lookActivity" ] || lookActivity="$lookRest"
 	done
 	lookQuiet=$(( lookNow - lookActivity ))
@@ -237,7 +237,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 		AgentsWaitRepliesSide lookSide "$lookFile.chan.side" newest
 		[ "$lookSide" = "-" ] || [ -z "$lookSide" ] || lookNewChanFloor="$lookSide"
 		AgentsWaitRepliesSide lookSide "$lookFile.chan.side" siblings
-		case "$lookSide" in ''|*[!0123456789]*) ;; *) lookNewSibs="$lookSide" ;; esac
+		case "$lookSide" in ''|*[!0-9]*) ;; *) lookNewSibs="$lookSide" ;; esac
 	fi
 	## A reaction to the post: returned when the post has a set it did not have when it was last returned.
 	if [ -n "$lookReactions" ] && [ "$lookReactions" != "-" ] ; then
@@ -274,7 +274,7 @@ AgentsWaitProbeReplies(){
 	AgentsOwnPostsHas "$probeSession" || return 0
 	## The round's own moment where there is one: no date process per tick.
 	probeNow="${roundNow:-}"
-	case "$probeNow" in ''|*[!0123456789]*) probeNow="$( date +%s )" ;; esac
+	case "$probeNow" in ''|*[!0-9]*) probeNow="$( date +%s )" ;; esac
 	while IFS= read -r probeLine ; do
 		[ -z "$probeLine" ] || { probeCount=$(( probeCount + 1 )) ; probeLines[$probeCount]="$probeLine" ; }
 	done <<< "$( AgentsOwnPostsLines "$probeSession" )"

@@ -75,7 +75,6 @@ agentsManagerDashboardGitSeconds=30
 ## row's live is derived and nowhere in this family, and that place gives the runs of a
 ## registry file only together with the walk of every row.
 AgentsToolsManagerDashboardSessionMeasured(){
-	type AgentsToolsRegistryMeasureRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 	local rowsFile rowsPending rowsControl="" rowsNarrow="" rowsMeasure
 	local measuredRows="" measuredDated="" measuredAny="false"
 	rowsFile="$MMDAPP/.local/agents/spawned-sessions.registry"
@@ -107,6 +106,7 @@ AgentsToolsManagerDashboardSessionMeasured(){
 			rowsMeasure="$rowsNarrow"
 		fi
 	fi
+	type AgentsToolsRegistryMeasureRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 	AgentsToolsRegistryMeasureRows "$rowsMeasure" "" "" 17
 	[ -z "$rowsNarrow" ] || rm -f "$rowsNarrow" 2> /dev/null || :
 	type AgentsSessionRunFacts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
@@ -396,13 +396,13 @@ AgentsToolsManagerDashboardTopSessions(){
 ## (LocalToolsManagerDashboardKeep), and read again once what is kept is older than
 ## agentsManagerDashboardSizeSeconds. Who runs is measured at every call.
 AgentsToolsManagerDashboardTeam(){
-	type AgentsToolsTeamMemberIsTeam > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 	local teamMember teamDir teamTotal=0 teamStart=0 teamRest
 	if LocalToolsManagerDashboardKept team-members "$agentsManagerDashboardSizeSeconds" "${MMDAPP%/}" ; then
 		read -r teamTotal teamStart teamRest <<< "$dashboardKept" || :
-		case "$teamTotal$teamStart" in ''|*[!0123456789]*) teamTotal=0 ; teamStart=0 ; dashboardKept="" ;; esac
+		case "$teamTotal$teamStart" in ''|*[!0-9]*) teamTotal=0 ; teamStart=0 ; dashboardKept="" ;; esac
 	fi
 	if [ -z "$dashboardKept" ] ; then
+		type AgentsToolsTeamMemberIsTeam > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 		while IFS=$'\t' read -r teamMember teamDir ; do
 			[ -n "$teamMember" ] || continue
 			! AgentsToolsTeamMemberIsTeam "$teamMember" || continue
@@ -441,7 +441,7 @@ AgentsToolsManagerDashboardSize(){ ## folder
 		sizeText="$( LC_ALL=C du -sk "$1" 2> /dev/null )" || :
 		sizeBlocks="${sizeText%%[[:space:]]*}"
 	fi
-	case "$sizeBlocks" in ''|*[!0123456789]*|????????????????*) return 0 ;; esac
+	case "$sizeBlocks" in ''|*[!0-9]*|????????????????*) return 0 ;; esac
 	[ -n "$dashboardKept" ] || LocalToolsManagerDashboardKeep team-data-size "$1" "$sizeBlocks" || return 0
 	dashboardSize=$(( sizeBlocks * 1024 ))
 	return 0
@@ -515,7 +515,7 @@ AgentsToolsManagerDashboardStores(){ ## team data root
 		[ "$storesWords" = "- - - - -" ] || LocalToolsManagerDashboardKeep team-data-stores "$storesRoot" "$storesWords" || :
 	fi
 	read -r storesItems storesThisMonth storesStamp storesCount storesNewest <<< "$storesWords"
-	case "$storesItems" in ''|*[!0123456789]*) ;; *)
+	case "$storesItems" in ''|*[!0-9]*) ;; *)
 		LocalToolsManagerDashboardFigure team-data audit-items "Audit Items" "$storesItems" count - ""
 		LocalToolsManagerDashboardFigure team-data audit-month "Audit Items This Month" "${storesThisMonth:-0}" count - ""
 		case "$storesStamp" in ????????T????)
@@ -523,9 +523,9 @@ AgentsToolsManagerDashboardStores(){ ## team data root
 			[ -z "$dashboardAge" ] || LocalToolsManagerDashboardFigure team-data audit-newest "Audit Newest Item" "$dashboardAge" seconds - ""
 		;; esac
 	;; esac
-	case "$storesCount" in ''|*[!0123456789]*) ;; *)
+	case "$storesCount" in ''|*[!0-9]*) ;; *)
 		LocalToolsManagerDashboardFigure team-data vault-items "Vault Items" "$storesCount" count - ""
-		case "$storesNewest" in ''|*[!0123456789]*) ;; *)
+		case "$storesNewest" in ''|*[!0-9]*) ;; *)
 			[ "$dashboardNow" -lt "$storesNewest" ] || LocalToolsManagerDashboardFigure team-data vault-newest "Vault Newest Item" "$(( dashboardNow - storesNewest ))" seconds - ""
 		;; esac
 	;; esac
@@ -565,17 +565,17 @@ AgentsToolsManagerDashboardTeamDataGit(){
 	case "$( type AgentsToolsManagerConfigMode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSettings.include" ; AgentsToolsManagerConfigMode 2> /dev/null )" in *" yes") gitJudged="yes" ;; esac
 	LocalToolsManagerDashboardFigure team-data-git branch "Team Data Branch" "$gitBranch" - - ""
 	[ "$gitUpstream" = "-" ] || LocalToolsManagerDashboardFigure team-data-git upstream "Team Data Upstream" "$gitUpstream" - - ""
-	case "$gitAhead:$gitBehind" in *[!0123456789:]*|:*|*:) ;; *)
+	case "$gitAhead:$gitBehind" in *[!0-9:]*|:*|*:) ;; *)
 		gitLevel="ok" ; [ "$gitAhead" = 0 ] && [ "$gitBehind" = 0 ] || gitLevel="warn" ; [ "$gitAhead" = 0 ] || [ "$gitBehind" = 0 ] || gitLevel="bad"
 		[ -n "$gitJudged" ] || gitLevel="-"
 		LocalToolsManagerDashboardFigure team-data-git ahead "Commits Ahead" "$gitAhead" count "$gitLevel" ""
 		LocalToolsManagerDashboardFigure team-data-git behind "Commits Behind" "$gitBehind" count "$gitLevel" ""
 	;; esac
-	case "$gitDirty" in ''|*[!0123456789]*) ;; *)
+	case "$gitDirty" in ''|*[!0-9]*) ;; *)
 		gitLevel="ok" ; [ "$gitDirty" = 0 ] || gitLevel="warn" ; [ -n "$gitJudged" ] || gitLevel="-"
 		LocalToolsManagerDashboardFigure team-data-git uncommitted "Paths Not Committed" "$gitDirty" count "$gitLevel" ""
 	;; esac
-	case "$gitEpoch" in ''|*[!0123456789]*) ;; *)
+	case "$gitEpoch" in ''|*[!0-9]*) ;; *)
 		[ "$dashboardNow" -lt "$gitEpoch" ] || LocalToolsManagerDashboardFigure team-data-git last-commit "Last Commit" "$(( dashboardNow - gitEpoch ))" seconds - ""
 		[ -z "$gitSubject" ] || LocalToolsManagerDashboardFigure team-data-git last-subject "Last Commit Subject" "$gitSubject" - - ""
 	;; esac
@@ -609,7 +609,7 @@ AgentsToolsManagerDashboardLoop(){
 				[ -z "$dashboardAge" ] || LocalToolsManagerDashboardFigure loop main-loop-age "Main Loop Last Iteration" "$dashboardAge" seconds - ""
 			;;
 			main-loop:MAIN_LOOP_CONSECUTIVE_FAILURES:set)
-				case "$loopValue" in ''|*[!0123456789]*) continue ;; esac
+				case "$loopValue" in ''|*[!0-9]*) continue ;; esac
 				loopLevel="ok" ; [ "$loopValue" = 0 ] || loopLevel="warn"
 				[ -n "$loopJudged" ] || loopLevel="-"
 				LocalToolsManagerDashboardFigure loop main-loop-failures "Main Loop Consecutive Failures" "$loopValue" count "$loopLevel" ""

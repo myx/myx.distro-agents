@@ -26,7 +26,7 @@ AgentsWaitAskDirectRead(){ ## member, record file, channel, floor, addressees, a
 		im) ;;
 		other\ *)
 			directThen="${directKind#other }"
-			case "$directThen" in ''|*[!0123456789]*) directThen=0 ;; esac
+			case "$directThen" in ''|*[!0-9]*) directThen=0 ;; esac
 			[ $(( directNow - directThen )) -ge 300 ] || return 1
 			directKind=""
 		;;
@@ -135,7 +135,7 @@ AgentsWaitProbeAsk(){
 		if [ -f "${probeRecord%.md}.unseen" ] ; then
 			{ read -r probeMarkIdentity probeMarkReader probeMarkThread probeMarkAt < "${probeRecord%.md}.unseen" ; } 2> /dev/null || :
 			probeUnseen="$probeMarkIdentity $probeMarkReader $probeMarkThread"
-			case "$probeMarkAt" in ''|*[!0123456789]*) probeMarkAt=0 ;; esac
+			case "$probeMarkAt" in ''|*[!0-9]*) probeMarkAt=0 ;; esac
 			[ "$probeUnseen" != "$probeWant" ] || { [ "$probeStatus" = "reply-pending" ] && [ $(( ${agentsWaitRoundNow:-$( date +%s )} - probeMarkAt )) -ge 3600 ] ; } || probeSkipped=1
 		fi
 		## Read with the identity the question was asked with, as every reader of its answer does.

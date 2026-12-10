@@ -200,7 +200,7 @@ AgentsToolsPendingReplySessionAnswerInto(){ ## variable, session id
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
 	{ IFS= read -r answerLine < "$answerRoot/answers/$2.epoch" ; } 2> /dev/null || answerLine=""
-	case "$answerLine" in ''|0|*[!0123456789]*) return 0 ;; esac
+	case "$answerLine" in ''|0|*[!0-9]*) return 0 ;; esac
 	printf -v "$1" '%s' "$answerLine"
 	return 0
 }
@@ -216,11 +216,11 @@ AgentsToolsPendingReplyAnswersSeed(){ ## no argument
 	while IFS= read -r seedLine ; do
 		seedSession="${seedLine%% *}" ; seedEpoch="${seedLine##* }"
 		case "$seedSession" in ''|-|*/*|.|..) continue ;; esac
-		case "$seedEpoch" in ''|*[!0123456789]*) continue ;; esac
+		case "$seedEpoch" in ''|*[!0-9]*) continue ;; esac
 		if [ -f "$seedRoot/answers/$seedSession.epoch" ] ; then
 			seedKept=""
 			{ IFS= read -r seedKept < "$seedRoot/answers/$seedSession.epoch" ; } 2> /dev/null || seedKept=""
-			case "$seedKept" in ''|*[!0123456789]*) ;; *) continue ;; esac
+			case "$seedKept" in ''|*[!0-9]*) ;; *) continue ;; esac
 		fi
 		printf '%s\n' "$seedEpoch" > "$seedRoot/answers/$seedSession.epoch" 2> /dev/null || continue
 		seedWritten=$(( seedWritten + 1 ))

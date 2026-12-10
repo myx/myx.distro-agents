@@ -90,7 +90,7 @@ AgentsHarnessHooksRecordSplit(){ ## record
 	case "$agentsHookArg" in
 		*$'\t'*) agentsHookTimeout="${agentsHookArg#*$'\t'}" ; agentsHookArg="${agentsHookArg%%$'\t'*}" ;;
 	esac
-	case "$agentsHookTimeout" in *[!0123456789]*) return 1 ;; esac
+	case "$agentsHookTimeout" in *[!0-9]*) return 1 ;; esac
 	[ -n "$agentsHookEvent" ] && [ -n "$agentsHookClass" ] && [ -n "$agentsHookScript" ]
 }
 

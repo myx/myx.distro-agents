@@ -84,6 +84,7 @@ case "$1" in
 			echo "⛔ ERROR: $MDSC_CMD --intern-op-event-track-post: syntax is <member> <target> --kind <kind> [--session-id <id>] [--field <name>=<value>]... [--from-stdin]" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include" || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$etpMember" "<member>" event-track-post || { set +e ; return 1 ; }
 		AgentsToolsAssertBareName "$etpKind" "--kind" event-track-post || { set +e ; return 1 ; }
 		case "$etpMember" in
@@ -157,7 +158,7 @@ case "$1" in
 			cat "$etpQueue/done/$etpSeq/out" 2>/dev/null || :
 			cat "$etpQueue/done/$etpSeq/err" >&2 2>/dev/null || :
 			etpPostRc="$( cat "$etpQueue/done/$etpSeq/rc" 2>/dev/null )" || etpPostRc=1
-			case "$etpPostRc" in ''|*[!0123456789]*) etpPostRc=1 ;; esac
+			case "$etpPostRc" in ''|*[!0-9]*) etpPostRc=1 ;; esac
 			rm -rf "$etpQueue/done/$etpSeq" 2>/dev/null || :
 		else
 			etpPostRc=1

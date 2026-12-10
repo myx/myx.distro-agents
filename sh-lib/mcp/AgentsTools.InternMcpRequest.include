@@ -8,18 +8,18 @@
 AgentsMcpPaceRecord(){ ## tool name, start epoch
 	local paceFile="${MMDAPP:-}/.local/agents/schedule/pace.mcp" paceNow paceTemp paceLines=0 paceSeq="${AGENTS_MCP_REQ_SEQ:-1}"
 	[ -n "${MMDAPP:-}" ] && [ -n "${2:-}" ] || return 0
-	case "$2" in *[!0123456789]*) return 0 ;; esac
+	case "$2" in *[!0-9]*) return 0 ;; esac
 	case "${mcpRequestEpoch:-}${mcpRequestSeconds:-x}" in
-		*[!0123456789]*) paceNow="$( date +%s )" ;;
+		*[!0-9]*) paceNow="$( date +%s )" ;;
 		*) paceNow="$(( mcpRequestEpoch + SECONDS - mcpRequestSeconds ))" ;;
 	esac
 	[ -d "${paceFile%/*}" ] || mkdir -p "${paceFile%/*}" 2> /dev/null || return 0
 	printf '%s %s %s\n' "$paceNow" "$(( ( paceNow - $2 ) * 1000 ))" "${1:-tool}" >> "$paceFile" 2> /dev/null || return 0
-	case "$paceSeq" in *[!0123456789]*|'') return 0 ;; esac
+	case "$paceSeq" in *[!0-9]*|'') return 0 ;; esac
 	[ "$(( paceSeq % 100 ))" -eq 1 ] || return 0
 	if [ -f "$paceFile" ] ; then
 		paceLines="$( LC_ALL=C awk 'END { print NR + 0 ; }' "$paceFile" 2> /dev/null )"
-		case "$paceLines" in *[!0123456789]*|'') paceLines=0 ;; esac
+		case "$paceLines" in *[!0-9]*|'') paceLines=0 ;; esac
 		if [ "$paceLines" -gt 2000 ] ; then
 			if paceTemp="$( mktemp "$paceFile.XXXXXX" 2> /dev/null )" ; then
 				LC_ALL=C tail -n 1000 "$paceFile" > "$paceTemp" 2> /dev/null && mv -f "$paceTemp" "$paceFile" 2> /dev/null || rm -f "$paceTemp" 2> /dev/null
@@ -45,7 +45,7 @@ AgentsMcpWireLockAcquire(){
 		if [ "$mcpLockWaited" -ge 2 ] ; then
 			mcpLockHolder=""
 			IFS= read -r mcpLockHolder < "$mcpScratchRoot/wire.holder" 2> /dev/null || :
-			case "$mcpLockHolder" in ''|*[!0123456789]*) mcpLockHolder=0 ;; esac
+			case "$mcpLockHolder" in ''|*[!0-9]*) mcpLockHolder=0 ;; esac
 			if [ "$mcpLockHolder" -eq 0 ] || ! kill -0 "$mcpLockHolder" 2> /dev/null ; then
 				if [ "$mcpLockSeen" = "$mcpLockHolder" ] ; then
 					rmdir "$mcpScratchRoot/wire.lock" 2> /dev/null || :
@@ -82,7 +82,7 @@ AgentsMcpMintPending(){
 	for pendingMarker in "$mcpScratchRoot"/mint-pending.* ; do
 		[ -e "$pendingMarker" ] || continue
 		pendingSeq="${pendingMarker##*.}"
-		case "$pendingSeq" in ''|*[!0123456789]*) continue ;; esac
+		case "$pendingSeq" in ''|*[!0-9]*) continue ;; esac
 		[ "$pendingSeq" -lt "$AGENTS_MCP_REQ_SEQ" ] && return 0
 	done
 	return 1
@@ -168,7 +168,7 @@ AgentsMcpBatchCall(){ ## tool name, arguments file, call number
 	[ "$callRest" != "$callReply" ] || { callIsError="" ; callText="" ; }
 	while [ "${callText%$'\n'}" != "$callText" ] ; do callText="${callText%$'\n'}" ; done
 	case "$callCount" in
-		''|*[!0123456789]*)
+		''|*[!0-9]*)
 			printf 'ERROR: %s\n' "${callText:-the call gave no reply}" ; return 1
 		;;
 	esac
@@ -272,7 +272,7 @@ case "$1" in
 		## Each tested on its own, by enumerated digits: a bracket range is collation-dependent.
 		for mcpNumberArg in "$1" "$2" ; do
 			case "$mcpNumberArg" in
-				''|*[!0123456789]*)
+				''|*[!0-9]*)
 					printf '%s\n' "$MDSC_CMD: mcp-request: ⛔ ERROR: <server pid> and <sequence> are both numbers: '$1' '$2'" >&2
 					set +e ; return 1
 				;;
@@ -329,7 +329,7 @@ case "$1" in
 			mcpRootSessionDir="$( AgentsToolsSessionChatDir "$mcpRootSessionId" 2> /dev/null )" || mcpRootSessionDir=''
 			if [ -n "$mcpRootSessionDir" ] && [ -s "$mcpRootSessionDir/root-session.member" ] ; then
 				IFS= read -r mcpRootSessionMember < "$mcpRootSessionDir/root-session.member" || :
-				case "$mcpRootSessionMember" in *[!abcdefghijklmnopqrstuvwxyz0123456789-]*) mcpRootSessionMember='' ;; esac
+				case "$mcpRootSessionMember" in *[!a-z0-9-]*) mcpRootSessionMember='' ;; esac
 			fi
 		fi
 		## The session the client named at its handshake; a root session stands above it.
@@ -352,7 +352,7 @@ case "$1" in
 		while [ "${mcpLine%$'\n'}" != "$mcpLine" ] ; do mcpLine="${mcpLine%$'\n'}" ; done
 		## Fields into mcpReq_<field>; an empty one is not decoded, as printf -v leaves it unassigned in bash 3.2.
 		while IFS=$'\t' read -r mcpFieldName mcpFieldValue ; do
-			case "$mcpFieldName" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*) continue ;; esac
+			case "$mcpFieldName" in ''|*[!A-Za-z0-9_]*) continue ;; esac
 			[ -z "$mcpFieldValue" ] || printf -v mcpFieldValue '%b' "$mcpFieldValue"
 			eval "mcpReq_$mcpFieldName=\"\$mcpFieldValue\""
 		done < <( printf '%s\n' "$mcpLine" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonParseRequest.awk" )
@@ -385,7 +385,7 @@ case "$1" in
 		## A secondary tool call: the operation and its positional args.
 		AgentsMcpArgRead mcpSecondaryOp mcpReq_arg_operation
 		AgentsMcpArgRead mcpSecondaryArgsCount mcpReq_arg_args_count
-		case "$mcpSecondaryArgsCount" in ''|*[!0123456789]*) mcpSecondaryArgsCount=0 ;; esac
+		case "$mcpSecondaryArgsCount" in ''|*[!0-9]*) mcpSecondaryArgsCount=0 ;; esac
 		mcpSecondaryArgs=()
 		mcpSecondaryAt=0
 		while [ "$mcpSecondaryAt" -lt "$mcpSecondaryArgsCount" ] ; do
@@ -469,8 +469,8 @@ case "$1" in
 					## The path the call names, for the refusal record: a refused Read is asked for again by its target.
 					case "$mcpToolName" in
 						Read|Write|Edit|MultiEdit|NotebookEdit|Grep|Glob|Execute|Bash)
-							mcpGateTarget="$( printf '%s\n' "$mcpLine" | LC_ALL=C awk -v path="params.arguments.file_path" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || mcpGateTarget=''
-							[ -n "$mcpGateTarget" ] || mcpGateTarget="$( printf '%s\n' "$mcpLine" | LC_ALL=C awk -v path="params.arguments.path" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || mcpGateTarget=''
+							AgentsMcpArgRead mcpGateTarget mcpReq_arg_file_path
+							[ -n "$mcpGateTarget" ] || AgentsMcpArgRead mcpGateTarget mcpReq_arg_path
 						;;
 					esac
 					type AgentsToolsPermissionDenyRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
@@ -491,7 +491,7 @@ case "$1" in
 					mcpOutput="$( AgentsToolsBatchRun AgentsMcpBatchCall AgentsMcpBatchServes "$mcpToolArgs" AgentsMcpBatchServedNames )"
 					mcpIsError='false'
 					case "$mcpOutput" in ERROR:*) mcpIsError='true' ;; esac
-					AgentsMcpSendResult "$mcpId" "$( printf '{"content":[{"type":"text","text":"%s"}%s],"isError":%s}' "$( AgentsMcpReplyText "$mcpToolName" "$mcpOutput" )" "$( AgentsMcpReplyBesidePart )" "$mcpIsError" )"
+					AgentsMcpSendResult "$mcpId" "{\"content\":[{\"type\":\"text\",\"text\":\"$( AgentsMcpReplyText "$mcpToolName" "$mcpOutput" )\"}$( AgentsMcpReplyBesidePart )],\"isError\":$mcpIsError}"
 
 				## Output to a file and the pid waited on: a $( ) capture would wait on a child the harness leaves.
 				elif [ -n "$mcpIsSecondaryTool" ] && [ -n "$mcpIsHarnessTool" ] && [ -n "$mcpSecondaryOp" ] \
@@ -511,17 +511,17 @@ case "$1" in
 					mcpWaitBound='' ; mcpToolWatch=3600
 					if [ "Wait" = "$mcpToolName" ] || [ -n "$mcpIsAskTool" ] ; then
 						mcpWaitBound="${MDAT_MCP_WAIT_BOUND:-1700}"
-						case "$mcpWaitBound" in ''|*[!0123456789]*) mcpWaitBound=1700 ;; esac
+						case "$mcpWaitBound" in ''|*[!0-9]*) mcpWaitBound=1700 ;; esac
 						## A JSON string or an integer only, as the protocol allows.
 						case "$mcpProgressToken" in
 							'"'*'"') ;;
-							''|*[!0123456789-]*|-|*?-*) mcpProgressToken='' ;;
+							''|*[!0-9-]*|-|*?-*) mcpProgressToken='' ;;
 						esac
 						mcpProgressSeconds="${MDAT_MCP_PROGRESS_SECONDS:-60}"
-						case "$mcpProgressSeconds" in ''|0|*[!0123456789]*) mcpProgressSeconds=60 ;; esac
+						case "$mcpProgressSeconds" in ''|0|*[!0-9]*) mcpProgressSeconds=60 ;; esac
 						if [ -n "$mcpProgressToken" ] ; then
 							mcpWaitBound="${MDAT_MCP_WAIT_BOUND_PROGRESS:-14400}"
-							case "$mcpWaitBound" in ''|*[!0123456789]*) mcpWaitBound=14400 ;; esac
+							case "$mcpWaitBound" in ''|*[!0-9]*) mcpWaitBound=14400 ;; esac
 						fi
 						## The watchdog outlives the bound, so it still only catches a wedged call.
 						[ "$mcpWaitBound" -lt 3300 ] || mcpToolWatch=$(( mcpWaitBound + 300 ))
@@ -599,7 +599,7 @@ case "$1" in
 					mcpIsError='false'
 					[ 0 -eq "$mcpRootSessionRc" ] || mcpIsError='true'
 					[ -n "$mcpOutput" ] || mcpOutput='ERROR: RootSession returned nothing, so whether the session was made is unknown.'
-					AgentsMcpSendResult "$mcpId" "$( printf '{"content":[{"type":"text","text":"%s"}%s],"isError":%s}' "$( AgentsMcpReplyText "$mcpToolName" "$mcpOutput" )" "$( AgentsMcpReplyBesidePart )" "$mcpIsError" )"
+					AgentsMcpSendResult "$mcpId" "{\"content\":[{\"type\":\"text\",\"text\":\"$( AgentsMcpReplyText "$mcpToolName" "$mcpOutput" )\"}$( AgentsMcpReplyBesidePart )],\"isError\":$mcpIsError}"
 
 				## Say which bound refused it: the same name works on the server the host registered.
 				elif [ -n "${MDAT_MCP_SERVED_MARKER:-}" ] && [ "execute" != "$mcpToolName" ] ; then

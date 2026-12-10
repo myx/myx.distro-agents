@@ -148,7 +148,6 @@ rigPendingDrop(){ ## -- every pending reply and wait state of ws-here, removed
 	rm -rf "$rigWork/ws-here/.local/agents/pending" "$rigWork/ws-here/.local/agents/sessions" "$rigWork/ws-here/.local/agents/ask-counters"
 }
 
-rm -rf "$rigWork" "$rigHome"
 mkdir -p "${rigIndexFile%/*}" ; : > "$rigIndexFile"
 for rigWsName in ws-here ws-there ; do mkdir -p "$rigWork/$rigWsName/.local/.agents" "$rigWork/$rigWsName/.local/agents/members" ; done
 for rigMemberName in magic-team human-owner magic-coordinator keeper-here client-sou ; do rigMemberAt ws-here "$rigMemberName" ; done

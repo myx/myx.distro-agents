@@ -107,7 +107,7 @@ AgentsToolsRoutineStackFrameRow(){ ## record path
 		''|-) ;;
 		*) frameEpoch="$( printf '%s\n' "$frameWhen" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || frameEpoch="-" ;;
 	esac
-	case "$frameEpoch" in ''|*[!0123456789]*) frameEpoch="-" ;; esac
+	case "$frameEpoch" in ''|*[!0-9]*) frameEpoch="-" ;; esac
 	printf '%s\t%s\t%s\t%s\n' "$frameTop" "$frameEpoch" "$frameOpen" "$frameRepeat"
 	return 0
 }

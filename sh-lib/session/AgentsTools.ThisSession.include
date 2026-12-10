@@ -149,7 +149,7 @@ AgentsToolsThisSessionWait(){ ## the operation's arguments
 			"--to-@any") waitFilter="$waitFilter any" ; shift ;;
 			--wait-timeout)
 				case "${2:-}" in
-					''|*[!0123456789]*)
+					''|*[!0-9]*)
 						echo "$MDSC_CMD: ⛔ ERROR: --wait-session-channel: --wait-timeout takes whole seconds. Nothing was waited on." >&2
 						return 1
 					;;
@@ -350,7 +350,7 @@ AgentsToolsThisSessionFloorRemove(){ ## the operation's arguments
 		return 1
 	fi
 	case "$floorSeconds" in
-		''|*[!0123456789]*)
+		''|*[!0-9]*)
 			echo "⛔ ERROR: $MDSC_CMD --session-floor-remove: <seconds> is whole seconds, got: ${floorSeconds:-nothing}" >&2
 			return 1
 		;;
@@ -430,7 +430,7 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 		case "$1" in
 			--wait-timeout)
 				case "${2:-}" in
-					''|*[!0123456789]*)
+					''|*[!0-9]*)
 						echo "$MDSC_CMD: ⛔ ERROR: --idle-wait: --wait-timeout takes whole seconds. Nothing was waited on." >&2
 						return 1
 					;;
@@ -439,7 +439,7 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 			;;
 			--checklist-pending-count)
 				case "${2:-}" in
-					''|*[!0123456789]*)
+					''|*[!0-9]*)
 						echo "$MDSC_CMD: ⛔ ERROR: --idle-wait: --checklist-pending-count takes a whole number of pending items. Nothing was waited on." >&2
 						return 1
 					;;
@@ -533,7 +533,7 @@ AgentsToolsThisSessionIdleWait(){ ## the operation's arguments
 	## THE SIGNAL: a run that is waiting for its next message is idle, and its own mark says so to whoever reads the registry.
 	idleMark=""
 	[ ! -f "$idleStore/activity" ] || IFS=' ' read -r idleMark idleSnapRest < "$idleStore/activity" || :
-	case "$idleMark" in ''|*[!0123456789]*) idleMark=0 ;; esac
+	case "$idleMark" in ''|*[!0-9]*) idleMark=0 ;; esac
 	printf '%s %s idle\n' "$idleMark" "$( date +%s )" > "$idleStore/activity" 2> /dev/null || :
 	## A native client's run writes no request: only its own client holds its conversation, and nothing here would read one.
 	if [ ! -e "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.harness" ] ; then

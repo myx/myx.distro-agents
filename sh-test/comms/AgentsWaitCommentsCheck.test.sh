@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Check on the comments of the hot wait files (epic 20261026-refactorings, S28.7): AgentsTools.MemberWait.include, AgentsTools.MemberWaitRun.include and
 ## AgentsTools.MemberWaitSources.include of sh-lib/member keep one-line comments only, because the shell lexes every comment of them on every Wait. The
-## longer text lives in the package's MAGIC.md. Held, run and not read:
+## longer comment is cut, never moved to a document. Held, run and not read:
 ##   1. THE COMMENTS. No file holds a block of two or more comment lines in a row (a line whose first non-blank character is #). The shebang line and the
 ##      editor marker line `# ^^^ for syntax checking in the editor only` at the head are not comments. A blank line ends a block.
 ##   2. THE FILES STILL RUN. Each file parses under bash, and a Wait over a file source still waits: it ran its rounds and ended TIMEOUT where the file

@@ -1,22 +1,8 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 
-##
-## AgentsTools.InternSessionComms.include -- the communications reader and writer of a workspace: a shell process of the
-## tooling that keeps the session chat files up to date with Slack and Slack up to date with them, and no agent. Sourced from
-## DistroAgentsTools.fn.sh's `--intern-session-comms` arm; needs $1/$@/$MDSC_CMD from dot-sourcing. What it does, what it keeps and
-## where, and when it ends: AgentsTools.SessionComms.include. A sibling of --intern-session-control: a usage blurb on no mode, the
-## same set +e/set -e discipline, `--run` stays and `--one` makes one pass and ends.
-##
-## ONE A WORKSPACE ON A HOST. Its lock is $MMDAPP/.local/agents/comms/lock, a symlink to `<pid> <start>` held for the life of the
-## process: a second start is refused at once, and a holder that is gone is taken over. Nothing but TERM ends it, but for its two
-## own ends -- no session has had anything for it to do for MDAT_COMMS_IDLE_SECONDS (ten minutes), and its folder gone -- and a
-## hangup, an interrupt or a quit from a terminal, a stop from one, an alarm, are ignored, by it and by what it starts. A broken pipe
-## and the two user signals are taken and end nothing. Its input is /dev/null, its output and its errors its own log, the
-## descriptors 3 to 9 it was handed are closed, and its working folder is `/`, so nothing of whatever started it can end it.
-## It runs as no member: nothing of a member's session reaches it.
-##
+## AgentsTools.InternSessionComms.include -- the workspace's comms reader and writer, a shell process keeping session chat files and Slack in step.
+## One a workspace, held by the lock $MMDAPP/.local/agents/comms/lock; runs as no member; ends on TERM, when idle, or when its folder is gone.
 
 case "$1" in
 
@@ -105,8 +91,7 @@ case "$1" in
 			[ "$commsRc" = 0 ] || return "$commsRc"
 			commsSaidStart="$( AgentsToolsSessionCommsStart )" || :
 			echo "# $MDSC_CMD --intern-session-comms --inject: the reader: ${commsSaidStart:-no answer}" >&2
-			## THE READER IS THE WORKSPACE'S, NOT THE ADDRESSEE: a message to a run that has ended is stored and read by nobody until a
-			## run of that member starts there again, so each addressee with no live run in the session is said, with the way to restart it.
+			## A message to a run that has ended is stored and read by nobody, so each addressee with no live run is said.
 			type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
 			local commsTarget
 			for commsTarget in ${commsTo//,/ } ; do
@@ -115,8 +100,7 @@ case "$1" in
 			return 0
 		fi
 
-		## NOTHING BUT TERM ENDS THE PROCESS, from its first moment: what a terminal sends, to it and to what it starts, is ignored;
-		## a broken pipe and the two user signals are taken, and end nothing. A call of `--one` is a call like any other.
+		## Nothing but TERM ends --run: terminal signals are ignored, a broken pipe and the user signals are taken.
 		local commsEnd="" commsWoken=""
 		if [ "$commsMode" = "--run" ] ; then
 			trap '' HUP INT QUIT TSTP TTIN TTOU ALRM VTALRM PROF
@@ -134,8 +118,9 @@ case "$1" in
 		## This process, with when it began: the pid of the shell that runs these lines, also where that is a subshell.
 		local commsPid commsMe commsLine commsDir="" commsLock="" commsHolder="" commsTookOver="" commsSaid="" commsPosted=""
 		commsPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
-		case "$commsPid" in ''|*[!0123456789]*) commsPid="" ;; esac
+		case "$commsPid" in ''|*[!0-9]*) commsPid="" ;; esac
 		commsMe=""
+		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 		[ -z "$commsPid" ] || commsMe="$( printf '%s\n' "$commsPid" | AgentsToolsRunProcessesBegan )" || :
 		if [ -z "$commsMe" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --intern-session-comms: could not read which process this is and when it began, so its lock would name nobody -- nothing was started" >&2
@@ -178,8 +163,7 @@ case "$1" in
 		## What a process that was ended the hard way left half made is nobody's now.
 		rm -rf "$commsDir"/read.* "$commsDir"/post.* "$commsDir"/*.aside 2> /dev/null
 		if [ "$commsMode" = "--run" ] ; then
-			## From here on its input is /dev/null and its output and its errors are its own log; the descriptors 3 to 9 it was handed are
-			## closed; and its working folder is one that does not vanish.
+			## Input /dev/null, output its own log, descriptors 3-9 closed, working folder one that does not vanish.
 			exec < /dev/null >> "$commsDir/log" 2>&1
 			exec 3>&- 4>&- 5>&- 6>&- 7>&- 8>&- 9>&-
 			## A pipe of its own on 9 that nothing writes: a wait the shell must make itself is a timed read on it, no process.
@@ -196,15 +180,11 @@ case "$1" in
 		local commsBase commsNow commsMark commsRows commsRow commsCount commsIdx commsBest commsBestAt commsBestIdx commsAt commsPick="" commsHeld commsSaidWait=""
 		local commsBeatDir="" commsBeatSlot=0 commsBeatAt=() commsPassAt commsPhaseWant commsPhaseTake commsPhaseTicks commsPhasePush commsPhaseActivity commsPhasePull commsPhaseAsk
 		commsIdleLimit="${MDAT_COMMS_IDLE_SECONDS:-600}"
-		case "$commsIdleLimit" in ''|*[!0123456789]*|0) commsIdleLimit=600 ;; esac
-		## ONE READING OF THE CLOCK for the whole process, taken here with one process and read by the shell alone after:
-		## a pass asks no process what time it is. A counter that went backwards is read again.
+		case "$commsIdleLimit" in ''|*[!0-9]*|0) commsIdleLimit=600 ;; esac
+		## One clock read for the whole process; the shell counts after, and a counter that went backwards is read again.
 		commsBase="$( date +%s )" || commsBase=0
 		commsNow="$commsBase"
-		## The ring of beats a pass touches, made here with the one process this start already spends, and filled at once: every beat
-		## exists from this moment, so a session is measured against a real moment and not against a file still to be written. It is
-		## the running reader's alone: a call of `--one` reads no beat, and measures as it always did.
-		## The list the sessions keep is built once where it is not there yet, so a release that adds it is not a blind reader.
+		## The ring of beats is filled at once, so a session is measured against a real moment; --one reads no beat.
 		[ "$commsMode" != "--run" ] || [ -f "$commsDir/sessions" ] || AgentsToolsSessionCommsSessions | AgentsToolsSessionCommsListWrite || :
 		commsBeatDir=""
 		if [ "$commsMode" = "--run" ] ; then
@@ -237,20 +217,15 @@ case "$1" in
 			## One moment for the whole pass (AgentsToolsSessionCommsTick reads it), by the shell's own clock.
 			commsPassNow="$commsNow"
 			commsPassAt="$SECONDS"
-			## A WANT FIRST: a reader waiting by a folder's fifo flagged the rig (`.wanted`, AgentsToolsCommsCacheWanted) and woke this thread,
-			## so its pull comes before the pass's other work, and the reader is served within its budget rather than after the console's
-			## messages and the outboxes. The pull at the pass's end stays for the watched channels on their own schedule.
+			## A want first: a reader waiting on a folder's fifo flagged it, so its pull comes before the pass's other work.
 			if [ "$commsMode" = "--run" ] && [ -z "$commsEnd" ] && [ -f "$MMDAPP/.local/cache/comms/.wanted" ] ; then
 				rm -f "$MMDAPP/.local/cache/comms/.wanted" 2> /dev/null
 				commsPullAt="$SECONDS"
 				type AgentsToolsCommsCachePullWatched > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
-				type AgentsToolsCommsCachePullWatched > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
 				AgentsToolsCommsCachePullWatched "$commsNow" "$agentsSessionCommsPullsPerPass"
 			fi
 			commsPhaseWant="$SECONDS"
-			## THE BEAT of this pass, written by the shell's own redirection and by nothing else: a ring of 61 empty files, one a pass, with the second each was written.
-			## A session's activity is measured against the newest beat written at least 15 s ago and the newest at least 60 s ago, the oldest where none is (AgentsToolsSessionCommsActive).
-			## No stat, and no process, per pass or per session. Ring order is time order, so the walk back from this beat meets the newest first.
+			## The beat of this pass, in a ring of 61 empty files; sessions are measured against the beats 15 s and 60 s old.
 			if [ -n "${commsBeatDir:-}" ] ; then
 				commsBeatSlot=$(( ( commsBeatSlot + 1 ) % 61 ))
 				: > "$commsBeatDir/$commsBeatSlot" 2> /dev/null || :
@@ -266,9 +241,7 @@ case "$1" in
 			fi
 			commsAny=""
 			commsPick=""
-			## THE CONSOLE FIRST, every pass: a message a person left for any session is taken before the sessions' turns, so it waits
-			## one pass and never a queue of sessions. A local read of folders, and no network call of its own beyond its one send.
-			## The sessions the writer marked, every pass: no folder of a session is walked.
+			## The console first, every pass: a person's message waits one pass, never a queue of sessions.
 			[ "$commsMode" = "--one" ] || AgentsToolsSessionCommsTakeAll
 			commsPhaseTake="$SECONDS"
 			if [ "$commsMode" = "--one" ] ; then
@@ -280,8 +253,7 @@ case "$1" in
 					[ -z "$commsEnd" ] || break
 				done <<< "$commsList"
 			else
-				## THE SESSIONS THE LIST NAMES, and those a writer marked, both read by the shell: no walk over the session
-				## folders, no process list, and no pipeline, so a pass with nothing to do starts no process at all.
+				## The listed sessions and the marked ones, read by the shell: an idle pass starts no process.
 				commsRows=() ; commsCount=0
 				commsList="${MMDAPP:+$MMDAPP/.local/agents/comms/sessions}"
 				if [ -n "$commsList" ] && [ -f "$commsList" ] ; then
@@ -301,12 +273,11 @@ case "$1" in
 					[ -z "$commsHeld" ] || continue
 					commsRows[commsCount]="$commsOne -" ; commsCount=$(( commsCount + 1 ))
 				done
-				## THE FAIR TURN, in the shell, and only where more than one session is due: the one the reader looked at
-				## longest ago goes first, and one it never read before them all, so a short budget goes round.
+				## The fair turn: the session looked at longest ago goes first, one never read before them all.
 				if [ "$commsCount" -gt 1 ] ; then
 					for (( commsIdx = 0 ; commsIdx < commsCount ; commsIdx++ )) ; do
 						commsAt="" ; { IFS= read -r commsAt < "$commsDir/looked/${commsRows[$commsIdx]%% *}" ; } 2> /dev/null || commsAt=""
-						commsAt="${commsAt%% *}" ; case "$commsAt" in ''|*[!0123456789]*) commsAt=0 ;; esac
+						commsAt="${commsAt%% *}" ; case "$commsAt" in ''|*[!0-9]*) commsAt=0 ;; esac
 						commsRows[$commsIdx]="${commsRows[$commsIdx]} $commsAt"
 					done
 					commsHeld=" "
@@ -339,33 +310,25 @@ case "$1" in
 			fi
 			commsPhaseTicks="$SECONDS"
 			[ -z "$commsAny" ] || commsIdleFrom="$SECONDS"
-			## What waits in the outboxes of the comms cache, pushed every pass, and only this pass's share of it: a backlog of posts is drained
-			## over passes, so the pass that drains it still takes the console's messages and reads the threads (AgentsToolsCommsCachePushAll).
+			## Outboxes are pushed a share a pass, so a backlog never holds back the console's messages and the reads.
 			if [ -z "$commsEnd" ] ; then
 				type AgentsToolsCommsCachePushAll > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
-				type AgentsToolsCommsCachePushAll > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
 				AgentsToolsCommsCachePushAll "$commsPassNow" "$agentsSessionCommsPostsPerPass"
-				## A pass that posted is work: the thread does not end in the middle of draining a backlog (it ended with 18,884 posts waiting, after ten minutes
-				## in which it had only posted them). A backlog that posts nothing -- Slack down, a record refused -- is no work, and the thread ends as it did.
+				## A pass that posted is work; a backlog that posts nothing is not.
 				[ "${agentsCommsCachePushAllMade:-0}" -le 0 ] || commsIdleFrom="$SECONDS"
 			fi
 			commsPhasePush="$SECONDS"
-			## The activity of the live runs, from their logs (AgentsToolsCommsActivityPass): this thread is the one sender, and the spawner only adds to
-			## the log. A pass that posted some counts as something done, so the thread does not end while runs are tracked.
+			## Live runs' activity from their logs: this thread is the one sender.
 			if [ "$commsMode" = "--run" ] && [ -z "$commsEnd" ] ; then
 				type AgentsToolsCommsActivityPass > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include"
 				AgentsToolsCommsActivityPass "$commsNow" commsPosted
 				[ -z "$commsPosted" ] || commsIdleFrom="$SECONDS"
 			fi
 			commsPhaseActivity="$SECONDS"
-			## The rig's pull of the channels members read lately (AgentsToolsCommsCachePullWatched), every 30 s: it reads a mark a channel
-			## watched, and a workspace of hundreds of them would otherwise spend every pass on it, holding the console's messages behind it.
-			## A reader that wants a channel the cache does not hold flags the rig (`.wanted`, AgentsToolsCommsCacheWanted): the pull then comes
-			## this pass, since the reader may be waiting on it by fifo, and not at the next watched pull.
+			## The pull of watched channels, every 30 s, or at once where a reader flagged `.wanted`.
 			if [ "$commsMode" = "--run" ] && [ -z "$commsEnd" ] && { [ -f "$MMDAPP/.local/cache/comms/.wanted" ] || [ $(( SECONDS - ${commsPullAt:--100} )) -ge 30 ] ; } ; then
 				rm -f "$MMDAPP/.local/cache/comms/.wanted" 2> /dev/null
 				commsPullAt="$SECONDS"
-				type AgentsToolsCommsCachePullWatched > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
 				type AgentsToolsCommsCachePullWatched > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
 				AgentsToolsCommsCachePullWatched "$commsNow" "$agentsSessionCommsPullsPerPass"
 			fi
@@ -390,32 +353,26 @@ case "$1" in
 			fi
 			[ "$commsMode" != "--one" ] || break
 			[ -z "$commsEnd" ] || break
-			## THE READER RUNS THE CODE IT LOADED AT ITS START, for hours: a change to any include of its package, or its dispatcher script, ends
-			## it, and the next reader or writer that asks starts one on the current code. Newer than its lock, written when it took it, tested every 30 s.
+			## It runs the code it loaded at its start, so a change newer than its lock ends it.
 			if [ "$(( SECONDS - commsCodeAt ))" -ge "${MDAT_COMMS_CODE_TEST_SECONDS:-30}" ] ; then
 				commsCodeAt="$SECONDS"
 				type AgentsToolsThreadCodeChanged > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.ThreadLock.include"
 				! AgentsToolsThreadCodeChanged commsCode "$commsLock" ${MDAT_COMMS_CODE_EXTRA:-} || { commsLeave="its code changed: $commsCode" ; break ; }
 			fi
-			## THE SCHEDULE THREAD IS ASKED FOR where it is wanted: this reader lives while any session of the host does, which at the hour of worktime is the
-			## owner's console, so it finds a thread that ended on its idle bound at night and starts it (AgentsToolsScheduleThreadAskDue, once a minute).
-			type AgentsToolsScheduleThreadAskDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include"
+			## This reader outlives any session, so it is the one that asks for the schedule thread where due.
 			type AgentsToolsScheduleThreadAskDue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleThread.include"
 			AgentsToolsScheduleThreadAskDue "" "$commsNow"
 			commsPhaseAsk="$SECONDS"
 			## A LONG PASS SAYS WHERE ITS TIME WENT, by the shell's own clock, so a slow phase is named and never guessed. The line is built only here.
 			[ $(( commsPhaseAsk - commsPassAt )) -lt 5 ] || AgentsToolsSessionCommsSay "a pass took $(( commsPhaseAsk - commsPassAt ))s: want=$(( commsPhaseWant - commsPassAt )) take=$(( commsPhaseTake - commsPhaseWant )) ticks=$(( commsPhaseTicks - commsPhaseTake )) push=$(( commsPhasePush - commsPhaseTicks )) activity=$(( commsPhaseActivity - commsPhasePush )) pull=$(( commsPhasePull - commsPhaseActivity )) ask=$(( commsPhaseAsk - commsPhasePull ))"
-			## A WANTED SCHEDULE THREAD KEEPS THIS READER ALIVE: at the hour of worktime with no session of the host doing anything,
-			## this pass is the only place that asks for the schedule, so the reader's own idle bound must not end it. It reads the value the
-			## ask has just set.
+			## A pass over 5 s says where its time went.
 			[ "${agentsScheduleThreadKeep:-no}" != yes ] || commsIdleFrom="$SECONDS"
 			## The ends of its own: nothing to do for the time set; its folder, or its lock, gone.
 			if [ "$(( SECONDS - commsIdleFrom ))" -ge "$commsIdleLimit" ] ; then
 				commsLeave="no live session had anything for it to do for ${commsIdleLimit}s"
 				break
 			fi
-			## THE LOCK'S IDENTITY, read by the shell: the file's own text, or the target of a link an older release made. It starts
-			## no process, where asking the lock with readlink or cat did on every pass.
+			## A wanted schedule thread keeps this reader alive: no other place asks for it then.
 			if [ ! -d "$commsDir" ] ; then
 				commsLeave="its folder or its lock is gone"
 				commsLock=""
@@ -431,8 +388,7 @@ case "$1" in
 				commsLockTries=0
 			fi
 			if [ "$commsHeld" != "$commsMe" ] ; then
-				## A LOST LOCK IS RETAKEN, BOUNDED, AND NOT AN END: a reader that ends over it hands the work to the next caller, and that
-				## caller starts a process. A lock held by a live reader is not taken, and this one stands down after the bound.
+				## A lost lock is retaken, bounded; a live holder keeps it.
 				commsLockTries=$(( commsLockTries + 1 ))
 				if [ "$commsLockTries" -le "$agentsSessionCommsLockRetries" ] ; then
 					sleep 1 2> /dev/null || :
@@ -443,9 +399,7 @@ case "$1" in
 				commsLock=""
 				break
 			fi
-			## The wait between two passes is the pipe the shell already has open, read with its own timeout: TERM ends it at once,
-			## and so does a signal that asks for a pass, and it starts no process. Only a shell that could not open the pipe waits
-			## with a sleep, and says so once, because there a spinning loop would cost the machine far more than the sleep.
+			## The wait is a timed read on fd 9: no process, and TERM or a waking signal ends it at once.
 			if [ -n "${commsPipeOpen:-}" ] ; then
 				read -t 1 -u 9 2> /dev/null || :
 			else
@@ -465,8 +419,7 @@ case "$1" in
 			commsHeld="" ; AgentsToolsSessionCommsLockHolderInto commsHeld "$commsLock" || :
 			[ "$commsHeld" != "$commsMe" ] || rm -f "$commsLock" 2> /dev/null
 		fi
-		## A READER THAT ENDED ON A CHANGE OF ITS CODE STARTS AGAIN AT ONCE, on the code now there, with the lock given up: nothing else would, on a
-		## host whose live sessions all sit in Waits, and the schedule thread's ask-due rides on this reader (AgentsToolsScheduleThreadAskDue).
+		## Ended on a code change, it starts again at once: nothing else would.
 		if [ "$commsMode" = "--run" ] ; then
 			case "$commsLeave" in "its code changed"*) AgentsToolsSessionCommsStart restart > /dev/null 2>&1 || : ;; esac
 		fi

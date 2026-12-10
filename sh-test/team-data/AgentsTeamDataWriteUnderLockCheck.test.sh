@@ -180,7 +180,7 @@ rigThreadStop(){ ## ends a thread this rig left running, and waits for its lock 
 	local stopPid="" stopWaited=0
 	[ -f "$rigThreadLock" ] || return 0
 	stopPid="$( cat "$rigThreadLock" 2> /dev/null )" ; stopPid="${stopPid%% *}"
-	case "$stopPid" in ''|*[!0123456789]*) return 0 ;; esac
+	case "$stopPid" in ''|*[!0-9]*) return 0 ;; esac
 	kill -TERM "$stopPid" 2> /dev/null || :
 	while [ "$stopWaited" -lt 15 ] && [ -f "$rigThreadLock" ] ; do sleep 1 ; stopWaited=$(( stopWaited + 1 )) ; done
 	return 0

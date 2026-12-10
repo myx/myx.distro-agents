@@ -20,7 +20,7 @@ case "$1" in
 			case "$1" in
 				--since|--until)
 					case "${2:-}" in
-						[0123456789][0123456789][0123456789][0123456789]-[0123456789][0123456789]-[0123456789][0123456789]) ;;
+						[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
 						*) echo "$historySyntax -- $1 takes a date as YYYY-MM-DD, got: ${2:-<none>}" >&2 ; set +e ; return 1 ;;
 					esac
 					## The shape is right; the calendar day must exist too (month 1-12, day within that month, leap years counted).
@@ -40,7 +40,7 @@ case "$1" in
 				;;
 				--limit)
 					case "${2:-}" in
-						''|*[!0123456789]*) echo "$historySyntax -- --limit takes digits, got: ${2:-<none>}" >&2 ; set +e ; return 1 ;;
+						''|*[!0-9]*) echo "$historySyntax -- --limit takes digits, got: ${2:-<none>}" >&2 ; set +e ; return 1 ;;
 					esac
 					if [ "${#2}" -gt 4 ] || [ "$2" -lt 1 ] || [ "$2" -gt 1000 ] ; then
 						echo "$historySyntax -- --limit is from 1 to 1000, got: $2" >&2 ; set +e ; return 1

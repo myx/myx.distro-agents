@@ -11,7 +11,7 @@ AgentsToolsRunProcessesBegan(){ ## -- stdin: process ids, a line each
 	local beganPids="" beganPid beganStat beganDay beganMonth beganDate beganTime beganYear
 	## Joined by the shell itself, with no process: every session control thread calls this at every tick.
 	while read -r beganPid _ || [ -n "$beganPid" ] ; do
-		case "$beganPid" in ''|*[!0123456789]*) ;; *) beganPids="${beganPids:+$beganPids,}$beganPid" ;; esac
+		case "$beganPid" in ''|*[!0-9]*) ;; *) beganPids="${beganPids:+$beganPids,}$beganPid" ;; esac
 	done
 	[ -n "$beganPids" ] || return 0
 	## Read by the shell: under LC_ALL=C `lstart` is five words, joined by `_` into the one reading.

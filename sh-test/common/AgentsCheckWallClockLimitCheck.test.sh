@@ -57,7 +57,7 @@ echo "-- 1. a hand-started check is bounded --"
 rigDirOut="$( rigTempDir AgentsScheduleWallClockCheck )" || rigRefuse "the rig's folder could not be made"
 rigDeadlineWord="none"
 case "$( rigCheckSecondsLeft )" in
-	''|*[!0123456789]*) ;;
+	''|*[!0-9]*) ;;
 	*) rigDeadlineWord="set" ;;
 esac
 rigAssert "the check's turn comes with a deadline, set from MDAT_SUITE_CHECK_LIMIT_SECONDS" "$rigDeadlineWord" "set"

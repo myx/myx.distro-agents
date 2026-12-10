@@ -63,7 +63,7 @@ printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGOWNER","text":"RIG-ROOT","
 ## A backlog of queued posts to the channel, as the event-track feed and the async sends leave them: each one a record of the cache
 ## outbox, two shares of a pass and four more, the share read from the reader's own setting, so the push has work for three passes.
 rigShare="$( LC_ALL=C awk -F= '/^agentsSessionCommsPostsPerPass=[0-9]+$/ { print $2 ; exit }' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionComms.include" )"
-case "$rigShare" in ''|*[!0123456789]*) rigRefuse "the reader's share of a pass is not in its include" ;; esac
+case "$rigShare" in ''|*[!0-9]*) rigRefuse "the reader's share of a pass is not in its include" ;; esac
 rigBacklog=$(( rigShare * 2 + 4 ))
 rigRecord=0
 while [ "$rigRecord" -lt "$rigBacklog" ] ; do
@@ -89,7 +89,7 @@ rigFirstCall(){ ## the text of the first chat.postMessage the pass made
 rigLeftInCache(){ ## records of the channel's cache outbox still waiting: those past the one the push has sent
 	local leftSent=0 leftAll=0
 	{ read -r leftSent _ _ < "$rigCacheDir/.push.txt" ; } 2> /dev/null || leftSent=0
-	case "$leftSent" in ''|*[!0123456789]*) leftSent=0 ;; esac
+	case "$leftSent" in ''|*[!0-9]*) leftSent=0 ;; esac
 	leftAll="$( cat "$rigCacheDir/outbox.messages.txt" "$rigCacheDir/outbox.pushing.txt" 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )"
 	printf '%s' "$(( leftAll - leftSent ))"
 }

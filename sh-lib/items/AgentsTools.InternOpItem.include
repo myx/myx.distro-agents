@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.InternOpItem.include -- AgentsToolsItemRead and AgentsToolsItemUpsert, the team-data item read/lock and write/commit pair (MAGIC.md, section 1).
+## AgentsTools.InternOpItem.include -- AgentsToolsItemRead and AgentsToolsItemUpsert, the team-data item read/lock and write/commit pair (MAGIC.md, `team-data-item-upsert-git`).
 ## Functions only: type AgentsToolsItemUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
 
 ## Their caller holds the context they act in: a member is the caller's own, never switched to.
@@ -76,24 +76,24 @@ AgentsToolsItemUnlockVerify(){ ## note path, header ops (op<TAB>name<TAB>value l
 	printf '%s' "$2" | LC_ALL=C awk -F '\t' '
 		FNR == 1 { fileNo++ ; }
 		fileNo == 1 {
-			if (!($2 in act)) { n++ ; order[n] = $2 ; } ;
-			if ($1 == "upsert") { act[$2] = "set" ; want[$2] = $3 ; }
-			else if ($1 == "remove") { act[$2] = "remove" ; }
-			else { act[$2] = "skip" ; } ;
+			if (!($2 in headerAct)) { headerCount++ ; headerOrder[headerCount] = $2 ; } ;
+			if ($1 == "upsert") { headerAct[$2] = "set" ; wantValue[$2] = $3 ; }
+			else if ($1 == "remove") { headerAct[$2] = "remove" ; }
+			else { headerAct[$2] = "skip" ; } ;
 			next ;
 		}
-		$0 == "---" { d++ ; if (d >= 2) exit ; next ; }
-		d == 1 { p = index($0, ": ") ; if (p > 0) { nm = substr($0, 1, p - 1) ; if (!(nm in have)) { have[nm] = substr($0, p + 2) ; } ; } ; next ; }
+		$0 == "---" { fenceCount++ ; if (fenceCount >= 2) exit ; next ; }
+		fenceCount == 1 { colonAt = index($0, ": ") ; if (colonAt > 0) { headerName = substr($0, 1, colonAt - 1) ; if (!(headerName in haveValue)) { haveValue[headerName] = substr($0, colonAt + 2) ; } ; } ; next ; }
 		END {
-			if (d < 2) { printf("the note has no complete frontmatter") ; exit 1 ; } ;
-			bad = 0 ;
-			for (k = 1 ; k <= n ; k++) {
-				nm = order[k] ;
-				if (act[nm] == "set" && !(nm in have)) { printf("%s%s: missing, want \"%s\"", (bad ? "; " : ""), nm, want[nm]) ; bad = 1 ; }
-				else if (act[nm] == "set" && have[nm] != want[nm]) { printf("%s%s: is \"%s\", want \"%s\"", (bad ? "; " : ""), nm, have[nm], want[nm]) ; bad = 1 ; }
-				else if (act[nm] == "remove" && (nm in have)) { printf("%s%s: still present", (bad ? "; " : ""), nm) ; bad = 1 ; } ;
+			if (fenceCount < 2) { printf("the note has no complete frontmatter") ; exit 1 ; } ;
+			missSeen = 0 ;
+			for (headerAt = 1 ; headerAt <= headerCount ; headerAt++) {
+				headerName = headerOrder[headerAt] ;
+				if (headerAct[headerName] == "set" && !(headerName in haveValue)) { printf("%s%s: missing, want \"%s\"", (missSeen ? "; " : ""), headerName, wantValue[headerName]) ; missSeen = 1 ; }
+				else if (headerAct[headerName] == "set" && haveValue[headerName] != wantValue[headerName]) { printf("%s%s: is \"%s\", want \"%s\"", (missSeen ? "; " : ""), headerName, haveValue[headerName], wantValue[headerName]) ; missSeen = 1 ; }
+				else if (headerAct[headerName] == "remove" && (headerName in haveValue)) { printf("%s%s: still present", (missSeen ? "; " : ""), headerName) ; missSeen = 1 ; } ;
 			} ;
-			exit bad ;
+			exit missSeen ;
 		}
 	' - "$1"
 }
@@ -203,6 +203,7 @@ AgentsToolsItemRead(){ ## <team-member> [<selector>|<item-filename>] [--acquire-
 		echo "$MDSC_CMD: item-read: ⛔ ERROR: --commit-message is only valid together with --acquire-lock" >&2
 		set +e ; return 1
 	fi
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$itemName" "<item-filename>" item-read || { set +e ; return 1 ; }
 	[ -n "${MDAT_DATA_ROOT:-}" ] || {
 		echo "$MDSC_CMD: item-read: ⛔ ERROR: MDAT_DATA_ROOT is not set" >&2
@@ -259,11 +260,7 @@ AgentsToolsItemRead(){ ## <team-member> [<selector>|<item-filename>] [--acquire-
 		--header:upsert:session-id:"$ownerLabel" \
 		${headerArgs[@]+"${headerArgs[@]}"} \
 		${commitMsgArgs[@]+"${commitMsgArgs[@]}"} \
-		--context "$opContext"
-	local acquireRc=$?
-	if [ "$acquireRc" -ne 0 ] ; then
-		set +e ; return 1
-	fi
+		--context "$opContext" || { set +e ; return 1 ; }
 	echo "ACQUIRED"
 	return 0
 }
@@ -295,6 +292,7 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: syntax is <team-member> [--from-board <state> <item-filename>|--from-vault <item-filename>|--from-audit <item-filename>|--from-inbox <team-member> <item-filename>|<item-filename>] [--header:<upsert|append|remove>:name[:value]]... [--from-file <path>|--upsert-from-stdin|--edit-patch-from-stdin] [--update-lock|--unlock-lock] [--commit-message <text>] [--no-push]" >&2
 		set +e ; return 1
 	fi
+	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$callingMember" "<team-member>" item-upsert || { set +e ; return 1 ; }
 	[ -n "${MDAT_DATA_ROOT:-}" ] || {
 		echo "$MDSC_CMD: item-upsert: ⛔ ERROR: MDAT_DATA_ROOT is not set" >&2
@@ -593,9 +591,6 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 		AgentsToolsItemUnlockKeep restore "the written note does not read back the close: $unlockVerifyOut" ; set +e ; return 1
 	fi
 
-	## A repository allows the commit and a remote the push: two separate conditions.
-	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-	originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || originUrl=""
 	repoRoot="$( git -C "$MDAT_DATA_ROOT" rev-parse --show-toplevel 2>/dev/null )" || repoRoot=""
 	if [ -z "$repoRoot" ] ; then
 		## Team-data is not a repository: there is nothing to commit into.
@@ -605,6 +600,10 @@ AgentsToolsItemUpsertLocked(){ ## <team-member> [<selector>|<item-filename>] [--
 		if [ "$updateLock" = "true" ] ; then echo "REFRESHED" ; return 0 ; fi
 		return 0
 	fi
+
+	## A repository allows the commit and a remote the push: two separate conditions.
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
+	originUrl="$( AgentsToolsConfigOption magic-team --select TEAM_DATA_GIT_REMOTE 2>/dev/null )" || originUrl=""
 
 	## Other writers are settled before this call's git, inside the lock span, so none is left unlanded.
 	local isClosing="false"

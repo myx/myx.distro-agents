@@ -56,7 +56,7 @@ case "$1" in
 		set +e +u
 
 		local teamThreadDir="" teamThreadIdle="${MDAT_TEAM_DATA_COMMIT_IDLE_SECONDS:-60}"
-		case "$teamThreadIdle" in ''|*[!0123456789]*|0) teamThreadIdle=60 ;; esac
+		case "$teamThreadIdle" in ''|*[!0-9]*|0) teamThreadIdle=60 ;; esac
 		teamThreadDir="$( AgentsToolsTeamDataThreadDir )" || {
 			echo "⛔ ERROR: $MDSC_CMD --intern-team-data-commit: $MDAT_DATA_ROOT is no repository -- nothing was started" >&2
 			return 1

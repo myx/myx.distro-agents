@@ -190,14 +190,14 @@ AgentsToolsBoardItemDue(){ ## item file... | --rows rows
 		if [ "$dueWhy" = due ] && [ "$dueRecheck" != - ] && { [ "$dueState" != pending ] || AgentsToolsRecheckConditionUnmet "$dueCondition" ; } ; then
 			dueEpoch="$( AgentsToolsBoardItemEpoch "$dueRecheck" )"
 			case "$dueEpoch" in
-				''|*[!0123456789]*) ;;
+				''|*[!0-9]*) ;;
 				*) [ "$dueEpoch" -le "$dueNow" ] || dueWhy="recheck-date-ahead" ;;
 			esac
 		fi
 		if [ "$dueWhy" = due ] && [ "$dueLast" != - ] ; then
 			dueEpoch="$( AgentsToolsBoardItemEpoch "$dueLast" )"
 			case "$dueEpoch" in
-				''|*[!0123456789]*) ;;
+				''|*[!0-9]*) ;;
 				*) [ "$(( dueEpoch + agentsBoardStaleWindowSeconds ))" -le "$dueNow" ] || dueWhy="round-inside-the-window" ;;
 			esac
 		fi

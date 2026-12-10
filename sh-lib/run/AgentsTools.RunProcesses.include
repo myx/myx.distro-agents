@@ -60,7 +60,7 @@ AgentsToolsRunRecorded(){ ## spawn record file
 		fenceCount == 1 && index( $0, "run-process: " ) == 1 { print substr( $0, 14 ) ; exit ; }
 	' "$1" 2> /dev/null )" || recordedRun=""
 	recordedPid="${recordedRun%% *}" ; recordedStart="${recordedRun#* }"
-	case "$recordedPid" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$recordedPid" in ''|*[!0-9]*) return 1 ;; esac
 	[ "$recordedStart" != "$recordedRun" ] && [ -n "$recordedStart" ] || return 1
 	[ "$( AgentsToolsRunProcessStart "$recordedPid" )" = "$recordedStart" ] || return 1
 	printf '%s\n' "$recordedPid"
@@ -79,7 +79,7 @@ AgentsToolsRunRecordedSupervisor(){ ## spawn record file
 		END { if ( fenceCount > 1 && hostSeen && hostNamed == ENVIRON["MDAT_REGISTRY_THIS_HOST"] ) { print shellNamed ; } ; }
 	' "${1:-}" 2> /dev/null )" || supervisorNamed=""
 	supervisorPid="${supervisorNamed%% *}" ; supervisorStart="${supervisorNamed#* }"
-	case "$supervisorPid" in ''|*[!0123456789]*) printf 'unknown\n' ; return 0 ;; esac
+	case "$supervisorPid" in ''|*[!0-9]*) printf 'unknown\n' ; return 0 ;; esac
 	case "$supervisorStart" in ''|"$supervisorNamed"|*' '*) printf 'unknown\n' ; return 0 ;; esac
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" || return 1
 	if [ "$( printf '%s\n' "$supervisorPid" | AgentsToolsRunProcessesBegan )" = "$supervisorNamed" ] ; then
@@ -135,7 +135,7 @@ AgentsToolsRunningSpawns(){ ## spawned-sessions registry file, process list text
 					}
 				}
 				close( recordPath ) ;
-				if ( runPid !~ /^[0123456789]+$/ || runStart == "" ) next ;
+				if ( runPid !~ /^[0-9]+$/ || runStart == "" ) next ;
 				print recordName, runPid, runStart ;
 			}
 		' 2> /dev/null )" || runningNamed=""
@@ -197,12 +197,12 @@ AgentsToolsLivenessOf(){ ## spawn id, its record file (may be empty)
 	local liveId="${1:-}" liveRecord="${2:-}" liveFile liveWord="" liveAt="" liveAge liveTtl liveNow liveHost liveNamed liveTemp
 	case "$liveId" in ''|-|*/*|.|..) printf 'unknown\n' ; return 2 ;; esac
 	liveTtl="${AGENTS_LIVENESS_TTL:-30}"
-	case "$liveTtl" in ''|*[!0123456789]*) liveTtl=30 ;; esac
+	case "$liveTtl" in ''|*[!0-9]*) liveTtl=30 ;; esac
 	liveNow="$( date +%s )"
 	liveFile="${MMDAPP:-/nonexistent}/.local/agents/liveness/$liveId"
 	if [ -f "$liveFile" ] ; then
 		read -r liveWord liveAt < "$liveFile" || :
-		case "$liveAt" in ''|*[!0123456789]*) liveWord="" ;; esac
+		case "$liveAt" in ''|*[!0-9]*) liveWord="" ;; esac
 		case "$liveWord" in
 			alive|gone)
 				liveAge=$(( liveNow - liveAt ))
@@ -304,7 +304,7 @@ AgentsToolsRunProcessArgs(){
 		## The moment is the first line, read alone: a whole-file read -d is a byte-at-a-time walk, which cat is not.
 		{ IFS= read -r argsAt < "$argsFile" ; } 2> /dev/null || argsAt=""
 		case "$argsAt" in
-			''|*[!0123456789]*) ;;
+			''|*[!0-9]*) ;;
 			*) if [ $(( argsNow - argsAt )) -ge 0 ] && [ $(( argsNow - argsAt )) -lt 10 ] ; then
 				agentsProcessArgs="$( cat "$argsFile" 2> /dev/null )" || :
 				agentsProcessArgs="${agentsProcessArgs#*$'\n'}"
@@ -322,7 +322,7 @@ AgentsToolsRunProcessArgs(){
 AgentsToolsRunGroupBegan(){ ## the leader as it was kept, `<pid> <start>`
 	local groupLeader="${1:-}" groupPid groupStart groupMembers
 	groupPid="${groupLeader%% *}" ; groupStart="${groupLeader#* }"
-	case "$groupPid" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$groupPid" in ''|*[!0-9]*) return 1 ;; esac
 	case "$groupStart" in ''|"$groupLeader"|*' '*) return 1 ;; esac
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include" || return 1
 	groupMembers="$( ps -A -o pid= -o pgid= 2> /dev/null | LC_ALL=C awk -v groupId="$groupPid" '$2 == groupId { print $1 ; }' | AgentsToolsRunProcessesBegan )" || :

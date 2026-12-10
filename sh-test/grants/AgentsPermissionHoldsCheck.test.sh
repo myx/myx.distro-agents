@@ -543,7 +543,7 @@ date(){
 sleep(){
 	local sleepWhole="${1:-0}" sleepNext
 	sleepWhole="${sleepWhole%%.*}"
-	case "$sleepWhole" in ''|*[!0123456789]*) sleepWhole=0 ;; esac
+	case "$sleepWhole" in ''|*[!0-9]*) sleepWhole=0 ;; esac
 	sleepNext="$( mktemp "$rigTrackClock.XXXXXX" )" && printf '%s\n' "$(( $( < "$rigTrackClock" ) + sleepWhole ))" > "$sleepNext" && mv -f "$sleepNext" "$rigTrackClock"
 	command sleep 0.1
 }

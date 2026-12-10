@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.RoutineLock.include -- the lock of a routine's own document, for every routine: the spawner takes and
-## gives it back, participants only update the document. Sourced, never run. MAGIC.md, this file's section.
+## gives it back, participants only update the document. Sourced, never run. MAGIC.md, `routine-lock-*`.
 ##
 
 ## Fetch and fast-forward of the branch alone, `ok` or `failed` and why; the tip is compared, as git answers `Already up to date`.
@@ -13,18 +13,13 @@ AgentsToolsAdvanceBranchBring(){ ## store root, branch
 		printf 'failed\nthe bring needs the store and its branch\n'
 		return 1
 	fi
-	set +e
-	bringOut="$( git -C "$bringRoot" fetch -q origin "refs/heads/$bringBranch" 2>&1 )"
-	bringRc=$?
+	bringOut="$( git -C "$bringRoot" fetch -q origin "refs/heads/$bringBranch" 2>&1 )" || bringRc=$?
 	if [ "$bringRc" -eq 0 ] ; then
-		bringOut="$( git -C "$bringRoot" merge -q --ff-only FETCH_HEAD 2>&1 )"
-		bringRc=$?
+		bringOut="$( git -C "$bringRoot" merge -q --ff-only FETCH_HEAD 2>&1 )" || bringRc=$?
 	fi
 	if [ "$bringRc" -eq 0 ] ; then
-		bringAhead="$( git -C "$bringRoot" rev-list FETCH_HEAD..HEAD 2>&1 )"
-		bringRc=$?
+		bringAhead="$( git -C "$bringRoot" rev-list FETCH_HEAD..HEAD 2>&1 )" || bringRc=$?
 	fi
-	set -e
 	if [ "$bringRc" -ne 0 ] ; then
 		printf 'failed\n%s\n' "${bringOut:-the branch could not be brought level with origin, and git said nothing}"
 		return 1
@@ -44,7 +39,6 @@ AgentsToolsAdvanceLockSync(){ ## variable, repository root, origin url, branch
 	printf -v "$guardInto" '%s' ""
 	type AgentsToolsTeamDataStoreLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
 	if AgentsToolsTeamDataStoreLockTake 1 "the start's branch bring" ; then
-		## In a substitution: the bring switches set -e, which must not reach this caller.
 		if guardOut="$( AgentsToolsAdvanceBranchBring "$guardRoot" "$guardBranch" )" ; then
 			AgentsToolsTeamDataStoreLockGive
 			return 0
@@ -58,34 +52,30 @@ AgentsToolsAdvanceLockSync(){ ## variable, repository root, origin url, branch
 
 ## Refuses an unmerged or uncommitted copy of the lock; run before and after the resync, which can leave either.
 AgentsToolsAdvanceLockStateCheck(){
-	local repoRoot="$1" lockRelPath="$2" opName="$3" phase="$4"
+	local repoRoot="$1" lockRelPath="$2" opName="$3" checkPhase="$4"
 	local checkOut="" checkRc=0
-	set +e
-	checkOut="$( git -C "$repoRoot" ls-files -u -- "$lockRelPath" 2>&1 )"
-	checkRc=$?
-	set -e
+	checkRc=0
+	checkOut="$( git -C "$repoRoot" ls-files -u -- "$lockRelPath" 2>&1 )" || checkRc=$?
 	if [ "$checkRc" -ne 0 ] ; then
-		echo "⛔ ERROR: $MDSC_CMD $opName: LOCK_UNCHECKABLE -- could not read the index state of $lockRelPath $phase: $checkOut" >&2
+		echo "⛔ ERROR: $MDSC_CMD $opName: LOCK_UNCHECKABLE -- could not read the index state of $lockRelPath $checkPhase: $checkOut" >&2
 		return 1
 	fi
 	if [ -n "$checkOut" ] ; then
-		echo "⛔ ERROR: $MDSC_CMD $opName: LOCK_CONFLICT -- $lockRelPath has unmerged index entries $phase; the checkout carries an unresolved merge and the lock must not be taken over it" >&2
+		echo "⛔ ERROR: $MDSC_CMD $opName: LOCK_CONFLICT -- $lockRelPath has unmerged index entries $checkPhase; the checkout carries an unresolved merge and the lock must not be taken over it" >&2
 		return 1
 	fi
 	if [ -f "$repoRoot/$lockRelPath" ] && LC_ALL=C grep -Eq '^(<<<<<<< |>>>>>>> )' "$repoRoot/$lockRelPath" ; then
-		echo "⛔ ERROR: $MDSC_CMD $opName: LOCK_CONFLICT -- $lockRelPath carries merge conflict markers $phase; the lock must not be taken over it" >&2
+		echo "⛔ ERROR: $MDSC_CMD $opName: LOCK_CONFLICT -- $lockRelPath carries merge conflict markers $checkPhase; the lock must not be taken over it" >&2
 		return 1
 	fi
-	set +e
-	checkOut="$( git -C "$repoRoot" status --porcelain -- "$lockRelPath" 2>&1 )"
-	checkRc=$?
-	set -e
+	checkRc=0
+	checkOut="$( git -C "$repoRoot" status --porcelain -- "$lockRelPath" 2>&1 )" || checkRc=$?
 	if [ "$checkRc" -ne 0 ] ; then
-		echo "⛔ ERROR: $MDSC_CMD $opName: LOCK_UNCHECKABLE -- could not read the working-tree state of $lockRelPath $phase: $checkOut" >&2
+		echo "⛔ ERROR: $MDSC_CMD $opName: LOCK_UNCHECKABLE -- could not read the working-tree state of $lockRelPath $checkPhase: $checkOut" >&2
 		return 1
 	fi
 	if [ -n "$checkOut" ] ; then
-		echo "⛔ ERROR: $MDSC_CMD $opName: LOCK_CONFLICT -- $lockRelPath differs $phase from the commit it was checked out from ($checkOut); the lock must not be taken over an uncommitted local copy" >&2
+		echo "⛔ ERROR: $MDSC_CMD $opName: LOCK_CONFLICT -- $lockRelPath differs $checkPhase from the commit it was checked out from ($checkOut); the lock must not be taken over an uncommitted local copy" >&2
 		return 1
 	fi
 	return 0
@@ -96,10 +86,7 @@ AgentsToolsAdvanceLockHeadCheck(){
 	local repoRoot="$1" lockRelPath="$2" lockBranch="$3" opName="$4"
 	local headRead="" headRc=0 headBlob="" remoteBlob=""
 	type AgentsToolsTeamDataRequestAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.include"
-	set +e
-	headRead="$( AgentsToolsTeamDataRequestAsk head "$lockRelPath" "$lockBranch" blobs )"
-	headRc=$?
-	set -e
+	headRead="$( AgentsToolsTeamDataRequestAsk head "$lockRelPath" "$lockBranch" blobs )" || headRc=$?
 	if [ "$headRc" -ne 0 ] ; then
 		echo "⛔ ERROR: $MDSC_CMD $opName: LOCK_UNCHECKABLE -- could not fetch origin/$lockBranch to compare the lock against the actual head: $headRead" >&2
 		return 1
@@ -253,10 +240,7 @@ AgentsToolsRoutineLockAcquireOne(){ ## one routine-lock-document value, the sess
 	if [ -n "$originUrl" ] && [ -n "$repoRoot" ] ; then
 		local publishedSession="" publishRc=0
 		type AgentsToolsTeamDataRequestAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.include"
-		set +e
-		publishedSession="$( AgentsToolsTeamDataRequestAsk head "$lockRelPath" "$lockBranch" session )"
-		publishRc=$?
-		set -e
+		publishedSession="$( AgentsToolsTeamDataRequestAsk head "$lockRelPath" "$lockBranch" session )" || publishRc=$?
 		if [ "$publishRc" -ne 0 ] ; then
 			AgentsToolsRoutineLockDiscard "$lockPath" "$lockShort"
 			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: LOCK_UNCHECKABLE -- could not fetch origin/$lockBranch to verify the published lock, so the lock was discarded: $publishedSession" >&2
@@ -433,11 +417,10 @@ AgentsToolsRoutineSessionLockValue(){ ## the calling run's spawn id
 
 ## Called each wait round: a lock this session holds, unwritten for half its 120 minutes, is put ahead. Never fails.
 AgentsToolsRoutineLockRefreshOwn(){ ## the calling run's spawn id
-	local refreshRow refreshSession refreshValue refreshOne refreshPath refreshParsed refreshState refreshRecheck refreshEpoch refreshHalf
+	local refreshRow refreshSession refreshValue refreshOne refreshPath refreshParsed refreshState refreshRecheck refreshEpoch
 	refreshRow="$( AgentsToolsRoutineSessionLockValue "$1" )" || return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	refreshSession="${refreshRow%%$'\t'*}" ; refreshValue="${refreshRow#*$'\t'}"
-	refreshHalf=$(( 120 * 30 ))
 	for refreshOne in ${refreshValue//,/ } ; do
 		refreshPath="$( AgentsToolsRoutineLockPath "$refreshOne" )" || continue
 		[ -f "$refreshPath" ] || continue
@@ -447,7 +430,7 @@ AgentsToolsRoutineLockRefreshOwn(){ ## the calling run's spawn id
 		refreshRecheck="$( AgentsToolsFrontmatterKey "$refreshPath" recheck-date )"
 		refreshEpoch="$( printf '%s\n' "$refreshRecheck" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
 		[ -n "$refreshEpoch" ] || continue
-		[ "$(( refreshEpoch - $( date +%s ) ))" -lt "$refreshHalf" ] || continue
+		[ "$(( refreshEpoch - $( date +%s ) ))" -lt $(( 120 * 30 )) ] || continue
 		refreshParsed="$( AgentsToolsRoutineLockParse "$refreshOne" )" || continue
 		type AgentsToolsItemUpsert > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.InternOpItem.include"
 		type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
@@ -780,10 +763,7 @@ AgentsToolsRoutineLockTakeOwn(){ ## routine word, member, owner label
 	if [ "$takeWord" = advance ] && [ -n "${originUrl:-}" ] && [ -n "${repoRoot:-}" ] ; then
 		local publishedSessionId="" takePublishRc=0
 		type AgentsToolsTeamDataRequestAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.include"
-		set +e
-		publishedSessionId="$( AgentsToolsTeamDataRequestAsk head "$lockRelPath" "$lockBranch" session )"
-		takePublishRc=$?
-		set -e
+		publishedSessionId="$( AgentsToolsTeamDataRequestAsk head "$lockRelPath" "$lockBranch" session )" || takePublishRc=$?
 		if [ "$takePublishRc" -ne 0 ] ; then
 			echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: $takeOp: LOCK_UNCHECKABLE -- could not fetch origin/$lockBranch to verify the published lock: $publishedSessionId" >&2
 			return 1
@@ -840,10 +820,7 @@ AgentsToolsRoutineLockCloseOwn(){ ## routine word, member
 				lockBranch="$( git -C "$repoRoot" rev-parse --abbrev-ref HEAD 2>/dev/null )" || :
 				## THE PUSH IS THE STORE'S THREAD'S: one request on the queue that already serialises this checkout's commits and pushes.
 				type AgentsToolsTeamDataRequestAsk > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataThread.include"
-				set +e
-				pushOut="$( AgentsToolsTeamDataRequestAsk push "$lockBranch" )"
-				pushRc=$?
-				set -e
+				pushOut="$( AgentsToolsTeamDataRequestAsk push "$lockBranch" )" || pushRc=$?
 				if [ "$pushRc" -ne 0 ] ; then
 					echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools} $closeOp: push failed after unlock commits landed locally -- closing anyway (same tolerance as AgentsToolsItemUpsert's own commit push): $pushOut" >&2
 				fi

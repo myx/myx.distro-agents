@@ -47,7 +47,7 @@ AgentsToolsCommsSessionAddress(){ ## address
 		*) return 1 ;;
 	esac
 	case "${1%%:*}" in
-		''|magic-team|human-owner|event-track|event-alert|session-current|session-parent|slack|printback|client|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*) return 1 ;;
+		''|magic-team|human-owner|event-track|event-alert|session-current|session-parent|slack|printback|client|*[!a-z0-9-]*) return 1 ;;
 	esac
 	type AgentsSessionKnown > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionKnown "${1%%:*}"
@@ -70,7 +70,7 @@ DistroAgentsToolsResolveTarget(){ ## address, acting member (optional)
 	if [ -f "$rvFile" ] ; then
 		while IFS="$rvTab" read -r rvIn rvAt rvOut ; do
 			[ "$rvIn" = "$1" ] || continue
-			case "$rvAt" in ''|*[!0123456789]*) break ;; esac
+			case "$rvAt" in ''|*[!0-9]*) break ;; esac
 			[ $(( rvNow - rvAt )) -lt 86400 ] || break
 			printf '%s\n' "${rvOut//$'\037'/$'\n'}"
 			return 0
@@ -98,7 +98,7 @@ DistroAgentsToolsResolveTargetFresh(){ ## address, acting member (optional)
 		local sessionAddrWord="${1%%:*}"
 		local sessionAddrThread="$( AgentsSessionThread "$sessionAddrWord" 2> /dev/null )"
 		case "$sessionAddrThread" in
-			[ABCDEFGHIJKLMNOPQRSTUVWXYZ]*:[0123456789]*.[0123456789]*) ;;
+			[A-Z]*:[0-9]*.[0-9]*) ;;
 			*)
 				printf 'the session %s has no thread recorded, so %s names nowhere. Pass the thread as <channel>:<ts> instead.\n' "$sessionAddrWord" "$1"
 				return 3
@@ -201,7 +201,7 @@ DistroAgentsToolsResolveTargetFresh(){ ## address, acting member (optional)
 			freshChannel="${freshTarget%%:*}"
 			freshThreadTs="${freshTarget#*:}"
 			case "$freshChannel" in
-				*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*)
+				*[!A-Z0-9]*)
 					printf "'%s' names no conversation: '%s' is not a Slack id. Pass the id of the conversation and the ts of the message, <channel>:<ts>, with no other word in front of them.\n" "$1" "$freshChannel"
 					return 3
 				;;
@@ -209,7 +209,7 @@ DistroAgentsToolsResolveTargetFresh(){ ## address, acting member (optional)
 		;;
 		## Bare uppercase id: a whole conversation, so THREAD_TS stays empty and the send posts at top level; it must stay after `*:*`.
 		?????????*)
-			case "$freshTarget" in [!ABCDEFGHIJKLMNOPQRSTUVWXYZ]*|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*) return 2 ;; esac
+			case "$freshTarget" in [!A-Z]*|*[!A-Z0-9]*) return 2 ;; esac
 			freshChannel="$freshTarget"
 		;;
 		*)
@@ -225,11 +225,11 @@ DistroAgentsToolsResolveTargetFresh(){ ## address, acting member (optional)
 	fi
 	## The message, after a named conversation or an id alike, is a ts as Slack gives it (seconds, a dot, then digits); anything else names no message (refused, rc 3), none at all is the conversation itself.
 	case "$freshThreadTs" in
-		''|*[0123456789].[0123456789]*) ;;
+		''|*[0-9].[0-9]*) ;;
 		*) freshThreadTs="not-a-ts:$freshThreadTs" ;;
 	esac
 	case "$freshThreadTs" in
-		*[!0123456789.]*|*.*.*)
+		*[!0-9.]*|*.*.*)
 			printf "'%s' names no message: '%s' is not a message ts. Pass the ts of the message as Slack gives it, such as 1700000000.000100, after the conversation: <channel>:<ts>.\n" "$1" "${freshTarget#*:}"
 			return 3
 		;;

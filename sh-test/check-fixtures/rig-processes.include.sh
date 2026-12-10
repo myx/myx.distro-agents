@@ -169,7 +169,7 @@ rigProcGroupSignal(){ ## signal, group id...
 	[ $# -gt 1 ] || return 1
 	shift
 	for groupId in "$@" ; do
-		case "$groupId" in ''|*[!0123456789]*|0|1) continue ;; esac
+		case "$groupId" in ''|*[!0-9]*|0|1) continue ;; esac
 		[ -n "$rigProcNoted" ] || continue
 		groupMembers="$( PATH="$rigProcPath" ps -A -o pid=,pgid= 2> /dev/null | PATH="$rigProcPath" LC_ALL=C awk -v wantGroup="$groupId" '$2 == wantGroup { print $1 ; }' )" || :
 		[ -n "$groupMembers" ] || continue

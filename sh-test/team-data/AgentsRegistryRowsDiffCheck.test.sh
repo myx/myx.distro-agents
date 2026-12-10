@@ -39,7 +39,7 @@ case " $* " in
 	*" lstart= "*)
 		rigPsPid=""
 		for rigPsWord in "$@" ; do
-			case "$rigPsWord" in ''|*[!0123456789]*) ;; *) rigPsPid="$rigPsWord" ;; esac
+			case "$rigPsWord" in ''|*[!0-9]*) ;; *) rigPsPid="$rigPsWord" ;; esac
 		done
 		rigPsLine="$( grep "^$rigPsPid " "${0%/*}/../ps.started" 2> /dev/null )"
 		[ -z "$rigPsLine" ] || { printf '%s\n' "${rigPsLine#* }" ; exit 0 ; }

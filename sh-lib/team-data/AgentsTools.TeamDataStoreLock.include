@@ -116,7 +116,7 @@ AgentsToolsTeamDataStoreLockTake(){ ## tries, label
 			return 0
 		fi
 		case "$takeHolder" in
-			''|*[!0123456789]*)
+			''|*[!0-9]*)
 				## No pid this host can test: taken for one that is gone, and broken by the rename only one breaker makes.
 				AgentsToolsTeamDataStoreLockBreak "$takeLock" "$takeHolder" && continue
 			;;

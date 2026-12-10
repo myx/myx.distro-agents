@@ -355,7 +355,7 @@ DAGC_ACCESS_ARGS=()
 DAGC_ACCESS_GUARANTEED=0
 DAGC_ACCESS_WILDCARD_TOTAL=0
 DAGC_ACCESS_WILDCARD_ADDED=0
-if [ -n "$DAGC_ACCESS_FLAG" ] ; then
+if [ -n "$DAGC_ACCESS_FLAG" ] && [ "${MDAT_SPAWN_BARE:-}" != "true" ] ; then
 	DAGC_ACCESS_INCLUDE="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
 	if [ ! -f "$DAGC_ACCESS_INCLUDE" ] ; then
 		echo "⛔ ERROR: DistroAgentsConsole: the access-root mechanism is missing: $DAGC_ACCESS_INCLUDE -- refusing rather than falling back to a rendered copy of it" >&2
@@ -499,8 +499,8 @@ else
 	## A vendor CLI takes no credential of ours: it runs on the machine's own sign-in.
 	DAGC_CLI_CREDENTIALS=""
 fi
-type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || exit 1
 for DAGC_CREDENTIAL_NAME in $DAGC_CLI_CREDENTIALS ; do
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || exit 1
 	## Tested, not bare: set -e would kill the console on an unreadable scope.
 	DAGC_CREDENTIAL_VALUE="$( AgentsToolsConfigOption magic-team --select "$DAGC_CREDENTIAL_NAME" 2>/dev/null )" || :
 	[ -n "$DAGC_CREDENTIAL_VALUE" ] || continue
@@ -671,7 +671,7 @@ if [ -n "$MDAT_SPAWN_AGENT" ] ; then
 				DAGC_AGENTS_JSON="\"$MDAT_SPAWN_AGENT\":{\"description\":\"magic-team member $MDAT_SPAWN_AGENT\",\"prompt\":\"You are $MDAT_SPAWN_AGENT, a magic-team member. Read your own skill files before acting.\"}"
 				## Session participants are agent types too, checked as one string before any is split into JSON.
 				case "${MDAT_SPAWN_PARTICIPANTS:-}" in
-					*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.\ -]*)
+					*[!a-zA-Z0-9_.\ -]*)
 						echo "⛔ ERROR: DistroAgentsConsole: MDAT_SPAWN_PARTICIPANTS is not a list of bare member names: $MDAT_SPAWN_PARTICIPANTS" >&2
 						exit 1
 					;;
@@ -719,7 +719,7 @@ DagcResumeEventTee(){
 }
 DagcRunClaudeStreaming(){
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
-	local claudePrompt="$1" progressAwkPath streamAwkPath claudePid awkPid claudeStatus
+	local progressAwkPath streamAwkPath claudePid awkPid claudeStatus
 	## Order matters: the formatter calls progressLineSafe() and does not define it.
 	progressAwkPath="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsProgressLineSafe.awk"
 	streamAwkPath="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsClaudeStreamJsonFormat.awk"
@@ -739,7 +739,7 @@ DagcRunClaudeStreaming(){
 	local DAGC_VENDOR_MODEL="" DAGC_VENDOR_MODEL_ARGS=()
 	DAGC_VENDOR_MODEL="$( AgentsToolsConfigOption magic-team --select HARNESS_MODEL_MAIN 2>/dev/null )" || :
 	[ -z "$DAGC_VENDOR_MODEL" ] || DAGC_VENDOR_MODEL_ARGS=( --model "$DAGC_VENDOR_MODEL" )
-	"$DAGC_CLI_EXEC" --verbose --output-format stream-json ${DAGC_VENDOR_MODEL_ARGS[@]+"${DAGC_VENDOR_MODEL_ARGS[@]}"} ${DAGC_ACCESS_ARGS[@]+"${DAGC_ACCESS_ARGS[@]}"} ${DAGC_SESSION_ID_ARGS[@]+"${DAGC_SESSION_ID_ARGS[@]}"} ${DAGC_AGENT_ARGS[@]+"${DAGC_AGENT_ARGS[@]}"} ${DAGC_PROMPT_ARGS[@]+"${DAGC_PROMPT_ARGS[@]}"} "$claudePrompt" >&3 &
+	"$DAGC_CLI_EXEC" --verbose --output-format stream-json ${DAGC_VENDOR_MODEL_ARGS[@]+"${DAGC_VENDOR_MODEL_ARGS[@]}"} ${DAGC_ACCESS_ARGS[@]+"${DAGC_ACCESS_ARGS[@]}"} ${DAGC_SESSION_ID_ARGS[@]+"${DAGC_SESSION_ID_ARGS[@]}"} ${DAGC_AGENT_ARGS[@]+"${DAGC_AGENT_ARGS[@]}"} ${DAGC_PROMPT_ARGS[@]+"${DAGC_PROMPT_ARGS[@]}"} "$1" >&3 &
 	claudePid=$!
 	## Trapped at once; the variable is emptied once waited for, as the pid may then be another's.
 	trap '[ -n "$claudePid" ] && kill -TERM "$claudePid" 2>/dev/null' TERM INT

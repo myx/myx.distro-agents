@@ -34,7 +34,7 @@ if [ -z "$boardId" ] ; then
 fi
 ## The id lands in the request path, so nothing outside letters and digits is repaired into it.
 case "$boardId" in
-	*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*)
+	*[!a-zA-Z0-9]*)
 		echo "⛔ ERROR: $MDSC_CMD --trello-board-read: <board-id> must be a Trello board id -- letters and digits only, no '/', '?', '#', '.', '-' or whitespace; the value goes into the request path, so it is refused, never repaired: $boardId" >&2
 		set +e ; return 1
 	;;

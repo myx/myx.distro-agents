@@ -100,7 +100,7 @@ if ! type AgentsToolsEventTrackSendDir > /dev/null 2>&1 ; then
 			return 1
 		}
 		sendSeq="$( cat "$sendOut/next" 2>/dev/null )" || sendSeq=0
-		case "$sendSeq" in ''|*[!0123456789]*) sendSeq=0 ;; esac
+		case "$sendSeq" in ''|*[!0-9]*) sendSeq=0 ;; esac
 		sendTmp="$( mktemp -d "$sendOut/.queued.XXXXXX" 2>/dev/null )" || sendRc=1
 		[ "$sendRc" = "0" ] || sendTmp=""
 		[ "$sendRc" != "0" ] || printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$sendMember" "$sendKind" "$sendSession" "$sendTarget" "$sendChannel" "$sendThread" > "$sendTmp/meta" 2>/dev/null || sendRc=1
@@ -173,7 +173,7 @@ if ! type AgentsToolsEventTrackSendDir > /dev/null 2>&1 ; then
 		local sendLastAt=""
 		[ -n "${1:-}" ] && [ -s "$1/last-send" ] || return 0
 		IFS= read -r sendLastAt < "$1/last-send" || :
-		case "$sendLastAt" in ''|*[!0123456789]*) sendLastAt="" ;; esac
+		case "$sendLastAt" in ''|*[!0-9]*) sendLastAt="" ;; esac
 		printf '%s' "$sendLastAt"
 	}
 
@@ -185,7 +185,7 @@ if ! type AgentsToolsEventTrackSendDir > /dev/null 2>&1 ; then
 		[ -n "${1:-}" ] && [ -d "$1" ] || return 0
 		type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 		AgentsToolsFileMtimeInto sendArrived "$1" || sendArrived=""
-		case "$sendArrived" in ''|*[!0123456789]*) sendArrived="" ;; esac
+		case "$sendArrived" in ''|*[!0-9]*) sendArrived="" ;; esac
 		printf '%s' "$sendArrived"
 	}
 

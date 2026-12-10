@@ -103,7 +103,7 @@ rigHeld(){ ## session -- what its test found while it ran: the lock's runner, th
 rigHeldOwn(){ ## session -- `own` where that run held a lane itself and stood first in the line, else what it found
 	local ownHeld ; ownHeld="$( rigHeld "$1" )"
 	case "$ownHeld" in
-		lock=*[0123456789]*" line=rig-session-$1 "*) printf 'own' ; return 0 ;;
+		lock=*[0-9]*" line=rig-session-$1 "*) printf 'own' ; return 0 ;;
 	esac
 	printf '%s' "$ownHeld"
 }
@@ -121,7 +121,7 @@ rigLanes(){ ## number -- how many lane(s) this machine allows: fixed by the rig,
 rigLaneHolders(){ ## -- the pids holding a lane of the rig's machine now, sorted, on one line (lane 1 is the hand rule's lock)
 	local laneNumber=1 lanePid laneMax
 	laneMax="$( LC_ALL=C sed -n 1p "$rigLanes/max" 2>/dev/null )"
-	case "$laneMax" in ''|*[!0123456789]*) laneMax=1 ;; esac
+	case "$laneMax" in ''|*[!0-9]*) laneMax=1 ;; esac
 	while [ "$laneNumber" -le "$laneMax" ] ; do
 		case "$laneNumber" in
 			1) lanePid="$( LC_ALL=C sed -n '/^runner-pid: /{s///p;q;}' "$rigLock/holder.txt" 2> /dev/null )" ;;
@@ -525,7 +525,7 @@ printf 'BEGIN %s\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
 rigLaneFirst=0
 LC_ALL=C grep -q '^runner-pid: ' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null && rigLaneFirst=1
 rigLaneRest="$( ls "$HOME/.agents/magic-team/suite-lanes" 2> /dev/null | LC_ALL=C grep -c '^lane\.' )"
-case "$rigLaneRest" in ''|*[!0123456789]*) rigLaneRest=0 ;; esac
+case "$rigLaneRest" in ''|*[!0-9]*) rigLaneRest=0 ;; esac
 printf 'LANES %s\n' "$(( rigLaneFirst + rigLaneRest ))" >> "$RIG_SHARED/log"
 rigHeldFor=600
 while [ -n "${RIG_HOLD:-}" ] && [ ! -e "$RIG_SHARED/let.$RIG_SUITE" ] && [ "$rigHeldFor" -gt 0 ] ; do sleep 0.2 ; rigHeldFor=$(( rigHeldFor - 1 )) ; done

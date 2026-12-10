@@ -40,7 +40,7 @@ AgentsToolsCollectThreadLogBound(){
 	local boundDir boundSize
 	[ -n "${MMDAPP:-}" ] && boundDir="$MMDAPP/.local/agents/collect" || return 0
 	boundSize="$( { LC_ALL=C wc -c < "$boundDir/thread.log" ; } 2> /dev/null )" || return 0
-	boundSize="${boundSize//[!0123456789]/}"
+	boundSize="${boundSize//[!0-9]/}"
 	[ -n "$boundSize" ] && [ "$boundSize" -gt 131072 ] || return 0
 	{ LC_ALL=C tail -c 65536 "$boundDir/thread.log" | LC_ALL=C sed 1d > "$boundDir/thread.log.aside" && mv -f "$boundDir/thread.log.aside" "$boundDir/thread.log" ; } 2> /dev/null \
 		|| { rm -f "$boundDir/thread.log.aside" 2> /dev/null ; return 0 ; }
@@ -55,7 +55,7 @@ AgentsToolsCollectThreadLogBound(){
 AgentsToolsCollectThreadHolderLives(){ ## `<pid> <start>`
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local holderPid="${1%% *}" holderStart="${1#* }" holderNow
-	case "$holderPid" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$holderPid" in ''|*[!0-9]*) return 1 ;; esac
 	[ "$holderStart" != "$1" ] && [ -n "$holderStart" ] || return 1
 	holderNow="$( printf '%s\n' "$holderPid" | AgentsToolsRunProcessesBegan )" || :
 	[ "$holderNow" != "$1" ] || return 0
@@ -165,7 +165,7 @@ AgentsToolsCollectThreadStart(){
 	startPid="$!"
 	case "$startMonitor" in 0:*m*) ;; *) set +m ;; esac
 	case "$startPid" in
-		''|*[!0123456789]*)
+		''|*[!0-9]*)
 			printf 'failed - %s\n' "the process of the thread could not be started"
 			return 1
 		;;
@@ -197,7 +197,7 @@ AgentsToolsCollectThreadWantedAge(){
 	local ageDir ageAt
 	[ -n "${MMDAPP:-}" ] && ageDir="$MMDAPP/.local/agents/collect" || { printf '%s\n' 999999 ; return 0 ; }
 	{ IFS= read -r ageAt < "$ageDir/thread.wanted" ; } 2> /dev/null || ageAt=""
-	case "$ageAt" in ''|*[!0123456789]*) printf '%s\n' 999999 ; return 0 ;; esac
+	case "$ageAt" in ''|*[!0-9]*) printf '%s\n' 999999 ; return 0 ;; esac
 	printf '%s\n' $(( $( date +%s ) - ageAt ))
 }
 
@@ -218,7 +218,7 @@ AgentsToolsCollectThreadCheck(){ ## who, except member (for a scan: the member w
 	chkLive="$( AgentsToolsCollectThreadLive )" && { printf 'alive %s\n' "$chkLive" ; return 0 ; }
 	chkNow="$( date +%s )"
 	{ IFS= read -r chkChecked < "$chkDir/thread.checked" ; } 2> /dev/null || chkChecked=""
-	case "$chkChecked" in ''|*[!0123456789]*) chkChecked=0 ;; esac
+	case "$chkChecked" in ''|*[!0-9]*) chkChecked=0 ;; esac
 	if [ $(( chkNow - chkChecked )) -lt 300 ] ; then
 		printf 'waiting\n'
 		return 0

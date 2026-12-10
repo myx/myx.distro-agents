@@ -198,6 +198,28 @@ rigServed rig-refs-2 Skill "{\"name\":\"rig-member\",\"file\":\"rig-member.armed
 rigOut="$( rigServed rig-refs-2 Edit "{\"file_path\":\"$rigWs/.local/temp/team/code5.sh\",\"old_string\":\"x=1\",\"new_string\":\"x=2\"}" )"
 rigAssert "a record with no rules.wanted: the fixed list served lifts the refusal" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( < "$rigWs/.local/temp/team/code5.sh" )" "passed:x=2"
 
+echo "-- a rule file written since the run last had its rules is a cut of its own --"
+rigChanged="rig-changed-1"
+rigOwnerSessionFolder "$rigChanged" || { echo "⛔ ERROR: the session folder could not be made by the store's owner -- refusing to report a result" >&2 ; exit 1 ; }
+for rigCodeFile in code6.sh code7.sh code8.sh code9.sh code10.sh ; do printf 'x=1\n' > "$rigWs/.local/temp/team/$rigCodeFile" ; done
+rigCompact "$rigChanged" > /dev/null
+rigServed "$rigChanged" Skill "{\"name\":\"rig-member\",\"file\":\"rig-member.armed.md\"}" > /dev/null ; rigServed "$rigChanged" Skill "{\"name\":\"magic-team\",\"file\":\"magic-team.armed.md\"}" > /dev/null ; rigServed "$rigChanged" Skill "{\"name\":\"magic-developer\",\"file\":\"reference/code-craft.md\"}" > /dev/null ; rigServed "$rigChanged" Skill "{\"name\":\"magic-developer\",\"file\":\"reference/shell.md\"}" > /dev/null ; rigServed "$rigChanged" Skill "{\"name\":\"magic-tester\",\"file\":\"reference/code-review.md\"}" > /dev/null
+rigOut="$( rigServed "$rigChanged" Edit "{\"file_path\":\"$rigWs/.local/temp/team/code6.sh\",\"old_string\":\"x=1\",\"new_string\":\"x=2\"}" )"
+rigAssert "control: with every rule file served and none changed, the Edit of code passes" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( < "$rigWs/.local/temp/team/code6.sh" )" "passed:x=2"
+sleep 1 ; printf 'shell 1\nshell 2 as rewritten\n' > "$rigOwners/magic-developer/reference/shell.md"
+rigOut="$( rigServed "$rigChanged" Edit "{\"file_path\":\"$rigWs/.local/temp/team/code7.sh\",\"old_string\":\"x=1\",\"new_string\":\"x=2\"}" )"
+rigAssert "a rule file written since: the next Edit of code is refused, the cut says why, and the code stands" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( case "$rigOut" in (*"rule-files-changed"*) printf y ;; (*) printf n ;; esac ):$( < "$rigWs/.local/temp/team/code7.sh" )" "refused:y:x=1"
+rigServed "$rigChanged" Skill "{\"name\":\"rig-member\",\"file\":\"rig-member.armed.md\"}" > /dev/null ; rigServed "$rigChanged" Skill "{\"name\":\"magic-team\",\"file\":\"magic-team.armed.md\"}" > /dev/null ; rigServed "$rigChanged" Skill "{\"name\":\"magic-developer\",\"file\":\"reference/code-craft.md\"}" > /dev/null ; rigServed "$rigChanged" Skill "{\"name\":\"magic-developer\",\"file\":\"reference/shell.md\"}" > /dev/null ; rigServed "$rigChanged" Skill "{\"name\":\"magic-tester\",\"file\":\"reference/code-review.md\"}" > /dev/null
+rigOut="$( rigServed "$rigChanged" Edit "{\"file_path\":\"$rigWs/.local/temp/team/code8.sh\",\"old_string\":\"x=1\",\"new_string\":\"x=2\"}" )"
+rigAssert "the rule files read again lift the refusal, and it does not come back with nothing written since" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( < "$rigWs/.local/temp/team/code8.sh" )" "passed:x=2"
+rigNoCut="rig-nocut-1"
+rigOwnerSessionFolder "$rigNoCut" || { echo "⛔ ERROR: the session folder could not be made by the store's owner -- refusing to report a result" >&2 ; exit 1 ; }
+rigOut="$( rigServed "$rigNoCut" Edit "{\"file_path\":\"$rigWs/.local/temp/team/code9.sh\",\"old_string\":\"x=1\",\"new_string\":\"x=2\"}" )"
+rigAssert "a session with no cut: its first Edit of code passes and records no cut" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( < "$rigWs/.local/temp/team/code9.sh" ):$( [ -e "$rigWs/.local/agents/sessions/$rigNoCut/rules.cut" ] && printf record || printf none )" "passed:x=2:none"
+sleep 1 ; printf 'review 1 as rewritten\n' > "$rigOwners/magic-tester/reference/code-review.md"
+rigOut="$( rigServed "$rigNoCut" Edit "{\"file_path\":\"$rigWs/.local/temp/team/code10.sh\",\"old_string\":\"x=1\",\"new_string\":\"x=2\"}" )"
+rigAssert "a session with no cut, and a rule file written since its first call: the Edit of code is refused" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( < "$rigWs/.local/temp/team/code10.sh" )" "refused:x=1"
+
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ RULES AFTER CUT CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1
 fi

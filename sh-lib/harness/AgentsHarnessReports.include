@@ -2,7 +2,6 @@
 # ^^^ for syntax checking in the editor only
 ## AgentsHarnessReports.include: handbacks, findings, notifications and artifacts. Sourced by AgentsUniversalHarness.sh, definitions only.
 
-
 ## One block of report.post.format.md, filled from ASKP_F_*; rc 1, the reason in report-post.err, where it cannot be.
 AgentsHarnessFormalBody(){ ## block `<Section>/<heading>`
 	type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
@@ -15,14 +14,16 @@ AgentsHarnessReportTask(){ ## the task as the call gave it (may be empty)
 	reportSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	if [ -n "$reportSession" ] && [ -n "${MDAT_DATA_ROOT:-}" ] ; then
 		type AgentsToolsDecisionsItemFromRef > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-		type AgentsToolsTaskText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.include"
 		reportItem="$( AgentsToolsDecisionsItemFromRef "" "$reportSession" 2> /dev/null )" || :
 		[ -z "$reportItem" ] || reportPath="$( AgentsToolsDecisionsItemPath "$reportItem" 2> /dev/null )" || :
-		[ -z "$reportPath" ] || reportTask="$( AgentsToolsTaskText "$reportPath" )"
-		reportTitle="$( AgentsToolsTaskTextValue "$reportTask" title )"
-		for reportName in "$( AgentsToolsTaskTextValue "$reportTask" item )" "$( AgentsToolsTaskTextValue "$reportTask" dispatch )" ; do
-			[ -z "$reportName" ] || reportNames="$reportNames${reportNames:+ · }\`$reportName\`"
-		done
+		if [ -n "$reportPath" ] ; then
+			type AgentsToolsTaskText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsTools.TaskText.include"
+			reportTask="$( AgentsToolsTaskText "$reportPath" )"
+			reportTitle="$( AgentsToolsTaskTextValue "$reportTask" title )"
+			for reportName in "$( AgentsToolsTaskTextValue "$reportTask" item )" "$( AgentsToolsTaskTextValue "$reportTask" dispatch )" ; do
+				[ -z "$reportName" ] || reportNames="$reportNames${reportNames:+ · }\`$reportName\`"
+			done
+		fi
 	fi
 	if [ -n "$reportTitle" ] ; then
 		ASKP_F_task_title="$reportTitle" ASKP_F_task_names="$reportNames" ASKP_F_task_given="${1:-}" AgentsHarnessFormalBody "Lines/task" && return 0
@@ -192,13 +193,13 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	fi
 	## Enumerated, never defaulted: a word here compares as no number in a test neither the caller nor the list meant.
 	case "$toolPendingCount" in
-		*[!0123456789]*)
+		*[!0-9]*)
 			printf 'ERROR: SubagentHandback: checklist_pending_count must be a whole number of pending items, got: %s. Nothing was sent.\n' "$toolPendingCount" ; return 0
 		;;
 	esac
 	## Refused unless checklist_pending_count equals the open items that are not this handback's own step, nor a parent's.
 	type AgentsHarnessCheckListOpenItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
-	toolOpen="$( AgentsHarnessCheckListOpenItems )" ; toolOpenRc=$?
+	toolOpen="$( AgentsHarnessCheckListOpenItems )" || toolOpenRc=$?
 	case "$toolOpenRc" in
 		0)
 			type AgentsToolsCheckListSourcesOpenParents > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
@@ -246,8 +247,9 @@ AgentsHarnessToolSubagentHandbackRun(){ ## task, outcome, findings, unfinished, 
 	fi
 	## `handback-recheck: yes` in the routine refuses the handback until recheck_confirmed carries the sentinel named.
 	local toolRecheckFile="" toolRecheckRoutine="" toolRecheckLine="" toolRecheckFence=0 toolRecheckWant="" toolRecheckSentinel="" toolRecheckRefs="" toolRecheckRef
-	type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
-	if [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && AgentsSessionMarkerFileInto toolRecheckFile "$MDAT_SPAWN_SESSION_ID" handback.recheck ; then
+	if [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] \
+		&& { type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" ; } \
+		&& AgentsSessionMarkerFileInto toolRecheckFile "$MDAT_SPAWN_SESSION_ID" handback.recheck ; then
 		type AgentsToolsSessionRoutineFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
 		if AgentsToolsSessionRoutineFileInto toolRecheckRoutine "$MDAT_SPAWN_SESSION_ID" ; then
 			while IFS= read -r toolRecheckLine ; do
@@ -476,7 +478,7 @@ AgentsHarnessToolArtifact(){
 		if [ -z "$pubCount" ] && [ -n "$( AgentsHarnessArgValue "$toolArgsRaw" files )" ] ; then
 			printf 'ERROR: Artifact: files must be an array of <place>:<relative path> entries, got a single value. Nothing was published.\n' ; return 0
 		fi
-		case "$pubCount" in ''|*[!0123456789]*) pubCount=0 ;; esac
+		case "$pubCount" in ''|*[!0-9]*) pubCount=0 ;; esac
 		while [ "$pubIndex" -lt "$pubCount" ] ; do
 			AgentsHarnessReadGate Read "$( AgentsHarnessArgValue "$toolArgsRaw" "files.$pubIndex" )" || return 0
 			pubArgs+=( --file "$harnessResolvedPath" )
@@ -488,14 +490,21 @@ AgentsHarnessToolArtifact(){
 		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 		DistroAgentsTools --intern-artifact-publish "$harnessAgent" --title "$toolTitle" ${pubArgs[@]+"${pubArgs[@]}"} \
 			> "$harnessScratch/artifact.out" 2> "$harnessScratch/artifact.err" < /dev/null || pubRc=$?
-		toolUrl="$( LC_ALL=C sed -n '/^ARTIFACT_URL=/{ s/^ARTIFACT_URL=//p; q; }' "$harnessScratch/artifact.out" )"
+		## One pass over the publish output: the first line of each key.
+		local pubLine pubTitle="" pubKind=""
+		while IFS= read -r pubLine || [ -n "$pubLine" ] ; do
+			case "$pubLine" in
+				ARTIFACT_URL=*) [ -n "$toolUrl" ] || toolUrl="${pubLine#*=}" ;;
+				ARTIFACT_TITLE=*) [ -n "$pubTitle" ] || pubTitle="${pubLine#*=}" ;;
+				ARTIFACT_KIND=*) [ -n "$pubKind" ] || pubKind="${pubLine#*=}" ;;
+			esac
+		done < "$harnessScratch/artifact.out"
 		if [ "$pubRc" != 0 ] ; then
 			printf 'ERROR: Artifact: the publish did not complete (rc=%s), so nothing was posted.%s What the tooling said:\n' "$pubRc" "${toolUrl:+ The document exists at $toolUrl: once it is complete, announce it with url, never publish it again.}"
-			LC_ALL=C grep -v '^# ' "$harnessScratch/artifact.err" 2>/dev/null | LC_ALL=C sed -n '1,20p'
+			awk '!/^# / && ++shownCount <= 20' "$harnessScratch/artifact.err" 2>/dev/null
 			return 0
 		fi
-		toolTitle="$( LC_ALL=C sed -n '/^ARTIFACT_TITLE=/{ s/^ARTIFACT_TITLE=//p; q; }' "$harnessScratch/artifact.out" )"
-		toolKind="$( LC_ALL=C sed -n '/^ARTIFACT_KIND=/{ s/^ARTIFACT_KIND=//p; q; }' "$harnessScratch/artifact.out" )"
+		toolTitle="$pubTitle" ; toolKind="$pubKind"
 		printf 'PUBLISHED: %s at %s -- if the post below failed, announce it with url, never publish it again.\n' "$toolTitle" "$toolUrl"
 	fi
 	case "$toolUrl" in

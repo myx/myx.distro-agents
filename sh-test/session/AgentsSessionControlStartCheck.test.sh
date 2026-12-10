@@ -23,7 +23,7 @@ rigRefuse(){
 rigTmp="$( rigTempDir AgentsSessionControlStartCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## The ids of this run's sessions carry the name mktemp gave it, so that a copy of this check that runs beside it never counts this one's threads.
-rigTag="${rigTmp##*.}" ; rigTag="${rigTag//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/}"
+rigTag="${rigTmp##*.}" ; rigTag="${rigTag//[!A-Za-z0-9]/}"
 [ -n "$rigTag" ] || rigRefuse "the rig has no name of its own to tell its sessions by"
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data"
 rigSp="$rigWs/.local/agents/spawned" ; rigStores="$rigWs/.local/agents/sessions"
@@ -443,18 +443,15 @@ rigAssert "one function starts a thread, and the console, the advance lock take 
 echo "-- 10. the guard: every check of sh-test that names an operation which starts control threads ends them --"
 ## Every operation that starts a detached thread: a check naming one outside a comment ends its rig's threads in its EXIT trap.
 rigGuardOps='--intern-op-routine-lock-take|--intern-main-loop|--manager-session-control-start|--intern-op-agent-spawn-proxy|--spawn-prompt|--spawn-session|--manager-spawn-member|--return-review|--intern-op-review-return|--intern-tool +"?Agent|--intern-session-control|--intern-session-comms|--intern-source-collect|--intern-schedule|--intern-comms-event-id|--intern-session-chat-writer|--intern-team-data-commit'
-## Checks that name a spawn operation and start no thread (every such line waited, or only searched for): MAGIC.md.
-rigGuardWaived=' AgentsThisSessionCheck.test.sh AgentsHandbackNextCheck.test.sh AgentsHarnessSpawnToolCheck.test.sh AgentsDutyKillRestartCheck.test.sh AgentsHelpFormsCheck.test.sh '
-## The same names as spaced words, since `awk -v` takes no newline: a line is a search only if each stands after its `grep`.
-rigGuardWords=' --intern-op-routine-lock-take --intern-main-loop --manager-session-control-start --intern-op-agent-spawn-proxy --spawn-prompt --spawn-session --manager-spawn-member --return-review --intern-op-review-return --intern-session-control --intern-session-comms --intern-source-collect --intern-schedule --intern-comms-event-id --intern-session-chat-writer --intern-team-data-commit '
+## Listed checks start no thread: each spawn they name is waited or only searched for; `awk -v` takes no newline, so spaces.
 rigGuard(){ ## folder of checks -- `NOT ENDED: <file>` for each check that names one of the operations and does not end the threads of its rig, then how many name one
 	local guardFile guardNamed=0
 	for guardFile in "$1"/*.test.sh "$1"/*/*.test.sh ; do
 		[ -f "$guardFile" ] || continue
 		LC_ALL=C grep -v '^[[:space:]]*#' "$guardFile" | LC_ALL=C grep -E -e "$rigGuardOps" > /dev/null || continue
 		guardNamed=$(( guardNamed + 1 ))
-		case "$rigGuardWaived" in
-			*" ${guardFile##*/} "*) [ -n "$( LC_ALL=C grep -v '^[[:space:]]*#' "$guardFile" | LC_ALL=C sed -e 's/^\([[:space:]]*rigAssert[[:space:]]*\)"[^"]*"/\1/' | LC_ALL=C grep -E -e "$rigGuardOps" | LC_ALL=C grep -v -e ' --wait' | LC_ALL=C awk -v guardWords="$rigGuardWords" '
+		case ' AgentsThisSessionCheck.test.sh AgentsHandbackNextCheck.test.sh AgentsHarnessSpawnToolCheck.test.sh AgentsDutyKillRestartCheck.test.sh AgentsHelpFormsCheck.test.sh ' in
+			*" ${guardFile##*/} "*) [ -n "$( LC_ALL=C grep -v '^[[:space:]]*#' "$guardFile" | LC_ALL=C sed -e 's/^\([[:space:]]*rigAssert[[:space:]]*\)"[^"]*"/\1/' | LC_ALL=C grep -E -e "$rigGuardOps" | LC_ALL=C grep -v -e ' --wait' | LC_ALL=C awk -v guardWords=' --intern-op-routine-lock-take --intern-main-loop --manager-session-control-start --intern-op-agent-spawn-proxy --spawn-prompt --spawn-session --manager-spawn-member --return-review --intern-op-review-return --intern-session-control --intern-session-comms --intern-source-collect --intern-schedule --intern-comms-event-id --intern-session-chat-writer --intern-team-data-commit ' '
 				BEGIN { wordCount = split( guardWords, guardWord, " " ) ; }
 				{
 					grepAt = index( $0, "grep" ) ;

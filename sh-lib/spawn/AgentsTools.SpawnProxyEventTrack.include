@@ -197,7 +197,7 @@ AgentsToolsSpawnProxyEventTrackBatch(){ ## thread, member, output file
 		## Only the lines after the last one seen go through awk, whose last line is the count of lines read, after \037.
 		batchRead="$( LC_ALL=C tail -n +"$(( batchLineCount + 1 ))" "$batchLog" 2> /dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionToolRows.awk" )"
 		batchNew="${batchRead##*$'\037'}"
-		case "$batchNew" in ''|*[!0123456789]*) continue ;; esac
+		case "$batchNew" in ''|*[!0-9]*) continue ;; esac
 		[ "$batchNew" -gt 0 ] || continue
 		batchLines="${batchRead%$'\037'*}"
 		batchLines="${batchLines%$'\n'}"

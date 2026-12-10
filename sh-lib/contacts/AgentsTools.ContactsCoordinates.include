@@ -61,14 +61,14 @@ AgentsToolsContactsCoordinateCheck(){ ## kind (slack-id|slack-handle|slack-conve
 					@?*) ;;
 					*) contactsWhy="a Slack handle is <team>:@<handle>: $2" ; return 1 ;;
 				esac
-				case "${coordRest#@}" in *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) contactsWhy="a Slack handle holds letters, digits, '.', '_' and '-': $2" ; return 1 ;; esac
+				case "${coordRest#@}" in *[!A-Za-z0-9._-]*) contactsWhy="a Slack handle holds letters, digits, '.', '_' and '-': $2" ; return 1 ;; esac
 			else
-				case "$coordRest" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*) contactsWhy="a Slack id is letters and digits in capitals: $2" ; return 1 ;; esac
+				case "$coordRest" in ''|*[!A-Z0-9]*) contactsWhy="a Slack id is letters and digits in capitals: $2" ; return 1 ;; esac
 			fi
 		;;
 		email)
 			case "$2" in
-				*[[:space:],]*|''|*@*@*|@*|*@|*@.*|*@*.|*[!-ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789@._+]*) contactsWhy="not an e-mail address: $2" ; return 1 ;;
+				*[[:space:],]*|''|*@*@*|@*|*@|*@.*|*@*.|*[!-A-Za-z0-9@._+]*) contactsWhy="not an e-mail address: $2" ; return 1 ;;
 			esac
 			case "$2" in *@*.*) ;; *) contactsWhy="not an e-mail address: $2" ; return 1 ;; esac
 		;;

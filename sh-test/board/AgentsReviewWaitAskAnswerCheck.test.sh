@@ -174,7 +174,7 @@ echo "-- 7. the ask store's own close keeps the answer, and the reader reads tha
 rigUser rig-run-kept rig-sess-kept 7200
 rigKeptId="$( rigAskAnswered rig-sess-kept yes )"
 rigAnswerEpoch="$( cat "$rigWs/.local/agents/pending/answers/rig-sess-kept.epoch" 2> /dev/null )"
-case "$rigAnswerEpoch" in ''|*[!0123456789]*) rigAnswerEpoch="none" ;; esac
+case "$rigAnswerEpoch" in ''|*[!0-9]*) rigAnswerEpoch="none" ;; esac
 rigAssert "the close writes the answer's moment beside the records" \
 	"$( [ "$rigAnswerEpoch" != none ] && [ "$(( $( date +%s ) - rigAnswerEpoch ))" -le 60 ] && echo fresh || echo "$rigAnswerEpoch" )" fresh
 rigAssert "the reader gives that moment" \
@@ -191,7 +191,7 @@ rigAssert "with no file, the session reads as no answer: the limit counts from r
 	"$( rigLeftIs "$( rigLeft rig-run-seed )" )" expired
 rigSeedCount="$( rigSeed )"
 rigSeededEpoch="$( cat "$rigWs/.local/agents/pending/answers/rig-sess-seed.epoch" 2> /dev/null )"
-case "$rigSeededEpoch" in ''|*[!0123456789]*) rigSeededEpoch="none" ;; esac
+case "$rigSeededEpoch" in ''|*[!0-9]*) rigSeededEpoch="none" ;; esac
 rigAssert "the seed writes a file for it" \
 	"$rigSeedCount:$([ "$rigSeededEpoch" != none ] && echo seeded || echo "$rigSeededEpoch")" "1:seeded"
 rigAssert "and the limit counts from it again" \

@@ -6,14 +6,7 @@
 
 ## ---- the dialogs ----
 
-## Opens the dialog of that name of DIALOGS over the screen: it has the keys until it is
-## closed. `fill` gives its controls what the declaration cannot know, by their names:
-## under "lines" the paragraphs of a text, each a text, or a pair of a name and its value,
-## which are set out as the facts of the left window are; under "options" the boxes, the
-## radio buttons or the rows of a list, the id of each and what it shows as; under "value"
-## what a control holds at first, a text, the id that is chosen, or the ids that are
-## checked. `about` is kept for its handler. `title` stands in place of the declared one.
-## A dialog opened while another is open waits for that one to close.
+## Opens a dialog of DIALOGS, queued behind an open one; `fill` gives, by control name, its "lines", "options" or "value".
 def openDialog(state, name, fill=None, about=None, title=None):
     declared = DIALOGS[name]
     controls = []
@@ -30,9 +23,7 @@ def openDialog(state, name, fill=None, about=None, title=None):
                 held["value"] = ids[0]
             held["at"] = ids.index(held["value"])
         elif control["kind"] == "input":
-            ## the cursor starts at the end of what the field holds (the sketch's 14.3); `seen`
-            ## says what the field held when it was last drawn or typed in, so a value a fill
-            ## puts there after it is open takes the cursor to its end, and typing does not
+            ## the cursor starts at the end of the field; `seen` takes it there again when a later fill changes the value
             held.setdefault("caret", len(held["value"]))
             held.setdefault("seen", held["value"])
         controls.append(held)
@@ -50,17 +41,12 @@ def openDialog(state, name, fill=None, about=None, title=None):
     return dialog
 
 
-## Closes the dialog that is open: the next one that waits opens, or the keys go back to
-## the windows.
+## Closes the open dialog: the next that waits opens, else the keys go back to the windows.
 def closeDialog(state):
     state.dialog = state.waiting.pop(0) if state.waiting else None
 
 
-## The message box: what the screen refuses, or what an operation answered when it failed,
-## with its whole text under that title. `text` is one paragraph, or several as openDialog
-## takes them. Gives an empty text, for a handler of an action to give back: the status
-## line then says nothing, the box has said it. `level`: what the box is of, where it is
-## not what its dialog declares, "" for one that tells what was asked for.
+## The message box for a refusal or a failure; gives "" so a handler returns it and the status line stays quiet.
 def tell(state, title, text, name="message", level=None):
     dialog = openDialog(state, name, {"text": {"lines": [text] if isinstance(text, str) else list(text)}}, title=title)
     if level is not None:
@@ -68,16 +54,14 @@ def tell(state, title, text, name="message", level=None):
     return ""
 
 
-## Where the keys of a dialog can be: its controls that take them, from the top, and after
-## them its buttons. Each as its sort, "control" or "button", and its place among those.
+## Where the keys can be: the controls that take them, from the top, then the buttons.
 def dialogStops(dialog):
     stops = [("control", index) for index, control in enumerate(dialog["controls"])
              if CONTROL_KINDS[control["kind"]]["focus"]]
     return stops + [("button", index) for index in range(len(dialog["buttons"]))]
 
 
-## What has the keys in a dialog: its kind of CONTROL_KINDS, its place among the controls
-## or among the buttons, and the control itself, or None for a button.
+## What has the keys: its kind, its place among controls or buttons, and the control, None for a button.
 def dialogFocus(dialog):
     sort, index = dialogStops(dialog)[dialog["focus"]]
     if sort == "button":
@@ -98,9 +82,7 @@ def dialogValue(dialog, name):
     return control["value"] if control else None
 
 
-## The first control of a dialog whose required input is not there, or None: a field that
-## holds only blanks and new lines, or not the very word it must hold; boxes with none of
-## their options checked.
+## The first control whose required input is not there, or None.
 def dialogMissing(dialog):
     for control in dialog["controls"]:
         if not control.get("required"):
@@ -117,9 +99,7 @@ def dialogMissing(dialog):
     return None
 
 
-## The default button of a dialog, which Enter presses and which is drawn with the marks: the first, unless it would act and a required input is not there
-## (what it would do is refused), and then the button that cancels. It follows what is typed, both ways. A word typed whole is the exception:
-## while it is absent the first button still stands, so Enter runs the refusal and says what it waits for, never a silent cancel.
+## The button Enter presses: the first, or cancel while it would be refused; never cancel for a word not yet typed whole.
 def dialogDefaultIndex(dialog):
     missing = dialogMissing(dialog)
     if dialog["buttons"] and dialog["buttons"][0][0] != "cancel" and DIALOG_HANDLERS.get(dialog["name"]) is not None and missing is not None and missing.get("exactly") is None:
@@ -127,11 +107,7 @@ def dialogDefaultIndex(dialog):
     return 0
 
 
-## A button of the open dialog is pressed. "cancel", and any button of a dialog that only
-## says something, closes it. Any other goes to its handler: what that refuses stays in
-## the dialog, which stays open; else the dialog closes. While a required input is not
-## there no handler is called: the dialog says so in one line, and the keys go back to
-## the control that lacks it.
+## Presses a button: cancel closes; a handler's refusal, or a missing required input, keeps the dialog open.
 def pressButton(state, buttonName):
     dialog = state.dialog
     handler = DIALOG_HANDLERS.get(dialog["name"])
@@ -148,22 +124,12 @@ def pressButton(state, buttonName):
         closeDialog(state)
 
 
-## The place of the cursor in a field of one line, within what the field holds: where the
-## keys left it, never outside the text.
+## The cursor's place in a one-line field, never outside the text.
 def inputCaret(control):
     return max(0, min(control.get("caret", len(control["value"])), len(control["value"])))
 
 
-## One key while a dialog is open. Tab and Shift-Tab move between its controls and its
-## buttons, around at the ends. Enter presses its first button, or the button the keys are
-## on; in a field of several lines it is a new line. Esc closes it and does nothing. Space
-## toggles a box, chooses a radio button and presses the button the keys are on; Up and
-## Down move among boxes and radio buttons and pick in a list; Left and Right go from
-## button to button, and in a field of one line they move its cursor, where Home and End
-## take it to the ends. In a field what is typed is added where the cursor stands and
-## Backspace takes the character before it away. PgUp and PgDn scroll a text longer than
-## its room, and so do Up and Down wherever they mean nothing else. No key of a window, of
-## a menu or of the screen works here.
+## One key while a dialog is open: no key of a window, a menu or the screen works here.
 def dialogKey(state, key):
     dialog = state.dialog
     extra = DIALOG_KEYS.get(dialog["name"])
@@ -232,9 +198,7 @@ def dialogKey(state, key):
                 break
 
 
-## The keys the status line names while a dialog is open: those of the control that has
-## the keys, from CONTROL_KINDS, then what Enter presses, Tab where there is more than one
-## place for the keys, what scrolls a text longer than its room, and Esc.
+## The keys the status line names while a dialog is open.
 def dialogStatus(dialog):
     what, index, control = dialogFocus(dialog)
     items = [item for item in CONTROL_KINDS[what]["keys"] if what != "button" or len(dialog["buttons"]) > 1]
@@ -255,14 +219,10 @@ def dialogStatus(dialog):
     return [(keysShown(keys), word) for keys, word in items]
 
 
-## The paragraphs of a text of a dialog as lines of that width: a text is broken between
-## words, one that begins with a space is set out already and is broken only where it is
-## full, and pairs that follow one another are set out as facts, their names in a column.
+## A text's paragraphs as lines of that width; pairs that follow one another are set out as facts.
 def dialogTextLines(control, width):
     if control.get("raw"):
-        ## what an operation wrote: each line as it was, broken only where it is full. Each line is broken once, when it has
-        ## come (or when the width has changed), whatever came or went before it: "dropped" counts the lines the front lost
-        ## (the dialog keeps the last few thousand), so what is kept stays in step with the lines and not with their number.
+        ## raw output: each line is wrapped once, and "dropped" keeps what is kept in step with the lines the front lost
         lines = control["lines"]
         kept = control.get("wrapped")
         if kept is not None and (kept["width"] != width or kept["first"] > control.get("dropped", 0)
@@ -297,8 +257,7 @@ def dialogTextLines(control, width):
     return lines
 
 
-## What was typed into a field of several lines, as lines of that width: a new line where
-## one was typed, and where a line is full.
+## What was typed into a field of several lines, broken at new lines and where a line is full.
 def areaLines(text, width):
     lines = []
     for typed in text.split("\n"):
@@ -315,11 +274,7 @@ def areaLines(text, width):
     return lines
 
 
-## The margins of a dialog: its frame (its shadow never counted) stands DIALOG_MARGIN_COLUMNS cells from the terminal at each side and
-## DIALOG_MARGIN_LINES lines from the menu bar above and from the status line under it, wherever the terminal holds the dialog with them. Where it
-## cannot, the dialog has no margin at all and uses the whole desktop, never something in between (dialogPlan). The big dialog (a command followed
-## to its end) is held where the terminal gives it DIALOG_COLUMNS cells and DIALOG_BIG_LEAST_LINES lines inside its margins, and grows with the
-## terminal up to DIALOG_BIG_COLUMNS by DIALOG_BIG_LINES.
+## Cells from the screen edges to a dialog's frame, and the big dialog's sizes; no margin where it does not fit with it.
 DIALOG_MARGIN_COLUMNS = 4
 DIALOG_MARGIN_LINES = 1
 DIALOG_BIG_COLUMNS = 190
@@ -327,19 +282,7 @@ DIALOG_BIG_LINES = 56
 DIALOG_BIG_LEAST_LINES = 18
 
 
-## Where a dialog stands on a terminal of that size, and each of its parts in it: its box,
-## in the middle of the desktop, as wide as what it holds asks for, between forty cells
-## and DIALOG_COLUMNS, and never nearer the edges than its margins; how
-## wide its inside is, within its margins at each side (DIALOG_SIDE); each control with the
-## line of its label, its first line and how many lines it has; the lines of what it refuses
-## and the line of its buttons, under them the line of their shadow in a style where they
-## cast one, and the empty lines under them (DIALOG_TAIL); and the empty lines under its top
-## (DIALOG_LEAD), the big dialog too. Where the terminal has not the lines for all of it, the
-## empty lines under its top and under its buttons give way first, then the empty lines
-## between the controls, then a text
-## gives its lines, down to one, then a list of options, and last a field of several lines:
-## what is cut there scrolls. "long" says that
-## a text holds more than it shows, and "page" how many lines of it show.
+## Where a dialog and its parts stand; short of lines, empty lines give way first, then text, lists and areas scroll.
 def dialogPlan(dialog, columns, lines):
     if DIALOGS.get(dialog["name"], {}).get("big"):
         ## by the size of the terminal alone: what it holds is thousands of lines, laid out for one width only
@@ -383,8 +326,7 @@ def dialogPlanAt(dialog, columns, lines, marginColumns, marginLines):
     ## the empty lines under its top, and those under its buttons
     lead, tail = DIALOG_LEAD, DIALOG_TAIL + 2 - foot
     if big:
-        ## the big dialog: its first text takes the room the rest of it leaves, the empty lines
-        ## between its parts, under its top and under its buttons kept
+        ## the big dialog: its first text takes the room the rest leaves
         parts[0]["height"] = max(1, room - sum(part["label"] + part["height"] for part in parts[1:]) - parts[0]["label"] - len(parts) - len(says) - foot - lead - tail)
     gap = 1
     over = lead + sum(part["label"] + part["height"] for part in parts) + gap * len(parts) + len(says) + foot + tail - room
@@ -417,25 +359,17 @@ def dialogPlanAt(dialog, columns, lines, marginColumns, marginLines):
             "page": texts[0]["height"] if texts else 1, "wide": wide, "high": high}
 
 
-## The open dialog, drawn over the screen from its declaration and its plan: its frame
-## with its title, in the style with colours its shadow, each control, what it refuses,
-## and its buttons. The control that has the keys, or the item of it they are on, stands
-## in a look of its own, and a field that has them shows the cursor after what was typed.
-## A mark at the right says that a text, or a list of options, goes on above or below.
+## The open dialog, drawn from its declaration and its plan.
 def drawDialog(surface, state, columns, lines):
     dialog = state.dialog
     plan = dialog["plan"]
     left, top, width, height = plan["box"]
     inner = plan["inner"]
-    ## its text, its frame and its shadows: in a style that draws a dialog by its level, one of
-    ## what was refused or failed in the looks of that
+    ## a dialog of what was refused or failed is drawn in the alert looks
     alert = STYLE.get("levels") and dialog.get("level") == "bad"
     body, rim, shade = (ALERT, ALERT_FRAME, ALERT_SHADE) if alert else (BOX, BOX_FRAME, BOX_SHADE)
     marks = boxMarks("frameOn")
-    ## where a style draws edges of blocks, its top line is drawn on what lies under it, a window,
-    ## in the look of a line over a window's colour, and its last line on its own colour, each
-    ## line in the colour of the ground of its title tab (that of what was refused or failed white
-    ## as its rim), and its shadow falls from the line under its first, as Turbo Vision's
+    ## edges of blocks: the top line lies on the window under it, the last on its own colour, in the title's ground
     edged = styleDraws("edges", "blocks")
     head = EDGE_ON if edged else rim
     edge = BOX_EDGE if edged and not alert else rim
@@ -473,9 +407,7 @@ def drawDialog(surface, state, columns, lines):
         if not rows:
             continue
         if kind == "input":
-            ## in a style with bracketed fields, between its brackets, what is typed in the look of
-            ## the keys where it has them, the rest of its room filled; the cursor stands where the
-            ## keys left it, and the field scrolls to keep it in view (the sketch's 14.3)
+            ## a bracketed field shows what is typed between its brackets and scrolls to keep the cursor in view
             ends = MARKS["field"] if STYLE.get("fields") == "bracketed" else ""
             room = max(1, inner - 2 if ends else inner)
             value = control["value"]
@@ -492,8 +424,7 @@ def drawDialog(surface, state, columns, lines):
             if caretCell - pan >= room:
                 pan = caretCell - room + 1
             control["caretLeft"] = pan
-            ## what the field shows of its text, from that column, in no more than its room: the
-            ## rest of a bracketed field keeps what fills it
+            ## no more of the text than the room holds
             shown = []
             used = 0
             for cluster, clusterWidth in textCells(splitAtCell(value, pan)[1]):
@@ -556,15 +487,7 @@ def drawDialog(surface, state, columns, lines):
     for offset, text in enumerate(plan["says"]):
         if plan["saysLine"] + offset < last:
             surface.put(plan["saysLine"] + offset, column, cutToCells(text, inner), BOX_SAYS)
-    ## Each button between its brackets; the first, which Enter presses where the keys are on
-    ## no button, with the marks of the default inside them, whichever has the keys. The button
-    ## that has the keys, and no other, stands in the look of the keys: plain, greyed or that one,
-    ## each in the same cells, so a move of the keys changes a look and no character. A raised
-    ## button is its face, blanks where the brackets were, with a slim shadow beside and under it,
-    ## under it the ground of its cells (drawGroundShadow).
-    ## Buttons that are bars are of one width, each with its shadow, the label in the middle: the
-    ## one that has the keys with the marks of the focus inside its ends, the default in its own look.
-    ## There is one default at a time, and Enter presses it (dialogDefaultIndex)
+    ## buttons: Enter's default is marked, the focused one only changes its look, bars are of one width
     defaultIndex = dialogDefaultIndex(dialog)
     labels = [("[%s%s%s]" % (MARKS["default"][0], label, MARKS["default"][1]) if index == defaultIndex else "[ %s ]" % label)
               for index, (name, label) in enumerate(dialog["buttons"])]

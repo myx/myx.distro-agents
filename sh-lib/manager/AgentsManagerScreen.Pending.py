@@ -17,8 +17,7 @@ ASK_KIND_MARKS = {
     "review": "🔎",
     "change": "✏️",
 }
-## What `asker-live:` says where the run that asked is known to be gone, and the mark of
-## such a row.
+## what `asker-live:` says of a run known to be gone, and that row's mark
 ASKER_GONE = ("no-process", "session-ended")
 MARK_GONE = "x"
 ## What each value of `asker-live:` means, after the help of the operation that prints it.
@@ -32,8 +31,7 @@ ASKER_WORDS = {
     "no-session-id": "the record does not say which run asked",
     "not-measured": "this read measured nothing for it",
 }
-## The fields of an ask the left pane sets out itself. Any other field the read prints is
-## shown under its own name.
+## fields the left pane sets out itself; any other is shown under its own name
 ASK_FIELDS_SET_OUT = ("status", "owner", "kind", "question-tag", "channel", "question-ts", "thread-ts",
                       "address-to", "session-id", "item", "asked-at", "asker-live", "question")
 
@@ -63,11 +61,7 @@ def ageText(asked, now):
     return "%dd" % (seconds // 86400)
 
 
-## What `--read-pending-reply <member> --any-owner` printed, as rows. A record starts
-## with `PENDING-REPLY: <id>`, holds `<field>: <value>` lines and ends with an empty line;
-## the list ends with `PENDING-REPLIES: <count>`. A row shows the mark of an asker that is
-## gone, how long ago it was asked, the mark of its kind, who asks, of whom, and the first
-## line of the question. The newest ask comes first.
+## `--read-pending-reply --any-owner` as rows, newest first
 def parsePendingRows(text):
     asks = []
     ask = None
@@ -105,10 +99,7 @@ def pendingLevels(readKey, level, text):
 ROW_FORMS["pending"] = {"parse": pendingLevels}
 
 
-## The counters a read carries, for the status lines: the last row of the list of the
-## sessions, `counters` and then the sessions running and paused, the agents working and
-## waiting, the asks that wait, the load average of the host and last the name of that
-## host, each as it is printed. A row of an earlier form ends before the name.
+## the last row `counters` of the sessions list; a row of an earlier form ends before the host name
 COUNTER_NAMES = ("running", "paused", "working", "waiting", "pending", "load", "host")
 
 
@@ -122,26 +113,14 @@ def readCounters(form, text):
     return {}
 
 
-## A question's text as the left pane shows it: Markdown rendered by catMarkdown
-## (markdownLines), each line with the looks catMarkdown gives its parts, or the text as it
-## is where Markdown cannot be rendered. Nothing of the source is shown where it can be
-## drawn (the sketch's 14.3, the Question form).
+## a question's Markdown rendered; the source is shown only where it cannot be
 def questionLines(texts, width):
     text = "\n".join(texts) if not isinstance(texts, str) else texts
     lines, spans = markdownLines(text, width)
     return [lookedAt(line, spans.get(number)) for number, line in enumerate(lines)]
 
 
-## The selected ask, whole, for the left pane: its kind and how long it waits as its head;
-## its question first, as far as the read of the list prints it, which is its first line;
-## then as facts who asks and of whom, since when, whether its asker is alive, in its
-## colour, its status and its item, the other fields of its row, and its id last. Where it
-## was posted and the asking session are left out: they tell nobody anything here. The
-## read prints no option of a decision and no entry of a permission set: once an operation
-## prints them they show here, under their own names. Its keys answer it from here (askAnswer).
-## The read of that one ask by its id gives what the stores hold of it: once it has come,
-## the whole question, its options, its entries, its fields and its diff stand in the
-## place of the first line (storedLines).
+## the selected ask for the left pane: the whole question once its own read has come, till then its first line
 def askLines(ask, width, stored=None):
     values = ask["values"]
     kind = values.get("kind", "")
@@ -166,10 +145,7 @@ def askLines(ask, width, stored=None):
     return lines
 
 
-## What `--read-pending-reply <member> <id>` printed of the stores of one ask: the
-## lines from `PENDING-REPLY-STORED: <id>` to the empty line, each `<name>: <text>`. A text
-## of several lines repeats its name, and a name that lists things has one a line: both
-## are kept as the lines of that name, in their order. None where it printed no such part.
+## the `PENDING-REPLY-STORED:` part: a name repeated or listing things keeps its lines in order; None for no such part
 def parseAskStored(text):
     stored = None
     askId = ""
@@ -194,14 +170,7 @@ def parseAskStored(text):
 VIEW_FORMS["ask"] = dict(formRow("ask", parseAskStored, "always"), fills="info")
 
 
-## What the stores hold of an ask, set out for the left pane, each part only where it is
-## held. First the question whole: what its post was filled with, or, for an ask made
-## before that was kept, the post itself. Then its options, numbered as they were asked;
-## what else the post was filled with, each under the name of its slot; the entries of a
-## permission set, numbered, and its own fields; the refused call of a permission; a held
-## change, its diff last and as it is; what its thread added; how it was first asked; a
-## verdict noted; and the post itself where it was not the question above. The other
-## fields of its record are left out: the facts under it say what of them matters.
+## what the stores hold of an ask, each part only where held: question, options, entries, call, change, thread
 def storedLines(stored, width):
     room = max(10, width - 1)
     lines = []
@@ -266,12 +235,7 @@ def storedLines(stored, width):
     return lines
 
 
-## What `Pending Questions` holds, for the left pane while the section itself or the row
-## that goes up is selected: as its caption how many wait, for whom, the most first, how
-## long the oldest waits, and how many have no asker any more; then every ask of the list,
-## in its order, as a table (tableSummaryLines): how long it waits, the mark and the word
-## of its kind, who asks, in the colour of a gone asker where it is gone, of whom, and its
-## question. None until its read has answered.
+## the left pane of the section itself: every ask as a table; None until its read answers
 def pendingSummary(state, path, row, form):
     rows = state.rows.get(levelKey(path))
     if rows is None:
@@ -289,16 +253,13 @@ def pendingSummary(state, path, row, form):
 
 ## ---- the pending questions: answer, reject, dismiss, link ----
 
-## The fields of the `question` row of `--manager-pending-reply-read --id`, after its first.
-## "text": whether it takes words; "reject": the word a reject gives; "dismiss": whether it
-## can be dismissed; "link": the link of its message. An absent one is `-`.
+## the fields of the `question` row of `--manager-pending-reply-read --id`; an absent one is `-`
 ASK_ACT_FIELDS = ("id", "status", "kind", "form", "asker", "addressee", "standsAs", "text", "reject", "dismiss", "link")
 ## What that row says where the question can be dismissed.
 ASK_ACT_YES = "yes"
 ## The form of a question that takes several of its answers, as the `question` row of its read says it.
 ASK_FORM_MANY = "many"
-## What each <outcome> of an `answer` row shows as, beside the answer. One that is not
-## listed here shows as it is printed.
+## what an <outcome> shows as; one not listed shows as printed
 ASK_OUTCOMES = {
     "settles": "settles it",
     "up-the-chain": "goes up the chain, it stays open",
@@ -306,8 +267,7 @@ ASK_OUTCOMES = {
 }
 ## What each act on a question is called where its answer is told.
 ASK_ACT_WORDS = {"answer": "the answer", "reject": "the reject", "dismiss": "the dismissal"}
-## The row each of them prints, by its first field: the names of the fields after the id,
-## and what the status line says of it.
+## the row each act prints: its field names after the id, and the status line
 ASK_ACT_ROWS = {
     "answered": (("verdict", "as", "by", "words"), "answered: %(verdict)s, as %(as)s"),
     "rejected": (("verdict", "as", "by", "words"), "rejected: %(verdict)s, as %(as)s"),
@@ -316,9 +276,7 @@ ASK_ACT_ROWS = {
 }
 
 
-## What `--manager-pending-reply-read --id <id>` printed: the row of the question, by the
-## names of ASK_ACT_FIELDS, and its answers, each with its number, its word, its outcome
-## and its label, an absent one empty.
+## the `question` row and its `answer` rows of the read of one ask
 def parseAskActs(text):
     acts = {"id": "", "question": None, "answers": []}
     for line in text.splitlines():
@@ -335,8 +293,7 @@ def parseAskActs(text):
 VIEW_FORMS["ask-acts"] = dict(formRow("ask-acts", parseAskActs, "always"), fills="acts")
 
 
-## What can be done with the ask of that row, as it was read for it, or None: while it is
-## not read, and on a row that is no ask.
+## the acts read for the ask of that row, or None
 def askActsOf(state, row):
     acts = state.view.get("acts")
     if row is None or not row.get("ask") or not acts or acts["id"] != row["id"] or not acts["question"]:
@@ -365,8 +322,7 @@ def linkFits(state, row):
     return acts is not None and bool(absent(acts["question"]["link"]))
 
 
-## Why an act does not apply to the ask of that row: it is not read yet, or its row of
-## the read says that it takes none.
+## why an act does not apply: not read yet, or the row says it takes none
 def askRefusal(state, row, words):
     acts = askActsOf(state, row)
     if acts is None:
@@ -374,17 +330,14 @@ def askRefusal(state, row, words):
     return words % acts["question"]
 
 
-## What the status line says of a key of an ask pressed before the ask was read; on a row
-## that is no ask the key says nothing and does nothing.
+## a key pressed before the ask was read; silent on a row that is no ask
 def askUnread(state, row):
     if row is None or not row.get("ask"):
         return ""
     return "what can be done with this question is still being read"
 
 
-## What a dialog of an ask says of it: who asked and of whom, its kind, whose word an
-## answer from here is, and the question as it was posted, whole once the read of the ask
-## has come, until then its first line.
+## the question in an ask's dialog: whole once read, till then its first line
 ASK_DIALOG_WIDTH = 72
 
 
@@ -405,8 +358,7 @@ def askSays(state, row, acts):
     return lines + [" "] + [text if text.strip() else " " for text in rendered]
 
 
-## What an answer shows as in the list of its dialog: its number where it has one, its
-## word, its label, and what it does.
+## an answer's option: number, word, label and what it does
 def answerOption(answer):
     return (answer["number"] or answer["word"],
             "%s%s%s  --  %s" % (answer["number"] + ". " if answer["number"] else "", answer["word"],
@@ -414,9 +366,7 @@ def answerOption(answer):
                                 ASK_OUTCOMES.get(answer["outcome"], answer["outcome"])))
 
 
-## Enter, `y`: the dialog of the answer to the selected question. One with answers of its
-## own offers them, each with what it does, and takes words to go with the one picked; a
-## plain question takes the words that are its answer.
+## Enter, `y`: the answer dialog; a plain question takes typed words
 def askAnswer(state, row):
     acts = askActsOf(state, row)
     if acts is None:
@@ -440,10 +390,7 @@ APPROVING_KINDS = ("permission", "permission-set", "readback")
 APPROVING_ANSWERS = ("allow", "allow-once", "allow-session", "allow-task", "allow-folder", "allow-project", "allow-set", "yes", "correct", "edit")
 
 
-## Answer in the dialog of an answer: the operation is called once, with the answer picked,
-## by its number where it has one, and the words typed beside it; or, for a question that
-## takes several, with the numbers of those checked, in their order, as one reply names them;
-## or, for a plain question, with the words typed, which are refused there while they are empty.
+## the answer is sent once: the picked one, the checked ones in order, or the typed words
 def submitAnswer(state, dialog, button):
     askId = dialog["about"]["id"]
     words = dialogValue(dialog, "words").strip()
@@ -469,8 +416,7 @@ def submitAnswer(state, dialog, button):
     return None
 
 
-## OK in the confirmation of an approving answer: the answer operation is called once, as the
-## answer dialog would have called it.
+## OK of an approving answer sends it, as the answer dialog would
 def submitConfirm(state, dialog, button):
     askCall(state, "answer", dialog["about"]["id"], dialog["about"]["call"], None, {"viewKey": dialog["about"]["viewKey"]})
     state.notice = "answer asked of the tooling"
@@ -478,8 +424,7 @@ def submitConfirm(state, dialog, button):
     return None
 
 
-## `j` and `d`: the confirmation of the reject, and of the dismissal, of the selected
-## question, each only where the row of the question says that it takes one.
+## `j` and `d`: confirmations, each only where the question takes it
 def askReject(state, row):
     acts = askActsOf(state, row)
     if acts is None:
@@ -510,8 +455,7 @@ def askDismiss(state, row):
     return ""
 
 
-## Reject, and Dismiss, in its confirmation: the operation is called once, by the id of
-## the question, with the words typed where any were.
+## reject or dismiss, sent once with the typed words
 def submitAskAct(state, dialog, button):
     askId = dialog["about"]["id"]
     words = dialogValue(dialog, "words").strip()
@@ -534,8 +478,7 @@ def askLink(state, row):
                 ["The message of the question, where it was posted:", " " + question["link"]], "information", level="")
 
 
-## What an act on a question printed: its one row, set out for the left pane by the names
-## of ASK_ACT_ROWS, and what the status line says of it.
+## an act's one printed row, and what the status line says of it
 def askActAnswer(text, width):
     for line in text.splitlines():
         fields = line.split("\t")
@@ -578,8 +521,7 @@ def pendingFocus(state, row):
     return askLines(row["ask"], state.viewWidth, state.view["info"])
 
 
-## How many asks wait, for the row of the questions to show after its label: the number the last count read printed (`count:asks`), or None
-## before it has come. The row under `Magic-Team (Agents)` counts by the same read, so both places show one number.
+## the count of asks both rows show, None before it has come
 def pendingCount(state):
     return int(state.counters["asks"]) if "asks" in state.counters else None
 
@@ -587,26 +529,18 @@ def pendingCount(state):
 ## ---- the plugin: `Pending Questions` ----
 
 PENDING_READS = {
-    ## The asks that wait, every owner's. The member named filters nothing with --any-owner; it
-    ## is the one the tooling's own read of every owner's asks names (the work-duty scan).
-    ## THE MEMBER IS A FLAG, NOT A WORD OF ITS OWN: given bare, the tooling reads it as a <pending-id>, and beside --count it refuses it outright
-    ## ("--count counts the list, and takes no <pending-id>") - that refusal was the error dialog the screen opened with.
+    ## every owner's asks; the member is a flag: given bare it is read as a <pending-id>
     "list:pending": {"operation": ["--read-pending-reply", "--team-member", "magic-coordinator", "--any-owner"],
                      "rows": "pending"},
     ## One ask, whole: what the stores hold of it.
     "view:pending:record": {"operation": ["--read-pending-reply", "--team-member", "magic-coordinator", "{id}"],
                             "rows": "ask", "needs": "ask"},
-    ## What can be done with one ask from the console: the row of the question, with whether it
-    ## takes words, a reject and a dismissal and with the link of its message, and a row for
-    ## each answer it takes. Read as a part of its own, "acts", beside the view of the ask.
+    ## one ask's acts, read as a part of its own beside its view
     "acts:pending:record": {"operation": ["--manager-pending-reply-read", "--id", "{id}"],
                             "rows": "ask-acts", "needs": "ask"},
 }
 
-## The questions are a root of the list, second after the dashboard, and the same under `Magic-Team (Agents)`: one declaration, two places,
-## each with its own copy of the list read, the commands being those of both. The copy of the root also counts (`count`): its operation with
-## --count, which prints only the number of the asks, is read whatever is shown, on the period, and the row of both places shows that number
-## (pendingCount). The list itself is read where it is shown, and not for this.
+## the root list; its copy with --count is read on the period for the row's number
 registerPlugin({
     "name": "pending",
     "apps": ("agents",),
@@ -629,7 +563,4 @@ registerPlugin({
          "views": ("pending",), "for": "a question", "on": ("pending:record",), "does": ("action", "link")},
     ),
 })
-## PENDING QUESTIONS IS ONE LEVEL, AT THE ROOT: the sketch's note under `Magic-Team` -> `Reorder`
-## says *"if we really finished moving `Pending Questions` to global (.local, pun intended) system
-## for all/any escalations - then we keep those in root and not duplicating it in `Magic-Team`"*.
-## It is global -- the root above is registered -- so the copy mounted on Magic-Team is gone.
+## one level, at the root: `Pending Questions` is global, with no copy under Magic-Team

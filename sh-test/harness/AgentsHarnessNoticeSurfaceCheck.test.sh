@@ -66,7 +66,7 @@ rigText(){ ## answer line file -- the first text part of the result
 }
 rigPartCount(){ ## answer line file -- how many text parts the result content has, 0 when none
 	local rigParts="$( rigValue "$1" result.content.__count )"
-	case "$rigParts" in ''|*[!0123456789]*) rigParts=0 ;; esac
+	case "$rigParts" in ''|*[!0-9]*) rigParts=0 ;; esac
 	printf '%s' "$rigParts"
 }
 rigPartText(){ ## answer line file, index -- that content part's text

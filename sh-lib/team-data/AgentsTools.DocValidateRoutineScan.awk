@@ -1,104 +1,94 @@
 #!/usr/bin/env awk
-# Reads ONE routine file once and prints, one record a line, the frontmatter facts and
-# root-heading facts AgentsToolsDocValidateRoutine asks. Each record is separated by the
-# file-separator character \034 (a value can be empty, so a blank field must survive):
-#   K  <key>  <raw value>  <trimmed value>  <line of the first `key: ` line>
-#   I  <included routine name>  <section>
-#   W  <wait-sources line>
-#   R  <references line>  <line of that line>
-#   S  <input-scan-def line>  <line of the first line equal to `input-scan-def: <line>`>
-#   H  <count>  <first line>  <heading>
-# An absent key's line is 0; an input-scan-def line no line equals exactly has line 0; a
-# heading that is not there has count 0 and first line 0. The raw value is what
-# AgentsBoardItemFrontmatterPrintSelected.awk reads (the first non-empty value, untrimmed);
-# the trimmed value is the raw value with leading and trailing blanks off.
+# One read of a routine file for AgentsToolsDocValidateRoutine: records parted by \034, as a value can be empty.
+# K key raw trimmed line | I routine section | W line | R line at | S line at (0: no exact line) | H count first heading
+# An absent key's line is 1. A raw value is read as AgentsBoardItemFrontmatterPrintSelected.awk reads it.
 
 BEGIN {
-	nk = split("type\034requires-session-kind\034executors\034maintainers\034invitees\034tracking-item\034start-context\034review-by\034cache-prefix\034access-control\034allows\034denies\034operations\034routine-lock-document\034runs-at\034runs-after\034includes\034wait-sources\034hands-over-to", keyOrder, "\034")
-	for (i = 1 ; i <= nk ; i++) keyWant[keyOrder[i]] = 1
-	nh = split("Opening steps\034Steps\034Closure steps\034Routine's local procedures", headOrder, "\034")
-	for (i = 1 ; i <= nh ; i++) headWant[headOrder[i]] = 1
+	keyTotal = split("type\034requires-session-kind\034executors\034maintainers\034invitees\034tracking-item\034start-context\034review-by\034cache-prefix\034access-control\034allows\034denies\034operations\034routine-lock-document\034runs-at\034runs-after\034includes\034wait-sources\034hands-over-to\034deliverables", keyOrder, "\034")
+	for (itemAt = 1 ; itemAt <= keyTotal ; itemAt++) keyWant[keyOrder[itemAt]] = 1
+	headTotal = split("Opening steps\034Steps\034Closure steps\034Routine's local procedures", headOrder, "\034")
+	for (itemAt = 1 ; itemAt <= headTotal ; itemAt++) headWant[headOrder[itemAt]] = 1
 }
 
 NR == 1 && $0 == "---" { inFront = 1 ; next ; }
 inFront && $0 == "---" { inFront = 0 ; next ; }
 
 inFront {
-	pos = index($0, ": ")
-	if (pos > 0) {
-		key = substr($0, 1, pos - 1)
-		if (key in keyWant) {
-			if (keyLine[key] == 0) keyLine[key] = NR
-			if (keyRaw[key] == "") keyRaw[key] = substr($0, pos + 2)
+	colonAt = index($0, ": ")
+	if (colonAt > 0) {
+		keyName = substr($0, 1, colonAt - 1)
+		if (keyName in keyWant) {
+			if (keyLine[keyName] == 0) keyLine[keyName] = NR
+			if (keyRaw[keyName] == "") keyRaw[keyName] = substr($0, colonAt + 2)
 		}
 	}
 	if (index($0, "includes: ") == 1) {
-		rest = substr($0, 11)
-		colon = index(rest, ": ")
-		if (colon > 0) {
-			incName = substr(rest, 1, colon - 1)
-			tail = substr(rest, colon + 2)
-			m = split(tail, parts, ",")
-			for (j = 1 ; j <= m ; j++) {
-				part = parts[j]
-				gsub(/^[ \t]+|[ \t]+$/, "", part)
-				if (part != "") { incNameBuf[++incN] = incName ; incSectionBuf[incN] = part ; }
+		incRest = substr($0, 11)
+		incColon = index(incRest, ": ")
+		if (incColon > 0) {
+			incName = substr(incRest, 1, incColon - 1)
+			incTail = substr(incRest, incColon + 2)
+			partCount = split(incTail, incParts, ",")
+			for (partAt = 1 ; partAt <= partCount ; partAt++) {
+				incPart = incParts[partAt]
+				gsub(/^[ \t]+|[ \t]+$/, "", incPart)
+				if (incPart != "") { incNameBuf[++incN] = incName ; incSectionBuf[incN] = incPart ; }
 			}
 		}
 	}
 	if (index($0, "wait-sources: ") == 1) {
-		w = substr($0, length("wait-sources: ") + 1)
-		gsub(/^[ \t]+|[ \t]+$/, "", w)
-		if (w != "") waitBuf[++waitN] = w
+		waitValue = substr($0, length("wait-sources: ") + 1)
+		gsub(/^[ \t]+|[ \t]+$/, "", waitValue)
+		if (waitValue != "") waitBuf[++waitN] = waitValue
 	}
 	if (index($0, "references: ") == 1) {
-		ref = substr($0, length("references: ") + 1)
-		gsub(/^[ \t]+|[ \t]+$/, "", ref)
-		if (ref != "") { refBuf[++refN] = ref ; refLineBuf[refN] = NR ; }
+		refValue = substr($0, length("references: ") + 1)
+		gsub(/^[ \t]+|[ \t]+$/, "", refValue)
+		if (refValue != "") { refBuf[++refN] = refValue ; refLineBuf[refN] = NR ; }
 	}
 	if (index($0, "input-scan-def: ") == 1) {
-		raw = substr($0, length("input-scan-def: ") + 1)
-		val = raw
-		gsub(/^[ \t]+|[ \t]+$/, "", val)
-		if (val != "") {
-			scanValBuf[++scanN] = val
-			scanExactBuf[scanN] = ( raw == val ) ? NR : 0
+		scanRaw = substr($0, length("input-scan-def: ") + 1)
+		scanValue = scanRaw
+		gsub(/^[ \t]+|[ \t]+$/, "", scanValue)
+		if (scanValue != "") {
+			scanValBuf[++scanN] = scanValue
+			scanExactBuf[scanN] = ( scanRaw == scanValue ) ? NR : 0
 		}
 	}
 	next
 }
 
 # Outside the frontmatter: the root headings, outside code fences.
-$0 ~ /^```/ { fence = !fence ; next ; }
-!fence && substr($0, 1, 2) == "# " {
-	heading = substr($0, 3)
-	if (heading in headWant) {
-		if (headCount[heading] == 0) headFirst[heading] = NR
-		headCount[heading]++
+$0 ~ /^```/ { inFence = !inFence ; next ; }
+!inFence && substr($0, 1, 2) == "# " {
+	headName = substr($0, 3)
+	if (headName in headWant) {
+		if (headCount[headName] == 0) headFirst[headName] = NR
+		headCount[headName]++
 	}
 }
 
 END {
-	for (i = 1 ; i <= nk ; i++) {
-		key = keyOrder[i]
-		trimmed = keyRaw[key]
-		gsub(/^[ \t]+|[ \t]+$/, "", trimmed)
-		printf "K\034%s\034%s\034%s\034%d\n", key, keyRaw[key], trimmed, ( keyLine[key] == 0 ? 1 : keyLine[key] )
+	for (itemAt = 1 ; itemAt <= keyTotal ; itemAt++) {
+		keyName = keyOrder[itemAt]
+		keyTrimmed = keyRaw[keyName]
+		gsub(/^[ \t]+|[ \t]+$/, "", keyTrimmed)
+		printf "K\034%s\034%s\034%s\034%d\n", keyName, keyRaw[keyName], keyTrimmed, ( keyLine[keyName] == 0 ? 1 : keyLine[keyName] )
 	}
-	for (i = 1 ; i <= incN ; i++) printf "I\034%s\034%s\n", incNameBuf[i], incSectionBuf[i]
-	for (i = 1 ; i <= waitN ; i++) printf "W\034%s\n", waitBuf[i]
-	for (i = 1 ; i <= refN ; i++) printf "R\034%s\034%d\n", refBuf[i], refLineBuf[i]
+	for (itemAt = 1 ; itemAt <= incN ; itemAt++) printf "I\034%s\034%s\n", incNameBuf[itemAt], incSectionBuf[itemAt]
+	for (itemAt = 1 ; itemAt <= waitN ; itemAt++) printf "W\034%s\n", waitBuf[itemAt]
+	for (itemAt = 1 ; itemAt <= refN ; itemAt++) printf "R\034%s\034%d\n", refBuf[itemAt], refLineBuf[itemAt]
 	# The first line whose whole text equals `input-scan-def: <value>`, per value.
-	for (i = 1 ; i <= scanN ; i++) {
-		val = scanValBuf[i]
-		if (scanExactBuf[i] != 0 && !(val in firstExact)) firstExact[val] = scanExactBuf[i]
+	for (itemAt = 1 ; itemAt <= scanN ; itemAt++) {
+		scanValue = scanValBuf[itemAt]
+		if (scanExactBuf[itemAt] != 0 && !(scanValue in firstExact)) firstExact[scanValue] = scanExactBuf[itemAt]
 	}
-	for (i = 1 ; i <= scanN ; i++) {
-		val = scanValBuf[i]
-		printf "S\034%s\034%d\n", val, ( val in firstExact ? firstExact[val] : 1 )
+	for (itemAt = 1 ; itemAt <= scanN ; itemAt++) {
+		scanValue = scanValBuf[itemAt]
+		printf "S\034%s\034%d\n", scanValue, ( scanValue in firstExact ? firstExact[scanValue] : 1 )
 	}
-	for (i = 1 ; i <= nh ; i++) {
-		heading = headOrder[i]
-		printf "H\034%d\034%d\034%s\n", headCount[heading], headFirst[heading], heading
+	for (itemAt = 1 ; itemAt <= headTotal ; itemAt++) {
+		headName = headOrder[itemAt]
+		printf "H\034%d\034%d\034%s\n", headCount[headName], headFirst[headName], headName
 	}
 }

@@ -356,13 +356,13 @@ AgentsToolsLibrarianRequestUpdate(){ ## the operation, its arguments...
 	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
 	case "$reqForm" in
 		edit)
-			if [ -n "$reqOldSet" ] ; then reqOldPath="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" && printf '%s' "$reqOld" > "$reqOldPath" ; else
+			if [ -n "$reqOldSet" ] ; then reqOldPath="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" && printf '%s' "$reqOld" > "$reqOldPath" || { rm -f "$reqOldPath" ; return 1 ; } ; else
 				[ -f "$reqOldFile" ] || { echo "$MDSC_CMD: ⛔ ERROR: $reqOp: --old-from-file names no file: $reqOldFile" >&2 ; return 1 ; }
-				reqOldPath="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" && cat "$reqOldFile" > "$reqOldPath"
+				reqOldPath="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" && cat "$reqOldFile" > "$reqOldPath" || { rm -f "$reqOldPath" ; return 1 ; }
 			fi
-			if [ -n "$reqNewSet" ] ; then reqNewPath="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" && printf '%s' "$reqNew" > "$reqNewPath" ; else
+			if [ -n "$reqNewSet" ] ; then reqNewPath="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" && printf '%s' "$reqNew" > "$reqNewPath" || { rm -f "$reqOldPath" "$reqNewPath" ; return 1 ; } ; else
 				[ -f "$reqNewFile" ] || { rm -f "$reqOldPath" ; echo "$MDSC_CMD: ⛔ ERROR: $reqOp: --new-from-file names no file: $reqNewFile" >&2 ; return 1 ; }
-				reqNewPath="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" && cat "$reqNewFile" > "$reqNewPath"
+				reqNewPath="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" && cat "$reqNewFile" > "$reqNewPath" || { rm -f "$reqOldPath" "$reqNewPath" ; return 1 ; }
 			fi
 			if [ ! -s "$reqOldPath" ] ; then rm -f "$reqOldPath" "$reqNewPath" ; echo "$MDSC_CMD: ⛔ ERROR: $reqOp: the old string of a concrete edit is not empty" >&2 ; return 1 ; fi
 			if [ "$reqOldPath" = "$reqNewPath" ] || cmp -s "$reqOldPath" "$reqNewPath" ; then rm -f "$reqOldPath" "$reqNewPath" ; echo "$MDSC_CMD: ⛔ ERROR: $reqOp: the new string is the old one: there is nothing to change" >&2 ; return 1 ; fi
@@ -410,8 +410,8 @@ AgentsToolsLibrarianRequestUpdate(){ ## the operation, its arguments...
 ## --queue-list: the requests that wait, a row each: name, update-kind, update-target, update-form, from, date.
 AgentsToolsLibrarianQueueList(){ ## the operation
 	local listFile listCount=0
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: MDAT_DATA_ROOT is not set" >&2 ; return 1 ; }
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	while IFS= read -r listFile ; do
 		[ -n "$listFile" ] || continue
 		listCount=$(( listCount + 1 ))
@@ -480,7 +480,7 @@ AgentsToolsLibrarianProduceEdit(){ ## target file, op, request file
 	AGENTS_LIB_OLD="${editOldText}x" AGENTS_LIB_NEW="${editNewText}x" LC_ALL=C awk '
 		BEGIN { RS = "\001" ; oldText = ENVIRON["AGENTS_LIB_OLD"] ; oldText = substr( oldText, 1, length( oldText ) - 1 ) ; newText = ENVIRON["AGENTS_LIB_NEW"] ; newText = substr( newText, 1, length( newText ) - 1 ) ; }
 		{ matchAt = index( $0, oldText ) ; printf "%s%s%s", substr( $0, 1, matchAt - 1 ), newText, substr( $0, matchAt + length( oldText ) ) ; }
-	' "$1" > "$editOut"
+	' "$1" > "$editOut" || { rm -f "$editOld" "$editNew" "$editOut" ; return 1 ; }
 	rm -f "$editOld" "$editNew"
 	printf '%s\n' "$editOut"
 }
@@ -530,7 +530,6 @@ AgentsToolsLibrarianClose(){ ## op, name, outcome (applied|refused|closed), resu
 ## --queue-done: --apply saves by the path and checks of --skillset-upsert and a failed apply waits; --refuse and --result close.
 AgentsToolsLibrarianQueueDone(){ ## the operation, its arguments...
 	local doneOp="$1" doneName="${2:-}" doneMode="" doneText="" doneFile doneKind doneForm doneTarget doneRc=0 doneOut doneSaid
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	shift
 	[ -n "$doneName" ] || { echo "$MDSC_CMD: ⛔ ERROR: $doneOp: syntax is <name> (--apply | --refuse <reason> | --result <text>)" >&2 ; return 1 ; }
 	shift
@@ -547,7 +546,6 @@ AgentsToolsLibrarianQueueDone(){ ## the operation, its arguments...
 	done
 	[ -n "$doneMode" ] || { echo "$MDSC_CMD: ⛔ ERROR: $doneOp: syntax is <name> (--apply | --refuse <reason> | --result <text>)" >&2 ; return 1 ; }
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
-	type AgentsToolsInboxItemProcessed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	AgentsToolsAssertBareName "$doneName" "<name>" "${doneOp#--}" || return 1
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $doneOp: MDAT_DATA_ROOT is not set" >&2 ; return 1 ; }
 	AgentsToolsLibrarianCaller "$doneOp" librarian > /dev/null || return 1
@@ -558,8 +556,10 @@ AgentsToolsLibrarianQueueDone(){ ## the operation, its arguments...
 			return 1
 		fi
 	fi
+	type AgentsToolsInboxItemProcessed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	doneFile=""
 	AgentsToolsInboxItemInto doneFile magic-librarian "$doneName" || doneFile=""
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	if [ ! -f "$doneFile" ] || [ -z "$( AgentsToolsFrontmatterKey "$doneFile" update-kind )" ] ; then
 		if AgentsToolsInboxItemProcessed magic-librarian "$doneName" ; then
 			echo "$MDSC_CMD: ⛔ ERROR: $doneOp: $doneName is closed already -- nothing was done" >&2
@@ -598,13 +598,13 @@ AgentsToolsLibrarianQueueDone(){ ## the operation, its arguments...
 ## --request-result <name>: where a request stands, one line: it waits, or it is closed and with what outcome and result.
 AgentsToolsLibrarianRequestResult(){ ## the operation, name
 	local resultFile resultKind
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	[ -n "${2:-}" ] && [ $# -eq 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: syntax is <name>" >&2 ; return 1 ; }
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
-	type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	AgentsToolsAssertBareName "$2" "<name>" "${1#--}" || return 1
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: MDAT_DATA_ROOT is not set" >&2 ; return 1 ; }
+	type AgentsToolsInboxItemFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	resultFile="$( AgentsToolsInboxItemFind magic-librarian "$2" yes )" || :
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	resultKind=""
 	[ -z "$resultFile" ] || resultKind="$( AgentsToolsFrontmatterKey "$resultFile" update-kind )"
 	if [ -z "$resultKind" ] ; then
@@ -636,7 +636,6 @@ AgentsToolsLibrarianDocDrift(){ ## the operation, its arguments...
 		AgentsToolsLibrarianCaller "$driftOp" librarian > /dev/null || return 1
 	fi
 	## the packages: the ones named (a folder the distro names a project, where it lies in the source), else every project of the source
-	type AgentsDistroProjectsUnder > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.include"
 	if [ "${#driftNamed[@]}" -gt 0 ] ; then
 		for driftArg in ${driftNamed[@]+"${driftNamed[@]}"} ; do
 			driftPath="$driftArg"
@@ -646,6 +645,7 @@ AgentsToolsLibrarianDocDrift(){ ## the operation, its arguments...
 			fi
 			case "$driftPath" in
 				"$MDLT_ORIGIN"/*)
+					type AgentsDistroProjectsUnder > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.include"
 					AgentsDistroProjectsUnder driftProjects "$MDLT_ORIGIN" || { echo "$MDSC_CMD: ⛔ ERROR: $driftOp: the distro tooling could not list the projects of $MDLT_ORIGIN" >&2 ; return 1 ; }
 					driftProject="${driftPath#"$MDLT_ORIGIN"/}"
 					for driftLine in $driftProjects ; do
@@ -660,6 +660,7 @@ AgentsToolsLibrarianDocDrift(){ ## the operation, its arguments...
 			driftFound+=( "$driftPath" )
 		done
 	else
+		type AgentsDistroProjectsUnder > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/distro/AgentsTools.DistroDoor.include"
 		AgentsDistroProjectsUnder driftProjects "$MDLT_ORIGIN" || { echo "$MDSC_CMD: ⛔ ERROR: $driftOp: the distro tooling could not list the projects of $MDLT_ORIGIN" >&2 ; return 1 ; }
 		while IFS= read -r driftLine ; do
 			[ -n "$driftLine" ] || continue
@@ -717,18 +718,17 @@ AgentsToolsLibrarianDocDrift(){ ## the operation, its arguments...
 
 ## --queue-ask: a waiting concrete edit also posed in Pending Questions; whichever decides first wins.
 AgentsToolsLibrarianQueueAsk(){ ## the operation, name
-	local askOp="$1" askName="${2:-}" askFile askKind askForm askTarget askFrom askText askId askOptions askRequester askRequesterRun
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+	local askOp="$1" askName="${2:-}" askFile askKind askForm askTarget askFrom askText askId askOptions askRequester
 	[ -n "$askName" ] && [ $# -eq 2 ] || { echo "$MDSC_CMD: ⛔ ERROR: $askOp: syntax is <name>" >&2 ; return 1 ; }
-	type AgentsToolsActingSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
-	type AgentsToolsInboxItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	AgentsToolsAssertBareName "$askName" "<name>" "${askOp#--}" || return 1
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $askOp: MDAT_DATA_ROOT is not set" >&2 ; return 1 ; }
+	type AgentsToolsActingSession > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 	askRequester="$( AgentsToolsLibrarianCaller "$askOp" librarian )" || return 1
-	askRequesterRun="$( AgentsToolsActingSession )"
+	type AgentsToolsInboxItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	askFile=""
 	AgentsToolsInboxItemInto askFile magic-librarian "$askName" || askFile=""
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	if [ ! -f "$askFile" ] || [ -z "$( AgentsToolsFrontmatterKey "$askFile" update-kind )" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $askOp: $askName is no update request that waits in magic-librarian's inbox -- nothing was done" >&2
 		return 1
@@ -739,11 +739,10 @@ AgentsToolsLibrarianQueueAsk(){ ## the operation, name
 		return 1
 	fi
 	[ -z "$( AgentsToolsFrontmatterKey "$askFile" pending-question )" ] || { echo "$MDSC_CMD: ⛔ ERROR: $askOp: $askName is already being decided in Pending Questions -- nothing was done" >&2 ; return 1 ; }
-	type AgentsToolsAuthorityFieldSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include"
 	askTarget="$( AgentsToolsFrontmatterKey "$askFile" update-target )" ; askFrom="$( AgentsToolsFrontmatterKey "$askFile" from )"
 	printf -v askOptions '%s\n%s\n' "allow: apply the edit to $askTarget" "deny: refuse it"
 	printf -v askText '%s\n' "A concrete edit of $askTarget was asked by ${askFrom:-a member}. Apply it (allow) or refuse it (deny)."
-	askId="$( printf '%s\n' "$askText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-open magic-librarian --store questions --to human-owner --kind decision --address-to human-owner --options "$askOptions" --request-of "$askName" --requester "$askRequester" --requester-run "$askRequesterRun" --request-what "$askTarget" --request-mode enqueue )" || :
+	askId="$( printf '%s\n' "$askText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-open magic-librarian --store questions --to human-owner --kind decision --address-to human-owner --options "$askOptions" --request-of "$askName" --requester "$askRequester" --requester-run "$( AgentsToolsActingSession )" --request-what "$askTarget" --request-mode enqueue )" || :
 	if [ -z "$askId" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: $askOp: the pending question could not be opened -- nothing was done" >&2
 		return 1
@@ -752,6 +751,7 @@ AgentsToolsLibrarianQueueAsk(){ ## the operation, name
 		echo "$MDSC_CMD: ⛔ ERROR: $askOp: the action of the pending question could not be kept -- nothing was done" >&2
 		return 1
 	}
+	type AgentsToolsAuthorityFieldSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Authority.include"
 	AgentsToolsAuthorityFieldSet "$askFile" pending-question "$askId" || {
 		echo "$MDSC_CMD: ⛔ ERROR: $askOp: the pending question was opened but could not be recorded on the request -- nothing was done" >&2
 		return 1

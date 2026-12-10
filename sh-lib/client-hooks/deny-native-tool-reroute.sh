@@ -33,6 +33,8 @@
 ## -- but a double quote or a backslash would end the JSON string early, so the prose is
 ## written to need neither.
 
+## RANGES ARE EXACT: under C collation [A-Z] holds capitals only; the text keeps the caller's character set.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 hookInput="$( cat )"
 
 ## Our own spawned session, any backend CLI: keep its normal tools, unrerouted.

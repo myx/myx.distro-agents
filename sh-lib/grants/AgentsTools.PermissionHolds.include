@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.PermissionHolds.include -- what a member HOLDS, computed by tooling only: a permission is <tool>:<target>,
-## held through the first layer that has it, and deny rows win. The model: MAGIC.md, this file's section.
+## held through the first layer that has it, and deny rows win. The model: MAGIC.md, `permission-holds-layers`.
 ## Sourced, never run. Functions only.
 ##
 
@@ -55,7 +55,7 @@ AgentsToolsPermissionIsHumanOwner(){ ## who
 AgentsToolsPermissionContactRecord(){ ## name
 	local recordId
 	case "$1" in contact:?*) recordId="${1#contact:}" ;; *) return 1 ;; esac
-	case "$recordId" in -*|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*) return 1 ;; esac
+	case "$recordId" in -*|*[!a-z0-9-]*) return 1 ;; esac
 	[ "${#recordId}" -le 64 ] || return 1
 	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -f "$MDAT_DATA_ROOT/contacts/persons/$recordId.md" ] || return 1
 	printf '%s' "$MDAT_DATA_ROOT/contacts/persons/$recordId.md"
@@ -298,7 +298,7 @@ AgentsToolsPermissionRelatedStores(){ ## session id
 ## A once lapses MDAT_PERMISSION_ONCE_TTL seconds (300) after its UTC stamp; an unreadable stamp is lapsed.
 AgentsToolsPermissionOnceLive(){ ## grant time
 	local liveTtl="${MDAT_PERMISSION_ONCE_TTL:-300}" liveStamp="$1" liveIso liveAt liveNow
-	case "$liveTtl" in ''|*[!0123456789]*) liveTtl=300 ;; esac
+	case "$liveTtl" in ''|*[!0-9]*) liveTtl=300 ;; esac
 	[ "$liveTtl" -gt 0 ] || liveTtl=300
 	case "${#liveStamp}" in
 		14) liveIso="${liveStamp:0:4}-${liveStamp:4:2}-${liveStamp:6:2}T${liveStamp:9:2}:${liveStamp:11:2}:00Z" ;;
@@ -306,10 +306,10 @@ AgentsToolsPermissionOnceLive(){ ## grant time
 		*) return 1 ;;
 	esac
 	[ "${liveStamp:8:1}" = T ] && [ "${liveStamp:$(( ${#liveStamp} - 1 ))}" = Z ] || return 1
-	case "${liveStamp:0:8}${liveStamp:9:$(( ${#liveStamp} - 10 ))}" in *[!0123456789]*) return 1 ;; esac
+	case "${liveStamp:0:8}${liveStamp:9:$(( ${#liveStamp} - 10 ))}" in *[!0-9]*) return 1 ;; esac
 	liveAt="$( printf '%s\n' "$liveIso" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2>/dev/null )" || return 1
 	liveNow="$( date -u +%s )" || return 1
-	case "$liveAt$liveNow" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$liveAt$liveNow" in ''|*[!0-9]*) return 1 ;; esac
 	[ $(( liveNow - liveAt )) -le "$liveTtl" ]
 }
 
@@ -523,7 +523,6 @@ AgentsToolsPermissionRoutineHolds(){ ## member, tool, natural target, session id
 	[ -n "$rhRoutine" ] || return 1
 	## The routine file by its exact name, in every member's folder.
 	type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-	type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 	while IFS=$'\t' read -r rhMember2 rhDir ; do
 		[ -n "$rhDir" ] && [ -f "$rhDir/$rhRoutine" ] || continue
 		rhFile="$rhDir/$rhRoutine"
@@ -539,6 +538,7 @@ AgentsToolsPermissionRoutineHolds(){ ## member, tool, natural target, session id
 	done <<< "$( LC_ALL=C awk -v headers="executors"$'\034'"maintainers"$'\034'"access-control" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$rhFile" 2>/dev/null )"
 	[ -n "$rhAllows" ] || return 1
+	type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 	rhExecutors=" ${rhExecutors//,/ } " ; rhExecutors="${rhExecutors//$'\t'/ }"
 	rhMaintainers=" ${rhMaintainers//,/ } " ; rhMaintainers="${rhMaintainers//$'\t'/ }"
 	while [ -n "$rhAllows" ] ; do
@@ -613,7 +613,6 @@ AgentsToolsPermissionRoutineDenies(){ ## member, tool, natural target, session i
 	dnRoutine="$( AgentsToolsPermissionSessionRoutine "$dnSession" )"
 	[ -n "$dnRoutine" ] || return 1
 	type AgentsToolsTeamMemberDirectoryText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
-	type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 	while IFS=$'\t' read -r dnMember2 dnDir ; do
 		[ -n "$dnDir" ] && [ -f "$dnDir/$dnRoutine" ] || continue
 		dnFile="$dnDir/$dnRoutine"
@@ -628,6 +627,7 @@ AgentsToolsPermissionRoutineDenies(){ ## member, tool, natural target, session i
 	done <<< "$( LC_ALL=C awk -v headers="executors"$'\034'"access-control" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$dnFile" 2>/dev/null )"
 	[ -n "$dnDenies" ] || return 1
+	type AgentsToolsGrantsToolCovers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 	dnExecutors=" ${dnExecutors//,/ } " ; dnExecutors="${dnExecutors//$'\t'/ }"
 	while [ -n "$dnDenies" ] ; do
 		dnEntry="${dnDenies%%,*}"
@@ -690,7 +690,7 @@ AgentsToolsPermissionSetCovers(){ ## member, tool, natural target, session id
 ## rc 0 and the refusal hint where a deny row covers the call; `record` also logs it and prints its REFUSAL-ID.
 AgentsToolsPermissionDenyRefusal(){ ## member, tool, natural target, session id, record (optional)
 	local denyLayer denyTool="${2:-}" denyWhy denyId="" denySandbox
-	case "$denyTool" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*) denyTool="this call" ;; esac
+	case "$denyTool" in ''|*[!A-Za-z0-9_]*) denyTool="this call" ;; esac
 	## CheckList has no gate: no permission row decides it. It refuses only at execution, where it has no place to write.
 	[ "$denyTool" != "CheckList" ] || return 1
 	if denyLayer="$( AgentsToolsPermissionRoutineDenies "${1:-}" "${2:-}" "${3:-}" "${4:-}" 2> /dev/null )" ; then

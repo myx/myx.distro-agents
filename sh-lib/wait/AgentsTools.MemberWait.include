@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.MemberWait.include -- --wait-for-input: one bounded poll over input sources, returning when any changes. Its contract and the source adapters are in MAGIC.md, "The Wait includes". A comment here is one line, since every Wait lexes them: its longer text goes whole there, under the code line it stands above.
+## AgentsTools.MemberWait.include -- --wait-for-input: one bounded poll over input sources, returning when any changes. Its contract and the source adapters are in MAGIC.md, "Harness tools". A comment here is one line, since every Wait lexes them. A longer one is cut, never moved to a document.
 
 ## The kinds this build carries, one word per adapter, in the order they are offered to a caller.
 agentsWaitSourceKinds="slack file inbox inquiries board ask replies chat checklist scan tagged dms mentions process wake"
@@ -14,7 +14,7 @@ agentsWaitKindLocal="file inbox inquiries board process chat replies checklist w
 agentsWaitKindUnbounded="file inbox inquiries board process checklist wake"
 ## The seconds of the tick, when no interval was named: an arrival in a local source is woken on within it.
 agentsWaitTickSeconds=10
-## The fallback nap of a wait that is woken by pokes (AgentsToolsWakePoke): the seconds it naps when no interval was named and none of its sources is a file,
+## The nap of a poke-woken wait with no interval named and no file source.
 agentsWaitIdleSeconds="${MDAT_WAIT_IDLE_SECONDS:-30}"
 ## Kinds whose rendering holds arrivals only start from an empty baseline, so an arrival already there returns at once.
 agentsWaitKindEmptyBaseline="ask replies chat scan tagged dms mentions inbox inquiries"
@@ -34,7 +34,7 @@ AgentsWaitProbedFlush(){
 	for flushSource in $waitSources ; do
 		flushIndex=$(( flushIndex + 1 ))
 		case "${flushSource%%:*}" in tagged|scan|mentions|dms|slack) ;; *) continue ;; esac
-		case "${waitProbedAt[$flushIndex]:-}" in ''|*[!0123456789]*) continue ;; esac
+		case "${waitProbedAt[$flushIndex]:-}" in ''|*[!0-9]*) continue ;; esac
 		flushKeep="$flushKeep[$flushSource]"
 		flushLines="$flushLines$flushSource"$'\t'"${waitProbedAt[$flushIndex]}"$'\n'
 	done
@@ -54,13 +54,14 @@ AgentsWaitActivityIdle(){ ## the sources of the wait, as they stand after the fl
 	AgentsSessionActivityInto idleEpoch idleWord "$MDAT_SPAWN_SESSION_ID" "" idleRound || return 0
 	[ "$idleWord" = "tool Wait" ] || return 0
 	type AgentsToolsWaitDefaultSources > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSourcesDefault.include"
-	idleDefaults=" slack:magic-team slack:human-owner $( AgentsToolsWaitDefaultSources 2> /dev/null | LC_ALL=C tr '\n' ' ' ) "
+	idleDefaults="$( AgentsToolsWaitDefaultSources 2> /dev/null )" || :
+	idleDefaults=" slack:magic-team slack:human-owner ${idleDefaults//$'\n'/ } "
 	for idleOne in $1 ; do
 		case "$idleOne" in replies:*|chat:*|dms:*|mentions:*|wake:*|scan:*|tagged:*|inbox:*|inquiries:*|board:*|checklist*) continue ;; esac
 		case "$idleDefaults" in *" $idleOne "*) continue ;; esac
 		return 0
 	done
-	## A run whose own list still holds open work is waiting on that work, never idle: an executor collecting its
+	## A run with open work on its own list is waiting on that work, never idle.
 	AgentsSessionChecklistOpenInto idleBusy "$MDAT_SPAWN_SESSION_ID" "${MDAT_SPAWN_AGENT:-}"
 	[ -z "$idleBusy" ] || return 0
 	type AgentsSessionActivityWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Write.include"
@@ -153,7 +154,8 @@ AgentsWaitAddressConvInto(){ ## variable, member, source -- the conversation of 
 		client:*) return 0 ;;
 	esac
 	type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
-	printf -v "$1" '%s' "$( DistroAgentsToolsResolveTarget "$addrTarget" "$2" 2> /dev/null | LC_ALL=C sed -n '/^CHANNEL=/{ s/^CHANNEL=//p; q; }' )"
+	addrTarget=$'\n'"$( DistroAgentsToolsResolveTarget "$addrTarget" "$2" 2> /dev/null )" || :
+	case "$addrTarget" in *$'\n'CHANNEL=*) addrTarget="${addrTarget#*$'\n'CHANNEL=}" ; printf -v "$1" '%s' "${addrTarget%%$'\n'*}" ;; esac
 }
 
 ## The ids of the messages a person wrote in one source's rendering that a wait returned. The member's own and non-user ids are left out.
@@ -164,7 +166,9 @@ AgentsWaitSeenIds(){ ## member, source, the rendering file, the member's own Sla
 	case "${2/#slack:client:/slack:}" in
 		slack:[CDG][[:upper:][:digit:]]*) seenChannel="${2#slack:}" ; seenChannel="${seenChannel%%:*}" ;;
 		slack:*) type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
-			seenChannel="$( DistroAgentsToolsResolveTarget "${2#slack:}" "$1" 2> /dev/null | LC_ALL=C sed -n '/^CHANNEL=/{ s/^CHANNEL=//p; q; }' )" ;;
+			seenChannel=$'\n'"$( DistroAgentsToolsResolveTarget "${2#slack:}" "$1" 2> /dev/null )" || :
+			case "$seenChannel" in *$'\n'CHANNEL=*) seenChannel="${seenChannel#*$'\n'CHANNEL=}" ; seenChannel="${seenChannel%%$'\n'*}" ;; *) seenChannel="" ;; esac
+		;;
 		ask:*)
 			local seenRecord
 			AgentsWaitAskRecordInto seenRecord "${2#ask:}"
@@ -188,7 +192,7 @@ AgentsWaitSourceModeApply(){ ## member, source, form, in, out
 		client:*:*.*) applyRef="${applyTarget#client:}" ; applyRef="client:${applyRef%%:*}" ;;
 		*:[[:digit:]]*.*) applyRef="${applyTarget%%:*}" ;;
 	esac
-	applySlug="${2//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-]/_}"
+	applySlug="${2//[!A-Za-z0-9_.-]/_}"
 	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	applyKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 	if [ -n "$applyKey" ] && applySession="$( AgentsToolsSessionChatDir "$applyKey" )" && mkdir -p "$applySession/sources" 2> /dev/null ; then
@@ -222,7 +226,7 @@ AgentsWaitCopy(){ ## from, to
 
 ## The reminders of a wait: an ask still waiting on a person is reminded on its schedule by the wait that stands for it.
 AgentsWaitRemind(){ ## session id (may be empty), sources, the wait's working directory
-	local remindLine remindOut
+	local remindLine remindOut remindSaid
 	[ "${MDAT_WAIT_REMIND:-}" != "off" ] || return 0
 	[ -z "${agentsPendingReplyRemindRunning:-}" ] || return 0
 	[ -n "$1" ] || case " $2" in *" ask:"*) ;; *) return 0 ;; esac
@@ -240,7 +244,8 @@ AgentsWaitRemind(){ ## session id (may be empty), sources, the wait's working di
 			'REMINDED '*|'FAILED '*|'SKIPPED '*|'HELD '*) ;;
 			*) continue ;;
 		esac
-		LC_ALL=C grep -q -x -F -- "$remindLine" "$3/remind.said" 2> /dev/null && continue
+		remindSaid="" ; { IFS= read -r -d '' remindSaid < "$3/remind.said" ; } 2> /dev/null || :
+		case $'\n'"$remindSaid" in *$'\n'"$remindLine"$'\n'*) continue ;; esac
 		printf '%s\n' "$remindLine" >> "$3/remind.said"
 		echo "# --wait-for-input: $remindLine" >&2
 	done <<< "$remindOut"
@@ -254,7 +259,7 @@ AgentsWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <start>` for
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	## This shell's own process: `$$` at the top of the process, else the parent of a child, as `$$` names no subshell.
 	if [ "${BASH_SUBSHELL:-1}" = 0 ] ; then sweepSelf="$$" ; else sweepSelf="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || : ; fi
-	case "$sweepSelf" in ''|*[!0123456789]*) return 0 ;; esac
+	case "$sweepSelf" in ''|*[!0-9]*) return 0 ;; esac
 	for sweepDir in "$MMDAPP/.local/temp/mdat-member-wait.$1."* ; do
 		[ -d "$sweepDir" ] && [ ! -L "$sweepDir" ] || continue
 		sweepOwner="$( LC_ALL=C awk '
@@ -267,7 +272,7 @@ AgentsWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <start>` for
 			type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 			AgentsToolsFileMtimeInto sweepAged "$sweepDir" || sweepAged=""
 			[ -n "$sweepNow" ] || sweepNow="$( date +%s )"
-			case "$sweepAged" in ''|*[!0123456789]*) continue ;; esac
+			case "$sweepAged" in ''|*[!0-9]*) continue ;; esac
 			[ $(( sweepNow - sweepAged )) -lt 86400 ] || rm -rf "$MMDAPP/.local/temp/mdat-member-wait.$1.${sweepDir##*.}" 2> /dev/null || :
 			continue
 		fi
@@ -281,10 +286,11 @@ AgentsWaitFolderSweep(){ ## member -- keeps this shell's own `<pid> <start>` for
 	sweepBegan="$( printf '%s\n' "$sweepPids" | AgentsToolsRunProcessesBegan )" || :
 	while IFS= read -r sweepLine ; do case "$sweepLine" in "$sweepSelf "*) agentsWaitFolderShell="$sweepLine" ; break ;; esac ; done <<< "$sweepBegan"
 	[ -n "$agentsWaitFolderShell" ] || return 0
-	printf '%s' "$sweepList" | while IFS=$'\t' read -r sweepOwner sweepDir ; do
+	while IFS=$'\t' read -r sweepOwner sweepDir ; do
+		[ -n "$sweepDir" ] || continue
 		case $'\n'"$sweepBegan"$'\n' in *$'\n'"$sweepOwner"$'\n'*) continue ;; esac
 		rm -rf "$MMDAPP/.local/temp/mdat-member-wait.$1.${sweepDir##*.}" 2> /dev/null || :
-	done
+	done <<< "$sweepList"
 	return 0
 }
 
@@ -401,7 +407,7 @@ case "$1" in
 						set +e ; return 1
 					fi
 					case "$2" in
-						*[!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._:\ -]*)
+						*[!0-9A-Za-z._:\ -]*)
 							echo "WAIT-RESULT: ERROR"
 							echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $1: a message id holds only letters, digits, '.', ':', '-' and '_'. Nothing was reacted to or waited on." >&2
 							set +e ; return 1
@@ -426,7 +432,7 @@ case "$1" in
 						sourceTail="${sourceSpec##*#}" ; sourceSpec="${sourceSpec%'#'*}"
 						case "$sourceTail" in
 							short|full) sourceMode="$sourceTail" ;;
-							ttl=[123456789]*) case "${sourceTail#ttl=}" in *[!0123456789]*) sourceTail="" ;; *) sourceTtl="${sourceTail#ttl=}" ;; esac ;;
+							ttl=[123456789]*) case "${sourceTail#ttl=}" in *[!0-9]*) sourceTail="" ;; *) sourceTtl="${sourceTail#ttl=}" ;; esac ;;
 							*) sourceTail="" ;;
 						esac
 						if [ -z "$sourceTail" ] ; then
@@ -442,7 +448,7 @@ case "$1" in
 				;;
 				--wait-source-ttl)
 					case "${2:-}" in
-						''|*[!0123456789]*|0)
+						''|*[!0-9]*|0)
 							echo "WAIT-RESULT: ERROR"
 							echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-source-ttl: whole seconds above zero, the TTL of the --wait-source after it" >&2
 							set +e ; return 1
@@ -499,7 +505,7 @@ case "$1" in
 				## A collect is a wait of a window of seconds that returns early on an immediate arrival. The tags are immediate and every other source collects until the window ends.
 				--wait-collect)
 					case "${2:-}" in
-						''|*[!0123456789]*|0)
+						''|*[!0-9]*|0)
 							echo "WAIT-RESULT: ERROR"
 							echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-collect: value required (the window, in whole seconds, one or more)" >&2
 							set +e ; return 1

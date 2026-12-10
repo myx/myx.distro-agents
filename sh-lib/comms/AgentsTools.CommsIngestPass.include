@@ -62,7 +62,7 @@ AgentsCommsIngestPassSources(){ ## the list path, the store folder
 AgentsCommsIngestPass(){ ## most (0 for no bound), the caller's epoch (optional)
 	local passMost="${1:-0}" passKey passDir passList passTurn="" passNow passAt=0 passStep=0 passServed=0 passFailed=0 passStart=0
 	local passLine passMember passTarget passPath passBot passIngest passIngestAt passTtl passRows=() passTab passErr passErrLines passRc
-	case "$passMost" in ''|*[!0123456789]*) passMost=0 ;; esac
+	case "$passMost" in ''|*[!0-9]*) passMost=0 ;; esac
 	[ -n "${MMDAPP:-}" ] || { echo "⛔ ERROR: the comms ingest pass needs a workspace" >&2 ; set +e ; return 1 ; }
 	passDir="$MMDAPP/.local/cache/comms/.ingest-pass"
 	passList="$passDir/sources.txt"
@@ -75,7 +75,7 @@ AgentsCommsIngestPass(){ ## most (0 for no bound), the caller's epoch (optional)
 	[ "${#passRows[@]}" -gt 0 ] || return 0
 	[ ! -f "$passDir/turn" ] || { IFS= read -r passTurn 2> /dev/null < "$passDir/turn" || passTurn="" ; }
 	passNow="${2:-}"
-	case "$passNow" in ''|*[!0123456789]*) passNow="$( date +%s )" ;; esac
+	case "$passNow" in ''|*[!0-9]*) passNow="$( date +%s )" ;; esac
 	while [ "$passAt" -lt "${#passRows[@]}" ] ; do
 		passLine="${passRows[$passAt]}"
 		passLine="${passLine#*$passTab}"
@@ -105,9 +105,9 @@ AgentsCommsIngestPass(){ ## most (0 for no bound), the caller's epoch (optional)
 			if [ -z "$passIngestAt" ] ; then
 				AgentsToolsFileMtimeInto passIngestAt "$passIngest" || passIngestAt=""
 			fi
-			case "$passIngestAt" in ''|*[!0123456789]*) passIngestAt=0 ;; esac
+			case "$passIngestAt" in ''|*[!0-9]*) passIngestAt=0 ;; esac
 			AgentsToolsSourceTtlInto passTtl "slack:$passTarget"
-			case "$passTtl" in ''|*[!0123456789]*) passTtl=15 ;; esac
+			case "$passTtl" in ''|*[!0-9]*) passTtl=15 ;; esac
 			[ $(( passNow - passIngestAt )) -ge "$passTtl" ] || continue
 		fi
 		## THE INGEST RUNS AS A PROCESS OF ITS OWN: sourcing the entry script into this one ends this one where the

@@ -56,11 +56,11 @@ AgentsToolsEscalationRecorded(){ ## record file, request id
 ## What an allow would approve, as `<tool>\t<target>` lines: a permission's refused call, a set's every entry.
 AgentsToolsEscalationAsked(){ ## record file
 	local askedKind askedSession askedRefusal askedLine askedTool="" askedTarget=""
-	type AgentsToolsPermissionRecordDecode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
-	type AgentsSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	askedKind="$( AgentsToolsEscalationField "$1" kind )"
 	case "$askedKind" in
 		permission)
+			type AgentsToolsPermissionRecordDecode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
+			type AgentsSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 			askedSession="$( AgentsToolsEscalationField "$1" session-id )"
 			askedRefusal="$( AgentsToolsEscalationField "$1" refusal-id )"
 			AgentsSessionRefusalHeadersInto "$askedSession" "$askedRefusal" askedTool=tool askedTarget=target || return 0
@@ -88,11 +88,11 @@ AgentsToolsEscalationFolderOffered(){ ## record file, optional: project (default
 
 ## What the folder or project answer grants, worked out from the refusal record when asked; rc 1 for none.
 AgentsToolsEscalationFolder(){ ## record file, optional: project (default: folder)
-	type AgentsToolsPermissionRecordDecode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
-	type AgentsSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	local folderSession folderRefusal folderTool folderTarget folderEntry=AgentsToolsPermissionFolderEntry
 	[ "${2:-folder}" != "project" ] || folderEntry=AgentsToolsPermissionProjectEntry
 	[ -n "$( AgentsToolsEscalationFolderOffered "$1" "${2:-folder}" )" ] || return 1
+	type AgentsToolsPermissionRecordDecode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
+	type AgentsSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	folderSession="$( AgentsToolsEscalationField "$1" session-id )"
 	folderRefusal="$( AgentsToolsEscalationField "$1" refusal-id )"
 	AgentsSessionRefusalHeadersInto "$folderSession" "$folderRefusal" folderTool=tool folderTarget=target || return 1
@@ -124,7 +124,6 @@ AgentsToolsEscalationNote(){ ## block `<Section>/<heading>`
 
 ## Says once, in the thread an answer was read in, what was read and done; never fails its caller.
 AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denied|edit|taken|applied|rejected|not-applied|not-yet|sent-up), verdict, answered by, read in the forward's thread (non-empty|empty), reason or the answer's text, who it goes to now (sent-up)
-	type AgentsToolsPermissionShownTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 	local cfFile="$1" cfId="$2" cfBlock="$3" cfVerdict="$4" cfBy="$5" cfForward="${6:-}" cfReason="${7:-}" cfHolder="${8:-}"
 	local cfKind cfChannel cfThread cfBot="" cfMark cfText="" cfOwner cfWho cfAsked cfTool="" cfTarget="" cfScope="" cfParts="" cfCount=0 cfLine cfArgs
 	cfKind="$( AgentsToolsEscalationField "$cfFile" kind )"
@@ -155,7 +154,10 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 				;;
 				allow-*) cfScope="${cfVerdict#allow-}" ;;
 			esac
-			[ -z "$cfTarget" ] || cfTarget="$( AgentsToolsPermissionShownTarget "$cfTarget" )"
+			if [ -n "$cfTarget" ] ; then
+				type AgentsToolsPermissionShownTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
+				cfTarget="$( AgentsToolsPermissionShownTarget "$cfTarget" )"
+			fi
 		;;
 		permission-set)
 			while IFS= read -r cfLine ; do
@@ -313,7 +315,7 @@ AgentsToolsEscalationClaimAlive(){ ## holder, `<host>:<pid>:<start>`
 	[ "$aliveStart" != "$aliveRest" ] || aliveStart=""
 	## A process on another host cannot be seen from here: its claim is respected.
 	[ "$aliveHost" = "$( hostname -s 2>/dev/null || echo unknown )" ] || return 0
-	case "$alivePid" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$alivePid" in ''|*[!0-9]*) return 1 ;; esac
 	aliveNow="$( AgentsToolsEscalationClaimStart "$alivePid" )"
 	if [ -z "$aliveNow" ] ; then
 		## Without ps, a start cannot be read and the pid alone decides.
@@ -353,7 +355,7 @@ AgentsToolsEscalationClaim(){ ## record file, finish (non-empty|empty)
 		claimGen=0 ; claimHolder="" ; claimKept=""
 		for claimName in "$claimDir"/holder.* ; do
 			[ -e "$claimName" ] || [ -L "$claimName" ] || continue
-			case "${claimName##*.}" in ''|*[!0123456789]*) continue ;; esac
+			case "${claimName##*.}" in ''|*[!0-9]*) continue ;; esac
 			[ "${claimName##*.}" -le "$claimGen" ] || claimGen="${claimName##*.}"
 		done
 		if [ "$claimGen" != "0" ] ; then
@@ -412,7 +414,7 @@ AgentsToolsEscalationNoteSet(){ ## note file, key, value, ...
 	{
 		[ ! -f "$noteFile" ] || NOTE_KEYS="$noteKeys" LC_ALL=C awk '
 			BEGIN { keyTotal = split( ENVIRON["NOTE_KEYS"], keyList, "\n" ) ; for ( keyIndex = 1 ; keyIndex <= keyTotal ; keyIndex++ ) { if ( keyList[keyIndex] != "" ) { dropKey[keyList[keyIndex]] = 1 ; } ; } ; }
-			{ lineKey = $0 ; sub( /: .*$/, "", lineKey ) ; if ( ! ( lineKey in dropKey ) ) { print ; } ; }' "$noteFile"
+			{ lineKey = $0 ; sub( /: .*$/, "", lineKey ) ; if ( ! ( lineKey in dropKey ) ) { print ; } ; }' "$noteFile" &&
 		printf '%s' "$noteNew"
 	} > "$noteFile.$$.tmp" 2>/dev/null && mv -f "$noteFile.$$.tmp" "$noteFile" 2>/dev/null || { rm -f "$noteFile.$$.tmp" 2>/dev/null ; return 1 ; }
 }
@@ -463,16 +465,8 @@ AgentsToolsEscalationApplyFinish(){ ## record file, request id
 	mv -f "$finishNote" "$finishNote.applied" 2>/dev/null || :
 }
 
-## Finishes a closed record's stopped apply, unless its holder lives.
-AgentsToolsEscalationApplyResume(){ ## record file, request id
-	[ -f "$( AgentsToolsEscalationClaimDir "$1" )/verdict" ] || return 0
-	AgentsToolsEscalationClaim "$1" finish || return 0
-	AgentsToolsEscalationApplyFinish "$1" "$2"
-}
-
 ## Applies one verdict to one open record under the claim; rc 5 not applied, rc 4 nothing noted. Prints result lines.
 AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text, answered by, optional answering session, optional closed-by (readback), optional follow floor, optional: read in the forward's thread (non-empty), optional: ts of the answer message in the question's own thread
-	type AgentsToolsPermissionSessionDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
 	local applyFile="$1" applyId="$2" applyVerdict="$3" applyText="$4" applyBy="$5" applyAnswerSession="${6:-}" applyClosedBy="${7:-}" applyFloor="${8:-}" applyFromForward="${9:-}" applyAnswerTs="${10:-}" applyKind applySession applyDir applyRefusal applyGrant=""
 	## allow-folder and allow-project grant what is worked out now; where none can be, the request stays open.
 	local applyFolder="" applyWide=""
@@ -682,6 +676,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			if [ -z "$applyUndoOp" ] ; then
 				applyUndo="not-applied -- ${applyVerdict%% *} is no answer this lane carries out"
 			else
+				## A process of its own: set -e stays on for the undo steps, which a `||` here would suspend.
 				applyUndoOut="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$applyUndoOp" "$( AgentsToolsUndoField "$applyUndoDir" record-id )" --session-id "$( AgentsToolsUndoField "$applyUndoDir" session-id )" 2>&1 )" || applyUndoRc=$?
 				if [ "$applyUndoRc" -eq 0 ] ; then
 					applyUndo="done -- $( LC_ALL=C grep -m1 -E '^(PURGED|RAN|REWORK|SETTLED|CLOSED) ' <<< "$applyUndoOut" || : )"
@@ -715,6 +710,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 		case "$applySession" in
 			''|*/*) ;;
 			*)
+				type AgentsToolsPermissionSessionDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionRecord.include"
 				AgentsToolsPermissionAnswerPost denial "$( AgentsToolsEscalationField "$applyFile" owner )" "$( AgentsToolsPermissionSessionDir "$( AgentsToolsPermissionShareStore "$applySession" )" )" "$applySession" \
 					"" "" "" "$applyBy" "" "$( AgentsToolsEscalationField "$applyFile" address-to )" \
 					"permission set $applyId, $( AgentsToolsEscalationAsked "$applyFile" | LC_ALL=C grep -c . ) permission(s)" || :

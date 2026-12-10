@@ -185,7 +185,7 @@ AgentsToolsArtifactConfluenceCreate(){ ## out variable, title, body file, parent
 	[ "$createRc" = 0 ] || return "$createRc"
 	createdId="$( AgentsToolsArtifactJson id "$artWork/created.json" )"
 	case "$createdId" in
-		''|*[!0123456789]*)
+		''|*[!0-9]*)
 			echo "⛔ ERROR: $artCmd: Confluence answered the create of $2 with no page id, so whether it exists is unknown" >&2
 			return 3
 		;;
@@ -380,7 +380,7 @@ AgentsToolsArtifactPublish(){
 		artSpaceId="$( LC_ALL=C awk -v array=results -v want='id,key' -v mode=records -v dialect=atlassian -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$artWork/space.json" 2>/dev/null \
 			| LC_ALL=C awk -F'\t' -v wantKey="$artSpace" '$2 == wantKey { print $1 ; }' )"
 		case "$artSpaceId" in
-			''|*[!0123456789]*)
+			''|*[!0-9]*)
 				echo "🙋 WARNING: $artCmd: the space $artSpace (CONFLUENCE_SPACE) is not one space $artMember can see -- check the key, and that its account may add pages there. Nothing was published" >&2
 				return 6
 			;;
@@ -506,7 +506,7 @@ case "$1" in
 		if [ -n "$artType" ] ; then
 			artCode="${artType%%$'\t'*}" ; artTypeName="${artType#*$'\t'}"
 			case "$artTitle" in
-				"$artCode"-[0123456789]*|"$artCode "[0123456789]*)
+				"$artCode"-[0-9]*|"$artCode "[0-9]*)
 					echo "⛔ ERROR: $artCmd: the title starts with a number of its own, and the tooling gives $artCode its number -- leave it out: $artTitle. Nothing was published" >&2
 					set +e ; return 1
 				;;

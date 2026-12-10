@@ -8,6 +8,8 @@ set -e
 case "$BASH" in /*/bash) command -v bash > /dev/null 2>&1 || { PATH="${PATH:+$PATH:}${BASH%/*}" ; export PATH ; } ;; esac
 
 ## A bare name: ASCII letters and digits, enumerated, because a bracket range answers by the host's collation.
+## RANGES ARE EXACT: under C collation [A-Z] holds capitals only; the text keeps the caller's character set.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 harnessBareChars="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
 ## The git guard goes on PATH before any server starts, so every child and its shells meet it.
@@ -42,7 +44,7 @@ fi
 if [ -z "${COLUMNS:-}" ] && [ -t 2 ] ; then
 	COLUMNS="$( tput cols 2>/dev/null )" || :
 fi
-case "${COLUMNS:-}" in ''|*[!0123456789]*) COLUMNS=100 ;; esac
+case "${COLUMNS:-}" in ''|*[!0-9]*) COLUMNS=100 ;; esac
 [ "$COLUMNS" -ge 40 ] || COLUMNS=100
 export COLUMNS
 
@@ -126,7 +128,7 @@ if [ "${1:-}" = --intern-tool ] ; then
 	harnessReadCap="$agentsReadCapMcp"
 	## A served Wait's bound, under a native client's ~1800s cutoff; unset so no child inherits it.
 	harnessServedWaitBound="${MDAT_MCP_WAIT_SERVED_BOUND:-${MDAT_MCP_WAIT_BOUND:-1700}}" ; unset MDAT_MCP_WAIT_SERVED_BOUND
-	case "$harnessServedWaitBound" in ''|*[!0123456789]*) harnessServedWaitBound=1700 ;; esac
+	case "$harnessServedWaitBound" in ''|*[!0-9]*) harnessServedWaitBound=1700 ;; esac
 	shift 2
 	## A wire is still needed: the MCP resource tools and ToolSearch declare through it.
 	harnessWire="${harnessWire:-OpenAiChat}"
@@ -705,7 +707,7 @@ trap "$agentsTempProcessExit" EXIT
 ## The last row is reserved only after the cleanup is armed: an orphan scroll region confines the next shell.
 if [ -n "${MDAT_HARNESS_STATUS_LINE:-}" ] && [ -n "$harnessTitleActive" ] ; then
 	harnessStatusRows="$( tput lines 2>/dev/null )" || :
-	case "$harnessStatusRows" in ''|*[!0123456789]*) harnessStatusRows="" ;; esac
+	case "$harnessStatusRows" in ''|*[!0-9]*) harnessStatusRows="" ;; esac
 	[ -z "$harnessStatusRows" ] || [ "$harnessStatusRows" -ge 10 ] || harnessStatusRows=""
 	[ -z "$harnessStatusRows" ] || printf '\n\n\033[1;%dr\033[%d;1H' "$(( harnessStatusRows - 1 ))" "$(( harnessStatusRows - 1 ))" >&2
 fi
@@ -714,7 +716,7 @@ fi
 harnessRunTimeout="${MDAT_HARNESS_RUN_TIMEOUT:-300}"
 ## Whole seconds, by explicit enumeration rather than a collation-dependent range.
 case "$harnessRunTimeout" in
-	*[!0123456789]*)
+	*[!0-9]*)
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: MDAT_HARNESS_RUN_TIMEOUT must be whole seconds, got: $harnessRunTimeout" >&2
 		exit 1
 	;;
@@ -722,7 +724,7 @@ esac
 ## Optional ceiling on one Wait call; unset is none, as every quiet return costs a model round.
 harnessWaitTimeout="${MDAT_HARNESS_WAIT_TIMEOUT:-}"
 case "$harnessWaitTimeout" in
-	*[!0123456789]*)
+	*[!0-9]*)
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: MDAT_HARNESS_WAIT_TIMEOUT must be whole seconds, got: $harnessWaitTimeout" >&2
 		exit 1
 	;;
@@ -1150,7 +1152,7 @@ AgentsHarnessBusySay(){ ## the words
 
 ## One pause budget for the whole run, not per round, for a busy or empty provider.
 harnessBusyBudget="${HARNESS_BUSY_BUDGET:-21600}"
-case "$harnessBusyBudget" in ''|*[!0123456789]*) harnessBusyBudget=21600 ;; esac
+case "$harnessBusyBudget" in ''|*[!0-9]*) harnessBusyBudget=21600 ;; esac
 harnessBusyWaited=0
 harnessBusyWait=0
 harnessBusySaid=""
@@ -1160,26 +1162,26 @@ harnessRound=0
 harnessLegRound=0
 ## Whole rounds, by explicit enumeration rather than a collation-dependent range.
 case "$harnessMaxRounds" in
-	*[!0123456789]*)
+	*[!0-9]*)
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: MDAT_HARNESS_MAX_ROUNDS must be a whole number of rounds, got: $harnessMaxRounds" >&2
 		exit 1
 	;;
 esac
 harnessMaxQuiet="${MDAT_HARNESS_MAX_QUIET_ROUNDS:-20}"
-if { case "$harnessMaxQuiet" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
+if { case "$harnessMaxQuiet" in ''|*[!0-9]*) true ;; *) false ;; esac ; } ; then
 	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: MDAT_HARNESS_MAX_QUIET_ROUNDS must be a whole number of rounds, got: $harnessMaxQuiet" >&2
 	exit 1
 fi
 harnessCycleFirstPrompt=""
-if { case "$harnessContextTokens" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
+if { case "$harnessContextTokens" in ''|*[!0-9]*) true ;; *) false ;; esac ; } ; then
 	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: the restart threshold (MDAT_HARNESS_CONTEXT_TOKENS or PRESET_CONTEXT_MAX_SIZE) must be a whole number of tokens, got: $harnessContextTokens" >&2
 	exit 1
 fi
-if [ -n "$harnessMaxRestarts" ] && { case "$harnessMaxRestarts" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
+if [ -n "$harnessMaxRestarts" ] && { case "$harnessMaxRestarts" in ''|*[!0-9]*) true ;; *) false ;; esac ; } ; then
 	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: MDAT_HARNESS_MAX_RESTARTS must be a whole number of restarts, got: $harnessMaxRestarts" >&2
 	exit 1
 fi
-if [ -n "$harnessOutputTokens" ] && { case "$harnessOutputTokens" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
+if [ -n "$harnessOutputTokens" ] && { case "$harnessOutputTokens" in ''|*[!0-9]*) true ;; *) false ;; esac ; } ; then
 	echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_OUTPUT_TOKENS_* for the $harnessTier tier must be a whole number of tokens, got: $harnessOutputTokens" >&2
 	exit 1
 fi
@@ -1193,7 +1195,7 @@ AgentsHarnessSpendSay(){ ## the bound, its value
 	return 0
 }
 case "${harnessWindowTokens:-}" in
-	''|0|*[!0123456789]*) ;;
+	''|0|*[!0-9]*) ;;
 	*)
 		if [ "$harnessContextTokens" != 0 ] && [ "$(( harnessContextTokens * 2 ))" -lt "$harnessWindowTokens" ] ; then
 			printf '%s\n' "${harnessWarn}⚠️  restart threshold far below the service's window${harnessOff} ${harnessDim}-- $harnessContextTokens tokens against $harnessWindowTokens for $harnessModel ($harnessTier tier), less than half; this run will summarise-and-restart early, and every restart pays its whole prompt again -- raise PRESET_CONTEXT_MAX_SIZE (or MDAT_HARNESS_CONTEXT_TOKENS) to the window this service really gives, or unset it${harnessOff}" >&2
@@ -1203,13 +1205,13 @@ esac
 ## The summarise round has its own smaller allowance, so the repair of a full context is admissible.
 harnessSummaryTokens="${HARNESS_SUMMARY_TOKENS:-8192}"
 case "$harnessSummaryTokens" in
-	''|0|*[!0123456789]*)
+	''|0|*[!0-9]*)
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_SUMMARY_TOKENS must be a whole number of tokens, got: $harnessSummaryTokens" >&2
 		exit 1
 	;;
 esac
 case "${harnessWindowTokens:-}" in
-	''|0|*[!0123456789]*) ;;
+	''|0|*[!0-9]*) ;;
 	*)
 		if [ -n "$harnessOutputTokens" ] && [ "$(( harnessOutputTokens * 4 ))" -ge "$harnessWindowTokens" ] ; then
 			printf '%s\n' "${harnessWarn}⚠️  reply reserve $harnessOutputTokens is a quarter of the window${harnessOff} ${harnessDim}-- $harnessOutputTokens against $harnessWindowTokens for $harnessModel ($harnessTier tier); a request is refused when its prompt plus that reserve passes the window, so the restart trigger sits on that bound and the round that would repair the run cannot be sent -- lower HARNESS_OUTPUT_TOKENS_* to what a reply actually needs, or unset it${harnessOff}" >&2
@@ -1336,7 +1338,7 @@ while : ; do
 			harnessNudgeNow="$( date +%s )"
 			harnessNudgeStamp=0
 			[ ! -f "$harnessCheckListFolder/checklist.nudge" ] || IFS= read -r harnessNudgeStamp < "$harnessCheckListFolder/checklist.nudge" || :
-			case "$harnessNudgeStamp" in ''|*[!0123456789]*) harnessNudgeStamp=0 ;; esac
+			case "$harnessNudgeStamp" in ''|*[!0-9]*) harnessNudgeStamp=0 ;; esac
 			if [ $(( harnessNudgeNow - harnessNudgeAge )) -ge "$harnessNudgeIdleSeconds" ] && [ $(( harnessNudgeNow - harnessNudgeStamp )) -ge "$harnessNudgeIdleSeconds" ] ; then
 				printf '%s\n' "$harnessNudgeNow" > "$harnessCheckListFolder/checklist.nudge" 2> /dev/null || :
 				harnessNudgeCalls=0
@@ -1385,13 +1387,13 @@ while : ; do
 	harnessStreamAttempt=0
 	## The backoff doubles, so a provider's short outage does not end a long run.
 	harnessStreamMaxAttempts="${HARNESS_STREAM_ATTEMPTS:-6}"
-	case "$harnessStreamMaxAttempts" in ''|*[!0123456789]*|0) harnessStreamMaxAttempts=6 ;; esac
+	case "$harnessStreamMaxAttempts" in ''|*[!0-9]*|0) harnessStreamMaxAttempts=6 ;; esac
 	[ "$harnessStreamMaxAttempts" -le 10 ] || harnessStreamMaxAttempts=10
 	harnessRetryDelay="${HARNESS_RETRY_DELAY:-5}"
-	case "$harnessRetryDelay" in ''|*[!0123456789]*) harnessRetryDelay=5 ;; esac
+	case "$harnessRetryDelay" in ''|*[!0-9]*) harnessRetryDelay=5 ;; esac
 	harnessRetryWait=0
 	harnessConnectBudget="${HARNESS_CONNECT_BUDGET:-600}"
-	case "$harnessConnectBudget" in ''|*[!0123456789]*) harnessConnectBudget=600 ;; esac
+	case "$harnessConnectBudget" in ''|*[!0-9]*) harnessConnectBudget=600 ;; esac
 	harnessConnectWaited=0
 	harnessConnectWait=0
 	harnessStatus=""
@@ -1499,7 +1501,7 @@ while : ; do
 		read -r harnessRoundPrompt harnessRoundCompletion harnessRoundTotal < "$harnessScratch/stream.usage" || :
 		[ "$harnessLegRound" != 1 ] || harnessCycleFirstPrompt=""
 		case "${harnessRoundPrompt:-}" in
-			''|*[!0123456789]*) ;;
+			''|*[!0-9]*) ;;
 			*)
 				if [ -n "$harnessPromptLast" ] && [ "$harnessRoundPrompt" -gt "$harnessPromptLast" ] \
 					&& [ "$(( harnessRoundPrompt - harnessPromptLast ))" -gt "$harnessPromptGrowth" ] ; then
@@ -1515,7 +1517,7 @@ while : ; do
 		if [ -s "$harnessScratch/stream.usage.detail" ] ; then
 			read -r harnessRoundIn harnessRoundRead harnessRoundWrite harnessRoundOut < "$harnessScratch/stream.usage.detail" || :
 			case "${harnessRoundIn:-}${harnessRoundRead:-}${harnessRoundWrite:-}${harnessRoundOut:-}" in
-				''|*[!0123456789]*) ;;
+				''|*[!0-9]*) ;;
 				*)
 					harnessSpendIn=$(( harnessSpendIn + harnessRoundIn ))
 					harnessSpendRead=$(( harnessSpendRead + harnessRoundRead ))
@@ -1559,7 +1561,7 @@ while : ; do
 		esac
 		## Wording varies by provider, so a refusal at three quarters of the window counts too.
 		case "${harnessWindowTokens:-}:${harnessPromptLast:-}" in
-			:*|0:*|*[!0123456789:]*|*:) ;;
+			:*|0:*|*[!0-9:]*|*:) ;;
 			*)
 				if [ "$(( harnessPromptLast * 4 ))" -ge "$(( harnessWindowTokens * 3 ))" ] ; then
 					harnessContextRefusal=1
@@ -1736,7 +1738,7 @@ while : ; do
 				"$harnessQuitHash "*)
 					harnessQuitLeft="${harnessQuitStored##* }"
 					case "$harnessQuitLeft" in
-						''|*[!0123456789]*) harnessQuitLeft="$harnessQuitLimit" ; harnessQuitAttempt=1 ;;
+						''|*[!0-9]*) harnessQuitLeft="$harnessQuitLimit" ; harnessQuitAttempt=1 ;;
 						*) harnessQuitLeft=$(( harnessQuitLeft - 1 )) ; harnessQuitAttempt=$(( harnessQuitLimit + 1 - harnessQuitLeft )) ;;
 					esac
 				;;
@@ -1825,7 +1827,7 @@ while : ; do
 		harnessLongLeg=$(( harnessRound - harnessLegRound ))
 		if [ "${harnessCycleLongLeg:-}" != "$harnessLongLeg" ] ; then
 			case "${harnessCycleFirstPrompt:-}:${harnessPromptLast:-}:${harnessContextTokens:-}" in
-				*[!0123456789:]*|:*|*::*|*:) ;;
+				*[!0-9:]*|:*|*::*|*:) ;;
 				*)
 					if [ "$harnessContextTokens" -gt "$harnessCycleFirstPrompt" ] && [ "$harnessPromptLast" -ge $(( harnessCycleFirstPrompt + ( harnessContextTokens - harnessCycleFirstPrompt ) / 2 )) ] ; then
 						harnessCycleLongLeg="$harnessLongLeg"

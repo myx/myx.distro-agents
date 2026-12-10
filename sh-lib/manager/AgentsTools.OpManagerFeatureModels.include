@@ -50,11 +50,11 @@
 			case "$setState" in
 				installed) ;;
 				unsupported) ;;
-				broken) setMissing="${setMissing}${setFeature}"$'\t'"${setPart}"$'\t'"update"$'\n' ; case "$setBytes" in ''|*[!0123456789]*) ;; *) setDownload=$(( setDownload + setBytes )) ;; esac ;;
-				*) setMissing="${setMissing}${setFeature}"$'\t'"${setPart}"$'\t'"install"$'\n' ; case "$setBytes" in ''|*[!0123456789]*) ;; *) setDownload=$(( setDownload + setBytes )) ;; esac ;;
+				broken) setMissing="${setMissing}${setFeature}"$'\t'"${setPart}"$'\t'"update"$'\n' ; case "$setBytes" in ''|*[!0-9]*) ;; *) setDownload=$(( setDownload + setBytes )) ;; esac ;;
+				*) setMissing="${setMissing}${setFeature}"$'\t'"${setPart}"$'\t'"install"$'\n' ; case "$setBytes" in ''|*[!0-9]*) ;; *) setDownload=$(( setDownload + setBytes )) ;; esac ;;
 			esac
 		done <<< "$setLine"
-		case "$setFree" in ''|*[!0123456789]*) ;; *) [ "$setDownload" -le "$setFree" ] || setBlocked="yes" ;; esac
+		case "$setFree" in ''|*[!0-9]*) ;; *) [ "$setDownload" -le "$setFree" ] || setBlocked="yes" ;; esac
 		printf 'total\t%s\t%s\t%s\n' "$setDownload" "$setFree" "$setBlocked"
 		if [ "$setBlocked" = "yes" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD $setOp: the set needs $setDownload bytes and $setFree are free -- nothing was done" >&2

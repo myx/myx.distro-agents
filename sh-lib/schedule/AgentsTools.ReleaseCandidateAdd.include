@@ -11,14 +11,14 @@
 	[ -s "$applyScratch/changed-files.txt" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: $applyScratch/changed-files.txt lists no file" >&2 ; return 1 ; }
 	[ -f "$applyScratch/packages.txt" ] || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: $applyScratch/packages.txt is not there" >&2 ; return 1 ; }
 	local applyAddHolder applyAddStage applyAddBad="" applyAddFile applyAddRole applyAddLine applyAddList applyAddLive applyAddLaneBase applyAddLaneMine applyAddCandBase applyAddCandMine applyAddRebased applyAddTries=0 applyAddBound="${MDAT_RELEASE_ADD_LOCK_TRIES:-120}" applyAddLists=( "$applyScratch/changed-files.txt" )
-	case "$applyAddBound" in *[!0123456789]*) applyAddBound=120 ;; esac
+	case "$applyAddBound" in *[!0-9]*) applyAddBound=120 ;; esac
 	[ ! -f "$applyScratch/renames.txt" ] || applyAddLists+=( "$applyScratch/renames.txt" )
 	[ ! -f "$applyScratch/removals.txt" ] || applyAddLists+=( "$applyScratch/removals.txt" )
 	mkdir -p "$MMDAPP/.local/agents/release-candidate/base" "$MMDAPP/.local/agents/release-candidate/source" "$MMDAPP/.local/temp" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not make the release candidate folder" >&2 ; return 1 ; }
 	(
 	until mkdir "$MMDAPP/.local/agents/release-candidate/release-add.lock" 2> /dev/null ; do
 		{ IFS= read -r applyAddHolder < "$MMDAPP/.local/agents/release-candidate/release-add.lock/pid" ; } 2> /dev/null || applyAddHolder=""
-		case "$applyAddHolder" in ''|*[!0123456789]*) [ "$applyAddTries" -lt "$applyAddBound" ] || { echo "release-add: reclaiming a lock whose holder never wrote its pid" >&2 ; rm -rf -- "$MMDAPP/.local/agents/release-candidate/release-add.lock" ; applyAddTries=0 ; continue ; } ;; *) kill -0 "$applyAddHolder" 2> /dev/null || { echo "release-add: reclaiming a lock whose holder $applyAddHolder is gone" >&2 ; rm -rf -- "$MMDAPP/.local/agents/release-candidate/release-add.lock" ; continue ; } ;; esac
+		case "$applyAddHolder" in ''|*[!0-9]*) [ "$applyAddTries" -lt "$applyAddBound" ] || { echo "release-add: reclaiming a lock whose holder never wrote its pid" >&2 ; rm -rf -- "$MMDAPP/.local/agents/release-candidate/release-add.lock" ; applyAddTries=0 ; continue ; } ;; *) kill -0 "$applyAddHolder" 2> /dev/null || { echo "release-add: reclaiming a lock whose holder $applyAddHolder is gone" >&2 ; rm -rf -- "$MMDAPP/.local/agents/release-candidate/release-add.lock" ; continue ; } ;; esac
 		applyAddTries=$(( applyAddTries + 1 )) ; [ "$applyAddTries" -le "$applyAddBound" ] || { echo "⛔ ERROR: the lock stays taken: $MMDAPP/.local/agents/release-candidate/release-add.lock" >&2 ; exit 3 ; }
 		sleep 5
 	done
@@ -91,7 +91,7 @@
 	if [ -d "$MMDAPP/.local/agents/release-candidate/release-run.lock" ] ; then
 		{ IFS= read -r applyAddHolder < "$MMDAPP/.local/agents/release-candidate/release-run.lock/pid" ; } 2> /dev/null || applyAddHolder=""
 		case "$applyAddHolder" in
-			''|*[!0123456789]*) echo "REFUSED: a release is starting, add after it ends" ; echo "release-add: refused, nothing was added to the release candidate" ; exit 4 ;;
+			''|*[!0-9]*) echo "REFUSED: a release is starting, add after it ends" ; echo "release-add: refused, nothing was added to the release candidate" ; exit 4 ;;
 			*) ! kill -0 "$applyAddHolder" 2> /dev/null || { echo "REFUSED: a release is running (pid $applyAddHolder), add after it ends" ; echo "release-add: refused, nothing was added to the release candidate" ; exit 4 ; } ;;
 		esac
 	fi

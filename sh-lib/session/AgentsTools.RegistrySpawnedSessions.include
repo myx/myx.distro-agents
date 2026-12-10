@@ -104,7 +104,7 @@ AgentsToolsRegistryRunningRows(){ ## workspace (default MMDAPP)
 			said = runProcessOf( store "/" $1 "/" $8 ".spawn.md" ) ;
 			if ( said == "" ) said = runProcessOf( store "/" $1 "/" $1 ".spawn.md" ) ;
 			if ( split( said, parts, " " ) != 2 ) next ;
-			if ( parts[1] !~ /^[0123456789]+$/ ) next ;
+			if ( parts[1] !~ /^[0-9]+$/ ) next ;
 			print parts[1], $8 ;
 		}
 	' "$countRegistry" 2> /dev/null )" || :
@@ -136,7 +136,7 @@ AgentsToolsRegistrySpawnedSessionsRebuild(){
 	## The clock is read before the stamp, so a stamp older than it was read in a second already gone.
 	rebuildNow="$( date +%s )" || :
 	AgentsSpawnedStoreStampInto rebuildStamp "$MMDAPP"
-	case "$rebuildStamp:$rebuildNow" in *[!0123456789:]*|:*|*:) rebuildStamp="" ;; esac
+	case "$rebuildStamp:$rebuildNow" in *[!0-9:]*|:*|*:) rebuildStamp="" ;; esac
 	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	AgentsToolsFileMtimeInto rebuildOwn "$MMDAPP/.local/agents/spawned-sessions.registry" || rebuildOwn=""
 	## THE STORE'S COUNT AS WELL AS ITS STAMP: a record added with an older date than the registry (a restored store, or a rig
@@ -362,23 +362,18 @@ $( LC_ALL=C awk '$2 ~ /\\/ { print $2 ; }' "$measuredFile" 2> /dev/null | LC_ALL
 			}
 			## The routine a run started from: the first record of its spawn, and the first
 			## `routine: ` line of that record frontmatter, as the awk this replaces read it.
-			function routineOf( rowSpawn,   pathList, pathTotal, pathAt, recordPath, recordBase, recordLine, fence ) {
+			function routineOf( rowSpawn,   recordPath, recordLine, fence ) {
 				if ( rowSpawn == "" || rowSpawn == "-" ) return "" ;
 				if ( rowSpawn in routineSeen ) return routineSeen[rowSpawn] ;
 				routineSeen[rowSpawn] = "" ;
-				pathTotal = split( records, pathList, "\n" ) ;
-				for ( pathAt = 1 ; pathAt <= pathTotal ; pathAt++ ) {
-					recordPath = pathList[pathAt] ;
-					if ( recordPath == "" ) continue ;
-					recordBase = recordPath ; sub( /.*\//, "", recordBase ) ;
-					if ( recordBase != rowSpawn ".spawn.md" ) continue ;
+				recordPath = recordByName[rowSpawn ".spawn.md"] ;
+				if ( recordPath != "" ) {
 					fence = 0 ;
 					while ( ( getline recordLine < recordPath ) > 0 ) {
 						if ( recordLine == "---" ) { if ( ++fence > 1 ) break ; continue ; }
 						if ( fence == 1 && index( recordLine, "routine: " ) == 1 ) { routineSeen[rowSpawn] = substr( recordLine, 10 ) ; break ; }
 					}
 					close( recordPath ) ;
-					break ;
 				}
 				return routineSeen[rowSpawn] ;
 			}
@@ -388,7 +383,12 @@ $( LC_ALL=C awk '$2 ~ /\\/ { print $2 ; }' "$measuredFile" 2> /dev/null | LC_ALL
 				backslashSet = ENVIRON["MDAT_REGISTRY_BACKSLASH_OPEN"] ;
 				startingKeys = " " ENVIRON["MDAT_REGISTRY_STARTING"] ;
 				startingAsked = ( ENVIRON["MDAT_REGISTRY_STARTING"] != " " ) ;
-				records = ENVIRON["MDAT_REGISTRY_RECORDS"] ;
+				## The records indexed once by file name, the first of a name standing: a row looks its record up, never scans them.
+				pathTotal = split( ENVIRON["MDAT_REGISTRY_RECORDS"], pathList, "\n" ) ;
+				for ( pathAt = 1 ; pathAt <= pathTotal ; pathAt++ ) {
+					recordBase = pathList[pathAt] ; sub( /.*\//, "", recordBase ) ;
+					if ( recordBase != "" && ! ( recordBase in recordByName ) ) { recordByName[recordBase] = pathList[pathAt] ; }
+				}
 				thisHost = ENVIRON["MDAT_REGISTRY_HOST"] ;
 				filterSession = ENVIRON["MDAT_REGISTRY_FILTER"] ;
 				storedColumns = ENVIRON["MDAT_REGISTRY_COLUMNS"] ;
@@ -462,14 +462,14 @@ $( LC_ALL=C awk '$2 ~ /\\/ { print $2 ; }' "$measuredFile" 2> /dev/null | LC_ALL
 AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may stand, then the render's own filters
 	## THE CACHE IS PER QUESTION: view, both filters and the live form (the fifth argument) shape the text, and one file for all of them served a wrong answer that looked fresh.
 	local keptName="${3:-all}.${4:-all}${5:+.$5}"
-	case "$keptName" in *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) keptName="unfiltered" ;; esac
+	case "$keptName" in *[!A-Za-z0-9._-]*) keptName="unfiltered" ;; esac
 	local keptFile="$MMDAPP/.local/agents/spawned-sessions.render.${1:-agents}.$keptName" keptAt keptNow keptTtl keptTemp keptStale keptRefresh
 	local keptStamp="" keptStampFile=""
 	## THE STAMP IS THE COPY'S OWN: one shared stamp let a filtered view's rebuild vouch for another view's older copy, and the
 	## full view then served rows a failed run had already left.
 	keptStampFile="$keptFile.stamp"
 	keptTtl="${2:-600}"
-	case "$keptTtl" in ''|*[!0123456789]*) keptTtl=600 ;; esac
+	case "$keptTtl" in ''|*[!0-9]*) keptTtl=600 ;; esac
 	keptAt="$( LC_ALL=C date -r "$keptFile" +%s 2> /dev/null )" || :
 	keptNow="$( date +%s )" || :
 	## THE AGE AND THE REGISTRY'S OWN STAMP: a copy is served while it is younger than its TTL AND the registry it was made from
@@ -484,7 +484,7 @@ AgentsToolsRegistryRenderSpawnedSessionsKept(){ ## view, seconds the copy may st
 		keptStamp="none"
 	fi
 	case "$keptAt$keptNow" in
-		''|*[!0123456789]*) ;;
+		''|*[!0-9]*) ;;
 		*)
 			## THE AGE AND THE STAMP: the copy is no copy at all once the registry it was made from moved, and a pass measures every
 			## run again only when that happened.

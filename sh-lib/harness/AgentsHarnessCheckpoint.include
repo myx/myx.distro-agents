@@ -26,7 +26,10 @@ AgentsHarnessCheckpointInit(){
 
 ## `<tools> <system>` checksums of the request's tools and system text.
 AgentsHarnessCheckpointSum(){
-	printf '%s %s' "$( printf '%s' "${harnessMcpToolsJson:-}" | LC_ALL=C cksum | LC_ALL=C cut -d ' ' -f 1 )" "$( printf '%s' "$harnessSystemText" | LC_ALL=C cksum | LC_ALL=C cut -d ' ' -f 1 )"
+	local sumTools sumSystem
+	sumTools="$( printf '%s' "${harnessMcpToolsJson:-}" | cksum )"
+	sumSystem="$( printf '%s' "$harnessSystemText" | cksum )"
+	printf '%s %s' "${sumTools%% *}" "${sumSystem%% *}"
 }
 
 ## rc 0 where the array ends at a turn boundary: no assistant record still waiting for its results.
@@ -52,7 +55,7 @@ AgentsHarnessCheckpointWrite(){
 
 ## Names the conversation as it stands; rc 1, with a line on stderr, where it cannot.
 AgentsHarnessSnapshotTake(){ ## name, kind (count|init)
-	local takeName="$1" takeKind="${2:-count}" takeCount="${#harnessMessages[@]}" takeKept="" takeRow
+	local takeName="$1" takeKind="${2:-count}" takeCount="${#harnessMessages[@]}" takeKept="" takeRow takeSum
 	[ -n "$harnessCheckpointDir" ] || return 1
 	type AgentsHarnessBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 	AgentsHarnessBareName "$takeName" || { printf '%s\n' "${harnessWarn}⚠️  WARNING:${harnessOff} $HARNESS_SELF_NAME: no snapshot: '$takeName' is not a bare name" >&2 ; return 1 ; }
@@ -65,7 +68,8 @@ AgentsHarnessSnapshotTake(){ ## name, kind (count|init)
 		[ -n "$takeRow" ] || continue
 		[ "${takeRow%%$'\t'*}" = "$takeName" ] || takeKept="$takeKept$takeRow"$'\n'
 	done <<< "$harnessSnapshots"
-	harnessSnapshots="$takeKept""$takeName"$'\t'"$takeKind"$'\t'"$takeCount"$'\t'"$( AgentsHarnessCheckpointSum | LC_ALL=C tr ' ' '\t' )"$'\t'"$( date -u +%Y-%m-%dT%H:%M:%SZ )"$'\n'
+	takeSum="$( AgentsHarnessCheckpointSum )"
+	harnessSnapshots="$takeKept""$takeName"$'\t'"$takeKind"$'\t'"$takeCount"$'\t'"${takeSum// /$'\t'}"$'\t'"$( date -u +%Y-%m-%dT%H:%M:%SZ )"$'\n'
 	AgentsHarnessCheckpointWrite
 	## The checkpoint holds the rules served up to it: that set is kept under its name, for a rewind to it (AgentsTools.SessionRules.include).
 	type AgentsToolsSessionRulesKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionRules.include"
@@ -186,16 +190,12 @@ AgentsHarnessRewindTo(){ ## name, dispatch text ('' for none), `quiet` where not
 
 ## A Wait result without its trailing NEXT: step, which an idle wait does not take.
 AgentsHarnessIdleDropNext(){ ## the Wait result
-	printf '%s\n' "$1" | LC_ALL=C awk '
-		{ idleLine[NR] = $0 ; }
-		END {
-			idleLast = NR ;
-			if ( idleLast == 0 ) exit ;
-			if ( idleLine[idleLast] ~ /^NEXT: / ) { idleLast-- ; }
-			else if ( idleLine[idleLast] ~ / NEXT: / ) { sub( / NEXT: .*$/, "", idleLine[idleLast] ) ; }
-			for ( idleAt = 1 ; idleAt <= idleLast ; idleAt++ ) print idleLine[idleAt] ;
-		}
-	'
+	local dropText="$1" dropLast="${1##*$'\n'}"
+	case "$dropLast" in
+		'NEXT: '*) dropText="${dropText%"$dropLast"}" ; dropText="${dropText%$'\n'}" ;;
+		*' NEXT: '*) dropText="${dropText%"$dropLast"}${dropLast%% NEXT: *}" ;;
+	esac
+	printf '%s\n' "$dropText"
 }
 
 ## What an idle wait watches besides its floor: the routine's `input-scan-def:` scans and `wait-sources:` words, one a line.
@@ -253,7 +253,7 @@ AgentsHarnessIdleSeen(){ ## variable, the Wait result, the count of such returns
 			"# arrived on: "*) seenArrived="$seenArrived ${seenLine#"# arrived on: "}" ;;
 			"# waited: "*)
 				[ -z "$seenRound" ] || continue
-				[[ "$seenLine" =~ ^#\ waited:\ .*,\ ([0123456789]+)\ poll\ round\(s\)\ at\  ]] || continue
+				[[ "$seenLine" =~ ^#\ waited:\ .*,\ ([0-9]+)\ poll\ round\(s\)\ at\  ]] || continue
 				seenRound="${BASH_REMATCH[1]}"
 			;;
 		esac
@@ -352,7 +352,7 @@ AgentsHarnessIdleWait(){ ## timeout ('-' for none), then the sources, a leading 
 	idleSources="$*"
 	case "$idleSources" in 'signal'|'signal '*) idleSignal=1 ; idleSources="${idleSources#signal}" ; idleSources="${idleSources# }" ;; esac
 	## The count the call declared is the word `pending=<n>` after `signal` and before the sources (AgentsToolsThisSessionIdleWait).
-	case "$idleSources" in pending=[0123456789]*) idleDeclared="${idleSources%% *}" ; idleSources="${idleSources#"$idleDeclared"}" ; idleSources="${idleSources# }" ; idleDeclared="${idleDeclared#pending=}" ;; esac
+	case "$idleSources" in pending=[0-9]*) idleDeclared="${idleSources%% *}" ; idleSources="${idleSources#"$idleDeclared"}" ; idleSources="${idleSources# }" ; idleDeclared="${idleDeclared#pending=}" ;; esac
 	[ "$idleTimeout" != "-" ] || idleTimeout=""
 	idleWaitSources="$idleSources"
 	if [ -z "$idleSources" ] ; then

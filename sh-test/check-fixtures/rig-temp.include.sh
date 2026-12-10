@@ -14,7 +14,7 @@ rigQueueSession="${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}"
 ## Whether the records of this workspace say a run has ended: a spawn record settled, or a root session's end marker; no record at all is no evidence that it is gone.
 rigQueueSessionEnded(){ ## session -- rc 0 when those records say that run has ended
 	local endId="$1" endRoot endRecord endLine endFront endStatus endSeen="" endStarted="" endSettled=""
-	case "$endId" in ''|.|..|*/*|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) return 1 ;; esac
+	case "$endId" in ''|.|..|*/*|*[!A-Za-z0-9._-]*) return 1 ;; esac
 	endRoot="${MMDAPP:-/nonexistent}/.local/agents/spawned"
 	for endRecord in "$endRoot"/*/"$endId.spawn.md" ; do
 		[ -f "$endRecord" ] || continue
@@ -50,7 +50,7 @@ rigQueueTicketWhom(){ ## ticket file -- that phrase
 		esac
 	done 2> /dev/null < "$1"
 	whomStamp="$( date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$whomSince" '+%s' 2> /dev/null || date -u -d "$whomSince" '+%s' 2> /dev/null )" || :
-	case "$whomStamp" in ''|*[!0123456789]*) whomStamp="" ;; esac
+	case "$whomStamp" in ''|*[!0-9]*) whomStamp="" ;; esac
 	whomFrom="" ; [ -z "$whomOrigin" ] || whomFrom=" from $whomOrigin"
 	whomAge="in the line since its own second could not be read"
 	if [ -n "$whomStamp" ] ; then
@@ -73,8 +73,8 @@ rigQueueTicketWhom(){ ## ticket file -- that phrase
 rigQueueTicketState(){ ## ticket file -- `alive`, `own`, `gone`, `ended`, `stalled` or `held`
 	local ticketSession="" ticketSince="" ticketStamp ticketClock ticketAge ticketBeat="" ticketPid="" ticketPstart="" ticketWon="" ticketKey ticketValue ticketLine ticketLane
 	local ticketHold=${MDAT_SUITE_QUEUE_HOLD_SECONDS:-21600} ticketStall=${MDAT_SUITE_QUEUE_STALL_SECONDS:-3600}
-	case "$ticketHold" in ''|*[!0123456789]*) ticketHold=21600 ;; esac
-	case "$ticketStall" in ''|*[!0123456789]*) ticketStall=3600 ;; esac
+	case "$ticketHold" in ''|*[!0-9]*) ticketHold=21600 ;; esac
+	case "$ticketStall" in ''|*[!0-9]*) ticketStall=3600 ;; esac
 	## Every waiter judges every ticket ahead at every pass, so a judgement is shell reads and at most the ps of a named pid, never a process per field.
 	while IFS='=' read -r ticketKey ticketValue ; do
 		case "$ticketKey" in
@@ -87,7 +87,7 @@ rigQueueTicketState(){ ## ticket file -- `alive`, `own`, `gone`, `ended`, `stall
 	done 2> /dev/null < "$1"
 	## A ticket with no session line was never written whole, and holds nobody's place.
 	[ -n "$ticketSession" ] || { printf 'gone' ; return 0 ; }
-	case "$ticketSession" in *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) printf 'gone' ; return 0 ;; esac
+	case "$ticketSession" in *[!A-Za-z0-9._-]*) printf 'gone' ; return 0 ;; esac
 	## One of this session whose process is gone is a run of it that died, given up like any other, or this session's line keeps it for good.
 	if [ -n "$rigQueueSession" ] && [ "$ticketSession" = "$rigQueueSession" ] ; then
 		if [ -n "$ticketPid" ] && [ -n "$ticketPstart" ] && [ "$( ps -o lstart= -p "$ticketPid" 2> /dev/null | LC_ALL=C tr -s ' ' | LC_ALL=C sed 's/^ //;s/ $//' )" != "$ticketPstart" ] ; then printf 'gone' ; else printf 'own' ; fi
@@ -95,29 +95,29 @@ rigQueueTicketState(){ ## ticket file -- `alive`, `own`, `gone`, `ended`, `stall
 	fi
 	## The round's clock, set once per pass by the waiter; a reader called alone takes its own.
 	ticketClock="${rigQueueClock:-}"
-	case "$ticketClock" in ''|*[!0123456789]*) ticketClock="$( date +%s )" || { printf 'alive' ; return 0 ; } ;; esac
+	case "$ticketClock" in ''|*[!0-9]*) ticketClock="$( date +%s )" || { printf 'alive' ; return 0 ; } ;; esac
 	## A ticket naming a run is given up when this workspace's records say that run has ended; one naming none is judged by its own age and beat.
 	if [ "$ticketSession" != none ] ; then
 		rigQueueSessionEnded "$ticketSession" && { printf 'ended' ; return 0 ; }
 	fi
 	## The hold limit first, from the second the ticket joined the line: the first field of its name (zero-padded, so read in base ten), else its since date; a place held past the limit is given up, beating or not.
 	ticketStamp="${1##*/}" ; ticketStamp="${ticketStamp%%.*}"
-	case "$ticketStamp" in ''|*[!0123456789]*) ticketStamp="" ;; *) ticketStamp="$(( 10#$ticketStamp ))" ;; esac
+	case "$ticketStamp" in ''|*[!0-9]*) ticketStamp="" ;; *) ticketStamp="$(( 10#$ticketStamp ))" ;; esac
 	[ -n "$ticketStamp" ] || [ -z "$ticketSince" ] || ticketStamp="$( date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$ticketSince" '+%s' 2> /dev/null || date -u -d "$ticketSince" '+%s' 2> /dev/null )" || :
 	case "$ticketStamp" in
-		''|*[!0123456789]*) ticketStamp="" ;;
+		''|*[!0-9]*) ticketStamp="" ;;
 		*) ticketAge=$(( ticketClock - ticketStamp )) ; [ "$ticketAge" -le "$ticketHold" ] || { printf 'held' ; return 0 ; } ;;
 	esac
 	## The beat is the second of the last pass of a waiter's loop; one within the last two minutes is a waiter alive at its loop, and nothing else is read for it.
 	[ ! -f "$1.beat" ] || while read -r ticketLine ; do ticketBeat="$ticketLine" ; done 2> /dev/null < "$1.beat"
-	case "$ticketBeat" in ''|*[!0123456789]*) ticketBeat="" ;; *) [ "$(( ticketClock - ticketBeat ))" -gt 120 ] || { printf 'alive' ; return 0 ; } ;; esac
+	case "$ticketBeat" in ''|*[!0-9]*) ticketBeat="" ;; *) [ "$(( ticketClock - ticketBeat ))" -gt 120 ] || { printf 'alive' ; return 0 ; } ;; esac
 	## A ticket that names its process is given up where that process is gone or the number belongs to a process that started at another moment.
 	if [ -n "$ticketPid" ] && [ -n "$ticketPstart" ] ; then
 		[ "$( ps -o lstart= -p "$ticketPid" 2> /dev/null | LC_ALL=C tr -s ' ' | LC_ALL=C sed 's/^ //;s/ $//' )" = "$ticketPstart" ] || { printf 'gone' ; return 0 ; }
 	fi
 	## A holder that has won its turn writes turn-won=<epoch> and beats no more, so a stale beat is no evidence it stopped; only the hold limit, counted from that turn, ends its place.
 	case "$ticketWon" in
-		''|*[!0123456789]*) ;;
+		''|*[!0-9]*) ;;
 		*) [ "$(( ticketClock - ticketWon ))" -le "$ticketHold" ] && printf 'alive' || printf 'held' ; return 0 ;;
 	esac
 	## A run holding one of the machine's lanes is at work and not waiting, so its stale beat is no evidence that it stopped; lane 1 is the hand rule's lock in the workspace, the others are the machine's.
@@ -134,7 +134,7 @@ rigQueueTicketState(){ ## ticket file -- `alive`, `own`, `gone`, `ended`, `stall
 
 ## The wall-clock limit of a check (MDAT_SUITE_CHECK_LIMIT_SECONDS) counts from the turn, which writes its instant on its own ticket; rigQueueTurn starts the watch, and a check inside a run takes none.
 rigCheckLimitSeconds="${MDAT_SUITE_CHECK_LIMIT_SECONDS:-900}"
-case "$rigCheckLimitSeconds" in ''|*[!0123456789]*) rigCheckLimitSeconds=900 ;; esac
+case "$rigCheckLimitSeconds" in ''|*[!0-9]*) rigCheckLimitSeconds=900 ;; esac
 ## The watch of this check, kept so the check ends it: a watch outliving its check is a process left behind in a run.
 rigCheckWatchPid=""
 rigCheckSecondsLeft(){ ## -- the seconds this check has left before its limit, or 0 where none is set or it has passed
@@ -143,10 +143,10 @@ rigCheckSecondsLeft(){ ## -- the seconds this check has left before its limit, o
 		for leftTicket in "$rigQueueDir"/*".$$.ticket" ; do
 			[ -f "$leftTicket" ] || continue
 			leftWon="$( LC_ALL=C sed -n 's/^turn-won=//p' "$leftTicket" 2> /dev/null | LC_ALL=C sed -n 1p )"
-			case "$leftWon" in ''|*[!0123456789]*) leftWon="" ;; esac
+			case "$leftWon" in ''|*[!0-9]*) leftWon="" ;; esac
 		done
 	fi
-	case "$leftWon" in ''|*[!0123456789]*) printf '0\n' ; return 0 ;; esac
+	case "$leftWon" in ''|*[!0-9]*) printf '0\n' ; return 0 ;; esac
 	leftSeconds=$(( leftWon + rigCheckLimitSeconds - $( date +%s ) ))
 	[ "$leftSeconds" -ge 0 ] || leftSeconds=0
 	printf '%s\n' "$leftSeconds"

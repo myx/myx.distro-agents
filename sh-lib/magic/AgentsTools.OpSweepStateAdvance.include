@@ -61,7 +61,7 @@
 		## is allowed.
 		local advanceNow=""
 		advanceNow="$( date +%s )" || :
-		case "$advanceNow" in ''|*[!0123456789]*) advanceNow="" ;; esac
+		case "$advanceNow" in ''|*[!0-9]*) advanceNow="" ;; esac
 		local advanceSec="${advanceTs%%.*}"
 		if [ -z "$advanceNow" ] || [ "${#advanceSec}" -gt 12 ] || [ "$advanceSec" -gt "$(( advanceNow + 60 ))" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --sweep-state-advance: $callingMember: refusing a pointer in the future ($advanceTs, now $advanceNow) -- it would hide every message until then" >&2

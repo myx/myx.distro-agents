@@ -58,7 +58,7 @@
 		done
 		if [ -n "$spaceLimit" ] ; then
 			case "$spaceLimit" in
-				''|*[!0123456789]*|0)
+				''|*[!0-9]*|0)
 					printf '%s\n' "⛔ ERROR: $MDSC_CMD --$spaceContext: --limit not above zero: $spaceLimit" >&2
 					set +e ; return 1
 				;;

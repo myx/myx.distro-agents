@@ -16,6 +16,8 @@
 ## The harness has no such hook: it records its own cuts, and re-sends its team layer at every request.
 ##
 set -u
+## RANGES ARE EXACT: under C collation [A-Z] holds capitals only; the text keeps the caller's character set.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 floorMember="${MDAT_SPAWN_AGENT:-}"
 floorSession="${MDAT_SPAWN_SESSION_ID:-}"
 floorHook="${BASH_SOURCE[0]}"

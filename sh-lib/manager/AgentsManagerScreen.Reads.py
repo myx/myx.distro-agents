@@ -6,9 +6,7 @@
 
 ## ---- reading through operations ----
 
-## The words of one read: its operation, what the filter adds, what `l` adds, and the ids
-## in their places. The filter is the list's own: the read that fills the level of one
-## session is made without it, so that session stays in what is read whatever its state.
+## The words of one read; the fill of one session's level is unfiltered, so that session stays whatever its state.
 def readWords(entry, state, values, filtered=True):
     words = list(values.get("_operation") or entry["operation"])
     if state.activeOnly and filtered:
@@ -18,8 +16,7 @@ def readWords(entry, state, values, filtered=True):
     ## the words a feature's own switch adds: the name of its function in this namespace, asked of the state
     if entry.get("extra"):
         words.extend(globals()[entry["extra"]](state))
-    ## A PLACEHOLDER WITH NO VALUE TAKES ITS OPTION WITH IT: `--pending-id {id}` with no id is no option at all, and an empty argument is not the same as
-    ## none. The tooling that reads the list of pending replies takes no id beside its --count, and refused one that was left dangling this way.
+    ## A placeholder with no value takes its option with it: a dangling option is refused by the tooling.
     kept = []
     index = 0
     while index < len(words):
@@ -40,10 +37,7 @@ def readWords(entry, state, values, filtered=True):
             for word in words]
 
 
-## The values of the words of a read of the level at that path: {level}, its own id, and
-## {parent}, the id of the level above it; and where it is the folder of a participant of a
-## session or lies in it (its `Permissions`), the session, the member and the run of that
-## participant: {session}, {member} and {run} (participantValues).
+## {level}, {parent}, and for a participant's folder {session}, {member} and {run} (participantValues).
 def pathValues(path, state=None):
     values = {"level": path[-1] if path else "", "parent": path[-2] if len(path) > 1 else ""}
     if state is not None:
@@ -51,17 +45,14 @@ def pathValues(path, state=None):
     return values
 
 
-## The entry of READS a read is made by, from its key, or nothing: a read made for a row of
-## a level ("each") is named by its entry and, after a `|`, by the id of that row.
+## The READS entry of a key, or nothing; a row's own read is `<entry>|<row id>`.
 def readEntry(key):
     return READS.get(key) or READS.get(key.partition("|")[0]) or {}
 
 
-## The read that fills the list of a level: its key and its entry in READS, or None. A
-## level another read fills ("from") has that read.
+## The read that fills a level's list, (key, entry) or None; `from` points at another level's read.
 def listReadOf(path):
-    ## THE LEVEL'S OWN KEY FIRST, then the pattern it stands as: a level the tree names outright has its read under that name, and only an id among
-    ## them stands as `*`.
+    ## The level's own key first, then its pattern: only an id among levels stands as `*`.
     key = "list:" + levelKey(path)
     entry = READS.get(key) or READS.get("list:" + levelPattern(path))
     if entry and entry.get("from"):
@@ -70,9 +61,7 @@ def listReadOf(path):
     return (key, entry) if entry else None
 
 
-## The read a command that asks on demand asks for now ("demand" in COMMANDS): its key and
-## its entry, or None. The list shown where that is read on demand alone, else the list
-## of the folder the selection stands on where that one is.
+## The on-demand read asked for now: the shown list's, else the selected folder's, or None.
 def demandRead(state):
     shown = listReadOf(state.path)
     if shown and shown[1].get("demand"):
@@ -104,10 +93,7 @@ def shownRead(state, part):
     return row, viewReadOf(state, row, part) or {}
 
 
-## What the screen as it stands asks the tooling for: (kind, key, words) for the list of
-## the level shown, for every list that is read whatever is shown, for the view of the
-## row selected, and for what the open dialog offers, each where READS names an operation;
-## and, where `focus` is not put off, for the folder the selection stands on (focusReads).
+## What the screen asks for now, (kind, key, words): the shown list, `always` and `count` reads, row views, dialog offers.
 def wantedReads(state, focus=True):
     wanted = []
     pattern = levelPattern(state.path)
@@ -115,24 +101,18 @@ def wantedReads(state, focus=True):
     shown = listReadOf(state.path)
     if shown:
         own = shown[0] == "list:" + levelKey(state.path)
-        ## A LEVEL THAT STANDS ON ANOTHER'S READ ASKS IT IN THAT READ'S OWN WORDS, not in the words of the level showing it: the values of two sections differ,
-        ## and the one source would be read again for each of them. A read of the level's own keeps them.
+        ## A level standing on another's read asks in that read's words, so one source is not read once per level.
         stands = not own and bool((READS.get("list:" + levelKey(state.path)) or {}).get("from"))
         wanted.append((shown[1].get("kind", "list"), shown[0], readWords(shown[1], state, {} if stands else values, own)))
         for also in (READS.get("list:" + pattern) or {}).get("also", ()):
             wanted.append((READS[also].get("kind", "also"), also, readWords(READS[also], state, {})))
     elif not state.path:
-        ## the list of the section the root stands on, where the left window shows that
-        ## section from its rows ("peek"): read while it is selected, as while it is opened
+        ## The root asks the list of the section it stands on while the left window shows it (`peek`).
         row = selectedRow(state)
         peeked = READS.get("list:" + row["id"]) if row is not None and row["kind"] == "section" else None
         if peeked and peeked.get("peek"):
             wanted.append((peeked.get("kind", "list"), "list:" + row["id"], readWords(peeked, state, {})))
-    ## WHAT IS SHOWN IS WHAT IS READ: a list kept in hand for another level, and the count of another level's list, are not asked here - opening
-    ## Active Sessions reads Active Sessions and nothing else. What a level needs beyond its own read is the view of the row selected (below), and
-    ## the dialog's offers while it is open.
-    ## WHAT IS SHOWN IS WHAT IS READ - at a section: its own list and the views of its rows, and nothing of another level. At the root those lists
-    ## are shown as the root's own panels, so the root asks them: opening Active Sessions reads Active Sessions alone.
+    ## What is shown is what is read: no other level's list or count is asked here.
     for key in sorted(READS):
         entry = READS[key]
         if entry and entry.get("always") and not (shown and shown[0] == key):
@@ -160,13 +140,7 @@ def wantedReads(state, focus=True):
     return wanted
 
 
-## The reads of the folder the selection stands on in the list, a row that opens a level
-## of its own: (kind, key, words) for the list of that level, in the words it is read by
-## when it is entered, and for each of its rows that a read of every row is made for
-## ("each"). They are made while the row is selected, so that the left window shows the
-## folder from its real rows (SUMMARIES), and run as a kind of their own, "focus", beside
-## the list shown: one at a time, so a read under way for a folder that was left holds
-## the next one back and never fills another folder, since rows are kept by their level.
+## The selected folder's own reads, kind `focus`, one at a time, so the left window shows it from real rows.
 def focusReads(state):
     row = selectedRow(state)
     if row is None or not row["dive"] or row["kind"] == "up":
@@ -188,24 +162,20 @@ def focusReads(state):
     return wanted
 
 
-## The keys of the reads that are wanted for the focus alone: those wait until the
-## selection has rested on its row (restLeft).
+## Keys wanted for the focus alone: they wait until the selection rests (restLeft).
 def focusOnly(state):
     return (set(key for kind, key, words in focusReads(state))
             - set(key for kind, key, words in wantedReads(state, False)))
 
 
-## A read a dialog names, as READS names it: `list:team` is the list of the level of the plugin of that name, wherever it stands
-## (`Team Members` stands under `Magic-Team (Agents)`); a read that names no plugin is as it was written.
+## A dialog's `list:<plugin>` is that plugin's level wherever it stands; other keys are as written.
 def dialogReadKey(key):
     kind, colon, rest = key.partition(":")
     level = pluginLevel(rest) if kind == "list" and colon else None
     return kind + colon + level if level else key
 
 
-## The reads of the open dialog: the key in READS and the values of each entry it names
-## that gives an operation. A name that holds {kind} is the entry of the kind of what the
-## dialog was opened on, its "target", and is asked by the id of that.
+## The open dialog's reads and their values; `{kind}` names the entry of the dialog's target.
 def dialogReads(state):
     if state.dialog is None:
         return []
@@ -218,10 +188,7 @@ def dialogReads(state):
     return reads
 
 
-## The read of a part of the left pane for that row, "view" its facts or "feed" its lines:
-## its entry in READS, or None. A row that does not carry what the entry needs has none,
-## and neither has a run with no id of its own to ask by, nor a member whose workspace
-## cannot be reached, which its read refuses.
+## The left pane's `view` or `feed` read for a row, or None where the row cannot be asked for it.
 def viewReadOf(state, row, part):
     if row is None or row["kind"] == "up":
         return None
@@ -238,34 +205,28 @@ def viewReadOf(state, row, part):
     return entry
 
 
-## Whether a read is one that is made seldom and is not the list shown now: such a one
-## was read when the screen started, and nothing asks for it again.
+## A `seldom` read that is not the shown list: read at start and not asked again.
 def seldomNow(state, key):
     return bool((READS.get(key) or {}).get("seldom")) and key != (listReadOf(state.path) or ("",))[0]
 
 
-## What is shown is read at the next chance, whatever the period says; a list that is only stood on is read when it was wanted, unless the caller
-## says the change was in what stands on it too (`standToo`, after an action).
+## Forces what is shown to be read at the next turn; with `standToo`, what it stands on too.
 def readNow(state, standToo=False):
     shown = listReadOf(state.path)
     for kind, key, words in wantedReads(state):
         ## A LIST THE LEVEL ONLY STANDS ON IS NOT WHAT CHANGED: its own page reads it and holds it for its period.
         if shown and key == shown[0] and shown[0] != "list:" + levelKey(state.path) and not standToo:
             continue
-        ## A READ MADE ONCE IS NOT ASKED AGAIN IN THE SAME WORDS: forcing it at every rest put the same question to the tooling again and again. A
-        ## selection that changes brings other words, and that read is made.
+        ## A `once` read is not forced again in the same words.
         if (READS.get(key) or {}).get("once") and state.answered.get(key) and (state.started.get(key) or {}).get("words") == words:
             continue
-        ## A READ THAT HAS ANSWERED IN THESE WORDS IS NOT FORCED AGAIN: the move that brought the user here does not change what it asks, and
-        ## asking it again is the same question twice. After an action (standToo) it is: the action may have changed its answer.
+        ## A read answered in these words is not forced again, except after an action (standToo).
         answered = state.answered.get(key) or (key in state.levelsOf and (state.started.get(key) or {}).get("words") == words)
         if answered and (state.started.get(key) or {}).get("words") == words and not standToo:
             continue
-        ## one that is read on demand alone is asked for by its own command, not by this;
-        ## neither is one that is read seldom, but while it is the list shown
+        ## On-demand reads are asked by their own command, and seldom ones only while shown.
         if not (READS.get(key) or {}).get("demand") and not seldomNow(state, key):
-            ## A LEVEL THAT STANDS ON ANOTHER LEVEL'S READ FORCES THAT READ: the section's own key is an alias, and the list it stands on is what
-            ## an action must ask again - asking the alias started nothing, which left the list as it was before the action.
+            ## A level standing on another's read forces that read: the alias key starts nothing.
             state.forced.add((READS.get(key) or {}).get("from") or key)
     ## a read that decides what stands in the list at all is asked again at each of these: what the user changed, or the refresh, may have changed it
     for key, entry in READS.items():
@@ -273,10 +234,7 @@ def readNow(state, standToo=False):
             state.forced.add(key)
 
 
-## How long the selection must still rest on its item before the reads of that one item
-## start, and the read of the folder it stands on: 0 once it has rested, and where
-## nothing is read of the item. Which item the selection rests on, and since when, is
-## noted here.
+## Seconds the selection must still rest before the reads of its item start; 0 where it has rested or none are due.
 def restLeft(state, now):
     return restOf(state, now, bool(focusOnly(state)))
 
@@ -295,12 +253,7 @@ def restOf(state, now, focused):
     return max(0.0, REST_SECONDS - (now - state.restSince))
 
 
-## How long the screen waits for a key before its next turn: its turn time, or less where
-## the selection rests and the reads of its item are due sooner than that. A screen that has
-## heard nothing for a second and has nothing reading turns once a second: a key ends this
-## wait at once, so nothing a person does waits on it, and an idle screen costs a fifth.
-## The turn of a screen that is waiting on the tooling: the spinner turns eight times a second, and a turn this short shows every frame of it. The
-## terminal is sent only the cells that changed (curses keeps the difference), so a short turn costs the spinner, not the screen.
+## Seconds to wait for a key: short while reading or until the item's reads are due, long on an idle screen.
 WAITING_TURN_SECONDS = 0.125
 
 
@@ -315,17 +268,10 @@ def keyWait(state, now):
     return TURN_SECONDS
 
 
-## Starts each read that is due and whose kind is free: one never made, one asked for now,
-## one whose words have changed, one whose period has passed. Two of one kind never run at
-## once: a read that is due while its kind runs waits for the turn after that one ends.
-## The reads of one item, its facts and its lines, wait until the selection has rested on
-## it (restLeft): a selection that runs down a list starts none of them on its way. So
-## does the read of a folder that has the focus and is not shown (focusOnly), and that
-## one is made once for each time the selection comes to rest on its row: while the
-## selection stays there its period starts it no more.
+## Starts each due read whose kind is free; reads of one item and of a focused folder wait until the selection rests.
 def startDueReads(state, reader, now):
-    resting = restLeft(state, now) > 0
     focused = focusOnly(state)
+    resting = restOf(state, now, bool(focused)) > 0
     came = state.restKey != state.focusSeen
     held = False
     for kind, key, words in wantedReads(state):
@@ -333,26 +279,17 @@ def startDueReads(state, reader, now):
             held = held or key in focused
             continue
         last = state.started.get(key)
-        ## a read that is made once is not due again because its period has passed; neither
-        ## is one that is read seldom, but while it is the list shown
+        ## A `once` read is never due by its period, nor a seldom one unless shown.
         once = readEntry(key).get("once") or seldomNow(state, key) or (key in focused and not came)
         ## the period runs from the end of the last read, three times its length where that is longer: a slow read never runs back to back
         took = last["ended"] - last["at"] if last and "ended" in last else 0.0
-        ## A READ MAY KEEP ITS OWN PERIOD, and it wins over the screen's: what every section stands on is read once and held for that long, and a section
-        ## opened after it takes that answer rather than make the same read again.
+        ## A read's own `period` wins over the screen's.
         declared = (readEntry(key) or {}).get("period")
         aged = now - last.get("ended", last["at"]) >= (declared if declared else max(REFRESH_SECONDS, 3 * took)) and not once if last else False
         due = key in state.forced or (not (READS.get(key) or {}).get("demand") and (last is None or last["words"] != words or aged))
-        ## the two calls of one participant read are not started here: this path never sees its words.
-        ## THE SAME QUESTION ANSWERED ONCE: another key of the screen may name this operation in these very words, and its answer serves this key
-        ## too, instead of the tooling being asked again.
-        ## A LIST KEEPS ITS OWN PERIOD: only the reads of an item are shared this way, since a list must be asked again when its period passes or its
-        ## order changes.
+        ## A list is asked again when its period passes; an item's read may share an answer to the same words.
         shared = state.answersByWords.get(tuple(words))
-        ## THE SHARE LASTS WHILE THE ANSWER IS FRESH, NEVER LONGER: an item's facts are read again when its period passes (the session's state, the
-        ## agents in it and the lists it holds change under it), and a share kept for ever left the pane of a live session as it was when opened.
-        ## THE SHARE SERVES A RE-AKSK, NEVER A REFRESH: an action that forced the read again, or a key asking what another just answered, shares it;
-        ## a read whose period has passed is asked again, which is what keeps a live session's pane current.
+        ## A shared answer serves only while fresh: it serves a repeated ask, never a refresh.
         if due and key.startswith(("view:", "feed:", "acts:", "fact:")) and shared is not None and not aged:
             if key not in state.answered:
                 applyResult(state, dict(shared, key=key))
@@ -364,9 +301,7 @@ def startDueReads(state, reader, now):
         state.focusSeen = state.restKey
 
 
-## Starts the action that waits for its start, where none runs: one at a time, in the
-## order they were asked for. A request that waits for the answer to it runs apart, as kind
-## "escalation", one at a time too, so no other action waits behind it.
+## Starts waiting actions, one of a kind at a time; a request waiting for an answer runs as `escalation`.
 def startCalls(state, reader):
     for call in list(state.calls):
         kind = call.get("kind", "action")
@@ -385,8 +320,7 @@ def startCalls(state, reader):
         follow["stop"] = "sent" if reader.signal("follow", signal.SIGUSR1) else None
 
 
-## The line a failed call is shown by: its first line that says ERROR, else the first line
-## it wrote at all.
+## A failed call's line: its first ERROR line, else its first line.
 def firstErrorLine(errorText, outputText, status):
     lines = [line.strip() for line in errorText.splitlines() if line.strip()]
     for line in lines:
@@ -398,9 +332,7 @@ def firstErrorLine(errorText, outputText, status):
     return "ended with status %d and wrote nothing" % status
 
 
-## What a failed call wrote, whole, as the paragraphs of a box: the operation with its
-## words, and every line it wrote as an error, or the one line it is shown by where it
-## wrote none.
+## A failed call's box: the operation, then every error line it wrote.
 def failureLines(result):
     said = [line.strip() for line in result.get("said", "").splitlines() if line.strip()]
     return [("operation", " ".join(result["words"]))] + (said or [result["error"]])
@@ -411,11 +343,7 @@ def formApplies(formFacts, state):
     return formFacts["applies"] == "always" or (state.dialog is not None and state.dialog["name"] in READING_DIALOGS)
 
 
-## One call that has ended, taken into the state. A good list becomes the rows of its
-## level. A failed call leaves what the last good one gave, marks it as old, and what it
-## wrote is shown whole in a box, once while it fails in the same words. An answer for a view that is no longer selected is dropped, and so is one
-## asked with other words than are wanted now, which is then asked again. The answer of
-## an action goes to applyCall.
+## Takes one ended call into the state; a failed read keeps the last rows and is shown once while it fails the same way.
 def applyResult(state, result):
     key = result["key"]
     if result.get("status") == 0 and not key.startswith("action:"):
@@ -429,15 +357,13 @@ def applyResult(state, result):
     wantedNow = dict((wantedKey, words) for kind, wantedKey, words in wantedReads(state))
     if key.partition(":")[0] in VIEW_PARTS and key not in wantedNow:
         return
-    ## AN ANSWER ASKED FOR IN THESE WORDS IS TAKEN, whatever the screen wants by the time it comes: a selection that moved while the read ran asked for the
-    ## same list in its own words, and dropping the answer here is what made the one source read again for the next section.
+    ## An answer asked in these words is taken even where the selection has since moved on.
     startedWords = (state.started.get(key) or {}).get("words")
     if key in wantedNow and wantedNow[key] != result["words"] and result["words"] != startedWords:
         state.forced.add(key)
         return
     if key.startswith("plan:"):
-        ## what a kill would do is its confirmation's own: that says what was read, or that
-        ## it could not be, and no box does
+        ## A kill plan's result is for its confirmation, which says what failed; no box.
         state.plans[key] = {"words": result["words"], "rows": parseKillRows(result["text"]),
                             "error": result["error"] if result["status"] != 0 else ""}
         return
@@ -455,8 +381,7 @@ def applyResult(state, result):
                                 "error": result["error"] if result["status"] != 0 else ""}
         return
     if readEntry(key).get("rows") in PLAN_FORMS:
-        ## what an app feature's form reads, kept as the form of that feature takes it: whether its answer
-        ## counts always or only while a reading dialog is open is the form's own fact, not this branch's.
+        ## An app feature's form read, kept by that feature's own rule of when it applies (formApplies).
         planRow = PLAN_FORMS[readEntry(key)["rows"]]
         if formApplies(planRow, state):
             state.plans[key] = {"words": result["words"], "rows": planRow["parse"](result["text"]),
@@ -508,21 +433,12 @@ def applyResult(state, result):
             state.view["feed"] = parseTranscriptRead(result["text"])
             buildFeed(state, row)
         else:
-            ## a text shown as it is, or rendered where it is Markdown: set out here at once, so a
-            ## checklist that has just answered is its lines and not an empty pane -- followSelection
-            ## sets it out too, whenever the selection moves.
+            ## A text shown as it is or as Markdown, set out at once so an answered pane is not left empty.
             state.view["text"] = result["text"]
             viewText(state, row)
 
 
-## The one part of the screen that calls the tooling. An operation of the dispatcher runs
-## as a process of its own, with no input, or with what was typed as its input from a
-## file, and its output kept in files, so a call never holds a key and never fills a pipe;
-## what it wrote is taken when it has ended. One call of a kind at a time. Every call is
-## cut off from the terminal's signals, a session of its own: an interrupt or a quit typed
-## at the terminal, for the screen or for a child that has the terminal, ends no call. A
-## call that acts is besides not ended with the screen: what was confirmed is carried out
-## whole.
+## The one part that calls the tooling: one process of a kind, output in files, own session; an action outlives the screen.
 class OperationReader:
     ## The kinds of call that act, and so run on when the screen ends.
     LASTING = ("action",)
@@ -533,9 +449,7 @@ class OperationReader:
         self.running = {}
         self.ended = []
 
-    ## Where a call's files are kept: the workspace's own scratch folder, .local/agents/scratch,
-    ## never the system's temp folder. The workspace is the screen's own, else the one MMDAPP
-    ## names; with neither there is no folder, and no call is started.
+    ## A call's files go to the workspace's .local/agents/scratch, never the system temp; None where there is none.
     def scratch(self):
         root = self.workspace or os.environ.get("MMDAPP", "")
         if not root or not os.path.isdir(root):
@@ -554,8 +468,7 @@ class OperationReader:
         return dict((kind, call["key"]) for kind, call in self.running.items())
 
     def start(self, kind, key, words, inputText=None):
-        ## ONE QUESTION ONCE: another key may name the same operation in the same words - the frontmatter of a routine and its own view, a session
-        ## and its participant - and while that answer is out it serves both. This is the one place every call of the screen passes.
+        ## One question once: a call already running in the same words serves every key. Every call passes here.
         for other in self.running.values():
             if list(other.get("words") or ()) == list(words):
                 return False
@@ -575,11 +488,9 @@ class OperationReader:
             inputFile.write(inputText.encode("utf-8", "replace"))
             inputFile.flush()
             inputFile.seek(0)
-        ## THE STORE OF THE TEAM DATA IS NAMED FOR THE OPERATION: an operation that reads the vault finds it by MDAT_DATA_ROOT, and a screen started
-        ## without it gave every epic item "no data" - the list found the files, the read of the same name did not.
+        ## The team data root is named for the operations that read the vault: without it they find no data.
         childEnv = dict(os.environ)
-        ## THE STORE IS NAMED FOR THE OPERATIONS THAT READ IT, and only for them: setting it for every call moved the store the session list reads,
-        ## and the screen answered "No sessions." over a full store.
+        ## Only for those: set for every call it moves the store the session list reads.
         vaultOp = any(word in ("epic-list", "epic-read", "vault-item-list", "vault-item-read", "teamdata-read", "board-item-list") for word in words)
         if vaultOp and not childEnv.get("MDAT_DATA_ROOT"):
             dataRoot = self.workspace or os.environ.get("MMDAPP", "")
@@ -621,10 +532,7 @@ class OperationReader:
                             "error": firstErrorLine(errorText, outputText, status) if status != 0 else ""})
         return results
 
-    ## A call whose output is followed as it comes (the big output dialog): its standard
-    ## output and its standard error go into one pipe, so its lines keep the order they were
-    ## written in; at each turn what the pipe holds is taken, and the call is never waited
-    ## for. Cut off from the terminal's signals as every call is.
+    ## A followed call: stdout and stderr in one pipe, taken at each turn, never waited for.
     def follow(self, kind, key, words, inputText=None):
         if kind in self.running:
             return False
@@ -656,9 +564,7 @@ class OperationReader:
                               "output": process.stdout, "error": None}
         return True
 
-    ## What a followed call wrote since the last turn, as a result with its "chunk"; and,
-    ## once it has ended, the rest it left in the pipe and a result with its status and how
-    ## long it ran. Its end is taken first, so what it wrote before it is all in the pipe.
+    ## The followed call's new output as `chunk`; at its end, the rest and its status and duration.
     def followed(self, kind, call):
         status = call["process"].poll()
         data = []
@@ -698,8 +604,7 @@ class OperationReader:
         keptFile.close()
         return text
 
-    ## The screen ends: a read still running is ended with it. A call that acts runs on to
-    ## its own end: a kill or a start is never left half done.
+    ## The screen ends: reads are ended with it, actions run to their own end.
     def stop(self):
         for kind, call in self.running.items():
             if kind not in self.LASTING:

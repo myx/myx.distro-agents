@@ -39,7 +39,7 @@ AgentsToolsDutyBatchReadyPickInto(){ ## variable, member, the session to leave o
 	local pickOne pickBest="" pickBestAt="" pickAt="" pickNow="" pickTtl="${MDAT_DUTY_READY_TTL_SECONDS:-900}"
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	case "$pickTtl" in ''|*[!0123456789]*) pickTtl=900 ;; esac
+	case "$pickTtl" in ''|*[!0-9]*) pickTtl=900 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 1
 	[ -f "$MMDAPP/.local/agents/schedule/duty-batch/$2.list" ] || return 1
 	type AgentsTranscriptNowInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include" || return 1
@@ -50,7 +50,7 @@ AgentsToolsDutyBatchReadyPickInto(){ ## variable, member, the session to leave o
 		[ "$pickOne" != "${3:-}" ] || continue
 		[ -f "$MMDAPP/.local/agents/schedule/duty-batch/$2/$pickOne" ] || continue
 		IFS= read -r pickAt < "$MMDAPP/.local/agents/schedule/duty-batch/$2/$pickOne" || :
-		case "$pickAt" in ''|*[!0123456789]*) continue ;; esac
+		case "$pickAt" in ''|*[!0-9]*) continue ;; esac
 		## Inside the TTL a session is ready only once its chat moved under the mark, and only here is that reader reached. The mark
 		## handed over is this batch's own record, so no path of the session store leaves its own concern.
 		if [ $(( pickNow - pickAt )) -lt "$pickTtl" ] ; then

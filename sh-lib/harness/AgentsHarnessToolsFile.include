@@ -7,10 +7,10 @@
 ## Skill both take one; Read passes numbered, for cat -n lines, and Skill does not.
 AgentsHarnessReadRange(){ ## path, offset, limit, optional numbered, optional rest hint, optional byte cap (default: the reader's own)
 	local rangeOffset="${2:-1}" rangeLimit="$3"
-	if { case "$rangeOffset" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } || [ "$rangeOffset" -lt 1 ] ; then
+	if { case "$rangeOffset" in ''|*[!0-9]*) true ;; *) false ;; esac ; } || [ "$rangeOffset" -lt 1 ] ; then
 		printf 'ERROR: offset must be a whole line number counting from 1, got: %s\n' "$rangeOffset" ; return 0
 	fi
-	if [ -n "$rangeLimit" ] && { { case "$rangeLimit" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } || [ "$rangeLimit" -lt 1 ] ; } ; then
+	if [ -n "$rangeLimit" ] && { { case "$rangeLimit" in ''|*[!0-9]*) true ;; *) false ;; esac ; } || [ "$rangeLimit" -lt 1 ] ; } ; then
 		printf 'ERROR: limit must be a whole number of lines, at least 1, got: %s\n' "$rangeLimit" ; return 0
 	fi
 	## Digits by the checks above and the mode a literal, so there is nothing here for -v to backslash-decode.
@@ -28,7 +28,7 @@ AgentsHarnessToolRead(){ ## path, offset, limit, pages, file_path, max_bytes
 	fi
 	## max_bytes sets the size of the block this one call returns, from 1024 bytes up to the reader's own cap, never more than a plain read returns; without it the cap is the reader's own.
 	if [ -n "$toolMaxBytes" ] ; then
-		if { case "$toolMaxBytes" in *[!0123456789]*) true ;; *) false ;; esac ; } || [ "${#toolMaxBytes}" -gt 9 ] || [ "$toolMaxBytes" -lt 1024 ] || [ "$toolMaxBytes" -gt "$harnessReadCap" ] ; then
+		if { case "$toolMaxBytes" in *[!0-9]*) true ;; *) false ;; esac ; } || [ "${#toolMaxBytes}" -gt 9 ] || [ "$toolMaxBytes" -lt 1024 ] || [ "$toolMaxBytes" -gt "$harnessReadCap" ] ; then
 			printf 'ERROR: max_bytes must be a whole number of bytes from 1024 up to %s, got: %s. Correct it and call again, or leave it out for the default of %s. Nothing was read.\n' "$harnessReadCap" "$toolMaxBytes" "$harnessReadCap" ; return 0
 		fi
 		toolCap="$toolMaxBytes"
@@ -65,7 +65,7 @@ AgentsHarnessToolRead(){ ## path, offset, limit, pages, file_path, max_bytes
 			## N or N-M, at most 20 pages. Without pages the first 11 are read, only to prove there are no more than 10.
 			pdfFirst="${toolPages%%-*}" ; pdfLast="${toolPages#*-}"
 			[ -n "$toolPages" ] || { pdfFirst=1 ; pdfLast=11 ; }
-			if { case "$pdfFirst" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } || { case "$pdfLast" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } || [ "$pdfFirst" -lt 1 ] || [ "$pdfLast" -lt "$pdfFirst" ] || [ $(( 10#$pdfLast - 10#$pdfFirst )) -ge 20 ] ; then
+			if { case "$pdfFirst" in ''|*[!0-9]*) true ;; *) false ;; esac ; } || { case "$pdfLast" in ''|*[!0-9]*) true ;; *) false ;; esac ; } || [ "$pdfFirst" -lt 1 ] || [ "$pdfLast" -lt "$pdfFirst" ] || [ $(( 10#$pdfLast - 10#$pdfFirst )) -ge 20 ] ; then
 				printf 'ERROR: pages must be one page number or a range such as 1-5, counting from 1, at most 20 pages per request, got: %s\n' "$toolPages" ; return 0
 			fi
 			## Pages each ended by a form feed, from PDFKit on macOS or pdftotext elsewhere.
@@ -210,12 +210,12 @@ AgentsHarnessChangeHold(){ ## tool, resolved target, the file as it stands (empt
 		case "$holdLine" in
 			"HELD "*)
 				[ -z "$holdId" ] || continue
-				[[ "$holdLine" =~ ^HELD\ ([0123456789abcdef-]*)$ ]] || continue
+				[[ "$holdLine" =~ ^HELD\ ([0-9abcdef-]*)$ ]] || continue
 				holdId="${BASH_REMATCH[1]}"
 			;;
 			"SHOWN "*)
 				[ -z "$holdShown" ] || continue
-				[[ "$holdLine" =~ ^SHOWN\ ([0123456789]*\ [0123456789]*)$ ]] || continue
+				[[ "$holdLine" =~ ^SHOWN\ ([0-9]*\ [0-9]*)$ ]] || continue
 				holdShown="${BASH_REMATCH[1]}"
 			;;
 		esac
@@ -364,7 +364,7 @@ AgentsHarnessToolEditRun(){
 		if [ -n "$toolOld$toolNew" ] || [ "$toolAll" = "true" ] || [ "$toolAll" = "1" ] ; then
 			printf 'ERROR: edits was given together with a top-level old_string, new_string or replace_all -- use one form: every change inside edits, each with its own replace_all, or one change at the top level. Nothing was written.\n' ; return 0
 		fi
-		case "$editsCount" in ''|*[!0123456789]*) editsCount=0 ;; esac
+		case "$editsCount" in ''|*[!0-9]*) editsCount=0 ;; esac
 		if [ "$editsCount" = "0" ] ; then
 			printf 'ERROR: edits is an empty list -- give at least one edit, each with old_string and new_string. Nothing was written.\n' ; return 0
 		fi
@@ -517,18 +517,21 @@ AgentsHarnessToolEdit(){
 ## as missing rather than collapsing into "the pattern matched nothing".
 AgentsHarnessToolGlob(){
 	type AgentsHarnessReadGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
-	local toolPattern="$1" toolPath="${2:-$PWD}" toolLong="$3" toolBytes globStat globLine globSlice
+	local toolPattern="$1" toolPath="${2:-$PWD}" toolLong="$3" toolBytes globStat=() globLine globSlice
 	AgentsHarnessReadGate Glob "$toolPath" || return 0
 	toolPath="$harnessResolvedPath"
 	if [ ! -d "$toolPath" ] ; then
 		printf 'ERROR: no such directory: %s\n' "$toolPath" ; return 0
 	fi
+	## One stat run for a batch of paths: GNU takes `-c`, BSD takes `-f`.
+	globStat=( -f '%m %N' )
+	! stat -c %Y / > /dev/null 2>&1 || globStat=( -c '%Y %n' )
 	## find -L, since a member entry is a symlinked folder; oldest first by mtime; a slash pattern is path-anchored.
 	case "$toolPattern" in
-		'')  find -L "$toolPath/" -maxdepth 1 2> /dev/null | while IFS= read -r globPath ; do printf '%s\t%s\n' "$( date -r "$globPath" +%s 2> /dev/null )" "$globPath" ; done || : ;;
-		*/*) find -L "$toolPath/" -type f | GLOB_ROOT="$toolPath/" GLOB_PATTERN="$toolPattern" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessGlobFilterInline.awk" | while IFS= read -r globPath ; do printf '%s\t%s\n' "$( date -r "$globPath" +%s 2> /dev/null )" "$globPath" ; done ;;
-		*)   find -L "$toolPath/" -type f -name "$toolPattern" 2> /dev/null | while IFS= read -r globPath ; do printf '%s\t%s\n' "$( date -r "$globPath" +%s 2> /dev/null )" "$globPath" ; done || : ;;
-	esac 2> "$harnessScratch/glob.err" | LC_ALL=C sort -n | LC_ALL=C awk '{ sub(/^[0-9]+\t/, "") ; print ; }' > "$harnessScratch/glob.out"
+		'')  find -L "$toolPath/" -maxdepth 1 2> /dev/null | LC_ALL=C tr '\n' '\000' | xargs -0 -r stat -L "${globStat[@]}" 2> /dev/null || : ;;
+		*/*) find -L "$toolPath/" -type f | GLOB_ROOT="$toolPath/" GLOB_PATTERN="$toolPattern" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessGlobFilterInline.awk" | LC_ALL=C tr '\n' '\000' | xargs -0 -r stat -L "${globStat[@]}" 2> /dev/null ;;
+		*)   find -L "$toolPath/" -type f -name "$toolPattern" 2> /dev/null | LC_ALL=C tr '\n' '\000' | xargs -0 -r stat -L "${globStat[@]}" 2> /dev/null || : ;;
+	esac 2> "$harnessScratch/glob.err" | LC_ALL=C sort -n | LC_ALL=C awk '{ sub(/^[0-9]+ /, "") ; print ; }' > "$harnessScratch/glob.out"
 	## find -ls over the sorted paths, in slices well under any argv limit; every path is absolute, so none reads as an expression.
 	if [ -n "$toolLong" ] ; then
 		globSlice=()
@@ -632,16 +635,16 @@ AgentsHarnessToolGrep(){ ## pattern, path, context, before, after, ignore_case, 
 	## A per-side value wins over -C, which otherwise sets both sides.
 	[ -n "$toolBefore" ] || toolBefore="$toolContext"
 	[ -n "$toolAfter" ] || toolAfter="$toolContext"
-	if [ -n "$toolBefore" ] && { case "$toolBefore" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
+	if [ -n "$toolBefore" ] && { case "$toolBefore" in ''|*[!0-9]*) true ;; *) false ;; esac ; } ; then
 		printf 'ERROR: -B/before/-C/context must be a whole number of lines, got: %s\n' "$toolBefore" ; return 0
 	fi
-	if [ -n "$toolAfter" ] && { case "$toolAfter" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
+	if [ -n "$toolAfter" ] && { case "$toolAfter" in ''|*[!0-9]*) true ;; *) false ;; esac ; } ; then
 		printf 'ERROR: -A/after/-C/context must be a whole number of lines, got: %s\n' "$toolAfter" ; return 0
 	fi
-	if { case "$toolHeadLimit" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
+	if { case "$toolHeadLimit" in ''|*[!0-9]*) true ;; *) false ;; esac ; } ; then
 		printf 'ERROR: head_limit must be a whole number of lines or entries, got: %s\n' "$toolHeadLimit" ; return 0
 	fi
-	if { case "$toolOffset" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
+	if { case "$toolOffset" in ''|*[!0-9]*) true ;; *) false ;; esac ; } ; then
 		printf 'ERROR: offset must be a whole number of lines or entries, got: %s\n' "$toolOffset" ; return 0
 	fi
 	if [ "$toolMode" = content ] ; then

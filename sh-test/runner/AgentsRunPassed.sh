@@ -15,14 +15,14 @@ while [ $# -gt 0 ] ; do
 		--sweep-rigs|--sweep-rigs-list)
 			runSweep="$1" ; shift
 			if [ $# -gt 0 ] ; then
-				case "$1" in ''|*[!0123456789]*) echo "⛔ ERROR: AgentsRunTests.sh: $runSweep takes a number of hours: $1" >&2 ; exit 1 ;; esac
+				case "$1" in ''|*[!0-9]*) echo "⛔ ERROR: AgentsRunTests.sh: $runSweep takes a number of hours: $1" >&2 ; exit 1 ;; esac
 				runSweepHours="$1" ; shift
 			fi
 		;;
 		-w|--workers) runWorkers="$2" ; shift 2 ;;
 		-t|--timeout) runTimeout="$2" ; shift 2 ;;
 		--stall-margin)
-			case "$2" in ''|*[!0123456789]*) echo "⛔ ERROR: AgentsRunTests.sh: --stall-margin takes a number of seconds: $2" >&2 ; exit 1 ;; esac
+			case "$2" in ''|*[!0-9]*) echo "⛔ ERROR: AgentsRunTests.sh: --stall-margin takes a number of seconds: $2" >&2 ; exit 1 ;; esac
 			runStallMargin="$2" ; shift 2
 		;;
 		--passed) runPassed=1 ; shift ;;
@@ -38,7 +38,7 @@ runHandLock="$MMDAPP/.local/temp/suite-run.lock"
 runTicket="" runDir="" runChecks=""
 runSlotDir="${HOME:-}/.agents/magic-team/suite-workers"
 runSlotDefault="$( sysctl -n hw.ncpu 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2 )"
-case "$runSlotDefault" in ''|*[!0123456789]*) runSlotDefault=2 ;; esac
+case "$runSlotDefault" in ''|*[!0-9]*) runSlotDefault=2 ;; esac
 runSlotDefault=$(( runSlotDefault / 2 ))
 [ "$runSlotDefault" -ge 1 ] || runSlotDefault=1
 runTestLock="$MMDAPP/.local/temp/one-test-run.lock"

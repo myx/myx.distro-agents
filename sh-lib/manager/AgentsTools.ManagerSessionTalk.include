@@ -55,7 +55,7 @@ case "$1" in
 						set +e ; return 1
 					fi
 					case "$2" in
-						*[!abcdefghijklmnopqrstuvwxyz0123456789-]*|-*)
+						*[!a-z0-9-]*|-*)
 							echo "⛔ ERROR: $MDSC_CMD $messageOp: --to names a participant by its name, got '$2' -- nothing was left" >&2
 							set +e ; return 1
 						;;

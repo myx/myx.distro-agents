@@ -5,6 +5,8 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
+## RANGES ARE EXACT: under C collation [A-Z] holds capitals only; the text keeps the caller's character set.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 
 runTestDir="${MDAT_SUITE_TESTDIR:?⛔ ERROR: AgentsRunTests.sh: MDAT_SUITE_TESTDIR is not set -- run this through AgentsRunTests.sh}"
 runWorkers="" runTimeout=900 runStallMargin=120 runYieldBound=120 runWait=""
@@ -15,7 +17,7 @@ while [ $# -gt 0 ] ; do
 		-w|--workers) runWorkers="$2" ; shift 2 ;;
 		-t|--timeout) runTimeout="$2" ; shift 2 ;;
 		--stall-margin)
-			case "$2" in ''|*[!0123456789]*) echo "⛔ ERROR: AgentsRunTests.sh: --stall-margin takes a number of seconds: $2" >&2 ; exit 1 ;; esac
+			case "$2" in ''|*[!0-9]*) echo "⛔ ERROR: AgentsRunTests.sh: --stall-margin takes a number of seconds: $2" >&2 ; exit 1 ;; esac
 			runStallMargin="$2" ; shift 2
 		;;
 		--wait) runWait=1 ; shift ;;
@@ -32,7 +34,7 @@ runHandLock="$MMDAPP/.local/temp/suite-run.lock"
 runTicket="" runDir="" runCount=""
 runSlotDir="${HOME:-}/.agents/magic-team/suite-workers"
 runSlotDefault="$( sysctl -n hw.ncpu 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2 )"
-case "$runSlotDefault" in ''|*[!0123456789]*) runSlotDefault=2 ;; esac
+case "$runSlotDefault" in ''|*[!0-9]*) runSlotDefault=2 ;; esac
 runSlotDefault=$(( runSlotDefault / 2 ))
 [ "$runSlotDefault" -ge 1 ] || runSlotDefault=1
 ## The workspace's member folder, so the starting session's member set reaches no test or pass key.
@@ -107,7 +109,7 @@ AgentsRunTestPath(){ ## test name
 }
 
 AgentsRunRunnerAlive(){ ## pid -- rc 0 while a process of that pid is running this runner
-	case "$1" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$1" in ''|*[!0-9]*) return 1 ;; esac
 	## A run starts its script as `bash <script> <args>`, so the second word of its command line names the script.
 	local aliveArgs aliveWord
 	aliveArgs="$( ps -p "$1" -ww -o args= 2>/dev/null )" || :
@@ -158,8 +160,8 @@ AgentsRunSessionEnded(){ ## session -- rc 0 where this workspace's records say t
 AgentsRunTicketState(){ ## ticket file, the lane holders now on one line (AgentsRunLaneHolders) -- `alive`, `own`, `gone`, `ended`, `held` or `stalled`
 	local ticketSession="" ticketSince="" ticketStamp ticketClock ticketAge ticketBeat="" ticketPid="" ticketPstart="" ticketKind="" ticketKey ticketValue ticketLine
 	local ticketHold=${MDAT_SUITE_QUEUE_HOLD_SECONDS:-21600} ticketStall=${MDAT_SUITE_QUEUE_STALL_SECONDS:-3600}
-	case "$ticketHold" in ''|*[!0123456789]*) ticketHold=21600 ;; esac
-	case "$ticketStall" in ''|*[!0123456789]*) ticketStall=3600 ;; esac
+	case "$ticketHold" in ''|*[!0-9]*) ticketHold=21600 ;; esac
+	case "$ticketStall" in ''|*[!0-9]*) ticketStall=3600 ;; esac
 	## Every waiter judges every ticket at every pass: shell reads and at most one process (rigQueueTicketState).
 	while IFS='=' read -r ticketKey ticketValue ; do
 		case "$ticketKey" in
@@ -172,7 +174,7 @@ AgentsRunTicketState(){ ## ticket file, the lane holders now on one line (Agents
 	done 2> /dev/null < "$1"
 	## A ticket with no session line was never written whole, and holds nobody's place.
 	[ -n "$ticketSession" ] || { printf 'gone' ; return 0 ; }
-	case "$ticketSession" in *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) printf 'gone' ; return 0 ;; esac
+	case "$ticketSession" in *[!A-Za-z0-9._-]*) printf 'gone' ; return 0 ;; esac
 	## This session's own ticket is no place ahead, unless its process died.
 	if [ "$ticketSession" = "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-none}}" ] ; then
 		if [ -n "$ticketPid" ] && [ -n "$ticketPstart" ] && [ "$( ps -o lstart= -p "$ticketPid" 2> /dev/null | LC_ALL=C awk '{ $1 = $1 ; print ; }' )" != "$ticketPstart" ] ; then printf 'gone' ; else printf 'own' ; fi
@@ -180,22 +182,22 @@ AgentsRunTicketState(){ ## ticket file, the lane holders now on one line (Agents
 	fi
 	## The round's clock, set once per pass by the waiting loop; a reader called alone takes its own.
 	ticketClock="${runQueueClock:-}"
-	case "$ticketClock" in ''|*[!0123456789]*) ticketClock="$( date +%s )" || { printf 'alive' ; return 0 ; } ;; esac
+	case "$ticketClock" in ''|*[!0-9]*) ticketClock="$( date +%s )" || { printf 'alive' ; return 0 ; } ;; esac
 	## A ticket naming `none` has no record, and is judged by its age and beat.
 	if [ "$ticketSession" != none ] ; then
 		AgentsRunSessionEnded "$ticketSession" && { printf 'ended' ; return 0 ; }
 	fi
 	## The hold limit, from the epoch in the ticket's name, else its `since`; zero-padded, so base ten.
 	ticketStamp="${1##*/}" ; ticketStamp="${ticketStamp#0[abc]-}" ; ticketStamp="${ticketStamp%%.*}"
-	case "$ticketStamp" in ''|*[!0123456789]*) ticketStamp="" ;; *) ticketStamp="$(( 10#$ticketStamp ))" ;; esac
+	case "$ticketStamp" in ''|*[!0-9]*) ticketStamp="" ;; *) ticketStamp="$(( 10#$ticketStamp ))" ;; esac
 	[ -n "$ticketStamp" ] || [ -z "$ticketSince" ] || ticketStamp="$( date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$ticketSince" '+%s' 2> /dev/null || date -u -d "$ticketSince" '+%s' 2> /dev/null )" || :
 	case "$ticketStamp" in
-		''|*[!0123456789]*) ticketStamp="" ;;
+		''|*[!0-9]*) ticketStamp="" ;;
 		*) ticketAge=$(( ticketClock - ticketStamp )) ; [ "$ticketAge" -le "$ticketHold" ] || { printf 'held' ; return 0 ; } ;;
 	esac
 	## A beat under two minutes old is a live waiter, and costs nothing more.
 	[ ! -f "$1.beat" ] || while read -r ticketLine ; do ticketBeat="$ticketLine" ; done 2> /dev/null < "$1.beat"
-	case "$ticketBeat" in ''|*[!0123456789]*) ticketBeat="" ;; *) [ "$(( ticketClock - ticketBeat ))" -gt 120 ] || { printf 'alive' ; return 0 ; } ;; esac
+	case "$ticketBeat" in ''|*[!0-9]*) ticketBeat="" ;; *) [ "$(( ticketClock - ticketBeat ))" -gt 120 ] || { printf 'alive' ; return 0 ; } ;; esac
 	## A named process that is gone, or whose number was reused, frees the line.
 	if [ -n "$ticketPid" ] && [ -n "$ticketPstart" ] ; then
 		[ "$( ps -o lstart= -p "$ticketPid" 2> /dev/null | LC_ALL=C awk '{ $1 = $1 ; print ; }' )" = "$ticketPstart" ] || { printf 'gone' ; return 0 ; }
@@ -225,7 +227,7 @@ AgentsRunDescribeTicket(){ ## ticket file -- that place named as its own ticket 
 	## the age is made in a variable: a `case` inside `$( )` ends at its own first `)`, so it cannot be written there
 	describeAge="an unreadable while"
 	case "$describeStamp" in
-		''|*[!0123456789]*) ;;
+		''|*[!0-9]*) ;;
 		*) if [ "$describeClock" -ge "$describeStamp" ] ; then describeAge="$(( describeClock - describeStamp ))s" ; else describeAge="no time yet" ; fi ;;
 	esac
 	## a run at work says how far it is, after its age, so the waiter's "whom changed" test passes over it as it does over the age
@@ -262,7 +264,7 @@ AgentsRunQueueLeave(){ ## -- out of the line, and every lane this run took given
 	## a lane given up between two checks may be another run's by now: only one this runner still holds goes back
 	for leaveLane in 1 "$runLaneDir"/lane.* ; do
 		leaveLane="${leaveLane##*/lane.}"
-		case "$leaveLane" in ''|*[!0123456789]*) continue ;; esac
+		case "$leaveLane" in ''|*[!0-9]*) continue ;; esac
 		[ "$( AgentsRunLaneHolder "$leaveLane" )" != "$$" ] || AgentsRunLaneGive "$leaveLane"
 	done
 	runTicket="" runLaneMine=""
@@ -273,21 +275,21 @@ AgentsRunLaneCount(){ ## -- one line: how many runs may stand beside each other 
 	## The TTL is the writer's own window, or a fresh measure reads as none.
 	local laneTtl="${MDAT_TOOL_PACE_CACHE_SECONDS:-300}" laneLimit="${MDAT_TOOL_PACE_MS:-4000}"
 	{ IFS= read -r laneMax < "$runLaneDir/max" || : ; } 2> /dev/null || :
-	case "$laneMax" in ''|*[!0123456789]*) laneMax="${MDAT_SUITE_LANES:-3}" ;; esac
-	case "$laneMax" in ''|*[!0123456789]*) laneMax=3 ;; esac
+	case "$laneMax" in ''|*[!0-9]*) laneMax="${MDAT_SUITE_LANES:-3}" ;; esac
+	case "$laneMax" in ''|*[!0-9]*) laneMax=3 ;; esac
 	[ "$laneMax" -ge 1 ] || laneMax=1
 	## A count set by hand is kept, and nothing of it waits on the pace.
 	{ IFS= read -r laneFixed < "$runLaneDir/count" || : ; } 2> /dev/null || :
 	case "$laneFixed" in
-		''|*[!0123456789]*) ;;
+		''|*[!0-9]*) ;;
 		*) [ "$laneFixed" -ge 1 ] || laneFixed=1 ; [ "$laneFixed" -le "$laneMax" ] || laneFixed="$laneMax" ; printf '%s set by hand in %s/count\n' "$laneFixed" "$runLaneDir" ; return 0 ;;
 	esac
-	case "$laneTtl" in ''|*[!0123456789]*) laneTtl=300 ;; esac
-	case "$laneLimit" in ''|*[!0123456789]*|0) laneLimit=4000 ;; esac
+	case "$laneTtl" in ''|*[!0-9]*) laneTtl=300 ;; esac
+	case "$laneLimit" in ''|*[!0-9]*|0) laneLimit=4000 ;; esac
 	## No measure, a stale one or too few calls keeps the machine's own count.
 	laneAt="" laneHeld="" laneMedian=""
 	{ read -r laneAt _ laneMedian laneHeld < "$MMDAPP/.local/agents/schedule/pace.measure" ; } 2> /dev/null || :
-	case "$laneAt" in ''|*[!0123456789]*) laneAt="" ;; esac
+	case "$laneAt" in ''|*[!0-9]*) laneAt="" ;; esac
 	if [ -z "$laneAt" ] ; then
 		printf '%s this rig records no pace measure, so the machine keeps its own count\n' "$laneMax" ; return 0
 	fi
@@ -295,8 +297,8 @@ AgentsRunLaneCount(){ ## -- one line: how many runs may stand beside each other 
 	if [ "$laneAge" -lt 0 ] || [ "$laneAge" -ge "$laneTtl" ] ; then
 		printf '%s the pace measure of this rig is %ss old, so the machine keeps its own count\n' "$laneMax" "$laneAge" ; return 0
 	fi
-	case "$laneHeld" in ''|*[!0123456789]*) laneHeld=0 ;; esac
-	case "$laneMedian" in ''|*[!0123456789]*) laneMedian=0 ;; esac
+	case "$laneHeld" in ''|*[!0-9]*) laneHeld=0 ;; esac
+	case "$laneMedian" in ''|*[!0-9]*) laneMedian=0 ;; esac
 	if [ "$laneHeld" -lt 3 ] ; then
 		printf '%s pace of this rig, %ss old: %s calls in its window, too few to judge, so the machine keeps its own count\n' "$laneMax" "$laneAge" "$laneHeld" ; return 0
 	fi
@@ -345,13 +347,13 @@ AgentsRunLaneFree(){ ## lane number -- rc 0 while that lane may be taken (its ho
 			'runner-pid: '*) [ -n "$laneHeld" ] || laneHeld="${laneLine#runner-pid: }" ;;
 			'pid='*) [ -n "$laneHeld" ] || laneHeld="${laneLine#pid=}" ;;
 			'rundir='*) [ -n "$laneDir" ] || laneDir="${laneLine#rundir=}" ;;
-			'checks='*) case "${laneLine#checks=}" in ''|*[!0123456789]*) ;; *) laneChecks="${laneLine#checks=}" ;; esac ;;
+			'checks='*) case "${laneLine#checks=}" in ''|*[!0-9]*) ;; *) laneChecks="${laneLine#checks=}" ;; esac ;;
 		esac
 	done 2> /dev/null < "$laneRecord"
 	## a lock taken by hand, one with no runner-pid in it, is a live session's and is never given back here
 	[ -n "$laneHeld" ] || return 1
 	case "$laneHeld" in
-		*[!0123456789]*) AgentsRunLaneGive "$1" ; return 0 ;;
+		*[!0-9]*) AgentsRunLaneGive "$1" ; return 0 ;;
 	esac
 	[ "$laneHeld" != "$$" ] || return 1
 	## A run with a receipt for each of its checks is past its last check, whatever its process does.
@@ -399,7 +401,7 @@ AgentsRunLaneTake(){ ## lane number -- takes that lane whole or not at all; rc 1
 			printf 'runner-pid: %s\nsession=%s\nagent: AgentsRunTests.sh, a run from %s\nlanes: yes\ntaken: %s\n' "$$" "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-none}}" "$MDLT_ORIGIN" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" > "$runHandLock/holder.txt" 2>/dev/null
 			## Checks and folder go on the lock, so a retake after a yield can still be judged.
 			case "$runCount" in
-				''|*[!0123456789]*) ;;
+				''|*[!0-9]*) ;;
 				*) printf 'checks=%s\n' "$runCount" >> "$runHandLock/holder.txt" 2>/dev/null ;;
 			esac
 			[ -z "$runDir" ] || printf 'rundir=%s\n' "$runDir" >> "$runHandLock/holder.txt" 2>/dev/null
@@ -410,7 +412,7 @@ AgentsRunLaneTake(){ ## lane number -- takes that lane whole or not at all; rc 1
 			printf 'pid=%s\nrunner-pid: %s\nsession=%s\norigin=%s\ntaken: %s\n' "$$" "$$" "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-none}}" "$MDLT_ORIGIN" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" > "$runLaneDir/lane.$1/pid" 2>/dev/null
 			## A numbered lane names folder and count as lane 1 does.
 			case "$runCount" in
-				''|*[!0123456789]*) ;;
+				''|*[!0-9]*) ;;
 				*) printf 'checks=%s\n' "$runCount" >> "$runLaneDir/lane.$1/pid" 2>/dev/null ;;
 			esac
 			[ -z "$runDir" ] || printf 'rundir=%s\n' "$runDir" >> "$runLaneDir/lane.$1/pid" 2>/dev/null
@@ -444,7 +446,7 @@ AgentsRunLaneHolders(){ ## -- the runs holding a lane now, `pid=<pid> session=<s
 	local holderLane holderLine=""
 	for holderLane in 1 "$runLaneDir"/lane.* ; do
 		holderLane="${holderLane##*/lane.}"
-		case "$holderLane" in ''|*[!0123456789]*) continue ;; esac
+		case "$holderLane" in ''|*[!0-9]*) continue ;; esac
 		if ! AgentsRunLaneFree "$holderLane" ; then
 			holderLine="$holderLine pid=$( AgentsRunLaneHolder "$holderLane" ) session=$( AgentsRunLaneSession "$holderLane" )"
 		fi
@@ -487,7 +489,7 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 	local turnHolders turnLane turnRound=0 turnRecount=0 turnChild turnTries turnAdopted="$runTicket" turnKey turnValue turnPid turnKind turnRunDir turnNapLine turnTierSession turnTierItem turnTierPrefix
 	## A run waits at most MDAT_SUITE_QUEUE_LIMIT seconds, then says whom it waits behind and gives its place back.
 	turnBegan="$( date +%s )"
-	case "${MDAT_SUITE_QUEUE_LIMIT:-900}" in ''|*[!0123456789]*) turnWaited=900 ;; *) turnWaited="${MDAT_SUITE_QUEUE_LIMIT:-900}" ;; esac
+	case "${MDAT_SUITE_QUEUE_LIMIT:-900}" in ''|*[!0-9]*) turnWaited=900 ;; *) turnWaited="${MDAT_SUITE_QUEUE_LIMIT:-900}" ;; esac
 	mkdir -p "$runQueueDir" 2>/dev/null || {
 		echo "⛔ ERROR: AgentsRunTests.sh: cannot create the machine's line of test runs: $runQueueDir -- no run is started outside its turn" >&2 ; exit 1
 	}
@@ -766,7 +768,7 @@ AgentsRunOneTest(){ ## test name, timeout seconds -- one task line of the run li
 			while IFS= read -r oneLock ; do
 				oneHeld="" ; { IFS= read -r oneHeld < "$oneLock" || [ -n "$oneHeld" ] ; } 2> /dev/null || oneHeld=""
 				oneHolder="${oneHeld%% *}"
-				case "$oneHolder" in ''|*[!0123456789]*) continue ;; esac
+				case "$oneHolder" in ''|*[!0-9]*) continue ;; esac
 				AgentsRunHolderLives "$oneHeld" || continue
 				kill -TERM "$oneHolder" 2> /dev/null || continue
 				oneTries=0
@@ -909,7 +911,7 @@ AgentsRunYieldPoint(){
 		runLaneMine=""
 		for pointLane in 1 "$runLaneDir"/lane.* ; do
 			pointLane="${pointLane##*/lane.}"
-			case "$pointLane" in ''|*[!0123456789]*) continue ;; esac
+			case "$pointLane" in ''|*[!0-9]*) continue ;; esac
 			[ "$( AgentsRunLaneHolder "$pointLane" )" != "$$" ] || runLaneMine="$runLaneMine $pointLane"
 		done
 		[ -f "$runQueueDir/$runTicket.yield" ] || [ -z "$runLaneMine" ] || break
@@ -929,7 +931,7 @@ AgentsRunNarrowWait(){ ## -- `<tests of the narrower request that waits> <tests 
 	for narrowFile in "$MDAT_RETEST_YIELD_DIR"/*.request ; do
 		[ -f "$narrowFile" ] || continue
 		narrowCount="$( LC_ALL=C grep -c '^test: ' "$narrowFile" 2> /dev/null || : )"
-		case "$narrowCount" in ''|*[!0123456789]*|0) continue ;; esac
+		case "$narrowCount" in ''|*[!0-9]*|0) continue ;; esac
 		[ "$narrowCount" -lt "$narrowLeft" ] || continue
 		printf '%s %s\n' "$narrowCount" "$narrowLeft"
 		return 0
@@ -1038,12 +1040,12 @@ runStart="$( date +%s )"
 ## as many workers as the driver would run at once, and a line of the driver for each, never more lines than tests
 runWorkerCount="${runWorkers:-1}"
 runWorkerLines="$runCount"
-case "$runWorkerCount" in ''|*[!0123456789]*) ;; *) [ "$runWorkerCount" -ge "$runCount" ] || runWorkerLines="$runWorkerCount" ;; esac
+case "$runWorkerCount" in ''|*[!0-9]*) ;; *) [ "$runWorkerCount" -ge "$runCount" ] || runWorkerLines="$runWorkerCount" ;; esac
 runWorkerList=""
 for (( runWorker = 1 ; runWorker <= runWorkerLines ; runWorker++ )) ; do runWorkerList="$runWorkerList${runWorkerList:+$'\n'}$runWorker" ; done
 ## no time limit for a test, no time to hold a run to; the watch says nothing itself, so it holds none of this runner's output
 runStallPid=""
-case "$runTimeout" in ''|*[!0123456789]*) ;; *) [ "$(( 10#$runTimeout ))" = 0 ] || { AgentsRunStallWatch > /dev/null 2>&1 & runStallPid=$! ; } ;; esac
+case "$runTimeout" in ''|*[!0-9]*) ;; *) [ "$(( 10#$runTimeout ))" = 0 ] || { AgentsRunStallWatch > /dev/null 2>&1 & runStallPid=$! ; } ;; esac
 ## The state the run starts on, walked once for the run.
 AgentsRunPassKey $( cut -d' ' -f1 "$runList" ) > "$runDir/pass-keys.start" 2> /dev/null || :
 ## THE ALONE CHECKS RUN FIRST, ON EVERY LANE, AND THE REST ON ONE: the driver keeps its first lane and gives the others back before the second round forks its workers.
@@ -1053,7 +1055,7 @@ AgentsRunPassKey $( cut -d' ' -f1 "$runList" ) > "$runDir/pass-keys.start" 2> /d
 		runLaneMine=""
 		for runLane in 1 "$runLaneDir"/lane.* ; do
 			runLane="${runLane##*/lane.}"
-			case "$runLane" in ''|*[!0123456789]*) continue ;; esac
+			case "$runLane" in ''|*[!0-9]*) continue ;; esac
 			[ "$( AgentsRunLaneHolder "$runLane" )" = "$$" ] || continue
 			if [ -z "$runLaneMine" ] ; then runLaneMine=" $runLane" ; else AgentsRunLaneGive "$runLane" ; fi
 		done
@@ -1174,7 +1176,7 @@ while IFS= read -r runFolderOld ; do
 	[ "$runFolderOld" != "$runDir" ] || continue
 	runFolderPid=""
 	[ ! -r "$runFolderOld/runner.pid" ] || IFS= read -r runFolderPid < "$runFolderOld/runner.pid" || :
-	case "$runFolderPid" in ''|*[!0123456789]*) ;; *) ! kill -0 "$runFolderPid" 2> /dev/null || continue ;; esac
+	case "$runFolderPid" in ''|*[!0-9]*) ;; *) ! kill -0 "$runFolderPid" 2> /dev/null || continue ;; esac
 	rm -rf -- "$runFolderOld"
 done < <( printf '%s\n' "${runDir%/*}"/2*/ | LC_ALL=C sort -r | LC_ALL=C sed 1,40d )
 ## Every run sweeps the rigs nobody holds, by the rules of AgentsRunSweep.sh.

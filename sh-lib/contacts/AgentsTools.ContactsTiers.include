@@ -190,7 +190,7 @@ AgentsToolsContactsTierApply(){ ## contact id, [--by <member>], [--scope <scope>
 AgentsToolsContactsTierClosing(){ ## tier, holders, answers...
 	local closeTier="$1" closeHolders="$2"
 	shift 2
-	case "$closeHolders" in ''|*[!0123456789]*|0) echo "$MDSC_CMD: ⛔ ERROR: tier closing: the holders are a number above 0: $closeHolders" >&2 ; return 1 ;; esac
+	case "$closeHolders" in ''|*[!0-9]*|0) echo "$MDSC_CMD: ⛔ ERROR: tier closing: the holders are a number above 0: $closeHolders" >&2 ; return 1 ;; esac
 	case "$closeTier" in tier-admin|tier-owner) ;; *) echo "$MDSC_CMD: ⛔ ERROR: tier closing: only tier-admin and tier-owner close an ask by their own rule: $closeTier" >&2 ; return 1 ;; esac
 	printf '%s\n' "$@" | LC_ALL=C awk -v tier="$closeTier" -v holders="$closeHolders" '
 		NF == 0 { next ; }

@@ -2,16 +2,7 @@
 # ^^^ for syntax checking in the editor only
 
 ## AgentsTools.InternOpSlackCall.include -- the operation `--intern-op-slack-call`, sourced by AgentsTools.CommsSlack.include with the operation's arguments.
-		type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
 		shift
-		local opContext="<no --context given>"
-		local ctxWanted="" ctxArg
-		for ctxArg in "$@" ; do
-			if [ -n "$ctxWanted" ] ; then
-				opContext="$ctxArg" ; ctxWanted="" ; continue
-			fi
-			if [ "$ctxArg" = "--context" ] ; then ctxWanted="1" ; fi
-		done
 		local callerMember="$1"
 		shift || :
 		if [ -z "$callerMember" ] ; then
@@ -21,8 +12,7 @@
 		fi
 		local apiMethod="" identityOverride="" jsonBody="" uploadFile="" resolveDmUser="" targetKind=""
 		local resolveTarget="" expectCounterparty="" targetClass=""
-		## RAW AUTHENTICATED GET mode -- see this file's own FETCH MODE header
-		## block for why it lives in this op rather than in the calling arm.
+		## raw authenticated GET mode: --fetch-url with --fetch-to
 		local fetchUrl="" fetchTo=""
 		local printActingIdentity="false"
 		local formArgs=()
@@ -82,8 +72,7 @@
 					fi
 					jsonBody="$2" ; shift 2
 				;;
-				## Multipart upload: the one shape neither urlencoded GET nor JSON
-				## POST can carry, because the payload is a file part.
+				## multipart upload: neither urlencoded GET nor JSON POST carries a file part
 				--upload-file)
 					if [ -z "${2:-}" ] ; then
 						echo "$MDSC_CMD: slack-call: ⛔ ERROR: --upload-file: value required (<name>=<path>)" >&2
@@ -155,9 +144,7 @@
 				;;
 			esac
 		done
-		## A client: marker on the conversation or the person this call names puts the call on the
-		## client side, for a client-* member only. It comes off here, before the id is classified
-		## or sent, so no caller has to take it off an address it only passes on.
+		## a `client:` marker puts the call on the client side, for a client-* member only; it comes off before the id is classified
 		local clientMarked="false" clientIndex
 		case "$resolveTarget" in client:*) resolveTarget="${resolveTarget#client:}" ; clientMarked="true" ;; esac
 		case "$resolveDmUser" in client:*) resolveDmUser="${resolveDmUser#client:}" ; clientMarked="true" ;; esac
@@ -189,11 +176,9 @@
 				set +e ; return 1
 			fi
 		fi
-		## FETCH-MODE PARAMETER GUARDS, at parse time, before any token is read
-		## and before anything leaves the host.
+		## fetch mode is checked at parse time, before any token is read or anything leaves the host
 		if [ -n "$fetchUrl" ] ; then
-			## The destination is required and never defaulted. See the header:
-			## this op picks no location, ever.
+			## the destination is required: this op picks no location
 			if [ -z "$fetchTo" ] ; then
 				echo "$MDSC_CMD: slack-call: ⛔ ERROR: --fetch-url requires --fetch-to <path> -- there is no default destination and none will be invented; the caller names where the bytes go." >&2
 				AgentsToolsInternOpSlackCallEmitFields not-yet-selected none
@@ -248,8 +233,7 @@
 			fi
 			case "$resolveTarget" in
 				U*|W*)
-					## A party id. Hand it to the ONE DM-resolution path below,
-					## rather than opening a second one here.
+					## a party id goes to the one DM resolution path below
 					resolveDmUser="$resolveTarget"
 					targetClass="party"
 				;;
@@ -267,15 +251,10 @@
 					set +e ; return 1
 				;;
 			esac
-			local classifiedKind=""
-			case "$targetClass" in
-				party|conversation-dm) classifiedKind="dm" ;;
-				conversation-channel) classifiedKind="channel" ;;
+			[ -n "$targetKind" ] || case "$targetClass" in
+				party|conversation-dm) targetKind="dm" ;;
+				conversation-channel) targetKind="channel" ;;
 			esac
-			if [ -n "$targetKind" ] ; then
-				classifiedKind="$targetKind"
-			fi
-			targetKind="$classifiedKind"
 		fi
 		if [ -n "$expectCounterparty" ] ; then
 			case "$resolveTarget" in
@@ -295,30 +274,23 @@
 				;;
 			esac
 		fi
-		## Identity selection -- one rule, applied here for every Slack op. The member's own
-		## token is read by the side of the call (AgentsToolsCommsOwnSettingsApply).
+		## identity selection, one rule for every Slack op; the member's own token is read by the side of the call
 		local memberUserToken="" sendIdentity="bot"
 		if AgentsToolsCommsClientSide "$callerMember" ; then
 			memberUserToken="${CLIENT_SLACK_USER_TOKEN:-}"
 		else
 			memberUserToken="${SLACK_USER_TOKEN:-}"
 		fi
-		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
-		## THE MEMBER'S USER TOKEN IS READ ONCE PER PROCESS: the config read runs in a subshell that sources the
-		## config include, so a process that makes many Slack calls for one member keeps what it read, in memory alone. One slot, by member:
-		## a process serving another member reads again. An empty read is kept too: no token is also an answer.
+		## the member's user token is read once a process and kept in memory, one slot by member; an empty read is kept too
 		if [ -z "$memberUserToken" ] ; then
 			if [ "${agentsSlackUserTokenMemoMember:-}" = "$callerMember" ] && [ -n "${agentsSlackUserTokenMemoSet:-}" ] ; then
 				memberUserToken="$agentsSlackUserTokenMemoValue"
 			else
+				type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 				memberUserToken="$( AgentsToolsCommsOwnSettingsApply "$callerMember" && AgentsToolsConfigOption "$callerMember" --select "$( AgentsToolsCommsClientKey "$callerMember" SLACK_USER_TOKEN )" )" || :
 				agentsSlackUserTokenMemoMember="$callerMember" ; agentsSlackUserTokenMemoValue="$memberUserToken" ; agentsSlackUserTokenMemoSet="yes"
 			fi
 		fi
-		local routineAuthored="false"
-		case "$callerMember" in
-			routine-*) routineAuthored="true" ;;
-		esac
 		if [ -n "$identityOverride" ] ; then
 			if [ "$identityOverride" = "user" ] && [ -z "$memberUserToken" ] ; then
 				echo "$MDSC_CMD: slack-call: ⛔ ERROR: --identity user requested for $callerMember but no $( AgentsToolsCommsClientKey "$callerMember" SLACK_USER_TOKEN ) is configured for it$( AgentsToolsSlackSideNote "$callerMember" )" >&2
@@ -326,7 +298,7 @@
 				set +e ; return 1
 			fi
 			sendIdentity="$identityOverride"
-		elif [ "$routineAuthored" = "true" ] ; then
+		elif [[ "$callerMember" == routine-* ]] ; then
 			sendIdentity="bot"
 		elif [ -n "$memberUserToken" ] ; then
 			sendIdentity="user"
@@ -340,8 +312,7 @@
 		if [ "$sendIdentity" = "user" ] ; then
 			token="$memberUserToken"
 		else
-			## Resolved here and never re-read later -- an identity that shifts
-			## between selection and send is the defect this op exists to avoid.
+			## resolved once: an identity that shifts between selection and send is the defect this op avoids
 			local botTokenLine=""
 			botTokenLine="$( AgentsToolsResolveSlackBotToken "$callerMember" )" || :
 			read -r botTokenSource token <<< "$botTokenLine"
@@ -354,14 +325,7 @@
 		## Token on curl's stdin, never argv -- keeps it out of ps.
 		local authHeader="Authorization: Bearer $token"
 		local failMsg="" response="" dmChannel="" responseBodyState="none" joinAttempted="false"
-		## A rate-limited call is waited out and retried, never failed at once: sweeps run
-		## unattended and fan out. The response headers land here, for Retry-After; they
-		## are the server's, never the request's, so no credential reaches this file.
-		## ONE scratch name per call, `mdat-slack-call.<pid>.<random>`, prefixes the response headers,
-		## the form values and a JSON body alike, and every file of it is removed once the call is
-		## done. The name is claimed with no process: the temp folder is made once per process, and
-		## the headers file is created under noclobber, which fails on a name another call of this
-		## process holds, so a second random is drawn. mktemp cost a subshell and two processes per call.
+		## a rate-limited call is waited out and retried; one scratch prefix a call, claimed under noclobber with no process
 		local rateAttempt=0 rateAttemptMax=5 rateLimitReason="" rateVerdict=0 rateHeaderFile callDir callClobber="" formFileIndex=0 formPair
 		[ -d "$MMDAPP/.local/temp" ] || mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || {
 			echo "$MDSC_CMD: slack-call: ⛔ ERROR: could not create the response-header file under $MMDAPP/.local/temp -- nothing was called" >&2
@@ -374,6 +338,7 @@
 			[ -d "$MMDAPP/.local/temp" ] || break
 			callDir="$MMDAPP/.local/temp/mdat-slack-call.$$.$RANDOM$RANDOM"
 		done
+		type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
 		AgentsToolsTempClaim "$callDir.headers"
 		[ -n "$callClobber" ] || set +C
 		[ -f "$callDir.headers" ] || {
@@ -418,7 +383,7 @@
 					break
 				fi
 				actualCounterparty="$( printf '%s\n' "$infoResp" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
-				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackConversationCounterparty.awk" )"
+				-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackConversationCounterparty.awk" )" || actualCounterparty=""
 				if [ "$actualCounterparty" = "$expectCounterparty" ] ; then
 					echo "COUNTERPARTY_MATCH=$actualCounterparty" >&2
 				else
@@ -464,19 +429,17 @@
 				for uploadPair in ${formArgs[@]+"${formArgs[@]}"} ; do
 					uploadArgs+=( --form "$uploadPair" )
 				done
-				## `||`, not `;` -- under set -e the shell leaves before an
-				## assignment on the next line is ever reached.
+				## `||`: under set -e an assignment on the next line is never reached
 				local uploadOut="" uploadRc=0
 				uploadOut="$( curl ${uploadArgs[@]+"${uploadArgs[@]}"} <<< "$authHeader" 2>&1 )" || uploadRc=$?
-				## `not-reported` is a real state: curl writes no -w line at all when
-				## it fails before the transfer, and empty could not be told from 0.
+				## `not-reported`: curl writes no -w line when it fails before the transfer
 				local uploadStatus="not-reported" uploadBytes="not-reported"
 				local uploadLine=""
 				## The -w line is the last line of what curl printed: taken by the shell, no tail process.
 				uploadLine="${uploadOut##*$'\n'}"
 				## Digits enumerated, never a bracket range -- see MAGIC.md.
 				case "$uploadLine" in
-					[0123456789]*" "[0123456789]*)
+					[0-9]*" "[0-9]*)
 						read -r uploadStatus uploadBytes <<< "$uploadLine"
 					;;
 				esac
@@ -501,15 +464,13 @@
 					-H "Content-type: application/json" \
 					--data-binary "@$bodyFile" <<< "$authHeader" 2>&1 )" || {
 					failMsg="$apiMethod transport failure under $sendIdentity identity: $response"
-					## A TRANSPORT FAILURE IS RETRIED, EVERY CALL ALIKE (AgentsToolsSlackTransportRetry): a connection never made, any method;
-					## a timeout or a dropped connection, a read only, since a post may have landed.
+					## a transport failure is retried: no connection, any method; a timeout or drop, a read only
 					if AgentsToolsSlackTransportRetry "$response" "$apiMethod" ; then failMsg="" ; continue ; fi
 					break
 				}
 				AgentsToolsTempClaim "$callDir.body"
 			else
-				## Each value travels in its own file, never argv, which a long message outgrows.
-				## Named by its own ordinal, which no two pairs share.
+				## each value travels in its own file, never argv, named by its ordinal
 				response="$( curlArgs=( -sS --connect-timeout 10 --max-time 120 -D "$rateHeaderFile" "https://slack.com/api/$apiMethod" -H @- )
 					formFileIndex=0
 					for formPair in ${formArgs[@]+"${formArgs[@]}"} ; do
@@ -519,8 +480,7 @@
 					done
 					curl ${curlArgs[@]+"${curlArgs[@]}"} <<< "$authHeader" 2>&1 )" || {
 					failMsg="$apiMethod transport failure under $sendIdentity identity: $response"
-					## A TRANSPORT FAILURE IS RETRIED, EVERY CALL ALIKE (AgentsToolsSlackTransportRetry): a connection never made, any method;
-					## a timeout or a dropped connection, a read only, since a post may have landed.
+					## a transport failure is retried: no connection, any method; a timeout or drop, a read only
 					if AgentsToolsSlackTransportRetry "$response" "$apiMethod" ; then failMsg="" ; continue ; fi
 					break
 				}
@@ -537,8 +497,7 @@
 				0) continue ;;
 				2) failMsg="$rateLimitReason -- nothing was read: $response" ; break ;;
 			esac
-			## Slack answers HTTP 200 with ok:false for most real failures, so the
-			## body decides the outcome, not curl's exit status.
+			## Slack answers 200 with ok:false for most failures, so the body decides
 			if ! [[ "$response" == *'"ok":true'* ]] ; then
 				if [ "$sendIdentity" = "bot" ] && [ "$joinAttempted" = "false" ] && [ -z "$resolveDmUser" ] \
 					&& [[ "$response" == *'"error":"not_in_channel"'* ]] ; then
@@ -568,8 +527,7 @@
 				fi
 				responseBodyState="in-diagnostic"
 				failMsg="$apiMethod returned ok:false under $sendIdentity identity: $response"
-				## A conversation that is not found may simply be one of another Slack: said with
-				## the Slack this call used and the workspace that came from.
+				## a conversation not found may be one of another Slack: the Slack used is said
 				case "$response" in
 					*'"error":"channel_not_found"'*|*'"error":"not_in_channel"'*)
 						failMsg="$failMsg -- THIS CALL USED $( AgentsToolsSlackWhere "$callerMember" ). A conversation of another Slack does not exist there: check which Slack the target belongs to before reading this as a bot that is not in the channel."
@@ -591,10 +549,7 @@
 			return 0
 		fi
 		AgentsToolsInternOpSlackCallEmitFields "$sendIdentity" on-stdout
-		## EVERY SLACK RESPONSE THAT NAMES A PERSON CARRIES WHO THEY ARE (AgentsToolsMemberSlackSenderMark): this is the one call every
-		## read goes through, so each "user" in it gains its "user_record" from the contact store here, for every operation, reader and
-		## run alike, and one with no record is recorded on contact where the rules allow. Not inside the marking itself.
-		## A reaction on the team's own post is a learning signal (AgentsToolsSlackReactionSignals), read here for every read that carries one.
+		## every response naming a person gets its user_record here, and a reaction on the team's own post is a learning signal
 		case "$response" in *'"reactions":['*)
 			if [ -z "${MDAT_SENDER_MARKING:-}" ] ; then
 				type AgentsToolsSlackReactionSignals > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackSenderMark.include"

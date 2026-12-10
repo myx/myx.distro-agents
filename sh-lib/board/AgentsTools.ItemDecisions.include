@@ -984,13 +984,13 @@ AgentsToolsDecisionSourceOwnerMessage(){ ## source
 	local somFirst="${1%%,*}" somRest somChannel somTs somLine="" somUser="" somDir somAt
 	case "$somFirst" in
 		slack:*:*) ;;
-		*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:.]*|*:*:*|:*|*:) return 1 ;;
+		*[!A-Za-z0-9:.]*|*:*:*|:*|*:) return 1 ;;
 		*:*) somFirst="slack:$somFirst" ;;
 		*) return 1 ;;
 	esac
 	somRest="${somFirst#slack:}" ; somChannel="${somRest%%:*}" ; somTs="${somRest#*:}"
-	case "$somChannel" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]*) return 1 ;; esac
-	case "$somTs" in ''|*[!0123456789.]*) return 1 ;; esac
+	case "$somChannel" in ''|*[!A-Za-z0-9]*) return 1 ;; esac
+	case "$somTs" in ''|*[!0-9.]*) return 1 ;; esac
 	for somDir in "${MMDAPP:-}"/.local/cache/comms/slack/slack-*"$somChannel"* ; do
 		[ -d "$somDir" ] || continue
 		somLine="$( LC_ALL=C awk -v ts="$somTs" 'index( $0, ts " | " ) == 1 { print ; exit ; }' "$somDir"/*/messages.txt 2> /dev/null )"
@@ -998,7 +998,7 @@ AgentsToolsDecisionSourceOwnerMessage(){ ## source
 		somUser="${somLine#"$somTs | "}" ; somUser="${somUser%% |*}"
 		break
 	done
-	case "$somUser" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*) return 1 ;; esac
+	case "$somUser" in ''|*[!A-Z0-9]*) return 1 ;; esac
 	type AgentsToolsPermissionIsHumanOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 	AgentsToolsPermissionIsHumanOwner "$somUser" || return 1
 	somAt="$( LC_ALL=C date -u -r "${somTs%%.*}" +%Y-%m-%dT%H:%MZ 2> /dev/null || LC_ALL=C date -u -d "@${somTs%%.*}" +%Y-%m-%dT%H:%MZ 2> /dev/null )"

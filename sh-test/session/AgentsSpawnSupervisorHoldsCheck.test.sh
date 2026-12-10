@@ -129,7 +129,7 @@ case " $* " in
 	*"opsFile="*"mdat-session-header-ops"*)
 		rigFailsLeft="$( cat "$RIG_SCENARIO/close-fails" 2> /dev/null )"
 		case "$rigFailsLeft" in
-			''|0|*[!0123456789]*) ;;
+			''|0|*[!0-9]*) ;;
 			*) echo "$(( rigFailsLeft - 1 ))" > "$RIG_SCENARIO/close-fails" ; exit 1 ;;
 		esac
 	;;

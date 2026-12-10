@@ -569,9 +569,9 @@ rigAssert "it prints a progress line now and then: how long it has waited, how m
 ## the first wait is pending; a second request for another session, and a third, are posted at once: nothing is held across a wait
 rigPosts1="$( cat "$rigTmp/posts" 2> /dev/null || echo 0 )"
 rigWaitAsk "$rigTmp/y2" rig-asks-u keeper-myx
-rigY2Pend="$rigPend" ; rigY2Req="$rigWReq" ; rigY2Pid="$rigBgPid"
+rigY2Req="$rigWReq" ; rigY2Pid="$rigBgPid"
 rigWaitAsk "$rigTmp/y3" rig-asks-n keeper-myx
-rigY3Pend="$rigPend" ; rigY3Req="$rigWReq" ; rigY3Pid="$rigBgPid"
+rigY3Req="$rigWReq" ; rigY3Pid="$rigBgPid"
 rigAssert "the first wait is pending, the second kill for another session and the third for a third each made and posted their own request" "$( [ -n "$rigY2Req" ] && [ -n "$rigY3Req" ] && [ "$rigY2Req" != "$rigY3Req" ] && [ "$rigY2Req" != "$rigY1Req" ] && printf distinct ):$( rigAlive "$rigY1Pid" )$( rigAlive "$rigY2Pid" )$( rigAlive "$rigY3Pid" ):$(( $( cat "$rigTmp/posts" 2> /dev/null || echo 0 ) - rigPosts1 ))" "distinct:alivealivealive:2"
 for rigYReq in "$rigY2Req" "$rigY3Req" ; do rigThreadReply "$rigYReq" deny ; done
 rigBgPid="$rigY2Pid" ; rigBgDone 40 ; rigBgPid="$rigY3Pid" ; rigBgDone 40

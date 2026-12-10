@@ -2,18 +2,9 @@
 # ^^^ for syntax checking in the editor only
 
 ##
-## Caller-less daemon loop: one iteration is housekeeping, the configuration check
-## and the schedule's steps (all scripts, no agent), then a sleep, repeated forever,
-## no cap. It starts no routine of its own: the routines the schedule declares are
-## started through the spawner, by the schedule's steps.
-## Sourced from DistroAgentsTools.fn.sh's `--intern-main-loop` arm; needs
-## $1/$@/$MDSC_CMD from dot-sourcing. Mirrors --intern-mcp-server's own shape:
-## usage blurb on no flag, set +e/set -e discipline.
+## The daemon loop of --intern-main-loop: housekeeping, the configuration check and the schedule's steps, all scripts, then a sleep, forever.
+## Sourced by DistroAgentsTools.fn.sh with $1/$@/$MDSC_CMD.
 ##
-type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
-
-type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include"
 case "$1" in
 
 	--intern-main-loop)
@@ -48,61 +39,35 @@ case "$1" in
 
 		set +e
 
-		## Every catalogue option this operation reads takes its scope from the catalogue,
-		## never restated here, so a key the catalogue moves to another scope is followed.
+		type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+		## each catalogue option takes its scope from the catalogue
 		type AgentsToolsOwnerSetupOptionSpec > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.OwnerSetupOptionSpec.include"
 		local mainLoopOptionSpec
 
-		## Short readiness check, run from here and shown as a compact,
-		## plain-language report before the loop is entered. check-configs only
-		## PROBES presence here (every key --optional); the readiness report owns
-		## the floor policy -- which items gate, and how Basic comms is satisfied
-		## by any one transport -- and its own exit (PIPESTATUS[1]) is the gate.
-		## The floor is the team data root + Basic comms + a tier setting, SPAWN_TIER_NORMAL,
-		## the last two read in one probe per catalogue scope; the event-track and
-		## event-alert channels are probed for the report but never gate.
-		## The report goes to STDERR, like the per-iteration lines below: this
-		## operation is a daemon loop whose whole life is watched on stderr, so
-		## the readiness verdict belongs on the same stream as everything else
-		## it says. Nothing consumes this report on stdout -- the awk's exit is
-		## the machine-readable half, and PIPESTATUS[1] survives the redirect:
-		## the group is one pipeline stage, so the awk is still stage 1.
+		## Readiness, to stderr: the floor is the team data root, Basic comms and SPAWN_TIER_NORMAL; the awk's exit (PIPESTATUS[1]) is the gate.
 		{
-			## Team data is never unset: without TEAM_DATA_DIRECTORY the resolver
-			## gives the workspace's own store, so the floor reads that answer.
+			## without TEAM_DATA_DIRECTORY the resolver gives the workspace's own store
 			[ -z "${MDAT_DATA_ROOT:-}" ] || echo "TEAM_DATA_DIRECTORY: OK"
 			## One probe per distinct catalogue scope, each carrying the keys that scope holds.
 			local mainLoopReadyItems="SLACK_CHANNEL_MAGIC_TEAM:<channel-id> SLACK_CHANNEL_HUMAN_OWNER:<user-id> SLACK_CHANNEL_EVENT_TRACK:<channel-id> SLACK_CHANNEL_EVENT_ALERT:<channel-id> SPAWN_TIER_NORMAL:<preset>[:<effort>]"
-			local mainLoopReadyScope mainLoopReadyItem mainLoopReadyArgs
-			for mainLoopReadyScope in $(
+			local mainLoopReadyScope mainLoopReadyItem mainLoopReadyArgs mainLoopReadyPairs
+			## one `scope=item` a key; split unquoted below: every item is one word
+			mainLoopReadyPairs="$(
 				for mainLoopReadyItem in $mainLoopReadyItems ; do
 					mainLoopOptionSpec="$( AgentsToolsOwnerSetupOptionSpec "${mainLoopReadyItem%%:*}" )"
-					printf '%s\n' "${mainLoopOptionSpec%%|*}"
-				done | LC_ALL=C sort -u
-			) ; do
-				## Split unquoted on purpose: every item is one word with no glob character.
+					printf '%s=%s\n' "${mainLoopOptionSpec%%|*}" "$mainLoopReadyItem"
+				done
+			)"
+			for mainLoopReadyScope in $( printf '%s\n' "$mainLoopReadyPairs" | LC_ALL=C sed 's/=.*//' | LC_ALL=C sort -u ) ; do
 				mainLoopReadyArgs=""
-				for mainLoopReadyItem in $mainLoopReadyItems ; do
-					mainLoopOptionSpec="$( AgentsToolsOwnerSetupOptionSpec "${mainLoopReadyItem%%:*}" )"
-					[ "${mainLoopOptionSpec%%|*}" = "$mainLoopReadyScope" ] || continue
-					mainLoopReadyArgs="$mainLoopReadyArgs --optional $mainLoopReadyItem"
+				for mainLoopReadyItem in $mainLoopReadyPairs ; do
+					[ "${mainLoopReadyItem%%=*}" = "$mainLoopReadyScope" ] || continue
+					mainLoopReadyArgs="$mainLoopReadyArgs --optional ${mainLoopReadyItem#*=}"
 				done
 				DistroAgentsTools --intern-op-check-configs "$mainLoopReadyScope" $mainLoopReadyArgs \
 					--context --intern-main-loop 2>&1
 			done
-			## Sign-in state of the selected CLI, as one more verdict line into the
-			## same awk, asked with this workspace's own stored credential in scope
-			## -- the console exports exactly these names before it execs, so
-			## probing without them reports a machine that spawns perfectly well as
-			## signed out. The export lives in the probe's own subshell.
-			## Reported, never gating: the CLI's own answer is the only reliable
-			## one, so a CLI that cannot answer -- any but claude, one too old for
-			## `auth status`, one absent from PATH -- yields SKIP rather than a
-			## verdict, and no output shape this does not recognise can refuse a
-			## machine that works. `claude auth status` reads local state only,
-			## ~0.3s once at startup, stdin closed so nothing can prompt; it
-			## answers loggedIn true for an API key and for a Bedrock/Vertex
-			## provider too, so those working setups are not misread as signed out.
+			## The CLI's sign-in state, asked with the stored credential exported as the console does; reported, never gating, SKIP where it cannot tell.
 			local mainLoopCli=""
 			mainLoopCli="$(
 				type AgentsReviewCliResolved > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
@@ -135,7 +100,7 @@ case "$1" in
 		local sleepSeconds mainLoopRc nextDelaySeconds maxDelaySeconds
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 		sleepSeconds="$( AgentsToolsConfigOption magic-coordinator --select-default MAIN_LOOP_RESTART_DELAY_SECONDS 29 )"
-		case "$sleepSeconds" in *[!0123456789]*|'') sleepSeconds=29 ;; esac
+		case "$sleepSeconds" in *[!0-9]*|'') sleepSeconds=29 ;; esac
 		## A delay under a second is a spin, not a loop: the floor is the guard.
 		if [ "$sleepSeconds" -lt 1 ] ; then
 			echo "# $MDSC_CMD --intern-main-loop: MAIN_LOOP_RESTART_DELAY_SECONDS=$sleepSeconds is a spin, not a delay; the loop runs at 1s" >&2
@@ -143,14 +108,10 @@ case "$1" in
 		fi
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 		maxDelaySeconds="$( AgentsToolsConfigOption magic-coordinator --select-default MAIN_LOOP_RESTART_DELAY_MAX_SECONDS 1200 )"
-		case "$maxDelaySeconds" in *[!0123456789]*|'') maxDelaySeconds=1200 ;; esac
+		case "$maxDelaySeconds" in *[!0-9]*|'') maxDelaySeconds=1200 ;; esac
 		nextDelaySeconds="$sleepSeconds"
 
-		## Team data is pulled by the loop, not by the deploy, and only when a remote is
-		## configured. The branch is passed explicitly and never left empty: clonePull
-		## compares the checkout against "${branch:-master}" AND "${branch:-main}", so an
-		## empty value deletes any checkout on a third branch and re-clones it every
-		## iteration. A configured value collapses both arms to one correct test.
+		## The branch is never empty: clonePull deletes a checkout on another branch and re-clones it at every iteration.
 		local mainLoopDataRemote mainLoopDataBranch
 		mainLoopOptionSpec="$( AgentsToolsOwnerSetupOptionSpec TEAM_DATA_GIT_REMOTE )"
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
@@ -161,22 +122,18 @@ case "$1" in
 		[ -n "$mainLoopDataBranch" ] || mainLoopDataBranch="main"
 		local mainLoopTeamData="skipped" mainLoopTeamDataFailures=0
 
-		## Read from outside by a health check, so it is an interface rather than scratch:
-		## it lives beside the other durable command data, is world-readable, and is
-		## written atomically. Nothing secret may ever be added to it.
+		## read by a health check from outside: world-readable, written atomically, nothing secret
 		local mainLoopStateFile="$MMDAPP/.local/agents/main-loop.state"
 		local mainLoopConsecutiveFailures=0
 
 		local mainLoopInterrupted="false"
 		## One Ctrl-C stops the loop outright: the iteration in flight ends at its next step and the loop returns.
 		trap 'mainLoopInterrupted="true"' INT TERM
+		type AgentsToolsTempClaim > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.TempFiles.include"
 		## The loop owns its signals and its EXIT trap (the pid file below): a temp claim leaves both alone (AgentsToolsTempClaim).
 		agentsTempSignalsOwned=yes
 
-		## Health reporting must never kill what it reports on, so every step is swallowed:
-		## set -e is in force and a failing mktemp, write, chmod or mv would end the loop.
-		## Atomic by the same recipe as the console -- chmod before the rename, because mv
-		## carries the temp's mode -- so an external reader never sees a half-written file.
+		## never fatal: a failing step must not end the loop; chmod before the rename, since mv carries the temp's mode
 		AgentsToolsMainLoopWriteState() {
 			local stateOutcome="$1" stateTemp
 			(
@@ -196,13 +153,7 @@ case "$1" in
 			) 2>/dev/null || echo "# $MDSC_CMD --intern-main-loop: could not write $mainLoopStateFile -- the loop is unaffected, the health check is blind" >&2
 		}
 
-		## Non-fatal by design: a network fault must not stop a loop that can still serve
-		## its local copy, and failing the iteration would lengthen the backoff -- making
-		## the loop do LESS work exactly when its data is stale. clonePull self-cleans a
-		## failed clone, so there is never a partial checkout to run against, and its own
-		## ConnectTimeout/BatchMode exports bound an unreachable remote to ~15-45s rather
-		## than hanging an unattended box. Persistent staleness is reported in the state
-		## file rather than logged and forgotten.
+		## Non-fatal: the loop serves its local copy; staleness is reported in the state file, not by a longer backoff.
 		AgentsToolsMainLoopSyncTeamData() {
 			[ -n "$mainLoopDataRemote" ] || { mainLoopTeamData="skipped" ; return 0 ; }
 			type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.include"
@@ -211,15 +162,9 @@ case "$1" in
 				echo "# $MDSC_CMD --intern-main-loop: team-data sync skipped -- myx.common git/clonePull or git/cloneSync unreachable" >&2
 				return 0
 			fi
-			## A store holding content and not yet a clone -- the default store, used
-			## before a remote was set -- is adopted by cloneSync, which commits it and
-			## pushes it into an EMPTY remote; clonePull refuses a non-empty directory.
-			## The branch travels as init.defaultBranch so that first commit is on the
-			## branch clonePull later tracks: any other makes it delete the checkout.
+			## A store with content and no clone is adopted by cloneSync into an empty remote; init.defaultBranch puts its first commit on the tracked branch.
 			local syncCommand="clonePull"
-			## A store that is a repository with no origin, or another one, is given the remote
-			## first: clonePull's own `remote set-url` fails on a repository with none, before it
-			## reaches the remote (AgentsToolsTeamDataRemoteAlign).
+			## the remote is set first: clonePull's `remote set-url` fails on a repository with none
 			type AgentsToolsTeamDataPushIfAhead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataCommit.include"
 			[ ! -e "$MDAT_DATA_ROOT/.git" ] || AgentsToolsTeamDataRemoteAlign "main-loop iteration" "$mainLoopDataRemote" || :
 			## The store holds content: read by a glob, never by an `ls` process at every loop (call-path audit row 44).
@@ -249,7 +194,6 @@ case "$1" in
 					echo "# $MDSC_CMD --intern-main-loop: team-data merge failed ($mainLoopTeamDataFailures in a row), continuing on the local copy, its commits kept" >&2
 				fi
 			elif ( GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=init.defaultBranch GIT_CONFIG_VALUE_0="$mainLoopDataBranch" \
-				type AgentsToolsMyRoot > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.MyRoot.include"
 				"$MYXROOT/bin/git/$syncCommand.Common" "$MDAT_DATA_ROOT" "$mainLoopDataRemote" "$mainLoopDataBranch" >&2 ) ; then
 				mainLoopTeamData="ok" ; mainLoopTeamDataFailures=0
 			else
@@ -263,15 +207,12 @@ case "$1" in
 			return 0
 		}
 
-		## The configuration check, run as a script and no agent: the check of the team's settings, tokens and channels. It
-		## runs no more than once in 30 minutes while it passes (it asks Slack), and in each iteration while its last result is
-		## a failure. Its answer and the time are kept in main-loop.config-check.last. A FAIL line is said on stderr with its
-		## reason; any FAIL is a failed check. Prints nothing; the answer is $? (0 passed, 1 failed).
+		## The configuration check, at most once in 30 minutes while it passes (it asks Slack), each iteration while it fails; $? is the answer.
 		AgentsToolsMainLoopConfigCheck() {
 			local checkFile="$MMDAPP/.local/agents/main-loop.config-check.last" checkNow checkLastRc="" checkLastAt="" checkOut checkRc
 			checkNow="$( date +%s )"
 			{ read -r checkLastRc checkLastAt < "$checkFile" ; } 2> /dev/null || :
-			case "$checkLastAt" in ''|*[!0123456789]*) checkLastAt=0 ; checkLastRc="" ;; esac
+			case "$checkLastAt" in ''|*[!0-9]*) checkLastAt=0 ; checkLastRc="" ;; esac
 			if [ "$checkLastRc" = 0 ] && [ "$checkNow" -ge "$checkLastAt" ] && [ "$(( checkNow - checkLastAt ))" -lt 1800 ] ; then
 				return 0
 			fi
@@ -289,26 +230,20 @@ case "$1" in
 			return "$checkRc"
 		}
 
-		## One iteration: the configuration check (first: it takes seconds, and the steps below read the state of the workspace as it stands when they
-		## run), the housekeeping, then the schedule's steps, which run only when the check passed. The result is left in $mainLoopRc.
+		## One iteration; the schedule's steps run only when the configuration check passed. The result is left in $mainLoopRc.
 		AgentsToolsMainLoopIteration() {
 			mainLoopRc=0
 			local mainLoopConfigOk=""
 			if AgentsToolsMainLoopConfigCheck ; then mainLoopConfigOk="yes" ; else mainLoopRc=1 ; fi
 			AgentsToolsMainLoopSyncTeamData
-			type AgentsSessionRunSandboxInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
+			type AgentsToolsSpawnSandboxSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.include"
 			AgentsToolsSpawnSandboxSweep "--intern-main-loop"
-			## Each parent session's list of its children, rebuilt from the spawn records in
-			## one pass, before anything is spawned. Logged, never fatal: lists that could not
-			## be rebuilt stay unmarked, and every harness then scans every record.
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ChildrenIndex.include" \
-				&& AgentsToolsChildrenIndexRepair "$MMDAPP" \
+			## each parent session's child list, rebuilt in one pass before anything spawns
+			type AgentsToolsChildrenIndexRepair > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ChildrenIndex.include"
+			AgentsToolsChildrenIndexRepair "$MMDAPP" \
 				&& echo "# $MDSC_CMD --intern-main-loop: children lists rebuilt under .local/agents/children" >&2 \
 				|| echo "# $MDSC_CMD --intern-main-loop: the children lists could not be rebuilt -- every harness scans every spawn record until an iteration rebuilds them" >&2
-			## The board's housekeeping, by script and no agent (F3.1, F7.12), so the work-duty session of the coordinator reads a board that is
-			## settled: what a dead spawn left open is closed (AgentsToolsAdvanceSpawnHousekeeping), and the edges of the dependencies are made
-			## whole and the dependencies computed, once for each change of the board (AgentsToolsBoardDependencies). A line for each thing done;
-			## never fatal. The control threads are the loop's own check, a step below (the housekeeping of a manual start does both).
+			## the board's housekeeping, before the coordinator's work-duty reads the board; never fatal
 			local mainLoopHouse="" mainLoopHouseLine
 			mainLoopHouse="$(
 				set +e
@@ -322,23 +257,17 @@ case "$1" in
 				[ -z "$mainLoopHouseLine" ] || echo "# $MDSC_CMD --intern-main-loop: $mainLoopHouseLine" >&2
 			done <<< "$mainLoopHouse"
 
-			## The cleanup sweep: aged scratch in the temp folder, and the source-tree copies a settled sandbox
-			## left in its output/. One pass an iteration; a failure is not the loop's.
+			## aged scratch and the copies a settled sandbox left; a failure is not the loop's
 			type AgentsToolsCleanupSweep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.CleanupSweep.include"
 			AgentsToolsCleanupSweep apply || :
-			## Answers to questions whose session has ended, collected by the tooling before
-			## anything is spawned, each going to its asker's inbox. The result is kept as a
-			## file (pending-collect.last) that a work-duty scan reads; no model
-			## does the collecting.
+			## answers to asks whose session ended go to the asker's inbox, before anything spawns
 			mkdir -p "$MMDAPP/.local/agents" \
 				&& DistroAgentsTools --intern-op-pending-reply-collect --ended --context --intern-main-loop \
 					> "$MMDAPP/.local/agents/pending-collect.last.$$" 2>/dev/null \
 				&& mv -f "$MMDAPP/.local/agents/pending-collect.last.$$" "$MMDAPP/.local/agents/pending-collect.last" \
 				&& echo "# $MDSC_CMD --intern-main-loop: $( tail -1 "$MMDAPP/.local/agents/pending-collect.last" )" >&2 \
 				|| { rm -f "$MMDAPP/.local/agents/pending-collect.last.$$" ; echo "# $MDSC_CMD --intern-main-loop: the pending-reply collect could not run" >&2 ; }
-			## Reminders for the asks the collect left waiting, on the 30m / 2h / daily schedule
-			## stamped in each record (AgentsTools.PendingReplyRemind.include). Tooling only; a
-			## failure is logged and the iteration goes on. It never closes an ask.
+			## reminders for the asks left waiting; never closes one
 			mkdir -p "$MMDAPP/.local/agents" \
 				&& (
 					type AgentsToolsPendingReplyCollectFields > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.include"
@@ -348,18 +277,12 @@ case "$1" in
 				&& mv -f "$MMDAPP/.local/agents/pending-remind.last.$$" "$MMDAPP/.local/agents/pending-remind.last" \
 				&& echo "# $MDSC_CMD --intern-main-loop: $( tail -1 "$MMDAPP/.local/agents/pending-remind.last" )" >&2 \
 				|| { rm -f "$MMDAPP/.local/agents/pending-remind.last.$$" ; echo "# $MDSC_CMD --intern-main-loop: the pending-reply reminders could not run" >&2 ; }
-			## What a person wrote in the thread of a question after it closed, to magic-coordinator's inbox, from the kept rows of closed asks
-			## (AgentsTools.InternOpPendingReplyLate.include). Tooling only; a failure is logged and the iteration goes on.
+			## replies in the thread of a closed question, to magic-coordinator's inbox
 			local mainLoopLate=""
 			mainLoopLate="$( DistroAgentsTools --intern-op-pending-reply-late --context --intern-main-loop 2>/dev/null )" \
 				&& echo "# $MDSC_CMD --intern-main-loop: $mainLoopLate" >&2 \
 				|| echo "# $MDSC_CMD --intern-main-loop: the late-reply pass could not run" >&2
-			## The on-demand check of the health of the sessions, included here because the loop
-			## runs: the control thread of each session of this workspace that is not finished and
-			## has none alive is started, detached and never waited for
-			## (AgentsToolsSessionControlCheckWorkspace, AgentsTools.SessionControlStart.include).
-			## Local files and the process list only, in a subshell of its own. Logged, never
-			## fatal: a check that fails leaves the iteration as it was.
+			## the control thread of each unfinished session that has none is started, detached; never fatal
 			local mainLoopControl="" mainLoopControlSession mainLoopControlWord mainLoopControlPid mainLoopControlWhy mainLoopControlStarted="" mainLoopControlCount=0
 			if mainLoopControl="$(
 				set +e
@@ -377,10 +300,7 @@ case "$1" in
 			else
 				echo "# $MDSC_CMD --intern-main-loop: the control threads of the sessions could not be checked -- the iteration goes on" >&2
 			fi
-			## The collection of the sources an input scan reads (F4.2): a full team rig keeps the one background thread that updates them,
-			## checked here as a control thread is. It is wanted by this very iteration, started where none lives and a source of the
-			## members a scan reads is configured, and looked at no more than once in five minutes. One word, logged when something was
-			## done; never fatal.
+			## the source collector an input scan reads: started where none lives; never fatal
 			local mainLoopCollect=""
 			mainLoopCollect="$(
 				set +e
@@ -390,9 +310,7 @@ case "$1" in
 			case "$mainLoopCollect" in
 				started*|failed*) echo "# $MDSC_CMD --intern-main-loop: the source collector: $mainLoopCollect" >&2 ;;
 			esac
-			## The schedule (F7.5, S12.12): with the schedule's service thread on -- which is every rig but the checks -- the loop only makes sure it
-			## runs, and the thread itself runs the steps. With MDAT_SCHEDULE_THREAD=off, as every check of this package has it, the loop runs
-			## them here, in its own process, exactly as it always did.
+			## with the schedule thread on it only makes sure the thread runs; with MDAT_SCHEDULE_THREAD=off the steps run here
 			local mainLoopSchedule="" mainLoopScheduleLine mainLoopScheduleAsk=""
 			[ "$mainLoopInterrupted" = "false" ] || return 0
 			if [ -n "$mainLoopConfigOk" ] ; then
@@ -417,10 +335,7 @@ case "$1" in
 			fi
 		}
 
-		## Every clean-stop path writes "stopped" before returning. That is the whole point
-		## of a state file over a success flag: a reader can tell a loop deliberately
-		## stopped from one wedged or crashed, which a timestamp alone cannot. The three
-		## interrupt returns below are exactly the paths a bottom-of-loop write would miss.
+		## every clean stop writes "stopped", so a reader tells it from a wedged or crashed loop
 		AgentsToolsMainLoopStopped() {
 			AgentsToolsMainLoopWriteState stopped
 			echo "# $MDSC_CMD --intern-main-loop: interrupted, stopping" >&2
@@ -437,12 +352,10 @@ case "$1" in
 			return "$mainLoopRc"
 		fi
 
-		## ONE LOOP A WORKSPACE: two of them measure the same store twice, pass over pass, and a laptop or a server with both stopped being usable
-		## before a session was even started. The pid file is the guard, its pid checked to be that process still, and a loop that ends takes its
-		## own line away.
+		## One loop a workspace, held by the pid file: two make a machine unusable; a loop that ends removes its own line.
 		local mainLoopPidFile="$MMDAPP/.local/agents/main-loop.pid" mainLoopOtherPid="" mainLoopOtherAt=""
 		{ read -r mainLoopOtherPid mainLoopOtherAt < "$mainLoopPidFile" ; } 2> /dev/null || mainLoopOtherPid=""
-		case "$mainLoopOtherPid" in ''|*[!0123456789]*) mainLoopOtherPid="" ;; esac
+		case "$mainLoopOtherPid" in ''|*[!0-9]*) mainLoopOtherPid="" ;; esac
 		## Decided by a builtin alone and failing closed: a pid this shell can signal is a loop, whatever the process table would say.
 		if [ -n "$mainLoopOtherPid" ] && [ "$mainLoopOtherPid" != "$$" ] ; then
 			kill -0 "$mainLoopOtherPid" 2> /dev/null || mainLoopOtherPid=""
@@ -466,8 +379,7 @@ case "$1" in
 			if [ 0 -eq "$mainLoopRc" ] ; then
 				nextDelaySeconds="$sleepSeconds"
 				mainLoopConsecutiveFailures=0
-				## The progress flag advances only here, on an iteration that passed; --one
-				## never reaches it. Unset outside a rig, where nothing reads a flag.
+				## the progress flag advances only on a passed iteration of the loop; unset outside a rig
 				[ -z "${MDAT_MAIN_LOOP_PROGRESS_FILE:-}" ] || touch -- "$MDAT_MAIN_LOOP_PROGRESS_FILE" 2>/dev/null \
 					|| echo "# $MDSC_CMD --intern-main-loop: could not touch $MDAT_MAIN_LOOP_PROGRESS_FILE -- the loop is unaffected, the progress check will read it as stale" >&2
 			else
@@ -475,9 +387,7 @@ case "$1" in
 				[ "$nextDelaySeconds" -ge "$maxDelaySeconds" ] || nextDelaySeconds=$(( nextDelaySeconds * 2 ))
 			fi
 			[ "$nextDelaySeconds" -le "$maxDelaySeconds" ] || nextDelaySeconds="$maxDelaySeconds"
-			## Written after the delay is computed and before it is served: the reader's
-			## question is "should I have heard from you by now?", which needs the tolerance
-			## for the silence about to start, not the one already over.
+			## written before the sleep: the reader needs the tolerance for the silence about to start
 			[ 0 -eq "$mainLoopRc" ] && AgentsToolsMainLoopWriteState ok || AgentsToolsMainLoopWriteState failed
 			echo "# $MDSC_CMD --intern-main-loop: iteration ended, sleeping ${nextDelaySeconds}s before the next one" >&2
 			sleep "$nextDelaySeconds"

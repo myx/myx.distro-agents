@@ -159,7 +159,7 @@ AgentsWaitProbeDms(){
 	while IFS= read -r probeLine || [ -n "$probeLine" ] ; do
 		case "$probeLine" in *' | '*) probeHeadTs="${probeLine%% | *}" ;; *) continue ;; esac
 		case "$probeHeadTs" in
-			*[!0123456789.]*|.*|*.|*.*.*) ;;
+			*[!0-9.]*|.*|*.|*.*.*) ;;
 			*.*) ! AgentsWaitTsNewer "$probeHeadTs" "${probeNewestText:-0}" || probeNewestText="$probeHeadTs" ;;
 		esac
 	done <<< "$probeText"

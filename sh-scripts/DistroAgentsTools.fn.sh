@@ -7,7 +7,8 @@
 
 if [ -z "$MMDAPP" ] ; then
 	set -e
-	export MMDAPP="$( cd "${0%/*}/../../../.." && pwd )"
+	MMDAPP="$( cd "${0%/*}/../../../.." && pwd )"
+	export MMDAPP
 	echo "$0: Working in: $MMDAPP" >&2
 	[ -d "$MMDAPP/.local" ] || ( echo "⛔ ERROR: expecting '.local' directory." >&2 && exit 1 )
 fi

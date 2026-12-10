@@ -42,6 +42,10 @@ rigOp --magic-section-upsert "$rigTmp/proj/README.md" --section Purpose --text x
 rigAssert "a path that names no MAGIC.md"        "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'names no MAGIC.md' "$rigTmp/rig.err" )" "1:1"
 rigOp --magic-section-upsert "$rigTmp/none/MAGIC.md" --section Purpose --text x > /dev/null
 rigAssert "a missing file"                       "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'no such file' "$rigTmp/rig.err" )" "1:1"
+rigOp --magic-section-upsert "$rigMagic" --section 'sh-lib/wait/AgentsTools.MemberWait.include' --text x > /dev/null
+rigAssert "a section named after a source file"  "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'no section for one source file' "$rigTmp/rig.err" )" "1:1"
+rigOp --magic-section-upsert "$rigMagic" --section 'What AgentsSomeCheck holds' --text x > /dev/null
+rigAssert "a section named after a check"        "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'no section for one source file' "$rigTmp/rig.err" )" "1:1"
 ln -s "$rigMagic" "$rigTmp/link.MAGIC.md" 2> /dev/null ; mkdir -p "$rigTmp/linked" ; ln -s "$rigMagic" "$rigTmp/linked/MAGIC.md"
 rigOp --magic-section-upsert "$rigTmp/linked/MAGIC.md" --section Purpose --text x > /dev/null
 rigAssert "a link"                               "$( cat "$rigTmp/rig.rc" ):$( LC_ALL=C grep -c 'is a link' "$rigTmp/rig.err" )" "1:1"

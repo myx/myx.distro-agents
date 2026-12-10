@@ -62,7 +62,7 @@ AgentsToolsTaskAbandon(){ ## exit status
 
 ## rc 0 where a message that is this run's own floor waits in the session chat. The floor is read and nothing is delivered, so the
 ## member's next Wait and its next tool result still get the message. It is read by the floor's own rule for this run's role in its session
-## (AgentsToolsSessionChatRole): the founder of the session is given every message of its thread, and a participant the ones that name it. A
+##: the founder of the session is given every message of its thread, and a participant the ones that name it. A
 ## filter of `me` alone read a message addressed to `all` as nobody's, so a busy executor was told nothing until its next Wait.
 ## The session is the one the run works in, never the id a caller guessed: a participant's chat is the coworking session's file, and a folder
 ## named for anything else holds no chat file (AgentsToolsSessionChatKey).
@@ -97,10 +97,10 @@ AgentsToolsTaskCall(){ ## label, background, timeout, action, function, args...
 	## A session word that is no folder name -- the same case the chat folder refuses (AgentsToolsSessionChatDir) -- gets no
 	## processes folder, so an id the floor refuses is not made a folder by the task.
 	case "$callSession" in ''|*/*|.|..|*[[:space:]]*) callSession="" ;; esac
-	case "$callDefault" in ''|*[!0123456789]*|0) callDefault=300 ;; esac
-	case "$callCeiling" in ''|*[!0123456789]*|0) callCeiling=3600 ;; esac
-	case "$callPoll" in ''|*[!0123456789]*|0) callPoll=2 ;; esac
-	case "$callTimeout" in ''|*[!0123456789]*|0) callTimeout="" ;; *) callGiven="yes" ;; esac
+	case "$callDefault" in ''|*[!0-9]*|0) callDefault=300 ;; esac
+	case "$callCeiling" in ''|*[!0-9]*|0) callCeiling=3600 ;; esac
+	case "$callPoll" in ''|*[!0-9]*|0) callPoll=2 ;; esac
+	case "$callTimeout" in ''|*[!0-9]*|0) callTimeout="" ;; *) callGiven="yes" ;; esac
 	case "$callAction" in kill|return) ;; *) callAction="return" ;; esac
 	case "$callBackground" in true|1|yes) callBackground="true" ;; *) callBackground="" ;; esac
 	if [ "${MDAT_TOOL_TASK_OFF:-}" = yes ] || [ -z "$callSession" ] || [ -z "${MMDAPP:-}" ] ; then

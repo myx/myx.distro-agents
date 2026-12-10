@@ -136,7 +136,6 @@ AgentsHarnessTruncateArg(){
 
 ## A DISMISSED goes into the session chat before it is posted, with both runs, so it is told from one's own; never fails.
 AgentsHarnessDismissalChatRecord(){
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	local chatTo chatSession chatName chatMine chatTheirs chatRecord chatWhere
 	chatSession="${MDAT_SESSION_ID:-}"
 	chatTo="${harnessArgV_address_to:-}"
@@ -147,6 +146,7 @@ AgentsHarnessDismissalChatRecord(){
 		chatTheirs="none"
 		## The session's records from the kept per-session list (AgentsTools.StartedRecords.include), never every record on a dismissal.
 		type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
+		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 		for chatRecord in $( AgentsToolsSpawnedSessionRecords "$chatSession" own 2> /dev/null ) ; do
 			[ -f "$chatRecord" ] || continue
 			[ "$( AgentsToolsFrontmatterKey "$chatRecord" owner )" = "$chatName" ] || continue
@@ -454,7 +454,7 @@ AgentsHarnessArmNote(){ ## tool name, arguments JSON, result -- records the armi
 		type AgentsToolsBatchArg > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.BatchTools.include"
 		noteCalls="$( AgentsToolsBatchCalls "$2" )"
 		noteCount="$( AgentsToolsBatchArg "$noteCalls" calls.__count )"
-		case "$noteCount" in ''|*[!0123456789]*) return 0 ;; esac
+		case "$noteCount" in ''|*[!0-9]*) return 0 ;; esac
 		while [ "$noteAt" -lt "$noteCount" ] && [ -z "$harnessArmedAt" ] ; do
 			if [ "$( AgentsToolsBatchArg "$noteCalls" "calls.$noteAt.tool" )" = Skill ] ; then
 				case "$3" in
@@ -575,7 +575,7 @@ AgentsHarnessRunToolNow(){ ## tool name, arguments JSON -- sets harnessResult
 		DistroAgentsKnowledge) harnessResult="$( AgentsHarnessToolSecondary DistroAgentsKnowledge "$harnessFuncArgsRaw" )" ;;
 		DistroAgentsTesting) harnessResult="$( AgentsHarnessToolSecondary DistroAgentsTesting "$harnessFuncArgsRaw" )" ;;
 		## Last, after every static arm: an mcp__ prefix must never displace a built-in.
-		mcp__*)    harnessResult="$( AgentsHarnessMcpCall "$harnessFuncName" "$harnessFuncArgsRaw" )" ;;
+		mcp__*)    type AgentsHarnessMcpCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpClient.sh" ; harnessResult="$( AgentsHarnessMcpCall "$harnessFuncName" "$harnessFuncArgsRaw" )" ;;
 		*)
 			type AgentsToolsFrontNoTool > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.Help.include" || return 1
 			type AgentsHarnessBatchServedNames > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatchTools.include" || return 1
@@ -599,7 +599,7 @@ AgentsHarnessToolSecondary(){ ## tool file name, arguments JSON -- prints the re
 		return 0
 	fi
 	AgentsHarnessArgFind args.__count || harnessArgFound=""
-	case "$harnessArgFound" in ''|*[!0123456789]*) ;; *) secondaryArgCount="$harnessArgFound" ;; esac
+	case "$harnessArgFound" in ''|*[!0-9]*) ;; *) secondaryArgCount="$harnessArgFound" ;; esac
 	while [ "$secondaryAt" -lt "$secondaryArgCount" ] ; do
 		AgentsHarnessArgFind "args.$secondaryAt" || harnessArgFound=""
 		secondaryArgs+=( "$harnessArgFound" )
@@ -646,7 +646,7 @@ harnessToolArgsRead=""
 AgentsHarnessArgDeclaredRows(){
 	local rowTool rowArgs
 	while IFS=$'\t' read -r rowTool rowArgs ; do
-		case "$rowTool" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*) continue ;; esac
+		case "$rowTool" in ''|*[!A-Za-z0-9_]*) continue ;; esac
 		printf -v "harnessToolArgs_$rowTool" '%s' "$rowArgs"
 		harnessToolArgsRead=yes
 	done
@@ -656,7 +656,7 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 	local taskName="$1" taskArgs="$2" taskTimeout taskAction taskBackground taskCwdRefusal taskDeclared="" taskPath taskKey taskUnknown="" taskCacheFrom="" taskCacheTemp taskRows
 	## A KEY THE TOOL DOES NOT DECLARE IS REFUSED, never dropped: dropped, the call would run as if it had none, and its caller would read that as the answer.
 	case "$taskName" in
-		mcp__*|''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*) ;;
+		mcp__*|''|*[!A-Za-z0-9_]*) ;;
 		*)
 			## The names are cached, the wire's path first: built again where the cache is missing, of another origin, or older than a file it comes from.
 			if [ -z "$harnessToolArgsRead" ] ; then

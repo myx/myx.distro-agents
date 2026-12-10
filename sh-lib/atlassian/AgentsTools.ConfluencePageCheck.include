@@ -42,7 +42,7 @@ AgentsToolsAtlassianConfluencePageCheck(){ ## --member <team-member> [--context 
 			;;
 			*)
 				case "$1" in
-					''|*[!0123456789]*)
+					''|*[!0-9]*)
 						printf '%s\n' "⛔ ERROR: $MDSC_CMD --$checkContext: <page-id> not a number: $1" >&2
 						return 1
 					;;
@@ -68,7 +68,7 @@ AgentsToolsAtlassianConfluencePageCheck(){ ## --member <team-member> [--context 
 		local checkOne=""
 		for checkOne in $( printf '%s' "$checkSetting" | LC_ALL=C tr ',' ' ' ) ; do
 			case "$checkOne" in
-				''|*[!0123456789]*) ;;
+				''|*[!0-9]*) ;;
 				*) checkGivenIds="$checkGivenIds $checkOne" ;;
 			esac
 		done
@@ -96,7 +96,7 @@ AgentsToolsAtlassianConfluencePageCheck(){ ## --member <team-member> [--context 
 		checkHeader="$( < "$checkHeaderFile" )"
 		checkHeader="${checkHeader//$'\n'/ }"
 		printf '\036%s\t%s\t%s\n%s\n' "$checkId" "$checkReadRc" "$checkHeader" "$checkBody" >> "$checkStream"
-		[ "$checkReadRc" -ne 0 ] || checkSpaceIds="$checkSpaceIds $( printf '%s' "$checkHeader" | LC_ALL=C sed -n 's/.* spaceId=\([0123456789][0123456789]*\) .*/\1/p' )"
+		[ "$checkReadRc" -ne 0 ] || checkSpaceIds="$checkSpaceIds $( printf '%s' "$checkHeader" | LC_ALL=C sed -n 's/.* spaceId=\([0-9][0-9]*\) .*/\1/p' )"
 	done
 
 	## R9 compares a pin against its target's current version, and a target may sit outside the checked

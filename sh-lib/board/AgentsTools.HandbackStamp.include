@@ -38,7 +38,7 @@ AgentsToolsHandbackStampRunDetached(){
 	local detachAsked="${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/handback-stamp.asked" detachNow detachWas=""
 	detachNow="$( date +%s )" || return 0
 	{ IFS= read -r detachWas < "$detachAsked" ; } 2> /dev/null || detachWas=""
-	case "$detachWas" in ''|*[!0123456789]*) detachWas=0 ;; esac
+	case "$detachWas" in ''|*[!0-9]*) detachWas=0 ;; esac
 	[ $(( detachNow - detachWas )) -ge 3600 ] || return 0
 	mkdir -p "${detachAsked%/*}" 2> /dev/null && printf '%s\n' "$detachNow" > "$detachAsked" 2> /dev/null || return 0
 	(

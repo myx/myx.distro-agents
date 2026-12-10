@@ -197,7 +197,7 @@ for rigOld in --magic-advance-state-upsert --magic-daily-state-upsert --magic-gr
 	LC_ALL=C grep -q -F -- "$rigOld" "$rigHelp" && rigInHelp="$rigInHelp $rigOld"
 done
 rigAssert "none stands in the help"                    "[${rigInHelp# }]" "[]"
-rigAssert "the new operation does"                     "$( LC_ALL=C grep -c -F -- '--update-routine-state' "$rigHelp" | LC_ALL=C sed -e 's/^[123456789][0123456789]*$/stands/' )" "stands"
+rigAssert "the new operation does"                     "$( LC_ALL=C grep -c -F -- '--update-routine-state' "$rigHelp" | LC_ALL=C sed -e 's/^[123456789][0-9]*$/stands/' )" "stands"
 
 echo "-- 7. the old operations retire with no alias: refused, naming what replaced them --"
 rigInHelp=""
@@ -229,7 +229,7 @@ rigFrontKept(){ ## note path -- the checksum of its frontmatter lines but the re
 rigRecheck(){ ## note path -- the epoch of its recheck-date
 	rigFront "$1" | LC_ALL=C sed -n 's/^recheck-date: //p' | LC_ALL=C awk -f "$rigOrigin/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk"
 }
-rigLineFmt='^- [0123456789]{4}-[0123456789]{2}-[0123456789]{2} [0123456789]{2}:[0123456789]{2} \+0000 '
+rigLineFmt='^- [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} \+0000 '
 rigFrontSum="$( rigFrontKept "$rigLineNote" )" ; rigBodyBefore="$( rigBody "$rigLineNote" )"
 rigHeldFront="$( rigFrontKept "$rigHeldNote" )" ; rigHeldRecheck="$( rigRecheck "$rigHeldNote" )"
 rigStateLine sl-one rig-run-line magic-coordinator "RIG-LINE-ONE"
@@ -237,7 +237,7 @@ rigBodyAfter="$( rigBody "$rigLineNote" )"
 rigAssert "one call: the line is the last of the body, dated, and every earlier line is as it was" \
 	"$( cat "$rigTmp/sl-one.rc" ):$( printf '%s\n' "$rigBodyAfter" | LC_ALL=C sed '$d' | LC_ALL=C cmp -s - <( printf '%s\n' "$rigBodyBefore" ) && echo same || echo changed ):$( printf '%s\n' "$rigBodyAfter" | LC_ALL=C tail -n 1 | LC_ALL=C grep -c -E "${rigLineFmt}RIG-LINE-ONE\$" )" "0:same:1"
 rigStateLine sl-two rig-run-line magic-coordinator "RIG-LINE-TWO"
-rigAssert "two calls give two lines, in the order of the calls" "$( cat "$rigTmp/sl-two.rc" ):$( rigBody "$rigLineNote" | LC_ALL=C tail -n 2 | LC_ALL=C sed -n 's/^- [0123456789-]* [0123456789:]* +0000 //p' | LC_ALL=C tr '\n' ' ' )" "0:RIG-LINE-ONE RIG-LINE-TWO "
+rigAssert "two calls give two lines, in the order of the calls" "$( cat "$rigTmp/sl-two.rc" ):$( rigBody "$rigLineNote" | LC_ALL=C tail -n 2 | LC_ALL=C sed -n 's/^- [0-9-]* [0-9:]* +0000 //p' | LC_ALL=C tr '\n' ' ' )" "0:RIG-LINE-ONE RIG-LINE-TWO "
 rigLineRecheck="$( rigRecheck "$rigLineNote" )"
 rigAssert "every frontmatter line of a running note but its recheck-date is as it was, in the one write that gave the line" \
 	"$( rigFrontKept "$rigLineNote" ):$( LC_ALL=C grep -c -F 'RIG-LINE-TWO' "$rigLineNote" )" "$rigFrontSum:1"

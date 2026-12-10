@@ -22,7 +22,7 @@ AgentsSessionTokensRowsInto(){ ## variable, workspace (default MMDAPP)
 		[ -f "$tokensFile" ] || continue
 		tokensIn="" ; tokensCr="" ; tokensCw="" ; tokensOut="" ; tokensRest=""
 		read -r tokensIn tokensCr tokensCw tokensOut tokensRest < "$tokensFile" || :
-		case "$tokensIn$tokensCr$tokensCw$tokensOut" in ''|*[!0123456789]*) continue ;; esac
+		case "$tokensIn$tokensCr$tokensCw$tokensOut" in ''|*[!0-9]*) continue ;; esac
 		tokensRun="${tokensFile%/tokens}" ; tokensRun="${tokensRun##*/}"
 		tokensAll="$tokensAll$tokensRun"$'\t'"$tokensIn"$'\t'"$tokensCr"$'\t'"$tokensCw"$'\t'"$tokensOut"$'\n'
 	done

@@ -18,7 +18,7 @@ if ! type AgentsToolsAssertBareName >/dev/null 2>&1 ; then
 				return 1
 			;;
 			## One bracket of the allowed characters, listed: a pattern match, no loop over the characters.
-			*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-]*)
+			*[!a-zA-Z0-9._-]*)
 				echo "$MDSC_CMD: $3: ❗ ASSERT: $2 contains a character outside the allowed set (letters, digits, '.', '_', '-'): $1" >&2
 				return 1
 			;;

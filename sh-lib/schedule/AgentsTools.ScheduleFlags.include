@@ -51,8 +51,8 @@ AgentsToolsScheduleCurrentFlags(){ ## the operation as it was called, its argume
 			## a measure of it is slow.
 			flagsPace="" flagsAt=""
 			{ read -r flagsAt flagsPace flagsMedian flagsHeld < "$flagsRig/.local/agents/schedule/pace.measure" ; } 2> /dev/null || flagsAt=""
-			case "$flagsAt" in ''|*[!0123456789]*) flagsAt="" ;; esac
-			case "$flagsMedian" in ''|*[!0123456789]*) flagsMedian="" ;; esac
+			case "$flagsAt" in ''|*[!0-9]*) flagsAt="" ;; esac
+			case "$flagsMedian" in ''|*[!0-9]*) flagsMedian="" ;; esac
 			if [ -z "$flagsAt" ] ; then
 				printf 'pace of %s: not measured yet -- its own pass measures it\n' "${flagsRig##*/}"
 			elif [ -z "$flagsMedian" ] ; then
@@ -88,7 +88,7 @@ AgentsToolsScheduleMemberFlagLines(){ ## epoch
 			case "$memberSettings" in *$'\n'"$memberKey=until "*) ;; *) continue ;; esac
 			memberLeft="${memberSettings#*$'\n'"$memberKey=until "}"
 			memberLeft="${memberLeft%%$'\n'*}"
-			case "$memberLeft" in ''|*[!0123456789]*) continue ;; esac
+			case "$memberLeft" in ''|*[!0-9]*) continue ;; esac
 			[ "$memberLeft" -gt "$1" ] || continue
 			printf '%s: %s (%s seconds left)\n' "$memberFlag" "$memberName" "$(( memberLeft - $1 ))"
 			memberShown=yes
@@ -110,14 +110,14 @@ AgentsToolsScheduleMemberFlagLines(){ ## epoch
 AgentsToolsSchedulePaceText(){ ## -- one line: what was read, and what it decides
 	local paceRate=0 paceLimit="${MDAT_TOOL_PACE_MS:-4000}" paceWindow="${MDAT_TOOL_PACE_WINDOW_SECONDS:-300}" paceTtl="${MDAT_TOOL_PACE_CACHE_SECONDS:-300}" paceFile paceCount paceMedian paceRecord paceRegistry paceRun
 	local paceCache="$MMDAPP/.local/agents/schedule/pace.measure" paceNow="" paceAt="" paceWin="" paceHeld="" paceTemp
-	case "$paceLimit" in ''|*[!0123456789]*|0) paceLimit=4000 ;; esac
-	case "$paceWindow" in ''|*[!0123456789]*|0) paceWindow=300 ;; esac
-	case "$paceTtl" in ''|*[!0123456789]*) paceTtl=300 ;; esac
+	case "$paceLimit" in ''|*[!0-9]*|0) paceLimit=4000 ;; esac
+	case "$paceWindow" in ''|*[!0-9]*|0) paceWindow=300 ;; esac
+	case "$paceTtl" in ''|*[!0-9]*) paceTtl=300 ;; esac
 	paceMedian=""
 	if [ "$paceTtl" -gt 0 ] ; then
 		{ read -r paceAt paceWin paceMedian paceHeld < "$paceCache" ; } 2> /dev/null || paceAt=""
 		paceNow="${agentsSchedulePassNow:-$( date +%s )}" || paceNow=""
-		case "$paceAt$paceNow" in ''|*[!0123456789]*) paceMedian="" ;; *)
+		case "$paceAt$paceNow" in ''|*[!0-9]*) paceMedian="" ;; *)
 			if [ "$paceWin" = "$paceWindow" ] && [ "$(( paceNow - paceAt ))" -ge 0 ] && { [ -z "${agentsSchedulePassNow:-}" ] || [ "$(( paceNow - paceAt ))" -lt "$paceTtl" ] ; } && [ -n "$paceMedian" ] && [ -n "$paceHeld" ] ; then
 				paceMedian="$paceMedian $paceHeld"
 			else
@@ -126,7 +126,7 @@ AgentsToolsSchedulePaceText(){ ## -- one line: what was read, and what it decide
 		;; esac
 	fi
 	if [ -z "$paceMedian" ] && { [ -n "${agentsSchedulePassNow:-}" ] || [ "$paceTtl" -eq 0 ] ; } ; then
-		case "$paceNow" in ''|*[!0123456789]*) paceNow="$( date +%s )" ;; esac
+		case "$paceNow" in ''|*[!0-9]*) paceNow="$( date +%s )" ;; esac
 		## The measure: the machinery time of each call, mach_ms, what the tooling spent around the call and not what the
 		## call itself ran (a Bash child's run, a Wait's waiting); dur_ms only where a record predates it. Of the live runs alone, those whose
 		## spawn record says spawn-started: a stopped rig reads "no live run", never a fast pace. Within the window by the record's own
@@ -161,7 +161,7 @@ AgentsToolsSchedulePaceText(){ ## -- one line: what was read, and what it decide
 			done | { cat ; [ ! -f "$MMDAPP/.local/agents/schedule/pace.mcp" ] || LC_ALL=C awk -v floor="$(( paceNow - paceWindow ))" '$1 >= floor && $3 != "Wait" { print $2 ; }' "$MMDAPP/.local/agents/schedule/pace.mcp" 2> /dev/null ; } | LC_ALL=C sort -n | LC_ALL=C awk '{ call[NR] = $1 ; } END { if ( NR == 0 ) { printf "- 0\n" ; exit ; } ; printf "%s %s\n", call[int( (NR + 1) / 2 )], NR ; }' )"
 		## Kept for the next callers: written beside, then moved in, so a reader never sees half of it.
 		case "$paceMedian" in
-			''|*[!0123456789\ -]*) ;;
+			''|*[!0-9\ -]*) ;;
 			*)
 				if [ "$paceTtl" -gt 0 ] && mkdir -p "${paceCache%/*}" 2> /dev/null && paceTemp="$( mktemp "$paceCache.XXXXXX" 2> /dev/null )" ; then
 					printf '%s %s %s\n' "${paceNow:-$( date +%s )}" "$paceWindow" "$paceMedian" > "$paceTemp" 2> /dev/null && mv -f "$paceTemp" "$paceCache" 2> /dev/null || rm -f "$paceTemp" 2> /dev/null
@@ -173,14 +173,14 @@ AgentsToolsSchedulePaceText(){ ## -- one line: what was read, and what it decide
 	## is younger than MDAT_SCHEDULE_PROVIDER_HOLD_MINUTES (30), no duty is started, and the line says why, so --flags and the
 	## thread's log carry the reason the owner must act on. A run that reaches a round clears the mark.
 	local paceRefused="$MMDAPP/.local/agents/schedule/provider-refused" paceRefusedHold="${MDAT_SCHEDULE_PROVIDER_HOLD_MINUTES:-30}" paceRefusedWhy=""
-	case "$paceRefusedHold" in ''|*[!0123456789]*|0) paceRefusedHold=30 ;; esac
+	case "$paceRefusedHold" in ''|*[!0-9]*|0) paceRefusedHold=30 ;; esac
 	if [ -f "$paceRefused" ] && [ -z "$( find "$paceRefused" -mmin +"$paceRefusedHold" 2> /dev/null )" ] ; then
 		{ IFS= read -r paceRefusedWhy < "$paceRefused" ; } 2> /dev/null || paceRefusedWhy=""
 		printf 'pace: the provider refused for balance -- %s -- a duty start is held for %s minutes from the refusal\n' "${paceRefusedWhy:-no reason kept}" "$paceRefusedHold"
 		return 0
 	fi
 	case "$paceMedian" in
-		''|*[!0123456789\ -]*) printf 'pace: not read -- a duty start is allowed\n' ; return 0 ;;
+		''|*[!0-9\ -]*) printf 'pace: not read -- a duty start is allowed\n' ; return 0 ;;
 	esac
 	paceMedian="${paceMedian#- }"
 	paceCount="${paceMedian#* }"

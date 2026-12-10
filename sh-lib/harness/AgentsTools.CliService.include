@@ -51,8 +51,8 @@ AgentsToolsCliServiceDutyCache(){ ## cli service
 		cacheLife="${cacheOne#*:}" ; cacheLife="${cacheLife%%:*}"
 		cacheWake="${cacheOne#*:*:}" ; cacheWake="${cacheWake%%:*}"
 		cacheRebuild="${cacheOne##*:}"
-		case "$cacheWake" in ''|0|*[!0123456789]*) return 1 ;; esac
-		case "$cacheRebuild" in ''|*[!0123456789]*) return 1 ;; esac
+		case "$cacheWake" in ''|0|*[!0-9]*) return 1 ;; esac
+		case "$cacheRebuild" in ''|*[!0-9]*) return 1 ;; esac
 		printf '%s %s %s\n' "$( AgentsToolsCliServiceWaitRound "$1" )" "$cacheLife" "$(( cacheRebuild / cacheWake ))"
 		return 0
 	done
@@ -103,7 +103,7 @@ AgentsToolsCliServiceOfSession(){ ## session id
 		[ "${CLAUDE_CODE_SESSION_ID:-}" != "$1" ] || printf 'claude-native'
 		return 0
 	fi
-	case "$serviceLine" in *[!abcdefghijklmnopqrstuvwxyz0123456789-]*) return 0 ;; esac
+	case "$serviceLine" in *[!a-z0-9-]*) return 0 ;; esac
 	printf '%s' "$serviceLine"
 }
 
@@ -114,7 +114,7 @@ AgentsToolsCliServiceWaitRound(){ ## cli service (empty: not known)
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
 	roundSet="$( AgentsToolsConfigOption magic-team --select WAIT_ROUND_SECONDS 2> /dev/null )" || :
 	case "$roundSet" in
-		''|0|*[!0123456789]*) ;;
+		''|0|*[!0-9]*) ;;
 		*) printf '%s' "$roundSet" ; return 0 ;;
 	esac
 	for roundOne in $agentsCliServiceWaitRounds ; do

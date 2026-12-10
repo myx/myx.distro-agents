@@ -34,7 +34,7 @@ AgentsWireJsonEscape(){ ## raw text
 	local escapeOut
 	## An id or a tool name carries nothing JSON escapes: choosing that in the shell saves a process per string.
 	case "$1" in
-		''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-]*) ;;
+		''|*[!a-zA-Z0-9._:-]*) ;;
 		*) printf '%s' "$1" ; return 0 ;;
 	esac
 	escapeOut="$( printf '%sX' "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
@@ -84,7 +84,7 @@ AgentsWireSystemReplay(){ ## escaped system text, bytes of its escaped first blo
 	## Cut by bytes, by the shell itself: no process.
 	local replayFirst replaySecond LC_ALL=C
 	agentsWireSystemJson="$1" agentsWireSystemBlocks="" agentsWireSystemSharedBytes=0
-	case "${2:-}" in ''|*[!0123456789]*|0) return 0 ;; esac
+	case "${2:-}" in ''|*[!0-9]*|0) return 0 ;; esac
 	replayFirst="${1:0:$2}"
 	replaySecond="${1:$(( $2 + 4 ))}"
 	[ "${1:$2:4}" = '\n\n' ] && [ -n "$replaySecond" ] || return 0
@@ -102,7 +102,7 @@ AgentsWireAssistantToolCallsRecord(){ ## the core's assembled calls (this wire d
 	local recordIdx=0 recordCount=0 recordRaw recordBlocks="" recordId recordName
 	if [ -n "${2:-}" ] ; then
 		recordCount="$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=content.__count -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2>/dev/null )" || recordCount=0
-		case "$recordCount" in ''|*[!0123456789]*) recordCount=0 ;; esac
+		case "$recordCount" in ''|*[!0-9]*) recordCount=0 ;; esac
 	fi
 	if [ "$recordCount" -eq 0 ] ; then
 		printf '%s' '{"role":"assistant","content":'"$( printf '%s\n' "$harnessResponse" | LC_ALL=C awk -v path=content -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )"'}'

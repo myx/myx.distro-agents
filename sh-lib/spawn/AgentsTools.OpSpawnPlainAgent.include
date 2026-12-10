@@ -51,7 +51,7 @@ plainSize=$(( ${#plainPrompt} / 4 + 1 ))
 [ -n "$plainPreset" ] || plainPreset="$( AgentsToolsPresetPlainAgentChosen "" "$plainSize" )" || { set +e ; return 1 ; }
 plainLimit="$( AgentsToolsPresetEffective "$( AgentsToolsPresetPayRoot )" "$plainPreset" PRESET_CONTEXT_MAX_SIZE 2> /dev/null )" || :
 case "$plainLimit" in
-	''|*[!0123456789]*) ;;
+	''|*[!0-9]*) ;;
 	*) [ "$plainSize" -le "$plainLimit" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: the dispatch takes about $plainSize tokens, and $plainPreset holds $plainLimit, its window less its output. Nothing was started." >&2 ; set +e ; return 1 ; } ;;
 esac
 [ -x "$MMDAPP/DistroAgentsConsole.sh" ] || { echo "⛔ ERROR: $MDSC_CMD --spawn-plain-agent: $MMDAPP/DistroAgentsConsole.sh is not executable, so no model can be started. Nothing was started." >&2 ; set +e ; return 1 ; }

@@ -47,7 +47,7 @@ case "$1" in
 			set +e ; return 1
 		fi
 		case "$agentCli" in
-			*[!abcdefghijklmnopqrstuvwxyz0123456789-]*)
+			*[!a-z0-9-]*)
 				echo "⛔ ERROR: $MDSC_CMD $agentOp: --cli-service is a CLI name of lower-case letters, digits and dashes, got: $agentCli -- nothing was started" >&2
 				set +e ; return 1
 			;;

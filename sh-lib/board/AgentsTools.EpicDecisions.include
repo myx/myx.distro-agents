@@ -70,7 +70,7 @@ AgentsToolsEpicDecisionsSection(){ ## member
 ## One epic's block of that section, `### <title> (<epic>)` and its Decisions under the cap, read from the vault: the one reader the section and the start of a run on an item of an epic share.
 AgentsToolsEpicDecisionsOne(){ ## epic name
 	local epicName="$1" epicCap="${MDAT_EPIC_DECISIONS_CAP_BYTES:-$agentsEpicDecisionsCapBytes}"
-	case "$epicCap" in ''|0|*[!0123456789]*) epicCap="$agentsEpicDecisionsCapBytes" ;; esac
+	case "$epicCap" in ''|0|*[!0-9]*) epicCap="$agentsEpicDecisionsCapBytes" ;; esac
 	## The program below is agentsDecisionsOwnAwk, a variable of the Decisions include: the load is guarded on that variable, the one thing this body takes from it.
 	[ -n "${agentsDecisionsOwnAwk:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" || return 1
 	## The vault reader's text, then the section the Decisions reader finds (agentsDecisionsOwnAwk), down to the next heading or rule.
@@ -135,7 +135,7 @@ AgentsToolsEpicDecisionsOne(){ ## epic name
 ## `## Done` lines. The text changes only where a feature, its status, owner, title or open item ids, or the set of epics does.
 AgentsToolsEpicStepsSection(){ ## member
 	local stepMember="${1:-magic-coordinator}" stepNames stepName stepText stepRows stepCap="${MDAT_EPIC_STEPS_CAP_BYTES:-$agentsEpicStepsCapBytes}"
-	case "$stepCap" in ''|0|*[!0123456789]*) stepCap="$agentsEpicStepsCapBytes" ;; esac
+	case "$stepCap" in ''|0|*[!0-9]*) stepCap="$agentsEpicStepsCapBytes" ;; esac
 	AgentsToolsEpicActiveInto stepNames "$stepMember" || return 1
 	[ -n "$stepNames" ] || return 0
 	printf '\n## Open steps of the active epics\n'

@@ -29,8 +29,8 @@ AgentsHarnessProcessClosedAt(){ ## session, handle -- "outBytes errBytes", nothi
 		esac
 	done < "$closedDir/$2.closed"
 	[ -n "$closedSeen" ] || return 0
-	case "$closedOut" in ''|*[!0123456789]*) closedOut=0 ;; esac
-	case "$closedErr" in ''|*[!0123456789]*) closedErr=0 ;; esac
+	case "$closedOut" in ''|*[!0-9]*) closedOut=0 ;; esac
+	case "$closedErr" in ''|*[!0-9]*) closedErr=0 ;; esac
 	printf '%s %s' "$closedOut" "$closedErr"
 }
 
@@ -109,7 +109,7 @@ AgentsHarnessProcessLeftoversEnd(){ ## session
 		[ ! -f "$leftoverDir/$leftoverHandle.closed" ] || continue
 		leftoverPid=""
 		{ IFS= read -r leftoverPid < "$leftoverFile" ; } 2> /dev/null || continue
-		case "$leftoverPid" in ''|*[!0123456789]*) continue ;; esac
+		case "$leftoverPid" in ''|*[!0-9]*) continue ;; esac
 		leftoverBegan=""
 		{ IFS= read -r leftoverBegan < "$leftoverDir/$leftoverHandle.began" ; } 2> /dev/null || leftoverBegan=""
 		[ -n "$leftoverBegan" ] || continue
@@ -146,7 +146,7 @@ AgentsHarnessProcessRunningInto(){ ## names variable, count variable, session
 		runningName="${runningFile##*/}" ; runningName="${runningName%.pid}"
 		[ ! -f "$runningDir/$runningName.status" ] && [ ! -f "$runningDir/$runningName.closed" ] || continue
 		runningPid="" ; read -r runningPid runningRest 2> /dev/null < "$runningFile" || :
-		case "$runningPid" in ''|*[!0123456789]*) continue ;; esac
+		case "$runningPid" in ''|*[!0-9]*) continue ;; esac
 		kill -0 "$runningPid" 2> /dev/null || continue
 		runningCount=$(( runningCount + 1 )) ; runningList="$runningList $runningName"
 	done
@@ -187,7 +187,7 @@ AgentsHarnessBashScanWide(){ ## variable, command text, cwd
 	while IFS= read -r scanLine ; do
 		scanIsScan=""
 		set -- $scanLine
-		while [ $# -gt 0 ] ; do case "$1" in then|do|else|exec|sudo|xargs|nohup|command|builtin|time|env|LC_ALL=*|[ABCDEFGHIJKLMNOPQRSTUVWXYZ_]*=*) shift ;; *) break ;; esac ; done
+		while [ $# -gt 0 ] ; do case "$1" in then|do|else|exec|sudo|xargs|nohup|command|builtin|time|env|LC_ALL=*|[A-Z_]*=*) shift ;; *) break ;; esac ; done
 		[ $# -gt 0 ] || continue
 		case "${1##*/}" in
 			find) scanIsScan=find ; shift ;;
@@ -271,8 +271,8 @@ AgentsHarnessBashKillForeign(){ ## variable, command text
 				esac
 				killOpts=""
 			fi
-			case "$killWord" in -[0123456789]*) killWord="${killWord#-}" ;; esac
-			case "$killWord" in ''|*[!0123456789]*) continue ;; esac
+			case "$killWord" in -[0-9]*) killWord="${killWord#-}" ;; esac
+			case "$killWord" in ''|*[!0-9]*) continue ;; esac
 			killPids="$killPids $killWord"
 		done
 		[ -z "$killProbe" ] && [ -n "$killPids" ] || continue
@@ -319,10 +319,10 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 		if [ ! -f "$processDir/$toolHandle.out" ] && [ ! -f "$processDir/$toolHandle.err" ] ; then
 			printf 'ERROR: no detached process named %s was started by this session, so there is no output to read. This is a handle naming nothing, never a process that wrote nothing.\n' "$toolHandle" ; return 0
 		fi
-		if [ -n "$toolOffset" ] && { case "$toolOffset" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
+		if [ -n "$toolOffset" ] && { case "$toolOffset" in ''|*[!0-9]*) true ;; *) false ;; esac ; } ; then
 			printf 'ERROR: offset must be a whole number of bytes, got: %s\n' "$toolOffset" ; return 0
 		fi
-		if [ -n "$toolLimit" ] && { { case "$toolLimit" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } || [ "$toolLimit" -lt 1 ] ; } ; then
+		if [ -n "$toolLimit" ] && { { case "$toolLimit" in ''|*[!0-9]*) true ;; *) false ;; esac ; } || [ "$toolLimit" -lt 1 ] ; } ; then
 			printf 'ERROR: limit must be a whole number of bytes above zero, got: %s\n' "$toolLimit" ; return 0
 		fi
 		[ -n "$toolLimit" ] || toolLimit="$harnessReadCap"
@@ -635,7 +635,7 @@ AgentsHarnessToolBashRun(){ ## cwd, command, timeout, detach, handle, stop, offs
 		printf 'ERROR: no such directory: %s\n' "$toolCwd" ; return 0
 	fi
 	if [ -n "$toolTimeout" ] ; then
-		if { case "$toolTimeout" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
+		if { case "$toolTimeout" in ''|*[!0-9]*) true ;; *) false ;; esac ; } ; then
 			printf 'ERROR: timeout must be a whole number of seconds, got: %s\n' "$toolTimeout" ; return 0
 		fi
 	else
@@ -746,7 +746,7 @@ AgentsHarnessToolWorkspaceContextExecuteRun(){ ## command, workspace, timeout
 		toolArgs+=( --workspace "$toolWorkspace" )
 	fi
 	if [ -n "$toolTimeout" ] ; then
-		if { case "$toolTimeout" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } ; then
+		if { case "$toolTimeout" in ''|*[!0-9]*) true ;; *) false ;; esac ; } ; then
 			printf 'ERROR: timeout must be a whole number of seconds, got: %s. Nothing was run.\n' "$toolTimeout" ; return 0
 		fi
 	else

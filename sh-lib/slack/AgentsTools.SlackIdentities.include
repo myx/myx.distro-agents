@@ -50,14 +50,14 @@ AgentsSlackIdentityOwnIdsInto(){ ## variable, --not-owner (optional)
 		while IFS='=' read -r idsName idsId idsRest || [ -n "$idsName" ] ; do
 			[ -n "$idsName" ] || continue
 			[ "$idsName" != "human-owner" ] || [ -n "$idsOwner" ] || [ "$idsId" = "-" ] || idsOwner="$idsId"
-			case "$idsId" in U|U*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*|[!U]*|'') continue ;; esac
+			case "$idsId" in U|U*[!A-Z0-9]*|[!U]*|'') continue ;; esac
 			case "$idsList" in *" $idsId "*) ;; *) idsList="$idsList$idsId " ;; esac
 		done < "$idsFile"
 	fi
 	for idsToken in "${MMDAPP:-/nonexistent}/.local/cache/comms/slack"/.user-id-*.txt ; do
 		[ -f "$idsToken" ] || continue
 		while read -r idsName idsId idsRest || [ -n "$idsName" ] ; do
-			case "$idsId" in U|U*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*|[!U]*|'') continue ;; esac
+			case "$idsId" in U|U*[!A-Z0-9]*|[!U]*|'') continue ;; esac
 			case "$idsList" in *" $idsId "*) ;; *) idsList="$idsList$idsId " ;; esac
 		done < "$idsToken"
 	done

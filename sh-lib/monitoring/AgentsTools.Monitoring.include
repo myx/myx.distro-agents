@@ -16,7 +16,7 @@
 ##
 
 agentsMonitoringOutboxAlarm="${MDAT_MONITORING_OUTBOX_ALARM:-1000}"
-case "$agentsMonitoringOutboxAlarm" in ''|*[!0123456789]*) agentsMonitoringOutboxAlarm=1000 ;; esac
+case "$agentsMonitoringOutboxAlarm" in ''|*[!0-9]*) agentsMonitoringOutboxAlarm=1000 ;; esac
 ## The floor a spawn refuses under is read where it is used, by AgentsToolsSpawnDiskFreeRefused. The headroom over that floor which clears
 ## the once-only disk alarm record is a percentage of the floor.
 agentsMonitoringDiskFreeClearPercent=25
@@ -33,7 +33,7 @@ AgentsToolsMonitoringLine(){ ## kind (health|alarm|muted), workspace name, asset
 AgentsToolsMonitoringDiskFree(){ ## path
 	local freePath="${1:-${MMDAPP:-}}" freeKb
 	freeKb="$( df -Pk "$freePath" 2> /dev/null | LC_ALL=C awk 'NR == 2 { print $4 ; }' )" || return 1
-	case "$freeKb" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$freeKb" in ''|*[!0-9]*) return 1 ;; esac
 	printf '%s\n' "$(( freeKb / 1048576 ))"
 }
 
@@ -44,7 +44,7 @@ AgentsToolsMonitoringDiskFree(){ ## path
 AgentsToolsDiskFreeAlert(){ ## free-gib, floor
 	local alertFree="${1:-}" alertFloor="${2:-}" alertFile="${MMDAPP:-}/.local/agents/disk-free.alert" alertClear alertLine=""
 	local alertRecordFree="" alertRecordFloor="" alertRecordStamp="" alertWorkspaceName=""
-	case "$alertFree$alertFloor" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$alertFree$alertFloor" in ''|*[!0-9]*) return 1 ;; esac
 	alertClear=$(( alertFloor + alertFloor * agentsMonitoringDiskFreeClearPercent / 100 ))
 	if [ "$alertFree" -ge "$alertClear" ] ; then rm -f "$alertFile" 2> /dev/null || : ; return 0 ; fi
 	if [ "$alertFree" -ge "$alertFloor" ] ; then return 0 ; fi

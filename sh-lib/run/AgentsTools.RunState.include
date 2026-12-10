@@ -26,7 +26,7 @@ AgentsToolsRunActivity(){ ## spawn id, live word
 	[ "$actLive" = running ] || return 1
 	type AgentsSessionActivityInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionActivityInto actAt actWord "$actSpawn" "" actRound || { printf 'thinking\n' ; return 0 ; }
-	case "$actRound:$actAt" in *[!0123456789:]*|:*) printf 'thinking\n' ; return 0 ;; esac
+	case "$actRound:$actAt" in *[!0-9:]*|:*) printf 'thinking\n' ; return 0 ;; esac
 	case "$actWord" in
 		thinking) printf 'thinking\n' ;;
 		"tool Wait"|"tool AskQuestion"|"tool ConfirmReadback"|"tool EscalateDecision"|"tool RequestPermission"|"tool ProposeApprove") printf 'waiting\n' ;;

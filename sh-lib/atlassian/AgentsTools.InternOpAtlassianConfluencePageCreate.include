@@ -49,7 +49,7 @@
 		fi
 		if [ -n "$confPCSpaceId" ] ; then
 			case "$confPCSpaceId" in
-				*[!0123456789]*)
+				*[!0-9]*)
 					printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confPCContext: --space-id not a number: $confPCSpaceId" >&2
 					set +e ; return 1
 				;;
@@ -57,7 +57,7 @@
 		fi
 		if [ -n "$confPCParentId" ] ; then
 			case "$confPCParentId" in
-				*[!0123456789]*)
+				*[!0-9]*)
 					printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confPCContext: --parent-id not a number: $confPCParentId" >&2
 					set +e ; return 1
 				;;

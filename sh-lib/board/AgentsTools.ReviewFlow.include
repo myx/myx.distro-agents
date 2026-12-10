@@ -36,7 +36,7 @@ AgentsToolsBoardExecutionReceiptWrite(){ ## item file name, session id, [utc sta
 AgentsReviewWaitLimit(){
 	local limitValue
 	limitValue="$( AgentsReviewTools --agents-config-option magic-team --select-default REVIEW_WAIT_LIMIT 3600 2> /dev/null )" || limitValue=3600
-	case "$limitValue" in ''|*[!0123456789]*) limitValue=3600 ;; esac
+	case "$limitValue" in ''|*[!0-9]*) limitValue=3600 ;; esac
 	printf '%s' "$limitValue"
 }
 
@@ -240,8 +240,7 @@ AgentsReviewCliSetting(){ ## resolved cli
 	printf '%s+%s' "${setValue:-none}" "${setHash:--}"
 }
 
-## A restart's service and paying workspace come off the old record, never asked for again.
-## CLI and setting a restart gets now, TAB-separated; an unknown paying workspace reads as none.
+## CLI and setting a restart gets now, TAB-separated, off the old record; an unknown paying workspace reads as none.
 AgentsReviewRecordCliNow(){ ## record path
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	local nowName nowPaid="" nowCli nowPreset
@@ -523,7 +522,7 @@ AgentsReviewWaitLeft(){ ## spawn id
 	[ "${leftState##*/}" = review ] || return 1
 	[ "$( AgentsToolsDecisionsField "$leftPath" spawn-id )" = "$1" ] || return 1
 	leftSince="$( AgentsToolsDecisionsField "$leftPath" review-since-epoch )"
-	case "$leftSince" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$leftSince" in ''|*[!0-9]*) return 1 ;; esac
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionRunRecordInto leftRecord "$1" || :
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
@@ -534,14 +533,14 @@ AgentsReviewWaitLeft(){ ## spawn id
 		leftHold="$( AgentsToolsSessionControlDeathQuestion "$leftSession" 2> /dev/null )" || :
 		case "$leftHold" in
 			open) return 1 ;;
-			''|*[!0123456789]*) ;;
+			''|*[!0-9]*) ;;
 			*) [ "$leftHold" -le "$leftSince" ] || leftSince="$leftHold" ;;
 		esac
 	fi
 	if [ -n "$leftSession" ] ; then
 		type AgentsToolsPendingReplySessionAnswerInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
 		AgentsToolsPendingReplySessionAnswerInto leftAnswer "$leftSession" || leftAnswer=""
-		case "$leftAnswer" in ''|*[!0123456789]*) ;; *) [ "$leftAnswer" -le "$leftSince" ] || leftSince="$leftAnswer" ;; esac
+		case "$leftAnswer" in ''|*[!0-9]*) ;; *) [ "$leftAnswer" -le "$leftSince" ] || leftSince="$leftAnswer" ;; esac
 	fi
 	leftLimit="$( AgentsReviewWaitLimit )"
 	leftNow="$( date +%s )"
@@ -812,7 +811,7 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 					opPath="$( AgentsToolsDecisionsItemPath "$opItem" )" || { echo "$MDSC_CMD: ⛔ ERROR: no board item ${opItem%.md} in any board state" >&2 ; return 1 ; }
 					opSince="$( AgentsToolsDecisionsField "$opPath" review-since-epoch )"
 					case "$opSince" in
-						''|*[!0123456789]*) opSinceKey="" ;;
+						''|*[!0-9]*) opSinceKey="" ;;
 						*) opSinceKey="$( LC_ALL=C date -u -r "$opSince" +%Y%m%d%H%M 2> /dev/null || LC_ALL=C date -u -d "@$opSince" +%Y%m%d%H%M 2> /dev/null )" ;;
 					esac
 					## NO STAMP, NO CYCLE: a read is dated inside the cycle its stamp opens, so an item without one settles no read.
@@ -820,7 +819,7 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 						echo "$MDSC_CMD: ⛔ ERROR: ${opItem%.md} was not accepted: it carries no review-since-epoch, the stamp of the review cycle its reads must be dated inside. Every move into review writes that stamp, so no cycle of this item is on record. Nothing was moved." >&2
 						return 1
 					fi
-					opReads="$( LC_ALL=C MDAT_READ_SINCE="$opSinceKey" MDAT_READ_MARKER="<!-- decisions-of: ${opItem%.md} -->" awk "$agentsDecisionsOwnAwk"'
+					opReads="$( MDAT_READ_SINCE="$opSinceKey" MDAT_READ_MARKER="<!-- decisions-of: ${opItem%.md} -->" LC_ALL=C awk "$agentsDecisionsOwnAwk"'
 						## The records own UTC stamp as one sortable number, the minute being its finest part.
 						function stampKey( decisionLine,    stampText ) {
 							stampText = decisionLine ; sub( /^- /, "", stampText ) ; sub( / .*/, "", stampText ) ;

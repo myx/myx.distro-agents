@@ -73,7 +73,7 @@ type AgentsToolsPermissionResolvePath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/my
 		hookId=""
 		while IFS= read -r hookLine ; do
 			case "$hookLine" in
-				refusal-*[!0123456789abcdef-]*) ;;
+				refusal-*[!0-9abcdef-]*) ;;
 				refusal-*) [ -n "$hookId" ] || hookId="$hookLine" ;;
 				'HINT: '?*) hookHint="${hookHint:+$hookHint }${hookLine#HINT: }" ;;
 			esac

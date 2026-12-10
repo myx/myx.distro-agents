@@ -26,10 +26,10 @@
 ##
 
 agentsSessionChatWriterIdle="${MDAT_SESSION_CHAT_WRITER_IDLE_SECONDS:-600}"
-case "$agentsSessionChatWriterIdle" in ''|*[!0123456789]*|0) agentsSessionChatWriterIdle=600 ;; esac
+case "$agentsSessionChatWriterIdle" in ''|*[!0-9]*|0) agentsSessionChatWriterIdle=600 ;; esac
 ## The bound a writer waits for the thread's answer, in seconds: the thread reads once a second, and a start takes one more.
 agentsSessionChatWriterBound="${MDAT_SESSION_CHAT_WRITER_BOUND_SECONDS:-5}"
-case "$agentsSessionChatWriterBound" in ''|*[!0123456789]*|0) agentsSessionChatWriterBound=5 ;; esac
+case "$agentsSessionChatWriterBound" in ''|*[!0-9]*|0) agentsSessionChatWriterBound=5 ;; esac
 
 AgentsToolsSessionChatWriterDir(){
 	[ -n "${MMDAPP:-}" ] || return 1
@@ -60,7 +60,7 @@ AgentsToolsSessionChatWriterAppend(){ ## session, from, to, ts, where, origin, t
 	writerAnswer="$( AgentsToolsOnDemandThreadRequest "$writerDir" "$agentsSessionChatWriterBound" --intern-session-chat-writer --run -- append "$writerReq" 2> /dev/null )" || :
 	writerAnswer="${writerAnswer%%$'\n'*}"
 	case "$writerAnswer" in
-		''|*[!0123456789]*)
+		''|*[!0-9]*)
 			rm -f "$writerReq" 2> /dev/null
 			return 1
 		;;
@@ -77,7 +77,7 @@ AgentsToolsSessionChatWriterReady(){ ## the writer folder
 	local readyLock="" readyPid
 	if [ -p "$1/request.fifo" ] && { IFS= read -r readyLock < "$1/thread.lock" || [ -n "$readyLock" ] ; } 2> /dev/null ; then
 		readyPid="${readyLock%% *}"
-		case "$readyPid" in ''|*[!0123456789]*) ;; *) ! kill -0 "$readyPid" 2> /dev/null || return 0 ;; esac
+		case "$readyPid" in ''|*[!0-9]*) ;; *) ! kill -0 "$readyPid" 2> /dev/null || return 0 ;; esac
 	fi
 	type AgentsToolsOnDemandThreadStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.OnDemandThread.include"
 	AgentsToolsOnDemandThreadStart "$1" --intern-session-chat-writer --run > /dev/null 2>&1 || :

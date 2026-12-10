@@ -47,7 +47,7 @@
 		local confCAParentLeg="footer-comments"
 		if [ -n "$confCAParentCommentId" ] ; then
 			case "$confCAParentCommentId" in
-				*[!0123456789]*)
+				*[!0-9]*)
 					printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confCAContext: --parent-comment-id not a number: $confCAParentCommentId" >&2
 					set +e ; return 1
 				;;

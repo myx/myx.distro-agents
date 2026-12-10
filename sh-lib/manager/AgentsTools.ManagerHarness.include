@@ -26,11 +26,11 @@ AgentsHarnessRefuse(){ ## the reason
 AgentsHarnessValueCheck(){ ## key, value
 	case "$1" in
 		HARNESS_STREAM_ATTEMPTS)
-			case "$2" in ''|*[!0123456789]*) return 1 ;; esac
+			case "$2" in ''|*[!0-9]*) return 1 ;; esac
 			[ "$2" -ge 1 ] && [ "$2" -le 10 ] || return 1
 		;;
 		HARNESS_RETRY_DELAY)
-			case "$2" in ''|*[!0123456789]*) return 1 ;; esac
+			case "$2" in ''|*[!0-9]*) return 1 ;; esac
 			[ "$2" -ge 0 ] && [ "$2" -le 30 ] || return 1
 		;;
 		HARNESS_PARALLEL_TOOL_CALLS)

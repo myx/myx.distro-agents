@@ -28,7 +28,7 @@ DistroAgentsTestingApplyFloor(){ ## repository, scratch, the refusal's own next 
 			## The extras of each package with a changed file: the backticked bullets of the Apply gate section of its live MAGIC.md, run on live and on the copy, a row only the copy prints refuses.
 			local applyGatePkg applyGateCmd applyGateRows applyGateCopy applyGateLive applyGateNew applyGateGone applyGateRest applyGateNorm='s/:[0-9]+([:[:space:]]|$)/\1/g'
 			[ ! -f "$floorScratch/packages.txt" ] || while IFS= read -r applyGatePkg || [ -n "$applyGatePkg" ] ; do
-				[ -d "$floorScratch/source/$applyGatePkg" ] && LC_ALL=C awk -v pkgPrefix="$applyGatePkg/" 'index( $0, pkgPrefix ) == 1 { found = 1 ; exit ; } END { exit ! found ; }' "$floorScratch/changed-files.txt" || continue
+				[ -d "$floorScratch/source/$applyGatePkg" ] && LC_ALL=C awk -v pkgPrefix="$applyGatePkg/" 'index( $0, pkgPrefix ) == 1 { pkgFound = 1 ; exit ; } END { exit ! pkgFound ; }' "$floorScratch/changed-files.txt" || continue
 				## The copy is the live package with the staged files laid over it, so a scan sees the whole package whatever the scratch holds.
 				applyGateCopy="$( mktemp -d "$MMDAPP/.local/temp/apply-gate.XXXXXX" )" || { applyFloorBroken="$applyFloorBroken$applyGatePkg: no copy could be made for its Apply gate"$'\n' ; continue ; }
 				rsync -rtLO --exclude=.git "$floorRepo/source/$applyGatePkg/" "$applyGateCopy/" && rsync -rtLO "$floorScratch/source/$applyGatePkg/" "$applyGateCopy/" || applyFloorBroken="$applyFloorBroken$applyGatePkg: its Apply gate copy could not be filled"$'\n'
@@ -113,7 +113,7 @@ DistroAgentsTestingApplyMark(){ ## repository, scratch, package/relative...
 				cp -p "$markRepo/source/$markPkg/$markRel" "$markScratch/base/$markPkg/$markRel" 2> /dev/null || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: could not record the base of $markFile" >&2 ; return 1 ; }
 			fi
 		fi
-		printf '%s\n' "$markFile" >> "$markScratch/changed-files.txt"
+		printf '%s\n' "$markFile" >> "$markScratch/changed-files.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool mark: could not list $markFile" >&2 ; return 1 ; }
 		echo "marked: $markFile"
 	done
 	return 0
@@ -330,7 +330,7 @@ DistroAgentsTestingApplyPlan(){ ## repository, scratch
 		case "$planFile" in *.sh|*.include) "$BASH" -n "$planMine" 2> /dev/null ;; *) : ;; esac || { echo "SYNTAX: $planFile" ; planBad=1 ; }
 	done < "$planOrder"
 	if [ "$planBad" != 0 ] ; then echo "plan: not ready" ; return 4 ; fi
-	printf 'plan ok: %s files\n' "$( LC_ALL=C awk 'END { print NR + 0 }' "$planOrder" )"
+	printf 'plan ok: %s files\n' "$( LC_ALL=C awk 'END { print NR + 0 ; }' "$planOrder" )"
 	return 0
 }
 
@@ -410,7 +410,8 @@ DistroAgentsTestingApplyDo(){ ## repository, scratch
 			else
 				if diff3 -m "$applyMine" "$applyBase" "$applyLive" > "$applyCand.merge" 2> /dev/null && [ "$( diff -u "$applyBase" "$applyMine" 2> /dev/null | LC_ALL=C grep -e '^[+-]' | LC_ALL=C grep -v -e '^+++' -e '^---' || : )" = "$( diff -u "$applyLive" "$applyCand.merge" 2> /dev/null | LC_ALL=C grep -e '^[+-]' | LC_ALL=C grep -v -e '^+++' -e '^---' || : )" ] ; then
 					printf 'merged\n' > "$applyStageDir/kind.$applyStep"
-					cat "$applyCand.merge" > "$applyCand" ; rm -f "$applyCand.merge"
+					cat "$applyCand.merge" > "$applyCand" || { rm -f "$applyCand.merge" ; echo "cannot copy $applyFile" ; applyBad=1 ; break 2 ; }
+					rm -f "$applyCand.merge"
 				else
 					rm -f "$applyCand.merge"
 					echo "MOVED since the base and not mergeable cleanly and exactly now: $applyFile" ; applyBad=1 ; break 2

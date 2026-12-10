@@ -95,7 +95,7 @@ while [ "$rigLeft" -gt 0 ] ; do
 done
 rigPasses=0 ; rigGapMin="" ; rigPrev=""
 for rigBeat in $rigSeen ; do
-	case "$rigBeat" in ''|*[!0123456789]*) continue ;; esac
+	case "$rigBeat" in ''|*[!0-9]*) continue ;; esac
 	rigPasses=$(( rigPasses + 1 ))
 	if [ -n "$rigPrev" ] ; then
 		rigGap=$(( rigBeat - rigPrev ))

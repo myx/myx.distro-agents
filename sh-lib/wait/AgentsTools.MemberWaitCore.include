@@ -73,10 +73,10 @@ AgentsWaitTsNewer(){ ## candidate, floor
 	case "$2" in *.*) tsFloorFrac="${2#*.}" ;; esac
 	tsNewerFrac="${tsNewerFrac}000000" tsFloorFrac="${tsFloorFrac}000000"
 	tsNewerFrac="${tsNewerFrac:0:6}" tsFloorFrac="${tsFloorFrac:0:6}"
-	case "$tsNewerSec" in ''|*[!0123456789]*) tsNewerSec=0 ;; esac
-	case "$tsFloorSec" in ''|*[!0123456789]*) tsFloorSec=0 ;; esac
-	case "$tsNewerFrac" in *[!0123456789]*) tsNewerFrac=000000 ;; esac
-	case "$tsFloorFrac" in *[!0123456789]*) tsFloorFrac=000000 ;; esac
+	case "$tsNewerSec" in ''|*[!0-9]*) tsNewerSec=0 ;; esac
+	case "$tsFloorSec" in ''|*[!0-9]*) tsFloorSec=0 ;; esac
+	case "$tsNewerFrac" in *[!0-9]*) tsNewerFrac=000000 ;; esac
+	case "$tsFloorFrac" in *[!0-9]*) tsFloorFrac=000000 ;; esac
 	[ $(( 10#$tsNewerSec * 1000000 + 10#$tsNewerFrac )) -gt $(( 10#$tsFloorSec * 1000000 + 10#$tsFloorFrac )) ]
 }
 
@@ -101,7 +101,7 @@ AgentsWaitFloorAdvance(){ ## session, source (slack:<channel>:<ts>:conversation)
 	[ -n "${MMDAPP:-}" ] || return 0
 	case "$1" in ''|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	case "$2" in slack:*:conversation) ;; *) return 0 ;; esac
-	case "$3" in ''|*[!0123456789.]*) return 0 ;; esac
+	case "$3" in ''|*[!0-9.]*) return 0 ;; esac
 	advanceFile="$MMDAPP/.local/agents/sessions/$1/wait/state"
 	[ -f "$advanceFile" ] || return 0
 	advanceCurrent="$( LC_ALL=C awk -v wantSource="$2" '$1 == "floor" && $2 == wantSource { print $3 ; exit ; }' "$advanceFile" 2> /dev/null )" || :
@@ -151,11 +151,11 @@ AgentsWaitSeenDrop(){ ## the source's kind, its rendering file
 		dropHead=""
 		case "$dropLine" in [[:digit:]]*' | '*)
 			dropTs="${dropLine%% *}"
-			case "$dropTs" in *[!0123456789.]*|.*|*.|*.*.*) ;; *.*) dropHead="yes" ;; esac
+			case "$dropTs" in *[!0-9.]*|.*|*.|*.*.*) ;; *.*) dropHead="yes" ;; esac
 		;; esac
 		if [ -n "$dropHead" ] ; then
 			dropUser=${dropLine#*' | '} ; dropUser=${dropUser%%' | '*}
-			case "$dropUser" in *[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*|'') dropUser="" ;; U*|W*) ;; *) dropUser="" ;; esac
+			case "$dropUser" in *[!A-Z0-9]*|'') dropUser="" ;; U*|W*) ;; *) dropUser="" ;; esac
 			if [ -n "$dropUser" ] && [ -e "$MMDAPP/.local/agents/schedule/seen/$memberName/$dropTs" ] ; then
 				dropSkip="yes" ; dropGone=$(( dropGone + 1 ))
 				continue
@@ -189,7 +189,7 @@ AgentsWaitNewestActivityInto(){ ## variable, call start (epoch), session id, sou
 	local actChannel actThread actQts actFollow actRecord
 	for actOne in $4 ; do
 		actOne="${actOne##*=}" ; actOne="${actOne%%.*}"
-		case "$actOne" in ''|*[!0123456789]*) continue ;; esac
+		case "$actOne" in ''|*[!0-9]*) continue ;; esac
 		[ "$actOne" -le "$actBest" ] || { actBest="$actOne" ; actWhat="floor" ; }
 	done
 	type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
@@ -197,7 +197,7 @@ AgentsWaitNewestActivityInto(){ ## variable, call start (epoch), session id, sou
 		actOwn="$( AgentsOwnPostsLast "$2" )"
 		## The record's first line is its latest post, and its first two words are the thread and the ts.
 		actOwnWhere="${actOwn%% *}" ; actOwnTs="${actOwn#* }" ; actOwnTs="${actOwnTs%% *}" ; actOwnTs="${actOwnTs%%.*}"
-		case "$actOwnTs" in ''|*[!0123456789]*) actOwnTs="" ;; esac
+		case "$actOwnTs" in ''|*[!0-9]*) actOwnTs="" ;; esac
 	fi
 	for actSource in $3 ; do
 		## Here and below, a slack source's shape is read past a client: marker.
@@ -223,7 +223,7 @@ AgentsWaitNewestActivityInto(){ ## variable, call start (epoch), session id, sou
 				[ "$actChannel:$actThread" != "$actOwnWhere" ] || actOwnSeen=1
 				for actOne in "$actQts" "$actFollow" ; do
 					actOne="${actOne%%.*}"
-					case "$actOne" in ''|*[!0123456789]*) continue ;; esac
+					case "$actOne" in ''|*[!0-9]*) continue ;; esac
 					[ "$actOne" -le "$actBest" ] || { actBest="$actOne" ; actWhat="question" ; }
 				done
 			;;

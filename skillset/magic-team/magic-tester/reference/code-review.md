@@ -28,6 +28,7 @@ Companions: `evidence-discipline.md`, on what makes a check able to fail, and `l
 - A store path the caller builds
 - A name without its prefix
 - A file outside its subsystem's folder
+- A locale pin or a spelled-out range with no reason
 - A write to the system temp folder
 - A check run outside the test runner
 - A check that names its subject by its folder
@@ -187,6 +188,20 @@ Look for:
 - a new file, and the subsystem whose work it does.
 
 A finding is a file living outside the folder of the subsystem it serves. The finding names the folder and every load site the move touches.
+
+## A locale pin or a spelled-out range with no reason
+
+Rule: `shell.md`, `one-result-in-every-locale`, `ranges-are-exact-by-entry`, `locale-pin-only-where-it-decides`, `high-bytes-only-under-c`, `bad-pattern-is-not-a-miss`.
+
+Look for:
+
+- `LC_ALL=C` in front of a command whose pattern is ASCII literals and classes.
+- an alphabet or the digits spelled out letter by letter.
+- a script that is its own entry and does not set C collation.
+- a byte above 127 in a pattern with no `local LC_ALL=C` in its function.
+- a `[[ =~ ]]` whose failure to compile is read as "does not match".
+
+A finding is a pin with no result it changes, a spelled-out alphabet or digit class, an entry with no C collation, a high byte matched outside `C`, or a status 2 treated as a miss. The finding names what the locale changes at that site, or says it changes nothing.
 
 ## A write to the system temp folder
 

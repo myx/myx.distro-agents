@@ -3,28 +3,18 @@
 
 ## AgentsHarnessSearch.include: WebSearch and WebFetch, the service searches included. Sourced by AgentsUniversalHarness.sh, definitions only.
 
-## One scalar out of a search response, by path. Its own reader rather than a reuse
-## of AgentsHarnessArgValue below: that one names a tool call and this one names a
-## search result, and one spelling shared between them would make a later change to
-## either silently change the other.
+## One scalar out of a search response, by path; apart from AgentsHarnessArgValue, which reads a tool call.
 AgentsHarnessSearchField(){ ## response JSON, path
 	LC_ALL=C awk -v path="$2" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$1" 2>/dev/null || :
 }
 
-## One array of {Text, FirstURL} records, rendered under its own denominator. Both
-## arrays this endpoint returns carry that shape, and RelatedTopics additionally
-## carries GROUP entries holding nested topics instead of a link -- those are counted
-## as skipped and said so, never dropped in silence, because a list that quietly
-## shows four of nine reads as a list of four.
-AgentsHarnessSearchTopics(){ ## response JSON, array path, heading, cap, allowed domains, blocked domains, denied URL prefixes, default allowed URL prefixes
-	local topicsBody="$1" topicsPath="$2" topicsHeading="$3" topicsCap="$4"
-	local topicsCount topicsIndex=0 topicsShown=0 topicsSkipped=0 topicsDropped=0 topicsText topicsUrl
-	topicsCount="$( AgentsHarnessSearchField "$topicsBody" "$topicsPath.__count" )"
-	## Explicit digit enumeration, never a bracket range: [0-9] is collation-dependent.
-	case "$topicsCount" in ''|*[!0123456789]*) topicsCount=0 ;; esac
+## One {Text, FirstURL} array under its own count; a GROUP entry has no link, and is counted and said.
+AgentsHarnessSearchTopics(){ ## response JSON, array path, heading, entry count, allowed domains, blocked domains, denied URL prefixes, default allowed URL prefixes
+	local topicsBody="$1" topicsPath="$2" topicsHeading="$3" topicsCount="$4"
+	local topicsIndex=0 topicsShown=0 topicsSkipped=0 topicsDropped=0 topicsText topicsUrl
 	[ "$topicsCount" -gt 0 ] || return 0
 	printf '%s (%s found):\n' "$topicsHeading" "$topicsCount"
-	while [ "$topicsIndex" -lt "$topicsCap" ] && [ "$topicsIndex" -lt "$topicsCount" ] ; do
+	while [ "$topicsIndex" -lt 10 ] && [ "$topicsIndex" -lt "$topicsCount" ] ; do
 		topicsText="$( AgentsHarnessSearchField "$topicsBody" "$topicsPath.$topicsIndex.Text" )"
 		topicsUrl="$( AgentsHarnessSearchField "$topicsBody" "$topicsPath.$topicsIndex.FirstURL" )"
 		topicsIndex=$(( topicsIndex + 1 ))
@@ -41,7 +31,7 @@ AgentsHarnessSearchTopics(){ ## response JSON, array path, heading, cap, allowed
 	done
 	[ "$topicsSkipped" = 0 ] || printf '  (%s of the first %s carried a nested topic group rather than a link, and are not shown)\n' "$topicsSkipped" "$topicsIndex"
 	[ "$topicsDropped" = 0 ] || printf '  (%s of the first %s were dropped by allowed_domains or blocked_domains)\n' "$topicsDropped" "$topicsIndex"
-	[ "$topicsIndex" -ge "$topicsCount" ] || printf '  (first %s of %s examined, capped at %s)\n' "$topicsIndex" "$topicsCount" "$topicsCap"
+	[ "$topicsIndex" -ge "$topicsCount" ] || printf '  (first %s of %s examined, capped at 10)\n' "$topicsIndex" "$topicsCount"
 	return 0
 }
 
@@ -94,7 +84,7 @@ AgentsHarnessSearchNativeDeepseek(){ ## query, allowed domains, blocked domains,
 	printf '%s' '{"query":"'"$( AgentsHarnessSearchJson "$deepQuery" )"'","count":10,"need_content":false}' > "$harnessScratch/search.native.request"
 	AgentsHarnessSearchPost "${harnessEndpoint%/chat/completions}/tools/search" "$harnessScratch/search.native.request" || return 1
 	deepCount="$( AgentsHarnessSearchField "$nativeBody" results.__count )"
-	case "$deepCount" in ''|*[!0123456789]*) printf 'ERROR: the service search answered HTTP 200 with a body that carries no results list, so nothing could be read.\n' ; return 1 ;; esac
+	case "$deepCount" in ''|*[!0-9]*) printf 'ERROR: the service search answered HTTP 200 with a body that carries no results list, so nothing could be read.\n' ; return 1 ;; esac
 	while [ "$deepAt" -lt "$deepCount" ] ; do
 		deepUrl="$( AgentsHarnessSearchField "$nativeBody" "results.$deepAt.url" )"
 		deepTitle="$( AgentsHarnessSearchField "$nativeBody" "results.$deepAt.title" )"
@@ -131,11 +121,11 @@ AgentsHarnessSearchNativeXai(){ ## query, allowed domains, blocked domains, deni
 	printf '%s' '{"model":"'"$harnessModel"'","input":[{"role":"user","content":"Search the web for: '"$( AgentsHarnessSearchJson "$1" )"'\n\nReply with the findings only: for each result its title, its URL and one line of what it says."}],"tools":['"$xaiTool"']}' > "$harnessScratch/search.native.request"
 	AgentsHarnessSearchPost "${harnessEndpoint%/chat/completions}/responses" "$harnessScratch/search.native.request" || return 1
 	xaiCount="$( AgentsHarnessSearchField "$nativeBody" output.__count )"
-	case "$xaiCount" in ''|*[!0123456789]*) printf 'ERROR: the service search answered HTTP 200 with a body that carries no output list, so nothing could be read.\n' ; return 1 ;; esac
+	case "$xaiCount" in ''|*[!0-9]*) printf 'ERROR: the service search answered HTTP 200 with a body that carries no output list, so nothing could be read.\n' ; return 1 ;; esac
 	while [ "$xaiAt" -lt "$xaiCount" ] ; do
 		if [ "$( AgentsHarnessSearchField "$nativeBody" "output.$xaiAt.type" )" = message ] ; then
 			xaiInnerCount="$( AgentsHarnessSearchField "$nativeBody" "output.$xaiAt.content.__count" )"
-			case "$xaiInnerCount" in ''|*[!0123456789]*) xaiInnerCount=0 ;; esac
+			case "$xaiInnerCount" in ''|*[!0-9]*) xaiInnerCount=0 ;; esac
 			xaiInnerAt=0
 			while [ "$xaiInnerAt" -lt "$xaiInnerCount" ] ; do
 				[ "$( AgentsHarnessSearchField "$nativeBody" "output.$xaiAt.content.$xaiInnerAt.type" )" != output_text ] || xaiText="$xaiText$( AgentsHarnessSearchField "$nativeBody" "output.$xaiAt.content.$xaiInnerAt.text" )"$'\n'
@@ -145,7 +135,7 @@ AgentsHarnessSearchNativeXai(){ ## query, allowed domains, blocked domains, deni
 		xaiAt=$(( xaiAt + 1 ))
 	done
 	xaiInnerCount="$( AgentsHarnessSearchField "$nativeBody" citations.__count )"
-	case "$xaiInnerCount" in ''|*[!0123456789]*) xaiInnerCount=0 ;; esac
+	case "$xaiInnerCount" in ''|*[!0-9]*) xaiInnerCount=0 ;; esac
 	xaiInnerAt=0
 	while [ "$xaiInnerAt" -lt "$xaiInnerCount" ] ; do
 		xaiUrl="$( AgentsHarnessSearchField "$nativeBody" "citations.$xaiInnerAt" )"
@@ -204,7 +194,7 @@ AgentsHarnessSearchNative(){ ## query, allowed domains, blocked domains, denied 
 		printf 'ERROR: the service search answered HTTP %s%s, so it was NOT searched.\n' "$nativeStatus" "$( nativeCode="$( AgentsHarnessSearchField "$nativeBody" error.message )" ; [ -z "$nativeCode" ] || printf ' (%s)' "$nativeCode" )" ; return 1
 	fi
 	nativeCount="$( AgentsHarnessSearchField "$nativeBody" content.__count )"
-	case "$nativeCount" in ''|*[!0123456789]*) printf 'ERROR: the service search answered HTTP 200 with a body that carries no content blocks, so nothing could be read.\n' ; return 1 ;; esac
+	case "$nativeCount" in ''|*[!0-9]*) printf 'ERROR: the service search answered HTTP 200 with a body that carries no content blocks, so nothing could be read.\n' ; return 1 ;; esac
 	while [ "$nativeAt" -lt "$nativeCount" ] ; do
 		nativeKind="$( AgentsHarnessSearchField "$nativeBody" "content.$nativeAt.type" )"
 		case "$nativeKind" in
@@ -213,7 +203,7 @@ AgentsHarnessSearchNative(){ ## query, allowed domains, blocked domains, denied 
 				nativeCode="$( AgentsHarnessSearchField "$nativeBody" "content.$nativeAt.content.error_code" )"
 				if [ -n "$nativeCode" ] ; then printf 'ERROR: the service search failed: %s, so it was NOT searched.\n' "$nativeCode" ; return 1 ; fi
 				nativeInnerCount="$( AgentsHarnessSearchField "$nativeBody" "content.$nativeAt.content.__count" )"
-				case "$nativeInnerCount" in ''|*[!0123456789]*) nativeInnerCount=0 ;; esac
+				case "$nativeInnerCount" in ''|*[!0-9]*) nativeInnerCount=0 ;; esac
 				nativeInnerAt=0
 				while [ "$nativeInnerAt" -lt "$nativeInnerCount" ] ; do
 					nativeUrl="$( AgentsHarnessSearchField "$nativeBody" "content.$nativeAt.content.$nativeInnerAt.url" )"
@@ -259,7 +249,7 @@ AgentsHarnessToolWebSearch(){ ## query, raw arguments
 		if [ -z "$domainCount" ] && [ -n "$( AgentsHarnessArgValue "$2" "$domainKey" )" ] ; then
 			printf 'ERROR: %s must be an array of domains, got a single value -- nothing was searched.\n' "$domainKey" ; return 0
 		fi
-		case "$domainCount" in ''|*[!0123456789]*) domainCount=0 ;; esac
+		case "$domainCount" in ''|*[!0-9]*) domainCount=0 ;; esac
 		while [ "$domainIndex" -lt "$domainCount" ] ; do
 			domainList="$domainList$( AgentsHarnessArgValue "$2" "$domainKey.$domainIndex" )"$'\n'
 			domainIndex=$(( domainIndex + 1 ))
@@ -314,8 +304,7 @@ AgentsHarnessToolWebSearch(){ ## query, raw arguments
 	fi
 	if [ -n "$searchInstantOk" ] ; then
 	printf '... DuckDuckGo Instant Answer for: %s ...\n' "$toolQuery"
-	## AbstractText is the same prose without markup; Abstract is the fallback only
-	## because no_html=1 is a request the endpoint honours rather than a guarantee.
+	## AbstractText is the prose without markup; Abstract is the fallback
 	searchAbstract="$( AgentsHarnessSearchField "$searchBody" AbstractText )"
 	[ -n "$searchAbstract" ] || searchAbstract="$( AgentsHarnessSearchField "$searchBody" Abstract )"
 	searchAbstractSource="$( AgentsHarnessSearchField "$searchBody" AbstractSource )"
@@ -346,16 +335,15 @@ AgentsHarnessToolWebSearch(){ ## query, raw arguments
 			[ -z "$searchDefinitionUrl" ] || printf '  %s\n' "$searchDefinitionUrl"
 		fi
 	fi
-	## Counted here as well as inside the renderer, because what decides the
-	## found-nothing sentence below is whether the response carried anything at all.
+	## the counts decide the found-nothing sentence below
 	searchCount="$( AgentsHarnessSearchField "$searchBody" Results.__count )"
-	case "$searchCount" in ''|*[!0123456789]*) searchCount=0 ;; esac
+	case "$searchCount" in ''|*[!0-9]*) searchCount=0 ;; esac
 	[ "$searchCount" = 0 ] || searchEmitted=$(( searchEmitted + 1 ))
-	AgentsHarnessSearchTopics "$searchBody" Results "Results" 10 "$searchAllowed" "$searchBlocked" "$searchDenied" "$searchDefaults"
+	AgentsHarnessSearchTopics "$searchBody" Results "Results" "$searchCount" "$searchAllowed" "$searchBlocked" "$searchDenied" "$searchDefaults"
 	searchCount="$( AgentsHarnessSearchField "$searchBody" RelatedTopics.__count )"
-	case "$searchCount" in ''|*[!0123456789]*) searchCount=0 ;; esac
+	case "$searchCount" in ''|*[!0-9]*) searchCount=0 ;; esac
 	[ "$searchCount" = 0 ] || searchEmitted=$(( searchEmitted + 1 ))
-	AgentsHarnessSearchTopics "$searchBody" RelatedTopics "Related topics" 10 "$searchAllowed" "$searchBlocked" "$searchDenied" "$searchDefaults"
+	AgentsHarnessSearchTopics "$searchBody" RelatedTopics "Related topics" "$searchCount" "$searchAllowed" "$searchBlocked" "$searchDenied" "$searchDefaults"
 	fi
 	if [ -n "$searchRows" ] ; then
 		printf '... DuckDuckGo web results for: %s ...\n' "$toolQuery"
@@ -382,26 +370,26 @@ AgentsHarnessToolWebSearch(){ ## query, raw arguments
 }
 
 AgentsHarnessToolWebFetch(){ ## url, prompt
-	type AgentsHarnessGranted > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
-	local toolUrl="$1" toolPrompt="${2-}" fetchUrl="$1" fetchStatus fetchTarget fetchRc=0 fetchHops=0 toolBytes fetchTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" fetchVerdict fetchAllowExtra="" fetchDenied="" fetchUnread="" fetchFromHost fetchToHost
-	case "$toolUrl" in
+	local toolPrompt="${2-}" fetchUrl="$1" fetchStatus fetchTarget fetchRc=0 fetchHops=0 toolBytes fetchVerdict fetchAllowExtra="" fetchDenied="" fetchUnread="" fetchFromHost fetchToHost
+	case "$fetchUrl" in
 		http://*|https://*) ;;
 		*)
-			printf 'ERROR: url must be an absolute http:// or https:// URL, got: %s\n' "$toolUrl" ; return 0
+			printf 'ERROR: url must be an absolute http:// or https:// URL, got: %s\n' "$fetchUrl" ; return 0
 		;;
 	esac
-	[ -x "$fetchTools" ] || fetchUnread=1
-	[ -n "$fetchUnread" ] || fetchAllowExtra="$( "$BASH" "$fetchTools" --agents-config-option magic-team --select WEB_ALLOW_PREFIXES 2> "$harnessScratch/webpolicy.err" )" || fetchUnread=1
-	[ -n "$fetchUnread" ] || fetchDenied="$( "$BASH" "$fetchTools" --agents-config-option magic-team --select WEB_DENY_PREFIXES 2>> "$harnessScratch/webpolicy.err" )" || fetchUnread=1
+	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include" || return 1
+	fetchAllowExtra="$( AgentsToolsConfigOption magic-team --select WEB_ALLOW_PREFIXES 2> "$harnessScratch/webpolicy.err" )" || fetchUnread=1
+	[ -n "$fetchUnread" ] || fetchDenied="$( AgentsToolsConfigOption magic-team --select WEB_DENY_PREFIXES 2>> "$harnessScratch/webpolicy.err" )" || fetchUnread=1
 	[ -n "$fetchUnread" ] || ! LC_ALL=C grep -qF '.local/.agents/magic-team.agent.env' "$harnessScratch/webpolicy.err" || fetchUnread=1
 	if [ -n "$fetchUnread" ] ; then
-		printf 'ERROR: the web access policy could not be read, so it cannot be checked and nothing was fetched: %s\n' "$toolUrl" ; return 0
+		printf 'ERROR: the web access policy could not be read, so it cannot be checked and nothing was fetched: %s\n' "$fetchUrl" ; return 0
 	fi
 	while : ; do
 		fetchVerdict="$( WEB_URL="$fetchUrl" WEB_ALLOW="$harnessWebAllowDefaults $fetchAllowExtra" WEB_DENY="$fetchDenied" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUrlPolicy.awk" )"
 		case "$fetchVerdict" in
 			allowed) ;;
 			*)
+				type AgentsHarnessGranted > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAccess.include"
 				if ! AgentsHarnessGranted WebFetch "$fetchUrl" ; then
 					case "$fetchVerdict" in
 						denied) AgentsHarnessRefusal WebFetch "$fetchUrl" "ERROR: forbidden: $fetchUrl matches a denied URL prefix. Ask permission for it with the refusal id below, or accept that this URL will not be fetched." ;;
@@ -437,9 +425,7 @@ AgentsHarnessToolWebFetch(){ ## url, prompt
 		fetchUrl="$fetchTarget"
 	done
 	[ "$fetchHops" = 0 ] || printf '... followed %s same-host redirect(s) to: %s ...\n' "$fetchHops" "$fetchUrl"
-	## A non-2xx still carries a body worth reading, so the status leads and the body follows.
-	## A served call has no model to apply a prompt with, so the prompt goes back to the
-	## caller, framed ahead of the body: never dropped, and never claimed as applied.
+	## A non-2xx body is still shown; a served call has no model, so a prompt goes back marked as not applied.
 	case "$fetchStatus:$toolPrompt" in
 		2??:) printf '... HTTP %s -- raw body follows, nothing stripped or rendered ...\n' "$fetchStatus" ;;
 		2??:*) printf '... HTTP %s -- the PROMPT WAS NOT APPLIED: this WebFetch runs no model. Apply it yourself to the unprocessed body below, nothing stripped or rendered. Your prompt: %s ...\n' "$fetchStatus" "$toolPrompt" ;;

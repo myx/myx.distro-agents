@@ -61,8 +61,8 @@
 			## collected too, at most MDAT_PENDING_COLLECT_STALE_MAX (default 40) a pass, oldest
 			## first: a live session's wait finds it closed and says so, which costs nothing.
 			local collectStaleMinutes="${MDAT_PENDING_COLLECT_STALE_MINUTES:-120}" collectStaleMax="${MDAT_PENDING_COLLECT_STALE_MAX:-40}" collectAt
-			case "$collectStaleMinutes" in ''|*[!0123456789]*) collectStaleMinutes=120 ;; esac
-			case "$collectStaleMax" in ''|*[!0123456789]*) collectStaleMax=40 ;; esac
+			case "$collectStaleMinutes" in ''|*[!0-9]*) collectStaleMinutes=120 ;; esac
+			case "$collectStaleMax" in ''|*[!0-9]*) collectStaleMax=40 ;; esac
 			type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 			while IFS= read -r collectFile ; do collectFiles+=( "$collectFile" ) ; done < <(
 				AgentsToolsPendingKeys files "status: reply-pending" \

@@ -392,18 +392,11 @@ rigLabelRule(){ ## file -- its rows against the rule of a label: `rows:<how many
 		isNamed = ( $1 == "line" && ( ( $2 == "workspace" && $3 == "places" ) || ( $2 == "systems" && $4 != "-" ) ) ) ? 1 : 0
 		if ( labelText == "-" || wordCount < 2 || labelText !~ /^[A-Z]/ || ( $1 == "line" && labelText == $4 ) ) { badCount++ ; next ; }
 		for ( fieldAt = 1 ; fieldAt <= wordCount - isNamed ; fieldAt++ ) if ( wordList[fieldAt] !~ /^[A-Z0-9]/ && wordList[fieldAt] != "and" ) { badCount++ ; break ; }
-	} END { print ( rowCount > 20 ? "rows" : "few" ) ":" badCount + 0 }' "$1"
+	} END { print ( rowCount > 20 ? "rows" : "few" ) ":" badCount + 0 ; }' "$1"
 }
-## The labels and rows of both declarations, then the words the include writes in capitals.
-rigLabels(){ ## -- the label rows of both declarations
-	LC_ALL=C sed -n '/^agentsManagerConfigLabels="/,/"$/p' "$rigInclude" | LC_ALL=C sed -e 's/^agentsManagerConfigLabels="//' -e 's/"$//'
-	LC_ALL=C sed -n '/^localManagerInterfaceLabels="/,/"$/p' "$rigInterfaceInclude" | LC_ALL=C sed -e 's/^localManagerInterfaceLabels="//' -e 's/"$//'
-}
-rigSettingsRows(){ ## -- the rows of both declarations of the changeable settings
-	LC_ALL=C sed -n '/^agentsManagerConfigSettings="/,/"$/p' "$rigInclude" | LC_ALL=C sed -e 's/^agentsManagerConfigSettings="//' -e 's/"$//'
-	LC_ALL=C sed -n '/^localManagerInterfaceSettings="/,/"$/p' "$rigInterfaceInclude" | LC_ALL=C sed -e 's/^localManagerInterfaceSettings="//' -e 's/"$//'
-}
-rigTable="$( rigLabels | LC_ALL=C grep -v '^\$' )"
+## The label rows of both declarations, then the words the include writes in capitals.
+rigTable="$( { LC_ALL=C sed -n '/^agentsManagerConfigLabels="/,/"$/p' "$rigInclude" | LC_ALL=C sed -e 's/^agentsManagerConfigLabels="//' -e 's/"$//'
+	LC_ALL=C sed -n '/^localManagerInterfaceLabels="/,/"$/p' "$rigInterfaceInclude" | LC_ALL=C sed -e 's/^localManagerInterfaceLabels="//' -e 's/"$//' ; } | LC_ALL=C grep -v '^\$' )"
 rigCapitals="$( LC_ALL=C sed -n 's/^agentsManagerConfigLabelCapitals="\(.*\)"$/\1/p' "$rigInclude" )"
 rigNamed(){ ## subject, group, key -- the label the declaration gives a line of that name, by the labeller itself
 	{ printf '%s\n' "$rigTable" ; printf '\034\n' ; printf 'line\t%s\t%s\t%s\tset\tx\n' "$1" "$2" "$3" ; } | LC_ALL=C awk -v capitals="$rigCapitals" -f "$rigHere/manager/AgentsManagerConfigLabels.awk" 2> /dev/null | LC_ALL=C awk -F'\t' '{ print $NF ; }'
@@ -436,7 +429,8 @@ rigAssert "every other line belongs to the configuration and cannot be changed, 
 rigAssert "the mode of the workspace is a line of the configuration with the fields of a change, its kind, its scope, where it comes from, what it takes and its file, the settings of the team, and it is not changed from here either" "$( LC_ALL=C awk -F'\t' '$1 == "line" && $2 == "workspace" && $4 == "MDAT_WORKSPACE_MODE" { print $2, $3, $5, $6, $9, $10, $11, $12, $13, $14, $15 ; }' "$rigTmp/full" )" "workspace mode set team-rig no:set_at_deployment:_a_wizard_will_change_it choice workspace workspace just-agents=Just_Agents,rig-client=Remote_Rig_Client,team-rig=Team_Rig $rigScopes/magic-team.agent.env configuration"
 rigAssert "in the one declaration every row of a line says which of the two it belongs to and has its description beside its label, a row for any key among them, and the row of a subject and the row of a group have neither: a line cannot come without them" "$( printf '%s\n' "$rigTable" | LC_ALL=C awk -F'|' 'NF > 1 { rowCount++ ; isOwn = ( $3 == "" ) ; wordCount = split( $6, wordList, " " ) ; if ( isOwn ? ( $5 $6 != "" ) : ( ( $5 != "settings" && $5 != "configuration" ) || wordCount < 5 || $6 !~ /\.$/ ) ) badCount++ ; } END { print ( rowCount > 30 ? "rows" : "few" ) ":" badCount + 0 ; }' )" "rows:0"
 ## `scopes|*|*` is the one row declared for a subject whose keys are whatever a scope holds; it is in the subjects table.
-rigAssert "the rows that belong to the settings are the rows of the declaration of the changeable settings, its own and the interface settings' of .local, each and no other: what the writer takes and what is offered for a change are one list" "$( printf '%s\n' "$rigTable" | LC_ALL=C awk -F'|' '$5 == "settings" { print $1 "|" $2 "|" $3 ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( { rigSettingsRows | LC_ALL=C grep -v '^\$' | LC_ALL=C awk -F'|' 'NF > 3 { print $1 "|" $2 "|" $3 ; }' ;
+rigAssert "the rows that belong to the settings are the rows of the declaration of the changeable settings, its own and the interface settings' of .local, each and no other: what the writer takes and what is offered for a change are one list" "$( printf '%s\n' "$rigTable" | LC_ALL=C awk -F'|' '$5 == "settings" { print $1 "|" $2 "|" $3 ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( { { LC_ALL=C sed -n '/^agentsManagerConfigSettings="/,/"$/p' "$rigInclude" | LC_ALL=C sed -e 's/^agentsManagerConfigSettings="//' -e 's/"$//'
+	LC_ALL=C sed -n '/^localManagerInterfaceSettings="/,/"$/p' "$rigInterfaceInclude" | LC_ALL=C sed -e 's/^localManagerInterfaceSettings="//' -e 's/"$//' ; } | LC_ALL=C grep -v '^\$' | LC_ALL=C awk -F'|' 'NF > 3 { print $1 "|" $2 "|" $3 ; }' ;
 	printf 'scopes|*|*\n' ; } | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
 rigAssert "in full each group of a subject has a row of its own ahead of its lines: the subject, the group as its lines carry it, how many lines it has, and its label; every line stands under the row of its own group, and the row counts them" "$( LC_ALL=C awk -F'\t' '$1 == "subject" { if ( saidCount != seenCount ) badCount++ ; saidCount = 0 ; seenCount = 0 ; groupNow = "" ; next ; } $1 == "group" { if ( saidCount != seenCount ) badCount++ ; groupCount++ ; groupSubject = $2 ; groupNow = $3 ; saidCount = $4 ; seenCount = 0 ; next ; } $1 == "line" { if ( $2 != groupSubject || $3 != groupNow ) badCount++ ; seenCount++ ; } END { if ( saidCount != seenCount ) badCount++ ; print ( groupCount > 10 ? "groups" : "few" ) ":" badCount + 0 ; }' "$rigTmp/full" )" "groups:0"
 rigGroup(){ ## subject, group -- the label of that group in the digest in full
@@ -461,6 +455,8 @@ rigAssert "control: what every call printed, on both streams, was kept, and a pl
 rigAssert "the mark of the fake secrets stands nowhere in it" "$( LC_ALL=C grep -c -F -e 'RIGSECRET' "$rigTmp/all" || : )" "0"
 rigAssert "no six-letter head and no tail of a credential stands in it either: the form shows five letters of a value of 23, and the rest is masked" "$( while IFS= read -r rigOne ; do printf '%s\n%s\n' "$( printf '%s' "$rigOne" | LC_ALL=C cut -c1-6 )" "$( printf '%s' "$rigOne" | LC_ALL=C cut -c18-23 )" ; done < "$rigTmp/credentials" > "$rigTmp/fragments" ; LC_ALL=C awk 'length( $0 ) == 6 { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/fragments" ) $( LC_ALL=C grep -c -F -f "$rigTmp/fragments" "$rigTmp/all" || : )" "18 0"
 rigAssert "no run of this check issued a request" "$( [ -s "$rigTmp/curl.calls" ] && echo requested || echo 0 )" "0"
+"$rigTmp/bin/curl" control < /dev/null || :
+rigAssert "control: a request would have been logged" "$( rigWhole "$rigTmp/curl.calls" control )" "1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER CONFIG DIGEST CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

@@ -21,7 +21,7 @@ AgentsToolsContactsStore(){ ## the operation
 ## An id: lowercase letters, digits and hyphens, not starting with a hyphen, at most 64 characters. A person's id is the name `contact:<id>` has.
 AgentsToolsContactsSlug(){ ## value
 	case "$1" in
-		''|-*|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*) return 1 ;;
+		''|-*|*[!a-z0-9-]*) return 1 ;;
 	esac
 	[ "${#1}" -le 64 ]
 }

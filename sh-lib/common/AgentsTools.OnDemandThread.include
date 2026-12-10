@@ -46,7 +46,7 @@ AgentsToolsOnDemandThreadStart(){ ## folder, the operation and its words...
 			0)
 				## The bound is the folder's: the thread that took it wrote it there, so a start applies none of its own and the caller learns the bound in force.
 				{ IFS= read -r startIdle < "$startFolder/thread.idle" || [ -n "$startIdle" ] ; } 2> /dev/null || startIdle=""
-				case "$startIdle" in ''|*[!0123456789]*) startIdle="unknown" ;; esac
+				case "$startIdle" in ''|*[!0-9]*) startIdle="unknown" ;; esac
 				printf "alive %s bound %ss in force, this start discarded its own\n" "${startHolder%% *}" "$startIdle"
 				return 0
 			;;
@@ -97,7 +97,7 @@ AgentsToolsOnDemandThreadStart(){ ## folder, the operation and its words...
 	startPid="$!"
 	exec 8>&-
 	case "$startMonitor" in 0:*m*) ;; *) set +m ;; esac
-	case "$startPid" in ''|*[!0123456789]*)
+	case "$startPid" in ''|*[!0-9]*)
 		AgentsToolsThreadLockGive "$startFolder/thread.lock" "$startMe"
 		printf 'failed - %s\n' "the process of the thread could not be started" ; return 1
 	;; esac
@@ -136,7 +136,7 @@ AgentsToolsOnDemandThreadAsk(){ ## folder, bound seconds or -, the request's fie
 	done
 	case "$askBound" in
 		-) askReply="-" ;;
-		''|0*|*[!0123456789]*) return 1 ;;
+		''|0*|*[!0-9]*) return 1 ;;
 		*)
 			askReply="$( mktemp "$askFolder/reply.XXXXXX" 2> /dev/null )" || return 1
 			rm -f "$askReply" 2> /dev/null
@@ -150,7 +150,7 @@ AgentsToolsOnDemandThreadAsk(){ ## folder, bound seconds or -, the request's fie
 	done
 	## One wake of a request waits at a time: a fire-and-forget request identical to one already in the fifo is not written again, so a slow thread never fills its fifo; the mark is the request made a name.
 	if [ "$askReply" = "-" ] ; then
-		askWake="$askFolder/wake.${askLine//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/_}"
+		askWake="$askFolder/wake.${askLine//[!A-Za-z0-9]/_}"
 		if ! mkdir "$askWake" 2> /dev/null ; then
 			[ ! -d "$askWake" ] || return 0
 			askWake=""
@@ -221,7 +221,7 @@ AgentsToolsOnDemandThreadServe(){ ## folder, idle seconds, handler, tick or -, o
 		printf '⛔ ERROR: the thread needs a folder and a handler\n' >&2
 		return 1
 	fi
-	case "$serveIdle" in ''|*[!0123456789]*|0) serveIdle=60 ;; esac
+	case "$serveIdle" in ''|*[!0-9]*|0) serveIdle=60 ;; esac
 	set +e +u
 	trap '' HUP INT QUIT TSTP TTIN TTOU ALRM VTALRM PROF PIPE USR1 USR2
 	trap 'serveEnd=TERM' TERM
@@ -230,7 +230,7 @@ AgentsToolsOnDemandThreadServe(){ ## folder, idle seconds, handler, tick or -, o
 	## Descriptor 8, when a start handed it over, is this attempt's own hold on the request fifo: it stays open and is never read or closed here, so a request written before the read below waits.
 	mkdir -p "$serveFolder" 2> /dev/null || { printf '⛔ ERROR: the thread could not make its folder: %s\n' "$serveFolder" >&2 ; return 1 ; }
 	servePid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
-	case "$servePid" in ''|*[!0123456789]*) printf '⛔ ERROR: the thread could not read which process it is\n' >&2 ; return 1 ;; esac
+	case "$servePid" in ''|*[!0-9]*) printf '⛔ ERROR: the thread could not read which process it is\n' >&2 ; return 1 ;; esac
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	serveMe="$( printf '%s\n' "$servePid" | AgentsToolsRunProcessesBegan )" || :
 	if [ -z "$serveMe" ] ; then
@@ -294,7 +294,7 @@ AgentsToolsOnDemandThreadServe(){ ## folder, idle seconds, handler, tick or -, o
 					IFS=$'\t' read -r -a serveFields <<< "$serveSplit" || :
 					if [ "$serveReply" = "-" ] ; then
 						## The wake is taken before the handler runs, so a request made while it runs writes a wake of its own.
-						rmdir "$serveFolder/wake.${serveSplit//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/_}_" 2> /dev/null || :
+						rmdir "$serveFolder/wake.${serveSplit//[!A-Za-z0-9]/_}_" 2> /dev/null || :
 						"$serveHandler" "${serveFields[@]+"${serveFields[@]}"}" || { serveRc=$? ; printf '%s %s answered %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$serveHandler" "$serveRc" >&2 ; }
 					elif [ -e "$serveReply" ] && { exec 3<> "$serveReply" ; } 2> /dev/null ; then
 						"$serveHandler" "${serveFields[@]+"${serveFields[@]}"}" || { serveRc=$? ; printf '%s %s answered %s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$serveHandler" "$serveRc" >&2 ; }

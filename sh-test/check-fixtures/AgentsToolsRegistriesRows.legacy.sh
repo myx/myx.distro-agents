@@ -41,10 +41,10 @@ AgentsToolsRegistryLegacySessionState(){ ## session id
 	stateText="$( cat "$MMDAPP/.local/agents/sessions/$1/control/state" 2>/dev/null )" || :
 	stateWord="$( AgentsToolsRegistryLegacyHeader "$stateText" state )"
 	case "$stateWord" in
-		[abcdefghijklmnopqrstuvwxyz]*) ;;
+		[a-z]*) ;;
 		*) printf '%s\n' "- -" ; return 0 ;;
 	esac
-	case "$stateWord" in *[!abcdefghijklmnopqrstuvwxyz0123456789-]*) printf '%s\n' "- -" ; return 0 ;; esac
+	case "$stateWord" in *[!a-z0-9-]*) printf '%s\n' "- -" ; return 0 ;; esac
 	printf '%s %s\n' "$stateWord" "$( AgentsToolsRegistryLegacyHeader "$stateText" state-at )"
 }
 AgentsToolsRegistryLegacySpawnedSessionsRows(){
@@ -148,7 +148,7 @@ AgentsToolsRegistryLegacyRunsAs(){ ## process list text (`<pid> <command line>` 
 	while IFS= read -r runLine ; do
 		set -f ; runWords=( $runLine ) ; set +f
 		runAt=0
-		case "${runWords[0]:-}" in ''|*[!0123456789]*) ;; *) runAt=1 ;; esac
+		case "${runWords[0]:-}" in ''|*[!0-9]*) ;; *) runAt=1 ;; esac
 		case "${runWords[$runAt]:-}" in DistroAgentsTools.fn.sh|*/DistroAgentsTools.fn.sh) continue ;; esac
 		case "${runWords[$(( runAt + 1 ))]:-}" in DistroAgentsTools.fn.sh|*/DistroAgentsTools.fn.sh) continue ;; esac
 		runOwn=""
@@ -177,8 +177,8 @@ AgentsToolsRegistryLegacyRecordedRun(){ ## spawn id
 		[ -f "$runRecord" ] || continue
 		runNamed="$( AgentsToolsRegistryLegacyHeader "$( AgentsToolsRegistryLegacyFrontmatter "$runRecord" )" run-process )"
 		## The header reader gives the value as one word: the pid, then the start, joined by `_`.
-		case "$runNamed" in [0123456789]*_?*) ;; *) continue ;; esac
-		case "${runNamed%%_*}" in *[!0123456789]*) continue ;; esac
+		case "$runNamed" in [0-9]*_?*) ;; *) continue ;; esac
+		case "${runNamed%%_*}" in *[!0-9]*) continue ;; esac
 		runNow="$( LC_ALL=C ps -o lstart= -p "${runNamed%%_*}" 2> /dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }' )"
 		[ -n "$runNow" ] && [ "$runNow" = "${runNamed#*_}" ] && return 0
 	done

@@ -68,7 +68,7 @@ DistroAgentsToolsChannelSignal(){ ## signal, pid file
 	local signalLine="" signalPid
 	[ ! -f "$2" ] || IFS= read -r signalLine < "$2" || :
 	signalPid="${signalLine%% *}"
-	case "$signalPid" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$signalPid" in ''|*[!0-9]*) return 1 ;; esac
 	if [ "$signalPid" = "$signalLine" ] ; then
 		kill -0 "$signalPid" 2> /dev/null || return 1
 		return 2
@@ -110,7 +110,7 @@ case "$1" in
 					;;
 				esac
 			done
-			case "$ttl" in ''|*[!0123456789]*) echo "⛔ ERROR: $MDSC_CMD --console-start: --ttl must be a positive integer" >&2 ; set +e ; return 1 ;; esac
+			case "$ttl" in ''|*[!0-9]*) echo "⛔ ERROR: $MDSC_CMD --console-start: --ttl must be a positive integer" >&2 ; set +e ; return 1 ;; esac
 			[ "$ttl" -gt 0 ] || { echo "⛔ ERROR: $MDSC_CMD --console-start: --ttl must be a positive integer" >&2 ; set +e ; return 1 ; }
 
 			local workspace
@@ -249,7 +249,7 @@ case "$1" in
 				MDAT_TTL="$( sed -n '/^MDAT_TTL=/{ s/^MDAT_TTL=//p; q; }' "$channelDir/meta.env" )"
 				[ -n "$MDAT_WORKSPACE" ] || { echo "⛔ ERROR: $MDSC_CMD --console-send: missing MDAT_WORKSPACE in meta.env: $channelDir" >&2 ; set +e ; return 1 ; }
 				case "$MDAT_CONSOLE" in DistroSourceConsole.sh|DistroDeployConsole.sh) ;; *) echo "⛔ ERROR: $MDSC_CMD --console-send: invalid MDAT_CONSOLE in meta.env: $channelDir" >&2 ; set +e ; return 1 ;; esac
-				case "$MDAT_TTL" in ''|*[!0123456789]*) echo "⛔ ERROR: $MDSC_CMD --console-send: invalid MDAT_TTL in meta.env: $channelDir" >&2 ; set +e ; return 1 ;; esac
+				case "$MDAT_TTL" in ''|*[!0-9]*) echo "⛔ ERROR: $MDSC_CMD --console-send: invalid MDAT_TTL in meta.env: $channelDir" >&2 ; set +e ; return 1 ;; esac
 				[ "$MDAT_TTL" -gt 0 ] || { echo "⛔ ERROR: $MDSC_CMD --console-send: invalid MDAT_TTL in meta.env: $channelDir" >&2 ; set +e ; return 1 ; }
 				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 				DistroAgentsTools --console-start --override-workspace "$MDAT_WORKSPACE" --console "$MDAT_CONSOLE" --ttl "$MDAT_TTL" > /dev/null || {

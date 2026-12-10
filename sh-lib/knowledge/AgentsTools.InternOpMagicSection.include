@@ -34,6 +34,7 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 		'') echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: --section <heading> is required: the text after '## ' of the section to write -- nothing was written" >&2 ; return 1 ;;
 		'#'*) echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the heading is given without its '## ': $upsertHeading -- nothing was written" >&2 ; return 1 ;;
 		*$'\n'*) echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the heading is one line -- nothing was written" >&2 ; return 1 ;;
+		sh-lib/*|sh-test/*|sh-scripts/*|*.include|*.include:*|*.fn.sh|*.test.sh|*.awk|*.py|*'comments held'*|'What '*' holds') echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: a MAGIC.md has no section for one source file or one check: $upsertHeading -- a cut comment is deleted, never moved here; a design gotcha or a contract goes as one named entry into the section of its subsystem; nothing was written" >&2 ; return 1 ;;
 	esac
 	if [ -z "${upsertBody//[[:space:]]/}" ] ; then
 		echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: the body is empty: a section is written with its text, and removed by no operation here -- nothing was written" >&2
@@ -53,7 +54,7 @@ AgentsToolsMagicSectionUpsert(){ ## MAGIC.md path, heading, body text
 		upsertRel="$( git -C "$upsertDir" ls-files --full-name -- "${upsertPath##*/}" 2> /dev/null | sed -n 1p )"
 		if [ -n "$upsertRel" ] && [ -z "$( git -C "$upsertDir" status --porcelain -- "${upsertPath##*/}" 2> /dev/null )" ] ; then
 			upsertBehind="$( git -C "$upsertDir" rev-list --count 'HEAD..@{u}' -- "$upsertRel" 2> /dev/null )" || :
-			case "$upsertBehind" in ''|0|*[!0123456789]*) ;; *)
+			case "$upsertBehind" in ''|0|*[!0-9]*) ;; *)
 				echo "$MDSC_CMD: --magic-section-upsert: ⛔ ERROR: $upsertPath is behind its upstream by $upsertBehind commit(s) as last fetched, and carries no local change: pull the checkout first, then edit -- nothing was written" >&2
 				return 1
 			;; esac

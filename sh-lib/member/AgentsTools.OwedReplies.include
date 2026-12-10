@@ -9,7 +9,7 @@
 
 ## The path of a member's owed store into the variable, with no folder made. rc 1 for no workspace or a bad name.
 AgentsToolsOwedRepliesPathInto(){ ## out variable, member
-	case "${2:-}" in ''|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*) return 1 ;; esac
+	case "${2:-}" in ''|*[!a-z0-9-]*) return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 1
 	printf -v "$1" '%s' "$MMDAPP/.local/agents/schedule/owed/$2"
 }
@@ -30,7 +30,7 @@ AgentsToolsOwedRepliesMessageHere(){ ## member, reply address
 	hereChannel="${2#slack:}" ; hereChannel="${hereChannel%%:*}"
 	hereTs="${2##*:}"
 	case "$hereChannel" in '') return 2 ;; esac
-	case "$hereTs" in ''|*[!0123456789.]*) return 2 ;; esac
+	case "$hereTs" in ''|*[!0-9.]*) return 2 ;; esac
 	type AgentsToolsCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include" || return 2
 	hereBody="$( AgentsToolsCommsSlackRun --intern-op-slack-call "$1" --api chat.getPermalink --resolve-target "$hereChannel" \
 		--form "message_ts=$hereTs" --context "--owed-reply-proof" 2>&1 )" || hereRc=$?
@@ -44,7 +44,7 @@ AgentsToolsOwedRepliesMessageHere(){ ## member, reply address
 AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
 	local owedFile owedNow="${2:-}" owedNew owedRc=0 owedSkip="" owedOwner="" owedMemberId="" owedIdFile owedIdAt owedId owedRowMember owedRowId owedRowRest owedDismissed="" owedProved="" owedProveMax owedProveLeft owedProveAfter owedProveStart owedProveRow owedProveFound owedLineEpoch owedLineKey owedLineUser owedLineText owedLineRest owedProvedRc
 	AgentsToolsOwedRepliesFile "$1" || { cat > /dev/null ; return 0 ; }
-	case "$owedNow" in ''|*[!0123456789]*) owedNow="$( date +%s )" ;; esac
+	case "$owedNow" in ''|*[!0-9]*) owedNow="$( date +%s )" ;; esac
 	## The accounts never owed: the team bot's and the member's own, as the tooling's caches give them (slack/.user-id-magic-team.txt,
 	## slack/.user-id-<member>.txt and the identity directory, AgentsTools.SlackIdentities.include), and never the human-owner's.
 	for owedIdFile in "$MMDAPP/.local/cache/comms/slack/.user-id-magic-team.txt" "$MMDAPP/.local/cache/comms/slack/.user-id-$1.txt" ; do
@@ -74,7 +74,7 @@ AgentsToolsOwedRepliesNote(){ ## member, now (epoch)
 	## then begins at the row after it: `<member>.proveat` holds that row, so the bound is spent on the next rows and never on the
 	## same one every pass. Past the bound the rest wait a pass, which costs the member nothing: such a row is owed and listed already.
 	owedProveMax="${MDAT_OWED_PROVE_MAX:-4}"
-	case "$owedProveMax" in ''|*[!0123456789]*) owedProveMax=4 ;; esac
+	case "$owedProveMax" in ''|*[!0-9]*) owedProveMax=4 ;; esac
 	owedProveLeft="$owedProveMax"
 	owedProveAfter="" owedProveStart=0 owedProveRow=0
 	[ ! -f "$owedFile.proveat" ] || { read -r owedProveAfter < "$owedFile.proveat" ; } 2> /dev/null || owedProveAfter=""
@@ -152,9 +152,9 @@ AgentsToolsOwedRepliesPrint(){ ## member, now (epoch), conversations
 	local owedFile owedNow="${2:-}" owedAfter="${MDAT_OWED_REPLY_SECONDS:-1800}" owedMax="${MDAT_OWED_REPLY_LINES:-12}" owedOwner="" owedMemberId="" owedRowMember owedRowId owedRowRest
 	AgentsToolsOwedRepliesFile "$1" || return 0
 	[ -s "$owedFile" ] || return 0
-	case "$owedNow" in ''|*[!0123456789]*) owedNow="$( date +%s )" ;; esac
-	case "$owedAfter" in ''|*[!0123456789]*) owedAfter=1800 ;; esac
-	case "$owedMax" in ''|*[!0123456789]*) owedMax=12 ;; *[!0]*) ;; *) owedMax=12 ;; esac
+	case "$owedNow" in ''|*[!0-9]*) owedNow="$( date +%s )" ;; esac
+	case "$owedAfter" in ''|*[!0-9]*) owedAfter=1800 ;; esac
+	case "$owedMax" in ''|*[!0-9]*) owedMax=12 ;; *[!0]*) ;; *) owedMax=12 ;; esac
 	type AgentsSlackIdentityRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" || return 1
 	while IFS='=' read -r owedRowMember owedRowId owedRowRest ; do
 		case "$owedRowMember" in
@@ -177,9 +177,9 @@ AgentsToolsOwedRepliesNewest(){ ## out variable, member, channel, user, max age 
 	local owedBestKey="" owedBestEpoch=-1 owedBadKeys="" owedMaxAge="${5:-}" owedNowEpoch="${6:-}" owedMemberId="" owedMemberIdRead="" owedIdFile owedRowMember owedRowId owedRowRest
 	AgentsToolsOwedRepliesPathInto owedStoreFile "${2:-}" || return 1
 	[ -s "$owedStoreFile" ] || return 1
-	case "$owedMaxAge" in ''|*[!0123456789]*) owedMaxAge=0 ;; esac
+	case "$owedMaxAge" in ''|*[!0-9]*) owedMaxAge=0 ;; esac
 	if [ "$owedMaxAge" -gt 0 ] ; then
-		case "$owedNowEpoch" in ''|*[!0123456789]*) owedNowEpoch="$( date +%s )" ;; esac
+		case "$owedNowEpoch" in ''|*[!0-9]*) owedNowEpoch="$( date +%s )" ;; esac
 	fi
 	[ ! -f "$owedStoreFile.dismissed" ] || while IFS=$'\t' read -r owedDismissedAt owedLineKey owedDismissedRest ; do
 		[ -z "$owedLineKey" ] || owedDismissedKeys="$owedDismissedKeys $owedLineKey "
@@ -221,7 +221,7 @@ AgentsToolsOwedRepliesNewest(){ ## out variable, member, channel, user, max age 
 		[ -n "$owedLineOwed" ] || continue
 		[ -z "${3:-}" ] || [ "$owedKeyChannel" = "$3" ] || continue
 		[ -z "${4:-}" ] || [ "$owedLineUser" = "$4" ] || continue
-		case "$owedLineEpoch" in ''|*[!0123456789]*) continue ;; esac
+		case "$owedLineEpoch" in ''|*[!0-9]*) continue ;; esac
 		[ "$owedMaxAge" -eq 0 ] || [ $(( owedNowEpoch - 10#$owedLineEpoch )) -le "$owedMaxAge" ] || continue
 		if [ $(( 10#$owedLineEpoch )) -ge "$owedBestEpoch" ] ; then
 			owedBestEpoch=$(( 10#$owedLineEpoch )) ; owedBestKey="$owedLineKey"

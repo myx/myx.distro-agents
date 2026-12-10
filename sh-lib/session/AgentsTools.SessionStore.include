@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## The prose that stood here is in the package's MAGIC.md, under "AgentsTools.SessionStore.include".
+## AgentsTools.SessionStore.include -- the readers of the sessions and spawn stores: no other part builds a path into them.
 type AgentsSessionMarkerFileInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 AgentsSessionThread(){ ## session
 	local threadSession="${1:-}" threadHere threadValue="" threadRecord
@@ -14,7 +14,7 @@ AgentsSessionThread(){ ## session
 		if [ -f "$threadRecord" ] ; then
 			threadValue="$( LC_ALL=C awk '$0 == "---" { if ( ++fenceDepth > 1 ) exit ; next ; } fenceDepth == 1 && index( $0, "session-thread: " ) == 1 { print substr( $0, 17 ) ; exit ; }' "$threadRecord" 2> /dev/null )"
 		fi
-		case "$threadValue" in [ABCDEFGHIJKLMNOPQRSTUVWXYZ]*:[0123456789]*.[0123456789]*) printf '%s\n' "$threadValue" > "$threadHere/session.thread" 2> /dev/null || : ;; *) threadValue="" ;; esac
+		case "$threadValue" in [A-Z]*:[0-9]*.[0-9]*) printf '%s\n' "$threadValue" > "$threadHere/session.thread" 2> /dev/null || : ;; *) threadValue="" ;; esac
 	fi
 	printf '%s' "$threadValue"
 }
@@ -29,7 +29,11 @@ AgentsSessionHasDeathRecord(){ ## session
 }
 AgentsSessionRunDead(){ ## session, run
 	[ -n "${2:-}" ] && AgentsSessionHasDeathRecord "${1:-}" || return 1
-	LC_ALL=C awk -v wantRun="$2" '$1 == wantRun { hasLine = 1 ; exit ; } END { exit ( hasLine ? 0 : 1 ) ; }' "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/control/dead" 2> /dev/null
+	local deadLine
+	while IFS= read -r deadLine || [ -n "$deadLine" ] ; do
+		case "$deadLine" in "$2"|"$2 "*) return 0 ;; esac
+	done < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/control/dead"
+	return 1
 }
 AgentsSessionDeathSessions(){
 	local deathFile deathSession
@@ -40,7 +44,8 @@ AgentsSessionDeathSessions(){
 }
 AgentsSessionDeathLines(){ ## session
 	AgentsSessionHasDeathRecord "$1" || return 0
-	cat "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/control/dead" 2> /dev/null
+	local deadLine
+	while IFS= read -r deadLine || [ -n "$deadLine" ] ; do printf '%s\n' "$deadLine" ; done < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$1/control/dead"
 }
 AgentsSessionMarked(){ ## run or session id, marker
 	local markedFile
@@ -54,16 +59,6 @@ AgentsSessionsMarked(){ ## marker
 		[ -e "$markedFile" ] || continue
 		markedSession="${markedFile%/$1}" ; printf '%s\n' "${markedSession##*/}"
 	done
-}
-AgentsSessionChangedWithin(){ ## minutes, session...
-	local changedMinutes="$1" changedSession changedDirs=()
-	shift
-	for changedSession in "$@" ; do
-		case "$changedSession" in ''|-|.|..|*/*|*[[:space:]]*) continue ;; esac
-		changedDirs+=( "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$changedSession" )
-	done
-	[ ${#changedDirs[@]} -gt 0 ] || return 1
-	[ -n "$( find "${changedDirs[@]}" -type f -mmin "-$changedMinutes" -print -quit 2> /dev/null )" ]
 }
 AgentsSessionRunOwnRecordInto(){ ## variable, run id, workspace (default MMDAPP)
 	printf -v "$1" '%s' ""
@@ -84,7 +79,11 @@ AgentsSessionRunClosed(){ ## session, run (`-` or empty: the session itself)
 	case "$closedWant" in ''|-) closedWant="${1:-}" ;; esac
 	AgentsSessionMarkerFileInto closedFile "${1:-}" control/closed || return 1
 	[ -e "$closedFile" ] || return 1
-	LC_ALL=C awk -v wantRun="$closedWant" '$1 == wantRun { hasLine = 1 ; exit ; } END { exit ( hasLine ? 0 : 1 ) ; }' "$closedFile" 2> /dev/null
+	local closedLine
+	while IFS= read -r closedLine || [ -n "$closedLine" ] ; do
+		case "$closedLine" in "$closedWant"|"$closedWant "*) return 0 ;; esac
+	done < "$closedFile"
+	return 1
 }
 AgentsSessionLaunchWordInto(){ ## variable, session
 	local launchLine=""
@@ -103,7 +102,7 @@ AgentsSessionLaunchEpochInto(){ ## variable, session, launch marker the run was 
 		[ -n "$launchMark" ] && [ -f "$launchMark" ] || continue
 		AgentsToolsFileMtimeInto launchAt "$launchMark" || launchAt=""
 		launchAt="${launchAt%%$'\n'*}"
-		case "$launchAt" in ''|*[!0123456789]*) continue ;; esac
+		case "$launchAt" in ''|*[!0-9]*) continue ;; esac
 		printf -v "$1" '%s' "$launchAt"
 		return 0
 	done
@@ -112,11 +111,14 @@ AgentsSessionLaunchEpochInto(){ ## variable, session, launch marker the run was 
 
 ## The stored wait's sources line, into the named variable, nothing where the session has no stored wait.
 AgentsSessionWaitSourcesLineInto(){ ## variable, session
-	local waitLine=""
+	local waitLine
 	printf -v "$1" '%s' ""
 	case "${2:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 0 ;; esac
-	waitLine="$( LC_ALL=C sed -n '/^sources: /{ s/^sources: //p; q; }' "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$2/wait/state" 2> /dev/null )" || :
-	printf -v "$1" '%s' "$waitLine"
+	{
+		while IFS= read -r waitLine || [ -n "$waitLine" ] ; do
+			case "$waitLine" in 'sources: '*) printf -v "$1" '%s' "${waitLine#sources: }" ; break ;; esac
+		done < "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$2/wait/state"
+	} 2> /dev/null || :
 }
 
 ## who dismissed the session and whether its handback is given; rc 1 none. Kept until AgentsSessionDismissHeldDrop
@@ -191,7 +193,8 @@ AgentsSessionHasSpawnRecord(){ ## session
 	printf -v usualRecord '%s/%s/%s/%s.spawn.md' "${MMDAPP:-/nonexistent}" "$agentsSpawnedStoreLeaf" "$1" "$1"
 	[ -f "$usualRecord" ] && return 0
 	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-	usualRecord="$( AgentsToolsSpawnedSessionRecords "$1" own 2> /dev/null | LC_ALL=C sed -n '1p' )"
+	usualRecord="$( AgentsToolsSpawnedSessionRecords "$1" own 2> /dev/null )"
+	usualRecord="${usualRecord%%$'\n'*}"
 	[ -n "$usualRecord" ] && [ -f "$usualRecord" ]
 }
 
@@ -205,10 +208,14 @@ AgentsSessionKeptChangeIs(){ ## session, change path
 ## the last found= word of the run's first line in the death record; rc 1 where it names none
 AgentsSessionRunDeathFound(){ ## session, run
 	[ -n "${2:-}" ] && AgentsSessionHasDeathRecord "${1:-}" || return 1
-	LC_ALL=C awk -v wantRun="$2" '
-		index( $0, wantRun " " ) == 1 { for ( wordIdx = 1 ; wordIdx <= NF ; wordIdx++ ) if ( index( $wordIdx, "found=" ) == 1 ) foundAt = substr( $wordIdx, 7 ) ; exit ; }
-		END { if ( foundAt == "" ) exit 1 ; print foundAt ; }
-	' "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$1/control/dead" 2> /dev/null
+	local foundLine foundAt=""
+	while IFS= read -r foundLine || [ -n "$foundLine" ] ; do
+		case "$foundLine" in "$2 "*) ;; *) continue ;; esac
+		case "$foundLine" in *" found="*) foundAt="${foundLine##* found=}" ; foundAt="${foundAt%% *}" ;; esac
+		break
+	done < "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf/$1/control/dead"
+	[ -n "$foundAt" ] || return 1
+	printf '%s\n' "$foundAt"
 }
 
 ## Why a run ended refused: the first line of the marker kept beside its record in its spawn folder. rc 1 where none is kept.
@@ -281,7 +288,7 @@ AgentsSessionActivityInto(){ ## epoch variable, word variable, run, session (may
 
 AgentsSessionRunActivityInto(){ ## word variable, run (may be empty)
 	local activityVar="$1" activityDir="" activityLine activityLast="" activityEnded="" activityYear activityMonth activityStamp
-	case "$activityVar" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*) return 1 ;; esac
+	case "$activityVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
 	printf -v "$activityVar" '%s' "working"
 	AgentsSessionFolderInto activityDir "${MMDAPP:-}" "${2:-}" || return 0
 	[ -f "$activityDir/milestones" ] || return 0
@@ -289,15 +296,15 @@ AgentsSessionRunActivityInto(){ ## word variable, run (may be empty)
 		[ -z "$activityLine" ] || activityLast="$activityLine"
 	done < "$activityDir/milestones"
 	case "$activityLast" in
-		[0123456789][0123456789][0123456789][0123456789]-[0123456789][0123456789]-[0123456789][0123456789]T[0123456789][0123456789]:[0123456789][0123456789]:[0123456789][0123456789]Z' wait going idle') ;;
-		[0123456789][0123456789][0123456789][0123456789]-[0123456789][0123456789]-[0123456789][0123456789]T[0123456789][0123456789]:[0123456789][0123456789]:[0123456789][0123456789]Z' ask going idle') printf -v "$activityVar" '%s' "waiting" ; return 0 ;;
+		[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z' wait going idle') ;;
+		[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z' ask going idle') printf -v "$activityVar" '%s' "waiting" ; return 0 ;;
 		*) return 0 ;;
 	esac
 	[ -f "$activityDir/wait/state" ] || { printf -v "$activityVar" '%s' "waiting" ; return 0 ; }
 	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	AgentsToolsFileMtimeInto activityEnded "$activityDir/wait/state" || activityEnded=""
 	## A wait/state that cannot be dated says nothing of a wait: working, as any run not known to wait.
-	case "$activityEnded" in ''|*[!0123456789]*) return 0 ;; esac
+	case "$activityEnded" in ''|*[!0-9]*) return 0 ;; esac
 	## the line's ISO time as epoch seconds, by the calendar alone
 	activityYear=$(( 10#${activityLast:0:4} )) ; activityMonth=$(( 10#${activityLast:5:2} ))
 	[ "$activityMonth" -gt 2 ] || { activityYear=$(( activityYear - 1 )) ; activityMonth=$(( activityMonth + 12 )) ; }
@@ -309,7 +316,7 @@ AgentsSessionRunActivityInto(){ ## word variable, run (may be empty)
 
 AgentsSessionRowsInto(){ ## array variable, workspace (default MMDAPP)
 	local rowsVar="$1" rowsWs="${2:-${MMDAPP:-}}" rowsFile rowsLine measuredRows="" measuredDated="" measuredAny="false"
-	case "$rowsVar" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*) return 1 ;; esac
+	case "$rowsVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
 	case "${rowsWs%/}" in ''|/) return 1 ;; esac
 	eval "$rowsVar=()"
 	type AgentsToolsRegistryMeasureRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
@@ -321,7 +328,7 @@ AgentsSessionRowsInto(){ ## array variable, workspace (default MMDAPP)
 		AgentsToolsRegistryPendingRepliesCurrent || return 1
 	fi
 	[ -f "$rowsFile" ] || return 0
-	AgentsToolsRegistryMeasureRows "$rowsFile" "" "" 17
+	AgentsToolsRegistryMeasureRows "$rowsFile" "" "" 17 || return 1
 	while IFS= read -r rowsLine ; do
 		[ -n "$rowsLine" ] || continue
 		eval "$rowsVar+=( \"\$rowsLine\" )"
@@ -346,7 +353,7 @@ AgentsSessionLogEpochInto(){ ## variable, run, session (may be empty)
 	[ -f "$epochLog" ] || return 1
 	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	AgentsToolsFileMtimeInto epochValue "$epochLog" || epochValue=""
-	case "$epochValue" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$epochValue" in ''|*[!0-9]*) return 1 ;; esac
 	printf -v "$1" '%s' "$epochValue"
 }
 
@@ -355,7 +362,7 @@ AgentsSessionFeedLinesSince(){ ## since epoch, since ISO stamp
 	local feedStat feedFeeds=() feedRoster feedMembers="" feedDir
 	local feedPosted=( "${MMDAPP:-/nonexistent}/$agentsSessionStoreLeaf"/*/feed.posting )
 	while IFS= read -r feedStat ; do
-		case "${feedStat%% *}" in ''|*[!0123456789]*) continue ;; esac
+		case "${feedStat%% *}" in ''|*[!0-9]*) continue ;; esac
 		[ "${feedStat%% *}" -ge "$1" ] || continue
 		feedFeeds+=( "${feedStat#* }" ) ; feedDir="${feedStat#* }" ; feedDir="${feedDir%/*}"
 		for feedRoster in "$feedDir"/dms-roster.* ; do [ ! -e "$feedRoster" ] || { feedMembers="$feedMembers${feedDir##*/} ${feedRoster##*/dms-roster.}"$'\n' ; break ; } ; done
@@ -442,7 +449,7 @@ AgentsSpawnPartitionFileInto(){ ## variable, workspace, parent session id, part
 ## the files of a session's folder ending in the suffix, into the named array
 AgentsSessionFolderFilesInto(){ ## array variable, workspace, session, name suffix
 	local folderFilesVar="$1" folderFilesHere folderFilesOne
-	case "$folderFilesVar" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_]*) return 1 ;; esac
+	case "$folderFilesVar" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
 	eval "$folderFilesVar=()"
 	AgentsSessionFolderInto folderFilesHere "${2:-}" "${3:-}" || return 0
 	case "${4:-}" in ''|*/*) return 0 ;; esac
@@ -698,5 +705,8 @@ AgentsSessionStoreChangedWithin(){ ## minutes, files|entries, spawned folder, se
 
 ## every spawn record of the store, one a line
 AgentsSpawnedRecords(){
-	printf '%s\n' "$MMDAPP"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | LC_ALL=C grep -v '[*]' | LC_ALL=C sort -u
+	local spawnedRecord
+	for spawnedRecord in "$MMDAPP"/.local/agents/spawned/*/*.spawn.md ; do
+		[ ! -e "$spawnedRecord" ] || printf '%s\n' "$spawnedRecord"
+	done | LC_ALL=C sort
 }

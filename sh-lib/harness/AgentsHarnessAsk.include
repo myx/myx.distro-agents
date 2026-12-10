@@ -24,7 +24,7 @@ AgentsHarnessAskCall(){ ## the tool name as called
 	local callEntries="${harnessArgV_entries}" callEntryNo=0 callEntryCount=""
 	if AgentsHarnessArgFind "entries.__count" ; then
 		callEntries="" ; callEntryCount="$harnessArgFound"
-		case "$callEntryCount" in ''|*[!0123456789]*) callEntryCount=0 ;; esac
+		case "$callEntryCount" in ''|*[!0-9]*) callEntryCount=0 ;; esac
 		while [ "$callEntryNo" -lt "$callEntryCount" ] ; do
 			! AgentsHarnessArgFind "entries.$callEntryNo" || callEntries="$callEntries$harnessArgFound"$'\n'
 			callEntryNo=$(( callEntryNo + 1 ))
@@ -744,11 +744,11 @@ AgentsHarnessAsk(){
 			askAddressees=""
 		fi
 	fi
-	if { case "$toolTimeout" in ''|*[!0123456789]*) false ;; *) true ;; esac ; } && [ "$toolTimeout" -lt 1 ] ; then
+	if { case "$toolTimeout" in ''|*[!0-9]*) false ;; *) true ;; esac ; } && [ "$toolTimeout" -lt 1 ] ; then
 		toolTimeout="$harnessWaitTimeout"
 	fi
 	## An escalation answered through the team operation is seen between rounds, so its rounds stay short.
-	if [ "$toolKind" != "question" ] && { { case "$toolTimeout" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } || [ "$toolTimeout" -gt 60 ] ; } ; then
+	if [ "$toolKind" != "question" ] && { { case "$toolTimeout" in ''|*[!0-9]*) true ;; *) false ;; esac ; } || [ "$toolTimeout" -gt 60 ] ; } ; then
 		toolTimeout=60
 	fi
 	local askNeverRead="" askAnsweredElsewhere="" askClosedText=""
@@ -758,7 +758,7 @@ AgentsHarnessAsk(){
 	if [ -n "$askSessionWait" ] ; then
 		type AgentsToolsCliServiceWaitRound > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.CliService.include"
 		askRound="$( AgentsToolsCliServiceWaitRound "$( AgentsToolsCliServiceOfSession "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" )" )"
-		case "$askRound" in ''|*[!0123456789]*) askRound="" ;; esac
+		case "$askRound" in ''|*[!0-9]*) askRound="" ;; esac
 		## A served call comes back by its own bound too, where that is the shorter.
 		[ -z "$askRound" ] || [ -z "$harnessServedWaitBound" ] || [ "$askRound" -le "$harnessServedWaitBound" ] || askRound="$harnessServedWaitBound"
 	fi

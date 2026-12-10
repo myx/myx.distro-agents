@@ -84,7 +84,7 @@ rigMoment(){ ## path -- its mtime in seconds, or 0
 	local momentAt=""
 	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	AgentsToolsFileMtimeInto momentAt "$1" || momentAt=""
-	case "$momentAt" in ''|*[!0123456789]*) printf '0' ;; *) printf '%s' "$momentAt" ;; esac
+	case "$momentAt" in ''|*[!0-9]*) printf '0' ;; *) printf '%s' "$momentAt" ;; esac
 }
 rigBodyCount=0
 rigBody(){ ## text -- the path of a body file holding it

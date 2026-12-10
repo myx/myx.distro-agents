@@ -243,7 +243,7 @@ AgentsToolsManagerTeamMemberSettingRows(){ ## member, set-up
 			if [ "$settingsKey" = "$settingsKeys" ] ; then settingsKeys="" ; else settingsKeys="${settingsKeys#*, }" ; fi
 			## Only the name of a setting is a key, as the digest takes it: what stands ahead
 			## of the `=` of any other line may be anything, and is never printed.
-			case "$settingsKey" in ''|[!ABCDEFGHIJKLMNOPQRSTUVWXYZ]*|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_]*) continue ;; esac
+			case "$settingsKey" in ''|[!A-Z]*|*[!A-Z0-9_]*) continue ;; esac
 			printf 'setting\t%s\telsewhere\t-\t%s\n' "$settingsKey" "$settingsName"
 		done
 	done

@@ -41,7 +41,7 @@ AgentsToolsManagerKeysHome(){
 	if [ "${MDAT_WORKSPACE_MODE:-}" = "team-rig" ] ; then
 		homeAccount="$( AgentsToolsManagerKeysAccount )"
 		case "$homeAccount" in
-			''|-*|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-]*) ;;
+			''|-*|*[!a-zA-Z0-9._-]*) ;;
 			*)
 				homeOf="$( eval "printf '%s' ~$homeAccount" 2> /dev/null )" || :
 				if [ -n "$homeOf" ] && [ "$homeOf" != "~$homeAccount" ] && [ -d "$homeOf" ] ; then
@@ -89,7 +89,7 @@ AgentsToolsManagerKeysDeclared(){
 	for declaredFile in "$declaredHost"/ssh_host_*_key.pub ; do
 		[ -f "$declaredFile" ] || continue
 		declaredName="${declaredFile##*/ssh_host_}" ; declaredName="${declaredName%_key.pub}"
-		case "$declaredName" in ''|*[!abcdefghijklmnopqrstuvwxyz0123456789]*) continue ;; esac
+		case "$declaredName" in ''|*[!a-z0-9]*) continue ;; esac
 		declaredAny="yes"
 		printf '%s\n' "host-$declaredName|Host Key $( printf '%s' "$declaredName" | LC_ALL=C tr 'a-z' 'A-Z' ) To Trust On Connect|trust-on-connect|an ssh host key of this server, for the known hosts of those who connect to it|$declaredFile"
 	done
@@ -174,7 +174,7 @@ AgentsToolsManagerKeysPublic(){ ## public file
 	IFS= read -r keysLine < "$1" || [ -n "$keysLine" ] || return 1
 	keysType="${keysLine%% *}" ; keysText="${keysLine#* }" ; keysText="${keysText%% *}"
 	case "$keysType" in ssh-*|ecdsa-*|sk-*) ;; *) keysLine="" ; keysType="" ; keysText="" ; return 1 ;; esac
-	case "$keysText" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=]*) keysLine="" ; keysType="" ; keysText="" ; return 1 ;; esac
+	case "$keysText" in ''|*[!A-Za-z0-9+/=]*) keysLine="" ; keysType="" ; keysText="" ; return 1 ;; esac
 	return 0
 }
 
@@ -220,7 +220,7 @@ AgentsToolsManagerKeysRow(){ ## key, label, group, what it is for, public file
 AgentsToolsManagerKeysMine(){ ## operation, key
 	local mineKey mineLabel mineGroup mineFor mineFile mineRest
 	keysPrivate="" ; keysPublic="" ; keysGroup=""
-	case "$2" in ''|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*)
+	case "$2" in ''|*[!a-z0-9-]*)
 		echo "⛔ ERROR: $MDSC_CMD $1: syntax is $1 <key>, and the word given is no name of a key -- nothing was done" >&2
 		return 1
 	;; esac
@@ -295,7 +295,7 @@ AgentsToolsManagerKeysTrustedLine(){
 		*) keysComment="" ;;
 	esac
 	case "$keysType" in ssh-*|ecdsa-*|sk-*) ;; *) return 1 ;; esac
-	case "$keysText" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=]*) return 1 ;; esac
+	case "$keysText" in ''|*[!A-Za-z0-9+/=]*) return 1 ;; esac
 	return 0
 }
 

@@ -20,7 +20,7 @@ AgentsToolsScheduleChainCheck(){ ## routine name, predecessor selector, days val
 	mkdir -p "$chainStore/seen" "$chainStore/escalated" 2> /dev/null || return 0
 	( set -C ; printf '%s\n' "$chainEpoch" > "$chainStore/seen/$chainName" ) 2> /dev/null || :
 	chainSeen="" ; { IFS= read -r chainSeen < "$chainStore/seen/$chainName" ; } 2> /dev/null || :
-	case "$chainSeen" in ''|*[!0123456789]*) return 0 ;; esac
+	case "$chainSeen" in ''|*[!0-9]*) return 0 ;; esac
 	while [ "$chainBack" -le 7 ] ; do
 		chainDayNo=$(( ( chainEpoch + chainOffset ) / 86400 - chainBack ))
 		chainIn=0

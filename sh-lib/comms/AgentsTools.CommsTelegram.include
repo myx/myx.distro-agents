@@ -51,7 +51,7 @@ AgentsToolsResolveTelegramBotToken(){ ## member
 ## rc 0 where the word is a bare chat id: digits, with a minus at the head for a group.
 AgentsToolsCommsTelegramBareChatId(){ ## word
 	local chatWord="${1#-}"
-	case "$chatWord" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$chatWord" in ''|*[!0-9]*) return 1 ;; esac
 	return 0
 }
 

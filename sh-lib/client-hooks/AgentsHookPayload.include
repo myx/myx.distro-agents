@@ -27,7 +27,7 @@ hookString(){ ## key
 ## Letters, digits, - and _ only, enumerated: a bracket range is collation-dependent.
 hookBare(){ ## text
 	case "$1" in
-		''|.|..|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-]*) return 1 ;;
+		''|.|..|*[!a-zA-Z0-9_-]*) return 1 ;;
 	esac
 	return 0
 }

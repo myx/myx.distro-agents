@@ -69,7 +69,7 @@ case "$1" in
 				;;
 				--days)
 					case "${2:-}" in
-						""|*[!0123456789]*)
+						""|*[!0-9]*)
 							echo "$MDSC_CMD: team-data-reflection-sweep: ⛔ ERROR: --days takes a whole number of days: ${2:-<none>}" >&2
 							set +e ; return 1
 						;;

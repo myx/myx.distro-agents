@@ -45,7 +45,7 @@ case "$1" in
 		## The window: the setting of the team scope where it is a whole number of one second or more, else a minute.
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 		workWindow="$( AgentsToolsConfigOption magic-team --select WAIT_COLLECT_SECONDS 2> /dev/null )" || :
-		case "$workWindow" in ''|0|*[!0123456789]*) workWindow=60 ;; esac
+		case "$workWindow" in ''|0|*[!0-9]*) workWindow=60 ;; esac
 		## A START (MDAT_SCAN_AT_START, set by the spawner for the scan it runs for a start) reads Slack once and waits no window: the duty is not running while its start waits for a minute of news, and the pointers this one second sets are the floors its own Wait resumes from.
 		[ -z "${MDAT_SCAN_AT_START:-}" ] || workWindow=1
 
@@ -232,14 +232,14 @@ case "$1" in
 			if ! AgentsToolsSessionChatPointer "$workSession" "collect:$workMember:tagged:$workMember" > /dev/null 2>&1 ; then
 				workSeed=""
 				[ ! -f "$MMDAPP/.local/agents/schedule/handed-from/$workMember" ] || read -r workSeed < "$MMDAPP/.local/agents/schedule/handed-from/$workMember" || :
-				case "${workSeed%%.*}" in ''|*[!0123456789]*) workSeed="" ;; esac
+				case "${workSeed%%.*}" in ''|*[!0-9]*) workSeed="" ;; esac
 				[ -z "$workSeed" ] || AgentsToolsSessionChatPointerSet "$workSession" "collect:$workMember:tagged:$workMember" "$workSeed"
 			fi
 			## The mentions source resumes from the same handed pointer where the session keeps none of its own.
 			if ! AgentsToolsSessionChatPointer "$workSession" "mentions:$workMember" > /dev/null 2>&1 ; then
 				workSeed=""
 				[ ! -f "$MMDAPP/.local/agents/schedule/handed-from/$workMember" ] || read -r workSeed < "$MMDAPP/.local/agents/schedule/handed-from/$workMember" || :
-				case "${workSeed%%.*}" in ''|*[!0123456789]*) workSeed="" ;; esac
+				case "${workSeed%%.*}" in ''|*[!0-9]*) workSeed="" ;; esac
 				[ -z "$workSeed" ] || AgentsToolsSessionChatPointerSet "$workSession" "mentions:$workMember" "$workSeed"
 			fi
 		fi

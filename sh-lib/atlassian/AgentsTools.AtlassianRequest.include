@@ -193,7 +193,7 @@ AgentsToolsAtlassianCall() {
 ## field label, calling context.
 AgentsToolsAtlassianAssertNumber() {
 	case "$1" in
-		''|*[!0123456789]*)
+		''|*[!0-9]*)
 			printf '%s\n' "⛔ ERROR: $MDSC_CMD --$3: $2 not a number: $1" >&2
 			return 1
 		;;

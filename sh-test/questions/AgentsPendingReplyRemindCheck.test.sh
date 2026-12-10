@@ -478,7 +478,7 @@ done
 rigAssert "the review prompt is quoted by what it says"    "$( LC_ALL=C grep -l -F "> $rigMember handed back, and its work waits for your verdict." "$rigScenarioDir"/post.[0-9] | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
 rigAssert "the permission set by its question"             "$( LC_ALL=C grep -l -F '> May the participants have these, for this session only?' "$rigScenarioDir"/post.[0-9] | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
 rigAssert "the proposal by its question, under its root"   "$( LC_ALL=C grep -l -F '> Shall the rig take the new form?' "$rigScenarioDir"/post.[0-9] | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
-rigAssert "nothing is reacted on: a proposal root takes no tooling emoji" "$( LC_ALL=C grep -c '^reactions\.' "$RIG_CURL_LOG" || : )" 0
+rigAssert "nothing is reacted on: a proposal root takes no tooling emoji" "$( LC_ALL=C awk '/^reactions\./ { reactedCount++ ; } /^chat\.postMessage$/ { postSeen = 1 ; } END { print reactedCount + 0 ":" ( postSeen ? "logged" : "none" ) ; }' "$RIG_CURL_LOG" )" 0:logged
 rigAssert "and nothing is a top-level message"             "$( LC_ALL=C grep -L -F '"thread_ts"' "$rigScenarioDir"/post.[0-9] | LC_ALL=C awk 'END { print NR + 0 ; }' )" 0
 
 echo "-- the other side: an ask on a client's side is reminded on that side, in its thread --"
@@ -690,6 +690,7 @@ rigAssert "in the thread of the question"                  "$( rigPostChannel 1 
 rigAssert "nothing but that reminder was posted"           "$( LC_ALL=C grep -L -F 'Still waiting for your answer' "$rigScenarioDir"/post.[0-9] 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" 0
 
 rigAssert "no model was called"                            "$( cat "$rigTmp/model-calls" 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" 0
+rigAssert "the fake curl logs a real host as url:, so the count below can fail" "$( RIG_CURL_LOG="$rigTmp/control.log" RIG_SCENARIO="" "$rigTmp/bin/curl" https://control.invalid < /dev/null > /dev/null ; LC_ALL=C grep -c '^url:' "$rigTmp/control.log" || : )" 1
 rigAssert "no request left for a real host"                "$( cat "$rigTmp"/*/curl.log 2>/dev/null | LC_ALL=C grep -c '^url:' || : )" 0
 
 PATH="$rigSavedPath"

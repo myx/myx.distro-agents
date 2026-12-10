@@ -1,17 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.InternOpBoardUpsertMoveEdit.include -- the
-## --intern-op-board-upsert-move-edit op for DistroAgentsTools.fn.sh's
-## dispatcher. Sourced lazily from that exact op's own dispatcher arm (not a
-## wildcard -- this file holds one op only) via the standard
-## $MDLT_ORIGIN-based path. Not standalone: relies on being dot-sourced for
-## $1/$@/$MDSC_CMD.
-##
-
-type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
-type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
+## AgentsTools.InternOpBoardUpsertMoveEdit.include -- the --intern-op-board-upsert-move-edit op, dot-sourced for $1/$@/$MDSC_CMD.
 
 case "$1" in
 
@@ -44,20 +34,17 @@ case "$1" in
 		esac
 		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$itemName" "<item-filename>" board-upsert-move-edit || { set +e ; return 1 ; }
-		## AN ITEM IS NAMED AS ITS CALLER NAMES IT: a name without `.md` is written without one, and the readers that ask the board for
-		## an item by name find it as it stands.
+		## A name without `.md` stays as the caller wrote it, and the readers that ask by name find it so.
 
 		[ -n "${MDAT_DATA_ROOT:-}" ] || {
 			echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: MDAT_DATA_ROOT is not set" >&2
 			set +e ; return 1
 		}
-		local boardRoot=""
-		boardRoot="$MDAT_DATA_ROOT/board"
+		local boardRoot="$MDAT_DATA_ROOT/board"
 		local fromState="" isCreate="false" sourcePath="" bodyMode="" scriptLang="" bodyModeCount=0 sourceModeCount=0 msgVerb="wrote" actingMember="" bodyText=""
 		## Space-delimited field names the caller named in --header:, for the move stamp's override check.
 		local callerHeaderFields=""
-		## Header ops accumulate here and are materialised once, immediately before
-		## the .awk that reads them by path -- so no early return can leak a file.
+		## Header ops accumulate here and are written once, right before the awk that reads them.
 		local headerOps=""
 		local recheckIn=""
 		local approvalReason=""
@@ -79,8 +66,7 @@ case "$1" in
 						echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: item not found: $sourcePath" >&2
 						set +e ; return 1
 					fi
-					## A CHILD OF AN EPIC WITH A GO IS NEVER RECALLED: the go is one approval for every child, and
-					## `check-backlog-promote` reads it from the epic, so a recall would only take the item out of the queue.
+					## A child of an epic with a go is never recalled: the go is one approval for every child.
 					if [ "$toState" = "backlog" ] && [ "$isCreate" != "true" ] ; then
 						type AgentsToolsBoardItemKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
 						if [ -n "$( AgentsToolsBoardItemEpicGo "$sourcePath" )" ] ; then
@@ -116,7 +102,8 @@ case "$1" in
 								set +e ; return 1
 							fi
 							if [ "$headerName" = "approved-by" ] ; then
-								if ! printf '%s' "$headerValue" | grep -Eq '^[A-Za-z][A-Za-z0-9_-]* \([^,()]+, [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z\)$' ; then
+								local approvedShape='^[A-Za-z][A-Za-z0-9_-]* \([^,()]+, [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z\)$'
+							if [[ ! $headerValue =~ $approvedShape ]] ; then
 									echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --header:$headerOp:approved-by: value must match '<team-member> (<session-id>, <date-time>)' (ISO UTC date-time, suffix Z): $headerValue" >&2
 									set +e ; return 1
 								fi
@@ -176,6 +163,7 @@ case "$1" in
 				;;
 				## recheck-date = now + <minutes>, ± up to <jitter> random minutes; an explicit --header: naming recheck-date wins.
 				--recheck-in)
+					type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
 					recheckIn="$( AgentsToolsRecheckDate "${2:-}" )" || :
 					if [ -z "$recheckIn" ] ; then
 						echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --recheck-in: value must be <minutes>[±<jitter-minutes>]: ${2:-}" >&2
@@ -199,8 +187,7 @@ case "$1" in
 				## Who is creating the item: the `from` a --create stamps when the body names none.
 				--acting-member:*)
 					actingMember="${1#--acting-member:}"
-					## Not a bare name: no `from` is stamped, and the write goes on -- the caller's
-					## <team-member> was never validated before this stamp existed.
+					## A --acting-member that is no bare name stamps no `from`, and the write goes on.
 					[ -z "$actingMember" ] || AgentsToolsAssertBareName "$actingMember" "--acting-member:" board-upsert-move-edit 2>/dev/null || actingMember=""
 					shift
 				;;
@@ -219,9 +206,7 @@ case "$1" in
 			echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --from-state: and --create are mutually exclusive" >&2
 			set +e ; return 1
 		fi
-		## A new item's name is <type>-<YYYYMMDD'T'HHmm'Z' or HHmmSS'Z'>[-<slug>].md. Only creation
-		## is checked, and a rename's husk keeps the name it supersedes. The check, and the contract of the
-		## item's type, are the write gate's (AgentsToolsDocValidateGate), asked below before anything is written.
+		## Only a creation checks the name's shape; the write gate (AgentsToolsDocValidateGate) holds the check.
 		local shapeRequired="false"
 		type AgentsToolsDocValidateGate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocValidate.include"
 		if [ "$isCreate" = "true" ] && [ "$opContext" != "--intern-op-board-rename" ] ; then
@@ -240,8 +225,7 @@ case "$1" in
 		esac
 
 		local targetDir="$boardRoot/$toState"
-		## Every write of the board goes through here, so this is where the board is made
-		## ready: a state folder that is not there yet is made, never a reason to refuse.
+		## Every board write passes here, so a missing state folder is made here.
 		AgentsToolsBoardReady || { set +e ; return 1 ; }
 		if [ ! -d "$targetDir" ] ; then
 			echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: no such board state directory: $targetDir" >&2
@@ -249,109 +233,102 @@ case "$1" in
 		fi
 		local targetPath="$targetDir/$itemName"
 
-		local body
+		local itemBody
 		if [ "$bodyMode" = "script" ] ; then
-			## Both interpreters take the program as an argument, so the script
-			## read from stdin never becomes a file.
+			## Both interpreters take the program as an argument, so the script never becomes a file.
 			local scriptContent existingContent
 			scriptContent="$( cat )"
 			if [ "$isCreate" = "true" ] ; then existingContent="" ; else existingContent="$( < "$sourcePath" )" ; fi
 			case "$scriptLang" in
-				py)  body="$( printf '%s\n' "$existingContent" | python3 -c "$scriptContent" )" ;;
-				awk) body="$( printf '%s\n' "$existingContent" | LC_ALL=C awk "$scriptContent" )" ;;
+				py)  itemBody="$( printf '%s\n' "$existingContent" | python3 -c "$scriptContent" )" ;;
+				awk) itemBody="$( printf '%s\n' "$existingContent" | LC_ALL=C awk "$scriptContent" )" ;;
 			esac
 		elif [ "$bodyMode" = "stdin" ] ; then
-			body="$( cat )"
-			## Measured, never refused. Only this branch carries the caller's own
-			## new text: script and patch derive a body from content somebody else
-			## wrote, and a plain move rewrites the file unchanged. This op is not
-			## told who called it, so the acting member is left empty rather than
-			## guessed, and the row carries the calling operation instead.
-			printf '%s' "$body" | AgentsToolsOutputStyleRefusal "" "" "$itemName via $opContext" "" none || :
+			itemBody="$( cat )"
+			## Only the caller's own new text is measured, never refused; the acting member is not known here.
+			type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
+			printf '%s' "$itemBody" | AgentsToolsOutputStyleRefusal "" "" "$itemName via $opContext" "" none || :
 		elif [ "$bodyMode" = "slots" ] ; then
-			## --upsert-from-slots: the member gives only the slot values; the writer renders the document's
-			## body from its template (sh-lib/templates/board-item.<type>.document.format.md), and the
-			## front matter is stamped by the header ops below, as on any create.
+			## --upsert-from-slots: the member gives slot values; the body is filled from the board type's template.
 			type AgentsToolsToolingTemplateFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.ToolingTemplate.include"
 			local slotsBlock slotsType slotsFile blocksSlot
 			slotsBlock="$( cat )"
+			type AgentsToolsItemNameType > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.include"
 			slotsType="$( AgentsToolsItemNameType "$itemName" )"
 			[ -n "$slotsType" ] || { echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --upsert-from-slots: the item name names no type: $itemName" >&2 ; set +e ; return 1 ; }
 			[ -f "$( AgentsToolsToolingTemplate "board-item.$slotsType.document.format.md" )" ] || { echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --upsert-from-slots: no document template for the board type $slotsType (board-item.$slotsType.document.format.md)" >&2 ; set +e ; return 1 ; }
 			## A member-supplied front-matter key, `blocks` (an approval), is a header op, never a body slot.
-			blocksSlot="$( LC_ALL=C sed -n '/^blocks:[[:space:]]*\(..*\)$/{ s/^blocks:[[:space:]]*\(..*\)$/\1/p; q; }' <<< "$slotsBlock" )"
+			blocksSlot=""
+			case $'\n'"$slotsBlock" in
+				*$'\n'blocks:*)
+					blocksSlot=$'\n'"$slotsBlock" ; blocksSlot="${blocksSlot#*$'\n'blocks:}" ; blocksSlot="${blocksSlot%%$'\n'*}"
+					blocksSlot="${blocksSlot#"${blocksSlot%%[![:space:]]*}"}"
+				;;
+			esac
 			[ -z "$blocksSlot" ] || headerOps="${headerOps}upsert"$'\t'"blocks"$'\t'"$blocksSlot"$'\n'
 			mkdir -p "$MMDAPP/.local/temp" || { echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --upsert-from-slots: the temp folder could not be made" >&2 ; set +e ; return 1 ; }
 			slotsFile="$( mktemp "$MMDAPP/.local/temp/mdat-intern-op-board-slots.XXXXXX" )" || { echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --upsert-from-slots: a slots temp file could not be made" >&2 ; set +e ; return 1 ; }
 			printf '%s\n' "$slotsBlock" > "$slotsFile" || { rm -f "$slotsFile" ; set +e ; return 1 ; }
-			body="$( BDS_SLOTS="$slotsFile" AgentsToolsToolingTemplateFill "board-item.$slotsType.document.format.md" board/AgentsBoardItemDocumentFill.awk )" \
+			itemBody="$( BDS_SLOTS="$slotsFile" AgentsToolsToolingTemplateFill "board-item.$slotsType.document.format.md" board/AgentsBoardItemDocumentFill.awk )" \
 				|| { rm -f "$slotsFile" ; echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --upsert-from-slots: the document for board type $slotsType could not be filled from its template" >&2 ; set +e ; return 1 ; }
 			rm -f "$slotsFile"
-			[ -n "$body" ] || { echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --upsert-from-slots: the slots fill to an empty document -- nothing was written" >&2 ; set +e ; return 1 ; }
+			[ -n "$itemBody" ] || { echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: --upsert-from-slots: the slots fill to an empty document -- nothing was written" >&2 ; set +e ; return 1 ; }
 		elif [ "$bodyMode" = "argument" ] ; then
-			## --upsert-body: the caller's own document, already in hand. Measured as the stdin
-			## branch is, and for the same reason: this is the caller's own new text.
-			body="$bodyText"
-			printf '%s' "$body" | AgentsToolsOutputStyleRefusal "" "" "$itemName via $opContext" "" none || :
+			## --upsert-body: the caller's own new text, measured as the stdin branch is.
+			itemBody="$bodyText"
+			type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
+			printf '%s' "$itemBody" | AgentsToolsOutputStyleRefusal "" "" "$itemName via $opContext" "" none || :
 		elif [ "$bodyMode" = "patch" ] ; then
 			local patchJson existingContent
 			patchJson="$( cat )"
 			if [ "$isCreate" = "true" ] ; then existingContent="" ; else existingContent="$( < "$sourcePath" )" ; fi
-			body="$( printf '%s%s' "$patchJson" "$existingContent" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )"
+			itemBody="$( printf '%s%s' "$patchJson" "$existingContent" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" )"
 		else
 			if [ "$isCreate" = "true" ] ; then
-				body="---"$'\n'"---"
+				itemBody="---"$'\n'"---"
 			else
-				body="$( < "$sourcePath" )"
+				itemBody="$( < "$sourcePath" )"
 			fi
 		fi
 
-		## A body write keeps what another run recorded: a whole body puts the stored section back,
-		## and a body derived from the item refuses rather than drop a recorded line.
+		## A body write keeps what another run recorded: a derived body refuses rather than drop a recorded line.
 		if [ -n "$bodyMode" ] ; then
 			type AgentsToolsDecisionsKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			case "$isCreate:$bodyMode" in
 				true:*)
-					body="$( printf '%s\n' "$body" | AgentsToolsDecisionsKeep "" keep "$itemName" )" || { set +e ; return 1 ; }
+					itemBody="$( printf '%s\n' "$itemBody" | AgentsToolsDecisionsKeep "" keep "$itemName" )" || { set +e ; return 1 ; }
 				;;
 				*:patch|*:script)
-					body="$( printf '%s\n' "$body" | AgentsToolsDecisionsKeep "$sourcePath" edit "$itemName" )" || { set +e ; return 1 ; }
+					itemBody="$( printf '%s\n' "$itemBody" | AgentsToolsDecisionsKeep "$sourcePath" edit "$itemName" )" || { set +e ; return 1 ; }
 				;;
 				*)
-					body="$( printf '%s\n' "$body" | AgentsToolsDecisionsKeep "$sourcePath" keep "$itemName" )" || { set +e ; return 1 ; }
+					itemBody="$( printf '%s\n' "$itemBody" | AgentsToolsDecisionsKeep "$sourcePath" keep "$itemName" )" || { set +e ; return 1 ; }
 					echo "$MDSC_CMD: board-upsert-move-edit: $itemName existed, so the decisions recorded on it were kept. To change part of it, use --edit-patch-from-stdin with [{\"old\":\"<exact old text>\",\"new\":\"<new text>\"}]" >&2
 				;;
 			esac
 		fi
 
-		## A CLOSE IS NOT A WAY PAST A WAIT: an item in board-parked, or one whose
-		## `condition:` stands, is a decision nobody has taken, so no close takes it. The closing moves are
-		## the three a finished item ends in. The condition is read off the body this write leaves, before
-		## its own `--header:` operations apply, so a close that answers the condition in its own body is
-		## let through and one that removes it by a header operation is still refused. A CONDITION THE
-		## MODEL CALLS CLEARED IS NO HOLD: `met:` and `none:` clear the wait, and only
-		## the text the one test calls unmet refuses the close. The include holding that test is sourced at
-		## the top of this file.
+		## A close is not a way past a wait: a parked item, or an unmet `condition:` on the body written, refuses.
 		case " $agentsBoardConcludedStates " in
 			*" $toState "*)
 				## An item already closed and only being filed by housekeeping is no close of a live item.
 				if [ "$isCreate" != "true" ] && [ "$fromState" != "processed" ] ; then
-					local closeCondition=""
-					closeCondition="$( printf '%s\n' "$body" | AgentsToolsRecheckConditionOf )"
 					if [ "$fromState" = "parked" ] ; then
 						echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: ${itemName%.md} is parked, so it is not closed: a parked item waits for its condition, and the move that releases it comes first" >&2
 						set +e ; return 1
 					fi
+					local closeCondition=""
+					type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
+					closeCondition="$( printf '%s\n' "$itemBody" | AgentsToolsRecheckConditionOf )"
 					if AgentsToolsRecheckConditionUnmet "$closeCondition" ; then
-						## AN ITEM ALREADY CLOSED BY ITS RECORD IS FILED, WITH ITS STALE CONDITION NAMED: a groom's block reason that names
-						## no ask can never be answered, so such an item could not close at all though its work is behind it. A condition naming an ask still refuses: only its answer clears it.
-						case "$( printf '%s\n' "$body" | LC_ALL=C grep -c '^resolved-at: ' )" in
-							0)
-								echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: ${itemName%.md} is not closed: its condition stands, and only an answer to it clears that -- $closeCondition" >&2
-								set +e ; return 1
+						## An item with resolved-at is filed with its stale condition named; one without it stays unclosed.
+						case $'\n'"$itemBody" in
+							*$'\n'"resolved-at: "*)
+								echo "$MDSC_CMD: board-upsert-move-edit: ⚠️ WARNING: ${itemName%.md} carries resolved-at, so it is filed with its condition standing: $closeCondition" >&2
 							;;
 							*)
-								echo "$MDSC_CMD: board-upsert-move-edit: ⚠️ WARNING: ${itemName%.md} carries resolved-at, so it is filed with its condition standing: $closeCondition" >&2
+								echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: ${itemName%.md} is not closed: its condition stands, and only an answer to it clears that -- $closeCondition" >&2
+								set +e ; return 1
 							;;
 						esac
 					fi
@@ -372,15 +349,12 @@ case "$1" in
 		esac
 		if [ -n "$stampField" ] ; then
 			local probeState
-			probeState="$( printf '%s\n' "$body" | LC_ALL=C awk -v fieldName="$stampField" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterFieldProbe.awk" )" || :
-			## `|| ...` because this file runs under `set -e`: a bare capture aborts the op instead of returning through its own error path.
-			## HAS keeps a recorded processed-at ("never re-stamped"); started-at is per-run, so a real move restarts it.
-			## NONE on a create of a body with no `---` at all: the creation headers below
-			## give it a frontmatter, so the move stamp has one to go into as well.
+			probeState="$( printf '%s\n' "$itemBody" | LC_ALL=C awk -v fieldName="$stampField" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterFieldProbe.awk" )" || :
+			## Under `set -e`, hence `||`. HAS keeps processed-at, restarts started-at; NONE stamps only a created bare body.
 			case "$probeState:$stampField" in
 				FRONTMATTER:*|HAS:started-at) ;;
 				NONE:*)
-					{ [ "$shapeRequired" = "true" ] && [ -n "$body" ] && [ "${body%%$'\n'*}" != "---" ] ; } || stampField=""
+					{ [ "$shapeRequired" = "true" ] && [ -n "$itemBody" ] && [ "${itemBody%%$'\n'*}" != "---" ] ; } || stampField=""
 				;;
 				*) stampField="" ;;
 			esac
@@ -389,26 +363,21 @@ case "$1" in
 			headerOps="${headerOps}upsert"$'\t'"$stampField"$'\t'"$( date +"%Y-%m-%d %H:%M %z" )"$'\n'
 		fi
 
-		## Creation headers, stamped only where neither the body nor a --header: names them:
-		## type from the name's prefix, date now, from and owner the acting member (the one named, else the
-		## spawned session's own member, else user-<account>), and the contract the type names (`document-contract`). Ahead of the
-		## caller's ops, so they lead a new frontmatter and never win over one.
-		## A body opening a frontmatter block it never closes gets no defaults: there is
-		## nowhere to put them, and a create that wrote before must not start refusing.
-		if [ "$shapeRequired" = "true" ] && [ -n "$body" ] \
-			&& ! { [ "${body%%$'\n'*}" = "---" ] && [ "$( printf '%s\n' "$body" | LC_ALL=C awk -v fieldName=type -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterFieldProbe.awk" )" = "NONE" ] ; } ; then
+		## Creation headers, only where body and --header: name none: type, date, from, owner, document-contract.
+		if [ "$shapeRequired" = "true" ] && [ -n "$itemBody" ] \
+			&& ! { [ "${itemBody%%$'\n'*}" = "---" ] && [ "$( printf '%s\n' "$itemBody" | LC_ALL=C awk -v fieldName=type -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterFieldProbe.awk" )" = "NONE" ] ; } ; then
 			local createDefaults="" createType createActing="$actingMember" createAccount=""
 			if [ -z "$createActing" ] && [ -n "${MDAT_SPAWN_AGENT:-}" ] ; then
 				createActing="$MDAT_SPAWN_AGENT"
 				AgentsToolsAssertBareName "$createActing" "MDAT_SPAWN_AGENT" board-upsert-move-edit 2>/dev/null || createActing=""
 			fi
-			## A person at a console, with no session spawned, is user-<account> (the team member default of the common
-			## option set, F2.2); with not even an account, the create has no acting member and the gate refuses it.
+			## With no spawned session a person is user-<account>; with no account either, the gate refuses.
 			type AgentsToolsConsoleAccount > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 			if [ -z "$createActing" ] && [ -z "${MDAT_SPAWN_AGENT:-}" ] && createAccount="$( AgentsToolsConsoleAccount )" && [ -n "$createAccount" ] ; then
 				createActing="user-$createAccount"
 				AgentsToolsAssertBareName "$createActing" "user-\$USER" board-upsert-move-edit 2>/dev/null || createActing=""
 			fi
+			type AgentsToolsItemNameType > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/items/AgentsTools.ItemNameShape.include"
 			createType="$( AgentsToolsItemNameType "$itemName" )"
 			[ -z "$createType" ] || createDefaults="default"$'\t'"type"$'\t'"$createType"$'\n'
 			[ -z "$createActing" ] || createDefaults="${createDefaults}default"$'\t'"from"$'\t'"$createActing"$'\n'
@@ -420,38 +389,31 @@ case "$1" in
 			headerOps="$createDefaults$headerOps"
 		fi
 
-		## The ops file has to be a real path -- it is the awk's own `-v opsFile=`
-		## input. It is created inside this substitution's own subshell, so its
-		## trap is that subshell's and can never disarm the caller's, and the trap
-		## is armed as soon as the file is made, so every exit from the block after
-		## that removes it: a failed write, a failed awk, or a signal. The file is
-		## this call's own, by mktemp and never by $$: two calls from subshells of
-		## one shell have one $$, so they met on one name and one read the other's.
+		## The ops file is made, trapped and removed in this subshell, and named by mktemp, never by $$.
 		if [ -n "$headerOps" ] ; then
-			body="$(
+			itemBody="$(
 				mkdir -p "$MMDAPP/.local/temp" && headerOpsFile="$( mktemp "$MMDAPP/.local/temp/mdat-intern-op-headers.XXXXXX" )" || exit 1
 				trap 'rm -f "$headerOpsFile"' EXIT
 				printf '%s' "$headerOps" > "$headerOpsFile" || exit 1
-				printf '%s\n' "$body" | LC_ALL=C awk -v opsFile="$headerOpsFile" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk"
+				printf '%s\n' "$itemBody" | LC_ALL=C awk -v opsFile="$headerOpsFile" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk"
 			)" || { set +e ; return 1 ; }
 		fi
 
 		## A RECHECK-DATE ON A PENDING ITEM RE-CHECKS AN UNMET CONDITION (AgentsToolsRecheckPendingBody): a date this call sets beside none is refused, one carried over dropped.
 		if [ "$toState" = pending ] ; then
-			body="$( printf '%s\n' "$body" | AgentsToolsRecheckPendingBody "$MDSC_CMD: board-upsert-move-edit" "${itemName%.md}" "$headerOps" )" || { set +e ; return 1 ; }
+			type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
+		itemBody="$( printf '%s\n' "$itemBody" | AgentsToolsRecheckPendingBody "$MDSC_CMD: board-upsert-move-edit" "${itemName%.md}" "$headerOps" )" || { set +e ; return 1 ; }
 		fi
 
-		## AN APPROVAL IS NOT GIVEN TWICE FOR AN UNCHANGED ITEM (AgentsTools.ApprovalRecord.include). The approval into pending records the item's record on it.
-		## The next one is refused, before anything is written, where a run was started since and the record is the same.
+		## An approval is not given twice for an unchanged item: refused where a run started since and added nothing.
 		if [ "$toState" = pending ] && [ "$opContext" = --grooming-to-pending ] && [ "$isCreate" != "true" ] && [ "$fromState" != pending ] ; then
 			local approvalStored approvalStarted approvalReceipt approvalWho
 			type AgentsToolsApprovalRecordMeasure > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ApprovalRecord.include"
 			type AgentsToolsDecisionsField > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 			approvalStored="$( AgentsToolsDecisionsField "$sourcePath" approved-record )"
 			approvalStarted="$( AgentsToolsDecisionsField "$sourcePath" started-at )"
-			## A REPEAT: the stored item carries an approval record, a `started-at:` other than the one that record names, and the record of this item is the stored one.
-			## It is refused with its CORRECTION and rc 6, and nothing is moved. With a reason it is given once, and the reason is a line of the item's Decisions.
-			if [ -n "$approvalStored" ] && [ -n "$approvalStarted" ] && [ "$approvalStarted" != "${approvalStored#* }" ] && [ "${approvalStored%% *}" = "$( printf '%s\n' "$body" | AgentsToolsApprovalRecordMeasure )" ] ; then
+			## Refused with its CORRECTION and rc 6, nothing moved; --reason gives it once, and lands in Decisions.
+			if [ -n "$approvalStored" ] && [ -n "$approvalStarted" ] && [ "$approvalStarted" != "${approvalStored#* }" ] && [ "${approvalStored%% *}" = "$( printf '%s\n' "$itemBody" | AgentsToolsApprovalRecordMeasure )" ] ; then
 				if [ -z "$approvalReason" ] ; then
 					approvalReceipt="$( AgentsToolsDecisionsField "$sourcePath" execution-receipt )"
 					case "$approvalReceipt" in spawn:*) approvalReceipt="${approvalReceipt#spawn:}" ; approvalReceipt=" Its last run, session ${approvalReceipt%%:*}, was started at $approvalStarted." ;; *) approvalReceipt="" ;; esac
@@ -460,11 +422,11 @@ case "$1" in
 				fi
 				type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
 				approvalWho="$( AgentsToolsActingMember )"
-				body="$( printf '%s\n' "$body" | MDAT_DECISIONS_MARKER="<!-- decisions-of: ${itemName%.md} -->" \
+				itemBody="$( printf '%s\n' "$itemBody" | MDAT_DECISIONS_MARKER="<!-- decisions-of: ${itemName%.md} -->" \
 					MDAT_DECISIONS_LINE="- $( date -u +%Y-%m-%dT%H:%MZ ) ${approvalWho:-unknown} approval: approved again with its record unchanged: $( AgentsToolsDecisionsOneLine "$approvalReason" 300 )" \
 					LC_ALL=C awk "$agentsDecisionsAppendAwk" )"
 			fi
-			body="$( printf '%s\n' "$body" | LC_ALL=C awk -v recordLine="approved-record: $( printf '%s\n' "$body" | AgentsToolsApprovalRecordMeasure ) ${approvalStarted:--}" '
+			itemBody="$( printf '%s\n' "$itemBody" | LC_ALL=C awk -v recordLine="approved-record: $( printf '%s\n' "$itemBody" | AgentsToolsApprovalRecordMeasure ) ${approvalStarted:--}" '
 				NR == 1 && $0 == "---" { inFront = 1 ; print ; next ; }
 				inFront && $0 == "---" { if ( ! recordDone ) print recordLine ; recordDone = 1 ; inFront = 0 ; print ; next ; }
 				inFront && index( $0, "approved-record: " ) == 1 { if ( ! recordDone ) print recordLine ; recordDone = 1 ; next ; }
@@ -472,26 +434,23 @@ case "$1" in
 			' )"
 		fi
 
-		if [ -z "$body" ] ; then
+		if [ -z "$itemBody" ] ; then
 			echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: empty result -- refusing to write an empty board item" >&2
 			set +e ; return 1
 		fi
 
-		## THE WRITE GATE (AgentsTools.DocValidate.include): the item as it would be, against the item as it is. A fault
-		## of its contract that this write introduces, and whose rule refuses, refuses the write and nothing is written;
-		## one whose rule reports is said and the write goes on. A rename's husk is the rename's own.
+		## The write gate: a contract fault this write introduces, under a refusing rule, writes nothing.
 		if [ "$opContext" != "--intern-op-board-rename" ] ; then
 			local gateBefore="" gateMode="change" gateLabel="$itemName"
 			[ "$isCreate" = "true" ] || gateBefore="$sourcePath"
 			[ "$isCreate" != "true" ] || { gateMode="create" ; gateLabel="--create" ; }
-			printf '%s\n' "$body" | AgentsToolsDocValidateGate board-upsert-move-edit "$gateLabel" board "$itemName" "$gateBefore" "$gateMode" || { set +e ; return 1 ; }
+			printf '%s\n' "$itemBody" | AgentsToolsDocValidateGate board-upsert-move-edit "$gateLabel" board "$itemName" "$gateBefore" "$gateMode" || { set +e ; return 1 ; }
 		fi
 
-		## `handler-routine:` is set only by magic-coordinator or a grooming run (AgentsTools.BoardItemHandler.include). The value the write leaves is compared
-		## with the one the item holds, under a lock per item, and a change by anyone else refuses the write. A change is recorded on the item's Decisions.
+		## `handler-routine:` changes only by magic-coordinator or a grooming run, under a lock per item, and is recorded.
 		local handlerLock="" handlerOld="" handlerNew="" handlerWhy="" handlerChanged=""
 		type AgentsToolsBoardItemKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
-		handlerNew="$( printf '%s\n' "$body" | LC_ALL=C awk 'NR == 1 { frontOpen = ($0 == "---") ; next ; } $0 == "---" { frontOpen = 0 ; } frontOpen && index($0, "handler-routine: ") == 1 { print substr($0, 18) ; frontOpen = 0 ; }' )"
+		handlerNew="$( printf '%s\n' "$itemBody" | LC_ALL=C awk 'NR == 1 { frontOpen = ($0 == "---") ; next ; } $0 == "---" { frontOpen = 0 ; } frontOpen && index($0, "handler-routine: ") == 1 { print substr($0, 18) ; frontOpen = 0 ; }' )"
 		if [ "$isCreate" != "true" ] ; then handlerOld="$( AgentsToolsBoardItemKey "$sourcePath" handler-routine )" ; fi
 		if [ "$handlerNew" != "$handlerOld" ] ; then
 			type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
@@ -507,18 +466,15 @@ case "$1" in
 			fi
 		fi
 
-		## Written beside the item and moved into place: a reader in the write window sees the old
-		## item or the new one, never part of one. The beside file is this call's own, by mktemp.
+		## Written beside and moved into place, so a reader sees the old item or the new one.
 		local writeBeside=""
 		writeBeside="$( mktemp "$targetPath.XXXXXX" )" || :
-		if [ -z "$writeBeside" ] || ! printf '%s\n' "$body" > "$writeBeside" || ! mv -f "$writeBeside" "$targetPath" ; then
+		if [ -z "$writeBeside" ] || ! printf '%s\n' "$itemBody" > "$writeBeside" || ! mv -f "$writeBeside" "$targetPath" ; then
 			[ -z "$writeBeside" ] || rm -f "$writeBeside"
-			type AgentsToolsLocalLockGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 			[ -z "$handlerLock" ] || AgentsToolsLocalLockGive "$handlerLock"
 			echo "$MDSC_CMD: board-upsert-move-edit: ⛔ ERROR: could not write $targetPath" >&2
 			set +e ; return 1
 		fi
-		type AgentsToolsLocalLockGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 		[ -z "$handlerLock" ] || AgentsToolsLocalLockGive "$handlerLock"
 		if [ -n "$handlerChanged" ] ; then
 			type AgentsToolsDecisionsAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
@@ -528,31 +484,29 @@ case "$1" in
 		fi
 
 		if [ "$isCreate" = "false" ] && [ "$sourcePath" != "$targetPath" ] ; then
-			## trash/ belongs to the trash op and is not a board state, so a move
-			## never spools there. `--` guards a later edit that bypasses validation.
+			## trash/ is no board state, so a move never spools there.
 			rm -f -- "$sourcePath"
-			## A review mark lives exactly as long as the review it marks (AgentsToolsReviewUnseenEscalate, which writes it):
-			## an item that leaves review leaves no mark behind, in the state every reader lists.
+			## A review mark lives as long as its review: an item leaving review leaves none behind.
 			case "$fromState" in review) rm -f -- "$boardRoot/review/.unseen-$itemName" ;; esac
 			echo "# $MDSC_CMD: board-upsert-move-edit: $msgVerb ${targetPath#"$boardRoot"/}, previous ${sourcePath#"$boardRoot"/} deleted, tree: $boardRoot" >&2
 		else
 			echo "# $MDSC_CMD: board-upsert-move-edit: $msgVerb ${targetPath#"$boardRoot"/}, tree: $boardRoot" >&2
 		fi
 
-		## THE WAITING-REPLIES LIST IS KEPT HERE, at the one write every board item lands through: the pending-replies
-		## registry reads it instead of walking a board state, so this line is what stands between that walk and every
-		## rebuild. It rewrites a small file only where this item's own line and its `blocked-on` disagree.
+		## The waiting-replies list is kept at this one write, so the registry never walks a board state.
 		type AgentsToolsBoardWaitingRepliesIndexSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardWaitingRepliesIndex.include"
-		case $'\n'"$body" in
+		case $'\n'"$itemBody" in
 			*$'\n'"blocked-on: "*) AgentsToolsBoardWaitingRepliesIndexSet "$toState" "$itemName" yes || : ;;
 			*) AgentsToolsBoardWaitingRepliesIndexSet "$toState" "$itemName" no || : ;;
 		esac
 
 		## A dispatch item whose `references:` cite peers gives its session's run a seat on each: that session's permission files are written again here, once.
-		case $'\n'"$body" in
+		case $'\n'"$itemBody" in
 			*$'\n'"references: "*)
 				local seatSession=""
-				seatSession="$( printf '%s\n' "$body" | LC_ALL=C awk '/^session-id: / && ! seatSeen++ { print substr( $0, 13 ) ; }' )"
+				case $'\n'"$itemBody" in
+					*$'\n'"session-id: "*) seatSession=$'\n'"$itemBody" ; seatSession="${seatSession#*$'\n'session-id: }" ; seatSession="${seatSession%%$'\n'*}" ;;
+				esac
 				case "$seatSession" in ''|*/*|.|..) ;; *)
 					type AgentsToolsGrantsStoreTouch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 					AgentsToolsGrantsStoreTouch "$seatSession" "$MMDAPP" > /dev/null 2>&1 || :
@@ -560,9 +514,7 @@ case "$1" in
 			;;
 		esac
 
-		## Approval cascade (AgentsTools.ApprovalCascade.include, contract: MAGIC.md): only an
-		## approval-* arriving in processed, so a same-state edit (a comment, a clarification, a
-		## rejection with a reason) never fires it; a denial carries no approved-by and cascades nothing.
+		## Only an approval-* arriving in processed cascades, never a same-state edit.
 		local approvalCascadePaths=()
 		case "$itemName:$toState:$fromState" in
 			approval-*:processed:processed) ;;
@@ -573,8 +525,7 @@ case "$1" in
 			;;
 		esac
 
-		## Both ends of the move in one commit: the destination that now holds the item, and the source whose removal git must record -- plus
-		## every path the cascade changed. The commit and the push are the team-data thread's (AgentsToolsTeamDataCommitPaths): this op writes files.
+		## Destination, removed source and cascaded paths go into one commit; the team-data thread commits and pushes.
 		local commitPaths=( "$targetPath" ) moveFrom="$fromState"
 		[ "$isCreate" = "true" ] || [ "$sourcePath" = "$targetPath" ] || commitPaths+=( "$sourcePath" )
 		[ "${#approvalCascadePaths[@]}" -eq 0 ] || commitPaths+=( ${approvalCascadePaths[@]+"${approvalCascadePaths[@]}"} )
@@ -585,18 +536,15 @@ case "$1" in
 		type AgentsHookFire > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.include"
 		AgentsHookFire store-changed wake
 
-		## THE JIRA MIRROR IS THIS STEP (AgentsTools.BoardJiraReflect.include): a real move or a create, never a same-state
-		## edit, leaves the item and its new state in the kept queue. No site call is made here, so no site fault can slow
-		## this move or fail it. The drain sends the queue, and it runs in the schedule pass.
+		## A real move or create queues the Jira mirror; no site call is made here.
 		if [ "$isCreate" = "true" ] || [ "$sourcePath" != "$targetPath" ] ; then
 			type AgentsToolsBoardJiraReflect > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/atlassian/AgentsTools.BoardJiraReflect.include"
 			type AgentsToolsActingMember > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.ActingMember.include"
-			AgentsToolsBoardJiraReflect "$( AgentsToolsActingMember )" "$itemName" "$toState" "$( [ "$isCreate" != "true" ] || printf create )"
+			local jiraCreate="" ; [ "$isCreate" != "true" ] || jiraCreate="create"
+			AgentsToolsBoardJiraReflect "$( AgentsToolsActingMember )" "$itemName" "$toState" "$jiraCreate"
 		fi
 
-		## THE END OF AN ITEM'S WORK IS THIS STEP: a real move into processed, archived or retained tells the asker of each inquiry the item names
-		## (AgentsTools.InquiryClose.include). An inquiry already answered gets no second answer, so a move between two end states writes nothing new.
-		## A review accept holds it back until its verdict is on the item, and gives it itself. It runs after the commit and never fails the move.
+		## A real move into an end state tells each inquiry's asker once; a review accept holds it and gives it itself.
 		if [ "$isCreate" != "true" ] && [ "$sourcePath" != "$targetPath" ] && [ -z "${agentsInquiryNotifyHeld:-}" ] ; then
 			case "$toState" in
 				processed|archived|retained)

@@ -33,12 +33,12 @@ AgentsToolsJiraAgileRead() {
 		fi
 		[ -z "$agileRows" ] || agileCount="$( printf '%s\n' "$agileRows" | LC_ALL=C awk 'END { print NR ; }' )"
 		case "$agileTotal" in
-			''|*[!0123456789]*)
+			''|*[!0-9]*)
 				printf '%s\n' "# $agileContext: more: unknown -- this response carried no numeric total, so whether rows exist beyond the $agileCount here cannot be told from it. That is NOT a confirmation that the page is complete" >&2
 			;;
 			*)
 				case "$agileRespStart" in
-					''|*[!0123456789]*)
+					''|*[!0-9]*)
 						printf '%s\n' "# $agileContext: more: unknown -- this response carried no numeric startAt, so completeness cannot be computed from it. That is NOT a confirmation that the page is complete" >&2
 					;;
 					*)

@@ -11,7 +11,7 @@
 		shift
 		[ $# -eq 1 ] || { echo "⛔ ERROR: $MDSC_CMD $deleteOp: syntax is $deleteOp <trusted-<n>>, got $# argument(s) -- nothing was done" >&2 ; set +e ; return 1 ; }
 		case "$deleteKey" in
-			trusted-[0123456789]*) deleteN="${deleteKey#trusted-}" ;;
+			trusted-[0-9]*) deleteN="${deleteKey#trusted-}" ;;
 			*) echo "⛔ ERROR: $MDSC_CMD $deleteOp: the word given is no trusted key, which --manager-keys-list names trusted-<n> -- nothing was done" >&2 ; set +e ; return 1 ;;
 		esac
 		case "$deleteN" in 0*|'') echo "⛔ ERROR: $MDSC_CMD $deleteOp: the word given is no trusted key, which --manager-keys-list names trusted-<n>, n counting from 1 -- nothing was done" >&2 ; set +e ; return 1 ;; esac

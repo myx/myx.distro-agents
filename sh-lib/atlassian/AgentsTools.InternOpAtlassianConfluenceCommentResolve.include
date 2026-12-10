@@ -77,7 +77,7 @@
 		fi
 		confRSAnswerVersion="$( printf '%s\n' "$confRSBody" | LC_ALL=C awk -v path=version.number -v optional=1 -v dialect=atlassian -f "$confRSFieldAwk" 2>/dev/null )"
 		case "$confRSAnswerVersion" in
-			''|*[!0123456789]*)
+			''|*[!0-9]*)
 				printf '%s\n' "⛔ ERROR: $MDSC_CMD --$confRSContext: the site's answer for inline comment $confRSCommentId carries no version number, and the site refuses an update without the next one -- nothing was written" >&2
 				set +e ; return 3
 			;;

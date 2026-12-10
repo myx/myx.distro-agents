@@ -118,12 +118,12 @@ rigAssert "control: the test itself said it was well, so the FAIL is the leak an
 
 echo "-- and the run names the process it left: its pid, and the command line of that very process --"
 rigLeakPid="$( LC_ALL=C sed -n 's/^leak-pids: *//p' "$rigFolder/RigLeaker.log" 2> /dev/null | LC_ALL=C awk 'NF { print $1 ; exit ; }' )"
-rigAssert "a leak-pids line names a pid" "$( case "$rigLeakPid" in (''|*[!0123456789]*) printf 'no-pid' ;; (*) printf 'pid' ;; esac )" pid
+rigAssert "a leak-pids line names a pid" "$( case "$rigLeakPid" in (''|*[!0-9]*) printf 'no-pid' ;; (*) printf 'pid' ;; esac )" pid
 rigAssert "a leak-pid line holds that pid's own command line, the marker included" \
 	"$( LC_ALL=C grep -c -E "^leak-pid: $rigLeakPid .*rig-leak-$rigMark" "$rigFolder/RigLeaker.log" 2> /dev/null || : )" 1
 
 echo "-- what it left is ended with the test: a FAIL costs no orphan --"
-rigAssert "the pid the run named is gone" "$( case "$rigLeakPid" in (''|*[!0123456789]*) printf 'no-pid' ;; (*) kill -0 "$rigLeakPid" 2> /dev/null && printf alive || printf gone ;; esac )" gone
+rigAssert "the pid the run named is gone" "$( case "$rigLeakPid" in (''|*[!0-9]*) printf 'no-pid' ;; (*) kill -0 "$rigLeakPid" 2> /dev/null && printf alive || printf gone ;; esac )" gone
 rigAssert "and no process of that mark is left running" "$( rigLeft "rig-leak-$rigMark" )" ""
 
 echo "-- a test ended at its time limit: it fails for the limit, and leaves nothing running either --"
@@ -239,7 +239,7 @@ cat > "$rigPkg/sh-test/RigTimed.test.sh" <<'RIGTIMED'
 rigTimedFirst=0
 LC_ALL=C grep -q '^runner-pid: ' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null && rigTimedFirst=1
 rigTimedRest="$( find "$HOME/.agents/magic-team/suite-lanes" -mindepth 1 -maxdepth 1 -name 'lane.*' 2> /dev/null | LC_ALL=C grep -c . )"
-case "$rigTimedRest" in ''|*[!0123456789]*) rigTimedRest=0 ;; esac
+case "$rigTimedRest" in ''|*[!0-9]*) rigTimedRest=0 ;; esac
 printf 'TIMED_LANES %s\n' "$(( rigTimedFirst + rigTimedRest ))" >> "$RIG_SHARED/timed"
 echo "RIG_TIMED: OK"
 RIGTIMED

@@ -31,7 +31,7 @@
 AgentsMagicCommsSlackListPaged(){
 	local listMember="$1" listIdentity="$2" listApi="$3" listTypes="$4" listContext="$5"
 	local listMax="${ENV_MAGIC_SWEEP_SLACK_PAGE_MAX:-20}"
-	case "$listMax" in ''|*[!0123456789]*|0) listMax=20 ;; esac
+	case "$listMax" in ''|*[!0-9]*|0) listMax=20 ;; esac
 	local listCursor="" listIndex=0 listBody="" listRc=0 listFieldRc=0 listArgs=()
 	while : ; do
 		listIndex=$(( listIndex + 1 ))
@@ -201,7 +201,7 @@ AgentsToolsCommsSlackResolveIds(){ ## <team-member> [--user-name <name>]... [--c
 				[UW]*) userTermRest="${userTerm#?}" ;;
 			esac
 			case "$userTermRest" in
-				''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*)
+				''|*[!A-Z0-9]*)
 					userSearchCsv="${userSearchCsv:+$userSearchCsv,}$userTerm"
 					continue
 				;;
@@ -472,7 +472,7 @@ AgentsToolsCommsSlackConversationsRoster(){ ## <team-member> [options] | --print
 			## ENV_MAGIC_SWEEP_SLACK_LEG_DEADLINE stops naming handles past it, and
 			## says so on its own line. Unset, this loop is unbounded as before.
 			case "${ENV_MAGIC_SWEEP_SLACK_LEG_DEADLINE:-}" in
-				''|*[!0123456789]*) ;;
+				''|*[!0-9]*) ;;
 				*) if [ "$SECONDS" -ge "$ENV_MAGIC_SWEEP_SLACK_LEG_DEADLINE" ] ; then
 						echo "IDENTITY|identity=$rosterIdentity|auth=$rosterAuthId|handle=$rosterAuthName|status=bound|reason=the caller's leg bound passed while naming counterparties; the conversations above are real and some carry no handle"
 						break

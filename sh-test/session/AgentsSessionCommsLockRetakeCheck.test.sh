@@ -58,7 +58,7 @@ rigAssert(){ ## what is asserted, got, want
 ## behaviour, and arm 2 reports the absence as its own failure.
 rigBoundRead="$( MDLT_ORIGIN="$rigOrigin" bash -c '. "$1" || exit 9 ; printf "%s" "${agentsSessionCommsLockRetries:-}"' _ "$rigInclude" 2> /dev/null )" || :
 case "$rigBoundRead" in
-	''|*[!0123456789]*) rigBound=5 ; printf '  NOTE  the include states no agentsSessionCommsLockRetries: these arms take the trigger number, %s\n' "$rigBound" ;;
+	''|*[!0-9]*) rigBound=5 ; printf '  NOTE  the include states no agentsSessionCommsLockRetries: these arms take the trigger number, %s\n' "$rigBound" ;;
 	*) rigBound="$rigBoundRead" ;;
 esac
 

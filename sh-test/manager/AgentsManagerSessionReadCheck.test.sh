@@ -465,6 +465,8 @@ rigAssert "a session whose one run has the session's own id: its sum once, not t
 
 echo "-- 12. nothing was posted --"
 rigAssert "no run of this check issued a request" "$( [ -s "$rigTmp/curl.calls" ] && echo requested || echo 0 )" "0"
+"$rigTmp/bin/curl" control < /dev/null || :
+rigAssert "control: a request would have been logged" "$( rigWhole "$rigTmp/curl.calls" control )" "1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION READ CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

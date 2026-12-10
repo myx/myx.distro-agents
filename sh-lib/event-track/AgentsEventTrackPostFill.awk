@@ -2,7 +2,7 @@
 # One tracking post, from templates/event-track.post.format.md (its `# Contract` is the rules) and the transcript lines:
 # Slack blocks, their short text and a plain-text rendering, or rows with ETP_ROWS. Exit 3: no block for the kind.
 # Run with LC_ALL=C after AgentsSessionTranscriptFormat.awk, AgentsSlackDate.awk and AgentsToolingTemplateFill.awk;
-# inputs and outputs: MAGIC.md, "sh-lib/event-track/AgentsEventTrackPostFill.awk".
+# inputs and outputs: MAGIC.md, `slack-event-track-post-render`.
 
 ## Slack's control characters, as the entities Slack decodes.
 function escapeText( rawText ) {

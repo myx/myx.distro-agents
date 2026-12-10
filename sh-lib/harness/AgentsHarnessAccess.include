@@ -5,7 +5,7 @@
 
 ## Roots are canonicalised by the same rule the candidate is, in one helper used by every append site, since resolving one side only broke --access-root <symlink>; each distinct path is resolved once for the life of the process, a path that did not resolve is kept as a miss and retried the moment it exists, and the lookup is one a path: the entry is a variable named after the path holding `<path><TAB><answer>`, so a name two paths share, or a path holding a TAB, only misses and resolves again.
 AgentsHarnessResolveDir(){ ## path, name of the variable the resolved path goes in
-	local resolveIn="$1" resolveOut resolveKey="harnessResolved_${1//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/_}"
+	local resolveIn="$1" resolveOut resolveKey="harnessResolved_${1//[!A-Za-z0-9]/_}"
 	resolveOut="${!resolveKey-}"
 	if [ -n "$resolveOut" ] && [ "${resolveOut%%$'\t'*}" = "$resolveIn" ] ; then
 		resolveOut="${resolveOut#*$'\t'}"
@@ -51,7 +51,7 @@ AgentsHarnessReapChildren(){
 	for reapFile in "$harnessScratch"/*.pid ; do
 		[ -f "$reapFile" ] || continue
 		read -r reapPid < "$reapFile" || continue
-		case "$reapPid" in ''|*[!0123456789]*) continue ;; esac
+		case "$reapPid" in ''|*[!0-9]*) continue ;; esac
 		kill -TERM "$reapPid" 2>/dev/null || :
 	done
 }

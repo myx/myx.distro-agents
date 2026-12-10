@@ -269,7 +269,7 @@ rigOnlyPaths(){ ## text
 }
 
 rigHits(){ ## text -- how many "hit NNN" match lines it carries
-	printf '%s\n' "$1" | LC_ALL=C awk 'BEGIN { hitCount = 0 ; } /hit [0123456789][0123456789][0123456789]/ { hitCount++ ; } END { print hitCount ; }'
+	printf '%s\n' "$1" | LC_ALL=C awk 'BEGIN { hitCount = 0 ; } /hit [0-9][0-9][0-9]/ { hitCount++ ; } END { print hitCount ; }'
 }
 
 rigFails=0

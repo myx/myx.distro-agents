@@ -109,7 +109,7 @@ for rigRow in $( LC_ALL=C sed -n 's/^agentsCliServiceCacheRegions="//p' "$rigCli
 	rigRest="${rigRest#*:}"
 	rigWake="${rigRest%%:*}"
 	rigRebuild="${rigRest##*:}"
-	case "$rigLife$rigWake$rigRebuild" in ''|*[!0123456789]*) rigBadRow="$rigBadRow $rigRow" ; continue ;; esac
+	case "$rigLife$rigWake$rigRebuild" in ''|*[!0-9]*) rigBadRow="$rigBadRow $rigRow" ; continue ;; esac
 	[ "$rigWake" -gt 0 ] || { rigBadRow="$rigBadRow $rigRow" ; continue ; }
 	[ "$( rigTable "$rigService" )" = "$( rigRound "$rigService" ) $rigLife $(( rigRebuild / rigWake ))" ] || rigBadRow="$rigBadRow $rigRow"
 done

@@ -5,7 +5,7 @@
 ## A library. What each close does and why is in MAGIC.md.
 
 AgentsToolsSpawnProxyCloseDispatch(){
-	local itemName="$1" briefBody="$2" childExit="$3" childOutputFile="$4" outcome="$5"
+	local itemName="$1" briefBody="$2" childExit="$3" childOutputFile="$4" closeOutcome="$5"
 	## Optional: the state the item is in, `running` by default.
 	local itemState="${6:-running}"
 	## Optional: where it rests, no move by default; a created item goes to review, and only grooming enters processed.
@@ -14,7 +14,7 @@ AgentsToolsSpawnProxyCloseDispatch(){
 	local reviewReason="${8:-ended-without-handback}"
 	## Optional: why the child ended, shown on the Result the reviewer reads.
 	local childEndReason="${9:-}"
-	local currentBody resultBody actualState reviewHeaders=()
+	local currentBody actualState reviewHeaders=()
 	## Moves only an item still where the caller left it; one a verdict moved stays, one in review gets its Result.
 	type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemHeadersInto "$itemName" actualState || :
@@ -27,47 +27,48 @@ AgentsToolsSpawnProxyCloseDispatch(){
 	fi
 	## An item nobody reviews closes straight to processed, and says so in its Decisions.
 	local reviewNone="" reviewItemFile=""
-	type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.include"
 	type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemInto reviewItemFile "$itemName" || :
-	if [ "$itemState" = running ] && [ "$itemTargetState" = review ] && [ -n "$reviewItemFile" ] && [ "$( AgentsToolsItemReviewer "$reviewItemFile" )" = none ] ; then
+	if [ "$itemState" = running ] && [ "$itemTargetState" = review ] && [ -n "$reviewItemFile" ] \
+		&& { type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.include" ; } \
+		&& [ "$( AgentsToolsItemReviewer "$reviewItemFile" )" = none ] ; then
 		reviewNone="$( date +"%Y-%m-%d %H:%M %z" )" ; itemTargetState="processed"
 		reviewHeaders=( --header:upsert:processed-at:"$reviewNone" --header:upsert:execution-receipt:processed:"$reviewNone" )
 	fi
 	[ "$itemState" != running ] || [ "$itemTargetState" != review ] \
 		|| reviewHeaders=( --header:upsert:review-since-epoch:"$( date +%s )" --header:upsert:review-reason:"$reviewReason" )
-	type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
 	## Under the Decisions appenders' per-item lock, so a decision recorded meanwhile is not overwritten.
 	local closeItemLock=""
 	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 	AgentsToolsLocalLockTakeInto closeItemLock "decisions-${itemName%.md}" 30 "the Decisions of $itemName" \
 		|| echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: the Decisions lock on $itemName could not be taken; closing without it" >&2
 	if [ -n "$reviewItemFile" ] ; then
+		type AgentsToolsDataRead > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.InternOpDataRead.include"
 		currentBody="$( AgentsToolsDataRead "$itemName" \
 			--lookup-folder "${reviewItemFile%/*}" \
 			--context --intern-op-agent-spawn-proxy )" || currentBody="$briefBody"
 	else
 		currentBody="$briefBody"
 	fi
-	resultBody="$( printf '%s\n' \
-		"$currentBody" \
-		"" \
-		"## Result" \
-		"" \
-		"status: $outcome" \
-		"exit-code: $childExit" \
-		"output-file: $childOutputFile" \
-		${childEndReason:+"reason: $childEndReason"} \
-		"completed-at: $( date -u +%Y-%m-%dT%H:%M:%SZ )" )"
 	type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardReady || {
 		echo "⚠️ WARNING: --intern-op-agent-spawn-proxy: the board's state folders could not be made, so dispatch item $itemName was not closed" >&2
 		return 0
 	}
-	printf '%s\n' "$resultBody" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$itemTargetState" "$itemName" \
+	printf '%s\n' \
+		"$currentBody" \
+		"" \
+		"## Result" \
+		"" \
+		"status: $closeOutcome" \
+		"exit-code: $childExit" \
+		"output-file: $childOutputFile" \
+		${childEndReason:+"reason: $childEndReason"} \
+		"completed-at: $( date -u +%Y-%m-%dT%H:%M:%SZ )" \
+		| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$itemTargetState" "$itemName" \
 		--from-state:"$itemState" \
-		--header:upsert:status:dispatch-"$outcome" \
-		--header:upsert:resolved-at:"$( date +"%Y-%m-%d %H:%M %z" )" \
+		--header:upsert:status:dispatch-"$closeOutcome" \
+		--header:upsert:resolved-at:"${reviewNone:-$( date +"%Y-%m-%d %H:%M %z" )}" \
 		"${reviewHeaders[@]+"${reviewHeaders[@]}"}" \
 		--upsert-from-stdin \
 		--context --intern-op-agent-spawn-proxy \
@@ -77,10 +78,10 @@ AgentsToolsSpawnProxyCloseDispatch(){
 	## The entry into review recorded, in Decisions and the transcript; and an item with no review, as that.
 	if [ -n "$reviewNone" ] ; then
 		type AgentsReviewRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
-		AgentsReviewRecord tooling "$itemName" review "none: the child ended ($outcome, exit $childExit), and nobody reviews this item" REVIEW "" || :
+		AgentsReviewRecord tooling "$itemName" review "none: the child ended ($closeOutcome, exit $childExit), and nobody reviews this item" REVIEW "" || :
 	elif [ "${#reviewHeaders[@]}" -gt 0 ] ; then
 		type AgentsReviewRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
-		AgentsReviewRecord tooling "$itemName" review "$reviewReason: the child ended ($outcome, exit $childExit)" REVIEW "" || :
+		AgentsReviewRecord tooling "$itemName" review "$reviewReason: the child ended ($closeOutcome, exit $childExit)" REVIEW "" || :
 	fi
 	return 0
 }
@@ -123,14 +124,12 @@ AgentsToolsRunDismiss(){ ## spawn id, who dismissed it
 AgentsToolsBoardAcceptDismissChild(){ ## sending member, item path
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	local sendBy="$1" itemPath="$2" itemSpawn recordPath="" recordCandidate folderName
-	local childStatus childMember childHost thisHost sendOut
+	local childStatus childMember sendOut
 	itemSpawn="$( AgentsToolsFrontmatterKey "$itemPath" spawn-id )"
 	if [ -n "$itemSpawn" ] && [ "$itemSpawn" != "-" ] ; then
 		type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		AgentsSessionRunRecordInto recordCandidate "$itemSpawn" || :
-		for recordCandidate in ${recordCandidate:+"$recordCandidate"} ; do
-			[ ! -f "$recordCandidate" ] || { recordPath="$recordCandidate" ; break ; }
-		done
+		[ ! -f "$recordCandidate" ] || recordPath="$recordCandidate"
 	else
 		type AgentsSpawnedFolderRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		type AgentsToolsSpawnSandboxFoldersOfItem > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.include"
@@ -147,9 +146,7 @@ AgentsToolsBoardAcceptDismissChild(){ ## sending member, item path
 	itemSpawn="${recordPath##*/}" ; itemSpawn="${itemSpawn%.spawn.md}"
 	childStatus="$( AgentsToolsFrontmatterKey "$recordPath" status )"
 	[ "$childStatus" = spawn-started ] || { printf 'ACCEPT-DISMISS: not done: spawn %s has already ended (status %s)\n' "$itemSpawn" "${childStatus:--}" ; return 0 ; }
-	childHost="$( AgentsToolsFrontmatterKey "$recordPath" host )"
-	thisHost="$( hostname -s 2>/dev/null )" || thisHost="unknown"
-	if [ "$childHost" = "$thisHost" ] ; then
+	if [ "$( AgentsToolsFrontmatterKey "$recordPath" host )" = "$( hostname -s 2>/dev/null || echo unknown )" ] ; then
 		## Running is a process that runs as the spawn, by the one rule of the spawned-sessions render.
 		type AgentsToolsSpawnRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 		AgentsToolsSpawnRuns "$itemSpawn" "$recordPath" || { printf 'ACCEPT-DISMISS: not done: spawn %s is not running on this host, so its session has ended\n' "$itemSpawn" ; return 0 ; }
@@ -183,7 +180,7 @@ AgentsToolsSpawnProxyShellNote(){ ## -- keeps `<pid> <start>` of the shell it is
 	type AgentsToolsRunProcessStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	## `$$` does not name a subshell: a child's parent does.
 	noteShell="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
-	case "$noteShell" in ''|*[!0123456789]*) return 0 ;; esac
+	case "$noteShell" in ''|*[!0-9]*) return 0 ;; esac
 	noteStart="$( AgentsToolsRunProcessStart "$noteShell" )" || :
 	agentsSpawnProxyShellIs="${noteStart:+$noteShell $noteStart}"
 	return 0
@@ -191,7 +188,7 @@ AgentsToolsSpawnProxyShellNote(){ ## -- keeps `<pid> <start>` of the shell it is
 AgentsToolsSpawnProxyRunRecord(){ ## pid of the console process just started
 	local runFile="${MDAT_SPAWN_SANDBOX_ROOT:-}/${MDAT_SPAWN_SESSION_ID:-}.spawn.md" runStart runOps runBody runSeen runTries=0
 	[ -n "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -f "$runFile" ] || return 0
-	case "${1:-}" in ''|*[!0123456789]*) return 0 ;; esac
+	case "${1:-}" in ''|*[!0-9]*) return 0 ;; esac
 	type AgentsToolsRunProcessStart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	runStart="$( AgentsToolsRunProcessStart "$1" )" || :
 	AgentsToolsSpawnProxyShellNote
@@ -232,13 +229,13 @@ AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, e
 	## A settled record is left: an accepted run's shell closes again with the exit of its kill.
 	AgentsToolsSpawnProxyCloseSettled "$sandboxFile" && return 0
 	## A signalled end names its signal in end-reason, never in killed-by, which AgentsToolsRunKilled reads as a kill.
-	case "${sandboxExit:-}" in ''|*[!0123456789]*) ;; *)
+	case "${sandboxExit:-}" in ''|*[!0-9]*) ;; *)
 		if [ "$sandboxExit" -gt 128 ] && [ "$sandboxExit" -le 192 ] ; then
 			sandboxSignal="$( kill -l "$(( sandboxExit - 128 ))" 2> /dev/null )"
 		fi
 		;;
 	esac
-	case "$sandboxSignal" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+\-]*) sandboxSignal="" ;; esac
+	case "$sandboxSignal" in ''|*[!A-Z0-9+\-]*) sandboxSignal="" ;; esac
 	mkdir -p "$MMDAPP/.local/temp" || return 1
 	## mktemp, never $$: members started by one call close in subshells that share it.
 	sandboxOps="$( mktemp "$MMDAPP/.local/temp/mdat-session-header-ops.XXXXXX" )" || return 1
@@ -277,12 +274,12 @@ AgentsToolsSpawnProxyCloseSandboxOnce(){ ## tracking file, outcome, exit code, e
 		## The count of the harness's restart marker (AgentsHarnessRestartKeep).
 		if [ -s "${sandboxFile%.spawn.md}.restarts" ] ; then
 			sandboxRestarts="$( LC_ALL=C awk 'NF { counted++ ; } END { print counted + 0 ; }' "${sandboxFile%.spawn.md}.restarts" 2> /dev/null )"
-			case "$sandboxRestarts" in ''|0|*[!0123456789]*) ;; *) printf 'upsert\trestarts\t%s\n' "$sandboxRestarts" ;; esac
+			case "$sandboxRestarts" in ''|0|*[!0-9]*) ;; *) printf 'upsert\trestarts\t%s\n' "$sandboxRestarts" ;; esac
 		fi
 		## Every refusal of the run, from the marker (AgentsHarnessRefusalKeep).
 		if [ -s "${sandboxFile%.spawn.md}.refused-log" ] ; then
 			sandboxRefused="$( LC_ALL=C awk 'NF { counted++ ; } END { print counted + 0 ; }' "${sandboxFile%.spawn.md}.refused-log" 2> /dev/null )"
-			case "$sandboxRefused" in ''|0|*[!0123456789]*) ;; *) printf 'upsert\trefused\t%s\n' "$sandboxRefused" ;; esac
+			case "$sandboxRefused" in ''|0|*[!0-9]*) ;; *) printf 'upsert\trefused\t%s\n' "$sandboxRefused" ;; esac
 		fi
 	} > "$sandboxOps" || { rm -f "$sandboxOps" ; return 1 ; }
 	sandboxBody="$( LC_ALL=C awk -v opsFile="$sandboxOps" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemHeaderOpsApply.awk" < "$sandboxFile" )" || :
@@ -307,7 +304,6 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 	## The reader takes typed records by this switch, as the main loop's pass does.
 	local collectTyped=1
 	[ -f "${1:-}" ] || return 0
-	type AgentsToolsPendingReplyOutlivesRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	[ "$( AgentsToolsFrontmatterKey "$1" status )" = "spawn-started" ] || return 0
 	## The run's spawn-id, else the session it names.
@@ -341,6 +337,7 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 	type AgentsToolsAskPostFill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	askReason="$( ASKP_BLOCK="Reasons/asker-ended" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null )" || :
 	[ -n "$askReason" ] || echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the reason of a withdrawal could not be filled from its template (tooling-note.post.format.md, Reasons), so the questions of run $askRun are withdrawn with none" >&2
+	type AgentsToolsPendingReplyOutlivesRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
 	## An answer already given is looked for before anything is taken away.
 	type AgentsToolsPendingReplyCollectOne > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.include"
 	while IFS=$'\t' read -r askId askOwner ; do
@@ -373,7 +370,7 @@ AgentsToolsSpawnProxyWithdrawAsks(){ ## tracking file
 
 ## One message into the reviewer's thread for a handback nobody read; never fails its caller.
 AgentsToolsSpawnProxyStaleHandbackTell(){ ## the member the scan acts as, the reviewer told, the item, how long it waited
-	local staleBy="$1" staleTo="$2" staleItem="$3" staleWaited="${4:-}" staleArgs staleText
+	local staleBy="$1" staleTo="$2" staleItem="$3" staleWaited="${4:-}" staleArgs
 	[ -n "$staleBy" ] && [ -n "$staleTo" ] && [ -n "$staleItem" ] || return 0
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	## magic-coordinator's DM would mention the human-owner, so its notice goes to event-track.
@@ -382,8 +379,7 @@ AgentsToolsSpawnProxyStaleHandbackTell(){ ## the member the scan acts as, the re
 	else
 		staleArgs=( "$staleBy" "$staleTo" --identity-bot --address-to "$staleTo" --from-stdin )
 	fi
-	staleText="A handback nobody read: ${staleItem%.md} has waited ${staleWaited}s for a verdict. Its run ended and its record waits in review."
-	printf '%s\n' "$staleText" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${staleArgs[@]+"${staleArgs[@]}"} > /dev/null 2>&1 || :
+	printf '%s\n' "A handback nobody read: ${staleItem%.md} has waited ${staleWaited}s for a verdict. Its run ended and its record waits in review." | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${staleArgs[@]+"${staleArgs[@]}"} > /dev/null 2>&1 || :
 	return 0
 }
 
@@ -413,11 +409,7 @@ AgentsToolsSpawnProxyStaleParkClear(){
 		staleRecord=""
 		type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		AgentsSessionRunRecordInto staleRecord "$staleRun" || :
-		for staleRecord in ${staleRecord:+"$staleRecord"} ; do
-			[ -f "$staleRecord" ] || { staleRecord="" ; continue ; }
-			break
-		done
-		[ -n "$staleRecord" ] || continue
+		[ -f "$staleRecord" ] || continue
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 		case "$( AgentsToolsFrontmatterKey "$staleRecord" end-reason )" in
 			"the accept of "*) ;;
@@ -447,7 +439,7 @@ AgentsToolsSpawnProxyParkClear(){ ## tracking file of the closing run
 
 ## Clears the sentences by which open items wait on the run, by its id or first eight characters (MAGIC.md).
 AgentsToolsSpawnProxyBoardNameClear(){ ## tracking file of the closing run
-	local ncRecord="$1" ncRuns="" ncItems ncPath ncState ncName ncField ncValue ncKept
+	local ncRecord="$1" ncRuns="" ncItems ncState ncName ncField ncValue ncKept
 	[ -f "$ncRecord" ] || return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	for ncField in spawn-id session-id ; do
@@ -462,7 +454,6 @@ AgentsToolsSpawnProxyBoardNameClear(){ ## tracking file of the closing run
 	[ "${#ncItems[@]}" -gt 0 ] || return 0
 	## One awk pass over every open item, no process an item.
 	ncKept="$( LC_ALL=C awk -v runNames="$ncRuns" '
-		function headOf( runName ) { return substr( runName, 1, 8 ) ; }
 		function namesRun( fieldText , runAt ) {
 			for ( runAt = 1 ; runAt <= runCount ; runAt++ ) {
 				if ( index( fieldText, runId[runAt] ) ) { return 1 ; }
@@ -476,7 +467,7 @@ AgentsToolsSpawnProxyBoardNameClear(){ ## tracking file of the closing run
 			if ( fieldKind == "condition" ) { return ( sentenceText !~ /^([Mm][Ee][Tt]|[Nn][Oo][Nn][Ee]):/ ) ; }
 			return ( tolower( sentenceText ) ~ /hold|live run/ ) ;
 		}
-		BEGIN { runCount = split( runNames, runId, " " ) ; for ( runAt = 1 ; runAt <= runCount ; runAt++ ) { runHead[runAt] = headOf( runId[runAt] ) ; } }
+		BEGIN { runCount = split( runNames, runId, " " ) ; for ( runAt = 1 ; runAt <= runCount ; runAt++ ) { runHead[runAt] = substr( runId[runAt], 1, 8 ) ; } }
 		FNR == 1 { fenceCount = 0 ; }
 		$0 == "---" { fenceCount++ ; if ( fenceCount > 1 ) { nextfile ; } next ; }
 		fenceCount == 1 && ( index( $0, "condition: " ) == 1 || index( $0, "status: " ) == 1 || index( $0, "execution-receipt: " ) == 1 ) {
@@ -516,17 +507,18 @@ AgentsToolsSpawnProxyBoardNameClear(){ ## tracking file of the closing run
 ## Whether a record has settled, printed as one line and rc 0 where it has. A close ends a run that still runs.
 AgentsToolsSpawnProxyCloseSettled(){ ## tracking file
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	case "$( AgentsToolsFrontmatterKey "$1" status )" in
+	local settledStatus
+	settledStatus="$( AgentsToolsFrontmatterKey "$1" status )"
+	case "$settledStatus" in
 		''|spawn-started) return 1 ;;
 	esac
-	printf 'CLOSE: %s is already settled as %s\n' "${1##*/}" "$( AgentsToolsFrontmatterKey "$1" status )"
+	printf 'CLOSE: %s is already settled as %s\n' "${1##*/}" "$settledStatus"
 	return 0
 }
 
 AgentsToolsSpawnProxyCloseSandbox(){ ## tracking file, outcome, exit code, end reason (optional)
 	[ -f "$1" ] || return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	local sandboxClosed=""
 	## Park mark first: the settled guard below would end this close before it could go.
 	AgentsToolsSpawnProxyParkClear "$1" || :
 	## Above the settled guard: an item may name the run after an earlier close.
@@ -546,13 +538,7 @@ AgentsToolsSpawnProxyCloseSandbox(){ ## tracking file, outcome, exit code, end r
 	## Before the record closes, while it still names its session.
 	AgentsToolsSpawnProxyChildrenDismiss "$1" || :
 	## Tried twice; the root marks are placed here alone, on the one close a record takes.
-	if AgentsToolsSpawnProxyCloseSandboxOnce "$@" ; then
-		sandboxClosed=yes
-	else
-		sleep 1 || :
-		if AgentsToolsSpawnProxyCloseSandboxOnce "$@" ; then sandboxClosed=yes ; fi
-	fi
-	if [ -n "$sandboxClosed" ] ; then
+	if AgentsToolsSpawnProxyCloseSandboxOnce "$@" || { sleep 1 || : ; AgentsToolsSpawnProxyCloseSandboxOnce "$@" ; } ; then
 		type AgentsToolsSpawnProxyRootMarks > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyRootMarks.include"
 		AgentsToolsSpawnProxyRootMarks "$1" || :
 		## Copies go when the folder's last record settles.

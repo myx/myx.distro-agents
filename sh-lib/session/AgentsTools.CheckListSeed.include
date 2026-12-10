@@ -231,7 +231,7 @@ AgentsSessionChecklistDeferredDrop(){ ## variable, lines
 	dropNow="$( date +%s )"
 	while IFS= read -r dropLine ; do
 		IFS= read -r dropEpoch <&3 || dropEpoch=0
-		case "$dropEpoch" in ''|*[!0123456789]*) dropEpoch=0 ;; esac
+		case "$dropEpoch" in ''|*[!0-9]*) dropEpoch=0 ;; esac
 		[ "$dropEpoch" -gt "$dropNow" ] || dropKept="$dropKept$dropLine"$'\n'
 	done 3< <( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" <<< "${dropTexts%$'\n'}" 2> /dev/null ) <<< "$2"
 	printf -v "$1" '%s' "${dropKept%$'\n'}"

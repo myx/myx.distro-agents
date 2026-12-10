@@ -368,7 +368,7 @@ EOF
 rigAssert "a workspace that is there is a folder, its mark at the edge, a directory is none; selected, the left window still shows the location itself" \
 	"[$( rigListLine f '• ws-one' | LC_ALL=C sed 's/.* //' )] [$( rigListLine f ' deep ' | LC_ALL=C sed 's/.* //' )] $( rigHolds f 'Ws One (ws-one)' ) $( rigHolds f 'What stands in it' )" "[►] [-] 1 0"
 rigAssert "Enter opens it: its commands, each by its name with its emoji, as an item that opens a dialog, read by the key of the workspace" \
-	"$( rigVal inside.path ) $( rigHolds i '🖥️ Start Source Console...' ) $( rigHolds i '⬇️ Pull/Sync All Known Sources...' ) $( rigCalled '--manager-place-command-list ws-one' | LC_ALL=C sed 's/^[123456789][0123456789]*$/read/' )" "places/ws-one 1 1 read"
+	"$( rigVal inside.path ) $( rigHolds i '🖥️ Start Source Console...' ) $( rigHolds i '⬇️ Pull/Sync All Known Sources...' ) $( rigCalled '--manager-place-command-list ws-one' | LC_ALL=C sed 's/^[123456789][0-9]*$/read/' )" "places/ws-one 1 1 read"
 rigAssert "a command selected: the left window says which package declares it and how it runs" \
 	"$( rigVal first.selectedLabel ) $( rigHolds c1 ' myx.distro-source' ) $( rigHolds c1 ' with the whole terminal, as a console' )" "🖥️ Start Source Console 1 1"
 rigAssert "Enter asks first: what runs, in which workspace, how, and Run or Cancel; Esc runs nothing" \

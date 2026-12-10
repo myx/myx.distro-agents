@@ -229,7 +229,7 @@ case "$1" in
 				## Digits enumerated, never a bracket range -- see MAGIC.md.
 				fetchActualBytes="$( LC_ALL=C wc -c < "$fetchTmp" | LC_ALL=C tr -d '[:space:]' )"
 				case "$fetchActualBytes" in
-					''|*[!0123456789]*)
+					''|*[!0-9]*)
 						echo "⛔ ERROR: $MDSC_CMD --slack-file-fetch: NOT FETCHED -- the bytes that arrived for $fetchFileId could not be counted, so the size check that decides whether this is the file never ran. An uncounted body is never treated as a verified one. Nothing was written to '$fetchDestAbs'." >&2
 						exit 1
 					;;

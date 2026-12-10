@@ -232,7 +232,7 @@ AgentsToolsBoardBlockedByBlocker(){ ## the item's name, with or without .md
 		## them, falls to the second arm.
 		case "$blockerEntry" in
 			.|..|-*) ;;
-			*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-]*) ;;
+			*[!a-zA-Z0-9._-]*) ;;
 			*)
 				if AgentsToolsBoardItemInStates "$blockerEntry" $agentsBoardOpenStates ; then
 					blockerKind=blocker

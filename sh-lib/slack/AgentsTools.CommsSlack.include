@@ -11,16 +11,16 @@ AgentsToolsSlackReadPagedConversation(){
 	## 200 requested, held to 100..999, so page 1 alone covers what a default call returns.
 	local pagedSize="${ENV_MAGIC_SWEEP_SLACK_PAGE_SIZE:-200}"
 	case "$pagedSize" in
-		''|*[!0123456789]*)	pagedSize=200 ;;
+		''|*[!0-9]*)	pagedSize=200 ;;
 	esac
 	if [ "$pagedSize" -lt 100 ] ; then pagedSize=100 ; fi
 	if [ "$pagedSize" -gt 999 ] ; then pagedSize=999 ; fi
 	## A bound on a loop whose exit condition is a remote server's own field.
 	local pagedMax="${ENV_MAGIC_SWEEP_SLACK_PAGE_MAX:-20}"
 	case "$pagedMax" in
-		''|*[!0123456789]*|0)	pagedMax=20 ;;
+		''|*[!0-9]*|0)	pagedMax=20 ;;
 	esac
-	## A thread is read in ONE call, at the ceiling -- see the endpoint note above.
+	## A thread is read in ONE call, at the ceiling: conversations.replies pages backwards and repeats the parent.
 	local pagedSingleCall="false"
 	if [ "$pagedApi" = "conversations.replies" ] ; then
 		pagedSingleCall="true"
@@ -290,7 +290,7 @@ AgentsToolsCommsSlackBotAccountId(){ ## acting member
 	botNow="$( date +%s )"
 	[ ! -f "$botFile" ] || { read -r botStamp botId ; } 2> /dev/null < "$botFile" || botId=""
 	case "$botStamp:$botId" in
-		[0123456789]*:U[ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*) [ $(( botNow - botStamp )) -lt 86400 ] && { printf '%s\n' "$botId" ; return 0 ; } ;;
+		[0-9]*:U[A-Z0-9]*) [ $(( botNow - botStamp )) -lt 86400 ] && { printf '%s\n' "$botId" ; return 0 ; } ;;
 	esac
 	## Its own auth.test is a call of this include, so the guard keeps a call made from inside one from asking again.
 	[ -z "${agentsSlackBotAccountBusy:-}" ] || return 1
@@ -299,7 +299,7 @@ AgentsToolsCommsSlackBotAccountId(){ ## acting member
 	agentsSlackBotAccountBusy=""
 	botId="$( printf '%s\n' "$botResp" | LC_ALL=C awk -v path=user_id -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 	case "$botId" in
-		U[ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*) ;;
+		U[A-Z0-9]*) ;;
 		*) return 1 ;;
 	esac
 	{ mkdir -p "${botFile%/*}" && botTmp="$( mktemp "$botFile.XXXXXX" )" && printf '%s %s\n' "$botNow" "$botId" > "$botTmp" && chmod 600 "$botTmp" && mv -f "$botTmp" "$botFile" ; } 2> /dev/null || :
@@ -379,7 +379,7 @@ AgentsToolsSlackRateLimitWait(){ ## response body (empty where it went to a file
 	fi
 	rateWait="$( LC_ALL=C awk 'tolower($1) == "retry-after:" { waitWord = $2 ; sub(/\r$/, "", waitWord) ; } END { print waitWord ; }' "$rateHeaderFile" 2>/dev/null )"
 	case "$rateWait" in
-		''|*[!0123456789]*) rateWait=1 ;;
+		''|*[!0-9]*) rateWait=1 ;;
 	esac
 	echo "$MDSC_CMD: slack-call: ⚠️ WARNING: $2 rate-limited under $3 identity -- waiting ${rateWait}s as Retry-After asks, then retry $rateAttempt of $(( rateAttemptMax - 1 ))" >&2
 	sleep "$rateWait"

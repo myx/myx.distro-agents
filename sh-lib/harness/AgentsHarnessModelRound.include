@@ -22,7 +22,7 @@ AgentsHarnessRefreshBearer(){
 	## Two fields or none: a single field is the bearer, and its expiry is then unknown.
 	local exchangeExpiry=0
 	case "$exchangeOut" in *' '*) exchangeExpiry="${exchangeOut#* }" ;; esac
-	case "$exchangeExpiry" in ''|*[!0123456789]*) exchangeExpiry=0 ;; esac
+	case "$exchangeExpiry" in ''|*[!0-9]*) exchangeExpiry=0 ;; esac
 	## Both numbers below are chosen policy values and not derived ones -- nothing here
 	## bounds a single stream, that curl carrying no --max-time -- so tuning either is a
 	## policy decision rather than a correction.
@@ -73,7 +73,7 @@ AgentsHarnessToolCallsRead(){ ## tool call count
 			AnthropicMessages)
 				AgentsHarnessFileText "$harnessScratch/stream.block.count"
 				readBlocks="$harnessFileText"
-				if { case "$readBlocks" in ''|*[!0123456789]*) false ;; *) true ;; esac ; } ; then
+				if { case "$readBlocks" in ''|*[!0-9]*) false ;; *) true ;; esac ; } ; then
 					readFrom=files
 					while [ "$readBlock" -lt "$readBlocks" ] ; do
 						AgentsHarnessFileText "$harnessScratch/stream.block.$readBlock.type"

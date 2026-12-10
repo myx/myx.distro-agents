@@ -81,7 +81,7 @@ AgentsToolsContactsCollectContact(){ ## the operation, its arguments...
 					--how-to-meet) colHow="$( AgentsToolsContactsOneLine "$2" )" ;;
 					## A language word: lowercase letters and hyphens, as en, ru, pt-br.
 					--language)
-						case "$2" in ''|*[!abcdefghijklmnopqrstuvwxyz-]*) echo "$MDSC_CMD: ⛔ ERROR: $colOp: --language is a language word, lowercase letters and hyphens (en, ru, pt-br): $2" >&2 ; return 1 ;; esac
+						case "$2" in ''|*[!a-z-]*) echo "$MDSC_CMD: ⛔ ERROR: $colOp: --language is a language word, lowercase letters and hyphens (en, ru, pt-br): $2" >&2 ; return 1 ;; esac
 						colLanguage="$2"
 					;;
 					--owner) colOwner="$2" ;;

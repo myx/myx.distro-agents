@@ -27,7 +27,7 @@ type AgentsToolsManagerSessionScope > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.
 				;;
 				--tail)
 					case "${2:-}" in
-						''|0*|*[!0123456789]*)
+						''|0*|*[!0-9]*)
 							echo "⛔ ERROR: $MDSC_CMD $transcriptOp: --tail needs a count of lines, 1 or more, got: ${2:-nothing} -- syntax is $transcriptSyntax" >&2
 							set +e ; return 1
 						;;

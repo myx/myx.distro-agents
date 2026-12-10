@@ -176,7 +176,7 @@ AgentsHarnessToolReadMcpResourceDirTool(){ ## server, uri_prefix, limit
 		printf 'ERROR: ReadMcpResourceDirTool: uri_prefix is required and was empty. An empty prefix matches every resource a server publishes, which is a listing rather than a read -- use ListMcpResourcesTool for that.\n' ; return 0
 	fi
 	if [ -n "$toolLimit" ] ; then
-		if { case "$toolLimit" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } || [ "$toolLimit" -lt 1 ] ; then
+		if { case "$toolLimit" in ''|*[!0-9]*) true ;; *) false ;; esac ; } || [ "$toolLimit" -lt 1 ] ; then
 			printf 'ERROR: ReadMcpResourceDirTool: limit must be a whole number of resources, at least 1, got: %s\n' "$toolLimit" ; return 0
 		fi
 	else

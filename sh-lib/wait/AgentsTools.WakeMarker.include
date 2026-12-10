@@ -46,7 +46,7 @@ AgentsToolsWakeTouch(){ ## team member, who wrote it (may be empty)
 	mkdir -p "${wakeFile%/*}" 2> /dev/null || return 0
 	{ IFS= read -r wakeLine < "$wakeFile" ; } 2> /dev/null || wakeLine=""
 	wakeSeq="${wakeLine#* }" ; wakeSeq="${wakeSeq%% *}"
-	case "$wakeSeq" in ''|*[!0123456789]*) wakeSeq=0 ;; esac
+	case "$wakeSeq" in ''|*[!0-9]*) wakeSeq=0 ;; esac
 	wakeAt="$( date +%s )" || return 0
 	wakeTemp="$( mktemp "$wakeFile.tmp.XXXXXX" )" || return 0
 	{ printf '%s %s %s\n' "$wakeAt" "$(( wakeSeq + 1 ))" "$wakeFrom" > "$wakeTemp" && chmod 644 "$wakeTemp" && mv -f "$wakeTemp" "$wakeFile" ; } 2> /dev/null \

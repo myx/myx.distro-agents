@@ -79,7 +79,7 @@ case "$1" in
 		## From here on its input is /dev/null, its output and its errors are its own log, and its working folder is one that does not vanish, so a
 		## pass reads the workspace by its absolute path and nothing of whatever asked for it.
 		local schDir schIdle="${MDAT_SCHEDULE_IDLE_SECONDS:-600}"
-		case "$schIdle" in ''|*[!0123456789]*|0) schIdle=600 ;; esac
+		case "$schIdle" in ''|*[!0-9]*|0) schIdle=600 ;; esac
 		[ -n "${MMDAPP:-}" ] || { echo "⛔ ERROR: $MDSC_CMD --intern-schedule: no workspace is selected -- nothing was started" >&2 ; return 1 ; }
 		schDir="$MMDAPP/.local/agents/schedule-thread"
 		mkdir -p "$schDir" 2> /dev/null || { echo "⛔ ERROR: $MDSC_CMD --intern-schedule: $schDir could not be made -- nothing was started" >&2 ; return 1 ; }

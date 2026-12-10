@@ -136,7 +136,7 @@ AgentsToolsSpawnConversationDerive(){ ## brief text
 AgentsToolsSpawnConversationHistory(){ ## output file, member, threads (space-separated), board item path (may be empty)
 	local historyFile="$1" historyMember="$2" historyThreads="$3" historyItem="${4:-}" historyThread historyMax historyRead historyDecisions=""
 	historyMax="${MDAT_CONVERSATION_HISTORY_MAX:-50}"
-	case "$historyMax" in ''|*[!0123456789]*|0) historyMax=50 ;; esac
+	case "$historyMax" in ''|*[!0-9]*|0) historyMax=50 ;; esac
 	[ -n "$historyThreads" ] || return 0
 	historyRead="${historyFile%/*}/.conversation.read.$$"
 	## Its own item, the one that tracks, and the items its earlier sessions in this sandbox asked under.

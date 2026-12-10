@@ -144,7 +144,7 @@ AgentsToolsStatsHistory(){ ## the operation, its arguments...
 		esac
 	done
 	AgentsToolsStatsDatesCheck "$historyOp" "$historySince" || return 1
-	case "$historyLimit" in ''|*[!0123456789]*|0) [ -z "$historyLimit" ] || { echo "$MDSC_CMD: ⛔ ERROR: $historyOp: --limit is a whole number above 0: $historyLimit" >&2 ; return 1 ; } ;; esac
+	case "$historyLimit" in ''|*[!0-9]*|0) [ -z "$historyLimit" ] || { echo "$MDSC_CMD: ⛔ ERROR: $historyOp: --limit is a whole number above 0: $historyLimit" >&2 ; return 1 ; } ;; esac
 	AgentsToolsStatsEnsure || return 1
 	LC_ALL=C tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C sort -t $'\t' -k6,6r -k1,1r | LC_ALL=C awk -F'\t' -v wantMember="$historyMember" -v wantRoutine="$historyRoutine" -v wantSince="$historySince" -v wantLimit="$historyLimit" '
 		( wantMember == "" || $3 == wantMember ) && ( wantRoutine == "" || $4 == wantRoutine ) && ( wantSince == "" || $8 >= wantSince ) { if ( wantLimit != "" && ++takenCount > wantLimit ) { exit ; } print "run\t" $0 ; }'

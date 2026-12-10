@@ -27,7 +27,7 @@
 		case "$1" in
 			--page-id)
 				case "${2:-}" in
-					''|*[!0123456789]*)
+					''|*[!0-9]*)
 						echo "⛔ ERROR: $MDSC_CMD --intern-op-doc-comments-input-scan: --page-id takes a page id, a number, got: ${2:-<none>}" >&2
 						set +e ; return 1
 					;;
@@ -54,7 +54,7 @@
 		docScope="$( AgentsToolsConfigOption magic-team --select CONFLUENCE_PAGE_CHECK_PAGES 2> /dev/null )" || :
 		for docPage in $( printf '%s' "$docScope" | LC_ALL=C tr ',' ' ' ) ; do
 			case "$docPage" in
-				''|*[!0123456789]*) ;;
+				''|*[!0-9]*) ;;
 				*) docPageIds="$docPageIds $docPage" ;;
 			esac
 		done

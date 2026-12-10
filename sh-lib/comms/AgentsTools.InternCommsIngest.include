@@ -25,7 +25,7 @@ case "$1" in
 		fi
 		## The member names the cache folder and the account file of the read, so it is one path segment and never a path.
 		case "$ingestOpMember" in
-			-*|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-]*)
+			-*|*[!a-zA-Z0-9._-]*)
 				echo "⛔ ERROR: the ingest takes one member name, got: $ingestOpMember" >&2
 				set +e ; return 1
 			;;

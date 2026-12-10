@@ -18,9 +18,9 @@ rigRefuse(){
 [ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so the tool would have no identity to send under"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 rigTmp="$( rigTempDir AgentsSessionAddressCheck )" || exit 1
 ## A stand-in whose --session-id is the parent's id makes the parent a live run; a route goes only to one.
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || rigRefuse "the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh"
 bash -c 'sleep 1800 ; :' rig-run --session-id rig-parent-id > /dev/null 2>&1 < /dev/null &
 rigParentPid=$! ; rigProcNote "$rigParentPid"
 disown "$rigParentPid" 2> /dev/null || :
@@ -55,7 +55,6 @@ rigParent="CPARENT1:1700000001.000101"
 rigPass="Pass the thread as <channel>:<ts> instead."
 rigNoCurrent="this session has no session thread, so session-current names nowhere. $rigPass"
 rigNoParent="this session has no recorded parent session, so session-parent names nowhere. $rigPass"
-rigNoParentThread="the parent session rig-parent-id has no recorded thread, so session-parent names nowhere. $rigPass"
 
 rigScenarioDir=""
 rigStart(){ ## scenario directory name
@@ -166,7 +165,7 @@ rigRecords none "$rigParent"
 rigAssert "no recorded parent: refused, why and what to pass"     "$( rigResolve "$rigCurrent" session-parent )" "rc=3 $rigNoParent"
 rigStart resolveNoThread
 rigRecords rig-parent-id ""
-rigAssert "a parent with no thread: refused, the parent named"    "$( rigResolve "$rigCurrent" session-parent )" "rc=3 $rigNoParentThread"
+rigAssert "a parent with no thread: refused, the parent named"    "$( rigResolve "$rigCurrent" session-parent )" "rc=3 the parent session rig-parent-id has no recorded thread, so session-parent names nowhere. $rigPass"
 rigStart resolveNoRecord
 rigAssert "no record at all: refused"                             "$( rigResolve "$rigCurrent" session-parent )" "rc=3 $rigNoParent"
 
@@ -242,6 +241,7 @@ rigAssert "and what it holds is returned"                         "$( rigHolds "
 rigOp "$rigCurrent" --slack-read session-parent ; rigOpRc=$?
 rigAssert "session-parent: the parent thread's opening message"   "$rigOpRc:$( rigHolds "$rigScenarioDir/op.err" 'GET conversations.replies channel=CPARENT1 ts=1700000001.000101 (single message' )" "0:yes"
 rigAssert "and what it holds is returned"                         "$( rigHolds "$rigScenarioDir/op.out" 'RIG-PARENT-OPENER' )" yes
+rigAssert "control: the fake curl logs each method by its name"     "$( rigHolds "$RIG_CURL_LOG" 'conversations.replies' )" yes
 : > "$RIG_CURL_LOG"
 rigOp "" --slack-read session-current --thread ; rigOpRc=$?
 rigAssert "no session thread: refused by the one line"            "$rigOpRc:$( rigOpErrors )" "1:⛔ ERROR: DistroAgentsTools --slack-read: $rigNoCurrent"
@@ -631,6 +631,8 @@ done
 
 echo "-- no model was called anywhere --"
 rigAssert "no claude or codex call"                               "$( cat "$rigTmp/model-calls" 2>/dev/null | awk 'END { print NR ; }' )" 0
+"$rigTmp/bin/claude" control || :
+rigAssert "control: a model call would have been logged"           "$( rigHolds "$rigTmp/model-calls" 'claude control' )" yes
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SESSION ADDRESS CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

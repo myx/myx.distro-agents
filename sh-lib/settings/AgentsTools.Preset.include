@@ -59,7 +59,7 @@ AgentsToolsPresetUsers(){ ## the name of the preset, without `preset-`
 AgentsToolsPresetNameCheck(){ ## name
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	AgentsToolsAssertBareName "$1" "a preset name" preset 2> /dev/null || return 1
-	case "$1" in *[ABCDEFGHIJKLMNOPQRSTUVWXYZ]*) return 1 ;; esac
+	case "$1" in *[A-Z]*) return 1 ;; esac
 	return 0
 }
 
@@ -100,14 +100,17 @@ AgentsToolsPresetRead(){ ## workspace root, scope, key
 
 ## The credential names a CLI service's harness leg declares, as words; none for a service with no leg.
 AgentsToolsPresetCredentialKeys(){ ## cli service
-	local legName="${1%-native}" legFile legCase legSplit
+	local legName="${1%-native}" legFile legCase legFound
 	for legFile in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/"Agents*Harness.sh ; do
 		[ -f "$legFile" ] || continue
 		legCase="${legFile##*/Agents}"
 		legCase="${legCase%Harness.sh}"
-		legSplit="$( printf '%s' "$legCase" | LC_ALL=C sed -E 's/([a-z0-9])([A-Z])/\1-\2/g' | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
-		legCase="$( printf '%s' "$legCase" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
-		[ "$legCase" = "$legName" ] || [ "$legSplit" = "$legName" ] || continue
+		## a leg is named for its service, in either case and with or without the hyphens
+		legFound=""
+		shopt -s nocasematch
+		[[ "$legCase" != "${legName//-/}" ]] || legFound=1
+		shopt -u nocasematch
+		[ -n "$legFound" ] || continue
 		## The declaration is shell, evaluated alone in an empty environment, so an expansion gives its default; non-names are dropped.
 		local legAssign=""
 		legAssign="$( LC_ALL=C sed -n '/^HARNESS_CREDENTIAL_NAMES=/{p;q;}' "$legFile" 2> /dev/null )" || :
@@ -252,12 +255,12 @@ AgentsToolsPresetWriteCheck(){ ## workspace root, scope, operation, key, value (
 				*) AgentsToolsPresetRefuse "PRESET_ENDPOINT_URL is an https URL (http only for 127.0.0.1, [::1] and localhost), and taking it off is a delete" ; return 1 ;;
 			esac
 			case "$checkValue" in
-				*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:/._~%?\&=+@\[\]-]*) AgentsToolsPresetRefuse "PRESET_ENDPOINT_URL is an https URL of plain URL characters, one line, and nothing else" ; return 1 ;;
+				*[!a-zA-Z0-9:/._~%?\&=+@\[\]-]*) AgentsToolsPresetRefuse "PRESET_ENDPOINT_URL is an https URL of plain URL characters, one line, and nothing else" ; return 1 ;;
 			esac
 		;;
 		PRESET_MODEL_OR_MACRO)
 			case "$checkValue" in
-				''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-]*) AgentsToolsPresetRefuse "PRESET_MODEL_OR_MACRO is a macro (${agentsPresetMacros// /, }) or a model name of one word" ; return 1 ;; esac
+				''|*[!a-zA-Z0-9._:-]*) AgentsToolsPresetRefuse "PRESET_MODEL_OR_MACRO is a macro (${agentsPresetMacros// /, }) or a model name of one word" ; return 1 ;; esac
 		;;
 		PRESET_EFFORT)
 			AgentsToolsPresetEffortTaken "$checkValue" || { AgentsToolsPresetRefuse "PRESET_EFFORT is one of: ${agentsPresetEfforts// /, }" ; return 1 ; }
@@ -272,7 +275,7 @@ AgentsToolsPresetWriteCheck(){ ## workspace root, scope, operation, key, value (
 			esac
 		;;
 		PRESET_ORDER)
-			case "$checkValue" in ''|*[!0123456789]*|??????????*) AgentsToolsPresetRefuse "PRESET_ORDER is a whole number, in digits alone" ; return 1 ;; esac
+			case "$checkValue" in ''|*[!0-9]*|??????????*) AgentsToolsPresetRefuse "PRESET_ORDER is a whole number, in digits alone" ; return 1 ;; esac
 		;;
 		PRESET_INPUT_CACHE_TIME)
 			AgentsToolsPresetIsOneOf "$checkValue" "$agentsPresetCacheTimes" || { AgentsToolsPresetRefuse "PRESET_INPUT_CACHE_TIME is one of: ${agentsPresetCacheTimes// /, }" ; return 1 ; }
@@ -281,7 +284,7 @@ AgentsToolsPresetWriteCheck(){ ## workspace root, scope, operation, key, value (
 			AgentsToolsPresetIsOneOf "$checkValue" "on off" || { AgentsToolsPresetRefuse "PRESET_MODEL_TAKES_IMAGES is on or off, nothing else" ; return 1 ; }
 		;;
 		PRESET_CONTEXT_MAX_SIZE)
-			case "$checkValue" in ''|0*|*[!0123456789]*|??????????*) AgentsToolsPresetRefuse "$checkKey is a whole number from 1, in digits alone" ; return 1 ;; esac
+			case "$checkValue" in ''|0*|*[!0-9]*|??????????*) AgentsToolsPresetRefuse "$checkKey is a whole number from 1, in digits alone" ; return 1 ;; esac
 		;;
 		PRESET_EXTRA_SPAWN_LINE)
 			case "$checkValue" in *$'\n'*) AgentsToolsPresetRefuse "PRESET_EXTRA_SPAWN_LINE is one line" ; return 1 ;; esac
@@ -414,9 +417,9 @@ AgentsToolsPresetPlainAgentChosen(){ ## tier asked (low, normal or high; empty i
 		case "$choiceValue" in low) choiceRank=1 ;; normal) choiceRank=2 ;; high) choiceRank=3 ;; *) continue ;; esac
 		[ "$choiceRank" -ge "$choiceWant" ] || continue
 		choiceValue="$( AgentsToolsPresetEffective "$choiceRoot" "$choiceName" PRESET_CONTEXT_MAX_SIZE 2> /dev/null )" || :
-		case "$choiceValue:${2:-}" in *[!0123456789:]*|:*|*:) ;; *) [ "$choiceValue" -ge "$2" ] || continue ;; esac
+		case "$choiceValue:${2:-}" in *[!0-9:]*|:*|*:) ;; *) [ "$choiceValue" -ge "$2" ] || continue ;; esac
 		choiceOrder="$( AgentsToolsPresetEffective "$choiceRoot" "$choiceName" PRESET_ORDER 2> /dev/null )" || :
-		case "$choiceOrder" in ''|*[!0123456789]*) choiceOrder=999999999 ;; esac
+		case "$choiceOrder" in ''|*[!0-9]*) choiceOrder=999999999 ;; esac
 		choiceKey=$(( choiceRank * 1000000000 + 10#$choiceOrder ))
 		[ -n "$choiceBest" ] && [ "$choiceKey" -ge "$choiceBestKey" ] || { choiceBest="$choiceName" ; choiceBestKey="$choiceKey" ; }
 	done

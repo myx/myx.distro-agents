@@ -50,7 +50,7 @@ AgentsToolsSessionControlRepoint(){
 AgentsToolsSessionControlHolderLives(){ ## `<pid> <start>`
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local holderPid="${1%% *}" holderStart="${1#* }" holderNow
-	case "$holderPid" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$holderPid" in ''|*[!0-9]*) return 1 ;; esac
 	[ "$holderStart" != "$1" ] && [ -n "$holderStart" ] || return 1
 	holderNow="$( printf '%s\n' "$holderPid" | AgentsToolsRunProcessesBegan )" || :
 	[ "$holderNow" != "$1" ] || return 0
@@ -240,7 +240,7 @@ AgentsToolsSessionControlStateWrite(){ ## state word, reason
 	{ while IFS= read -r stateLine || [ -n "$stateLine" ] ; do
 		case "$stateLine" in 'seq: '*) stateSeq="${stateLine#seq: }" ; break ;; esac
 	done < "$controlDir/state" ; } 2> /dev/null || :
-	case "$stateSeq" in ''|*[!0123456789]*) stateSeq=0 ;; esac
+	case "$stateSeq" in ''|*[!0-9]*) stateSeq=0 ;; esac
 	stateSeq=$(( stateSeq + 1 ))
 	{
 		printf 'state: %s\nstate-at: %s\nreason: %s\nseq: %s\n' "$1" "$( date +"%Y-%m-%d %H:%M %z" )" "$2" "$stateSeq" > "$controlDir/state.$controlPid.aside" \
@@ -275,7 +275,7 @@ AgentsToolsSessionControlSeconds(){ ## key, default
 	local secondsValue
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 	secondsValue="$( AgentsToolsConfigOption magic-team --select-default "$1" "$2" 2> /dev/null )" || :
-	case "$secondsValue" in ''|*[!0123456789]*|0|????????*) secondsValue="$2" ;; esac
+	case "$secondsValue" in ''|*[!0-9]*|0|????????*) secondsValue="$2" ;; esac
 	printf '%s\n' "$secondsValue"
 }
 
@@ -293,7 +293,7 @@ AgentsToolsSessionControlDeathStart(){ ## run id, `quiet` for a start that is no
 	) < /dev/null >> "$controlDir/log" 2>&1 &
 	startPid="$!"
 	case "$startPid" in
-		''|*[!0123456789]*)
+		''|*[!0-9]*)
 			controlPostWait="$controlPostWait"$'\n'"$startRun $(( SECONDS + controlPostBound ))"
 			AgentsToolsSessionControlSay event "session $controlSession: the death of run $startRun: the process that is to act on it could not be started -- it is tried again in ${controlPostBound}s"
 			return 0
@@ -351,7 +351,7 @@ AgentsToolsSessionControlDeathStep(){
 					read) stepWait="read" ;;
 					done)
 						case "$stepValue" in
-							''|*[!abcdefghijklmnopqrstuvwxyz-]*) ;;
+							''|*[!a-z-]*) ;;
 							*) case " $deathsLine " in *" settled="*) ;; *) deathsLine="$deathsLine settled=$stepStamp how=$stepValue" ;; esac ;;
 						esac
 					;;
@@ -414,7 +414,7 @@ AgentsToolsSessionControlDeathStep(){
 					reply-received)
 						AgentsToolsPendingRecordPathInto stepAskRecord "$stepAsked" || stepAskRecord=""
 						stepAnswer="$( AgentsToolsFrontmatterKey "$stepAskRecord" verdict )"
-						stepAnswer="${stepAnswer%%[!abcdefghijklmnopqrstuvwxyz]*}"
+						stepAnswer="${stepAnswer%%[!a-z]*}"
 						if [ -n "$stepAnswer" ] && [[ $'\n'"$( AgentsToolsSessionControlDeathText options )" = *$'\n'"$stepAnswer:"* ]] ; then
 							deathsLine="$deathsLine answer=$stepAnswer answered=$stepStamp"
 							AgentsToolsSessionControlSay event "session $controlSession: the death of run $stepRun: its question is answered: $stepAnswer"
@@ -439,7 +439,7 @@ AgentsToolsSessionControlDeathStep(){
 	while read -r stepOne stepValue ; do
 		[ "$stepOne" != "$stepRun" ] || stepUntil="$stepValue"
 	done <<< "$controlPostWait"
-	case "$stepUntil" in ''|*[!0123456789]*) ;; *) [ "$SECONDS" -ge "$stepUntil" ] || return 0 ;; esac
+	case "$stepUntil" in ''|*[!0-9]*) ;; *) [ "$SECONDS" -ge "$stepUntil" ] || return 0 ;; esac
 	AgentsToolsSessionControlDeathStart "$stepRun" "$stepQuiet"
 	return 0
 }
@@ -458,7 +458,7 @@ AgentsToolsSessionControlDeaths(){
 	{ deathsGoneWas="$( < "$controlDir/gone" )" ; } 2> /dev/null || :
 	deathsNow="$deathsWas"
 	deathsAt="$( date +%s 2> /dev/null )" || :
-	case "$deathsAt" in ''|*[!0123456789]*) deathsAt="" ;; esac
+	case "$deathsAt" in ''|*[!0-9]*) deathsAt="" ;; esac
 	while read -r rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowThread rowWorkspace rowLive rowState rowRest ; do
 		[ -n "$rowTracking" ] && [ -n "$deathsAt" ] || continue
 		[ "$rowLive" = "gone" ] && [ "$rowStatus" = "spawn-started" ] || continue
@@ -484,7 +484,7 @@ AgentsToolsSessionControlDeaths(){
 			while read -r deathsOne deathsLine ; do
 				[ "$deathsOne" != "$rowSpawn" ] || { deathsNoted="$deathsLine" ; break ; }
 			done <<< "$deathsGoneWas"
-			case "$deathsNoted" in ''|*[!0123456789]*|????????????*) deathsNoted="$deathsAt" ;; esac
+			case "$deathsNoted" in ''|*[!0-9]*|????????????*) deathsNoted="$deathsAt" ;; esac
 			[ -n "$controlClosing" ] || controlClosing="$( AgentsToolsSessionControlSeconds SESSION_CONTROL_CLOSING_SECONDS 300 )"
 			if [ "$(( deathsAt - deathsNoted ))" -lt "$controlClosing" ] ; then
 				## Only a record that names no supervising shell keeps that moment: a shell alive names itself in the record.
@@ -582,7 +582,7 @@ AgentsToolsSessionControlTick(){
 		## Signal 0 is a builtin; that each is still the same process is read at the full reads only.
 		if [ "$controlStateWord" = "running" ] ; then
 			while read -r tickPid tickRest ; do
-				case "$tickPid" in ''|*[!0123456789]*) continue ;; esac
+				case "$tickPid" in ''|*[!0-9]*) continue ;; esac
 				! kill -0 "$tickPid" 2> /dev/null || return 0
 			done <<< "$controlWitness"
 		fi
@@ -662,7 +662,7 @@ AgentsToolsSessionControlTick(){
 					fi
 					witnessPids="$witnessPids $witnessFound"
 				done <<< "$controlRows"
-				case "$witnessPids" in *[0123456789]*)
+				case "$witnessPids" in *[0-9]*)
 					type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 					controlWitness="$( printf '%s\n' $witnessPids | AgentsToolsRunProcessesBegan )" || :
 				;; esac
@@ -793,7 +793,7 @@ case "$1" in
 			agentsSessionControlStay=""
 			agentsSessionControlScript="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 			agentsSessionControlRounds="${MDAT_SESSION_CONTROL_AGAIN:-0}"
-			case "$agentsSessionControlRounds" in ''|*[!0123456789]*|??????*) agentsSessionControlRounds=0 ;; esac
+			case "$agentsSessionControlRounds" in ''|*[!0-9]*|??????*) agentsSessionControlRounds=0 ;; esac
 			unset MDAT_SESSION_CONTROL_AGAIN
 			if [ "$agentsSessionControlRounds" -gt 0 ] && [ "$agentsSessionControlRounds" -lt 5 ] ; then
 				agentsSessionControlStay="$controlSession"
@@ -851,7 +851,7 @@ case "$1" in
 		## The pid of the shell running these lines; in a subshell $$ would be its starter.
 		local controlPid controlMe controlLine
 		controlPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
-		case "$controlPid" in ''|*[!0123456789]*) controlPid="" ;; esac
+		case "$controlPid" in ''|*[!0-9]*) controlPid="" ;; esac
 		controlMe=""
 		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 		[ -z "$controlPid" ] || controlMe="$( printf '%s\n' "$controlPid" | AgentsToolsRunProcessesBegan )" || :
@@ -880,7 +880,7 @@ case "$1" in
 		local controlTick
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 		controlTick="$( AgentsToolsConfigOption magic-team --select-default SESSION_CONTROL_TICK_SECONDS 15 2> /dev/null )" || controlTick=15
-		case "$controlTick" in ''|*[!0123456789]*) controlTick=5 ;; esac
+		case "$controlTick" in ''|*[!0-9]*) controlTick=5 ;; esac
 		[ "$controlTick" -gt 0 ] || controlTick=5
 
 		local controlHost controlRowsFile controlRows="" controlRowsNames="" controlKnown="" controlBroken="" controlSeen=""
@@ -1004,7 +1004,7 @@ case "$1" in
 				## The log is bounded: over 128 KiB it is cut to its last 64 KiB from a whole line, by one rename.
 			if [ -n "$controlWrote" ] || [ "$(( controlTicks % 12 ))" = 0 ] ; then
 				boundSize="$( { LC_ALL=C wc -c < "$controlDir/log" ; } 2> /dev/null )" || boundSize=""
-				boundSize="${boundSize//[!0123456789]/}"
+				boundSize="${boundSize//[!0-9]/}"
 				if [ "${boundSize:-0}" -gt 131072 ] ; then
 					if { LC_ALL=C tail -c 65536 "$controlDir/log" | LC_ALL=C sed 1d > "$controlDir/log.$controlPid.aside" \
 						&& mv -f "$controlDir/log.$controlPid.aside" "$controlDir/log" ; } 2> /dev/null ; then

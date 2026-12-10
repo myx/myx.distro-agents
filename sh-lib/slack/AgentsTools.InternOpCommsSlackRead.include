@@ -50,12 +50,12 @@ case "$1" in
 					;;
 					## A member's own read on the cache's terms: served from the cache, or waited for on the comms service thread by the folder's fifo for up to <seconds>; never a call of the reader's own.
 					--wait)
-						case "${2:-}" in ''|*[!0123456789]*) echo "⛔ ERROR: $MDSC_CMD --slack-read: --wait: whole seconds required" >&2 ; set +e ; return 1 ;; esac
+						case "${2:-}" in ''|*[!0-9]*) echo "⛔ ERROR: $MDSC_CMD --slack-read: --wait: whole seconds required" >&2 ; set +e ; return 1 ;; esac
 						readWait="$2" ; shift 2
 					;;
 					## The age this call accepts, in whole seconds: it overrides MDAT_SLACK_THREAD_CACHE_SECONDS here; not --wait, the budget for waiting on the comms thread.
 					--ttl)
-						case "${2:-}" in ''|*[!0123456789]*) echo "⛔ ERROR: $MDSC_CMD --slack-read: --ttl: whole seconds required" >&2 ; set +e ; return 1 ;; esac
+						case "${2:-}" in ''|*[!0-9]*) echo "⛔ ERROR: $MDSC_CMD --slack-read: --ttl: whole seconds required" >&2 ; set +e ; return 1 ;; esac
 						readTtl="$2" ; shift 2
 					;;
 					--identity-bot)
@@ -113,7 +113,7 @@ case "$1" in
 				fi
 				## THE AGE THIS CALL ACCEPTS: its own --ttl, else the setting the cache reads at, else the thread default.
 				local convTtl="${readTtl:-${MDAT_SLACK_THREAD_CACHE_SECONDS:-15}}"
-				case "$convTtl" in ''|*[!0123456789]*) convTtl=15 ;; esac
+				case "$convTtl" in ''|*[!0-9]*) convTtl=15 ;; esac
 				## Human-owner reads both DMs, each from the cache, keyed one per identity as a read naming that conversation id keys them; a leg the cache does not hold is not fetched here, so the answer is partial or absent, never an empty conversation.
 				local hoParty=""
 				case "$readChannel" in

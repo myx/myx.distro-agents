@@ -219,7 +219,7 @@ case "$1" in
 					fi
 					## Reaches a command line, so it is gated by explicit character enumeration: a bracket range answers by the host's collation.
 					case "$2" in
-						*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-]*)
+						*[!a-zA-Z0-9._-]*)
 							echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --spawn-cli-service is not a bare CLI name: $2" >&2
 							set +e ; return 1
 						;;
@@ -488,7 +488,7 @@ case "$1" in
 			dutyKeptFile="$MMDAPP/.local/agents/schedule/duty-session/$callerName"
 			if [ -z "$joinSessionId" ] && [ -s "$dutyKeptFile" ] ; then
 				IFS= read -r dutyKeptId < "$dutyKeptFile" || dutyKeptId=""
-				case "$dutyKeptId" in ''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-]*) dutyKeptId="" ;; esac
+				case "$dutyKeptId" in ''|*[!a-zA-Z0-9._-]*) dutyKeptId="" ;; esac
 				type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 				## Before either drop, the kept session's read pointer into the tagged source is kept (AgentsToolsDutyKeptTagFold).
 				if [ -n "$dutyKeptId" ] && [ -z "$( AgentsToolsSpawnedSessionRecords "$dutyKeptId" own 2> /dev/null )" ] ; then
@@ -852,7 +852,7 @@ case "$1" in
 		## A run that owes a reply and names no conversation is told, never defaulted.
 		if [ -z "$requestWords" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] && [ -n "$spawnCallMember" ] && [ -z "$workDutyDispatchFile" ] ; then
 			local owedHere="" owedSeconds="${MDAT_OWED_REPLY_SECONDS:-1800}"
-			case "$owedSeconds" in ''|*[!0123456789]*) owedSeconds=1800 ;; esac
+			case "$owedSeconds" in ''|*[!0-9]*) owedSeconds=1800 ;; esac
 			type AgentsToolsOwedRepliesNewest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.include" || echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: AgentsTools.OwedReplies.include did not load, so no owed reply is looked up" >&2
 			if AgentsToolsOwedRepliesNewest owedHere "$spawnCallMember" "" "" "$(( owedSeconds * 3 ))" ; then
 				echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: $spawnCallMember owes a reply at $owedHere and this spawn names no conversation: pass --conversation $owedHere if the session is for that message" >&2
@@ -1082,7 +1082,7 @@ case "$1" in
 		fi
 		case "$sessionCommentKept" in
 			'') ;;
-			*"("[0123456789abcdef][0123456789abcdef][0123456789abcdef][0123456789abcdef][0123456789abcdef][0123456789abcdef][0123456789abcdef][0123456789abcdef]")"*) ;;
+			*"("[0-9abcdef][0-9abcdef][0-9abcdef][0-9abcdef][0-9abcdef][0-9abcdef][0-9abcdef][0-9abcdef]")"*) ;;
 			*) sessionCommentKept="$sessionCommentKept (${sessionId:0:8})" ;;
 		esac
 		local executingWorkspaceName="${MMDAPP%/}" payingWorkspaceName="${spawnPayingWorkspace%/}" memberWorkspaceName="${spawnMemberWorkspace%/}"

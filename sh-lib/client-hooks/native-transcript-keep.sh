@@ -18,6 +18,8 @@
 ## did not spawn, or whose id is not the spawn's, is no business of this hook.
 ## The payload is read by builtins; an id carrying anything but letters, digits, - and _ is ignored.
 
+## RANGES ARE EXACT: under C collation [A-Z] holds capitals only; the text keeps the caller's character set.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 IFS= read -r -d '' hookInput
 exec > /dev/null
 hookMode="${1:-keep}"
@@ -41,7 +43,7 @@ hookString(){ ## key
 ## Letters, digits, - and _ only, enumerated: a bracket range is collation-dependent.
 hookBare(){ ## text
 	case "$1" in
-		''|.|..|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-]*) return 1 ;;
+		''|.|..|*[!a-zA-Z0-9_-]*) return 1 ;;
 	esac
 	return 0
 }

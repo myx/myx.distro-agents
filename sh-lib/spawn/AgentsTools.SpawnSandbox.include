@@ -163,11 +163,11 @@ AgentsSessionRigControlRows(){
 	type AgentsSpawnedStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 	AgentsSpawnedStoreDirInto rigStore "$MMDAPP" || return 0
 	local rigTtl="${MDAT_SUPERVISE_RIG_WALK_SECONDS:-900}" rigAt=0 rigFile rigPid rigRest rigSandbox rigWalker="" rigWalk=yes
-	case "$rigTtl" in ''|*[!0123456789]*) rigTtl=900 ;; esac
+	case "$rigTtl" in ''|*[!0-9]*) rigTtl=900 ;; esac
 	if [ "$rigTtl" -gt 0 ] && [ -f "$rigKept" ] ; then
 		type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 		AgentsToolsFileMtimeInto rigAt "$rigKept" || rigAt=0
-		case "$rigAt" in ''|*[!0123456789]*) rigAt=0 ;; esac
+		case "$rigAt" in ''|*[!0-9]*) rigAt=0 ;; esac
 	fi
 	if [ "$rigTtl" -eq 0 ] || [ $(( $( date +%s ) - rigAt )) -ge "$rigTtl" ] ; then
 		mkdir -p "${rigKept%/*}" 2> /dev/null
@@ -178,7 +178,7 @@ AgentsSessionRigControlRows(){
 		## lock whose walker is gone is taken over); with TTL 0 it runs at once, with no lock, and this call waits for it.
 		if [ "$rigTtl" -gt 0 ] ; then
 			{ read -r rigWalker < "$rigKept.walk/pid" ; } 2> /dev/null || rigWalker=""
-			case "$rigWalker" in ''|*[!0123456789]*) ;; *) kill -0 "$rigWalker" 2> /dev/null || rm -rf "$rigKept.walk" ;; esac
+			case "$rigWalker" in ''|*[!0-9]*) ;; *) kill -0 "$rigWalker" 2> /dev/null || rm -rf "$rigKept.walk" ;; esac
 			mkdir "$rigKept.walk" 2> /dev/null || rigWalk=""
 		fi
 		if [ -n "$rigWalk" ] ; then
@@ -208,7 +208,7 @@ AgentsSessionRigControlRows(){
 		[ -n "$rigFile" ] || continue
 		rigPid="" ; rigRest=""
 		{ read -r rigPid rigRest < "$rigFile" ; } 2> /dev/null || continue
-		case "${rigPid:-}" in ''|*[!0123456789]*) continue ;; esac
+		case "${rigPid:-}" in ''|*[!0-9]*) continue ;; esac
 		rigSandbox="${rigFile#"$rigStore"/}" ; rigSandbox="${rigSandbox%%/*}"
 		printf '%s\t%s\t%s\t%s\n' "$rigSandbox" "$rigPid" "$rigRest" "${rigFile#"$rigStore"/"$rigSandbox"/}"
 	done < "$rigKept"

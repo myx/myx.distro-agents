@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.OpUndoRun.include -- the operation `--undo-run`, sourced by AgentsTools.UndoRecord.include with the operation's arguments.
-## --undo-run <record-id> [--session-id <id>]: takes the inverse, one step at a time, each step
-## recorded before it is made so a stopped run resumes. A part whose own operands moved is left
-## for its siblings to run past. Closes the record and drops the hold, or closes it `settled`
-## where every part already carries a verdict and nothing is left to put back.
+## AgentsTools.OpUndoRun.include -- the operation `--undo-run`, sourced by AgentsTools.UndoRecord.include with the arguments.
+## Takes the inverse step by step, each recorded first so a stopped run resumes; then closes the record and drops the hold.
 		shift
 		local undoRunId="" undoRunSession="" undoRunDir="" undoRunLock="${MMDAPP%/}/.local/temp/undo-run.lock" undoRunTries=0
 		local undoRunNo=0 undoRunKey undoRunPartDir undoRunTool undoRunOp undoRunArg undoRunRc=0 undoRunWord="" undoRunSteps="" undoHoldDir=""
@@ -22,9 +19,7 @@
 			done|accepted) printf 'nothing to do: the record is already %s\n' "$( AgentsToolsUndoField "$undoRunDir" state )" ; return 0 ;;
 			*) printf 'not run: the record is %s, so it promises nothing to run\n' "$( AgentsToolsUndoField "$undoRunDir" state )" ; set +e ; return 1 ;;
 		esac
-		## A change whose every part carries a verdict needs no answer of his: nothing is left to put
-		## back, so it closes `settled` and releases its hold. A change with a part left and no step to
-		## take has every part blocked, and says so.
+		## Every part judged closes `settled` with no answer of his; parts left and no step means all are blocked.
 		undoRunSteps="$( AgentsToolsUndoSteps "$undoRunDir" )"
 		if [ -z "$undoRunSteps" ] ; then
 			if [ "$( AgentsToolsUndoPartsUnsettled "$undoRunDir" )" != 0 ] ; then
@@ -45,7 +40,7 @@
 			[ "$undoRunTries" -le 120 ] || { echo "⛔ ERROR: $MDSC_CMD --undo-run: the lock stays taken: $undoRunLock" >&2 ; set +e ; return 1 ; }
 			sleep 5
 		done
-		trap 'rm -rf -- "$undoRunLock"' EXIT
+		trap "rm -rf -- $( printf '%q' "$undoRunLock" )" EXIT
 		while IFS=$'\t' read -r undoRunTool undoRunOp undoRunArg undoRunKey ; do
 			[ -n "$undoRunKey" ] || continue
 			undoRunNo=$(( undoRunNo + 1 ))
@@ -54,17 +49,20 @@
 				continue
 			fi
 			## The base a file inverse puts back is its own part's: a step key names its part first.
-			undoRunPartDir="$( AgentsToolsUndoPartDir "$undoRunDir" "${undoRunKey%%.*}" )"
-			printf 'made\t%s\n' "$undoRunKey" >> "$undoRunDir/steps"
+			undoRunPartDir="$undoRunDir"
+			[ ! -d "$undoRunDir/parts" ] || undoRunPartDir="$undoRunDir/parts/${undoRunKey%%.*}"
+			printf 'made\t%s\n' "$undoRunKey" >> "$undoRunDir/steps" || { undoRunRc=1 ; break ; }
 			AgentsToolsUndoStepRun "$undoRunPartDir" "$undoRunTool" "$undoRunOp" "$undoRunArg" || { undoRunRc=1 ; break ; }
 			printf '  step %s %s %s\n' "$undoRunKey" "$undoRunTool" "$undoRunOp"
 		done <<< "$undoRunSteps"
 		rm -rf -- "$undoRunLock"
+		## The next holder's lock is not this run's to remove.
+		trap - EXIT
 		if [ "$undoRunRc" -ne 0 ] ; then
 			printf 'stopped: a step failed, and the record stays open at step %s\n' "$undoRunKey" >&2
 			set +e ; return 1
 		fi
-		AgentsToolsUndoSet "$undoRunDir" state done || :
+		AgentsToolsUndoSet "$undoRunDir" state done || { echo "⛔ ERROR: $MDSC_CMD --undo-run: every step is made and the record could not be closed" >&2 ; set +e ; return 1 ; }
 		undoHoldDir="$( AgentsToolsUndoField "$undoRunDir" hold-dir )"
 		type AgentsToolsUndoHoldDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoHold.include"
 		[ -z "$undoHoldDir" ] || AgentsToolsUndoHoldDrop "$undoHoldDir" "$( AgentsToolsUndoField "$undoRunDir" session-id )" "$undoRunId"

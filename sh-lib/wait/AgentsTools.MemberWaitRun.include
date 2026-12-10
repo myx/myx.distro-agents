@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsTools.MemberWaitRun.include -- the wait itself: its directory, its floors, the rounds of probes, dot-sourced inside the --wait-for-input arm. A comment here is one line, since every Wait lexes them: its longer text goes whole to MAGIC.md, "The Wait includes", under the code line it stands above.
+## AgentsTools.MemberWaitRun.include -- the wait itself: its directory, its floors, the rounds of probes, dot-sourced inside the --wait-for-input arm. A comment here is one line, since every Wait lexes them. A longer one is cut, never moved to a document.
+
+		type AgentsWaitEmpty > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 
 		## default does not remove the stored state: its floors are kept (see the floor loop below).
 
@@ -20,7 +22,7 @@
 				local heldBy=""
 				heldBy="$( LC_ALL=C awk 'index( $0, "process: " ) == 1 { print substr( $0, 10 ) ; exit ; }' "$waitDirKept/.held" 2> /dev/null )" || :
 				case "$heldBy" in
-					[[:digit:]]*' '*) [ -z "$( printf '%s\n' "${heldBy%% *}" | AgentsToolsRunProcessesBegan 2> /dev/null | LC_ALL=C awk -v want="$heldBy" '$0 == want' )" ] || waitDirKept="" ;;
+					[[:digit:]]*' '*) [ -z "$( printf '%s\n' "${heldBy%% *}" | AgentsToolsRunProcessesBegan 2> /dev/null | LC_ALL=C awk -v wantProcess="$heldBy" '$0 == wantProcess' )" ] || waitDirKept="" ;;
 				esac
 			fi
 		fi
@@ -60,7 +62,7 @@
 		## What a probe reads from is not what the baseline is taken against. With no cut-off, a source that can narrow reads from the wait's start.
 		local waitReadFloor="${waitSince:-$waitStart}"
 
-		## Sources are read shortest check interval first, sorted once: no interval changes while one wait runs. The sort comes before
+		## Sources are read shortest check interval first, sorted once before the first round: no interval changes while a wait runs.
 		local roundPlanSource roundPlanTtl roundPlanTtls=() roundPlanNames=() roundPlanCount=0 roundPlanAt
 		type AgentsToolsSourceTtlInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.SourceTtl.include"
 		for roundPlanSource in $waitSources ; do
@@ -68,7 +70,7 @@
 			roundPlanTtl=""
 			case "$waitTtls" in *" $roundPlanSource="*) roundPlanTtl="${waitTtls#* $roundPlanSource=}" ; roundPlanTtl="${roundPlanTtl%% *}" ;; esac
 			[ -n "$roundPlanTtl" ] || AgentsToolsSourceTtlInto roundPlanTtl "$roundPlanSource"
-			case "$roundPlanTtl" in ''|*[!0123456789]*) roundPlanTtl=0 ;; esac
+			case "$roundPlanTtl" in ''|*[!0-9]*) roundPlanTtl=0 ;; esac
 			roundPlanAt="$roundPlanCount"
 			## A kept source stands after the new one where its interval is longer, or the same and its name later in byte order.
 			while [ "$roundPlanAt" -gt 0 ] && { [ "${roundPlanTtls[$(( roundPlanAt - 1 ))]}" -gt "$roundPlanTtl" ] 2> /dev/null || { [ "${roundPlanTtls[$(( roundPlanAt - 1 ))]}" -eq "$roundPlanTtl" ] 2> /dev/null && [ "${roundPlanNames[$(( roundPlanAt - 1 ))]}" \> "$roundPlanSource" ] ; } ; } ; do
@@ -99,7 +101,7 @@
 				done
 			fi
 		fi
-		## THE SIDE FILES OF A SOURCE MOVE WITH IT: in the kept folder a source's own working files (now.<index>.*: a DM's or a
+		## In the kept folder a source's own working files (now.<index>.*) move with it when its index changes.
 		if [ "$waitMode" = "default" ] && [ -n "${waitDirKept:-}" ] && [ -n "${waitStoredSources// /}" ] ; then
 			local moveStage="$waitDir/.move" moveFrom moveTo moveSource moveFile moveDir
 			rm -rf "$moveStage" 2> /dev/null ; mkdir -p "$moveStage" 2> /dev/null || moveStage=""
@@ -183,11 +185,11 @@
 							inbox:*|inquiries:*) [ ! -f "$waitStateDir/base.$floorIndex" ] || waitFloorOf[$floorIndex]="$( date -r "$waitStateDir/base.$floorIndex" +%s 2> /dev/null || printf '%s' "${waitFloorOf[$floorIndex]}" )" ;;
 						esac
 					elif [ "$waitMode" = "default" ] ; then
-						## The kept directory still holds the baseline of whatever source stood at this index in the last call. It goes: a source
+						## The kept folder holds the baseline of whatever source stood at this index before, so it goes.
 						rm -f "$waitDir/base.$floorIndex" 2> /dev/null || :
-						## The same for the rendering: a probe that reads nothing inside its own TTL writes no file, so the kept now.<index> of
+						## The rendering goes too: a probe inside its TTL writes no file, and the old one would read as this source's.
 						: > "$waitDir/now.$floorIndex" 2> /dev/null || :
-						## Its read stamp too (now.<index>.seen): the chat probe skips a read while that stamp is newer than the chat file, and a stamp
+						## The chat probe's read stamp (now.<index>.seen) goes too, unless the same source stands at this index.
 						floorStoredIndex=0 ; floorSameHere=""
 						for floorStoredSource in $waitStoredSources ; do
 							floorStoredIndex=$(( floorStoredIndex + 1 ))
@@ -214,21 +216,21 @@
 		## The stored baselines are taken over above; what is stored again is this wait's own.
 		[ "$waitMode" != "default" ] || rm -f "$waitStateDir"/base.* 2>/dev/null || :
 
-		## THE NAP STARTS NO PROCESS: a `sleep` a tick is a fork a tick, and an idle run waits a tick a second for
+		## The nap starts no process: a timed read on a fifo stands in for `sleep`, which would fork every tick.
 		local waitNapFifo="" waitNapLine="" waitNapPointer=""
 		if mkfifo "$waitDir/nap.fifo" 2> /dev/null || [ -p "$waitDir/nap.fifo" ] ; then
-			## The redirection is on the block and not on the `exec`, which given redirections alone would keep them for the
+			## The redirection is on the block, not on `exec`, which would keep its stderr redirect for the whole shell.
 			{ exec 6<> "$waitDir/nap.fifo" ; } 2> /dev/null && waitNapFifo="yes"
 		fi
-		## A WAIT'S FOLDER IS NOT ALWAYS UNDER .local/temp: a session's wait keeps it under its session, where no glob reaches it, so a
+		## A session's wait folder is outside .local/temp, so a pointer there names its nap fifo for the writers that poke it.
 		if [ -n "$waitNapFifo" ] ; then
 			waitNapPointer="$MMDAPP/.local/temp/mdat-member-wait.$memberName/nap.run.${waitSessionId:-${waitDir##*/}}"
 			{ mkdir -p "${waitNapPointer%/*}" && printf '%s\n' "$waitDir/nap.fifo" > "$waitNapPointer" ; } 2> /dev/null || waitNapPointer=""
 		fi
 
-		## A SOURCE READ ONCE IS BOUND BY THE WAIT'S DEADLINE. A probe whose Slack thread the cache cannot serve falls back to a live
+		## A probe that falls back to a live Slack read is bound by this base, and by the wait's deadline once read.
 		local waitReadBoundBase="${MDAT_SLACK_READ_BOUND_SECONDS:-120}"
-		case "$waitReadBoundBase" in ''|*[!0123456789]*) waitReadBoundBase=120 ;; esac
+		case "$waitReadBoundBase" in ''|*[!0-9]*) waitReadBoundBase=120 ;; esac
 		local waitRound=0 waitOutcome="TIMEOUT" waitHits=""
 		## This wait's own: a process that runs several waits never carries one wait's answer into the next.
 		local waitCacheOnly="" waitProbedDirty="" waitProbedFlushedAt=""
@@ -237,7 +239,7 @@
 		local waitProbedFile="" probedSource probedAt probedIndex=0 probedLines="" probedName probedWhen
 		if [ -n "$waitStateDir" ] ; then
 			waitProbedFile="$waitStateDir/probed"
-			## ONE READ OF THE FILE, BY THE SHELL: each line is `<source><tab><at>`, and the sources of this
+			## The kept check times are read once by the shell, each line `<source><tab><epoch>`.
 			if [ -f "$waitProbedFile" ] ; then
 				while IFS=$'\t' read -r probedName probedWhen || [ -n "$probedName" ] ; do
 					[ -n "$probedName" ] || continue
@@ -254,7 +256,7 @@
 						probedAt="${probedAt%%$'\n'*}"
 					;;
 				esac
-				case "$probedAt" in ''|*[!0123456789]*) probedAt=0 ;; esac
+				case "$probedAt" in ''|*[!0-9]*) probedAt=0 ;; esac
 				[ "$probedAt" = 0 ] || waitProbedAt[$probedIndex]="$probedAt"
 			done
 		fi
@@ -273,7 +275,7 @@
 			waitRound=$(( waitRound + 1 ))
 			## A caller that is gone takes its wait with it: signal 0 asks about the starting process and forks nothing.
 			case "$waitCallerPid" in
-				''|*[!0123456789]*) ;;
+				''|*[!0-9]*) ;;
 				*)
 					if ! kill -0 "$waitCallerPid" 2> /dev/null ; then
 						AgentsWaitFolderEnd
@@ -285,13 +287,13 @@
 			esac
 			## A wait whose directory was taken from under it reads nothing any more: it ends here (AgentsWaitLost).
 			if AgentsWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
-			local roundSource roundKind roundTarget roundFn roundQuietFrom roundQuiet roundStaleOk roundIndex=0 roundRc roundEvery roundNow sourceNow roundTtl roundSlowGap="" roundProbeTimeout="" roundReadBound="" roundSecondsLeft="" roundCacheWait roundCacheUntil
+			local roundSource roundKind roundTarget roundFn roundQuietFrom roundQuiet roundStaleOk roundIndex=0 roundRc roundEvery roundNow sourceNow roundTtl roundSlowGap="" roundProbeTimeout="" roundReadBound="" roundSecondsLeft="" roundCacheWait roundCacheUntil roundDenial
 			roundNow=$(( waitStart + SECONDS - waitSecs0 ))
-			## ONE CLOCK A ROUND: the probes read agentsWaitRoundNow where it is set, and fork a date
+			## One clock a round: the probes read agentsWaitRoundNow where it is set, and fork no date.
 			agentsWaitRoundNow="$roundNow"
 			for roundSource in $waitSources ; do
 				roundIndex=$(( roundIndex + 1 ))
-				## A round reads every source it holds (MAGIC.md, THE RETURN BOUND): a hit does not end it, so a return carries the floor and the
+				## A hit does not end the round, which reads every source; only a later round stops at a spent bound.
 			[ "$waitRound" = "1" ] || [ -z "$waitDeadline" ] || [ "${waitTimeout:-0}" = "0" ] || [ $(( waitStart + SECONDS - waitSecs0 )) -lt "$waitDeadline" ] || break
 				roundKind="${roundSource%%:*}"
 				roundTarget="${roundSource#*:}"
@@ -299,7 +301,7 @@
 				roundEvery="${agentsWaitKindEvery#*"$roundKind:"}"
 				roundEvery="${roundEvery%% *}"
 				## A kind the list does not name is read every round.
-				case "$roundEvery" in ''|*[!0123456789]*) roundEvery=1 ;; esac
+				case "$roundEvery" in ''|*[!0-9]*) roundEvery=1 ;; esac
 				[ "$waitRound" = "1" ] || [ $(( ( waitRound - 1 ) % roundEvery )) = "0" ] || continue
 				## While the previous check of a source is inside its TTL the source is skipped, and a source skipped so is not one never read.
 				case "$roundKind" in
@@ -329,7 +331,7 @@
 								case "$waitTtls" in *" $roundSource="*) roundTtl="${waitTtls#* $roundSource=}" ; roundTtl="${roundTtl%% *}" ;; esac
 								## The source backs off while it brings nothing, from its TTL to twenty times it -- quiet from its floor, or from this wait's start where the floor is older.
 								roundQuietFrom="${waitFloorOf[$roundIndex]%%.*}"
-								case "$roundQuietFrom" in ''|*[!0123456789]*) roundQuietFrom="$waitStart" ;; *) [ "$roundQuietFrom" -ge "$waitStart" ] || roundQuietFrom="$waitStart" ;; esac
+								case "$roundQuietFrom" in ''|*[!0-9]*) roundQuietFrom="$waitStart" ;; *) [ "$roundQuietFrom" -ge "$waitStart" ] || roundQuietFrom="$waitStart" ;; esac
 								roundQuiet=$(( roundNow - roundQuietFrom ))
 								[ "$roundQuiet" -ge 0 ] || roundQuiet=0
 								[ "$roundQuiet" -le $(( roundTtl * 200 )) ] || roundQuiet=$(( roundTtl * 200 ))
@@ -349,7 +351,7 @@
 						;;
 					esac
 				fi
-				## A round reads every source it holds. A scan not yet begun stays unbegun once something has arrived, or once the bound has passed
+				## A scan not yet begun stays unbegun once something has arrived, or once the bound passed within this round.
 				if [ "$roundKind" = "scan" ] && { [ "$waitOutcome" = "RECEIVED" ] || { [ "$waitRound" != "1" ] && [ -n "$waitDeadline" ] && [ "$roundNow" -lt "$waitDeadline" ] && [ $(( waitStart + SECONDS - waitSecs0 )) -ge "$waitDeadline" ] ; } ; } ; then
 					continue
 				fi
@@ -371,12 +373,12 @@
 				roundStaleOk=""
 				## A call that waits no longer than the source's TTL takes what is ready, and so does a later round near its bound.
 				case "$roundKind" in slack|ask|replies|dms)
-					case "${waitTimeout:-}" in ''|*[!0123456789]*) ;; *) [ "$waitTimeout" -gt "${waitRoundTtl[$roundIndex]:-0}" ] || roundStaleOk="true" ;; esac
+					case "${waitTimeout:-}" in ''|*[!0-9]*) ;; *) [ "$waitTimeout" -gt "${waitRoundTtl[$roundIndex]:-0}" ] || roundStaleOk="true" ;; esac
 					[ "$waitRound" = "1" ] || [ -z "$waitDeadline" ] || [ $(( waitDeadline - sourceNow )) -ge 2 ] || roundStaleOk="true"
 				;; esac
 				## A probe past the bound is never cut short, but it no longer holds the call: a costly probe is handed to the task wrapper.
 				roundProbeTimeout=""
-				## THE SOURCE'S OWN BOUND: a source not yet read in this call gets its whole read bound; one read already gets what is
+				## A source not yet read in this call gets its whole read bound; one read already gets what is left.
 				roundReadBound="$waitReadBoundBase"
 				case "$waitReadSources" in
 					*"[$roundSource]"*)
@@ -395,10 +397,10 @@
 				esac
 				## A wrapper is never given the last second, because below two seconds the round reads that source in line instead.
 				case "$roundProbeTimeout" in
-					''|*[!0123456789]*) roundProbeTimeout="" ;;
+					''|*[!0-9]*) roundProbeTimeout="" ;;
 					*) [ "$roundProbeTimeout" -ge 2 ] || roundProbeTimeout="" ;;
 				esac
-				## CACHE-ONLY WHERE A COMMS THREAD IS LIVE: with none (a check rig, a rig whose thread ended) a cache-only read waits on a cache
+				## Cache-only where a comms thread is live: with none, such a read would wait on a cache nobody fills.
 				if [ -z "${waitCacheOnly:-}" ] ; then
 					waitCacheOnly="${MDAT_WAIT_CACHE_ONLY:-}"
 					if [ -z "$waitCacheOnly" ] ; then
@@ -406,7 +408,7 @@
 						if AgentsToolsSessionCommsLive > /dev/null 2>&1 ; then waitCacheOnly=true ; else waitCacheOnly=false ; fi
 					fi
 				fi
-				## A Wait's reads are of the comms cache alone (MDAT_COMMS_CACHE_ONLY): the one comms thread ingests, and no probe calls Slack, so
+				## Where reads are not cache-only, a bounded probe is handed to the task wrapper.
 				if [ -n "$roundProbeTimeout" ] && [ "$waitCacheOnly" != "true" ] ; then
 					type AgentsToolsTaskCall > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ToolTask.include"
 					## With no session id set, the task call runs the probe in line with no bound, so this wait passes its own session id.
@@ -430,7 +432,7 @@
 						case "$waitReadSources" in *"[$roundSource]"*) ;; *) roundCacheWait=$(( roundReadBound < 30 ? roundReadBound : 30 )) ;; esac
 					fi
 					[ "$roundCacheWait" = 0 ] || roundCacheUntil=$(( sourceNow + roundCacheWait ))
-					## THE BUDGET IS ONE MOMENT FOR THE WHOLE PROBE (MDAT_COMMS_CACHE_WAIT_UNTIL): a probe over several folders shares it, so a round never
+					## The wait budget is one moment for the whole probe, shared by all its folders.
 					MDAT_SLACK_READ_BOUND_SECONDS="$roundReadBound" MDAT_COMMS_CACHE_ONLY="$waitCacheOnly" MDAT_COMMS_CACHE_WAIT_SECONDS="$roundCacheWait" MDAT_COMMS_CACHE_WAIT_UNTIL="$roundCacheUntil" MDAT_COMMS_CACHE_STALE_OK="$roundStaleOk" MDAT_SLACK_THREAD_CACHE_SECONDS="$waitCacheTtl" "$roundFn" "$memberName" "$roundTarget" "${waitFloorOf[$roundIndex]}" "$waitDir/now.$roundIndex" "${waitAddressee% }" "$waitIncludeOwn" "$waitDir/base.$roundIndex" || roundRc=$?
 				fi
 				## A source denied by a permission is an error of its own, said in the header, and is not a source never read.
@@ -439,13 +441,16 @@
 					if AgentsWaitLost "$waitDir" ; then waitOutcome="LOST" ; break ; fi
 					case "$waitPermissionErrors" in
 						*"[$roundSource]"*) ;;
-						*) waitPermissionErrors="$waitPermissionErrors[$roundSource] $( head -1 "$waitDir/now.$roundIndex.permission" 2> /dev/null )"$'\n' ;;
+						*)
+							roundDenial="" ; { IFS= read -r roundDenial < "$waitDir/now.$roundIndex.permission" ; } 2> /dev/null || :
+							waitPermissionErrors="$waitPermissionErrors[$roundSource] $roundDenial"$'\n'
+						;;
 					esac
 					case "$waitReadSources" in *"[$roundSource]"*) ;; *) waitReadSources="$waitReadSources[$roundSource] " ;; esac
 					: > "$waitDir/now.$roundIndex"
 					continue
 				fi
-				## A SOURCE THE CACHE DOES NOT SERVE YET (rc 5): the comms service thread has not pulled it, and the probe made no call of its own,
+				## rc 5: the comms thread has not pulled this source, so it stays unread and its check stamp is taken back.
 				[ "$roundRc" != "5" ] || { waitProbedAt[$roundIndex]=0 ; continue ; }
 				if [ "$roundRc" != "0" ] ; then
 					## A probe that missed what this wait itself wrote is no unreachable source: the wait ends on it.
@@ -500,7 +505,7 @@
 				if ! AgentsWaitSameFile "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" \
 					&& { LC_ALL=C grep -q '[^[:space:]]' "$waitDir/now.$roundIndex" 2> /dev/null || case " $agentsWaitKindEmptyBaseline slack process " in *" $roundKind "*) false ;; *) true ;; esac ; } \
 					&& case " $agentsWaitKindArrivalsOnly " in
-						*" $roundKind "*) LC_ALL=C awk 'FILENAME == ARGV[1] { seen[$0] = 1 ; next ; } !( $0 in seen ) { added = 1 ; exit ; } END { exit !added ; }' "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" ;;
+						*" $roundKind "*) LC_ALL=C awk 'FILENAME == ARGV[1] { baseLines[$0] = 1 ; next ; } !( $0 in baseLines ) { hasAdded = 1 ; exit ; } END { exit !hasAdded ; }' "$waitDir/base.$roundIndex" "$waitDir/now.$roundIndex" ;;
 						*) true ;;
 					esac \
 					&& { [ "$roundKind" != "replies" ] || LC_ALL=C grep -q -E -e '^[0-9]+\.[0-9]+ \| ' -e '^reactions on your post ' "$waitDir/now.$roundIndex" 2> /dev/null ; } ; then
@@ -524,7 +529,7 @@
 			## Unbounded, a first round that read no source at all returns TIMEOUT with WAIT-NEVER-READ at once.
 			[ -n "$waitDeadline" ] || [ -n "$waitReadSources" ] || break
 
-			## The wake marker was written, so every source, scans included, is read again now with no sleep first. Past the bound a wake
+			## The wake marker was written, so every source is read again now; past the bound that is granted once.
 			if [ -n "$waitWakeSeen" ] && { [ -z "$waitDeadline" ] || [ "$waitNow" -lt "$waitDeadline" ] || [ -z "${waitWakeGraced:-}" ] ; } ; then
 				[ -z "$waitDeadline" ] || [ "$waitNow" -lt "$waitDeadline" ] || waitWakeGraced=1
 				waitWakeSeen=""
@@ -544,7 +549,7 @@
 			if [ -n "$waitDeadline" ] && [ "$waitNow" -ge "$waitDeadline" ] ; then
 				break
 			fi
-			## THE NAP IS THE NEAREST PENDING CHECK, never longer than the caller's own interval: with nothing due a
+			## The nap is the nearest pending check, never longer than the caller's own interval.
 			waitNap="$waitPoll"
 			## A wait woken by pokes naps its long fallback: the interval was not named, the nap is a fifo, and no source is one that no writer pokes.
 			if [ -n "$waitNapFifo" ] && [ "$waitBackoff" = "true" ] && [ "$waitNap" -lt "${agentsWaitIdleSeconds:-0}" ] 2> /dev/null ; then
@@ -555,7 +560,7 @@
 				napIndex=$(( napIndex + 1 ))
 				[ -n "${waitRoundTtl[$napIndex]:-}" ] || { AgentsToolsSourceTtlInto napNext "$roundPlanSource" ; waitRoundTtl[$napIndex]="$napNext" ; }
 				napNext="${waitRoundTtl[$napIndex]}"
-				case "$napNext" in ''|*[!0123456789]*|0) continue ;; esac
+				case "$napNext" in ''|*[!0-9]*|0) continue ;; esac
 				napGap=$(( ${waitProbedAt[$napIndex]:-0} + napNext - waitNow ))
 				[ "$napGap" -gt 0 ] || napGap=1
 				[ "$waitNap" -le "$napGap" ] || waitNap="$napGap"

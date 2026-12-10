@@ -64,7 +64,7 @@ case "$1" in
 		local targetMember="${sendTarget#client:}" targetMemberId="" wakeMember=""
 		targetMember="${targetMember%%:*}"
 		case "$targetMember" in
-			event-track|event-alert|magic-team|human-owner|session-current|session-parent|''|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*) ;;
+			event-track|event-alert|magic-team|human-owner|session-current|session-parent|''|*[!a-z0-9-]*) ;;
 			*)
 				type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 				if AgentsToolsTeamMemberDirectory "$targetMember" > /dev/null ; then
@@ -103,7 +103,7 @@ case "$1" in
 				IFS= read -r runDuty < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" 2> /dev/null || :
 				type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 				case "$runDuty" in ''|*/*|.|..) ;; *) runDutyThread="$( AgentsSessionThread "$runDuty" )" || : ;; esac
-				case "$runDutyThread" in [CDG][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*:[0123456789]*.[0123456789]*) ;; *) runDutyThread="" ;; esac
+				case "$runDutyThread" in [CDG][A-Z0-9]*:[0-9]*.[0-9]*) ;; *) runDutyThread="" ;; esac
 				local runWhere=""
 				type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
 				for runWhere in session-current session-parent $runDutyThread human-owner ; do
@@ -125,7 +125,7 @@ case "$1" in
 			IFS= read -r runDuty < "${MMDAPP:-/nonexistent}/.local/agents/schedule/duty-session/magic-coordinator" 2> /dev/null || :
 			type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 			case "$runDuty" in ''|*/*|.|..) ;; *) runDutyThread="$( AgentsSessionThread "$runDuty" )" || : ;; esac
-			case "$runDutyThread" in [CDG][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*:[0123456789]*.[0123456789]*) ;; *) runDutyThread="" ;; esac
+			case "$runDutyThread" in [CDG][A-Z0-9]*:[0-9]*.[0-9]*) ;; *) runDutyThread="" ;; esac
 			local runFallback=""
 			[ "$sendTarget" != session-current ] || runFallback=session-parent
 			for runFallback in $runFallback $runDutyThread human-owner ; do
@@ -144,11 +144,11 @@ case "$1" in
 		local outsideOwner=""
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 		outsideOwner="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || :
-		case "$outsideOwner" in [UW][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*) ;; *) outsideOwner="$( AgentsSlackIdentityId human-owner )" ;; esac
+		case "$outsideOwner" in [UW][A-Z0-9]*) ;; *) outsideOwner="$( AgentsSlackIdentityId human-owner )" ;; esac
 		if [ "$sendTarget" = "human-owner" ] ; then
 			case " $* " in *" --update-ts "*|*" --told "*) ;; *)
 				local ownerOwed="" ownerAge="${MDAT_OWED_REPLY_SECONDS:-1800}"
-				case "$ownerAge" in ''|*[!0123456789]*|0) ownerAge=1800 ;; esac
+				case "$ownerAge" in ''|*[!0-9]*|0) ownerAge=1800 ;; esac
 				[ -z "$outsideOwner" ] || AgentsToolsOwedRepliesNewest ownerOwed "$memberName" "" "$outsideOwner" "$(( 10#$ownerAge * 3 ))" || ownerOwed=""
 				if [ -n "$ownerOwed" ] ; then
 					sendTarget="$ownerOwed"
@@ -206,9 +206,9 @@ case "$1" in
 		## A top-level post where a reply is owed goes into that thread, else into the thread this session was started for.
 		local answerWhere="" answerWhy="" answerAge="${MDAT_OWED_REPLY_SECONDS:-1800}"
 		if [ -z "$threadTs" ] ; then
-			case "$sendChannel" in [CDG][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*)
+			case "$sendChannel" in [CDG][A-Z0-9]*)
 				case " $* " in *" --update-ts "*|*" --told "*) ;; *)
-					case "$answerAge" in ''|*[!0123456789]*|0) answerAge=1800 ;; esac
+					case "$answerAge" in ''|*[!0-9]*|0) answerAge=1800 ;; esac
 					if AgentsToolsOwedRepliesNewest answerWhere "$memberName" "$sendChannel" "" "$(( 10#$answerAge * 3 ))" ; then
 						answerWhy="the person asked in the thread slack:$answerWhere"
 					elif AgentsToolsRequestThreadInto answerWhere && [ "${answerWhere%%:*}" = "$sendChannel" ] ; then
@@ -224,7 +224,7 @@ case "$1" in
 			;; esac
 		fi
 		local outsideParty="" outsideIdentityKnown=""
-		case "$sendChannel" in D[ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*)
+		case "$sendChannel" in D[A-Z0-9]*)
 			case "$memberName" in client-*) ;; *)
 				## The party of a direct conversation is read from the session's kept roster before any call.
 				type AgentsToolsCommsSlackConversationPartyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.include" || return 1
@@ -277,9 +277,9 @@ case "$1" in
 			fi
 			[ -z "$sendStackFrame" ] || sendOrigin="$sendStackFrame"
 			sendOrigin="${sendOrigin%.routine.md}" ; sendOrigin="${sendOrigin#*.}"
-			case "$sendOrigin" in *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) sendOrigin="" ;; esac
+			case "$sendOrigin" in *[!A-Za-z0-9._-]*) sendOrigin="" ;; esac
 			sendForMember="${sendForMember#user-}"
-			case "$sendForMember" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) sendForMember="" ;; esac
+			case "$sendForMember" in ''|*[!A-Za-z0-9._-]*) sendForMember="" ;; esac
 			[ -z "$sendForMember" ] || sendForMember="user-$sendForMember"
 		else
 			sendOrigin="console"
@@ -329,7 +329,7 @@ case "$1" in
 				## --update-ts edits one message of the acting identity in place, with the same text, blocks, author line and floor.
 				--update-ts)
 					case "${2:-}" in
-						''|*[!0123456789.]*)
+						''|*[!0-9.]*)
 							echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --update-ts needs the ts of the message to edit, got: ${2:-<none>}" >&2
 							set +e ; return 1
 						;;
@@ -462,8 +462,8 @@ case "$1" in
 		[ "$identityAsBot" = "true" ] || [ "$routineAuthored" = "true" ] || [ -z "$memberUserToken" ] || sendIdentity="user"
 		## A channel only the bot is in is posted under the bot at once, by the party roster.
 		case "$sendChannel:$memberName" in
-			[CG][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*:client-*) ;;
-			[CG][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*:*)
+			[CG][A-Z0-9]*:client-*) ;;
+			[CG][A-Z0-9]*:*)
 				type AgentsToolsCommsSlackConversationPartyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.include" || return 1
 				AgentsToolsCommsSlackConversationPartyInto outsideIdentityKnown "" "$memberName" "$sendChannel" || :
 			;;
@@ -603,7 +603,7 @@ case "$1" in
 				fi
 				replyAuthor="$( printf '%s\n' "$rpMessage" | LC_ALL=C awk -v path=messages.0.user -v optional=1 -v dialect=slack \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || replyAuthor=""
-				case "$replyAuthor" in U[ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*) ;; *) replyAuthor="" ;; esac
+				case "$replyAuthor" in U[A-Z0-9][A-Z0-9]*) ;; *) replyAuthor="" ;; esac
 				## A message a bot posted (the team's own bot, an integration) answers to no person: the addressee stays the caller's.
 				! [[ "$rpMessage" == *'"bot_id":"'* || "$rpMessage" == *'"subtype":"bot_message"'* ]] || replyAuthor=""
 				## Nor does one Slack itself posted to: USLACKBOT is Slack's own account, in no member's row and no contact's.
@@ -642,7 +642,7 @@ case "$1" in
 			local dmParties="" dmInfo="" dmIsMpim="" dmSelfId="" dmParty="" dmIndex=0 dmKept=""
 			local dmArgs
 			case "$sendChannel" in
-				U[ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*)
+				U[A-Z0-9][A-Z0-9]*)
 					dmParties=" $sendChannel"
 				;;
 				*)
@@ -695,7 +695,7 @@ case "$1" in
 		fi
 		if [ -n "$addressToList" ] && [ "$addressInferred" != "true" ] ; then
 			case "$sendChannel" in
-				D[ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*)
+				D[A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9]*)
 					local imArgs imParty imWho
 					imArgs=( "$memberName" --api conversations.info --resolve-target "$sendChannel" )
 					[ "$sendIdentity" != "bot" ] || imArgs+=( --identity bot )
@@ -706,7 +706,7 @@ case "$1" in
 						local imKept="" imSwapped=""
 						for imWho in $addressToList ; do
 							case "$imWho" in
-								U[ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*)
+								U[A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9][A-Z0-9]*)
 									if [ "$imWho" != "$imParty" ] ; then
 										imSwapped="$imSwapped $imWho" ; imWho="$imParty"
 									fi
@@ -741,7 +741,7 @@ case "$1" in
 			fi
 			local addrKind=""
 			case "$addrWho" in
-				*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*) ;;
+				*[!A-Z0-9]*) ;;
 				U????????*) addrKind="account" ;;
 				C????????*|D????????*|G????????*) addrKind="place" ;;
 				U??*) [ "$addressInferred" != "true" ] || addrKind="account" ;;
@@ -786,7 +786,7 @@ case "$1" in
 						if [ -n "$addrRecord" ] ; then
 							addrIds="$( LC_ALL=C awk '/^slack-id: / { wordCount = split( substr( $0, 11 ), idWords, /[, ]/ ) ; for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) { idWord = idWords[wordAt] ; if ( sub( /^[^:]*:/, "", idWord ) && idWord ~ /^U[A-Z0-9]+$/ && length( idWord ) >= 9 && ! ( idWord in idSeen ) ) { idSeen[idWord] = 1 ; printf "%s%s", idGap, idWord ; idGap = "\n" ; } } }' <<< "$addrRecord" )"
 							case "$addrIds" in
-								U*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*|"")
+								U*[!A-Z0-9]*|"")
 									echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --address-to '$addrWho': the contact record holds ${addrIds:+more than one Slack id}${addrIds:-no Slack id}, so the person cannot be addressed here. Nothing was sent. Send it again with --address-to set to their Slack account id, as the user field of their message in --slack-read shows it." >&2
 									set +e ; return 1
 								;;
@@ -1058,7 +1058,7 @@ case "$1" in
 			if [ -n "$sentRecent" ] ; then
 				while IFS=$'\t' read -r sentAt sentTo sentText ; do
 					[ "$sentTo" = "$sentKey" ] && [ "$sentText" = "$sentSum" ] || continue
-					case "$sentAt" in ''|*[!0123456789]*) continue ;; esac
+					case "$sentAt" in ''|*[!0-9]*) continue ;; esac
 					if [ $(( sentNow - sentAt )) -lt 1800 ] ; then
 						echo "⛔ ERROR: $MDSC_CMD --slack-send-message: the same message was sent to $sentKey $(( ( sentNow - sentAt ) / 60 )) minutes ago: a repeat is a loop, not a correction. Say the new thing, or pass --again where the repeat is meant. Nothing was posted." >&2
 						set +e ; return 1
@@ -1090,7 +1090,7 @@ case "$1" in
 				rmdir "$sendLogDir/comms-slack-send.migrate.lock" 2>/dev/null || :
 			fi
 			sendLog="$sendLogDir/comms-slack-send.${logStamp:0:4}-${logStamp:4:2}.log"
-			local logReason="${2//[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.:=\/ -]/_}"
+			local logReason="${2//[!a-zA-Z0-9_.:=\/ -]/_}"
 			{ { [ -d "$sendLogDir" ] || mkdir -p "$sendLogDir" ; } && printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$logStamp" "$memberName" "$sendTarget" "$sendChannel" "$sendIdentity" "$1" "$logReason" "${logSession:--}" >> "$sendLog" ; } 2>/dev/null \
 				|| echo "⚠️ WARNING: $MDSC_CMD --slack-send-message: could not append this send's outcome to $sendLog" >&2
 		}
@@ -1121,13 +1121,13 @@ case "$1" in
 			authNow="$( date +%s )"
 			[ ! -f "$authCache" ] || { read -r authCacheAt authCacheId ; } 2> /dev/null < "$authCache" || authCacheAt=""
 			case "$authCacheAt:$authCacheId" in
-				[0123456789]*:U[ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*) [ $(( authNow - authCacheAt )) -ge 86400 ] || authUserId="$authCacheId" ;;
+				[0-9]*:U[A-Z0-9]*) [ $(( authNow - authCacheAt )) -ge 86400 ] || authUserId="$authCacheId" ;;
 			esac
 			if [ -z "$authUserId" ] ; then
 				authResp="$( curl -sS --connect-timeout 10 --max-time 120 https://slack.com/api/auth.test -H @- <<< "$authHeader" 2>&1 )" || :
 				authUserId="$( printf '%s\n' "$authResp" | LC_ALL=C awk -v path=user_id -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || authUserIdRc=$?
 				case "$authUserIdRc:$authUserId" in
-					0:U[ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*) { mkdir -p "${authCache%/*}" && authTmp="$( mktemp "$authCache.XXXXXX" )" && printf '%s %s\n' "$authNow" "$authUserId" > "$authTmp" && mv -f "$authTmp" "$authCache" ; } 2> /dev/null || : ;;
+					0:U[A-Z0-9]*) { mkdir -p "${authCache%/*}" && authTmp="$( mktemp "$authCache.XXXXXX" )" && printf '%s %s\n' "$authNow" "$authUserId" > "$authTmp" && mv -f "$authTmp" "$authCache" ; } 2> /dev/null || : ;;
 				esac
 			fi
 			if [ "$authUserIdRc" != "0" ] || [ -z "$authUserId" ] ; then
@@ -1164,7 +1164,7 @@ case "$1" in
 			type AgentsToolsSessionCommsLockHolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionCommsLive.include"
 			AgentsToolsSessionCommsLockHolderInto asyncPid "$MMDAPP/.local/agents/comms/lock" || :
 			asyncPid="${asyncPid%% *}"
-			case "$asyncPid" in ''|*[!0123456789]*) asyncPid="" ;; esac
+			case "$asyncPid" in ''|*[!0-9]*) asyncPid="" ;; esac
 			## Only a thread the chat files already carry is queued; any other is a person's and is posted before returning.
 			if { [ "$( AgentsToolsSessionChatThread "$chatKey" 2> /dev/null )" = "$sendChannel:$threadTs" ] || [ -n "$chatCopies" ] ; } && [ -n "$asyncPid" ] && kill -0 "$asyncPid" 2> /dev/null ; then
 				AgentsToolsSessionChatStamp "$chatKey" "$chatNo" - "$sendChannel:$threadTs" 2> /dev/null || :
@@ -1326,7 +1326,7 @@ case "$1" in
 						| LC_ALL=C awk -v path=user_id -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" )" || :
 				fi
 				case "$swapUserId" in
-					U[ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*)
+					U[A-Z0-9]*)
 						botTokenSource=""
 						sendIdentity="user"
 						sendToken="$memberUserToken"

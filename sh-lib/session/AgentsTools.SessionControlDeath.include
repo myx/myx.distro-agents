@@ -36,8 +36,7 @@ AgentsToolsSessionControlDeathMark(){ ## line, name of the mark
 	return 0
 }
 
-## How many marks of one name a line keeps, `none` not counted: the counts of `asked`, `answer`
-## and `not` say where a death stands.
+## How many marks of one name a line keeps, `none` not counted: `asked`, `answer` and `not` say where a death stands.
 AgentsToolsSessionControlDeathCount(){ ## line, name of the mark
 	local countWords countWord countFound=0
 	read -r -a countWords <<< "${1:-}"
@@ -47,8 +46,7 @@ AgentsToolsSessionControlDeathCount(){ ## line, name of the mark
 	printf '%s\n' "$countFound"
 }
 
-## rc 0: the control thread of that session lives and keeps that run as an unsettled death, so
-## the run is that thread's alone to tell and to ask about.
+## rc 0: the session's control thread lives and keeps that run as an unsettled death, its alone to tell and ask about.
 AgentsToolsSessionControlDeathHeld(){ ## session id, run id
 	local heldLine
 	heldLine="$( AgentsToolsSessionControlDeathLine "${1:-}" "${2:-}" )" || return 1
@@ -71,8 +69,7 @@ AgentsToolsSessionControlDeathRecordMark(){ ## spawn record file, header, value
 	printf '%s\n' "$markBody" | AgentsSpawnRecordWrite "$markFile"
 }
 
-## The record of a dead run closed as ended without close, with the dispatch item it links, as
-## the advance pass closes one. rc 0: the record is closed so.
+## A dead run's record closed as ended without close, with its dispatch item, as the advance pass does. rc 0 closed.
 AgentsToolsSessionControlDeathClose(){ ## record file
 	local closeRecord="$1" closeRun closeOutput closeField closeItem closeState closePath closeSpawn closeTarget
 	[ -f "$closeRecord" ] || return 1
@@ -80,8 +77,9 @@ AgentsToolsSessionControlDeathClose(){ ## record file
 	closeRun="${closeRecord##*/}" ; closeRun="${closeRun%.spawn.md}"
 	[ "$( AgentsToolsFrontmatterKey "$closeRecord" status )" = "spawn-started" ] || return 1
 	## A record the kill marked and its live shell still owes is that shell's to close, with its own word.
-	type AgentsToolsRunRecordedSupervisor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
-	[ -z "$( AgentsToolsFrontmatterKey "$closeRecord" killed-at )" ] || [ "$( AgentsToolsRunRecordedSupervisor "$closeRecord" )" != "alive" ] || return 1
+	[ -z "$( AgentsToolsFrontmatterKey "$closeRecord" killed-at )" ] \
+		|| { type AgentsToolsRunRecordedSupervisor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include" ; [ "$( AgentsToolsRunRecordedSupervisor "$closeRecord" )" != "alive" ] ; } \
+		|| return 1
 type AgentsToolsSpawnProxyCloseSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
 	AgentsToolsSpawnProxyCloseSandbox "$closeRecord" "$agentsSessionControlDeathOutcome" unknown
 	[ "$( AgentsToolsFrontmatterKey "$closeRecord" status )" = "spawn-$agentsSessionControlDeathOutcome" ] || return 1
@@ -113,8 +111,7 @@ AgentsToolsSessionControlDeathText(){ ## heading under `# Death`
 	ASKP_BLOCK="Death/$1" AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null
 }
 
-## For the review wait limit: `open` while a death question of the session is open, else the
-## epoch the last one was closed at, else nothing.
+## For the review wait limit: `open` while a death question is open, else the epoch the last closed, else nothing.
 AgentsToolsSessionControlDeathQuestion(){ ## session id
 	local questionFile questionLine questionWords questionWord questionId questionRecord questionAt questionLast=""
 	case "${1:-}" in ''|-|.|..|*/*) return 0 ;; esac
@@ -134,7 +131,7 @@ AgentsToolsSessionControlDeathQuestion(){ ## session id
 				return 0
 			fi
 			questionAt="$( AgentsToolsFrontmatterKey "$questionRecord" resolved-epoch )"
-			case "$questionAt" in ''|*[!0123456789]*|????????????*) continue ;; esac
+			case "$questionAt" in ''|*[!0-9]*|????????????*) continue ;; esac
 			[ -n "$questionLast" ] && [ "$questionLast" -ge "$questionAt" ] || questionLast="$questionAt"
 		done
 	done 2> /dev/null < "$questionFile"
@@ -142,8 +139,7 @@ AgentsToolsSessionControlDeathQuestion(){ ## session id
 	return 0
 }
 
-## Asks about one death: one post, its pending-reply record and its emoji, each made once whatever
-## ends a try half way. Prints `asked <pending id>`, rc 0; else `failed <why>`, rc 1.
+## One post, record and emoji, each once. rc 0 `asked <id>`, else `failed <why>`; 6th-10th are for a question asked again.
 AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is asked (a thread `<channel>:<ts>`, or magic-team), whom it is asked, the item of the run (may be empty); then, for a question asked again: its number, the answer that was not carried out, why, how many times in a row where that is three or more (else empty), the item that was put back in review (may be empty)
 	local askSession="$1" askRecord="$2" askWhere="$3" askWhom="$4" askItem="${5:-}" askTry="${6:-1}" askFailed="${7:-}" askWhy="${8:-}" askRepeat="${9:-}" askBack="${10:-}" askKey
 	local askRun askMember askRole askName askShort="" askQuestion askOptions askContext askBody askOut askChannel askTs askThread askAddressees askMembers askLine askAsking askId askSent askFound
@@ -165,7 +161,7 @@ AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is ask
 	[ -n "$askName" ] || askShort="${askSession:0:8}"
 	askKey="death:$askRun"
 	case "$askTry" in
-		''|1|*[!0123456789]*)
+		''|1|*[!0-9]*)
 			askQuestion="$( ASKP_F_member="$askMember" ASKP_F_role="$askRole" ASKP_F_session="$askName" ASKP_F_session_id="$askShort" ASKP_F_run="${askRun:0:8}" AgentsToolsSessionControlDeathText question )" || :
 		;;
 		*)
@@ -178,7 +174,8 @@ AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is ask
 	askSent="$MMDAPP/.local/agents/sessions/$askSession/control/post.$askRun.sent"
 	## The question of this death is recorded already: nothing is posted, its emoji are placed again.
 	type AgentsToolsPendingStoreKeyFiles > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
-	askFound="$( AgentsToolsPendingStoreKeyFiles "question-key: $askKey" | LC_ALL=C sed -n '1p' )" || :
+	askFound="$( AgentsToolsPendingStoreKeyFiles "question-key: $askKey" )" || :
+	askFound="${askFound%%$'\n'*}"
 	if [ -n "$askFound" ] ; then
 		askId="${askFound##*/}" ; askId="${askId%.md}"
 		askChannel="$( AgentsToolsAskPostField "$askFound" channel )" ; askTs="$( AgentsToolsAskPostField "$askFound" question-ts )"
@@ -235,8 +232,7 @@ AgentsToolsSessionControlDeathAsk(){ ## session id, record file, where it is ask
 	return 0
 }
 
-## What is due about one death, each step once: tell it, ask about it, read the answer, carry it
-## out. Its result file gets a line a step, which the next tick keeps on the line of the death.
+## What is due about one death, each step once: tell, ask, read, carry out; a line a step into the result file.
 AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result goes to
 	local workSession="$1" workRun="$2" workResult="$3"
 	local workRecord workLine workTold workAsked workField workItem="" workState workParent workThread workWhere="" workWhom="" workLives="" workOwner workOut workStamp workAskRecord
@@ -369,8 +365,7 @@ AgentsToolsSessionControlDeathWork(){ ## session id, run id, the file its result
 	return 0
 }
 
-## An answer that could not be carried out leaves the death with its reviewer: asked again, once
-## a failure, where and whom the question before was.
+## An answer that could not be carried out: asked again, once a failure, where and whom the question before was.
 AgentsToolsSessionControlDeathAgain(){ ## session id, record file, the line of the death, the record of the question before, the file its result goes to
 	local againSession="$1" againRecord="$2" againLine="$3" againBefore="$4" againResult="$5"
 	local againWhere againWhom againItem againWords againWord againRest againTries=0 againSame=0 againLast="" againOption="" againBack="" againReason="" againOut againId
@@ -404,8 +399,7 @@ AgentsToolsSessionControlDeathAgain(){ ## session id, record file, the line of t
 	return 0
 }
 
-## Carries out the answer in the name of who was asked, and tells what was done. The result is
-## `done: <answer>`, or `back: <item>` and `failed: <why>`, after which it is asked again.
+## Carries out the answer and tells it: `done: <answer>`, or `back: <item>` and `failed: <why>`, then asked again.
 AgentsToolsSessionControlDeathAct(){ ## session id, record file, the line of the death, the file its result goes to
 	type AgentsToolsBoardItemHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
@@ -526,8 +520,7 @@ AgentsToolsSessionControlDeathAct(){ ## session id, record file, the line of the
 	return 0
 }
 
-## The work about one death in a process group of its own, ended at its bound, so a hanging call
-## holds nothing. Never run inside the thread, which sends no signal.
+## The work on one death in its own process group, ended at its bound; never run inside the thread, which signals none.
 AgentsToolsSessionControlDeathPost(){ ## session id, run id, the bound in seconds
 	local postSession="$1" postRun="$2" postBound="$3" postResult postPid postFrom postGrace postMonitor
 	postResult="$MMDAPP/.local/agents/sessions/$postSession/control/post.$postRun.result"

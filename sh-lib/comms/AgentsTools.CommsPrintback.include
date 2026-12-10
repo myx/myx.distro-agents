@@ -155,7 +155,7 @@ AgentsToolsCommsPrintbackSend(){ ## channel-id, from, addressee... -- the body o
 	esac
 	printbackNo="$( printf '%s' "$printbackBody" | AgentsToolsSessionChatAppend "$printbackSession" "$printbackFrom" "$printbackTo" - "$printbackChannel" printback )" || :
 	case "$printbackNo" in
-		''|*[!0123456789]*)
+		''|*[!0-9]*)
 			echo "⛔ ERROR: $printbackCmd: the chat file of session $printbackSession could not be written -- nothing was sent" >&2
 			return 1
 		;;

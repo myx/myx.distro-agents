@@ -36,7 +36,7 @@ AgentsToolsOrphanAskSection(){ ## asking member
 		AgentsToolsPendingReplyFieldInto orphanAt "$orphanFile" asked-at
 		orphanAge="-"
 		orphanEpoch="$( printf '%s\n' "$orphanAt" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
-		case "$orphanEpoch" in ''|*[!0123456789]*) ;; *) orphanAge="$(( ( orphanNow - orphanEpoch ) / 60 ))m" ;; esac
+		case "$orphanEpoch" in ''|*[!0-9]*) ;; *) orphanAge="$(( ( orphanNow - orphanEpoch ) / 60 ))m" ;; esac
 		orphanRows="$orphanRows- ${orphanKey%.md} to $orphanTo item ${orphanItem:--} asked ${orphanAt:--} age=$orphanAge"$'\n'
 	done <<< "$( LC_ALL=C awk -v asker="$1" '$2 == "ask" && $4 == asker && $5 == "reply-pending" { print $1 ; }' "$MMDAPP/.local/agents/pending-replies.registry" 2> /dev/null )"
 	printf '\n## open asks of %s that no live run can answer\n\n' "$1"

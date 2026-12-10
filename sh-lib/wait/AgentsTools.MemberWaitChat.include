@@ -6,6 +6,8 @@
 ## Sourced by --wait-for-input for a source of its kind, and by a caller that needs one probe of it.
 ## Its helpers shared with the other probes are in AgentsTools.MemberWaitCore.include.
 ##
+## loaded here, in the wait's own process: a probe runs in a subshell each round, which would parse it again every time
+type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 
 ## THE SESSION CHAT FILE AS A SOURCE: `chat:<session>`, the floor of a run beside the replies to its own posts. It reads
 ## the file (AgentsTools.SessionChat.include) from the pointer of the member forward, in full, the executor of the session every
@@ -27,9 +29,9 @@ AgentsWaitChatTopUp(){ ## member, session, thread (channel:ts), a name for the r
 	[ -z "${agentsWaitTopUpAt:-}" ] || [ $(( SECONDS - agentsWaitTopUpAt )) -ge 5 ] || return 0
 	agentsWaitTopUpAt="$SECONDS"
 	topNow="${roundNow:-}"
-	case "$topNow" in ''|*[!0123456789]*) topNow="$( date +%s )" ;; esac
+	case "$topNow" in ''|*[!0-9]*) topNow="$( date +%s )" ;; esac
 	topLast="$( AgentsToolsSessionChatPointer "$2" "topup:$3" )" || topLast=0
-	case "$topLast" in ''|*[!0123456789]*) topLast=0 ;; esac
+	case "$topLast" in ''|*[!0-9]*) topLast=0 ;; esac
 	AgentsToolsSessionChatNewestInto topNewest "$2" "$3"
 	[ "$topNewest" -le 0 ] || [ "$topNow" -le "$topNewest" ] || topQuiet=$(( topNow - topNewest ))
 	topTtl=$(( 3 + topQuiet / 20 ))
@@ -94,11 +96,11 @@ AgentsWaitProbeChat(){
 AgentsWaitChatCommit(){ ## session, member, the file holding the number
 	local commitNewest="" commitLine commitSeen=""
 	[ -f "$3" ] && IFS= read -r commitNewest < "$3" || return 0
-	case "$commitNewest" in ''|*[!0123456789]*) return 0 ;; esac
+	case "$commitNewest" in ''|*[!0-9]*) return 0 ;; esac
 	type AgentsToolsSessionChatPointerSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	AgentsToolsSessionChatPointerSet "$1" "read:$2" "$commitNewest" max
 	while IFS= read -r commitLine ; do
-		case "$commitLine" in "seen "[0123456789]*) commitSeen="$commitSeen${commitLine#seen } " ;; esac
+		case "$commitLine" in "seen "[0-9]*) commitSeen="$commitSeen${commitLine#seen } " ;; esac
 	done < "$3"
 	type AgentsToolsSessionChatSeen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	[ -z "$commitSeen" ] || AgentsToolsSessionChatSeen "$1" "$2" $commitSeen

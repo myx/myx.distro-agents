@@ -34,7 +34,7 @@ AgentsToolsReleaseWhyInto(){ ## variable name, stage, the tool's output
 ## to the spawn ids it told to go, a line each; rc 1 where a duty still lives at the bound.
 AgentsToolsReleaseDutiesStopInto(){ ## variable name
 	local stopRecord stopSpawn stopList="" stopLeft stopWaited=0 stopBound=1500
-	case "${MDAT_RELEASE_STOP_SECONDS:-}" in ''|*[!0123456789]*) ;; *) stopBound="$MDAT_RELEASE_STOP_SECONDS" ;; esac
+	case "${MDAT_RELEASE_STOP_SECONDS:-}" in ''|*[!0-9]*) ;; *) stopBound="$MDAT_RELEASE_STOP_SECONDS" ;; esac
 	type AgentsToolsScheduleDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.DispatcherSchedule.include"
 	type AgentsToolsLivenessOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"

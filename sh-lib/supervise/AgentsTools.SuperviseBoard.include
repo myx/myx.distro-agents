@@ -112,7 +112,7 @@ AgentsToolsSuperviseBoard(){ ## workspace path, now (epoch)
 					boardEpoch="${boardEpochs%%$'\n'*}" ; boardEpochs="${boardEpochs#*$'\n'}"
 					## As the start pass reads it: a date not yet due holds only beside an unmet condition (AgentsToolsRecheckConditionUnmet).
 					case "$boardEpoch" in
-						''|*[!0123456789]*) printf 'recheck-unreadable %s %s %s\n' "$boardWsName" "$boardKey" "${boardRecheck// /_}" ;;
+						''|*[!0-9]*) printf 'recheck-unreadable %s %s %s\n' "$boardWsName" "$boardKey" "${boardRecheck// /_}" ;;
 						*) if [ "$boardEpoch" -gt "$boardNow" ] && AgentsToolsRecheckConditionUnmet "$boardCondition" ; then boardWhy="recheck=${boardRecheck// /_}" ; fi ;;
 					esac
 				;;

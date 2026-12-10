@@ -245,7 +245,8 @@ A checker reports green on its own counterexample as readily as on a clean subje
 
 ## Comments: quantity and content are two separate checks
 
-- `comment-is-short`: an internal comment is one line, and a header comment a few at most. A longer one is cut. The header is the leading comment run before the first executable line. What a reader of the project must know, its important information and design gotchas, goes in the project's own document. Review asks this of each comment, on every change.
+- `comment-is-short`: an internal comment is one line, and a header comment a few at most. A longer one is cut. The header is the leading comment run before the first executable line. Review asks this of each comment, on every change.
+- `comment-not-moved-to-docs`: a comment that is cut is deleted, never moved into a document. A document that collects comments is as unread as the comments were, and it is loaded by every run that opens it. Only a design gotcha, or a contract the code cannot show, goes to the project's own document, restated as one named entry in the section of its subsystem. No section is added for one file, one function or one check.
 - `comment-durable-fact`: a comment holds a durable fact or convention, per "Rule/instruction/definition/description conventions". It never narrates a past action or explains what changed. A comment can be entirely factual and still too long: the two checks are independent.
 - `comment-no-attribution`: a rule's own line never cites the ruling behind it. The author, the date and the words of the decision stay out.
 - `comment-volume-costs`: an interpreter lexes a file's comments on every pass. A file read often pays for their number, even where each is within its limit.

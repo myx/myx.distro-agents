@@ -4,85 +4,64 @@
 ## Environment contract, stdin content and exit statuses: MAGIC.md, section sh-lib/google/AgentsGoogleApiCall.py.
 
 import json
-import mimetypes
 import os
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-import uuid
 
-TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
-DRIVE_ABOUT = "https://www.googleapis.com/drive/v3/about"
-DRIVE_FILES = "https://www.googleapis.com/drive/v3/files"
-DRIVE_UPLOAD = "https://www.googleapis.com/upload/drive/v3/files"
-SHEETS_BASE = "https://sheets.googleapis.com/v4/spreadsheets"
-FOLDER_MIME = "application/vnd.google-apps.folder"
-DOC_MIME = "application/vnd.google-apps.document"
 ## A multipart upload carries at most 5 MB; past that Drive wants a resumable upload.
 UPLOAD_LIMIT = 5 * 1024 * 1024
 
-CONNECT_TIMEOUT = 120
 
-
-def fail(status, message):
+def fail(exitStatus, failMessage):
     """Every exit path names the op's own question, never just the HTTP fact."""
-    sys.stderr.write("⛔ ERROR: AgentsGoogleApiCall.py: %s\n" % message)
-    sys.exit(status)
+    sys.stderr.write("⛔ ERROR: AgentsGoogleApiCall.py: %s\n" % failMessage)
+    sys.exit(exitStatus)
 
 
-def http_json(url, data=None, headers=None, method=None):
-    """One request, returning parsed JSON.
-
-    Raises HTTPError with the body attached rather than swallowing it -- the
-    body is where Google puts the actual reason (invalid_grant, insufficient
-    scope), and an error that cannot say why is barely better than no error.
-    """
-    request = urllib.request.Request(url, data=data, method=method)
-    for key, value in (headers or {}).items():
-        request.add_header(key, value)
-    with urllib.request.urlopen(request, timeout=CONNECT_TIMEOUT) as response:
-        raw = response.read().decode("utf-8", errors="replace")
-    if not raw.strip():
+def http_json(requestUrl, bodyBytes=None, requestHeaders=None, httpMethod=None):
+    """One request, returning parsed JSON. HTTPError is raised with its body, where Google puts the reason."""
+    urlRequest = urllib.request.Request(requestUrl, data=bodyBytes, method=httpMethod)
+    for headerName, headerValue in (requestHeaders or {}).items():
+        urlRequest.add_header(headerName, headerValue)
+    with urllib.request.urlopen(urlRequest, timeout=120) as urlResponse:
+        responseText = urlResponse.read().decode("utf-8", errors="replace")
+    if not responseText.strip():
         return {}
-    return json.loads(raw)
+    return json.loads(responseText)
 
 
 def exchange_refresh_token(client_id, client_secret, refresh_token):
-    """Trade the stored refresh token for a short-lived access token.
-
-    `invalid_grant` exits 4, apart from other failures: a dead refresh token
-    needs a human to re-consent, while a timeout needs a retry.
-    """
-    body = urllib.parse.urlencode({
-        "client_id": client_id,
-        "client_secret": client_secret,
-        "refresh_token": refresh_token,
-        "grant_type": "refresh_token",
-    }).encode("utf-8")
+    """Trade the refresh token for an access token. invalid_grant exits 4: it needs a new consent, not a retry."""
     try:
-        payload = http_json(
-            TOKEN_ENDPOINT,
-            data=body,
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        apiReply = http_json(
+            "https://oauth2.googleapis.com/token",
+            bodyBytes=urllib.parse.urlencode({
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "refresh_token": refresh_token,
+                "grant_type": "refresh_token",
+            }).encode("utf-8"),
+            requestHeaders={"Content-Type": "application/x-www-form-urlencoded"},
         )
-    except urllib.error.HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")
-        if "invalid_grant" in detail:
+    except urllib.error.HTTPError as apiError:
+        errorDetail = apiError.read().decode("utf-8", errors="replace")
+        if "invalid_grant" in errorDetail:
             fail(4, "the stored GOOGLE_REFRESH_TOKEN is no longer valid "
                     "(invalid_grant). It was revoked, expired, or the account "
                     "password changed. This is NOT a transient failure and a "
                     "retry will not fix it -- the token must be re-issued by "
                     "performing the one-time consent again. Google's own "
-                    "response: %s" % detail.strip())
+                    "response: %s" % errorDetail.strip())
         fail(2, "the OAuth2 refresh-token exchange failed with HTTP %s -- no "
                 "API call was made and the answer is UNKNOWN, not empty. "
-                "Google's own response: %s" % (error.code, detail.strip()))
-    except urllib.error.URLError as error:
+                "Google's own response: %s" % (apiError.code, errorDetail.strip()))
+    except urllib.error.URLError as apiError:
         fail(2, "the OAuth2 refresh-token exchange could not be performed "
                 "(%s) -- no API call was made and the answer is UNKNOWN, not "
-                "empty." % error.reason)
-    access_token = payload.get("access_token")
+                "empty." % apiError.reason)
+    access_token = apiReply.get("access_token")
     if not access_token:
         fail(2, "the OAuth2 refresh-token exchange returned no access_token. "
                 "The answer is UNKNOWN, not empty -- this is a POSITIVE test "
@@ -91,82 +70,65 @@ def exchange_refresh_token(client_id, client_secret, refresh_token):
     return access_token
 
 
-def api_get(access_token, url, question):
+def api_get(access_token, requestUrl, askedQuestion):
     """One authenticated GET. `question` names what the caller actually asked."""
     try:
-        return http_json(url, headers={"Authorization": "Bearer " + access_token})
-    except urllib.error.HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")
-        hint = ""
-        if error.code in (401, 403) and "insufficient" in detail.lower():
-            hint = (" This reads as a SCOPE problem rather than a wrong "
+        return http_json(requestUrl, requestHeaders={"Authorization": "Bearer " + access_token})
+    except urllib.error.HTTPError as apiError:
+        errorDetail = apiError.read().decode("utf-8", errors="replace")
+        errorHint = ""
+        if apiError.code in (401, 403) and "insufficient" in errorDetail.lower():
+            errorHint = (" This reads as a SCOPE problem rather than a wrong "
                     "credential: the refresh token is valid but was minted "
                     "without the scope this call needs. Widening scopes "
                     "requires performing the consent again -- it cannot be "
                     "done by the per-call token exchange.")
         fail(3, "%s -- the call failed with HTTP %s, so the answer is UNKNOWN, "
                 "not empty.%s Google's own response: %s"
-                % (question, error.code, hint, detail.strip()))
-    except urllib.error.URLError as error:
+                % (askedQuestion, apiError.code, errorHint, errorDetail.strip()))
+    except urllib.error.URLError as apiError:
         fail(3, "%s -- the call could not be performed (%s), so the answer is "
-                "UNKNOWN, not empty." % (question, error.reason))
+                "UNKNOWN, not empty." % (askedQuestion, apiError.reason))
 
 
-def tsv_escape(value):
-    """Make one cell safe to place in a tab-separated row, reversibly.
-
-    A cell may legitimately contain a tab or a newline. Emitted raw, it
-    silently becomes a new column or a new row, which corrupts every consumer
-    downstream with nothing to notice it by. The rule is stated here and in the
-    op's own help so a caller can reverse it exactly: backslash first (so the
-    escape character itself round-trips), then tab, carriage return, newline.
-    """
-    if value is None:
+def tsv_escape(cellValue):
+    """One cell made safe for a TSV row, reversibly: backslash first, then tab, carriage return, newline."""
+    if cellValue is None:
         return ""
-    text = value if isinstance(value, str) else str(value)
-    text = text.replace("\\", "\\\\")
-    text = text.replace("\t", "\\t")
-    text = text.replace("\r", "\\r")
-    text = text.replace("\n", "\\n")
-    return text
+    cellText = cellValue if isinstance(cellValue, str) else str(cellValue)
+    cellText = cellText.replace("\\", "\\\\")
+    cellText = cellText.replace("\t", "\\t")
+    cellText = cellText.replace("\r", "\\r")
+    cellText = cellText.replace("\n", "\\n")
+    return cellText
 
 
-def emit_tsv_row(cells):
-    sys.stdout.write("\t".join(tsv_escape(cell) for cell in cells) + "\n")
+def emit_tsv_row(rowCells):
+    sys.stdout.write("\t".join(tsv_escape(cellValue) for cellValue in rowCells) + "\n")
 
 
-def column_letters_to_index(letters):
+def column_letters_to_index(columnLetters):
     """'A' -> 1, 'D' -> 4, 'AA' -> 27. Returns None when not a column ref."""
-    if not letters:
+    if not columnLetters:
         return None
-    total = 0
-    for character in letters:
-        if not character.isalpha():
+    columnIndex = 0
+    for letterChar in columnLetters:
+        if not letterChar.isalpha():
             return None
-        total = total * 26 + (ord(character.upper()) - ord("A") + 1)
-    return total
+        columnIndex = columnIndex * 26 + (ord(letterChar.upper()) - ord("A") + 1)
+    return columnIndex
 
 
 def range_width(a1_range):
-    """Width in columns of an A1 range, or None when it does not fix one.
-
-    Sheets omits trailing empty cells, so a row whose last cells are blank
-    comes back short. The caller named a range and the range defines the width,
-    so the width is recovered here and the rows are padded to it -- otherwise
-    every positional consumer (`awk -F'\\t' '{print $4}'`) silently reads the
-    wrong column with no error at all. When the range does not fix a width
-    (a bare tab name, an open-ended range), this returns None and the caller
-    falls back to the longest row actually returned, which is the most honest
-    answer available.
-    """
+    """Columns of an A1 range, or None. Sheets omits trailing empty cells, so rows are padded to the named width."""
     if not a1_range:
         return None
-    spec = a1_range.split("!")[-1]
-    if ":" not in spec:
+    rangeSpec = a1_range.split("!")[-1]
+    if ":" not in rangeSpec:
         return None
-    start, end = spec.split(":", 1)
-    start_letters = "".join(c for c in start if c.isalpha())
-    end_letters = "".join(c for c in end if c.isalpha())
+    startRef, endRef = rangeSpec.split(":", 1)
+    start_letters = "".join(refChar for refChar in startRef if refChar.isalpha())
+    end_letters = "".join(refChar for refChar in endRef if refChar.isalpha())
     start_index = column_letters_to_index(start_letters)
     end_index = column_letters_to_index(end_letters)
     if start_index is None or end_index is None:
@@ -176,259 +138,212 @@ def range_width(a1_range):
     return end_index - start_index + 1
 
 
-def op_whoami(access_token, _args):
-    """Which account does this refresh token actually belong to?
-
-    THE POINT OF THIS OP. The refresh token IS the acting identity -- a token
-    minted by consenting as the wrong account leaves the member acting as that
-    other person on every call, with correct code and no symptom whatsoever.
-    `about.get` needs no scope beyond the Drive scope already required.
-    Printed as KEY=VALUE lines.
-    """
-    payload = api_get(
+def op_whoami(access_token, _opArgs):
+    """Which account the refresh token acts as: a wrong consent has no other symptom."""
+    apiReply = api_get(
         access_token,
-        DRIVE_ABOUT + "?" + urllib.parse.urlencode({"fields": "user"}),
+        "https://www.googleapis.com/drive/v3/about" + "?" + urllib.parse.urlencode({"fields": "user"}),
         "could not determine which Google account this credential belongs to",
     )
-    user = payload.get("user") or {}
-    if not user.get("emailAddress"):
+    userRecord = apiReply.get("user") or {}
+    if not userRecord.get("emailAddress"):
         fail(3, "the Drive about.get call returned no user record, so the "
                 "acting account is UNKNOWN. This is a POSITIVE test on what is "
                 "present: an empty user is not evidence of an anonymous "
                 "identity, it is evidence the question was not answered.")
-    sys.stdout.write("GOOGLE_ACCOUNT_EMAIL=%s\n" % user.get("emailAddress", ""))
-    sys.stdout.write("GOOGLE_ACCOUNT_NAME=%s\n" % user.get("displayName", ""))
-    sys.stdout.write("GOOGLE_ACCOUNT_ID=%s\n" % user.get("permissionId", ""))
+    sys.stdout.write("GOOGLE_ACCOUNT_EMAIL=%s\n" % userRecord.get("emailAddress", ""))
+    sys.stdout.write("GOOGLE_ACCOUNT_NAME=%s\n" % userRecord.get("displayName", ""))
+    sys.stdout.write("GOOGLE_ACCOUNT_ID=%s\n" % userRecord.get("permissionId", ""))
 
 
-def drive_quote(term):
-    """Escape one caller term for use inside a single-quoted Drive `q` string.
-
-    Drive's `q` is a structured query language, not a search box, and a term is
-    carried inside single quotes. An apostrophe in the term -- `Bob's notes` is
-    an ordinary filename, not a hypothetical -- closes that string early and
-    turns the rest into a syntax error, or worse, into a query that parses as
-    something the caller never asked for. Backslash is escaped FIRST so the
-    escape character itself round-trips.
-    """
-    return term.replace("\\", "\\\\").replace("'", "\\'")
+def drive_quote(searchTerm):
+    """Escape a caller term for a single-quoted Drive q string, backslash first."""
+    return searchTerm.replace("\\", "\\\\").replace("'", "\\'")
 
 
-def op_file_find(access_token, args):
-    """Drive search -- the entry point, since every other op needs a file id.
-
-    THE TERM IS WRAPPED, NOT FORWARDED. Drive's `q` is a structured query
-    language: a bare word like `ADR` is a syntax error there, NOT a
-    match-anything, and forwarding one returns HTTP 400 rather than results.
-    So the default here takes a plain term and builds the query around it,
-    which is what a caller reaching for "find me this file" actually means.
-
-    A full structured Drive query is taken as given under --raw-query.
-
-    Name-only by default, full text behind a flag: fullText is markedly slower
-    and matches body content, so a caller looking for a file BY NAME does not
-    expect hits from inside unrelated documents.
-    """
-    query = args.get("query")
-    if not query:
+def op_file_find(access_token, opArgs):
+    """Drive search. A plain term is wrapped into a q query, since a bare word is HTTP 400; --raw-query passes it as given."""
+    driveQuery = opArgs.get("query")
+    if not driveQuery:
         fail(1, "file-find requires a query")
 
-    if not args.get("raw_query"):
-        term = drive_quote(query)
-        if args.get("full_text"):
-            query = "(name contains '%s' or fullText contains '%s')" % (term, term)
+    if not opArgs.get("raw_query"):
+        quotedTerm = drive_quote(driveQuery)
+        if opArgs.get("full_text"):
+            driveQuery = "(name contains '%s' or fullText contains '%s')" % (quotedTerm, quotedTerm)
         else:
-            query = "name contains '%s'" % term
+            driveQuery = "name contains '%s'" % quotedTerm
         ## Trashed files are excluded unless --include-trashed is given: otherwise a deleted file reads like a live one.
-        if not args.get("include_trashed"):
-            query = query + " and trashed=false"
+        if not opArgs.get("include_trashed"):
+            driveQuery = driveQuery + " and trashed=false"
     ## The limit is validated as an integer here, so a bad value is refused in the caller's words, not as an opaque HTTP 400.
-    raw_limit = args.get("limit") or ""
+    raw_limit = opArgs.get("limit") or ""
     if raw_limit:
         if not raw_limit.isdigit() or int(raw_limit) < 1:
             fail(1, "limit must be a positive whole number, got: %s" % raw_limit)
-        limit = int(raw_limit)
+        pageSize = int(raw_limit)
     else:
-        limit = 50
-    url = DRIVE_FILES + "?" + urllib.parse.urlencode({
-        "q": query,
+        pageSize = 50
+    requestUrl = "https://www.googleapis.com/drive/v3/files" + "?" + urllib.parse.urlencode({
+        "q": driveQuery,
         "fields": "files(id,name,mimeType,modifiedTime)",
-        "pageSize": limit,
+        "pageSize": pageSize,
         "supportsAllDrives": "true",
         "includeItemsFromAllDrives": "true",
     })
-    payload = api_get(access_token, url, "could not search Drive")
-    files = payload.get("files")
-    if files is None:
+    apiReply = api_get(access_token, requestUrl, "could not search Drive")
+    foundFiles = apiReply.get("files")
+    if foundFiles is None:
         fail(3, "the Drive files.list call returned no files field, so the "
                 "result is UNKNOWN rather than an empty result set.")
-    for entry in files:
+    for fileEntry in foundFiles:
         emit_tsv_row([
-            entry.get("id", ""),
-            entry.get("name", ""),
-            entry.get("mimeType", ""),
-            entry.get("modifiedTime", ""),
+            fileEntry.get("id", ""),
+            fileEntry.get("name", ""),
+            fileEntry.get("mimeType", ""),
+            fileEntry.get("modifiedTime", ""),
         ])
 
 
-def op_sheet_read(access_token, args):
+def op_sheet_read(access_token, opArgs):
     """Cell values for one A1 range, as TSV rows padded to the range width."""
-    sheet_id = args.get("sheet_id")
-    a1_range = args.get("range")
+    sheet_id = opArgs.get("sheet_id")
+    a1_range = opArgs.get("range")
     if not sheet_id or not a1_range:
         fail(1, "sheet-read requires sheet_id and range")
-    ## FORMATTED_VALUE is the stated default: what a reader of the sheet sees; UNFORMATTED_VALUE returns serials for dates.
-    render = args.get("render") or "FORMATTED_VALUE"
-    url = "%s/%s/values/%s?%s" % (
-        SHEETS_BASE,
+    requestUrl = "%s/%s/values/%s?%s" % (
+        "https://sheets.googleapis.com/v4/spreadsheets",
         urllib.parse.quote(sheet_id, safe=""),
         urllib.parse.quote(a1_range, safe=""),
-        urllib.parse.urlencode({"valueRenderOption": render}),
+        ## FORMATTED_VALUE is what a reader of the sheet sees; UNFORMATTED_VALUE returns serials for dates.
+        urllib.parse.urlencode({"valueRenderOption": opArgs.get("render") or "FORMATTED_VALUE"}),
     )
-    payload = api_get(access_token, url,
+    apiReply = api_get(access_token, requestUrl,
                       "could not read range %s" % a1_range)
-    values = payload.get("values")
-    if values is None:
+    cellValues = apiReply.get("values")
+    if cellValues is None:
         ## A range with no data omits values: a real empty answer, exit 0, distinct from a failed call, which exits 3.
         return
-    width = range_width(a1_range)
-    if width is None:
-        width = max((len(row) for row in values), default=0)
-    for row in values:
-        padded = list(row) + [""] * (width - len(row))
-        emit_tsv_row(padded)
+    padWidth = range_width(a1_range)
+    if padWidth is None:
+        padWidth = max((len(sheetRow) for sheetRow in cellValues), default=0)
+    for sheetRow in cellValues:
+        emit_tsv_row(list(sheetRow) + [""] * (padWidth - len(sheetRow)))
 
 
-def op_sheet_info(access_token, args):
+def op_sheet_info(access_token, opArgs):
     """Tab names and dimensions -- what a caller needs to build a range."""
-    sheet_id = args.get("sheet_id")
+    sheet_id = opArgs.get("sheet_id")
     if not sheet_id:
         fail(1, "sheet-info requires sheet_id")
-    url = "%s/%s?%s" % (
-        SHEETS_BASE,
+    requestUrl = "%s/%s?%s" % (
+        "https://sheets.googleapis.com/v4/spreadsheets",
         urllib.parse.quote(sheet_id, safe=""),
         urllib.parse.urlencode({
             "fields": "properties.title,sheets.properties("
                       "title,sheetId,index,gridProperties)",
         }),
     )
-    payload = api_get(access_token, url,
+    apiReply = api_get(access_token, requestUrl,
                       "could not read spreadsheet metadata")
-    title = (payload.get("properties") or {}).get("title", "")
-    sys.stdout.write("SPREADSHEET_TITLE=%s\n" % tsv_escape(title))
-    sheets = payload.get("sheets")
-    if sheets is None:
+    sys.stdout.write("SPREADSHEET_TITLE=%s\n" % tsv_escape((apiReply.get("properties") or {}).get("title", "")))
+    sheetTabs = apiReply.get("sheets")
+    if sheetTabs is None:
         fail(3, "the spreadsheets.get call returned no sheets field, so the "
                 "tab list is UNKNOWN rather than empty.")
     ## A header row names the columns after the KEY=VALUE title line, since callers read this table by position.
     emit_tsv_row(["TAB_TITLE", "TAB_ID", "TAB_INDEX", "ROWS", "COLUMNS"])
-    for entry in sheets:
-        properties = entry.get("properties") or {}
-        grid = properties.get("gridProperties") or {}
+    for tabEntry in sheetTabs:
+        tabProperties = tabEntry.get("properties") or {}
+        gridSize = tabProperties.get("gridProperties") or {}
         emit_tsv_row([
-            properties.get("title", ""),
-            properties.get("sheetId", ""),
-            properties.get("index", ""),
-            grid.get("rowCount", ""),
-            grid.get("columnCount", ""),
+            tabProperties.get("title", ""),
+            tabProperties.get("sheetId", ""),
+            tabProperties.get("index", ""),
+            gridSize.get("rowCount", ""),
+            gridSize.get("columnCount", ""),
         ])
 
 
 TSV_UNESCAPES = {"t": "\t", "n": "\n", "r": "\r", "\\": "\\"}
 
 
-def tsv_unescape(text):
-    """Exact inverse of tsv_escape.
-
-    Written as a single left-to-right scan rather than a sequence of
-    str.replace calls, because chained replaces are WRONG here: replacing
-    "\\t" -> tab before "\\\\" -> backslash turns the literal two-character
-    sequence backslash-t (which the read path emits as \\\\t) into a real tab.
-    A round trip through escape then unescape must return the original cell
-    exactly, including cells that themselves contain backslashes.
-    """
-    result = []
-    index = 0
-    length = len(text)
-    while index < length:
-        character = text[index]
-        if character == "\\" and index + 1 < length and text[index + 1] in TSV_UNESCAPES:
-            result.append(TSV_UNESCAPES[text[index + 1]])
-            index += 2
+def tsv_unescape(cellText):
+    """Inverse of tsv_escape, as one scan: chained replaces turn an escaped backslash before t into a tab."""
+    outputChars = []
+    scanIndex = 0
+    while scanIndex < len(cellText):
+        scanChar = cellText[scanIndex]
+        if scanChar == "\\" and scanIndex + 1 < len(cellText) and cellText[scanIndex + 1] in TSV_UNESCAPES:
+            outputChars.append(TSV_UNESCAPES[cellText[scanIndex + 1]])
+            scanIndex += 2
             continue
-        result.append(character)
-        index += 1
-    return "".join(result)
+        outputChars.append(scanChar)
+        scanIndex += 1
+    return "".join(outputChars)
 
 
-def read_stdin_content(what):
+def read_stdin_content(contentKind):
     """Content for a write arrives on stdin; credentials never do."""
-    data = sys.stdin.read()
-    if not data:
-        fail(1, "no %s supplied on stdin -- nothing was written" % what)
-    return data
+    stdinText = sys.stdin.read()
+    if not stdinText:
+        fail(1, "no %s supplied on stdin -- nothing was written" % contentKind)
+    return stdinText
 
 
 def stdin_tsv_values():
-    """Parse the TSV on stdin into the API's `values` array.
-
-    The inverse of what --google-sheet-read emits, so a range can
-    be read, edited in a shell pipeline, and written straight back. Trailing
-    newline is ignored; every other line becomes a row, including blank ones,
-    since a blank row inside a range is meaningful data rather than padding.
-    """
-    raw = read_stdin_content("TSV content")
-    lines = raw.split("\n")
-    if lines and lines[-1] == "":
-        lines.pop()
-    return [[tsv_unescape(cell) for cell in line.split("\t")] for line in lines]
+    """The TSV on stdin as the API's values array. A blank line inside is a row; the final newline is not."""
+    rowLines = read_stdin_content("TSV content").split("\n")
+    if rowLines and rowLines[-1] == "":
+        rowLines.pop()
+    return [[tsv_unescape(cellText) for cellText in rowLine.split("\t")] for rowLine in rowLines]
 
 
-def api_send(access_token, url, payload, question, method="POST", raw_body=None, content_type="application/json"):
+def api_send(access_token, requestUrl, sendPayload, askedQuestion, httpMethod="POST", raw_body=None, content_type="application/json"):
     """One authenticated write. Same failure doctrine as api_get. A raw body is sent as given."""
-    body = raw_body if raw_body is not None else json.dumps(payload).encode("utf-8")
+    bodyBytes = raw_body if raw_body is not None else json.dumps(sendPayload).encode("utf-8")
     try:
         return http_json(
-            url,
-            data=body,
-            headers={
+            requestUrl,
+            bodyBytes=bodyBytes,
+            requestHeaders={
                 "Authorization": "Bearer " + access_token,
                 "Content-Type": content_type,
             },
-            method=method,
+            httpMethod=httpMethod,
         )
-    except urllib.error.HTTPError as error:
-        detail = error.read().decode("utf-8", errors="replace")
-        hint = ""
-        if error.code in (401, 403):
-            hint = (" A scope or permission problem: the credential may be "
+    except urllib.error.HTTPError as apiError:
+        errorDetail = apiError.read().decode("utf-8", errors="replace")
+        errorHint = ""
+        if apiError.code in (401, 403):
+            errorHint = (" A scope or permission problem: the credential may be "
                     "valid but minted without write scope, or the account may "
                     "not have edit access to this file. Neither is fixed by "
                     "retrying.")
-        if "SERVICE_DISABLED" in detail:
-            hint = (" The API itself is not enabled on the Cloud project. That "
+        if "SERVICE_DISABLED" in errorDetail:
+            errorHint = (" The API itself is not enabled on the Cloud project. That "
                     "is a console setting, independent of scopes, and looks "
                     "like a permission error without being one.")
         fail(3, "%s -- the write failed with HTTP %s. Whether anything was "
                 "changed is UNKNOWN; do not assume it was not.%s Google's own "
-                "response: %s" % (question, error.code, hint, detail.strip()))
-    except urllib.error.URLError as error:
+                "response: %s" % (askedQuestion, apiError.code, errorHint, errorDetail.strip()))
+    except urllib.error.URLError as apiError:
         fail(3, "%s -- the write could not be performed (%s). Whether anything "
-                "was changed is UNKNOWN." % (question, error.reason))
+                "was changed is UNKNOWN." % (askedQuestion, apiError.reason))
 
 
-def op_sheet_write(access_token, args):
+def op_sheet_write(access_token, opArgs):
     """Write TSV from stdin into one A1 range."""
-    sheet_id = args.get("sheet_id")
-    a1_range = args.get("range")
+    sheet_id = opArgs.get("sheet_id")
+    a1_range = opArgs.get("range")
     if not sheet_id or not a1_range:
         fail(1, "sheet-write requires sheet_id and range")
     ## RAW is the default: under USER_ENTERED a cell starting with = becomes a live formula in a document people open.
-    input_option = "USER_ENTERED" if args.get("user_entered") else "RAW"
-    values = stdin_tsv_values()
-    if args.get("append"):
-        url = "%s/%s/values/%s:append?%s" % (
-            SHEETS_BASE,
+    input_option = "USER_ENTERED" if opArgs.get("user_entered") else "RAW"
+    cellValues = stdin_tsv_values()
+    if opArgs.get("append"):
+        requestUrl = "%s/%s/values/%s:append?%s" % (
+            "https://sheets.googleapis.com/v4/spreadsheets",
             urllib.parse.quote(sheet_id, safe=""),
             urllib.parse.quote(a1_range, safe=""),
             urllib.parse.urlencode({
@@ -436,355 +351,322 @@ def op_sheet_write(access_token, args):
                 "insertDataOption": "INSERT_ROWS",
             }),
         )
-        payload = api_send(access_token, url, {"values": values},
+        apiReply = api_send(access_token, requestUrl, {"values": cellValues},
                            "could not append to %s" % a1_range)
-        updates = payload.get("updates") or {}
+        appendUpdates = apiReply.get("updates") or {}
         sys.stderr.write("# appended %s cell(s) to %s\n"
-                         % (updates.get("updatedCells", "?"),
-                            updates.get("updatedRange", a1_range)))
+                         % (appendUpdates.get("updatedCells", "?"),
+                            appendUpdates.get("updatedRange", a1_range)))
         return
-    url = "%s/%s/values/%s?%s" % (
-        SHEETS_BASE,
+    requestUrl = "%s/%s/values/%s?%s" % (
+        "https://sheets.googleapis.com/v4/spreadsheets",
         urllib.parse.quote(sheet_id, safe=""),
         urllib.parse.quote(a1_range, safe=""),
         urllib.parse.urlencode({"valueInputOption": input_option}),
     )
-    payload = api_send(access_token, url, {"values": values},
-                       "could not write %s" % a1_range, method="PUT")
+    apiReply = api_send(access_token, requestUrl, {"values": cellValues},
+                       "could not write %s" % a1_range, httpMethod="PUT")
     sys.stderr.write("# wrote %s cell(s) to %s\n"
-                     % (payload.get("updatedCells", "?"),
-                        payload.get("updatedRange", a1_range)))
+                     % (apiReply.get("updatedCells", "?"),
+                        apiReply.get("updatedRange", a1_range)))
 
 
-def op_sheet_clear(access_token, args):
+def op_sheet_clear(access_token, opArgs):
     """Clear the values in one A1 range. Its own op because it destroys data."""
-    sheet_id = args.get("sheet_id")
-    a1_range = args.get("range")
+    sheet_id = opArgs.get("sheet_id")
+    a1_range = opArgs.get("range")
     if not sheet_id or not a1_range:
         fail(1, "sheet-clear requires sheet_id and range")
-    url = "%s/%s/values/%s:clear" % (
-        SHEETS_BASE,
+    requestUrl = "%s/%s/values/%s:clear" % (
+        "https://sheets.googleapis.com/v4/spreadsheets",
         urllib.parse.quote(sheet_id, safe=""),
         urllib.parse.quote(a1_range, safe=""),
     )
-    payload = api_send(access_token, url, {},
+    apiReply = api_send(access_token, requestUrl, {},
                        "could not clear %s" % a1_range)
     sys.stderr.write("# cleared %s\n"
-                     % payload.get("clearedRange", a1_range))
+                     % apiReply.get("clearedRange", a1_range))
 
 
-def doc_text(document):
-    """Flatten a Docs document's body into plain text.
-
-    Only paragraph text runs are extracted. Tables, embedded objects and
-    footnotes are NOT rendered, and that is stated here and in the op's help
-    rather than left for a caller to infer from output that merely looks
-    complete -- silently dropping a table would be exactly the kind of
-    plausible-but-wrong answer this package is built to avoid.
-    """
-    pieces = []
-    for element in (document.get("body") or {}).get("content") or []:
-        paragraph = element.get("paragraph")
-        if not paragraph:
+def doc_text(docRecord):
+    """A Docs body as plain text: paragraph runs only, so tables, objects and footnotes are not rendered."""
+    textPieces = []
+    for bodyElement in (docRecord.get("body") or {}).get("content") or []:
+        docParagraph = bodyElement.get("paragraph")
+        if not docParagraph:
             continue
-        for run in paragraph.get("elements") or []:
-            text_run = run.get("textRun")
+        for paragraphElement in docParagraph.get("elements") or []:
+            text_run = paragraphElement.get("textRun")
             if text_run and text_run.get("content"):
-                pieces.append(text_run["content"])
-    return "".join(pieces)
+                textPieces.append(text_run["content"])
+    return "".join(textPieces)
 
 
-def op_doc_read(access_token, args):
+def op_doc_read(access_token, opArgs):
     """Plain text of one Google Doc."""
-    doc_id = args.get("doc_id")
+    doc_id = opArgs.get("doc_id")
     if not doc_id:
         fail(1, "doc-read requires doc_id")
-    payload = api_get(
+    apiReply = api_get(
         access_token,
         "https://docs.googleapis.com/v1/documents/%s"
         % urllib.parse.quote(doc_id, safe=""),
         "could not read document %s" % doc_id,
     )
-    if payload.get("body") is None:
+    if apiReply.get("body") is None:
         fail(3, "the document returned no body, so its content is UNKNOWN "
                 "rather than empty.")
-    sys.stdout.write(doc_text(payload))
+    sys.stdout.write(doc_text(apiReply))
 
 
-def op_doc_write(access_token, args):
-    """Append text from stdin to the end of one Google Doc.
-
-    APPEND ONLY: replacing the body is destructive, and is its own op, doc-replace.
-
-    endOfSegmentLocation is used rather than a computed index: it appends to
-    the end of the body without a separate round trip to measure the document,
-    so there is no window in which the length could change underneath.
-    """
-    doc_id = args.get("doc_id")
+def op_doc_write(access_token, opArgs):
+    """Append stdin to a Doc at endOfSegmentLocation, so no length is measured first."""
+    doc_id = opArgs.get("doc_id")
     if not doc_id:
         fail(1, "doc-write requires doc_id")
-    text = read_stdin_content("document text")
-    url = "https://docs.googleapis.com/v1/documents/%s:batchUpdate" \
+    appendText = read_stdin_content("document text")
+    requestUrl = "https://docs.googleapis.com/v1/documents/%s:batchUpdate" \
         % urllib.parse.quote(doc_id, safe="")
-    payload = api_send(
+    apiReply = api_send(
         access_token,
-        url,
+        requestUrl,
         {"requests": [{
             "insertText": {
                 "endOfSegmentLocation": {"segmentId": ""},
-                "text": text,
+                "text": appendText,
             },
         }]},
         "could not append to document %s" % doc_id,
     )
     sys.stderr.write("# appended %d character(s) to document %s (revision %s)\n"
-                     % (len(text), doc_id, payload.get("writeControl", {})
+                     % (len(appendText), doc_id, apiReply.get("writeControl", {})
                         .get("requiredRevisionId", "?")))
 
 
-def op_doc_replace(access_token, args):
-    """Replace one Google Doc's whole body with the text on stdin.
-
-    THE DOCUMENT IS READ FIRST AND WRITTEN AGAINST THE REVISION IT ANSWERED, so a
-    document that moved between the two is refused rather than overwritten. The
-    delete and the insert travel in one batchUpdate, so no reader sees an empty
-    document between them. The trailing newline Drive requires is kept: a body whose
-    last character is not a newline has one appended before the insert.
-    """
-    doc_id = args.get("doc_id")
+def op_doc_replace(access_token, opArgs):
+    """Replace a Doc's body with stdin, against the revision read, in one batchUpdate; it ends with a newline."""
+    doc_id = opArgs.get("doc_id")
     if not doc_id:
         fail(1, "doc-replace requires doc_id")
-    text = read_stdin_content("document text")
-    if not text.strip():
+    replaceText = read_stdin_content("document text")
+    if not replaceText.strip():
         fail(1, "an empty body was supplied -- nothing was written, since replacing a document "
                 "with nothing is indistinguishable from destroying it")
-    if not text.endswith("\n"):
-        text = text + "\n"
+    if not replaceText.endswith("\n"):
+        replaceText = replaceText + "\n"
     read_url = "https://docs.googleapis.com/v1/documents/%s" % urllib.parse.quote(doc_id, safe="")
-    before = api_get(access_token, read_url, "could not read document %s before replacing it" % doc_id)
-    body = before.get("body")
-    if body is None:
+    docBefore = api_get(access_token, read_url, "could not read document %s before replacing it" % doc_id)
+    docBody = docBefore.get("body")
+    if docBody is None:
         fail(3, "the document returned no body, so the extent to replace is UNKNOWN and nothing "
                 "was written")
-    content = body.get("content") or []
-    if not content:
+    bodyContent = docBody.get("content") or []
+    if not bodyContent:
         fail(3, "the document returned an empty content list, so the extent to replace is "
                 "UNKNOWN and nothing was written")
-    body_end = content[-1].get("endIndex")
+    body_end = bodyContent[-1].get("endIndex")
     if not isinstance(body_end, int) or body_end < 2:
         fail(3, "the document's body ends at %s, which is not an index this worker can replace "
                 "down to, so nothing was written" % body_end)
-    update = {"requests": [
+    batchUpdate = {"requests": [
         {"deleteContentRange": {"range": {"startIndex": 1, "endIndex": body_end - 1}}},
-        {"insertText": {"location": {"index": 1}, "text": text}},
+        {"insertText": {"location": {"index": 1}, "text": replaceText}},
     ]}
-    if before.get("revisionId"):
-        update["writeControl"] = {"requiredRevisionId": before["revisionId"]}
-    url = "https://docs.googleapis.com/v1/documents/%s:batchUpdate" % urllib.parse.quote(doc_id, safe="")
-    payload = api_send(access_token, url, update, "could not replace the body of document %s" % doc_id)
+    if docBefore.get("revisionId"):
+        batchUpdate["writeControl"] = {"requiredRevisionId": docBefore["revisionId"]}
+    requestUrl = "https://docs.googleapis.com/v1/documents/%s:batchUpdate" % urllib.parse.quote(doc_id, safe="")
+    apiReply = api_send(access_token, requestUrl, batchUpdate, "could not replace the body of document %s" % doc_id)
     sys.stderr.write("# replaced the body of document %s with %d character(s) (revision %s)\n"
-                     % (doc_id, len(text), payload.get("writeControl", {})
+                     % (doc_id, len(replaceText), apiReply.get("writeControl", {})
                         .get("requiredRevisionId", "?")))
 
 
-def op_comment_read(access_token, args):
+def op_comment_read(access_token, opArgs):
     """Comments on one Drive file, newest API order, as TSV."""
-    file_id = args.get("file_id")
+    file_id = opArgs.get("file_id")
     if not file_id:
         fail(1, "comment-read requires file_id")
-    url = "https://www.googleapis.com/drive/v3/files/%s/comments?%s" % (
+    requestUrl = "https://www.googleapis.com/drive/v3/files/%s/comments?%s" % (
         urllib.parse.quote(file_id, safe=""),
         urllib.parse.urlencode({
             "fields": "comments(id,author(displayName),createdTime,resolved,content)",
             "pageSize": 100,
         }),
     )
-    payload = api_get(access_token, url,
+    apiReply = api_get(access_token, requestUrl,
                       "could not read comments on %s" % file_id)
-    comments = payload.get("comments")
-    if comments is None:
+    fileComments = apiReply.get("comments")
+    if fileComments is None:
         fail(3, "the comments call returned no comments field, so the comment "
                 "list is UNKNOWN rather than empty.")
     emit_tsv_row(["COMMENT_ID", "AUTHOR", "CREATED", "RESOLVED", "CONTENT"])
-    for comment in comments:
+    for fileComment in fileComments:
         emit_tsv_row([
-            comment.get("id", ""),
-            (comment.get("author") or {}).get("displayName", ""),
-            comment.get("createdTime", ""),
-            "true" if comment.get("resolved") else "false",
-            comment.get("content", ""),
+            fileComment.get("id", ""),
+            (fileComment.get("author") or {}).get("displayName", ""),
+            fileComment.get("createdTime", ""),
+            "true" if fileComment.get("resolved") else "false",
+            fileComment.get("content", ""),
         ])
 
 
-def op_comment_post(access_token, args):
+def op_comment_post(access_token, opArgs):
     """Post one comment onto one Drive file. Works for Docs and Sheets alike."""
-    file_id = args.get("file_id")
+    file_id = opArgs.get("file_id")
     if not file_id:
         fail(1, "comment-post requires file_id")
-    text = read_stdin_content("comment text")
-    url = "https://www.googleapis.com/drive/v3/files/%s/comments?%s" % (
+    commentText = read_stdin_content("comment text")
+    requestUrl = "https://www.googleapis.com/drive/v3/files/%s/comments?%s" % (
         urllib.parse.quote(file_id, safe=""),
         urllib.parse.urlencode({"fields": "id,createdTime"}),
     )
-    payload = api_send(access_token, url, {"content": text},
+    apiReply = api_send(access_token, requestUrl, {"content": commentText},
                        "could not post a comment on %s" % file_id)
-    if not payload.get("id"):
+    if not apiReply.get("id"):
         fail(3, "the comment call returned no id, so whether the comment was "
                 "posted is UNKNOWN -- this is a POSITIVE test on what is "
                 "present rather than an assumption drawn from a 2xx status.")
-    sys.stdout.write("COMMENT_ID=%s\n" % payload.get("id", ""))
-    sys.stdout.write("COMMENT_CREATED=%s\n" % payload.get("createdTime", ""))
+    sys.stdout.write("COMMENT_ID=%s\n" % apiReply.get("id", ""))
+    sys.stdout.write("COMMENT_CREATED=%s\n" % apiReply.get("createdTime", ""))
 
 
-def drive_id(value, what):
+def drive_id(idValue, idLabel):
     """An id goes into a Drive query, so only the characters Drive ids are made of pass."""
-    if not value or any(not (c.isascii() and (c.isalnum() or c in "-_")) for c in value):
-        fail(1, "%s is not a Drive id: %s" % (what, value))
-    return value
+    if not idValue or any(not (idChar.isascii() and (idChar.isalnum() or idChar in "-_")) for idChar in idValue):
+        fail(1, "%s is not a Drive id: %s" % (idLabel, idValue))
+    return idValue
 
 
-def report_file(payload, question):
+def report_file(apiReply, askedQuestion):
     """The id and the link of a file just made, or a failure: a 2xx with no id proves nothing."""
-    if not payload.get("id"):
-        fail(3, "%s -- the call returned no id, so whether the file exists is UNKNOWN." % question)
-    sys.stdout.write("FILE_ID=%s\n" % payload.get("id", ""))
-    sys.stdout.write("FILE_URL=%s\n" % payload.get("webViewLink", ""))
+    if not apiReply.get("id"):
+        fail(3, "%s -- the call returned no id, so whether the file exists is UNKNOWN." % askedQuestion)
+    sys.stdout.write("FILE_ID=%s\n" % apiReply.get("id", ""))
+    sys.stdout.write("FILE_URL=%s\n" % apiReply.get("webViewLink", ""))
 
 
-def op_folder_find(access_token, args):
-    """Folders named exactly <name> this account can see, under <parent> when given.
-
-    TSV rows of id, name and link. None found prints nothing and exits 0, a complete
-    answer: the caller decides whether none, one or several is what it wanted.
-    """
-    name = args.get("name")
-    if not name:
+def op_folder_find(access_token, opArgs):
+    """Folders named exactly <name>, as TSV of id, name, link. None found prints nothing and exits 0."""
+    folderName = opArgs.get("name")
+    if not folderName:
         fail(1, "folder-find requires name")
-    query = "mimeType = '%s' and trashed = false and name = '%s'" % (FOLDER_MIME, drive_quote(name))
-    if args.get("parent_id"):
-        query += " and '%s' in parents" % drive_id(args["parent_id"], "parent_id")
-    url = DRIVE_FILES + "?" + urllib.parse.urlencode({
-        "q": query,
+    driveQuery = "mimeType = '%s' and trashed = false and name = '%s'" % ("application/vnd.google-apps.folder", drive_quote(folderName))
+    if opArgs.get("parent_id"):
+        driveQuery += " and '%s' in parents" % drive_id(opArgs["parent_id"], "parent_id")
+    requestUrl = "https://www.googleapis.com/drive/v3/files" + "?" + urllib.parse.urlencode({
+        "q": driveQuery,
         "fields": "files(id,name,webViewLink)",
         "pageSize": 100,
         "corpora": "allDrives",
         "supportsAllDrives": "true",
         "includeItemsFromAllDrives": "true",
     })
-    payload = api_get(access_token, url, "could not list the folders named %s" % name)
-    files = payload.get("files")
-    if files is None:
+    apiReply = api_get(access_token, requestUrl, "could not list the folders named %s" % folderName)
+    foundFolders = apiReply.get("files")
+    if foundFolders is None:
         fail(3, "the Drive files.list call returned no files field, so the folder list is "
                 "UNKNOWN rather than empty.")
-    for entry in files:
-        emit_tsv_row([entry.get("id", ""), entry.get("name", ""), entry.get("webViewLink", "")])
+    for folderEntry in foundFolders:
+        emit_tsv_row([folderEntry.get("id", ""), folderEntry.get("name", ""), folderEntry.get("webViewLink", "")])
 
 
-def op_folder_create(access_token, args):
+def op_folder_create(access_token, opArgs):
     """One folder named <name> inside <parent>."""
-    name = args.get("name")
-    parent = drive_id(args.get("parent_id"), "parent_id")
-    if not name:
+    folderName = opArgs.get("name")
+    parentId = drive_id(opArgs.get("parent_id"), "parent_id")
+    if not folderName:
         fail(1, "folder-create requires name")
-    url = DRIVE_FILES + "?" + urllib.parse.urlencode({"supportsAllDrives": "true", "fields": "id,webViewLink"})
-    question = "could not create the folder %s" % name
-    report_file(api_send(access_token, url, {"name": name, "mimeType": FOLDER_MIME, "parents": [parent]}, question), question)
+    requestUrl = "https://www.googleapis.com/drive/v3/files" + "?" + urllib.parse.urlencode({"supportsAllDrives": "true", "fields": "id,webViewLink"})
+    askedQuestion = "could not create the folder %s" % folderName
+    report_file(api_send(access_token, requestUrl, {"name": folderName, "mimeType": "application/vnd.google-apps.folder", "parents": [parentId]}, askedQuestion), askedQuestion)
 
 
-def upload_multipart(access_token, metadata, media, media_type, question):
+def upload_multipart(access_token, fileMetadata, mediaBytes, media_type, askedQuestion):
     """One multipart upload: the metadata part, then the bytes as given."""
-    if len(media) > UPLOAD_LIMIT:
+    if len(mediaBytes) > UPLOAD_LIMIT:
         fail(1, "%s -- it is %d bytes, over the %d a single upload carries. Nothing was sent."
-                % (question, len(media), UPLOAD_LIMIT))
-    boundary = "agents-artifact-%s" % uuid.uuid4().hex
-    body = b"".join([
-        ("--%s\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" % boundary).encode("ascii"),
-        json.dumps(metadata).encode("utf-8"),
-        ("\r\n--%s\r\nContent-Type: %s\r\n\r\n" % (boundary, media_type)).encode("ascii"),
-        media,
-        ("\r\n--%s--\r\n" % boundary).encode("ascii"),
+                % (askedQuestion, len(mediaBytes), UPLOAD_LIMIT))
+    import uuid
+    partBoundary = "agents-artifact-%s" % uuid.uuid4().hex
+    multipartBody = b"".join([
+        ("--%s\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" % partBoundary).encode("ascii"),
+        json.dumps(fileMetadata).encode("utf-8"),
+        ("\r\n--%s\r\nContent-Type: %s\r\n\r\n" % (partBoundary, media_type)).encode("ascii"),
+        mediaBytes,
+        ("\r\n--%s--\r\n" % partBoundary).encode("ascii"),
     ])
-    url = DRIVE_UPLOAD + "?" + urllib.parse.urlencode({
+    requestUrl = "https://www.googleapis.com/upload/drive/v3/files" + "?" + urllib.parse.urlencode({
         "uploadType": "multipart",
         "supportsAllDrives": "true",
         "fields": "id,webViewLink",
     })
-    report_file(api_send(access_token, url, None, question, raw_body=body,
-                         content_type="multipart/related; boundary=%s" % boundary), question)
+    report_file(api_send(access_token, requestUrl, None, askedQuestion, raw_body=multipartBody,
+                         content_type="multipart/related; boundary=%s" % partBoundary), askedQuestion)
 
 
-def op_file_upload(access_token, args):
+def op_file_upload(access_token, opArgs):
     """One local file into <parent>, as it is, under <name> or its own base name."""
-    parent = drive_id(args.get("parent_id"), "parent_id")
-    path = args.get("upload_path")
-    if not path:
+    import mimetypes
+    parentId = drive_id(opArgs.get("parent_id"), "parent_id")
+    uploadPath = opArgs.get("upload_path")
+    if not uploadPath:
         fail(1, "file-upload requires upload_path")
-    name = args.get("name") or os.path.basename(path)
+    fileName = opArgs.get("name") or os.path.basename(uploadPath)
     try:
-        with open(path, "rb") as handle:
-            media = handle.read()
-    except OSError as error:
-        fail(1, "file-upload cannot read %s: %s -- nothing was sent" % (path, error))
-    upload_multipart(access_token, {"name": name, "parents": [parent]}, media,
-                     mimetypes.guess_type(path)[0] or "application/octet-stream", "could not upload %s" % name)
+        with open(uploadPath, "rb") as uploadFile:
+            mediaBytes = uploadFile.read()
+    except OSError as apiError:
+        fail(1, "file-upload cannot read %s: %s -- nothing was sent" % (uploadPath, apiError))
+    upload_multipart(access_token, {"name": fileName, "parents": [parentId]}, mediaBytes,
+                     mimetypes.guess_type(uploadPath)[0] or "application/octet-stream", "could not upload %s" % fileName)
 
 
-def op_doc_import(access_token, args):
+def op_doc_import(access_token, opArgs):
     """The HTML on stdin, converted by Drive into a Google Doc named <name> inside <parent>."""
-    parent = drive_id(args.get("parent_id"), "parent_id")
-    name = args.get("name")
-    if not name:
+    parentId = drive_id(opArgs.get("parent_id"), "parent_id")
+    docName = opArgs.get("name")
+    if not docName:
         fail(1, "doc-import requires name")
-    media = sys.stdin.buffer.read()
-    if not media:
+    mediaBytes = sys.stdin.buffer.read()
+    if not mediaBytes:
         fail(1, "no HTML supplied on stdin -- nothing was written")
-    upload_multipart(access_token, {"name": name, "mimeType": DOC_MIME, "parents": [parent]}, media,
-                     "text/html; charset=UTF-8", "could not create the document %s" % name)
+    upload_multipart(access_token, {"name": docName, "mimeType": "application/vnd.google-apps.document", "parents": [parentId]}, mediaBytes,
+                     "text/html; charset=UTF-8", "could not create the document %s" % docName)
 
 
-def op_file_trash(access_token, args):
-    """One Drive file or folder moved to the trash, from where it can be restored.
-
-    TRASH ONLY: files.update with trashed=true. Never files.delete, which removes a file for
-    good -- this worker has no permanent delete, and none is to be added beside this one.
-    """
-    file_id = drive_id(args.get("file_id"), "file_id")
-    url = "%s/%s?%s" % (DRIVE_FILES, urllib.parse.quote(file_id, safe=""),
+def op_file_trash(access_token, opArgs):
+    """Trash only, restorable: never files.delete, and no permanent delete is added beside it."""
+    file_id = drive_id(opArgs.get("file_id"), "file_id")
+    requestUrl = "%s/%s?%s" % ("https://www.googleapis.com/drive/v3/files", urllib.parse.quote(file_id, safe=""),
                         urllib.parse.urlencode({"supportsAllDrives": "true", "fields": "id,trashed"}))
-    payload = api_send(access_token, url, {"trashed": True}, "could not move %s to the trash" % file_id, method="PATCH")
-    if payload.get("trashed") is not True:
+    apiReply = api_send(access_token, requestUrl, {"trashed": True}, "could not move %s to the trash" % file_id, httpMethod="PATCH")
+    if apiReply.get("trashed") is not True:
         fail(3, "the trash call for %s answered without trashed=true, so whether it is in the trash is "
                 "UNKNOWN." % file_id)
-    sys.stdout.write("FILE_ID=%s\nFILE_TRASHED=true\n" % payload.get("id", file_id))
+    sys.stdout.write("FILE_ID=%s\nFILE_TRASHED=true\n" % apiReply.get("id", file_id))
 
 
-def op_permission_domain(access_token, args):
-    """Everyone in the caller's own Google organisation may read one file or folder.
-
-    The domain is the caller's account domain, read from about.get, never configured.
-    type=domain, role=reader, and never type=anyone, which would open it to the internet.
-    No notification email: Drive sends one for users and groups only, and its
-    sendNotificationEmail flag is documented as not allowed on other types, so it is not sent.
-    """
-    file_id = drive_id(args.get("file_id"), "file_id")
-    about = api_get(access_token, DRIVE_ABOUT + "?" + urllib.parse.urlencode({"fields": "user"}),
+def op_permission_domain(access_token, opArgs):
+    """Share with the caller's own domain as reader, never type=anyone. Drive allows no notification email for a domain."""
+    file_id = drive_id(opArgs.get("file_id"), "file_id")
+    aboutReply = api_get(access_token, "https://www.googleapis.com/drive/v3/about" + "?" + urllib.parse.urlencode({"fields": "user"}),
                     "could not read which account this credential belongs to")
-    email = (about.get("user") or {}).get("emailAddress", "")
-    domain = email.rsplit("@", 1)[1] if "@" in email else ""
-    if not domain:
+    accountEmail = (aboutReply.get("user") or {}).get("emailAddress", "")
+    orgDomain = accountEmail.rsplit("@", 1)[1] if "@" in accountEmail else ""
+    if not orgDomain:
         fail(3, "about.get named no account email, so the organisation domain is UNKNOWN; %s was "
                 "not shared." % file_id)
-    url = "%s/%s/permissions?%s" % (DRIVE_FILES, urllib.parse.quote(file_id, safe=""),
+    requestUrl = "%s/%s/permissions?%s" % ("https://www.googleapis.com/drive/v3/files", urllib.parse.quote(file_id, safe=""),
                                     urllib.parse.urlencode({"supportsAllDrives": "true", "fields": "id,type,role,domain"}))
-    question = "could not share %s with the organisation %s" % (file_id, domain)
-    payload = api_send(access_token, url, {"type": "domain", "role": "reader", "domain": domain}, question)
-    if not payload.get("id") or payload.get("type") != "domain" or payload.get("domain") != domain:
+    askedQuestion = "could not share %s with the organisation %s" % (file_id, orgDomain)
+    apiReply = api_send(access_token, requestUrl, {"type": "domain", "role": "reader", "domain": orgDomain}, askedQuestion)
+    if not apiReply.get("id") or apiReply.get("type") != "domain" or apiReply.get("domain") != orgDomain:
         fail(3, "%s -- the answer is not a reader permission for %s, so whether it is shared is "
-                "UNKNOWN." % (question, domain))
-    sys.stdout.write("PERMISSION_ID=%s\nPERMISSION_DOMAIN=%s\n" % (payload["id"], domain))
+                "UNKNOWN." % (askedQuestion, orgDomain))
+    sys.stdout.write("PERMISSION_ID=%s\nPERMISSION_DOMAIN=%s\n" % (apiReply["id"], orgDomain))
 
 
-OPERATIONS = {
+OP_HANDLERS = {
     "whoami": op_whoami,
     "file-find": op_file_find,
     "sheet-read": op_sheet_read,
@@ -819,12 +701,12 @@ def main():
     if not op_name:
         fail(1, "AGENTS_GOOGLE_OP was not supplied in the environment")
 
-    operation = OPERATIONS.get(op_name)
-    if operation is None:
+    opHandler = OP_HANDLERS.get(op_name)
+    if opHandler is None:
         fail(1, "unknown op: %s -- known ops are %s"
-                % (op_name, ", ".join(sorted(OPERATIONS))))
+                % (op_name, ", ".join(sorted(OP_HANDLERS))))
 
-    args = {
+    opArgs = {
         "query": os.environ.get("AGENTS_GOOGLE_QUERY", "").strip(),
         "limit": os.environ.get("AGENTS_GOOGLE_LIMIT", "").strip(),
         "sheet_id": os.environ.get("AGENTS_GOOGLE_SHEET_ID", "").strip(),
@@ -843,7 +725,7 @@ def main():
     }
 
     access_token = exchange_refresh_token(client_id, client_secret, refresh_token)
-    operation(access_token, args)
+    opHandler(access_token, opArgs)
 
 
 if __name__ == "__main__":

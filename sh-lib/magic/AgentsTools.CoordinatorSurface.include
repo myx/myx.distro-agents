@@ -84,7 +84,7 @@ AgentsToolsSurfaceTasks(){ ## the operation, its arguments...
 		tasksAt="$( LC_ALL=C date -r "$tasksKept" +%s 2> /dev/null )" || :
 		tasksNow="$( date +%s )" || :
 		case "$tasksAt$tasksNow" in
-			''|*[!0123456789]*) ;;
+			''|*[!0-9]*) ;;
 			*)
 				[ "$(( tasksNow - tasksAt ))" -ge 300 ] || { cat "$tasksKept" 2> /dev/null ; return 0 ; }
 				## A stale copy is answered at once and the reading is made beside it, the rule the session lists keep: the cold
@@ -95,7 +95,7 @@ AgentsToolsSurfaceTasks(){ ## the operation, its arguments...
 				tasksMark="$tasksKept.refreshing" tasksMarkAt=""
 				type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 				[ ! -f "$tasksMark" ] || AgentsToolsFileMtimeInto tasksMarkAt "$tasksMark" || tasksMarkAt=""
-				case "$tasksMarkAt" in ''|*[!0123456789]*) tasksMarkAt="" ;; esac
+				case "$tasksMarkAt" in ''|*[!0-9]*) tasksMarkAt="" ;; esac
 				if [ -n "$tasksMarkAt" ] && [ "$(( $( date +%s ) - tasksMarkAt ))" -gt 120 ] ; then rm -f "$tasksMark" 2> /dev/null ; fi
 				if [ ! -e "$tasksMark" ] && ( set -C ; : > "$tasksMark" ) 2> /dev/null ; then
 					( AgentsToolsSurfaceTasksText "$tasksKept" ; rm -f "$tasksMark" 2> /dev/null ) < /dev/null > /dev/null 2>&1 &
@@ -290,8 +290,8 @@ AgentsToolsSurfaceDirectiveSet(){ ## the operation, its arguments...
 		*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: --expires-at is \"<YYYY-MM-DD HH:MM>\" or none, and is needed: ${setExpires:-<nothing>}" >&2 ; return 1 ;;
 	esac
 	[ -n "$setId" ] || setId="d$( date -u +%Y%m%dT%H%M%S )"
-	case "$setId" in ''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-]*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: --id is letters, digits, '.', '_' and '-': $setId" >&2 ; return 1 ;; esac
-	case "$setWait" in ''|*[!0123456789]*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: --wait is whole seconds: $setWait" >&2 ; return 1 ;; esac
+	case "$setId" in ''|*[!a-zA-Z0-9._-]*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: --id is letters, digits, '.', '_' and '-': $setId" >&2 ; return 1 ;; esac
+	case "$setWait" in ''|*[!0-9]*) echo "$MDSC_CMD: ⛔ ERROR: $setOp: --wait is whole seconds: $setWait" >&2 ; return 1 ;; esac
 	[ -n "${MDAT_DATA_ROOT:-}" ] && [ -f "$( AgentsToolsSurfaceNotePath )" ] || { echo "$MDSC_CMD: ⛔ ERROR: $setOp: the state-note is not there: $( AgentsToolsSurfaceNotePath )" >&2 ; return 1 ; }
 	setLine="- $setId | set $( date '+%Y-%m-%d %H:%M' ) | expires-at: $setExpires | $setText"
 	AgentsToolsSurfaceStateWrite "$setOp" "$setWait" set "$setId" "$setLine" || return 1
@@ -314,7 +314,7 @@ AgentsToolsSurfaceDirectiveEnd(){ ## the operation, its arguments...
 	done
 	AgentsToolsSurfaceCaller "$endOp" write || return 1
 	[ -n "$endId" ] || { echo "$MDSC_CMD: ⛔ ERROR: $endOp: --id is needed" >&2 ; return 1 ; }
-	case "$endWait" in ''|*[!0123456789]*) echo "$MDSC_CMD: ⛔ ERROR: $endOp: --wait is whole seconds: $endWait" >&2 ; return 1 ;; esac
+	case "$endWait" in ''|*[!0-9]*) echo "$MDSC_CMD: ⛔ ERROR: $endOp: --wait is whole seconds: $endWait" >&2 ; return 1 ;; esac
 	endAt="$( AgentsToolsSurfaceOrders | LC_ALL=C awk -F'\t' -v want="$endId" '$1 == want { hitCount++ ; } END { print hitCount + 0 ; }' )"
 	[ "$endAt" != 0 ] || { echo "$MDSC_CMD: ⛔ ERROR: $endOp: no directive $endId stands in the state-note" >&2 ; return 1 ; }
 	AgentsToolsSurfaceStateWrite "$endOp" "$endWait" end "$endId" || return 1

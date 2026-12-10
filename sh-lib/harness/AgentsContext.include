@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
+## RANGES ARE EXACT: under C collation [A-Z] holds capitals only; the text keeps the caller's character set.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
+
 if type DistroAgentsContext >/dev/null 2>&1 ; then
 	return 0
 fi

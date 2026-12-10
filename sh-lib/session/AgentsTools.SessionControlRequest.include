@@ -1,92 +1,20 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.SessionControlRequest.include -- how a control of the console reaches the
-## control thread of a coworking session (--intern-session-control,
-## AgentsTools.InternSessionControl.include), and how the thread answers it: by files of the
-## thread's own folder, sessions/<session id>/control/, and by one signal. No socket and no
-## FIFO. Sourced, never run. Functions only.
-##
-## THE KINDS. A request names its kind, and `kill` is the one kind taken now: the hard
-## control of the console, which interrupts at once (--manager-session-kill,
-## AgentsTools.ManagerSessionKill.include). Pause, resume and stop are to come the same way,
-## and nothing of them is here: a request of any other kind is answered as refused, with
-## the reason, and nothing is done.
-##
-## THE FILES, each a few `key: value` lines:
-##   takes          what the thread takes, a kind a line. Written by the thread as it starts,
-##                  its trap of the wake set before; emptied before its shell is replaced
-##                  (AgentsToolsSessionControlAgain); removed at its end. A thread of the
-##                  step before this one keeps none, and is asked nothing.
-##   request        the one request that waits to be taken: `request`, its id; `kind`; `for`,
-##                  `session` or `run <run id>`; `session`; `by`, who asked, the name the
-##                  console's user has in the operating system; `at`, when, as a record
-##                  writes a date; `asked`, that moment in seconds since 1970; `wait`, for
-##                  how many seconds its console waits for it to be taken. Written aside and
-##                  put in place whole by ONE LINK, which is a rename but for one thing: it
-##                  never replaces a request that stands. A second console waits for the
-##                  place.
-##   request.taken  the request while it is carried out: the same file, moved there by one
-##                  rename by the call that carries it out. Of the console that takes its
-##                  request back and the call that takes it, only one moves the file.
-##   outcome        what became of the last requests, four at most, the newest last: the
-##                  lines of the request but `asked` and `wait`, then `result`, which is
-##                  `done`, `refused` or `failed`; `reason`; `status`, the status the
-##                  operation ended with; `done-at`; `process`, the pid that carried it out;
-##                  then `row: ` before each row the operation printed, and `note: ` before
-##                  each line it said on its standard error. Written aside and put in place
-##                  by one rename. A console finds its own by the id of its request, also
-##                  once a later request was answered.
-##
-## THE WAKE is USR1, which the thread holds from its first moment: there it ends nothing,
-## and makes the next tick come at once. In a process that does not hold it, it ends that
-## process. So it is sent ONLY TO A PROCESS SHOWN TO BE THAT THREAD, at that moment: the pid
-## file of the session names it, `<pid> <start>`; a process with that pid began at that
-## very time, by the one reading a process is kept by (AgentsToolsRunProcessesBegan),
-## asked again in the statement of the signal itself; its command line is the thread of
-## that session, `--intern-session-control --run --session-id <id>`, so a call of one tick,
-## which holds no trap, is never signalled; and `takes` names the kind, which a thread
-## writes only with its trap set and empties before its shell is replaced. A pid that is
-## gone, or that another process has taken, begun at another time, is never signalled.
-##
-## A KILL NEVER DEPENDS ON THE THREAD. Where no thread lives, or it takes no such request,
-## the console carries the kill out itself, as step one does, and writes no request. Where
-## the thread does not take the request within SESSION_CONTROL_REQUEST_SECONDS (default 5),
-## the console takes its request back, by one rename, and carries the kill out itself. So
-## it does where the thread refused the request or failed at it. Each time one line on its
-## standard error says that it did so, and why.
-## AND A REQUEST IS NEVER CARRIED OUT TWICE, NOR LATE. It is taken by one rename, by the
-## call or by its console, never by both. The call carries out no request that was asked
-## longer ago than its console waited: one left behind by a console that is gone is answered
-## as refused, by this thread or by one started later.
-##
-## THE THREAD STAYS A MONITOR. At a tick it asks two names of its folder and reads nothing
-## while neither stands (AgentsToolsSessionControlRequestStep). A request that stands is
-## carried out by one bounded call of the tooling, a process of its own that the thread
-## starts and never waits for (`--intern-session-control --request`,
-## AgentsToolsSessionControlRequestCarry). That call makes the kill by the operation's own
-## function, the one walk of step one, under the name the request gives, and ends its own
-## work at SESSION_CONTROL_KILL_SECONDS (default 30). The thread itself sends no signal.
-##
+## AgentsTools.SessionControlRequest.include -- console requests to a coworking session's control thread, and its answers,
+## by files of sessions/<session id>/control/ and USR1, sent only to a process shown to be that thread. A library.
+## A kill never depends on the thread, and a request is never carried out twice or late.
 
-## How many outcomes the outcome file keeps, the newest last.
-agentsSessionControlOutcomesKept=4
-
-## One bound of a request, a number of seconds, of the scope magic-team: what is set, else
-## its default; a value that is no number above zero reads as the default. The reading the
-## thread has for its own bounds (AgentsToolsSessionControlSeconds), for a console too.
+## One bound of a request in seconds, scope magic-team; a value that is no number above zero reads as the default.
 AgentsToolsSessionControlRequestSeconds(){ ## key, default
 	local secondsValue
 	type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 	secondsValue="$( AgentsToolsConfigOption magic-team --select-default "$1" "$2" 2> /dev/null )" || :
-	case "$secondsValue" in ''|*[!0123456789]*|0|????????*) secondsValue="$2" ;; esac
+	case "$secondsValue" in ''|*[!0-9]*|0|????????*) secondsValue="$2" ;; esac
 	printf '%s\n' "$secondsValue"
 }
 
-## One request, or one outcome, read from its file into the request* variables of the
-## caller. A request file holds one. Of the outcome file the one of the id given is read,
-## or its last where none is given. rc 1 where the file is not there or holds none such.
+## One request or outcome into the caller's request* variables: of the outcome file the id given, else the last. rc 1 none.
 AgentsToolsSessionControlRequestRead(){ ## file, the id of the request (may be empty)
 	local readLine readIn=""
 	requestId="" ; requestKind="" ; requestFor="" ; requestSession="" ; requestBy="" ; requestAt="" ; requestAsked="" ; requestWait=""
@@ -121,8 +49,7 @@ AgentsToolsSessionControlRequestRead(){ ## file, the id of the request (may be e
 	return 0
 }
 
-## What the operation printed and said for one request, out of the outcome file: its rows
-## on standard output and its notes on standard error, as the operation itself gave them.
+## The rows of one request to stdout and its notes to stderr, as the operation gave them.
 AgentsToolsSessionControlRequestSaid(){ ## the outcome file, the id of the request
 	local saidLine saidIn=""
 	[ -f "$1" ] || return 0
@@ -148,17 +75,14 @@ AgentsToolsSessionControlRequestTakes(){ ## the control folder, the kind
 	return 1
 }
 
-## The thread of a session that can be asked for that kind, into requestThread, as its pid
-## file names it, `<pid> <start>`: that process began at that very time, its command line is
-## the thread of that session, and it says that it takes the kind. rc 1 where there is none
-## such, and requestThreadWhy says in a few words what stands in its place.
+## The session's live control thread that takes this kind, into requestThread; rc 1 with requestThreadWhy.
 AgentsToolsSessionControlRequestThread(){ ## session id, the kind
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local threadDir="$MMDAPP/.local/agents/sessions/$1/control" threadLine="" threadPid threadArgs
 	requestThread="" ; requestThreadWhy="session $1 has no control thread alive"
 	{ IFS= read -r threadLine < "$threadDir/pid" ; } 2> /dev/null || threadLine=""
 	threadPid="${threadLine%% *}"
-	case "$threadPid" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$threadPid" in ''|*[!0-9]*) return 1 ;; esac
 	case "$threadLine" in "$threadPid "?*) ;; *) return 1 ;; esac
 	[ "$( printf '%s\n' "$threadPid" | AgentsToolsRunProcessesBegan )" = "$threadLine" ] || return 1
 	threadArgs="$( LC_ALL=C ps -ww -o args= -p "$threadPid" 2> /dev/null )" || :
@@ -173,67 +97,35 @@ AgentsToolsSessionControlRequestThread(){ ## session id, the kind
 	return 0
 }
 
-## THE WAKE: USR1 to the thread, which makes its next tick come at once. Sent only while the
-## thread still says that it takes the kind, and, asked in the statement of the signal
-## itself, only while its pid is still the process that began when its pid file says. rc 1
-## where nothing was sent: the request is then read at the next tick of the thread.
+## USR1 only while the thread still takes the kind and its pid is the process its pid file names. rc 1 nothing sent.
 AgentsToolsSessionControlRequestWake(){ ## the control folder, the kind, the thread as its pid file names it
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-	local wakeLine="$3" wakePid="${3%% *}"
+	local wakePid="${3%% *}"
 	AgentsToolsSessionControlRequestTakes "$1" "$2" || return 1
-	[ "$( printf '%s\n' "$wakePid" | AgentsToolsRunProcessesBegan )" = "$wakeLine" ] && kill -USR1 "$wakePid" 2> /dev/null
+	[ "$( printf '%s\n' "$wakePid" | AgentsToolsRunProcessesBegan )" = "$3" ] && kill -USR1 "$wakePid" 2> /dev/null
 }
 
-## Writes what became of the request the caller's request* variables hold into the outcome
-## file of that folder, after the outcomes that stand there, of which the last three are
-## kept: aside, and put in place by one rename, readable as the other files of the folder
-## are (mktemp makes its file private, and a rename carries the mode over). rc 1 where it
-## could not be written.
+## The outcome appended after the last three, written aside and renamed in, mode 644 as the folder's files. rc 1 unwritten.
 AgentsToolsSessionControlRequestAnswer(){ ## the control folder, result, reason, status, the file of its rows, the file of its notes, the process that carried it out (the last four may be empty)
 	local answerAside
 	answerAside="$( mktemp "$1/outcome.aside.XXXXXX" 2> /dev/null )" || return 1
 	{
-		[ ! -f "$1/outcome" ] || LC_ALL=C awk -v keptBefore="$(( agentsSessionControlOutcomesKept - 1 ))" '
+		{ [ ! -f "$1/outcome" ] || LC_ALL=C awk -v keptBefore=3 '
 			/^request: / { blockNo++ ; }
 			{ blockOf[NR] = blockNo ; lineOf[NR] = $0 ; }
 			END { for ( lineNo = 1 ; lineNo <= NR ; lineNo++ ) if ( blockOf[lineNo] > 0 && blockOf[lineNo] > blockNo - keptBefore ) print lineOf[lineNo] ; }
-		' "$1/outcome"
-		printf 'request: %s\nkind: %s\nfor: %s\nsession: %s\nby: %s\nat: %s\nresult: %s\nreason: %s\nstatus: %s\ndone-at: %s\nprocess: %s\n' \
-			"$requestId" "$requestKind" "$requestFor" "$requestSession" "$requestBy" "$requestAt" "$2" "${3:--}" "${4:--}" "$( date +"%Y-%m-%d %H:%M %z" )" "${7:--}"
-		[ -z "${5:-}" ] || [ ! -s "$5" ] || LC_ALL=C sed 's/^/row: /' "$5"
-		[ -z "${6:-}" ] || [ ! -s "$6" ] || LC_ALL=C sed 's/^/note: /' "$6"
+		' "$1/outcome" ; } \
+		&& printf 'request: %s\nkind: %s\nfor: %s\nsession: %s\nby: %s\nat: %s\nresult: %s\nreason: %s\nstatus: %s\ndone-at: %s\nprocess: %s\n' \
+			"$requestId" "$requestKind" "$requestFor" "$requestSession" "$requestBy" "$requestAt" "$2" "${3:--}" "${4:--}" "$( date +"%Y-%m-%d %H:%M %z" )" "${7:--}" \
+		&& { [ -z "${5:-}" ] || [ ! -s "$5" ] || LC_ALL=C sed 's/^/row: /' "$5" ; } \
+		&& { [ -z "${6:-}" ] || [ ! -s "$6" ] || LC_ALL=C sed 's/^/note: /' "$6" ; }
 	} > "$answerAside" 2> /dev/null && chmod 644 "$answerAside" 2> /dev/null && mv -f "$answerAside" "$1/outcome" 2> /dev/null || { rm -f "$answerAside" 2> /dev/null ; return 1 ; }
 	return 0
 }
 
-## WHO CARRIES A KILL OUT, for --manager-session-kill: the control thread of the session
-## where one lives that takes it, else this call itself, as step one does. What is printed
-## is the same either way: the rows of the operation on standard output, what it says on
-## standard error, its status. One more line on standard error says who carried it out,
-## and, where this call did, why.
-## WHICH SESSION is read from the record of the id alone, with no registry rebuilt: the
-## session the record of that run names, or the id itself, which then is a session's. The
-## id of a session with no word `run` is for the whole session; every other is for that
-## one run.
-## THROUGH THE THREAD: the request is written aside and put in place by one link, waiting
-## for the place where another request stands; the thread is woken; the outcome of this
-## request is waited for, and printed. While the request is not taken the wake is sent
-## again each second: a thread at work on another request looks again once that is done.
-## NEVER HELD BY THE THREAD: a request that is not taken within its wait is taken back, by
-## one rename to a name of this call's own, and only where what was moved is this call's
-## own request; one that was taken and has no outcome after the bound of a kill and ten
-## seconds more is waited for no longer. The seconds of this shell are whole ones: the wait
-## is its full number of them, and up to one more.
-## THE THREAD'S OWN CALL, which carries a request out, comes here too, by the operation
-## itself: it says so in a variable of its own shell, agentsSessionControlCarried, the
-## session and the id of the request, which no other process is given. Only where that
-## request stands taken in the folder of that session is the kill made, by this call, under
-## the name the request gives; else nothing is signalled.
+## A kill by the session's control thread where one takes it, else by this call; output and status are the same either way.
 AgentsToolsSessionControlRequestKill(){ ## the operation as it was called, the id, "run" where the id is a run's own alone (may be empty)
-	type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
-	type AgentsToolsRegistryHeader > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
-	type AgentsToolsManagerSessionKill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.ManagerSessionKill.include"
-	local viaOp="$1" viaId="$2" viaOwn="${3:-}" viaKind="kill" viaSession="" viaRecord="" viaFor="" viaDir="" viaWhy="" viaBy="" viaMine="" viaAside="" viaBack=""
+	local viaOp="$1" viaId="$2" viaOwn="${3:-}" viaKind="kill" viaSession="" viaRecord="" viaFor="" viaDir="" viaWhy="" viaMine="" viaAside="" viaBack=""
 	local viaWait=0 viaBound=0 viaFrom=0 viaTurns=0 viaPlaced="" viaTaken="" viaAnswered="" viaThreadPid=""
 	local requestId="" requestKind="" requestFor="" requestSession="" requestBy="" requestAt="" requestAsked="" requestWait=""
 	local requestResult="" requestReason="" requestStatus="" requestDoneAt="" requestProcess="" requestThread="" requestThreadWhy=""
@@ -244,11 +136,13 @@ AgentsToolsSessionControlRequestKill(){ ## the operation as it was called, the i
 			echo "⛔ ERROR: $MDSC_CMD $viaOp: this call says that it carries out a request of a control thread, and no such request stands taken for session $viaSession -- nothing was signalled" >&2
 			return 1
 		fi
+		type AgentsToolsManagerSessionKill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.ManagerSessionKill.include"
 		AgentsToolsManagerSessionKill "$viaOp" "$viaId" "$viaOwn" "${requestBy:-unknown}"
 		return $?
 	fi
+	type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
 	viaRecord="$( AgentsToolsSpawnRecord "$viaId" < /dev/null )" || :
-	[ -z "$viaRecord" ] || viaSession="$( AgentsToolsRegistryHeader "$( AgentsToolsRegistryFrontmatter "$viaRecord" )" session-id )" || :
+	[ -z "$viaRecord" ] || { type AgentsToolsRegistryHeader > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include" ; viaSession="$( AgentsToolsRegistryHeader "$( AgentsToolsRegistryFrontmatter "$viaRecord" )" session-id )" || : ; }
 	case "$viaSession" in ''|-) viaSession="$viaId" ;; esac
 	case "$viaSession" in .|..|*/*|*[[:space:]]*) viaSession="" ;; esac
 	if [ -z "$viaOwn" ] && [ "$viaId" = "$viaSession" ] ; then viaFor="session" ; else viaFor="run $viaId" ; fi
@@ -263,13 +157,12 @@ AgentsToolsSessionControlRequestKill(){ ## the operation as it was called, the i
 		viaWait="$( AgentsToolsSessionControlRequestSeconds SESSION_CONTROL_REQUEST_SECONDS 5 )"
 		viaBound="$( AgentsToolsSessionControlRequestSeconds SESSION_CONTROL_KILL_SECONDS 30 )"
 		type AgentsToolsManagerConsoleUser > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerConsoleIdentity.include"
-		viaBy="$( AgentsToolsManagerConsoleUser )"
 		viaFrom="$SECONDS"
 		viaAside="$( mktemp "$viaDir/request.aside.XXXXXX" 2> /dev/null )" || :
 		if [ -n "$viaAside" ] ; then
 			viaMine="$( date -u +%Y%m%dT%H%M%SZ ).${viaAside##*.}"
 			if printf 'request: %s\nkind: %s\nfor: %s\nsession: %s\nby: %s\nat: %s\nasked: %s\nwait: %s\n' \
-				"$viaMine" "$viaKind" "$viaFor" "$viaSession" "$viaBy" "$( date +"%Y-%m-%d %H:%M %z" )" "$( date +%s )" "$viaWait" > "$viaAside" 2> /dev/null && chmod 644 "$viaAside" 2> /dev/null ; then
+				"$viaMine" "$viaKind" "$viaFor" "$viaSession" "$( AgentsToolsManagerConsoleUser )" "$( date +"%Y-%m-%d %H:%M %z" )" "$( date +%s )" "$viaWait" > "$viaAside" 2> /dev/null && chmod 644 "$viaAside" 2> /dev/null ; then
 				## Put in place whole, by one link: never over a request that stands.
 				while : ; do
 					if ln "$viaAside" "$viaDir/request" 2> /dev/null ; then viaPlaced="yes" ; break ; fi
@@ -294,8 +187,7 @@ AgentsToolsSessionControlRequestKill(){ ## the operation as it was called, the i
 			if [ -z "$viaTaken" ] ; then
 				if AgentsToolsSessionControlRequestRead "$viaDir/request" && [ "$requestId" = "$viaMine" ] ; then
 					if [ "$(( SECONDS - viaFrom ))" -gt "$viaWait" ] ; then
-						## Taken back by one rename, to a name of this call's own: of this and
-						## the call of the thread only one moves the file.
+						## Taken back by a rename to this call's own name: only one of this call and the thread's moves the file.
 						viaBack="$( mktemp "$viaDir/request.back.XXXXXX" 2> /dev/null )" || :
 						if [ -z "$viaBack" ] ; then
 							viaWhy="the control thread of session $viaSession, pid $viaThreadPid, did not take the request within ${viaWait}s, and the request, which could not be taken back, is one it carries out no more"
@@ -340,27 +232,12 @@ AgentsToolsSessionControlRequestKill(){ ## the operation as it was called, the i
 		viaWhy="the control thread of session $viaSession, pid $viaThreadPid, did not carry the request out (${requestResult:-no result}: ${requestReason:-no reason given})"
 	fi
 	echo "# $MDSC_CMD $viaOp: $viaWhy, so the kill is carried out directly" >&2
+	type AgentsToolsManagerSessionKill > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.ManagerSessionKill.include"
 	AgentsToolsManagerSessionKill "$viaOp" "$viaId" "$viaOwn"
 	return $?
 }
 
-## THE CARRYING OUT OF ONE REQUEST, by the thread's own call, a process apart from its tick
-## (`--intern-session-control --request`). In order:
-## - the request that waits is taken by one rename, to request.taken; where none waits any
-##   more, its console took it back, and nothing is done;
-## - what it asks is looked at, and refused where it is not to be carried out: a kind that
-##   is not taken, a request of another session, one that does not say when it was asked or
-##   for what, and one that was asked longer ago than its console waited, which a console
-##   that is gone left behind: by more than a second longer, the one a console that lives
-##   may still take to take its request back;
-## - a kill is made by the operation itself (--manager-session-kill), in a process group of
-##   its own, and ended at its bound, given five seconds after the polite end: what it had
-##   done till then stands in its rows, and the result says that the bound was reached. This
-##   process ends its own job, which it started, probes at each turn of its wait and has not
-##   collected;
-## - the outcome is written, then request.taken is removed, in that order: the console
-##   finds its request waiting, in work or answered, at every moment.
-## One line of what became of it goes to the log of the thread, which is this call's output.
+## One request taken, checked and carried out in its own process group within its bound; outcome written, then removed.
 AgentsToolsSessionControlRequestCarry(){ ## session id, the bound of a kill in seconds
 	local carrySession="$1" carryBound="$2" carryDir="$MMDAPP/.local/agents/sessions/$1/control" carryMe="" carryNow=0 carryResult="" carryReason="" carryStatus="-"
 	local carryOut="" carryErr="" carryPid="" carryFrom=0 carryGrace=0 carryMonitor="" carryWords=()
@@ -376,8 +253,8 @@ AgentsToolsSessionControlRequestCarry(){ ## session id, the bound of a kill in s
 	fi
 	requestKind="${requestKind:0:60}" ; requestFor="${requestFor:0:200}" ; requestBy="${requestBy//[[:space:]]/_}"
 	carryNow="$( date +%s )" || carryNow=0
-	case "$requestAsked" in ''|*[!0123456789]*|????????????*) requestAsked="" ;; esac
-	case "$requestWait" in ''|*[!0123456789]*|????????*) requestWait="" ;; esac
+	case "$requestAsked" in ''|*[!0-9]*|????????????*) requestAsked="" ;; esac
+	case "$requestWait" in ''|*[!0-9]*|????????*) requestWait="" ;; esac
 	case "$requestKind" in
 		kill) ;;
 		*) carryResult="refused" ; carryReason="the kind '$requestKind' is not taken, and this thread takes no other than a kill -- nothing was done" ;;
@@ -424,7 +301,7 @@ AgentsToolsSessionControlRequestCarry(){ ## session id, the bound of a kill in s
 				fi
 				sleep 0.2
 			done
-			{ wait "$carryPid" ; carryStatus=$? ; } 2> /dev/null
+			carryStatus=0 ; { wait "$carryPid" || carryStatus=$? ; } 2> /dev/null
 			[ -n "$carryResult" ] || carryResult="done"
 		fi
 	fi
@@ -438,45 +315,31 @@ AgentsToolsSessionControlRequestCarry(){ ## session id, the bound of a kill in s
 	return 0
 }
 
-## WHAT THE THREAD DOES ABOUT A REQUEST, started apart from its tick: its own operation as a
-## process of its own, `--request`, which carries out the request that waits
-## (AgentsToolsSessionControlRequestCarry). It is never waited for and never signalled, and
-## what it says goes to the log of the thread. The process is kept in controlRequestCall, as
-## `<pid> <start>`: while that is still that process no second call is started. Called by
-## the thread alone: it reads and sets the thread's own variables.
+## The thread starts `--request` as its own process, never waited for or signalled, kept in controlRequestCall.
 AgentsToolsSessionControlRequestStart(){
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
-	local startPid="" startBegan=""
-	type AgentsToolsSessionControlSeconds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionControl.include"
-	[ -n "$controlRequestBound" ] || controlRequestBound="$( AgentsToolsSessionControlSeconds SESSION_CONTROL_KILL_SECONDS 30 )"
+	local startPid=""
+	[ -n "$controlRequestBound" ] || { type AgentsToolsSessionControlSeconds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionControl.include" ; controlRequestBound="$( AgentsToolsSessionControlSeconds SESSION_CONTROL_KILL_SECONDS 30 )" ; }
 	(
 		exec "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-session-control --request --session-id "$controlSession"
 	) < /dev/null >> "$controlDir/log" 2>&1 &
 	startPid="$!"
 	case "$startPid" in
-		''|*[!0123456789]*)
+		''|*[!0-9]*)
 			type AgentsToolsSessionControlSay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionControl.include"
 			AgentsToolsSessionControlSay event "session $controlSession: a request of the console stands, and the process that is to carry it out could not be started -- its console carries it out itself once its wait is over"
 			return 0
 		;;
 	esac
 	disown "$startPid" 2> /dev/null || :
-	startBegan="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || :
-	controlRequestCall="${startBegan:-$startPid}"
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
+	controlRequestCall="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || :
+	controlRequestCall="${controlRequestCall:-$startPid}"
+	type AgentsToolsSessionControlSay > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionControl.include"
 	AgentsToolsSessionControlSay event "session $controlSession: a request of the console stands, and is carried out by pid $startPid, apart from the tick, within ${controlRequestBound}s"
 	return 0
 }
 
-## ONE LOOK AT THE REQUESTS OF THE SESSION, at a tick where one of the two names stands. The
-## thread's own: it reads and sets the thread's variables.
-## - a request in work, request.taken, is left to its call, by looking and never by waiting;
-## - one whose call has ended and whose outcome stands is cleared, where the call did not;
-## - one whose call has ended and left no outcome is answered as failed, said in the log,
-##   and cleared: its console then carries the kill out itself. A request that the call of
-##   a thread before this one took has the bound of a kill first, from the first look of
-##   this thread: that call may be at work still. What stands there and names no request
-##   is removed, and said;
-## - a request that waits, with none in work, is carried out by a call apart.
+## One look of the thread at its requests: leave one in work, clear or fail an ended one, start a waiting one.
 AgentsToolsSessionControlRequestStep(){
 	type AgentsToolsSessionControlHolderLives > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.InternSessionControl.include"
 	local stepRc=0 stepId=""
@@ -484,10 +347,11 @@ AgentsToolsSessionControlRequestStep(){
 	local requestResult="" requestReason="" requestStatus="" requestDoneAt="" requestProcess=""
 	if [ -e "$controlDir/request.taken" ] ; then
 		if [ -n "$controlRequestCall" ] ; then
-			AgentsToolsSessionControlHolderLives "$controlRequestCall" ; stepRc=$?
+			stepRc=0 ; AgentsToolsSessionControlHolderLives "$controlRequestCall" || stepRc=$?
 			[ "$stepRc" = 1 ] || return 0
 		fi
-		AgentsToolsSessionControlRequestRead "$controlDir/request.taken" ; stepId="$requestId"
+		AgentsToolsSessionControlRequestRead "$controlDir/request.taken" || :
+		stepId="$requestId"
 		if [ -z "$stepId" ] ; then
 			rm -rf "$controlDir/request.taken" 2> /dev/null
 			AgentsToolsSessionControlSay event "session $controlSession: what stood as a request in work names no request, and is removed"
@@ -499,7 +363,7 @@ AgentsToolsSessionControlRequestStep(){
 				[ -n "$controlRequestSeen" ] || controlRequestSeen="$SECONDS"
 				[ "$(( SECONDS - controlRequestSeen ))" -ge "$controlRequestBound" ] || return 0
 			fi
-			AgentsToolsSessionControlRequestRead "$controlDir/request.taken"
+			AgentsToolsSessionControlRequestRead "$controlDir/request.taken" || :
 			AgentsToolsSessionControlRequestAnswer "$controlDir" failed "the process that took it ended and left no outcome: what it did is not known" "-" "" "" "$controlPid" || :
 			rm -f "$controlDir/request.taken" 2> /dev/null
 			AgentsToolsSessionControlSay event "session $controlSession: the request ${stepId:-of no id} was taken, and the process that took it ended with no outcome -- it is answered as failed, and its console carries it out itself"
@@ -509,18 +373,14 @@ AgentsToolsSessionControlRequestStep(){
 	controlRequestSeen=""
 	[ -e "$controlDir/request" ] || return 0
 	if [ -n "$controlRequestCall" ] ; then
-		AgentsToolsSessionControlHolderLives "$controlRequestCall" ; stepRc=$?
+		stepRc=0 ; AgentsToolsSessionControlHolderLives "$controlRequestCall" || stepRc=$?
 		[ "$stepRc" = 1 ] || return 0
 	fi
 	AgentsToolsSessionControlRequestStart
 	return 0
 }
 
-## Whether the session was killed whole by the console, by the last outcome of its thread:
-## that is a kill of the whole session that was carried out, and no state of the session
-## was set since, so that a session started again after its kill, which ends by itself, is
-## not called killed. rc 0 it was: who asked into controlKilled, when into controlKilledAt.
-## The thread's own, called where it writes that its session is finished.
+## rc 0 the console killed the whole session and no state was set since: controlKilled and controlKilledAt.
 AgentsToolsSessionControlRequestKilled(){
 	local requestId="" requestKind="" requestFor="" requestSession="" requestBy="" requestAt="" requestAsked="" requestWait=""
 	local requestResult="" requestReason="" requestStatus="" requestDoneAt="" requestProcess=""

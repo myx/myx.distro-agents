@@ -22,10 +22,10 @@ AgentsToolsDutyKeptTagFold(){ ## member, the kept session id
 	type AgentsToolsSessionChatPointer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	foldRead="$( AgentsToolsSessionChatPointer "$2" "collect:$1:tagged:$1" 2> /dev/null )" || :
 	foldRead="${foldRead%%.*}"
-	case "$foldRead" in ''|*[!0123456789]*) return 0 ;; esac
+	case "$foldRead" in ''|*[!0-9]*) return 0 ;; esac
 	[ ! -f "$MMDAPP/.local/agents/schedule/handed/$1" ] || read -r foldOwn < "$MMDAPP/.local/agents/schedule/handed/$1" || :
 	foldOwn="${foldOwn%%.*}"
-	case "$foldOwn" in ''|*[!0123456789]*) foldOwn=0 ;; esac
+	case "$foldOwn" in ''|*[!0-9]*) foldOwn=0 ;; esac
 	[ "$foldRead" -gt "$foldOwn" ] || return 0
 	mkdir -p "$MMDAPP/.local/agents/schedule/handed" 2> /dev/null && printf '%s\n' "$foldRead" > "$MMDAPP/.local/agents/schedule/handed/$1"
 	return 0
@@ -67,7 +67,7 @@ AgentsToolsSpawnedSessionRecords(){ ## session, kind (own|parent|any)
 	[ -n "${MMDAPP:-}" ] && [ -d "$sessionRoot" ] || return 0
 	sessionCache="$MMDAPP/.local/agents/sessions/$sessionId/records.kept"
 	AgentsSpawnedStoreStampInto sessionStamp "$MMDAPP"
-	case "$sessionStamp" in ''|*[!0123456789]*) sessionStamp="" ;; esac
+	case "$sessionStamp" in ''|*[!0-9]*) sessionStamp="" ;; esac
 	{ IFS= read -r sessionKept < "$sessionCache" ; } 2> /dev/null || sessionKept=""
 	## A KEPT LIST IS TRUSTED, not re-walked when the store moves: its writer appends a record and removes one, so every record of a session
 	## stands in it. The walk is the first read of a session and nothing after it.
@@ -75,7 +75,7 @@ AgentsToolsSpawnedSessionRecords(){ ## session, kind (own|parent|any)
 		## The walk's own key: the clock first, then the stamp, so a stamp older than the clock was read in a second already gone.
 		sessionNow="$( date +%s )" || :
 		AgentsSpawnedStoreStampInto sessionStamp "$MMDAPP"
-		case "$sessionStamp:$sessionNow" in *[!0123456789:]*|:*|*:) sessionStamp="" ;; esac
+		case "$sessionStamp:$sessionNow" in *[!0-9:]*|:*|*:) sessionStamp="" ;; esac
 		sessionList="$( LC_ALL=C awk -v want="$sessionId" '
 			FNR == 1 { fence = 0 ; own = "" ; parent = "" ; }
 			$0 == "---" { fence++ ; if ( fence > 1 ) { if ( own == want ) print "own\t" FILENAME ; else if ( parent == want ) print "parent\t" FILENAME ; nextfile ; } ; next ; }
@@ -124,7 +124,7 @@ AgentsToolsSpawnedAllRecordsInto(){ ## array variable, workspace (default MMDAPP
 	## AN AGE BOUND ANSWERS A CALL PATH: where `MDAT_RECORD_ROWS_MAX_AGE_SECONDS` is set, a record that closed longer
 	## ago than that is not handed on, and one still started is, whatever its age. One `find` weighs them all, no stat a record.
 	local allBound="${MDAT_RECORD_ROWS_MAX_AGE_SECONDS:-}"
-	case "$allBound" in ''|*[!0123456789]*) allBound="" ;; esac
+	case "$allBound" in ''|*[!0-9]*) allBound="" ;; esac
 	case "$allName" in ''|*[!A-Za-z0-9_]*) return 1 ;; esac
 	allRegistry="${allWs%/}/.local/agents/spawned-sessions.registry"
 	if [ -s "$allRegistry" ] ; then
@@ -170,7 +170,7 @@ AgentsSpawnedStartedRecords(){ ## workspace (default MMDAPP) -- the paths of the
 	fi
 	## THE INDEX IS READ FOR AS LONG AS A RECORD CANNOT APPEAR: a start written after it would never be seen, so it is rebuilt on its own TTL.
 	startedTtl="${MDAT_STARTED_RECORDS_SECONDS:-30}"
-	case "$startedTtl" in ''|*[!0123456789]*) startedTtl=30 ;; esac
+	case "$startedTtl" in ''|*[!0-9]*) startedTtl=30 ;; esac
 	if [ ! -f "$startedIndex" ] || [ "$startedTtl" -eq 0 ] || [ -n "$( find "$startedIndex" -mmin +$(( (startedTtl + 59) / 60 )) 2> /dev/null )" ] ; then
 		AgentsToolsSpawnedAllRecordsInto startedPaths "$startedWs" || startedPaths=()
 		startedList="$( LC_ALL=C grep -l -x -F 'status: spawn-started' ${startedPaths[@]+"${startedPaths[@]}"} /dev/null 2> /dev/null )" || :
@@ -190,7 +190,7 @@ AgentsToolsSpawnedRecordRows(){ ## workspace (empty: MMDAPP), key...
 	[ ${#rowsRecords[@]} -gt 0 ] || return 0
 	## AN AGE BOUND ANSWERS A CALL PATH: a record that closed longer ago than the bound is dropped from the argument
 	## list before it is opened, while one still started is kept. One pass, no stat and process a record.
-	case "$rowsBound" in ''|*[!0123456789]*) rowsBound="" ;; esac
+	case "$rowsBound" in ''|*[!0-9]*) rowsBound="" ;; esac
 	[ -z "$rowsBound" ] || rowsNow="$( date +%s )"
 	[ -z "$rowsBound" ] || rowsStarted="$( AgentsSpawnedStartedRecords "$rowsWs" 2> /dev/null | LC_ALL=C tr '\n' ' ' )"
 	{ for rowsRecord in "${rowsRecords[@]}" ; do printf '%s %s\n' "$( date -r "$rowsRecord" +%s 2> /dev/null )" "$rowsRecord" ; done ; printf '=\n' ; } | LC_ALL=C awk -v keys="$*" \

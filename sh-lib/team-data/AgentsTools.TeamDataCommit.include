@@ -502,7 +502,7 @@ AgentsToolsTeamDataPushAheadState(){
 	fi
 	stateAhead="$( git -C "$stateRoot" rev-list --count "refs/remotes/origin/$stateBranch..HEAD" 2>/dev/null )" || :
 	case "$stateAhead" in
-		''|*[!0123456789]*) printf 'unknown\n' ;;
+		''|*[!0-9]*) printf 'unknown\n' ;;
 		0) printf 'in-step\n' ;;
 		*) printf 'ahead\n' ;;
 	esac

@@ -42,7 +42,7 @@ AgentsToolsManagerRunIdleSince(){ ## spawn id, stat flavour (ignored, kept for i
 	done < "$sinceDir/milestones"
 	[ -n "$sinceFirst" ] || return 1
 	sinceFirst="$( printf '%s\n' "${sinceFirst%% *}" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || return 1
-	case "$sinceFirst" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$sinceFirst" in ''|*[!0-9]*) return 1 ;; esac
 	printf '%s\n' "$sinceFirst"
 }
 
@@ -56,7 +56,7 @@ AgentsToolsManagerLoadAverage(){
 		*) loadText="" ;;
 	esac
 	loadText="${loadText%%[ ,]*}"
-	case "$loadText" in ''|*[!0123456789.]*) loadText="-" ;; esac
+	case "$loadText" in ''|*[!0-9.]*) loadText="-" ;; esac
 	printf '%s\n' "$loadText"
 }
 
@@ -84,12 +84,12 @@ AgentsToolsManagerHostName(){
 	hostShort="${hostShort%%[[:space:]]*}"
 	[ -n "$hostShort" ] || hostShort="unknown"
 	hostNow="$( date +%s 2> /dev/null )" || :
-	case "$hostNow" in ''|*[!0123456789]*) hostNow=0 ;; esac
+	case "$hostNow" in ''|*[!0-9]*) hostNow=0 ;; esac
 	if [ -n "${HOME:-}" ] ; then hostDir="$HOME/.agents/magic-team" ; hostKept="$hostDir/host-full-name" ; fi
 	if [ -n "$hostKept" ] && [ -f "$hostKept" ] ; then
 		{ read -r hostFor hostFull hostAsked hostHeld < "$hostKept" ; } 2> /dev/null || :
-		case "$hostAsked" in ''|*[!0123456789]*|????????????*) hostFull="" ; hostAsked=0 ;; esac
-		case "$hostHeld" in ''|*[!0123456789]*|????????*) hostFull="" ; hostHeld=0 ;; esac
+		case "$hostAsked" in ''|*[!0-9]*|????????????*) hostFull="" ; hostAsked=0 ;; esac
+		case "$hostHeld" in ''|*[!0-9]*|????????*) hostFull="" ; hostHeld=0 ;; esac
 		if [ -z "$hostFull" ] || [ "$hostFor" != "$hostShort" ] || [ "$hostNow" -lt "$hostAsked" ] || [ "$(( hostNow - hostAsked ))" -ge "$hostHeld" ] ; then hostFull="" ; fi
 	fi
 	if [ -z "$hostFull" ] ; then

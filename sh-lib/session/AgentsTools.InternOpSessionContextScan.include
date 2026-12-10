@@ -1,21 +1,7 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.InternOpSessionContextScan.include -- the --intern-op-session-context-scan op for
-## DistroAgentsTools.fn.sh's dispatcher. Sourced lazily from that exact op's
-## own dispatcher arm (not a wildcard -- this file holds one op only) via the
-## standard $MDLT_ORIGIN-based path. Not standalone: relies on being
-## dot-sourced for $1/$@/$MDSC_CMD.
-## Its whole argument contract is documented in MAGIC.md, "The internal session-context scan".
-## An inbox is listed where its items live (AgentsTools.InboxPlace.include): its incoming/, and
-## its processed/ too where the processed are asked for.
-##
-
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
-type AgentsToolsInboxInstruction > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
-
-type AgentsToolsSlackReadPagedConversation > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
+## AgentsTools.InternOpSessionContextScan.include -- the --intern-op-session-context-scan op, dot-sourced by its callers for $1/$@/$MDSC_CMD. Arguments: MAGIC.md, "The internal session-context scan".
 
 case "$1" in
 
@@ -35,14 +21,14 @@ case "$1" in
 			echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: syntax is <team-member> [options...] -- the acting member is required, since it is the identity every comms read in this scan acts as" >&2
 			set +e ; return 1
 		fi
+		type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 		AgentsToolsAssertBareName "$actingMember" "<team-member>" session-context-scan || { set +e ; return 1 ; }
+		type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 
-		local states=() headers=() typePrefixes=() items=()
-		local allTypes="false" owner=""
+		local scanStates=() headerFilters=() typePrefixes=() namedItems=()
+		local allTypes="false" scanOwner=""
 		local commsCutoffKind="" commsCutoffValue=""
-		## A FLOOR FOR ONE NAMED SOURCE, beside the pass-wide cut-off. Two parallel
-		## arrays rather than an associative one: this family runs on bash 3.2,
-		## which has no `declare -A`.
+		## A floor for one named source, beside the pass cut-off; two parallel arrays, bash 3.2 has no `declare -A`.
 		local commsSourceFloorKeys=() commsSourceFloorValues=()
 		local commsDoAll="false" commsDoSlack="false" commsDoEmail="false" commsDoTrello="false"
 		local commsDoSlackTags="false"
@@ -54,14 +40,9 @@ case "$1" in
 		local noInboxInquiry="false" noInboxReflections="false"
 		local noInboxNotes="false" noInboxOther="false"
 		local noBoardRelated="false"
-		## What a scan that is put before a member each cycle asks to be lean (the work-duty and the member-work-session scans): the notes as one line each, a
-		## note newer than the file named whole; the board entries without the run records, the run lines or the handler line, with the newest Decisions lines, a
-		## parked item whose recheck-date is days ahead as one line; the board as a count line.
+		## The lean-scan settings of the work-duty and member-work-session scans.
 		local inboxNotesLines="false" inboxNotesSince="" boardSkipPrefixes=() boardNoHeldTokens="false" boardNoHandlerLine="false" boardDecisionsNewest="" boardParkedLineDays="" boardCountLine="false" imByteBound=0
-		## Read-only widening of the INBOX section only. Never touches actingMember:
-		## the acting identity, the credentials every comms read uses, the board's
-		## owner scoping and the named-item lookup all stay with actingMember, and
-		## nothing here writes into another member's inbox.
+		## Read-only widening of the inbox section only; identity, credentials, board scope and named items stay with actingMember.
 		local inboxAlsoMembers=() alsoSeen
 		local doBoardRelatedActive="false" doBoardRelatedAll="false" doBoardRelatedStartable="false"
 		local itemIncludeInbox="false" itemIncludeProcessed="no"
@@ -80,7 +61,7 @@ case "$1" in
 							set +e ; return 1
 						;;
 					esac
-					states+=( "$2" )
+					scanStates+=( "$2" )
 					shift 2
 				;;
 				--header)
@@ -88,7 +69,7 @@ case "$1" in
 						echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: --header: value required" >&2
 						set +e ; return 1
 					fi
-					headers+=( "$2" )
+					headerFilters+=( "$2" )
 					shift 2
 				;;
 				--type-prefix:*)
@@ -109,7 +90,7 @@ case "$1" in
 						echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: --filter-owner: value required" >&2
 						set +e ; return 1
 					fi
-					owner="$2"
+					scanOwner="$2"
 					shift 2
 				;;
 				--item)
@@ -117,7 +98,7 @@ case "$1" in
 						echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: --item: value required" >&2
 						set +e ; return 1
 					fi
-					items+=( "$2" )
+					namedItems+=( "$2" )
 					shift 2
 				;;
 				--do-all)    commsDoAll="true" ; shift ;;
@@ -172,7 +153,7 @@ case "$1" in
 						set +e ; return 1
 					fi
 					case "$1:$2" in
-						--board-decisions-newest:*[!0123456789]*|--board-parked-line-days:*[!0123456789]*|--im-byte-bound:*[!0123456789]*)
+						--board-decisions-newest:*[!0-9]*|--board-parked-line-days:*[!0-9]*|--im-byte-bound:*[!0-9]*)
 							echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: $1: a whole number, got: $2" >&2
 							set +e ; return 1
 						;;
@@ -200,7 +181,7 @@ case "$1" in
 					case "$1" in
 						--comms-since-utime)
 							case "$2" in
-								''|*[!0123456789.]*|*.*.*|.*|*.)
+								''|*[!0-9.]*|*.*.*|.*|*.)
 									echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: --comms-since-utime: must be epoch seconds, optionally with a fractional part (e.g. 1786140114 or 1786140114.450349): $2" >&2
 									set +e ; return 1
 								;;
@@ -226,13 +207,13 @@ case "$1" in
 						set +e ; return 1
 					fi
 					case "$2" in
-						*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*)
+						*[!A-Za-z0-9._-]*)
 							echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: --comms-source-floor: <source-key> must be the scan's own source key, letters, digits, dot, underscore and hyphen only: $2" >&2
 							set +e ; return 1
 						;;
 					esac
 					case "$3" in
-						''|*[!0123456789.]*|*.*.*|.*|*.)
+						''|*[!0-9.]*|*.*.*|.*|*.)
 							echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: --comms-source-floor: the floor must be epoch seconds, optionally with a fractional part (e.g. 1786140114): $3" >&2
 							set +e ; return 1
 						;;
@@ -264,8 +245,7 @@ case "$1" in
 			set +e ; return 1
 		fi
 
-		## A cut-off with nothing to apply it to is a caller mistake, not a
-		## no-op: it reads like comms were requested when none were.
+		## A cut-off with no comms selector is a caller mistake, not a no-op.
 		if [ -n "$commsCutoffKind" ] && [ "$commsDoAll" != "true" ] && [ "$commsDoSlack" != "true" ] \
 			&& [ "$commsDoEmail" != "true" ] && [ "$commsDoTrello" != "true" ] ; then
 			echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: $commsCutoffKind given with no comms selector (--do-all, --do-slack, --do-email, --do-trello) -- a cut-off applies to a requested comms scan, and requesting none is never implied to mean all" >&2
@@ -280,16 +260,13 @@ case "$1" in
 			echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: --member-scope-only restricts a requested comms scan and needs one -- pass it alongside --do-all, --do-slack, --do-email or --do-trello" >&2
 			set +e ; return 1
 		fi
-		## A member-scope scan reads the acting member's own sources. For a client-* member those
-		## are the other organisation's, so the whole scan is on the client side, whoever started
-		## it (MDAT_COMMS_SIDE, AgentsTools.CommsSide.include): its Slack, its mail and its Trello.
+		## A client-* member's member-scope scan reads the other organisation's sources, so it is client-side (MDAT_COMMS_SIDE).
 		if [ "$commsMemberScopeOnly" = "true" ] ; then
 			case "$actingMember" in
 				client-*) local -x MDAT_COMMS_SIDE=client ;;
 			esac
 		fi
-		## --do-all is the whole set, not a shorthand to combine with
-		## part of it -- same fixed-wrapper discipline as --all-types.
+		## --do-all is the whole set, never combined with part of it.
 		if [ "$commsDoAll" = "true" ] && { [ "$commsDoSlack" = "true" ] || [ "$commsDoEmail" = "true" ] || [ "$commsDoTrello" = "true" ] ; } ; then
 			echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: --do-all and the individual --do-slack/--do-email/--do-trello selectors are mutually exclusive" >&2
 			set +e ; return 1
@@ -315,9 +292,7 @@ case "$1" in
 			echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: --do-inbox-inquiry-active and --do-inbox-inquiry-all are mutually exclusive -- both fill the same section, and a section carrying two scopes states neither" >&2
 			set +e ; return 1
 		fi
-		## A widening with nothing to widen is a caller mistake, not an empty result:
-		## the extra inboxes would silently print four "not requested" sections and
-		## read as "that member's inbox holds nothing".
+		## A widening with no --do-inbox-* section is a caller mistake, not an empty result.
 		if [ ${#inboxAlsoMembers[@]} -gt 0 ] \
 			&& [ "$doInboxInquiryActive" != "true" ] && [ "$doInboxInquiryAll" != "true" ] \
 			&& [ "$doInboxReflections" != "true" ] && [ "$doInboxNotes" != "true" ] \
@@ -329,8 +304,7 @@ case "$1" in
 			echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: --do-board-related-active and --do-board-related-all are mutually exclusive -- both fill the same section, and a section carrying two scopes states neither" >&2
 			set +e ; return 1
 		fi
-		## Declining is per section and requesting is per breadth, so a decline
-		## disagrees with either breadth of the section it names.
+		## A decline disagrees with either breadth of the section it names.
 		if [ "$noInboxInquiry" = "true" ] && { [ "$doInboxInquiryActive" = "true" ] || [ "$doInboxInquiryAll" = "true" ] ; } ; then
 			echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: --no-inbox-inquiry declines the section --do-inbox-inquiry-active/--do-inbox-inquiry-all request -- disagreeing values are an error, not an intersection" >&2
 			set +e ; return 1
@@ -354,11 +328,11 @@ case "$1" in
 
 		local boardRelatedStatesText=""
 		if [ "$doBoardRelatedActive" = "true" ] || [ "$doBoardRelatedAll" = "true" ] ; then
-			if [ -n "$owner" ] && [ "$owner" != "$actingMember" ] ; then
-				echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: --do-board-related-* scopes the board to the acting <team-member> ($actingMember) while --filter-owner names $owner -- disagreeing values are an error, not an intersection" >&2
+			if [ -n "$scanOwner" ] && [ "$scanOwner" != "$actingMember" ] ; then
+				echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: --do-board-related-* scopes the board to the acting <team-member> ($actingMember) while --filter-owner names $scanOwner -- disagreeing values are an error, not an intersection" >&2
 				set +e ; return 1
 			fi
-			owner="$actingMember"
+			scanOwner="$actingMember"
 			local boardRelatedStates=()
 			if [ "$doBoardRelatedAll" = "true" ] ; then
 				boardRelatedStates=( $agentsBoardStates )
@@ -370,113 +344,96 @@ case "$1" in
 				boardRelatedStates=( $agentsBoardOpenStates )
 				boardRelatedStatesText="${agentsBoardOpenStates// /|}"
 			fi
-			if [ ${#states[@]} -gt 0 ] ; then
-				local statesGiven="" statesWanted="" sg
-				for sg in ${states[@]+"${states[@]}"} ; do statesGiven+="|$sg" ; done
-				for sg in ${boardRelatedStates[@]+"${boardRelatedStates[@]}"} ; do statesWanted+="|$sg" ; done
+			if [ ${#scanStates[@]} -gt 0 ] ; then
+				local statesGiven="" statesWanted="" stateName
+				for stateName in ${scanStates[@]+"${scanStates[@]}"} ; do statesGiven+="|$stateName" ; done
+				for stateName in ${boardRelatedStates[@]+"${boardRelatedStates[@]}"} ; do statesWanted+="|$stateName" ; done
 				if [ "$statesGiven" != "$statesWanted" ] ; then
 					echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: --do-board-related-* supplies its own state set ($boardRelatedStatesText) and the --state values given do not match it -- disagreeing values are an error, not an intersection" >&2
 					set +e ; return 1
 				fi
 			fi
-			states=( ${boardRelatedStates[@]+"${boardRelatedStates[@]}"} )
+			scanStates=( ${boardRelatedStates[@]+"${boardRelatedStates[@]}"} )
 		fi
 
-		if [ ${#states[@]} -eq 0 ] ; then
-			states=( none )
+		if [ ${#scanStates[@]} -eq 0 ] ; then
+			scanStates=( none )
 		fi
 
 		[ -n "${MDAT_DATA_ROOT:-}" ] || {
 			echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: MDAT_DATA_ROOT is not set" >&2
 			set +e ; return 1
 		}
-		local headersJoined="" sep="" h
-		if [ ${#headers[@]} -gt 0 ] ; then
-			for h in ${headers[@]+"${headers[@]}"} ; do
-				headersJoined+="$sep$h"
-				sep=$'\034'
+		local headersJoined="" headerSep="" headerFilter
+		if [ ${#headerFilters[@]} -gt 0 ] ; then
+			for headerFilter in ${headerFilters[@]+"${headerFilters[@]}"} ; do
+				headersJoined+="$headerSep$headerFilter"
+				headerSep=$'\034'
 			done
 		fi
 
 		local matchedFiles=() matchedStates=()
 		local inboxEmittedPaths=()
 		local boardScanned=0
-		local state f base it tp matched ownerVal stateItems=() skipPrefix
-		for state in ${states[@]+"${states[@]}"} ; do
-			AgentsToolsBoardItemsInto stateItems "" "$state"
-			for f in ${stateItems[@]+"${stateItems[@]}"} ; do
-				[ -f "$f" ] || continue
+		local itemState itemFile itemName namedItem typePrefix isMatched ownerValue ownerLine="" stateItems=() skipPrefix
+		for itemState in ${scanStates[@]+"${scanStates[@]}"} ; do
+			AgentsToolsBoardItemsInto stateItems "" "$itemState"
+			for itemFile in ${stateItems[@]+"${stateItems[@]}"} ; do
+				[ -f "$itemFile" ] || continue
 				boardScanned=$(( boardScanned + 1 ))
-				base="${f##*/}"
+				itemName="${itemFile##*/}"
 				for skipPrefix in ${boardSkipPrefixes[@]+"${boardSkipPrefixes[@]}"} ; do
-					case "$base" in "$skipPrefix"*) continue 2 ;; esac
+					case "$itemName" in "$skipPrefix"*) continue 2 ;; esac
 				done
 
-				if [ ${#items[@]} -gt 0 ] ; then
-					matched="false"
-					for it in ${items[@]+"${items[@]}"} ; do
-						if [ "$it" = "$base" ] ; then matched="true" ; break ; fi
+				if [ ${#namedItems[@]} -gt 0 ] ; then
+					isMatched="false"
+					for namedItem in ${namedItems[@]+"${namedItems[@]}"} ; do
+						if [ "$namedItem" = "$itemName" ] ; then isMatched="true" ; break ; fi
 					done
-					[ "$matched" = "true" ] || continue
+					[ "$isMatched" = "true" ] || continue
 				fi
 
 				if [ "$allTypes" != "true" ] ; then
-					matched="false"
-					for tp in ${typePrefixes[@]+"${typePrefixes[@]}"} ; do
-						case "$base" in
-							"$tp"*) matched="true" ; break ;;
+					isMatched="false"
+					for typePrefix in ${typePrefixes[@]+"${typePrefixes[@]}"} ; do
+						case "$itemName" in
+							"$typePrefix"*) isMatched="true" ; break ;;
 						esac
 					done
-					[ "$matched" = "true" ] || continue
+					[ "$isMatched" = "true" ] || continue
 				fi
 
-				if [ -n "$owner" ] ; then
-					## A file that has left its state folder since it was listed is skipped, exactly as the
-					## per-item read below skips it: housekeeping moves a running item to review on every handback.
-					[ -f "$f" ] || continue
-					ownerVal="$( LC_ALL=C awk '/^owner: / { sub(/^owner: /, "") ; print ; exit ; }' "$f" )"
-					[ "$ownerVal" = "$owner" ] || continue
+				if [ -n "$scanOwner" ] ; then
+					## A file that left its state folder since listing is skipped: housekeeping moves running items on handback.
+					[ -f "$itemFile" ] || continue
+					ownerValue=""
+					while IFS= read -r ownerLine || [ -n "$ownerLine" ] ; do
+						case "$ownerLine" in 'owner: '*) ownerValue="${ownerLine#owner: }" ; break ;; esac
+					done < "$itemFile"
+					[ "$ownerValue" = "$scanOwner" ] || continue
 				fi
 
-				matchedFiles+=( "$f" )
-				matchedStates+=( "$state" )
+				matchedFiles+=( "$itemFile" )
+				matchedStates+=( "$itemState" )
 			done
 		done
 
-		## OLDEST FIRST, ACROSS EVERY STATE. The two loops above walk state by state
-		## and glob each one, so the list arrived ordered by state and then
-		## LEXICALLY BY FILENAME -- which sorts on the item TYPE first, because a
-		## name is `<type>-<YYYYMMDDTHHMMZ>-<slug>.md`. Every `dispatch-*` therefore
-		## preceded every `note-*` regardless of age, and a state's items never
-		## interleaved with another's at all. That is not a chronological order and
-		## it is not this scan's to impose: every list an input-scan returns is
-		## ordered oldest to newest.
-		##
-		## The key is the timestamp embedded in the name, which is fixed-width UTC
-		## and therefore sorts lexically in chronological order. The two arrays are
-		## PARALLEL -- matchedStates[i] describes matchedFiles[i] -- so they are
-		## sorted together through one keyed record and split back apart; sorting
-		## either alone would silently re-label every item.
-		## A name carrying no timestamp keeps its arrival position at the END rather
-		## than being given an invented date: unknown is not oldest.
+		## Oldest first across states, by the UTC stamp in the name; the two parallel arrays are sorted as one record.
 		if [ ${#matchedFiles[@]} -gt 1 ] ; then
 			local boardSorted="" boardIndex=0 boardState="" boardFile=""
-			## The key is derived in awk, not in a shell `case`: a bracket range in a
-			## shell pattern is collation-dependent and this family does not use one.
-			## A name carrying no timestamp gets "~" (0x7E, above every digit under
-			## LC_ALL=C) and lands at the END -- unknown is not oldest -- with the
-			## original arrival index breaking ties so the sort is stable.
+			## Keyed in awk, no shell bracket range; no stamp sorts last as "~", ties keep arrival order.
 			boardSorted="$( for (( boardIndex = 0 ; boardIndex < ${#matchedFiles[@]} ; boardIndex++ )) ; do
 					printf '%s\t%s\t%s\n' "$boardIndex" "${matchedStates[$boardIndex]}" "${matchedFiles[$boardIndex]}"
 				done | LC_ALL=C awk -F '\t' '
 					{
-						base = $3
-						sub(/^.*\//, "", base)
-						key = base
-						sub(/^[^-]*-/, "", key)
-						sub(/-.*$/, "", key)
-						if ( key !~ /^[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T/ ) { key = "~" ; }
-						printf("%s\t%s\t%s\t%s\n", key, $1, $2, $3)
+						itemName = $3
+						sub(/^.*\//, "", itemName)
+						stampKey = itemName
+						sub(/^[^-]*-/, "", stampKey)
+						sub(/-.*$/, "", stampKey)
+						if ( stampKey !~ /^[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T/ ) { stampKey = "~" ; }
+						printf("%s\t%s\t%s\t%s\n", stampKey, $1, $2, $3)
 					}
 				' | LC_ALL=C sort -t $'\t' -k1,1 -k2,2n )"
 			matchedFiles=()
@@ -488,56 +445,44 @@ case "$1" in
 			done <<< "$boardSorted"
 		fi
 
-		local sessionContextEngaged="false"
+		local sessionContextSourcesTotal=0 sessionContextSourcesScanned=0
+		local sessionContextCapInboxItemBytes=8192
+
 		if [ -n "$commsCutoffKind" ] || [ "$commsDoAll" = "true" ] || [ "$commsDoSlack" = "true" ] \
 			|| [ "$commsDoEmail" = "true" ] || [ "$commsDoTrello" = "true" ] \
 			|| [ "$doInboxInquiryActive" = "true" ] || [ "$doInboxInquiryAll" = "true" ] \
 			|| [ "$doInboxReflections" = "true" ] || [ "$doInboxNotes" = "true" ] \
 			|| [ "$doInboxOther" = "true" ] \
 			|| [ "$doBoardRelatedActive" = "true" ] || [ "$doBoardRelatedAll" = "true" ] ; then
-			sessionContextEngaged="true"
-		fi
-
-		local sessionContextSourcesTotal=0 sessionContextSourcesScanned=0
-		local sessionContextCapInboxItemBytes=8192
-
-		if [ "$sessionContextEngaged" = "true" ] ; then
 			local contextScanCommsFailed=""
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.ContextScanComms.include"
 			[ -z "$contextScanCommsFailed" ] || { set +e ; return 1 ; }
 
 		fi
-		local boardStatesText="" boardTypeText="" boardOwnerText="" boardScopeLine bs
-		for bs in ${states[@]+"${states[@]}"} ; do
-			boardStatesText="${boardStatesText:+$boardStatesText|}$bs"
+		local boardStatesText="" boardTypeText="" scopeWord
+		for scopeWord in ${scanStates[@]+"${scanStates[@]}"} ; do
+			boardStatesText="${boardStatesText:+$boardStatesText|}$scopeWord"
 		done
 		if [ "$allTypes" = "true" ] ; then
 			boardTypeText="all types"
 		else
-			for bs in ${typePrefixes[@]+"${typePrefixes[@]}"} ; do
-				boardTypeText="${boardTypeText:+$boardTypeText|}$bs"
+			for scopeWord in ${typePrefixes[@]+"${typePrefixes[@]}"} ; do
+				boardTypeText="${boardTypeText:+$boardTypeText|}$scopeWord"
 			done
 			boardTypeText="types: $boardTypeText"
 		fi
-		if [ -n "$owner" ] ; then
-			boardOwnerText="owner: $owner"
-		else
-			boardOwnerText="any owner"
-		fi
-		boardScopeLine="board/<state>/*.md -- $boardStatesText, $boardTypeText, $boardOwnerText, tree: $MDAT_DATA_ROOT/board"
 
 		## A COUNT LINE IN PLACE OF THE ITEMS: the scan that is put before a member at the start of a run, which no step of its routine reads the items of.
 		if [ "$boardCountLine" = "true" ] ; then
 			printf '## Board Items\n\n%s open board items of %s (%s). List them with --get-my-board-items %s.\n\n' "${#matchedFiles[@]}" "$actingMember" "$boardStatesText" "$actingMember"
 			matchedFiles=() ; matchedStates=()
 		fi
-		## The item blocks are emitted below, outside this block: a decline may
-		## drop the heading only when there are none for it to head.
+		## Item blocks are emitted below: a decline drops the heading only when there are none.
 		if [ "$noBoardRelated" != "true" ] || [ ${#matchedFiles[@]} -gt 0 ] ; then
 			printf '## Board Items\n'
 			if [ ${#matchedFiles[@]} -gt 0 ] \
 				|| [ "$doBoardRelatedActive" = "true" ] || [ "$doBoardRelatedAll" = "true" ] ; then
-				printf 'scope: %s\n' "$boardScopeLine"
+				printf 'scope: board/<state>/*.md -- %s, %s, %s, tree: %s/board\n' "$boardStatesText" "$boardTypeText" "${scanOwner:+owner: }${scanOwner:-any owner}" "$MDAT_DATA_ROOT"
 			fi
 			if [ ${#matchedFiles[@]} -eq 0 ] \
 				&& { [ "$doBoardRelatedActive" = "true" ] || [ "$doBoardRelatedAll" = "true" ] ; } ; then
@@ -548,30 +493,25 @@ case "$1" in
 			fi
 		fi
 
-		local val mi handlerRc handlerOut boardHeldRows boardDecisionLines parkedLine parkedTitle parkedDate parkedEpoch parkedNow=""
-		## Each item's token totals, summed now over what sits under it, never stored
-		## (AgentsTools.SessionTokens.include); one read of the board for all of them.
+		local matchedAt handlerRc handlerOut handlerSkip handlerRoutine handlerSource boardHeldRows boardDecisionLines parkedLine parkedTitle parkedDate parkedEpoch parkedNow=""
+		## Token totals of every item from one read of the board (AgentsTools.SessionTokens.include).
 		local boardTokenRows=""
-		type AgentsSessionTokensRollupRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.include"
 		if [ ${#matchedFiles[@]} -gt 0 ] && [ "$boardNoHeldTokens" != "true" ] ; then
+			type AgentsSessionTokensRollupRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTokens.include"
 			boardTokenRows="$( AgentsSessionTokensRollupRows "${matchedFiles[@]##*/}" 2>/dev/null )"
 		fi
-		## ONE READING OF THE TYPE TABLE AND OF THE SPAWN TREE FOR THE WHOLE SCAN. Each item below asks the handler
-		## twice, and without these every one of them re-derives the table and re-walks .local/agents/spawned: over a
-		## 266-item board that was 28 seconds of the scan's own work. The snapshot is taken here, once, so every item
-		## of one scan answers against the same reading. Both are the opt-in overrides of AgentsTools.BoardItemHandler.
-		local boardTypeTable boardLiveHolders
+		## One reading of the type table and the live holders serves every item of the scan.
+		local AGENTS_BOARD_TYPE_TABLE_CACHE="" AGENTS_BOARD_LIVE_HOLDERS_CACHE=""
 		if [ ${#matchedFiles[@]} -gt 0 ] && { [ "$boardNoHandlerLine" != "true" ] || [ "$boardNoHeldTokens" != "true" ] ; } ; then
 			type AgentsToolsBoardTypeTable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
-			boardTypeTable="$( AgentsToolsBoardTypeTable )" || :
-			boardLiveHolders="$( AgentsToolsBoardLiveHolders )" || :
+			AGENTS_BOARD_TYPE_TABLE_CACHE="$( AgentsToolsBoardTypeTable )" || :
+			AGENTS_BOARD_LIVE_HOLDERS_CACHE="$( AgentsToolsBoardLiveHolders )" || :
 		fi
-		local AGENTS_BOARD_TYPE_TABLE_CACHE="$boardTypeTable" AGENTS_BOARD_LIVE_HOLDERS_CACHE="$boardLiveHolders"
 		export AGENTS_BOARD_TYPE_TABLE_CACHE AGENTS_BOARD_LIVE_HOLDERS_CACHE
 		## THE RUN STATE OF A BLOCKED OR PARKED ITEM THAT NAMES A RUN IN ITS blocked-on, a line a run: one pass over those items, one over the table of sessions, and for an ended run the state of its dispatch item as its review word.
 		local blockRunFiles=() blockRunText="" blockRunRows="" blockRunItem blockRunToken blockRunLive blockRunState blockRunStatus blockRunExit blockRunSpawn blockRunReview blockRunRecord blockRunLine blockRunDispatch blockRunBy blockRunPath
-		for (( mi = 0 ; mi < ${#matchedFiles[@]} ; mi++ )) ; do
-			case "${matchedStates[$mi]}" in blocked|parked) blockRunFiles+=( "${matchedFiles[$mi]}" ) ;; esac
+		for (( matchedAt = 0 ; matchedAt < ${#matchedFiles[@]} ; matchedAt++ )) ; do
+			case "${matchedStates[$matchedAt]}" in blocked|parked) blockRunFiles+=( "${matchedFiles[$matchedAt]}" ) ;; esac
 		done
 		[ ${#blockRunFiles[@]} -eq 0 ] || blockRunRows="$( LC_ALL=C awk '
 			FNR == 1 { fenceCount = 0 ; }
@@ -632,107 +572,101 @@ case "$1" in
 					}
 				}' )"
 		fi
-		mi=0
-		while [ "$mi" -lt "${#matchedFiles[@]}" ] ; do
-			f="${matchedFiles[$mi]}"
-			state="${matchedStates[$mi]}"
-			mi=$(( mi + 1 ))
-			base="${f##*/}"
-			## AN ITEM THAT MOVED OR CANNOT BE READ IS NAMED AND SKIPPED, never a dead scan. A handback moves a running
-			## item to review, and housekeeping does it while a scan is walking the states, so the file listed here is
-			## gone from here. Every read below would then fail, and under the dispatcher's `set -e` the first of them
-			## ends the whole scan -- which is how one ordinary move cost the coordinator its entire sweep.
-			if [ ! -r "$f" ] ; then
-				printf '**NOTE:** item not read -- %s/%s is no longer a readable file in that state folder, so this item is skipped and every other section of this scan stands\n\n' "$state" "$base"
+		matchedAt=0
+		while [ "$matchedAt" -lt "${#matchedFiles[@]}" ] ; do
+			itemFile="${matchedFiles[$matchedAt]}"
+			itemState="${matchedStates[$matchedAt]}"
+			matchedAt=$(( matchedAt + 1 ))
+			itemName="${itemFile##*/}"
+			## An item that moved or cannot be read is named and skipped, never ending the scan under `set -e`.
+			if [ ! -r "$itemFile" ] ; then
+				printf '**NOTE:** item not read -- %s/%s is no longer a readable file in that state folder, so this item is skipped and every other section of this scan stands\n\n' "$itemState" "$itemName"
 				continue
 			fi
 
 			## A PARKED ITEM WHOSE RECHECK-DATE IS DAYS AHEAD is one line: nothing about it is due, and the item is one --get-board-item away.
-			if [ "$state" = parked ] && [ -n "$boardParkedLineDays" ] ; then
+			if [ "$itemState" = parked ] && [ -n "$boardParkedLineDays" ] ; then
 				parkedDate="" ; parkedTitle=""
 				while IFS= read -r parkedLine ; do
 					case "$parkedLine" in 'recheck-date: '*) parkedDate="${parkedLine#recheck-date: }" ;; 'title: '*) parkedTitle="${parkedLine#title: }" ;; esac
-				done <<< "$( LC_ALL=C awk -v title=1 -v cap=0 -v headers=recheck-date -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$f" )"
+				done <<< "$( LC_ALL=C awk -v title=1 -v cap=0 -v headers=recheck-date -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$itemFile" )"
 				parkedEpoch="$( AgentsToolsBoardItemEpoch "$parkedDate" )"
 				case "$parkedEpoch" in
-					''|*[!0123456789]*) ;;
+					''|*[!0-9]*) ;;
 					*)
 						[ -n "$parkedNow" ] || parkedNow="$( date +%s )"
 						if [ "$parkedEpoch" -gt "$(( parkedNow + boardParkedLineDays * 86400 ))" ] ; then
-							printf -- '- %s/%s | %s | recheck-date %s\n' "$state" "$base" "$parkedTitle" "$parkedDate"
+							printf -- '- %s/%s | %s | recheck-date %s\n' "$itemState" "$itemName" "$parkedTitle" "$parkedDate"
 							continue
 						fi
 					;;
 				esac
 			fi
-			printf '## %s/%s\n' "$state" "$base"
+			printf '## %s/%s\n' "$itemState" "$itemName"
 			## An item the scan was named for (one task's own input) shows its Decisions first: they bind it.
-			if [ ${#items[@]} -gt 0 ] ; then
+			if [ ${#namedItems[@]} -gt 0 ] ; then
 				type AgentsToolsDecisionsBlock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-				AgentsToolsDecisionsBlock "$f" 30 | LC_ALL=C sed 's/^## /### /' || :
+				AgentsToolsDecisionsBlock "$itemFile" 30 | LC_ALL=C sed 's/^## /### /' || :
 			fi
-			if [ ${#headers[@]} -eq 0 ] ; then
-				LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrint.awk" "$f"
+			if [ ${#headerFilters[@]} -eq 0 ] ; then
+				LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrint.awk" "$itemFile"
 			else
-				LC_ALL=C awk -v title=1 -v cap="${MDAT_SCAN_HEADER_CAP:-0}" -v headers="$headersJoined" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$f"
+				LC_ALL=C awk -v title=1 -v cap="${MDAT_SCAN_HEADER_CAP:-0}" -v headers="$headersJoined" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemFrontmatterPrintSelected.awk" "$itemFile"
 			fi
 			## The run each blocked-on of a blocked or parked item names: one line a run, read above.
 			if [ -n "$blockRunText" ] ; then
 				while IFS=$'\t' read -r blockRunItem blockRunLine ; do
-					case "$blockRunItem" in "$state/$base") printf '%s\n' "$blockRunLine" ;; esac
+					case "$blockRunItem" in "$itemState/$itemName") printf '%s\n' "$blockRunLine" ;; esac
 				done <<< "$blockRunText"
 			fi
-			## The routine that runs the item's next iteration (AgentsTools.BoardItemHandler.include): its handler-routine, else the default of its type in the
-			## table of magic-team.advance.routine. A flagged item runs nothing. Printed only where the table can be read and the item has a type.
+			## The routine of the item's next iteration; printed only where the table can be read and the item has a type.
 			if [ "$boardNoHandlerLine" != "true" ] ; then
 				type AgentsToolsBoardItemHandler > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
-				handlerRc=0 ; handlerOut="$( AgentsToolsBoardItemHandler "$f" 2> /dev/null )" || handlerRc=$?
+				handlerRc=0 ; handlerOut="$( AgentsToolsBoardItemHandler "$itemFile" 2> /dev/null )" || handlerRc=$?
 				case "$handlerRc" in
-					0) printf 'handler-routine (resolved): %s (%s)\n' "$( printf '%s' "$handlerOut" | LC_ALL=C awk -F'\t' '{ print $2 ; exit ; }' )" "$( printf '%s' "$handlerOut" | LC_ALL=C awk -F'\t' '{ print $3 ; exit ; }' )" ;;
-					3) printf 'handler-routine (resolved): FLAGGED %s -- nothing runs\n' "$( printf '%s' "$handlerOut" | LC_ALL=C awk -F'\t' '$1 == "flag" { printf "%s%s", sep, $2 ; sep = "," ; }' )" ;;
+					0)
+						IFS=$'\t' read -r handlerSkip handlerRoutine handlerSource <<< "$handlerOut"
+						printf 'handler-routine (resolved): %s (%s)\n' "$handlerRoutine" "${handlerSource%%$'\t'*}"
+					;;
+					3) printf 'handler-routine (resolved): FLAGGED %s -- nothing runs\n' "$( printf '%s' "$handlerOut" | LC_ALL=C awk -F'\t' '$1 == "flag" { printf "%s%s", flagSep, $2 ; flagSep = "," ; }' )" ;;
 				esac
 			fi
-			## WHO HOLDS THE ITEM, as the DOCUMENT says it and never as the asker does: one view field, a
-			## function of the item and its live runs alone, so the holder, another member and the
-			## coordinator are answered alike. One writer is a separate rule, and it is the round
-			## check's own (AgentsToolsBoardItemRoundMay).
+			## Holders from the item and its live runs alone, the same for every asker.
 			if [ "$boardNoHeldTokens" != "true" ] ; then
 				type AgentsToolsBoardItemHolders > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemHandler.include"
-				boardHeldRows="$( AgentsToolsBoardItemHolders "$f" 2> /dev/null )" || :
+				boardHeldRows="$( AgentsToolsBoardItemHolders "$itemFile" 2> /dev/null )" || :
 				if [ -n "$boardHeldRows" ] ; then
 					printf 'held (by %s)\n' "$( printf '%s' "$boardHeldRows" | LC_ALL=C awk -F'\t' '{ printf "%s%s (%s)", listSep, $1, $2 ; listSep = ", " ; }' )"
 				fi
-				[ -z "$boardTokenRows" ] || AgentsSessionTokensRollupText "$( AgentsSessionTokensRollupRowOf "$boardTokenRows" "$base" )" tokens-total
+				[ -z "$boardTokenRows" ] || AgentsSessionTokensRollupText "$( AgentsSessionTokensRollupRowOf "$boardTokenRows" "$itemName" )" tokens-total
 			fi
 			## THE NEWEST LINES OF THE ITEM'S OWN DECISIONS, so the entry says what was last settled on it.
 			if [ -n "$boardDecisionsNewest" ] && [ "$boardDecisionsNewest" != 0 ] ; then
 				type AgentsToolsDecisionsLines > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-				boardDecisionLines="$( AgentsToolsDecisionsLines "$f" "$boardDecisionsNewest" )"
+				boardDecisionLines="$( AgentsToolsDecisionsLines "$itemFile" "$boardDecisionsNewest" )"
 				[ -z "$boardDecisionLines" ] || printf 'decisions (newest %s):\n%s\n' "$boardDecisionsNewest" "$boardDecisionLines"
 			fi
 			printf '\n'
 		done
 
-		if [ "$itemIncludeInbox" = "true" ] && [ ${#items[@]} -gt 0 ] ; then
+		if [ "$itemIncludeInbox" = "true" ] && [ ${#namedItems[@]} -gt 0 ] ; then
 			local namedInboxDir="" namedFolders=()
 			type AgentsToolsInboxFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 			AgentsToolsInboxFolderInto namedInboxDir "$actingMember" incoming || namedInboxDir=""
-			local namedEmit=() namedMissing=() namedFound namedPath ni namedFolder
-			## Where a read finds it (AgentsToolsInboxFolders): incoming/, and processed/ with
-			## --include-processed.
+			local namedEmit=() namedMissing=() namedFound namedPath missingAt namedFolder
+			## Where a read finds a named item: incoming/, and processed/ with --include-processed.
 			while IFS= read -r namedFolder ; do
 				namedFolders+=( "$namedFolder" )
 			done < <( AgentsToolsInboxFolders "$actingMember" "$itemIncludeProcessed" )
-			for it in ${items[@]+"${items[@]}"} ; do
+			for namedItem in ${namedItems[@]+"${namedItems[@]}"} ; do
 				namedFound="false"
-				## Already rendered by the board walk above -- named, found,
-				## nothing further to do for it here.
-				for f in "${matchedFiles[@]+"${matchedFiles[@]}"}" ; do
-					if [ "${f##*/}" = "$it" ] ; then namedFound="true" ; break ; fi
+				## Already rendered by the board walk above: found, nothing more to do.
+				for itemFile in "${matchedFiles[@]+"${matchedFiles[@]}"}" ; do
+					if [ "${itemFile##*/}" = "$namedItem" ] ; then namedFound="true" ; break ; fi
 				done
 				if [ "$namedFound" = "false" ] ; then
 					for namedFolder in ${namedFolders[@]+"${namedFolders[@]}"} ; do
-						namedPath="$namedFolder/$it"
+						namedPath="$namedFolder/$namedItem"
 						if [ -f "$namedPath" ] ; then
 							namedFound="true"
 							local namedSeen="false" namedPrev
@@ -744,18 +678,16 @@ case "$1" in
 						fi
 					done
 				fi
-				[ "$namedFound" = "true" ] || namedMissing+=( "$it" )
+				[ "$namedFound" = "true" ] || namedMissing+=( "$namedItem" )
 			done
 
-			## Same one-process-per-batch rule as the sweep sections, and the
-			## same framing -- a named item is not a different kind of block.
+			## Named blocks are framed as the sweep sections are, one process a batch.
 			if [ ${#namedEmit[@]} -gt 0 ] ; then
 				LC_ALL=C awk \
 					-v bodyByteCap="$sessionContextCapInboxItemBytes" \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsInboxItemBlockPrint.awk" \
 					${namedEmit[@]+"${namedEmit[@]}"}
-				## THE NAMED BLOCK CLOSES WITH THE SECTION'S OWN INSTRUCTION where it delivered an item out of incoming/:
-				## that is an unprocessed item handed to its member. An already-processed item is not one, and carries none.
+				## The inbox instruction closes the named block only where it delivered an unprocessed item from incoming/.
 				for namedPath in ${namedEmit[@]+"${namedEmit[@]}"} ; do
 					if [ -f "$namedInboxDir/${namedPath##*/}" ] ; then
 						printf '%s\n\n' "$( AgentsToolsInboxInstruction )"
@@ -764,16 +696,16 @@ case "$1" in
 				done
 			fi
 
-			ni=0
-			while [ "$ni" -lt "${#namedMissing[@]}" ] ; do
+			missingAt=0
+			while [ "$missingAt" -lt "${#namedMissing[@]}" ] ; do
 				if [ "$itemIncludeProcessed" = "yes" ] ; then
 					printf '**NOTE:** named item not found -- %s, searched every board state and inboxes/%s/, its incoming and its processed items\n\n' \
-						"${namedMissing[$ni]}" "$actingMember"
+						"${namedMissing[$missingAt]}" "$actingMember"
 				else
 					printf '**NOTE:** named item not found -- %s, searched every board state and inboxes/%s/, its incoming items (not its processed ones: --include-processed)\n\n' \
-						"${namedMissing[$ni]}" "$actingMember"
+						"${namedMissing[$missingAt]}" "$actingMember"
 				fi
-				ni=$(( ni + 1 ))
+				missingAt=$(( missingAt + 1 ))
 			done
 		fi
 

@@ -34,8 +34,8 @@ while [ $# -gt 0 ] ; do
 		;;
 	esac
 done
-case "$dutyCaller" in ''|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*) echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: no dispatcher: pass --team-member <dispatcher> -- syntax: $dutySyntax" >&2 ; set +e ; return 1 ;; esac
-case "$dutyMember" in ''|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*) echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the member to dispatch to is missing or not a member name: '$dutyMember' -- syntax: $dutySyntax" >&2 ; set +e ; return 1 ;; esac
+case "$dutyCaller" in ''|*[!a-z0-9-]*) echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: no dispatcher: pass --team-member <dispatcher> -- syntax: $dutySyntax" >&2 ; set +e ; return 1 ;; esac
+case "$dutyMember" in ''|*[!a-z0-9-]*) echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: the member to dispatch to is missing or not a member name: '$dutyMember' -- syntax: $dutySyntax" >&2 ; set +e ; return 1 ;; esac
 [ "$dutyMember" != "$dutyCaller" ] || { echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: $dutyCaller cannot dispatch to itself. Nothing was sent." >&2 ; set +e ; return 1 ; }
 ## THE THREE PARTS, each named where it is missing or blank, all in one refusal.
 [ -n "${dutyGoal//[[:space:]]/}" ] || dutyMissing="${dutyMissing:+$dutyMissing, }goal"
@@ -53,7 +53,7 @@ dutyStore="$MMDAPP/.local/agents/schedule/duty-dispatch/$dutyCaller"
 dutyNow="$( date +%s )"
 ## THE CAP, per dispatcher and hour (MDAT_DUTY_DISPATCH_HOURLY_CAP, 30): read from the dispatcher's own store before anything is written.
 dutyCap="${MDAT_DUTY_DISPATCH_HOURLY_CAP:-30}"
-case "$dutyCap" in ''|*[!0123456789]*) dutyCap=30 ;; esac
+case "$dutyCap" in ''|*[!0-9]*) dutyCap=30 ;; esac
 dutySent="$( LC_ALL=C awk -F'\t' -v since=$(( dutyNow - 3600 )) '$1 >= since { sentCount++ ; } END { print sentCount + 0 ; }' "$dutyStore" 2> /dev/null )" || dutySent=0
 [ "$dutySent" -lt "$dutyCap" ] || { echo "⛔ ERROR: $MDSC_CMD --send-duty-dispatch: $dutyCaller sent $dutySent duty dispatch(es) in the last hour, the cap MDAT_DUTY_DISPATCH_HOURLY_CAP=$dutyCap. Nothing was written or posted." >&2 ; set +e ; return 1 ; }
 

@@ -95,7 +95,7 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 	## no target: the newest reply this member owes (3 x MDAT_OWED_REPLY_SECONDS), else the request or own session thread
 	if [ -z "$toolTarget" ] && [ "$toolNext" = "reply" ] ; then
 		local answerWhere="" answerAge="${MDAT_OWED_REPLY_SECONDS:-1800}"
-		case "$answerAge" in ''|*[!0123456789]*|0) answerAge=1800 ;; esac
+		case "$answerAge" in ''|*[!0-9]*|0) answerAge=1800 ;; esac
 		type AgentsToolsOwedRepliesNewest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.OwedReplies.include" || echo "⛔ ERROR: AgentsTools.OwedReplies.include did not load, so the newest message you were asked in is not looked up" >&2
 		type AgentsToolsRequestThreadInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include" || echo "⛔ ERROR: AgentsTools.SessionThreads.include did not load, so the thread this session was started for is not looked up" >&2
 		if AgentsToolsOwedRepliesNewest answerWhere "$harnessAgent" "" "" "$(( 10#$answerAge * 3 ))" ; then
@@ -169,7 +169,8 @@ AgentsHarnessToolSendMessageRun(){ ## target, message, as bot, address to, broad
 		if [ "$toolNoInbox" = "true" ] ; then
 			printf 'ERROR: %s has no Slack DM channel, and an inbox cannot carry a question that waits for an answer. Nothing was sent.\n' "$toolTarget" ; return 0
 		fi
-		toolInbox="inquiry-$( date -u +%Y%m%dT%H%MZ )-message-$( printf '%s' "$toolMessage" | cksum | LC_ALL=C cut -d' ' -f1 ).md"
+		toolInbox="$( printf '%s' "$toolMessage" | cksum )"
+		toolInbox="inquiry-$( date -u +%Y%m%dT%H%MZ )-message-${toolInbox%% *}.md"
 		if { printf -- '---\ntype: inquiry\nfrom: %s\ndate: %s\nowner: %s\n---\n\n%s\n' "$harnessAgent" "$( date +'%Y-%m-%d %H:%M %z' )" "$toolTarget" "$toolMessage" ; } \
 			| . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.include" --upsert-inbox-inquiry "$toolTarget" "$toolInbox" > "$harnessScratch/inbox.out" 2>&1 ; then
 			printf 'inbox %s %s\n' "$toolTarget" "$toolInbox" > "$harnessScratch/send.delivered"
@@ -330,7 +331,7 @@ AgentsHarnessAuthorityAsk(){ ## what (words), the run's spawn id, tool, the call
 	case "${harnessArgV_escalate:-}" in
 		enqueue|wait) agentsAuthorityMode="$harnessArgV_escalate" ;;
 	esac
-	[ "$agentsAuthorityMode" != wait ] || { case "${harnessArgV_timeout:-}" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } || agentsAuthorityTimeout="$harnessArgV_timeout"
+	[ "$agentsAuthorityMode" != wait ] || { case "${harnessArgV_timeout:-}" in ''|*[!0-9]*) true ;; *) false ;; esac ; } || agentsAuthorityTimeout="$harnessArgV_timeout"
 	agentsAuthorityStream="out"
 	AgentsToolsAuthorityGate "$1" "$2" "$askRecord" "" tool "@harness" "$3" "$4" || :
 	agentsAuthorityStream=""
@@ -423,7 +424,7 @@ AgentsHarnessToolThisSession(){ ## operation, message, who the post is for, rout
 		;;
 		idle-wait)
 			case "$toolPendingCount" in
-				*[!0123456789]*) printf 'ERROR: ThisSession idle-wait: checklist_pending_count must be a whole number of pending items, got: %s. Nothing was done.\n' "$toolPendingCount" ; return 0 ;;
+				*[!0-9]*) printf 'ERROR: ThisSession idle-wait: checklist_pending_count must be a whole number of pending items, got: %s. Nothing was done.\n' "$toolPendingCount" ; return 0 ;;
 			esac
 			toolArgs=( --idle-wait )
 			[ -z "$toolPendingCount" ] || toolArgs+=( --checklist-pending-count "$toolPendingCount" )
@@ -456,9 +457,14 @@ AgentsHarnessToolThisSession(){ ## operation, message, who the post is for, rout
 	fi
 	[ "$toolOp" = "post" ] || { printf '%s\n' "$toolOut" ; return 0 ; }
 	## a post that reports no place is a failure: it is never claimed to have landed
-	toolChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$toolOut" )"
-	toolThread="$( LC_ALL=C sed -n '/^SENT_MESSAGE_THREAD_TS=/{ s/^SENT_MESSAGE_THREAD_TS=//p; q; }' <<< "$toolOut" )"
-	toolTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$toolOut" )"
+	local postLine
+	while IFS= read -r postLine ; do
+		case "$postLine" in
+			SENT_MESSAGE_CHANNEL=*) [ -n "$toolChannel" ] || toolChannel="${postLine#*=}" ;;
+			SENT_MESSAGE_THREAD_TS=*) [ -n "$toolThread" ] || toolThread="${postLine#*=}" ;;
+			SENT_MESSAGE_TS=*) [ -n "$toolTs" ] || toolTs="${postLine#*=}" ;;
+		esac
+	done <<< "$toolOut"
 	if [ -n "$toolChannel" ] && [ -n "$toolTs" ] ; then
 		printf 'POSTED to your own session thread %s:%s at %s:%s as %s, and recorded in the session chat file first, then posted.\n' \
 			"$toolChannel" "${toolThread:-$toolTs}" "$toolChannel" "$toolTs" "$harnessAgent"

@@ -61,7 +61,7 @@ AgentsToolsSuperviseRunIdInto(){ ## variable, run id
 	[ -n "${agentsSpawnedStoreLeaf:-}" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	[ ! -d "${MMDAPP%/}/$agentsSpawnedStoreLeaf/$idGiven" ] || return 0
 	case "$idGiven" in ????????*) ;; *) return 0 ;; esac
-	case "$idGiven" in *[!0123456789abcdef-]*) return 0 ;; esac
+	case "$idGiven" in *[!0-9abcdef-]*) return 0 ;; esac
 	for idPath in "${MMDAPP%/}/$agentsSpawnedStoreLeaf/$idGiven"*/ "${MMDAPP%/}/$agentsSpawnedStoreLeaf"/*/"$idGiven"*.spawn.md ; do
 		[ -e "$idPath" ] || continue
 		case "$idPath" in */) idPath="${idPath%/}" ; idPath="${idPath##*/}" ;; *) idPath="${idPath##*/}" ; idPath="${idPath%.spawn.md}" ;; esac

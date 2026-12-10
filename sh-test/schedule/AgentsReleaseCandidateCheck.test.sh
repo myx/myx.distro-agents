@@ -79,7 +79,7 @@ rigHas(){ ## what, text, part
 	case "$2" in *"$3"*) rigAssert "$1" named named ;; *) rigAssert "$1" "[$2]" "a text holding: $3" ;; esac
 }
 rigStamp(){ ## the epoch a stamp holds, or bad
-	case "$( cat "$1" 2> /dev/null )" in ''|*[!0123456789]*) printf bad ;; *) printf epoch ;; esac
+	case "$( cat "$1" 2> /dev/null )" in ''|*[!0-9]*) printf bad ;; *) printf epoch ;; esac
 }
 
 echo "-- 0. the subject loads --"

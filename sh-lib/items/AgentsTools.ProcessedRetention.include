@@ -4,7 +4,7 @@
 AgentsToolsProcessedRetentionRun(){
 	local retentionRoot="${MDAT_DATA_ROOT:-${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/team-data-root}" retentionDays="${MDAT_PROCESSED_RETENTION_DAYS:-30}"
 	local retentionRefs retentionRc retentionFile retentionRemoved=0 retentionStore retentionGone=() retentionAt retentionLive=()
-	case "$retentionDays" in ''|*[!0123456789]*|0) retentionDays=30 ;; esac
+	case "$retentionDays" in ''|*[!0-9]*|0) retentionDays=30 ;; esac
 	[ -d "$retentionRoot" ] || return 0
 	## The keep list is read whole, or nothing is deleted: grep ends 2 on a folder it cannot read, and an empty list would delete every old item.
 	retentionRefs="" retentionRc=0
@@ -40,7 +40,7 @@ AgentsToolsProcessedRetentionRunDetached(){
 	local detachAsked="${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/processed-retention.asked" detachNow detachWas=""
 	detachNow="$( date +%s )" || return 0
 	{ IFS= read -r detachWas < "$detachAsked" ; } 2> /dev/null || detachWas=""
-	case "$detachWas" in ''|*[!0123456789]*) detachWas=0 ;; esac
+	case "$detachWas" in ''|*[!0-9]*) detachWas=0 ;; esac
 	[ $(( detachNow - detachWas )) -ge 3600 ] || return 0
 	mkdir -p "${detachAsked%/*}" 2> /dev/null && printf '%s\n' "$detachNow" > "$detachAsked" 2> /dev/null || return 0
 	(

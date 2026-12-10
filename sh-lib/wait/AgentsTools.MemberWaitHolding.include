@@ -12,7 +12,7 @@ AgentsWaitProbeHoldingCalls(){ ## member, since, the probe's out file
 	probeNow="${agentsWaitRoundNow:-$( date +%s )}"
 	## The floor is the moment the hold began, kept by the schedule beside its flag: what stands unhandled since is what calls the duty.
 	{ read -r probeFloor < "$MMDAPP/.local/agents/schedule/holding" ; } 2> /dev/null || probeFloor=""
-	case "$probeFloor" in ''|*[!0123456789.]*) probeFloor="${probeSince:-0}" ;; esac
+	case "$probeFloor" in ''|*[!0-9.]*) probeFloor="${probeSince:-0}" ;; esac
 	## The allowed accounts are read from the contacts once a minute: the store is walked for the refresh alone.
 	if [ -z "${agentsWaitHoldingIds:-}" ] || [ $(( probeNow - ${agentsWaitHoldingIdsAt:-0} )) -ge 60 ] ; then
 		type AgentsToolsContactsAdminIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include" || return 2
@@ -41,7 +41,7 @@ AgentsWaitProbeHoldingCalls(){ ## member, since, the probe's out file
 	if [ -n "$probeRosterFile" ] && [ -s "$probeRosterFile" ] ; then
 		type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 		AgentsToolsFileMtimeInto probeRosterAt "$probeRosterFile" || probeRosterAt=0
-		case "$probeRosterAt" in ''|*[!0123456789]*) probeRosterAt=0 ;; esac
+		case "$probeRosterAt" in ''|*[!0-9]*) probeRosterAt=0 ;; esac
 		[ $(( probeNow - probeRosterAt )) -ge "${agentsWaitDmsRosterSeconds:-300}" ] || IFS= read -r -d '' probeRoster < "$probeRosterFile" 2> /dev/null || :
 	fi
 	if [ -z "$probeRoster" ] ; then

@@ -28,7 +28,7 @@ AgentsToolsSessionControlLive(){ ## -- stdin: session ids, a line each
 				liveLine="$( cat "$MMDAPP/.local/agents/sessions/$liveSession/control/lock" 2> /dev/null )" || :
 			fi
 			livePid="${liveLine%% *}"
-			case "$livePid" in ''|*[!0123456789]*) continue ;; esac
+			case "$livePid" in ''|*[!0-9]*) continue ;; esac
 			case "$liveLine" in "$livePid "?*) ;; *) continue ;; esac
 			livePairs="$livePairs$liveSession $liveLine$liveNl"
 		done
@@ -113,7 +113,7 @@ AgentsToolsSessionControlWaited(){ ## session id
 ## When a file was last written, as seconds since 1970 (date -r reads the mtime on all three platforms); nothing where that cannot be read.
 AgentsToolsSessionControlWritten(){ ## file
 	local writtenAt="$( date -r "$1" +%s 2> /dev/null )"
-	case "$writtenAt" in ''|*[!0123456789]*) return 0 ;; esac
+	case "$writtenAt" in ''|*[!0-9]*) return 0 ;; esac
 	printf '%s\n' "$writtenAt"
 }
 
@@ -169,7 +169,7 @@ AgentsToolsSessionControlStart(){ ## session id
 	startPid="$!"
 	case "$startMonitor" in 0:*m*) ;; *) set +m ;; esac
 	case "$startPid" in
-		''|*[!0123456789]*)
+		''|*[!0-9]*)
 			printf 'failed - %s\n' "the process of the thread could not be started"
 			return 1
 		;;
@@ -249,7 +249,7 @@ AgentsToolsSessionControlStartOutcome(){ ## session id, pid of the process that 
 AgentsToolsSessionControlCheck(){ ## -- stdin: measured rows
 	local checkJudged checkWant="" checkLive checkSession checkWord checkHosts checkLog checkWritten checkNow="" checkAnswer checkNl=$'\n'
 	local checkStarted=0 checkMost="${MDAT_SESSION_CONTROL_START_MAX:-5}"
-	case "$checkMost" in ''|*[!0123456789]*|0) checkMost=5 ;; esac
+	case "$checkMost" in ''|*[!0-9]*|0) checkMost=5 ;; esac
 	## A switch a person flips when the threads themselves are the trouble: with MDAT_SESSION_CONTROL_THREADS=off no check starts any.
 	case "${MDAT_SESSION_CONTROL_THREADS:-on}" in off) return 0 ;; esac
 	checkJudged="$( AgentsToolsSessionControlJudged )" || return 1
@@ -267,7 +267,7 @@ AgentsToolsSessionControlCheck(){ ## -- stdin: measured rows
 			checkWritten="$( AgentsToolsSessionControlWritten "$checkLog" )" || :
 			[ -n "$checkNow" ] || checkNow="$( date +%s 2> /dev/null )" || :
 			case "$checkWritten:$checkNow" in
-				:*|*:|*[!0123456789:]*) ;;
+				:*|*:|*[!0-9:]*) ;;
 				*)
 					## A time that is ahead of the clock says nothing of how long ago it was.
 					if [ "$checkNow" -ge "$checkWritten" ] && [ "$(( checkNow - checkWritten ))" -lt "$agentsSessionControlPauseSeconds" ] ; then
@@ -306,7 +306,7 @@ AgentsSessionControlPidRows(){
 		[ -f "$pidFile" ] || continue
 		pidValue=""
 		{ read -r pidValue pidRest < "$pidFile" ; } 2> /dev/null || continue
-		case "${pidValue:-}" in ''|*[!0123456789]*) continue ;; esac
+		case "${pidValue:-}" in ''|*[!0-9]*) continue ;; esac
 		pidSession="${pidFile%/control/pid}"
 		printf '%s\t%s\n' "${pidSession##*/}" "$pidValue"
 	done
@@ -324,7 +324,7 @@ AgentsSessionControlLogEpochInto(){ ## variable, session
 	[ -f "$controlLog" ] || return 1
 	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	AgentsToolsFileMtimeInto controlAt "$controlLog" || controlAt=""
-	case "$controlAt" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$controlAt" in ''|*[!0-9]*) return 1 ;; esac
 	printf -v "$1" '%s' "$controlAt"
 }
 
@@ -339,7 +339,7 @@ AgentsSessionControlRowsInto(){ ## array variable, workspace (default MMDAPP)
 		[ -f "$controlFile" ] || continue
 		controlPid="" ; controlStart=""
 		{ read -r controlPid controlStart < "$controlFile" ; } 2> /dev/null || continue
-		case "${controlPid:-}" in ''|*[!0123456789]*) continue ;; esac
+		case "${controlPid:-}" in ''|*[!0-9]*) continue ;; esac
 		controlSession="${controlFile%/control/pid}" ; controlSession="${controlSession##*/}"
 		controlState="unknown"
 		controlRc=0 ; AgentsToolsThreadLockHolderLives "$controlPid $controlStart" || controlRc=$?

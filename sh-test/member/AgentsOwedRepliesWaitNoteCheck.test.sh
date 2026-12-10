@@ -77,7 +77,7 @@ rigOwedCount(){ if [ -f "$rigWs/.local/agents/schedule/owed/$rigMember" ] ; then
 rigEpochOk(){ ## -- whether the first line of the store carries an epoch between the scene's start and now
 	local epochSeen epochNow
 	epochSeen="$( LC_ALL=C head -1 "$rigWs/.local/agents/schedule/owed/$rigMember" 2> /dev/null | LC_ALL=C cut -f1 )" ; epochNow="$( date +%s )"
-	case "$epochSeen" in ''|*[!0123456789]*) printf no ; return 0 ;; esac
+	case "$epochSeen" in ''|*[!0-9]*) printf no ; return 0 ;; esac
 	[ "$epochSeen" -ge "$rigNow" ] && [ "$epochSeen" -le "$epochNow" ] && printf yes || printf no
 }
 rigOwedHas(){ ## fixed text -- how many lines of the owed store hold it

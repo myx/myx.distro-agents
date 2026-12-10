@@ -1,7 +1,7 @@
 ##
 ## AgentsManagerScreen.Draw.py -- the drawing: the frame, the list, the left window, the menu bar and the status line.
 ## A part of the manager screen (LocalManagerScreen.py of `myx.distro-.local`): that file executes it, in its own namespace and in the
-## order of its PARTS, and it is never run by itself. The part is plain text of the screen, moved whole.
+## order of its PARTS, and it is never run by itself.
 ##
 
 ## ---- the drawing ----
@@ -16,9 +16,7 @@ def readMarks(state, key):
     return marks + " " if marks else ""
 
 
-## The line an answered view shows where it has no text of its own, drawn dim: `no data`, the one line
-## every empty view gives, but for the check list of one participant, which says what it means. The
-## place kind and the member are in hand here, and nowhere the generic Markdown text is set out.
+## The line of an answered view with no text of its own: `no data`, or whose check list is empty.
 def emptyViewLine(state):
     row = selectedRow(state)
     if row is None or row["kind"] != "checklist":
@@ -27,8 +25,7 @@ def emptyViewLine(state):
     if folder is None:
         return "no data"
     member = participantValues(state, folder).get("member")
-    ## THE FOLDER ABOVE NAMES IT where the item is entered by its path: the participant's own row of the session is the one that says whose checklist
-    ## this is, and a page that cannot name its owner is no better than `no data`.
+    ## Where the item is entered by its path, the participant's own row names the member.
     if not member and len(state.path) >= 2:
         for one in listedRows(state, state.path[:-1]) or ():
             if one["id"] == state.path[-1]:
@@ -37,8 +34,7 @@ def emptyViewLine(state):
     return CHECKLIST_NONE % member if member else CHECKLIST_NONE_UNNAMED
 
 
-## THE FRAMES OF THE SPINNER, BY THE STYLE: the `nu` styling turns a watch face, and the styles that keep to plain pseudographics turn the classic
-## bar - a slash, a dash and a bar, one cell each, so the character sits in a title bar and in a block alike.
+## The spinner's frames by style: a watch face for `nu`, else the plain bar.
 SPINNER_NU = ("\u25f4", "\u25f5", "\u25f6", "\u25f7")
 SPINNER_PLAIN = ("|", "/", "-", "\\")
 
@@ -105,13 +101,11 @@ def rowTitle(state, row):
     ## and a text that is Markdown, whether it is rendered or raw
     if markdownShown(state, row):
         form = " " + (dict(VIEW_MODES)["raw"]["mark"] if textRawShown(state) else MARKDOWN["mark"])
-    ## and whether its long lines are wrapped or cut: the title says it always
-    ## A LABEL'S HOT LETTER IS MARKUP, NOT TEXT: the title says the name, without the tildes that place the letter's look.
+    ## The title always says whether long lines are wrapped or cut; a label's hot-letter tildes are markup, not text.
     return (marks + " " if marks else "") + hotText(row.get("title") or row["label"]) + form + " " + (WRAP_MARK if state.wrap or panelsShown(state) else CUT_MARK)
 
 
-## A label with its hot letter between tildes, as parts to draw: the letter in the one
-## look and the rest in the other.
+## A label with its hot letter between tildes, as parts to draw in two looks.
 def hotParts(label, look, hotLook):
     return [(part, hotLook if index % 2 else look) for index, part in enumerate(label.split("~")) if part]
 
@@ -148,8 +142,7 @@ def partsWidth(parts):
     return sum(textWidth(text) for text, look in parts)
 
 
-## Draws parts, each a text and its look, one after another from that column, in no more
-## than that many cells: the part that no longer fits is cut. Gives the column after them.
+## Draws parts one after another in at most that many cells, cutting what does not fit; gives the column after.
 def putParts(surface, line, column, parts, room):
     for text, look in parts:
         if room <= 0:
@@ -177,25 +170,19 @@ def tailParts(parts, room):
     return kept
 
 
-## A text in at most that many cells, cut with the cut mark where it is longer, and not
-## filled where it is shorter.
+## A text in at most that many cells: cut with the cut mark, never padded.
 def fitToCells(text, width):
     return text if textWidth(text) <= width else cutToCells(text, width)
 
 
-## The start of a text cut away, with the cut mark in its place, so that its end stands in
-## at most that many cells.
+## Cuts the start of a text, with the cut mark, so its end fits.
 def leftCut(text, room):
     if textWidth(text) <= room:
         return text
     return MARKS["cut"] + tailToCells(text, room - 1)[0] if room > 0 else ""
 
 
-## The workspace, the machine and the clock as they show in that many cells, of which
-## `extra` are taken by what stands between and beside them. The machine's name and the
-## clock are the last to be cut: first the workspace's name loses its start, then the
-## clock its seconds, and only then the machine's name its start, never its end, which is
-## the short name of the machine.
+## The machine and the clock are cut last: workspace first, then seconds, then the host's start.
 def whereShown(state, room, extra):
     name = os.path.basename(state.workspace.rstrip("/"))
     host = state.counters["host"] if state.counters.get("host", "-") not in ("", "-") else ""
@@ -208,8 +195,7 @@ def whereShown(state, room, extra):
     return MARKS["cut"], leftCut(host, max(1, room - extra - textWidth(clock) - 2)), clock
 
 
-## The menu bar: the system mark and each menu the view has, the open one in the look of an open menu; at its right the
-## workspace, `@`, the machine and the clock, cut in whereShown's order.
+## The menu bar: the system mark and the menus; at its right workspace@machine and the clock.
 def drawMenuBar(surface, state, columns):
     surface.put(0, 0, " " * columns, BAR)
     parts = [(" " + MARKS["system"] + " ", BAR)]
@@ -229,9 +215,7 @@ def drawMenuBar(surface, state, columns):
         putParts(surface, 0, columns - partsWidth(right), right, columns)
 
 
-## The table the rows of the list shown are drawn as, where they are those of one: its
-## header is the line above them, which stays in place while they scroll. None for a
-## list with no table.
+## The table the shown rows belong to, whose header stays above them while they scroll; None without one.
 def listTableOf(state):
     for row in listedRows(state, state.path) or ():
         if row.get("table"):
@@ -239,13 +223,7 @@ def listTableOf(state):
     return None
 
 
-## The table of the rows of the list shown, drawn by paneTable like every table, in that many
-## cells: its header, and the line of each row of `rows` by its position in them. The icon, where
-## the table has one, is the first cell of a row (its cells), then the first column, and each
-## column after it while it fits in full, the others left out whole; the first column is cut.
-## A row that is no row of the table, a heading of a group or the row that goes up, stands in it as
-## a heading, so the rows after it begin again with a row of the look of a row (THE TABLE COLOUR
-## RULE). Gives the header and the lines, each a Looked line whose first look is that of its ground.
+## The table's header and row lines: the icon and first column, then each column that fits whole; a non-row stands as a heading.
 def listTableLines(state, rows, table, columns):
     head, blocks = paneTable(table["heads"], [row["cells"][1:] if row.get("table") else row["label"] for row in rows], columns,
                              icons=[row["cells"][0] if row.get("table") else "" for row in rows], wrap=state.wrap, kinds=table["kinds"],
@@ -258,8 +236,7 @@ def listRowsHeight(state, layout):
     return layout["listHeight"] - (1 if listTableOf(state) else 0) - (1 if listFilterLineShown(state) else 0)
 
 
-## Whether Enter enters a row, which is then drawn as a folder: it dives into a level of
-## its own, or a command declared with "enters" acts on it as it is now.
+## Whether Enter enters a row: it dives, or a command declared with "enters" acts on it.
 def rowEnters(state, row):
     if row["dive"]:
         return True
@@ -268,25 +245,13 @@ def rowEnters(state, row):
                for command in COMMANDS)
 
 
-## Whether the right pane's list is drawn in the Magic (`nu`) style, which alone marks no
-## selection at the left of a row, draws ▶ at its right and keeps a column of padding there.
+## Only the Magic (`nu`) style marks no selection at the left and draws a mark at the right.
 def magicListLook():
     ## a terminal that is not UTF-8 keeps the marks of one byte, and draws as Basic B/W does
     return STYLE.get("name") == "nu" and not MARKS["plain"]
 
 
-## One row of the list in exactly that many cells: the mark of the selection, what the row
-## shows as, and at the end of the line what the row carries as its tail, its state. A row
-## of a table shows as its cells in the columns that fit. A row that Enter dives into, a
-## folder, has the mark of a folder at the right edge of the row, after a blank, and the
-## rest of the row the cells ahead of them, as every row of a table that holds a folder
-## has, so that its columns stand under its header; in a table that does not keep that room
-## in every row, a folder's mark takes the room its cells leave, and costs it a column only
-## where they leave none. A row whose Enter opens a dialog has
-## the mark of that after its name: a name too long for its room is cut ahead of that mark,
-## which is never cut itself. Gives the text, where in it a mark stands, or None, and the mark.
-## `tableAt` gives, for a table, the header and the lines of its rows in that many cells
-## (listTableLines), `position` the row's place among them.
+## One row in exactly that many cells: text, where a folder or dialog mark stands (or None), and the mark; a dialog mark is never cut.
 def listRowParts(row, chosen, width, enters=False, dives=False, position=0, tableAt=None):
     table = row.get("table")
     ## the folder mark and its blank, where the list is wide enough for them
@@ -296,8 +261,7 @@ def listRowParts(row, chosen, width, enters=False, dives=False, position=0, tabl
         columns = width - 1
     width -= edge
     shown = tableAt(columns)[1][position].rstrip() if table else " " * row.get("indent", 0) + row.get("lead", "") + row["label"] + countedText(row)
-    ## no mark of the selection at the left in the Magic style: the bar itself says which row
-    ## is on; every other style keeps its `>`
+    ## No selection mark at the left in the Magic style: the bar says which row is on.
     head = (MARK_SELECTED if chosen and not magicListLook() else " ") + shown
     tail = row.get("tail", "")
     if row.get("wide") and width + edge >= LIST_WIDE["from"]:
@@ -322,15 +286,12 @@ def listRowParts(row, chosen, width, enters=False, dives=False, position=0, tabl
     return text, markAt, mark
 
 
-## One row of the list, drawn in that many cells: in its own look, or in the look of the
-## selection; the mark of a folder, or of a dialog, in the palette entry of a folder, but on
-## the row the selection is on, whose bar is whole. The row that goes up is no folder.
+## Draws one row in its look or the selection's; a folder or dialog mark in the folder look, except on the selected row.
 def putListRow(surface, state, line, column, row, chosen, width, position=0, tableAt=None):
     text, markAt, mark = listRowParts(row, chosen, width, rowEnters(state, row), row["dive"] and row.get("kind") != "up", position, tableAt)
     look = row.get("look", PLAIN)
     if row.get("table"):
-        ## a row of a table is in the look of its ground (THE TABLE COLOUR RULE), and one that stands out
-        ## or is dimmed in that look on that ground (LOOK_ALT, LOOK_LINE)
+        ## A table row takes the look of its ground (THE TABLE COLOUR RULE), also where it stands out or is dimmed.
         ground = tableAt(width - 1)[1][position].looks[0][2]
         look = ground if look == PLAIN else look + (LOOK_ALT if ground == TABLE_LOOKS["alt"] else LOOK_LINE if ground == TABLE_LOOKS["line"] else 0)
     if chosen:
@@ -359,14 +320,7 @@ def statusWord(state, command):
     return word
 
 
-## The keys the status line names now, each with its word: only those that act for what
-## has the keys. While a dialog is open, the keys of that dialog and of the control they
-## are on, and no other; while a menu is open, or the line to type in, the keys of that.
-## Else the commands of COMMANDS that have a word there and apply in the active window to
-## what is selected: first those that are that window's own or act on the selected row,
-## in their order, and after them those that work in every window, the menu, the exit,
-## the other window, which are so the first to be left out where the line is too short.
-## After Esc, while the key after it is taken as Alt with it, the letters that then act.
+## The status line's keys: only those that act now, the window's own first, the global ones last so they are cut first.
 def statusItems(state):
     if state.dialog is not None:
         return dialogStatus(state.dialog)
@@ -386,11 +340,7 @@ def statusItems(state):
     return own + everywhere
 
 
-## The status line: the keys that work now, each in the look of a hot letter and followed
-## by its word, as many as fit; and after a mark what the screen says, the outcome of the
-## last action. What the screen says has its room first, up to two thirds of the line, and
-## the keys that do not fit beside it are left out, the last ones first. In a style with
-## chips each key is a chip of its own colour, the blank at each side of it in the chip.
+## The status line: keys that work now, as many as fit; a notice stands on the line above.
 def drawStatusLine(surface, state, line, columns):
     surface.put(line, 0, " " * columns, BAR)
     reserved = 0
@@ -407,33 +357,18 @@ def drawStatusLine(surface, state, line, columns):
         surface.put(line, column + textWidth(key) + 1, word, BAR)
         spot(state, column, line, width, 1, ("key", key))
         column += width + 2
-    ## A COMMAND LINE IS NEVER BLANK: where not one key fits whole, the first still stands, its
-    ## word cut to the room that is left.
+    ## A command line is never blank: the first key stands even where it must be cut.
     if column == 1 and items:
         key, word = items[0]
         surface.put(line, 1, key, BAR_HOT)
         surface.put(line, 2 + textWidth(key), cutToCells(word, max(1, columns - textWidth(key) - 3)), BAR)
-    ## THE LINE IS THE COMMAND LINE AND NOTHING ELSE: the keys that act now, each with its word,
-    ## as many as fit. What the screen last did is NOT drawn here -- a notice would push an action
-    ## out of the line, which is what this line exists for.
-    ##
-    ## WHAT THE SCREEN DID STANDS ON THE LINE ABOVE IT: it is where a child's ending is read from,
-    ## and the command line cannot carry both.
-    ## …and only where an outcome belongs to what is shown: a CONSOLE says how its child ended,
-    ## and that is the one screen whose last line a child's ending is part of. Everywhere else the
-    ## command line stands alone (Tokens and Settings read their own lines to the cell).
+    ## This line is commands only; a console's child outcome is drawn on the line above, nowhere else.
     if state.notice and line > 0 and levelPattern(state.path).startswith("consoles"):
         surface.put(line - 1, 0, " " * columns, PLAIN)
         surface.put(line - 1, 1, cutToCells(state.notice, max(1, columns - 2)), DIM)
 
 
-## A title in the middle of the top border of a box that many cells wide, in the look of its
-## frame, between the marks `ends` of the style names for that frame (" " and " " in MARKS).
-## In a style with "titles" the title stands with a blank at each side in a look of its own,
-## `chip`, between those marks in the look of the frame; a mark that is a blank is left out
-## there, so the title stands where it stands without them. With "titles" "left" it stands at
-## the left, TITLE_INSET cells in, and is cut to leave at least as many cells at its right, on
-## a terminal that is UTF-8: on another in the middle, as every style draws there.
+## A title in the top border between the frame's marks; "titles" styles give it its own look, "left" sets it at TITLE_INSET.
 def putTitle(surface, line, left, width, title, look, ends, chip):
     before, after = styleMark(ends)
     text = fitToCells(title, width - 4 - textWidth(before) - textWidth(after))
@@ -451,22 +386,15 @@ def putTitle(surface, line, left, width, title, look, ends, chip):
     surface.put(line, column + textWidth(before) + textWidth(text) + 2, after, look)
 
 
-## How many cells in from the left of its top a title stands where a style sets it at the
-## left (STYLES "titles" "left"), and how many at least stay at its right.
+## How far from the left a "left" title stands, and the least kept at its right.
 TITLE_INSET = 3
 
 
-## The frame of a window: double for the active one and single for another, its title in
-## the middle of the top border, `foot` in the bottom border from its left, and its right
-## border a scroll bar where `bar` says that it holds more than it shows: how many it
-## holds, the first one shown, how many it shows. In a style with "icons" the active one,
-## while no dialog is over it, has them in its top border, the box that closes at its left and the one that zooms at
-## its right, where its title fits whole between them (iconsFit).
+## A window's frame, double when active: title, foot, scroll bar where `bar` says more than shows, and the icons.
 def drawFrame(surface, box, title, active, foot="", bar=None, lit=None, count=""):
     left, top, width, height = box
     marks = styleMark("frameOn" if active else "frame")
-    ## `lit`: whether it is drawn in the look of the active one, where that is not what
-    ## `active` says: behind a dialog no frame is, and the double line stays
+    ## `lit` overrides the active look: behind a dialog no frame is lit, and the double line stays.
     look = FRAME_ON if (active if lit is None else lit) else FRAME
     if styleDraws("edges", "blocks"):
         return drawEdges(surface, box, title, look == FRAME_ON, bar, count)
@@ -496,9 +424,7 @@ def drawFrame(surface, box, title, active, foot="", bar=None, lit=None, count=""
         putCount(surface, bottom, left, width, count, look, "titleOn" if active else "title", TITLE_ON if look == FRAME_ON else TITLE)
 
 
-## A count in the bottom border of a box at its right, what a window's "count" gives (WINDOWS),
-## as a title stands in its top border: between the same marks, in the same looks (putTitle),
-## two cells in from its corner; where the border has no room for it, none.
+## A count in the bottom border at the right, in a title's marks and looks; none without room.
 def putCount(surface, line, left, width, count, look, ends, chip):
     before, after = styleMark(ends)
     if not STYLE.get("titles"):
@@ -516,17 +442,7 @@ def putCount(surface, line, left, width, count, look, ends, chip):
     surface.put(line, column + textWidth(before) + textWidth(count) + 2, after, look)
 
 
-## The edges of a window in a style that draws them of blocks (STYLES "edges"): its top line
-## the desktop with a thin line on its bottom edge, over the window (EDGE_ON_SHADE where it is
-## drawn as the active one, else EDGE_SHADE), its title a tab on that line; the window in its
-## own colour, no mark at its left, where the change of colour is the edge, its last line
-## with a thin line on its bottom edge (EDGE_ON, EDGE), and its right column the shadow it
-## casts, whole black cells (SHADOW) from its second line under its top, as Turbo Vision's
-## shadow, the desktop beside its top and its first line: no cell of the layout is spent. Where `bar` says that it holds more than it shows, that column is a slim scroll bar:
-## an arrow in a box at each end, and between them the track with a thumb as long as the
-## share it shows, where that stands; as many lines lower than the window's first as the
-## style says (barLower), as long, its ↓ then on the window's last line; its arrows and thumb
-## in a look of their own where the window is active (SCROLL, THUMB), else in the track's.
+## A window of "edges" blocks: a thin top line with a title tab, a shadow column, or a slim scroll bar where it holds more.
 def drawEdges(surface, box, title, lit, bar, count=""):
     left, top, width, height = box
     rim = styleMark("rim")
@@ -558,27 +474,22 @@ def drawEdges(surface, box, title, lit, bar, count=""):
             surface.put(top + 1 + offset, left + width - 1, styleMark(mark), THUMB if thumb and lit else TRACK)
 
 
-## How many lines lower than a window's first its scroll bar stands: the style's "barLower"
-## where it draws the edges of its windows (drawEdges), else none, as a frame draws it.
+## How many lines lower the scroll bar of an edged window starts.
 def barLower():
     return STYLE.get("barLower", 0) if styleDraws("edges", "blocks") else 0
 
 
-## How many empty lines stand fixed between a window's top and its first line of content:
-## the style's "bodyLower" where it draws the edges of its windows (drawEdges), else none.
+## Empty lines fixed between an edged window's top and its content.
 def bodyLower():
     return STYLE.get("bodyLower", 0) if styleDraws("edges", "blocks") else 0
 
 
-## One line of what the left window holds, by its number, in exactly that many cells, in
-## the look of what it is (lineLook); and over it what of that line is drawn in a look of
-## its own (the "looks" of the view). `placing`: the view takes the rule of the locations.
+## One line of the left window in exactly that many cells, with its own looks over it; `placing` applies the location rule.
 def putViewLine(surface, state, line, column, position, room, placing=False, marked=None):
     lines = state.view["lines"]
     text = lines[position] if position < len(lines) else ""
     if marked is not None and marked[0] <= position <= marked[1]:
-        ## a line of the row the row cursor is on: in the look of the selection. A line of a table is selected as wide as the table is (a background
-        ## starts at the table's first column and ends at its last, and never protrudes), the cells ahead of its first column and past its last as they were
+        ## A selected table line is selected only as wide as the table.
         look = REVERSE if state.focus == "view" else BOLD
         own = getattr(text, "looks", ())
         if own and getattr(text, "row", None) is not None:
@@ -590,12 +501,7 @@ def putViewLine(surface, state, line, column, position, room, placing=False, mar
               state.view["looks"].get(position, ()) if text else (), placing)
 
 
-## A text of the left window in exactly that many cells, in that look, and over it the
-## parts of it that are drawn in a look of their own, each as the cell it starts at, how
-## many cells it takes and its look, as far as the window shows them: never over the mark
-## of a line that is cut. Where the view takes the rule of the locations (`placing`), a
-## path inside a location is drawn by the key of that location, the key in the look of a
-## folder: the line that is held is not changed.
+## A left-window text in that many cells with its spans, never over the cut mark; `placing` draws a location's path by its key.
 def putLooked(surface, state, line, column, text, room, look, spans, placing, left=None):
     pinned = getattr(text, "pinned", 0)
     if placing and "/" in text:
@@ -618,9 +524,7 @@ def putLooked(surface, state, line, column, text, room, look, spans, placing, le
     for cluster, clusterWidth in textCells(text):
         cells.append((total, cluster, clusterWidth))
         total += clusterWidth
-    ## what the window shows of the line: from its first cell in view, or from the one
-    ## after the mark of what stands to its left, to its last, or to the one ahead of the
-    ## mark of a line that is cut
+    ## What the window shows of the line: from the first cell in view to the last before any cut mark.
     first = viewLeft + 1 if viewLeft else 0
     limit = viewLeft + (room if total - viewLeft <= room else room - 1)
     for start, count, look in spans:
@@ -654,8 +558,7 @@ def spansWithin(spans, first, last):
     return kept
 
 
-## The body of a window that shows lines: what is selected in the list. Its head, which
-## does not scroll; under it its lines.
+## The body of a lines window: a head that does not scroll, its lines under it.
 def drawLinesBody(surface, state, layout, box):
     column = box[0] + 1
     top = box[1] + 1
@@ -676,8 +579,7 @@ def drawLinesBody(surface, state, layout, box):
             putLooked(surface, state, top + headHeight, column, stuck, room, PLAIN, stuck.looks, placing)
             continue
         putViewLine(surface, state, top + headHeight + offset, column, state.view["top"] + offset, room, placing, marked)
-    ## THE SPINNER STANDS WHILE THE PANE IS STILL BEING READ, and the line an answered-but-empty view gives stands after it: one or the other, never
-    ## a spinner that hides the answer, and never nothing.
+    ## The spinner while still being read, else the empty-view line: never both, never nothing.
     if contentHeight > headHeight and loadingShown(state) and not state.view["lines"]:
         drawLoading(surface, state, top + headHeight, column, room, contentHeight - headHeight)
     elif contentHeight > headHeight and not state.view["lines"] and state.reads and state.answered.get("view:" + (viewKeyOf(state) or "")):
@@ -691,9 +593,7 @@ def drawLinesBody(surface, state, layout, box):
     return (len(state.view["lines"]), state.view["top"], contentHeight - headHeight)
 
 
-## The body of a window that shows rows: the level of the list, its selection in the look
-## of the bar while the window is active, a blank line at each of its spacers below the
-## first row shown (spacersAt). Gives what its scroll bar goes by, in lines.
+## The body of a rows window: the level's rows with the selection and spacers; gives what the scroll bar goes by.
 def drawRowsBody(surface, state, layout, box):
     column = box[0] + 1
     top = box[1] + 1
@@ -758,9 +658,7 @@ def drawWindow(surface, state, layout, window):
     drawFrame(surface, box, globals()[window["title"]](state), state.focus == window["name"], foot,
               held if window.get("bar") else None, state.focus == window["name"] and state.dialog is None,
               globals()[window["count"]](state) if window.get("count") else "")
-    ## ONE CHARACTER IN THE TITLE BAR once the wait has lasted a moment: a look that answers at once leaves the bar exactly as it was, and a wait
-    ## that goes on says so in the bar itself, after the frame, so no title string changes and no other window carries it.
-    ## ONE SPINNER AT A TIME: the big one stands where the pane holds nothing yet, so the title takes no character then.
+    ## One spinner at a time: the title takes one only where the pane already holds lines.
     if window["name"] == "view" and box[2] >= 8 and loadingShown(state) and state.view["lines"]:
         since = state.view.get("loadingSince")
         if since is None:
@@ -778,9 +676,7 @@ def drawWindow(surface, state, layout, window):
         spot(state, box[0] + box[2] - 1, box[1] + 1 + lower + rows // 2, 1, rows - rows // 2, ("bar", 1, window["name"]))
 
 
-## The pull-down of the menu that is open, under its name in the menu bar: a frame, its
-## items with their hot letters and at the right their keys, a line between two groups,
-## an item that does not apply greyed, the bar on one item, and its shadow.
+## The open menu: its items with hot letters and keys, group lines, inapplicable ones greyed, and its shadow.
 def drawMenu(surface, state, layout):
     menu = state.menu
     items = menuItems(state, MENUS[menu["menu"]][0])
@@ -838,18 +734,11 @@ def drawMenu(surface, state, layout):
         surface.put(line + 1, left + 2, " " * width, SHADOW)
 
 
-## The whole screen, drawn again from the state in the style of now: every cell of every
-## line, so nothing of an earlier drawing, of an earlier size or of another style is left.
-## The desktop first, then each window
-## of WINDOWS on it, the line to type in where it is open, the menu bar, the dialog that
-## is open, drawn over the windows in every style, the status line, and the menu that is open.
+## The whole screen drawn again: desktop, windows, input line, menu bar, dialog, status line, menu.
 def drawScreen(surface, state):
     columns, lines = surface.size()
     layout = layoutOf(columns, lines, state.split)
-    ## What this frame is drawn as: its size, its style and where the windows part; and the
-    ## dialog or the menu over it. Where that changed, or what lay over the frame before has
-    ## closed, the terminal may hold cells curses no longer knows of: the frame is sent whole,
-    ## once. Every other frame curses sends as the cells that changed.
+    ## The frame is sent whole once when its shape or overlay changed, since curses may no longer know those cells.
     shape = (columns, lines, STYLE["value"], layout["listLeft"] if layout else None)
     over = ("dialog", id(state.dialog)) if state.dialog is not None else ("menu", state.menu["menu"]) if state.menu is not None else None
     if state.drawnAs is not None and (state.drawnAs[0] != shape or state.drawnAs[1] not in (None, over)):
@@ -878,8 +767,7 @@ def drawScreen(surface, state):
             surface.put(line, column, MARKS["shade"] * (columns - column), DESKTOP)
     for window in WINDOWS:
         drawWindow(surface, state, layout, window)
-    ## the border between the windows, which the mouse takes hold of: the left border of
-    ## the list, shown in another look while it is held
+    ## The border between the windows is the mouse's split handle, shown differently while held.
     spot(state, layout["listLeft"], 1, 1, lines - 2, ("split",))
     if state.splitHeld is not None:
         for line in range(2, lines - 2):
@@ -893,8 +781,7 @@ def drawScreen(surface, state):
     surface.show()
 
 
-## The size of the terminal as it is now, taken into the state: gives the layout of it,
-## or None where it is too small to draw.
+## The terminal's size taken into the state; gives its layout, or None where too small.
 def sizeTaken(surface, state):
     columns, lines = surface.size()
     layout = layoutOf(columns, lines, state.split)
@@ -905,9 +792,7 @@ def sizeTaken(surface, state):
     return layout
 
 
-## THE STATUS LINE ALONE, when the clock was all that changed: the frame stands as it was drawn,
-## so only the status line is put again and only its cells that changed are sent. What the
-## status line put last is dropped first, so nothing of it grows in the record of what is drawn.
+## Redraws the status line alone for the clock, dropping what it put last so the record does not grow.
 def drawStatusOnly(surface, state, layout):
     line = layout["bottomLine"]
     surface.puts.pop(line, None)
@@ -918,8 +803,7 @@ def drawStatusOnly(surface, state, layout):
     surface.show()
 
 
-## THE SPINNER TURNS ON ITS OWN, whatever the tooling is doing: while the screen waits, each turn writes the cells the spinner stands in
-## and nothing else, so it moves eight times a second and the frame is never drawn whole for it. True where it wrote a frame.
+## The spinner turns on its own, writing only its cells; True where it wrote.
 def spinnerTurn(surface, state):
     spinFrame = spinnerNow()
     if not state.spinSpots or not loadingShown(state) or spinFrame == state.spinFrame:
@@ -930,10 +814,7 @@ def spinnerTurn(surface, state):
     return True
 
 
-## One turn of the screen: the key that came, if one did; what that key asked to be started
-## with the whole terminal, which is waited for here; the calls that have ended; the
-## actions that were asked for; the reads that are due now; the drawing. `now` is a clock
-## that only goes forward.
+## One turn of the screen: key, child, finished calls, actions, due reads, drawing; `now` only goes forward.
 def screenTurn(surface, state, reader, now, key, idle=False):
     ## a setting of the mouse was saved: the terminal is told at once, as the start of the screen tells it (CursesSurface.mouse)
     if state.mouseAsk:
@@ -968,8 +849,7 @@ def screenTurn(surface, state, reader, now, key, idle=False):
             if result.get("key") in state.started:
                 state.started[result["key"]]["ended"] = now
             applyResult(state, result)
-            ## ONE OPERATION, ONE CALL: a read asked under another name in the same words takes this result too, so the next turn
-            ## finds its answer and does not ask the tool a second time for what it has already read.
+            ## One operation, one call: a read asked under another name in the same words takes this result too.
             for aliasKind, aliasKey, aliasWords in wantedNow:
                 if aliasKey == result["key"] or list(aliasWords) != list(result.get("words") or ()) or aliasKey in state.started:
                     continue
@@ -981,11 +861,7 @@ def screenTurn(surface, state, reader, now, key, idle=False):
     if state.dialog is not None and state.dialog["name"] in DIALOG_FILLS:
         DIALOG_FILLS[state.dialog["name"]](state, state.dialog)
     followSelection(state, idle)
-    ## THE FRAME IS DRAWN WHEN SOMETHING OF IT CHANGED, and an idle screen draws nothing: a key,
-    ## a read that ended, an operation that ran, another second on the clock, another size or
-    ## style, or a frame that was never drawn.
-    ## `idle` is the running screen's own ask for that (runScreen): a caller that drives turns
-    ## itself, as the checks do, gets every frame drawn, so what it reads back is what it made.
+    ## A frame is drawn only when something changed; `idle` is the running screen's ask for that, checks get every frame.
     columns, lines = surface.size()
     shape = (columns, lines, STYLE["value"], layout["listLeft"] if layout else None)
     if key is not None or results or ranChild:
@@ -994,8 +870,7 @@ def screenTurn(surface, state, reader, now, key, idle=False):
             or state.drawnAs is None or state.drawnAs[0] != shape or getattr(surface, "whole", False)):
         drawScreen(surface, state)
     elif layout is not None:
-        ## nothing but another second: the status line is drawn again alone, which is what an
-        ## idle screen does once a second instead of drawing every cell of the frame
+        ## Nothing but another second: only the status line is drawn again.
         spinnerTurn(surface, state)
         drawStatusOnly(surface, state, layout)
 

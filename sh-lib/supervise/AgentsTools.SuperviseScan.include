@@ -8,7 +8,7 @@ AgentsToolsSuperviseScan(){
 	local scanWorkspaces=() scanWs scanAgents scanFile scanSpid scanSid scanMember scanPs scanSince="" scanTo scanTs
 	local scanCtlRow scanCtlPid scanCtlSid scanCtlAt scanCtlBeganAt scanCtlPath scanNoRunMin scanOpen scanCtlOpen scanSinceIso
 	local scanNow scanStoreId scanMarkName scanMarked scanMarkEpoch scanMarkWord scanAgeSec scanAgeText scanTool scanStamp scanName scanEpoch
-	local scanLine scanRuns scanAsk scanAskSid scanAsks scanMsg scanPlan scanWord scanVerdict scanPaused scanSetAside
+	local scanLine scanRuns scanParents scanAskSid scanAsks scanMsg scanPlan scanWord scanVerdict scanPaused scanSetAside
 	local scanRow scanTable scanStatus scanRunNamed scanBegan scanLive scanAskSet scanSandbox scanRecordAt scanRecordAge scanAgentLess
 	local scanList scanListKept scanListAt scanListAny scanLogAt scanClar scanCtlRows scanCtlLive scanOpenRows scanFrameAge scanKind scanOwner scanAskedAt
 	local scanStallSec scanPending scanAskParent scanAskFound scanAskParentMember scanRecordName scanRecordPath scanFrame scanFrameName scanFrameAt scanFrameOpen scanFrameRepeat
@@ -41,12 +41,12 @@ AgentsToolsSuperviseScan(){
 		done
 	fi
 	scanStallSec="${MDAT_SUPERVISE_STALL_SECONDS:-600}"
-	case "$scanStallSec" in ''|*[!0123456789]*|0) scanStallSec=600 ;; esac
+	case "$scanStallSec" in ''|*[!0-9]*|0) scanStallSec=600 ;; esac
 	scanDismissSec="${MDAT_SUPERVISE_DISMISSED_SILENT_SECONDS:-600}"
-	case "$scanDismissSec" in ''|*[!0123456789]*|0) scanDismissSec=600 ;; esac
+	case "$scanDismissSec" in ''|*[!0-9]*|0) scanDismissSec=600 ;; esac
 	scanNow="$( date -u +%s )"
 	## A control thread is no run: left out here, since one started through a wrapper reads as a live run of its session id.
-	scanPs="$( ps -A -ww -o pid= -o args= 2> /dev/null | LC_ALL=C grep -v -- '--intern-session-control' )"
+	scanPs="$( ps -A -ww -o pid= -o args= 2> /dev/null | LC_ALL=C grep -v -- '--intern-session-control' )" || :
 	## An empty process table is the instrument's failure, said as ps-refused, never a quiet machine.
 	type AgentsToolsRunWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	## Every record is answered from one list: scanLive the ids a process runs as, scanBegan each process and when it began.
@@ -83,6 +83,8 @@ AgentsToolsSuperviseScan(){
 		fi
 		type AgentsToolsPendingReplyFieldInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include" || return 1
 		type AgentsToolsOrphanAskTest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.OrphanAsks.include"
+		## The session of every open question, kept so a run's ask count is one pass over this list.
+		scanAskSet="" ; scanParents=""
 		for scanFile in ${scanAskFiles[@]+"${scanAskFiles[@]}"} ; do
 			[ -f "$scanFile" ] || continue
 			scanId="${scanFile##*/}" ; scanId="${scanId%.md}" ; scanId="${scanId:0:8}"
@@ -95,6 +97,7 @@ AgentsToolsSuperviseScan(){
 			AgentsToolsPendingReplyFieldInto scanAskedAt "$scanFile" asked-at
 			AgentsToolsPendingReplyFieldInto scanThreadTs "$scanFile" thread-ts
 			AgentsToolsPendingReplyFieldInto scanAskSid "$scanFile" session-id
+			[ -z "$scanAskSid" ] || scanAskSet="$scanAskSet$scanAskSid"$'\n'
 			if [ -z "$scanTs" ] ; then
 				printf 'unposted %s %s %s by %s to %s\n' "${scanWs##*/}" "$scanId" "$scanKind" "$scanOwner" "$scanTo"
 				continue
@@ -126,19 +129,18 @@ AgentsToolsSuperviseScan(){
 			## WHAT THE OWNER STILL HOLDS: how long it has stood, and how often it was reminded, from its own record.
 			scanOwnerAge="-"
 			scanEpoch="$( printf '%s\n' "$scanAskedAt" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || scanEpoch=""
-			case "$scanEpoch" in ''|*[!0123456789]*) ;; *) scanOwnerAge="$(( ( scanNow - scanEpoch ) / 60 ))m" ;; esac
+			case "$scanEpoch" in ''|*[!0-9]*) ;; *) scanOwnerAge="$(( ( scanNow - scanEpoch ) / 60 ))m" ;; esac
 			AgentsToolsPendingReplyFieldInto scanReminders "$scanFile" reminders
-			case "$scanReminders" in ''|*[!0123456789]*) scanReminders=0 ;; esac
+			case "$scanReminders" in ''|*[!0-9]*) scanReminders=0 ;; esac
 			printf 'owner-ask %s %s age=%s reminders=%s\n' "${scanWs##*/}" "$scanId" "$scanOwnerAge" "$scanReminders"
-			## The parent and its member in one lookup of the record table read above.
-			scanAskFound="$( printf '%s\n' "$scanTable" | LC_ALL=C awk -F'\t' -v askSid="$scanAskSid" '
+			## Each session's parent and the parent's member, indexed from the record table on the first owner ask.
+			[ -n "$scanParents" ] || scanParents=$'\n'"$( printf '%s\n' "$scanTable" | LC_ALL=C awk -F'\t' '
 				$4 != "" { parentOf[ $4 ] = $9 ; ownerOf[ $4 ] = $6 ; }
-				END {
-					parentSid = parentOf[ askSid ] ;
-					if ( parentSid == "" || !( parentSid in ownerOf ) ) exit ;
-					print parentSid "\t" ownerOf[ parentSid ] ;
-				}' )" || scanAskFound=""
-			[ -n "$scanAskFound" ] || continue
+				END { for ( childSid in parentOf ) if ( parentOf[ childSid ] != "" && ( parentOf[ childSid ] in ownerOf ) ) print childSid "\t" parentOf[ childSid ] "\t" ownerOf[ parentOf[ childSid ] ] ; }' )"$'\n' || scanParents=$'\n'
+			case "$scanParents" in
+				*$'\n'"$scanAskSid"$'\t'*) scanAskFound="${scanParents#*$'\n'"$scanAskSid"$'\t'}" ; scanAskFound="${scanAskFound%%$'\n'*}" ;;
+				*) continue ;;
+			esac
 			scanAskParent="${scanAskFound%%$'\t'*}" ; scanAskParentMember="${scanAskFound#*$'\t'}"
 			case "$scanAskParent" in ''|-|*/*|.|..) continue ;; esac
 			[ "$scanAskParentMember" = magic-coordinator ] || continue
@@ -168,16 +170,6 @@ AgentsToolsSuperviseScan(){
 					if ( !seenEvent[eventKey]++ ) print "track " rigName " " substr( feedSession, 1, 8 ) " " feedMember ": " eventKey ;
 				}'
 		fi
-		## EVERY OPEN QUESTION READ ONCE, with the session it asks for, so a run's ask count is one pass over that list.
-		scanAskSet=""
-		for scanAsk in ${scanAskFiles[@]+"${scanAskFiles[@]}"} ; do
-			[ -f "$scanAsk" ] || continue
-			AgentsToolsPendingReplyFieldInto scanStatus "$scanAsk" status
-			[ "$scanStatus" = reply-pending ] || continue
-			AgentsToolsPendingReplyFieldInto scanAskSid "$scanAsk" session-id
-			[ -n "$scanAskSid" ] || continue
-			scanAskSet="$scanAskSet$scanAskSid"$'\n'
-		done
 		## Only rows a finding or a live run can come from: a bash loop over every record was most of the scan's time.
 		scanOpenRows="$( printf '%s\n' "$scanTable" | scanLive="$scanLive" scanBegan="$scanBegan" LC_ALL=C awk -F'\t' '
 			BEGIN { liveIds = "\n" ENVIRON["scanLive"] "\n" ; beganRows = "\n" ENVIRON["scanBegan"] "\n" ; }
@@ -197,7 +189,7 @@ AgentsToolsSuperviseScan(){
 			scanAgentLess="${scanRow#*$'\t'}"
 			[ -n "$scanSpid" ] || continue
 			scanRecordAge=""
-			case "$scanRecordAt" in ''|*[!0123456789]*) ;; *) scanRecordAge=$(( scanNow - scanRecordAt )) ;; esac
+			case "$scanRecordAt" in ''|*[!0-9]*) ;; *) scanRecordAge=$(( scanNow - scanRecordAt )) ;; esac
 			scanOpen=no
 			[ "$scanStatus" != spawn-started ] || scanOpen=yes
 			## Liveness first, from the two lists above: a finished run costs no more than this.
@@ -230,7 +222,7 @@ AgentsToolsSuperviseScan(){
 			## The run's own mark: `<round> <epoch> <word>`, written by the run as it works, never a file's date.
 			scanMarked=no
 			MMDAPP="$scanWs" AgentsSessionActivityInto scanMarkEpoch scanMarkWord "$scanSpid" "$scanSid" && scanMarked=yes
-			case "$scanMarkEpoch" in ''|*[!0123456789]*) scanMarkEpoch=0 ; scanMarkWord="" ;; esac
+			case "$scanMarkEpoch" in ''|*[!0-9]*) scanMarkEpoch=0 ; scanMarkWord="" ;; esac
 			scanAgeSec=""
 			if [ "$scanMarkEpoch" != 0 ] ; then
 				scanAgeSec=$(( scanNow - scanMarkEpoch ))
@@ -249,7 +241,7 @@ AgentsToolsSuperviseScan(){
 				[ -n "$scanTool" ] || scanTool="$scanName"
 				if [ -z "$scanAgeSec" ] && [ -n "$scanStamp" ] ; then
 					scanEpoch="$( printf '%s\n' "$scanStamp" | LC_ALL=C awk -f "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
-					case "$scanEpoch" in ''|*[!0123456789]*) ;; *) scanAgeSec=$(( scanNow - scanEpoch )) ; [ "$scanAgeSec" -ge 0 ] || scanAgeSec=0 ;; esac
+					case "$scanEpoch" in ''|*[!0-9]*) ;; *) scanAgeSec=$(( scanNow - scanEpoch )) ; [ "$scanAgeSec" -ge 0 ] || scanAgeSec=0 ;; esac
 				fi
 			fi
 			## The run's own CheckList in its sandbox, read once: kept, written at, open items, an open item on any list there, the item in progress.
@@ -259,8 +251,8 @@ AgentsToolsSuperviseScan(){
 			scanListAt="${scanList%%$'\t'*}" ; scanList="${scanList#*$'\t'}"
 			scanPending="${scanList%%$'\t'*}" ; scanList="${scanList#*$'\t'}"
 			scanListAny="${scanList%%$'\t'*}" ; scanPlan="${scanList#*$'\t'}"
-			case "$scanListAt" in ''|*[!0123456789]*) scanListAt="" ;; esac
-			case "$scanPending" in ''|*[!0123456789]*) scanPending=0 ;; esac
+			case "$scanListAt" in ''|*[!0-9]*) scanListAt="" ;; esac
+			case "$scanPending" in ''|*[!0-9]*) scanPending=0 ;; esac
 			## The three findings of before read a run whose record is open, as they always did.
 			if [ "$scanOpen" = yes ] ; then
 				## Idle after its handback: no tool but Wait since the last one, so a run that took new work is not idle.
@@ -276,9 +268,12 @@ AgentsToolsSuperviseScan(){
 			fi
 			## Where the run stands: its tool and its age, its latest message, its item in progress, its pause, its open asks.
 			scanAsks=0
-			if [ -n "$scanAskSet" ] ; then
-				scanAsks="$( printf '%s' "$scanAskSet" | LC_ALL=C awk -v askSpawn="$scanSpid" -v askSession="$scanSid" '$0 == askSpawn || ( askSession != "" && $0 == askSession ) { askCount++ ; } END { print askCount + 0 ; }' )" || scanAsks=0
-			fi
+			while IFS= read -r scanAskSid ; do
+				case "$scanAskSid" in
+					'') ;;
+					"$scanSpid"|"$scanSid") scanAsks=$(( scanAsks + 1 )) ;;
+				esac
+			done <<< "$scanAskSet"
 			## A chat holds every message in full, so its owner reads its tail and never the file.
 			type AgentsToolsSessionChatLastMessage > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 			scanMsg="$( MMDAPP="$scanWs" AgentsToolsSessionChatLastMessage "$scanStoreId" )" || :
@@ -302,7 +297,7 @@ AgentsToolsSuperviseScan(){
 					[0-9][0-9][0-9][0-9]-*)
 						scanDismissEpoch="$( printf '%s\n' "$scanDismissAt" | LC_ALL=C awk -f "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
 						case "$scanDismissEpoch" in
-							''|*[!0123456789]*) ;;
+							''|*[!0-9]*) ;;
 							*) [ "$scanDismissEpoch" -le $(( scanNow - scanAgeSec )) ] || [ $(( scanNow - scanDismissEpoch )) -lt "$scanDismissSec" ] || scanVerdict=dismissed-silent ;;
 						esac
 					;;
@@ -329,7 +324,7 @@ AgentsToolsSuperviseScan(){
 				scanFrame="${scanFrame#*$'\t'}" ; scanFrameAt="${scanFrame%%$'\t'*}"
 				scanFrame="${scanFrame#*$'\t'}" ; scanFrameOpen="${scanFrame%%$'\t'*}"
 				scanFrame="${scanFrame#*$'\t'}" ; scanFrameRepeat="${scanFrame%%$'\t'*}"
-				case "$scanFrameRepeat" in ''|*[!0123456789]*) scanFrameRepeat=0 ;; esac
+				case "$scanFrameRepeat" in ''|*[!0-9]*) scanFrameRepeat=0 ;; esac
 				scanFrameAge="-"
 				case "$scanFrameAt" in ''|-) ;; *) scanFrameAge="$(( ( scanNow - scanFrameAt ) / 60 ))m" ;; esac
 				printf 'frame %s %s %s %s age=%s open=%s repeat=%s\n' "${scanWs##*/}" "${scanSpid:0:8}" "$scanMember" "$scanFrameName" "$scanFrameAge" "$scanFrameOpen" "$scanFrameRepeat"
@@ -416,7 +411,7 @@ AgentsToolsSuperviseScan(){
 			MDAT_DATA_ROOT="$scanBoardRoot" MMDAPP="$scanWs" AgentsToolsBoardItemsInto scanRevItems "" review
 			for scanRevItem in ${scanRevItems[@]+"${scanRevItems[@]}"} ; do
 				scanRevSince="$( AgentsToolsDecisionsField "$scanRevItem" review-since-epoch )"
-				case "$scanRevSince" in ''|*[!0123456789]*) continue ;; esac
+				case "$scanRevSince" in ''|*[!0-9]*) continue ;; esac
 				scanRevName="${scanRevItem##*/}" ; scanRevName="${scanRevName%.md}"
 				scanRevRung="$( MMDAPP="$scanWs" AgentsToolsItemReviewer "$scanRevItem" )"
 				scanRevRung="${scanRevRung#*:}"

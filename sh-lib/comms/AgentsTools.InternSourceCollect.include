@@ -103,7 +103,7 @@ case "$1" in
 		## This process, with when it began: the pid of the shell that runs these lines, also where that is a subshell.
 		local colThreadPid colThreadMe colThreadLine colThreadDir="" colThreadLock="" colThreadHeld="" colThreadHolder="" colThreadTookOver="" colThreadLeave=""
 		colThreadPid="$( exec sh -c 'echo "$PPID"' 2> /dev/null )" || :
-		case "$colThreadPid" in ''|*[!0123456789]*) colThreadPid="" ;; esac
+		case "$colThreadPid" in ''|*[!0-9]*) colThreadPid="" ;; esac
 		type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 		colThreadMe=""
 		[ -z "$colThreadPid" ] || colThreadMe="$( printf '%s\n' "$colThreadPid" | AgentsToolsRunProcessesBegan )" || :
@@ -160,9 +160,9 @@ case "$1" in
 
 		local colThreadPassGap colThreadIdleLimit colThreadLastPass=-1000 colThreadLoops=0 colThreadTicks=0 colThreadFrom
 		colThreadPassGap="${MDAT_COLLECT_PASS_SECONDS:-60}"
-		case "$colThreadPassGap" in ''|*[!0123456789]*|0) colThreadPassGap=60 ;; esac
+		case "$colThreadPassGap" in ''|*[!0-9]*|0) colThreadPassGap=60 ;; esac
 		colThreadIdleLimit="${MDAT_COLLECT_IDLE_SECONDS:-600}"
-		case "$colThreadIdleLimit" in ''|*[!0123456789]*|0) colThreadIdleLimit=600 ;; esac
+		case "$colThreadIdleLimit" in ''|*[!0-9]*|0) colThreadIdleLimit=600 ;; esac
 
 		while : ; do
 			colThreadWoken=""

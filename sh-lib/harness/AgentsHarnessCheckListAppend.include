@@ -12,7 +12,7 @@ fi
 [ -n "$appendMember" ] || { printf 'ERROR: append needs member, the participant whose list the items go to. Nothing was written.\n' ; return 0 ; }
 AgentsHarnessArgFind append.__count || :
 appendCount="$harnessArgFound"
-case "$appendCount" in ''|0|*[!0123456789]*) printf 'ERROR: append must be an array of one or more item texts. Nothing was written.\n' ; return 0 ;; esac
+case "$appendCount" in ''|0|*[!0-9]*) printf 'ERROR: append must be an array of one or more item texts. Nothing was written.\n' ; return 0 ;; esac
 while [ "$appendIndex" -lt "$appendCount" ] ; do
 	if ! AgentsHarnessArgFind "append.$appendIndex" || [ -z "$harnessArgFound" ] ; then
 		printf 'ERROR: append item %s of %s is empty or no text -- each is a text. Nothing was written.\n' "$(( appendIndex + 1 ))" "$appendCount" ; return 0
@@ -24,7 +24,7 @@ while [ "$appendIndex" -lt "$appendCount" ] ; do
 			appendDueText="${appendDueText%%)*}"
 			appendDueAt="$( printf '%s\n' "$appendDueText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
 			case "$appendDueAt" in
-				''|*[!0123456789]*)
+				''|*[!0-9]*)
 					printf 'ERROR: append item %s of %s: due must be a date-time this tooling can read, such as "2026-11-04 18:00 +0200", got: %s. Nothing was written.\n' "$(( appendIndex + 1 ))" "$appendCount" "$( AgentsHarnessTruncateArg "$appendDueText" )" ; return 0
 				;;
 			esac

@@ -30,20 +30,20 @@ AgentsToolsCleanupSweep(){ ## preview|apply
 	local sweepList sweepPath sweepName sweepMtime sweepKb sweepSize sweepRoot="" sweepDir sweepOutput sweepOutputCount=0 sweepHeld sweepEntry sweepOutputHours sweepStagedHours sweepFloor sweepHolder
 	sweepNow="$( date +%s )" || return 0
 	sweepHours="${MDAT_CLEANUP_TEMP_AGE_HOURS:-24}"
-	case "$sweepHours" in ''|*[!0123456789]*) sweepHours=24 ;; esac
+	case "$sweepHours" in ''|*[!0-9]*) sweepHours=24 ;; esac
 	## THE OUTPUT CLASS HAS AN AGE FLOOR OF ITS OWN, read from the newest entry inside output/, never from the sandbox folder (whose own time moves only
 	## when its top level does): a run that ended a minute ago holds the deliverable its reviewer has yet to land. A staged deliverable, a stage folder or a
 	## patch or diff, waits longer, since an accepted handback is landed after its review and the item that links it is no longer active by then.
 	sweepOutputHours="${MDAT_CLEANUP_OUTPUT_AGE_HOURS:-168}"
-	case "$sweepOutputHours" in ''|*[!0123456789]*) sweepOutputHours=168 ;; esac
+	case "$sweepOutputHours" in ''|*[!0-9]*) sweepOutputHours=168 ;; esac
 	sweepStagedHours="${MDAT_CLEANUP_STAGED_AGE_HOURS:-720}"
-	case "$sweepStagedHours" in ''|*[!0123456789]*) sweepStagedHours=720 ;; esac
+	case "$sweepStagedHours" in ''|*[!0-9]*) sweepStagedHours=720 ;; esac
 	## THE RECORD STORES HAVE A DAY OF THEIR OWN, one setting each, as the sweep's four classes above have: a run folder is not a session
 	## folder, and neither store's age is the other's.
 	sweepRunDays="${MDAT_CLEANUP_RUN_STORE_DAYS:-30}"
-	case "$sweepRunDays" in ''|*[!0123456789]*) sweepRunDays=30 ;; esac
+	case "$sweepRunDays" in ''|*[!0-9]*) sweepRunDays=30 ;; esac
 	sweepSessionDays="${MDAT_CLEANUP_SESSION_STORE_DAYS:-30}"
-	case "$sweepSessionDays" in ''|*[!0123456789]*) sweepSessionDays=30 ;; esac
+	case "$sweepSessionDays" in ''|*[!0-9]*) sweepSessionDays=30 ;; esac
 	type AgentsToolsSpawnSandboxLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandboxSweep.include"
 	sweepList="$( find "$MMDAPP/.local/temp" -mindepth 1 -maxdepth 1 -mmin +$(( sweepHours * 60 )) 2> /dev/null )" || :
 	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
@@ -54,9 +54,9 @@ AgentsToolsCleanupSweep(){ ## preview|apply
 		case "$sweepName" in mdat-member-wait*) continue ;; esac
 		## An entry whose age cannot be read is left alone: nothing goes on a guess.
 		AgentsToolsFileMtimeInto sweepMtime "$sweepPath" || sweepMtime=""
-		case "$sweepMtime" in ''|*[!0123456789]*) continue ;; esac
+		case "$sweepMtime" in ''|*[!0-9]*) continue ;; esac
 		sweepKb="$( du -sk "$sweepPath" 2> /dev/null )" || :
-		sweepKb="${sweepKb%%[!0123456789]*}" ; sweepSize=$(( ${sweepKb:-0} * 1024 ))
+		sweepKb="${sweepKb%%[!0-9]*}" ; sweepSize=$(( ${sweepKb:-0} * 1024 ))
 		AgentsToolsCleanupSweepLine temp "$(( ( sweepNow - sweepMtime ) / 3600 ))" "$sweepSize" "$sweepPath"
 		sweepCount=$(( sweepCount + 1 ))
 		sweepBytes=$(( sweepBytes + sweepSize ))
@@ -74,7 +74,7 @@ AgentsToolsCleanupSweep(){ ## preview|apply
 		case "$sweepName" in
 			*.stale.*) [ $(( sweepNow - sweepMtime )) -ge 3600 ] || continue ;;
 			*) AgentsToolsLocalLockHolderInto sweepHolder "$sweepPath"
-				case "$sweepHolder" in ''|*[!0123456789]*) continue ;; esac
+				case "$sweepHolder" in ''|*[!0-9]*) continue ;; esac
 				! kill -0 "$sweepHolder" 2> /dev/null || continue ;;
 		esac
 		AgentsToolsCleanupSweepLine lock "$(( ( sweepNow - sweepMtime ) / 3600 ))" 0 "$sweepPath"
@@ -91,11 +91,11 @@ AgentsToolsCleanupSweep(){ ## preview|apply
 	[ -d "$sweepRoot" ] || sweepRoot=""
 	## The record folders past their own store's days, counted one store at a time. The sweep removes no record at all.
 	sweepStanding="$( find ${sweepRoot:+"$sweepRoot"} -mindepth 1 -maxdepth 1 -type d -mtime +"$sweepRunDays" 2> /dev/null | LC_ALL=C wc -l )" || sweepStanding=0
-	sweepStanding="${sweepStanding//[!0123456789]/}"
+	sweepStanding="${sweepStanding//[!0-9]/}"
 	sweepStanding="${sweepStanding:-0}"
 	[ "$sweepMode" != preview ] || [ "$sweepStanding" -eq 0 ] || printf '# %s: %s run folders are past the retention of %s days, and are left alone\n' "${MDSC_CMD:-DistroAgentsTools}" "$sweepStanding" "$sweepRunDays" >&2
 	sweepStanding="$( find "$MMDAPP/.local/agents/sessions" -mindepth 1 -maxdepth 1 -type d -mtime +"$sweepSessionDays" 2> /dev/null | LC_ALL=C wc -l )" || sweepStanding=0
-	sweepStanding="${sweepStanding//[!0123456789]/}"
+	sweepStanding="${sweepStanding//[!0-9]/}"
 	sweepStanding="${sweepStanding:-0}"
 	[ "$sweepMode" != preview ] || [ "$sweepStanding" -eq 0 ] || printf '# %s: %s session folders are past the retention of %s days, and are left alone\n' "${MDSC_CMD:-DistroAgentsTools}" "$sweepStanding" "$sweepSessionDays" >&2
 	type AgentsToolsUndoHoldState > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/undo/AgentsTools.UndoHold.include"
@@ -118,9 +118,9 @@ AgentsToolsCleanupSweep(){ ## preview|apply
 		[ -z "$( find "$sweepOutput" -maxdepth 4 \( -type d -name stage -o -name '*.patch' -o -name '*.diff' \) -print -quit 2> /dev/null )" ] || sweepFloor="$sweepStagedHours"
 		[ -z "$( find "$sweepOutput" -mmin -$(( sweepFloor * 60 )) -print -quit 2> /dev/null )" ] || continue
 		AgentsToolsFileMtimeInto sweepMtime "$sweepDir" || sweepMtime="$sweepNow"
-		case "$sweepMtime" in ''|*[!0123456789]*) sweepMtime="$sweepNow" ;; esac
+		case "$sweepMtime" in ''|*[!0-9]*) sweepMtime="$sweepNow" ;; esac
 		sweepKb="$( du -sk "$sweepOutput" 2> /dev/null )" || :
-		sweepKb="${sweepKb%%[!0123456789]*}" ; sweepSize=$(( ${sweepKb:-0} * 1024 ))
+		sweepKb="${sweepKb%%[!0-9]*}" ; sweepSize=$(( ${sweepKb:-0} * 1024 ))
 		AgentsToolsCleanupSweepLine output "$(( ( sweepNow - sweepMtime ) / 3600 ))" "$sweepSize" "$sweepDir"
 		sweepOutputCount=$(( sweepOutputCount + 1 ))
 		sweepCount=$(( sweepCount + 1 ))
@@ -144,7 +144,7 @@ AgentsToolsCleanupSweepDetached(){
 	local detachStamp="$MMDAPP/.local/agents/cleanup-sweep.stamp" detachNow detachWas="" detachMonitor detachDrop
 	detachNow="$( date +%s )"
 	{ IFS= read -r detachWas < "$detachStamp" ; } 2> /dev/null || detachWas=""
-	case "$detachWas" in ''|*[!0123456789]*) detachWas=0 ;; esac
+	case "$detachWas" in ''|*[!0-9]*) detachWas=0 ;; esac
 	[ $(( detachNow - detachWas )) -ge 3600 ] || return 0
 	mkdir -p "$MMDAPP/.local/agents" 2> /dev/null && printf '%s\n' "$detachNow" > "$detachStamp" 2> /dev/null || return 0
 	detachMonitor="$BASH_SUBSHELL:$-"

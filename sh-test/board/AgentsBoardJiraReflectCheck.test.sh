@@ -110,7 +110,7 @@ rigDid(){ ## "METHOD path" -- how many such calls the site saw since the log was
 	[ -s "$rigLog" ] || { printf '0' ; return 0 ; }
 	local rigCount
 	rigCount="$( LC_ALL=C grep -c -x -F -- "$1" "$rigLog" 2> /dev/null )" || rigCount=0
-	case "$rigCount" in ''|*[!0123456789]*) rigCount=0 ;; esac
+	case "$rigCount" in ''|*[!0-9]*) rigCount=0 ;; esac
 	printf '%s' "$rigCount"
 }
 rigBodiesHold(){ ## text -- how many request bodies sent since the log was last cleared hold it

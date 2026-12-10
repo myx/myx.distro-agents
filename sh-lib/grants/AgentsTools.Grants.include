@@ -60,7 +60,7 @@ AgentsToolsGrantsIndexFresh(){ ## workspace, index file
 
 AgentsToolsGrantsMemberSkills(){ ## workspace
 	local skillsSource skillsEntry skillsName skillsReal skillsSeen=$'\n' skillsHome=""
-	type LocalToolsPlacesHomeSkills > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" || return 0
+	type LocalToolsPlacesHomeSkills > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/places/LocalTools.Places.include" || return 1
 	LocalToolsPlacesHomeSkills skillsHome || return 0
 	type AgentsToolsTeamMemberReferenceOnly > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include" || return 1
 	skillsSource="$( cd "${1%/}/source" 2> /dev/null && pwd -P )" || :
@@ -120,8 +120,7 @@ AgentsToolsGrantsIndexText(){ ## workspace
 		MDAT_SKILLSET_ROOT="$agentsGrantsSkillsetRoot" AgentsToolsClientAccessRootsMembers readable | LC_ALL=C awk '/^\// { print "floor\tread\t" $0 "/**" ; }'
 		[ -z "${HOME:-}" ] || printf 'floor\tread\t%s/.claude/skills/**\n' "${HOME%/}"
 	)" || return 1
-	## Each pattern's literal base resolved as the harness resolves a checked path (nearest existing through cd -P).
-	## Each case pattern is opened by `(`: bash 3.2 misparses a bare `x)` inside `$( )`.
+	## Each pattern's literal base resolved as the harness resolves a checked path; every case arm is opened by `(` for bash 3.2.
 	textReal="$(
 		unset CDPATH
 		while IFS= read -r textBase ; do
@@ -143,7 +142,7 @@ AgentsToolsGrantsIndexWrite(){ ## workspace
 	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 	AgentsToolsSkillsetRootInto agentsGrantsSkillsetRoot "$1"
 	writeFile="${1%/}/.local/agents/grants.index"
-	[ "$agentsGrantsSkillsetRoot" = "${1%/}/.local/agents/members" ] || writeFile="$writeFile.${agentsGrantsSkillsetRoot//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]/_}"
+	[ "$agentsGrantsSkillsetRoot" = "${1%/}/.local/agents/members" ] || writeFile="$writeFile.${agentsGrantsSkillsetRoot//[!A-Za-z0-9._-]/_}"
 	writeTemp="$( mktemp "$writeFile.XXXXXX" )" || :
 	if [ -z "$writeTemp" ] || ! ( AgentsToolsGrantsIndexText "$1" ) > "$writeTemp" ; then
 		[ -z "$writeTemp" ] || rm -f -- "$writeTemp"
@@ -177,8 +176,7 @@ AgentsToolsGrantsIndexWrite(){ ## workspace
 	mv -f -- "$writeTemp" "$writeFile" || { rm -f -- "$writeTemp" ; return 1 ; }
 }
 
-## A current index for a reader: agentsGrantsIndexFile names it, or agentsGrantsIndexText holds it where
-## .local/agents cannot be written. A failed rebuild leaves the old one read. rc 1 with neither.
+## A current index: agentsGrantsIndexFile names it, or agentsGrantsIndexText holds it where nothing can be written; rc 1 with neither.
 AgentsToolsGrantsIndexEnsure(){ ## workspace
 	local ensureWs="${1%/}" ensureDir ensureFile
 	agentsGrantsIndexFile="" ; agentsGrantsIndexText=""
@@ -188,7 +186,7 @@ AgentsToolsGrantsIndexEnsure(){ ## workspace
 	## One index per member set root, so callers under different roots never rebuild each other's: the workspace's own root keeps the plain name.
 	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 	AgentsToolsSkillsetRootInto agentsGrantsSkillsetRoot "$ensureWs"
-	[ "$agentsGrantsSkillsetRoot" = "$ensureWs/.local/agents/members" ] || ensureFile="$ensureFile.${agentsGrantsSkillsetRoot//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]/_}"
+	[ "$agentsGrantsSkillsetRoot" = "$ensureWs/.local/agents/members" ] || ensureFile="$ensureFile.${agentsGrantsSkillsetRoot//[!A-Za-z0-9._-]/_}"
 	if AgentsToolsGrantsIndexFresh "$ensureWs" "$ensureFile" ; then
 		agentsGrantsIndexFile="$ensureFile" ; return 0
 	fi
@@ -203,9 +201,7 @@ AgentsToolsGrantsIndexEnsure(){ ## workspace
 	return 0
 }
 
-## One member's rows of the index, `verb<TAB>glob<TAB>pattern<TAB>from`, read, write and tool
-## rows only, from the current index. Nothing printed when there is none. The member's slice is read
-## while the index has not moved since it was cut, as AgentsToolsGrantsSessionCheck reads it.
+## One member's read, write and tool rows of the index, from its slice while the index has not moved since the cut.
 AgentsToolsGrantsMemberRows(){ ## workspace, member
 	local rowsWho rowsVerb rowsGlob rowsPattern rowsFrom rowsRest rowsFile rowsText=""
 	AgentsToolsGrantsIndexEnsure "$1" || return 0
@@ -218,9 +214,7 @@ AgentsToolsGrantsMemberRows(){ ## workspace, member
 	done <<< "$rowsText"
 }
 
-## The read-only place a path lies in, by the ceiling rows of the current index: the deepest
-## place holding it decides. Prints its name, rc 0; rc 1 when the path may be written. The rows
-## for every member (`.all` of the slices) are read while the index has not moved since they were cut.
+## The read-only place a path lies in, by the index ceiling rows, deepest first: its name and rc 0; rc 1 where writable.
 AgentsToolsGrantsCeilingPlace(){ ## workspace, resolved path
 	local ceilWho ceilVerb ceilGlob ceilPattern ceilCeiling ceilName ceilFile ceilText=""
 	AgentsToolsGrantsIndexEnsure "$1" || return 1
@@ -237,8 +231,7 @@ AgentsToolsGrantsCeilingPlace(){ ## workspace, resolved path
 	return 1
 }
 
-## Whether a held grant glob covers a wanted target: the same text, or the target matching
-## the glob's pattern. A wanted target with a .. segment is covered by its own text only.
+## Whether a held glob covers a target: the same text or the pattern; a target with `..` only by its own text.
 AgentsToolsGrantsCovers(){ ## glob, pattern, wanted target
 	[ "$1" != "$3" ] || return 0
 	case "$3" in */../*|*/..|../*|..) return 1 ;; esac
@@ -253,9 +246,7 @@ AgentsToolsGrantsToolCovers(){ ## granted tool, called tool
 
 ## ---- the declared grants: the permissions registry -----------------------------------------
 
-## A place of the merged list (agentsGrantsPlaces), by the name a grant gives it -- the name
-## as the list writes it, or name@workspace -- of kind workspace only, or of any kind. Sets
-## agentsGrantsPlacePath and agentsGrantsPlaceCeiling; rc 1 when no place is named so.
+## A place of agentsGrantsPlaces by name or name@workspace: sets agentsGrantsPlacePath and Ceiling; rc 1 where none.
 AgentsToolsGrantsPlaceFind(){ ## name, workspace|any
 	local findName findKind findCeiling findPath findRoot findRest
 	agentsGrantsPlacePath="" ; agentsGrantsPlaceCeiling=""
@@ -269,9 +260,7 @@ AgentsToolsGrantsPlaceFind(){ ## name, workspace|any
 	return 1
 }
 
-## Every place of the merged list (agentsGrantsPlaces) of kind workspace whose name -- the
-## name before any @workspace -- matches a shell pattern: its path on stdout, each once.
-## None matching is no error: rc 0, nothing printed.
+## The paths of workspace places whose name matches a shell pattern, each once; none is rc 0.
 AgentsToolsGrantsPlaceMatch(){ ## pattern
 	local matchName matchKind matchCeiling matchPath matchRest matchSeen=$'\n'
 	while IFS=$'\t' read -r matchName matchKind matchCeiling matchPath matchRest ; do
@@ -305,8 +294,8 @@ AgentsToolsGrantsRegistryWrite(){ ## workspace, op name for messages
 	fi
 	regFile="$regWs/.local/agents/permissions.registry"
 	regTagsFile="$regWs/.local/agents/permissions-tags.registry"
-	regRows="$( LC_ALL=C sed -n 's/^row	//p' <<< "$regText" )"
-	regTags="$( LC_ALL=C sed -n 's/^tag	//p' <<< "$regText" )"
+	regRows="$( LC_ALL=C sed -n $'s/^row\t//p' <<< "$regText" )"
+	regTags="$( LC_ALL=C sed -n $'s/^tag\t//p' <<< "$regText" )"
 	## Acting members only: nobody is granted write on the identity record.
 	AgentsToolsSkillsetRootInto regSkillsetRoot "$regWs"
 	while IFS= read -r regRoot ; do
@@ -351,9 +340,7 @@ AgentsToolsGrantsRegistryWrite(){ ## workspace, op name for messages
 
 ## ---- the session's own index -------------------------------------------------------------
 
-## The session stores a session's grants are read from, one directory per line, each once:
-## its own, the coworking session's it joined, the parent session's that spawned it, by its
-## spawn record (AgentsToolsPermissionRelatedStores), read with builtins.
+## The session stores a session's grants are read from, each once: its own, the coworking session's, the parent's.
 AgentsToolsGrantsSessionStores(){ ## workspace, session id
 	local storesWs="${1%/}" storesRecord storesLine storesFront storesCow="" storesParent="" storesSeen=$'\n' storesOne storesFolder
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
@@ -517,9 +504,7 @@ AgentsToolsGrantsItemRuns(){ ## workspace, session id, member
 	return 0
 }
 
-## Whether what a member's runs on one item share is still live, by builtins only: the item is
-## on the board in an open state, and the coworking session has not ended. Without the team
-## data root the item cannot be read, and nothing is live.
+## Whether what a member's runs on one item share is still live: item open and coworking session not ended; builtins only.
 AgentsToolsGrantsItemRunsLive(){ ## item, coworking session store (may be empty)
 	[ -n "$1" ] && [ -n "${MDAT_DATA_ROOT:-}" ] || return 1
 	[ -z "$2" ] || ! AgentsToolsGrantsStoreEnded "$2" || return 1
@@ -647,10 +632,10 @@ AgentsToolsGrantsSessionCheckRows(){ ## tool, resolved path, own session store
 				[ "$checkA" = "$1" ] && [[ $2 == $checkB ]] || continue
 				[ ! -d "$3/consumed/$checkD" ] || continue
 				checkTtl="${MDAT_PERMISSION_ONCE_TTL:-300}"
-				case "$checkTtl" in ''|*[!0123456789]*) checkTtl=300 ;; esac
+				case "$checkTtl" in ''|*[!0-9]*) checkTtl=300 ;; esac
 				[ "$checkTtl" -gt 0 ] || checkTtl=300
 				checkNow="$( date -u +%s )" || continue
-				case "$checkNow" in ''|*[!0123456789]*) continue ;; esac
+				case "$checkNow" in ''|*[!0-9]*) continue ;; esac
 				[ $(( checkNow - checkC )) -le "$checkTtl" ] || continue
 				agentsGrantsCheckLayer="once $checkD" ; agentsGrantsCheckOnce="$checkD"
 				return 0
@@ -699,23 +684,21 @@ AgentsToolsGrantsCommonCheckRows(){ ## tool, resolved path, member
 	return 0
 }
 
-## Where the two files of a check are. It tests and builds nothing: the session file is written
-## at run start and by whatever changes it, and the grants index by the builder.
+## Where the two files of a check are; tests and builds nothing.
 AgentsToolsGrantsSessionLocate(){ ## workspace, member, session id (may be empty)
 	local locateWs="${1%/}"
 	agentsGrantsCheckMember="$2" ; agentsGrantsSessionFile="" ; agentsGrantsSessionText="" ; agentsGrantsIndexText=""
 	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 	AgentsToolsSkillsetRootInto agentsGrantsSkillsetRoot "$locateWs"
 	agentsGrantsIndexFile="$locateWs/.local/agents/grants.index"
-	[ "$agentsGrantsSkillsetRoot" = "$locateWs/.local/agents/members" ] || agentsGrantsIndexFile="$agentsGrantsIndexFile.${agentsGrantsSkillsetRoot//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]/_}"
+	[ "$agentsGrantsSkillsetRoot" = "$locateWs/.local/agents/members" ] || agentsGrantsIndexFile="$agentsGrantsIndexFile.${agentsGrantsSkillsetRoot//[!A-Za-z0-9._-]/_}"
 	case "$3" in
 		''|*/*|.|..) ;;
 		*) agentsGrantsSessionFile="$locateWs/.local/agents/sessions/$3/permissions.$2.index" ;;
 	esac
 }
 
-## Writes a session's own file, into a temp file beside it, then mv -f. Run start and every
-## writer of the session's grants call it, never a check.
+## Writes a session's own file through a temp beside it; run start and every grants writer call it, never a check.
 AgentsToolsGrantsSessionWrite(){ ## workspace, member, session id, sandbox input, sandbox output, origin skillset
 	local writeWs="${1%/}" writeFile writeTemp
 	AgentsToolsGrantsSessionLocate "$writeWs" "$2" "$3"
@@ -769,8 +752,7 @@ AgentsToolsGrantsSessionCheck(){ ## tool, resolved path, session id, workspace (
 	fi
 }
 
-## A session's grants or seats changed (opened, used up, revoked, a child spawned): every session file
-## holding them is written again now.
+## A session's grants or seats changed: every session file holding them is written again.
 AgentsToolsGrantsStoreTouch(){ ## session id, workspace (default MMDAPP)
 	local touchStore=""
 	type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
@@ -832,7 +814,7 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 		done
 	done <<< "$listStores"
 	listTtl="${MDAT_PERMISSION_ONCE_TTL:-300}"
-	case "$listTtl" in ''|*[!0123456789]*) listTtl=300 ;; esac
+	case "$listTtl" in ''|*[!0-9]*) listTtl=300 ;; esac
 	[ "$listTtl" -gt 0 ] || listTtl=300
 	## The open states are read where a board is: the list keeps a task grant only while its item is open.
 	[ -z "$agentsGrantsBoard" ] || type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" || return 1

@@ -57,7 +57,7 @@ AgentsToolsSessionLiveRowsText(){ ## session id
 AgentsToolsSessionLiveBlockWrite(){ ## session id, seq
 	local lwId="${1:-}" lwSeq="${2:-}" lwDir lwTemp lwOwner lwRows
 	case "$lwId" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
-	case "$lwSeq" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$lwSeq" in ''|*[!0-9]*) return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 1
 	[ -d "$MMDAPP/.local/agents/sessions/$lwId" ] || return 1
 	AgentsToolsSessionLiveDirInto lwDir "$MMDAPP" || return 1
@@ -115,7 +115,7 @@ AgentsToolsSessionLiveBlockText(){
 			''|-) liveWord="none" ; livePid="-" ;;
 			*) case $'\n'"$liveNow"$'\n' in *$'\n'"${liveHeads[liveIndex]}"$'\n'*) liveWord="alive" ;; esac ;;
 		esac
-		case "$livePid" in ''|*[!0123456789]*) livePid="-" ;; esac
+		case "$livePid" in ''|*[!0-9]*) livePid="-" ;; esac
 		liveState="" liveEnded=""
 		while IFS= read -r liveLine || [ -n "$liveLine" ] ; do
 			case "$liveLine" in
@@ -233,7 +233,7 @@ AgentsToolsSessionClosedAppend(){ ## session id, end word, token sum
 	if [ -s "$cdFile" ] ; then
 		cdLast="$( LC_ALL=C tail -1 "$cdFile" 2> /dev/null )" || :
 		cdSeq="${cdLast%%"	"*}"
-		case "$cdSeq" in ''|*[!0123456789]*) cdSeq=0 ;; esac
+		case "$cdSeq" in ''|*[!0-9]*) cdSeq=0 ;; esac
 	fi
 	cdSeq=$(( cdSeq + 1 ))
 	## One pass over the session's own records, from its kept list: the sandbox folder of each of its runs, by the bare
@@ -267,8 +267,8 @@ AgentsToolsSessionClosedAppend(){ ## session id, end word, token sum
 ## Nothing proportional to the store is opened, and a page past the count is answered empty, never rebuilt.
 AgentsToolsSessionClosedWindow(){ ## page, page size
 	local wnPage="${1:-0}" wnSize="${2:-40}" wnFile wnWant
-	case "$wnPage" in ''|*[!0123456789]*) return 1 ;; esac
-	case "$wnSize" in ''|*[!0123456789]*|0) wnSize=40 ;; esac
+	case "$wnPage" in ''|*[!0-9]*) return 1 ;; esac
+	case "$wnSize" in ''|*[!0-9]*|0) wnSize=40 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 1
 	wnFile="$MMDAPP/.local/agents/closed-sessions.index"
 	[ -s "$wnFile" ] || return 0

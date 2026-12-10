@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the communications reader and writer (--intern-session-comms), offline against
-## a Slack-shaped fake curl. What each section holds: MAGIC.md, the section of this file.
+## a Slack-shaped fake curl.
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"

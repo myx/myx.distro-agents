@@ -61,7 +61,7 @@ AgentsToolsInputScanDefWords(){ ## definition line, team member, session id, spa
 		esac
 		if [ "$defOption" = "--wait" ] ; then
 			case "$defFilled" in
-				''|*[!0123456789]*|0|0[0123456789]*)
+				''|*[!0-9]*|0|0[0-9]*)
 					echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: input-scan-def: '$1': --wait takes whole seconds, 1 or more, got: $defFilled" >&2
 					return 1
 				;;

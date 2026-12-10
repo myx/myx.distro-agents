@@ -62,7 +62,7 @@ while [ $# -gt 0 ] ; do
 				;;
 			esac
 			case "$3" in
-				''|*[!0123456789.]*|*.*.*|.*|*.)
+				''|*[!0-9.]*|*.*.*|.*|*.)
 					echo "⛔ ERROR: $MDSC_CMD --intern-op-client-sweep-input-scan: --comms-source-floor: the floor must be epoch seconds: $3" >&2
 					set +e ; return 1
 				;;

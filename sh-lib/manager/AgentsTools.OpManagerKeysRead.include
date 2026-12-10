@@ -11,12 +11,12 @@
 			echo "⛔ ERROR: $MDSC_CMD $readOp: syntax is $readOp <key>, got $# argument(s) -- nothing is shown" >&2
 			set +e ; return 1
 		fi
-		case "$1" in ''|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*)
+		case "$1" in ''|*[!a-z0-9-]*)
 			echo "⛔ ERROR: $MDSC_CMD $readOp: syntax is $readOp <key>, and the word given is no name of a key -- nothing is shown" >&2
 			set +e ; return 1
 		;; esac
 		case "$1" in
-			trusted-[0123456789]*)
+			trusted-[0-9]*)
 				readFile="$( AgentsToolsManagerKeysTrusted | LC_ALL=C awk -F'|' -v want="${1#trusted-}" '$1 == want { print ; exit ; }' )"
 				if [ -z "$readFile" ] ; then
 					echo "⛔ ERROR: $MDSC_CMD $readOp: no key is named '$1' -- nothing is shown. The keys are those ${readOp%-read}-list prints" >&2

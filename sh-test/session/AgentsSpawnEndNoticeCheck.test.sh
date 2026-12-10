@@ -9,7 +9,6 @@ rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
 rigHarness="$rigLib/harness/AgentsUniversalHarness.sh"
 rigFixture="$rigPackage/sh-test/check-fixtures/slack-send-identity-check.curl.stub.sh"
 rigHelper="$rigPackage/sh-test/check-fixtures/rig-processes.include.sh"
-rigNote="tooling-note.post.format.md"
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -510,7 +509,7 @@ rigWaitFor 180 rigRecordClosed ; rigWaitFor 180 rigHasEnded "$rigShell"
 echo "-- 8. the words are the template's --"
 ## One block filled straight from its template, as the tooling fills it.
 rigBlock(){ ## block `<Section>/<heading>` -- the slots come from the caller's environment
-	ASKP_WANT=block ASKP_BLOCK="$1" ASKP_FORM="" LC_ALL=C awk -f "$rigLib"/*/AgentsToolingTemplateFill.awk -f "$rigLib"/*/AgentsAskPostFill.awk "$rigLib/templates/$rigNote" 2>&1
+	ASKP_WANT=block ASKP_BLOCK="$1" ASKP_FORM="" LC_ALL=C awk -f "$rigLib"/*/AgentsToolingTemplateFill.awk -f "$rigLib"/*/AgentsAskPostFill.awk "$rigLib/templates/tooling-note.post.format.md" 2>&1
 }
 rigAssert "the line of a run that ended and handed back in another thread" "$( ASKP_F_member=keeper-rig ASKP_F_run=0a1b2c3d rigBlock Session/run-ended )" \
 	'🏁 keeper-rig ended its run `0a1b2c3d`. Its handback was posted in another thread, not in this one.'
@@ -527,13 +526,10 @@ rigAssert "what is said of a run no session requested, with the name of its sess
 	'No session requested this run, so its end is told here. Its session: daily of Monday.|No session requested this run, so its end is told here.'
 rigAssert "each line of an end takes those words after its own, and stands as it was with none" \
 	"$( for rigLine in handback-missing run-ended run-killed run-stopped run-bound ; do ASKP_F_member=k ASKP_F_run=r ASKP_F_by=b ASKP_F_seconds=1 ASKP_F_unrequested=UNREQUESTED rigBlock "Session/$rigLine" | LC_ALL=C grep -c ' UNREQUESTED$' | LC_ALL=C tr '\n' ' ' ; done )" "1 1 1 1 1 "
-## Each text by words only it has; a comment line is no code.
-rigInCode(){ ## fixed text -> how many code lines of the package hold it
-	LC_ALL=C grep -h -v '^[[:space:]]*#' "$rigLib"/*/*.sh "$rigLib"/*/*.include "$rigPackage/sh-scripts"/*.sh 2> /dev/null | LC_ALL=C grep -c -F -- "$1" || :
-}
+## Each text by words only it has is held by no code line; a comment line is no code.
 ## The bracket form is the template's: `with TaskStop` alone is also the tooling's wording for a task handle.
 for rigPhrase in 'posted no handback' 'Its handback was posted in another thread' 'was killed from the console' 'with TaskStop[[, {{at}}]]' 'was ended by the tooling' 'No session requested this run' ; do
-	rigAssert "no code line holds: $rigPhrase" "$( rigInCode "$rigPhrase" )" 0
+	rigAssert "no code line holds: $rigPhrase" "$( LC_ALL=C grep -h -v '^[[:space:]]*#' "$rigLib"/*/*.sh "$rigLib"/*/*.include "$rigPackage/sh-scripts"/*.sh 2> /dev/null | LC_ALL=C grep -c -F -- "$rigPhrase" || : )" 0
 done
 rigAssert "one function tells the end of a run, whoever closes it: the supervising shell in both its closes, and the housekeeping pass" \
 	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigLib"/*/AgentsTools.InternOpAgentSpawnProxy.include | LC_ALL=C grep -c -F 'AgentsToolsSpawnProxyEndNotice "$sandboxTracking"' ):$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigLib"/*/AgentsTools.BoardHousekeeping.include | LC_ALL=C grep -c -F 'AgentsToolsSpawnProxyEndNotice "$recordPath"' ):$( cat "$rigLib"/*/*.include "$rigLib"/*/*.sh | LC_ALL=C grep -c -E '^AgentsToolsSpawnProxy(EndNotice|SessionNotice)\(\)\{' )" "2:1:2"

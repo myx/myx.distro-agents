@@ -121,7 +121,7 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 						AgentsToolsTempClaim "$writeKeptTemp"
 						## A list that cannot grow is dropped, never left trusted without this record: the next read walks.
 						[ -n "$writeKeptTemp" ] && {
-								case "$writeStamp" in ''|*[!0123456789]*) ;; *) printf 'stamp:%s\n' "$writeStamp" ;; esac
+								case "$writeStamp" in ''|*[!0-9]*) ;; *) printf 'stamp:%s\n' "$writeStamp" ;; esac
 								LC_ALL=C awk 'NR > 1' "$writeKept" 2> /dev/null && printf 'own\t%s\n' "$writeRecord"
 							} > "$writeKeptTemp" 2> /dev/null && mv -f "$writeKeptTemp" "$writeKept" 2> /dev/null \
 							|| rm -f ${writeKeptTemp:+"$writeKeptTemp"} "$writeKept" 2> /dev/null
@@ -154,8 +154,8 @@ AgentsSpawnRecordWrite(){ ## run or record path, folder (empty: the run's own), 
 ## pass is long. Prints the number removed, nothing where none was.
 AgentsToolsSessionStorePrune(){ ## days, at most -- days: handed by the caller; with none, nothing is removed
 	local storeDays="${1:-}" storeMost="${2:-20}" storeDir storeId storePath storeLive storePid storeGone=0
-	case "$storeDays" in ''|*[!0123456789]*) return 0 ;; esac
-	case "$storeMost" in ''|*[!0123456789]*|0) storeMost=20 ;; esac
+	case "$storeDays" in ''|*[!0-9]*) return 0 ;; esac
+	case "$storeMost" in ''|*[!0-9]*|0) storeMost=20 ;; esac
 	storeDir="${MMDAPP:-/nonexistent}/.local/agents/sessions"
 	[ -d "$storeDir" ] || return 0
 	type AgentsToolsSessionLiveIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
@@ -171,7 +171,7 @@ AgentsToolsSessionStorePrune(){ ## days, at most -- days: handed by the caller; 
 		case "$storeLive" in *" $storeId "*) continue ;; esac
 		storePid=""
 		{ IFS=' ' read -r storePid _ < "$storePath/control/pid" ; } 2> /dev/null || :
-		case "$storePid" in ''|*[!0123456789]*) ;; *) kill -0 "$storePid" 2> /dev/null && continue ;; esac
+		case "$storePid" in ''|*[!0-9]*) ;; *) kill -0 "$storePid" 2> /dev/null && continue ;; esac
 		[ -n "$( find "$storePath" -maxdepth 1 -mtime +"$storeDays" 2> /dev/null )" ] || continue
 		chmod -R u+w "$storePath" 2> /dev/null || :
 		rm -rf -- "$storePath" 2> /dev/null || continue
@@ -199,11 +199,11 @@ AgentsToolsSessionLivePrune(){
 		pruneBlock="${MMDAPP:-/nonexistent}/.local/agents/live/$pruneId.rows"
 		[ -e "$pruneBlock" ] || continue
 		pruneAt="$( LC_ALL=C date -r "${MMDAPP:-/nonexistent}/.local/agents/sessions/$pruneId/control/state" +%s 2> /dev/null )" || :
-		case "$pruneAt" in ''|*[!0123456789]*) pruneAt=0 ;; esac
+		case "$pruneAt" in ''|*[!0-9]*) pruneAt=0 ;; esac
 		[ "$pruneAt" -eq 0 ] || [ "$pruneAt" -lt "$pruneCut" ] || continue
 		prunePid="" pruneStart=""
 		{ IFS=' ' read -r prunePid pruneStart < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$pruneId/control/pid" ; } 2> /dev/null || :
-		case "$prunePid" in ''|*[!0123456789]*) ;; *)
+		case "$prunePid" in ''|*[!0-9]*) ;; *)
 			kill -0 "$prunePid" 2> /dev/null || prunePid=""
 			[ -z "$prunePid" ] || [ -z "$pruneStart" ] || {
 				pruneNow="$( LC_ALL=C ps -o lstart= -p "$prunePid" 2> /dev/null | LC_ALL=C awk 'NF { gsub( / /, "_" ) ; print ; exit ; }' )" || :
@@ -219,7 +219,7 @@ AgentsToolsSessionLivePrune(){
 		case "$pruneId" in ''|*/*|*[[:space:]]*) continue ;; esac
 		prunePid="" pruneStart=""
 		{ IFS=' ' read -r prunePid pruneStart < "${MMDAPP:-/nonexistent}/.local/agents/sessions/$pruneId/control/pid" ; } 2> /dev/null || :
-		case "$prunePid" in ''|*[!0123456789]*) pruneGone=$(( pruneGone + 1 )) ; continue ;; esac
+		case "$prunePid" in ''|*[!0-9]*) pruneGone=$(( pruneGone + 1 )) ; continue ;; esac
 		kill -0 "$prunePid" 2> /dev/null || { pruneGone=$(( pruneGone + 1 )) ; continue ; }
 		pruneNow="$( LC_ALL=C ps -o lstart= -p "$prunePid" 2> /dev/null | LC_ALL=C awk 'NF { gsub( / /, "_" ) ; print ; exit ; }' )" || :
 		[ -z "$pruneNow" ] || [ "$pruneNow" = "$pruneStart" ] || { pruneGone=$(( pruneGone + 1 )) ; continue ; }
@@ -233,8 +233,8 @@ AgentsToolsSessionLivePrune(){
 AgentsSpawnedRetentionPrune(){ ## days, at most -- stdin: the rows of the spawned-sessions registry. days: handed by the caller.
 	local pruneDays="${1:-}" pruneMost="${2:-20}" pruneRun pruneFolder pruneFresh pruneHold pruneDone=0
 	local pruneRecord pruneField pruneItem pruneResolved pruneOpen
-	case "$pruneDays" in ''|*[!0123456789]*) return 0 ;; esac
-	case "$pruneMost" in ''|*[!0123456789]*|0) pruneMost=20 ;; esac
+	case "$pruneDays" in ''|*[!0-9]*) return 0 ;; esac
+	case "$pruneMost" in ''|*[!0-9]*|0) pruneMost=20 ;; esac
 	[ "$pruneDays" -gt 0 ] || return 0
 	[ -d "${MMDAPP:-/nonexistent}/.local/agents/spawned" ] || return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
@@ -303,7 +303,7 @@ AgentsToolsStoreRetentionDays(){ ## run|session
 		session) daysValue="${MDAT_CLEANUP_SESSION_STORE_DAYS:-}" ;;
 		*) return 1 ;;
 	esac
-	case "$daysValue" in ''|*[!0123456789]*) daysValue="$daysKept" ;; esac
+	case "$daysValue" in ''|*[!0-9]*) daysValue="$daysKept" ;; esac
 	[ "$daysValue" -gt 0 ] || daysValue="$daysKept"
 	printf '%s\n' "$daysValue"
 }
@@ -315,7 +315,7 @@ AgentsToolsSpawnedRetentionRun(){
 	local retainStamp="${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/spawned-retention.stamp" retainLast="" retainNow retainOut
 	retainNow="$( date +%s )" || return 0
 	{ IFS= read -r retainLast < "$retainStamp" ; } 2> /dev/null || retainLast=""
-	case "$retainLast" in ''|*[!0123456789]*) retainLast=0 ;; esac
+	case "$retainLast" in ''|*[!0-9]*) retainLast=0 ;; esac
 	[ $(( retainNow - retainLast )) -ge 86400 ] || return 0
 	mkdir -p "${retainStamp%/*}" 2> /dev/null && printf '%s\n' "$retainNow" > "$retainStamp" 2> /dev/null || :
 	retainOut="$( AgentsToolsSessionStorePrune "$( AgentsToolsStoreRetentionDays session )" 20 2> /dev/null )" || :
@@ -334,7 +334,7 @@ AgentsToolsSpawnedRetentionRunDetached(){
 	local detachAsked="${MMDAPP:?⛔ ERROR: MMDAPP is not set}/.local/agents/spawned-retention.asked" detachNow detachWas=""
 	detachNow="$( date +%s )" || return 0
 	{ IFS= read -r detachWas < "$detachAsked" ; } 2> /dev/null || detachWas=""
-	case "$detachWas" in ''|*[!0123456789]*) detachWas=0 ;; esac
+	case "$detachWas" in ''|*[!0-9]*) detachWas=0 ;; esac
 	[ $(( detachNow - detachWas )) -ge 3600 ] || return 0
 	mkdir -p "${detachAsked%/*}" 2> /dev/null && printf '%s\n' "$detachNow" > "$detachAsked" 2> /dev/null || return 0
 	(

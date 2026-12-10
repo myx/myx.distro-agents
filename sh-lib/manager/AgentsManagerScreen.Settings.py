@@ -6,23 +6,16 @@
 
 ## ---- the settings and the configuration: `Settings`, `Configuration` ----
 
-## The fields of a `line` row of `--manager-config-digest --full`, after its first, as the
-## operation names them. "belongs", the last, is the root the line is of: the name of a
-## plugin that has a root, taken as it is printed. The screen knows no subject and no
-## setting by its name: which root a line stands in, whether it is changed and how, is
-## all in its row.
+## The fields of a `line` row of `--manager-config-digest --full` after its first; `belongs` names the plugin root it stands in.
 DIGEST_FIELDS = ("subject", "group", "key", "state", "value", "label", "description", "change", "kind",
                  "scope", "source", "values", "where", "belongs")
 ## The subjects of the digest that no root lists as a folder of its own, since a feature of their own shows them.
 DIGEST_LEVEL_ONLY = ("scopes",)
-## The subject of the digest whose lines are the keys that a scope holds: a key of it is changed by the operations of the scope (`--manager-scope-set`), whatever the
-## digest says of the line, as in `Scope Settings`: every setting is editable, with Enter.
+## A key of this subject is held by a scope, so it is changed by `--manager-scope-set`, whatever the digest says of the line.
 SCOPE_SUBJECT = "scopes"
-## The lines of the digest that declare what a key takes, its choices or its range, by the key, from every digest the screen has read: what the form of a key held by a
-## scope offers, wherever that key is held (declaredLine).
+## What each key takes, by key, from every digest read: the form of a key held by a scope offers it (askScopeLine).
 DECLARED_LINES = {}
-## What each subject of the digest holds, in words, for the head of its pane. A subject
-## that is not listed here shows by its name alone.
+## What each subject holds, in words, for the head of its pane; one not listed shows by its name.
 SUBJECT_WORDS = {
     "workspace": "the paths of this workspace, and the places it knows",
     "cli": "the CLI service the workspace asks for, and each CLI the console knows",
@@ -34,17 +27,14 @@ SUBJECT_WORDS = {
     "control": "how long a console waits when it asks something of a session",
     "knowledge": "the optional vector store of what the team knows",
 }
-## What each <source> of a line shows as, after its value: where the value comes from.
-## One that is not listed here shows as it is printed.
+## What each <source> of a line shows as; one not listed shows as printed.
 SOURCE_WORDS = {
     "environment": "named by the environment",
     "user": "saved for this user",
     "workspace": "saved for the workspace",
     "default": "the default",
 }
-## What each <scope> of a line shows as: whom a change of it is for. And what the dialog
-## of a setting says OK does, by that scope: one saved for the workspace changes it for
-## everybody, and the dialog says so. One that is not listed shows as it is printed.
+## Whom a change of each <scope> is for, and what OK says it does; one not listed shows as printed.
 SCOPE_WORDS = {
     "user": "this user, in this workspace",
     "workspace": "everybody who works in this workspace",
@@ -54,41 +44,24 @@ SCOPE_SAVES = {
     "workspace": "OK saves it for the WORKSPACE: it changes for everybody who works in it",
 }
 SCOPE_SAVES_OTHER = "OK saves it"
-## The states of a line that say that something is not there, and those of a secret: of
-## such a one only the state is ever shown.
+## States that say something is not there, and those of a secret, of which only the state is shown.
 STATES_MISSING = ("missing", "secret-missing")
 STATES_SECRET = ("secret-set", "secret-missing")
-## The word of <change> that says a line is changed from here; any other is `no`, with
-## why not after a colon. And what stands for the reason where a row gives none.
+## The <change> word of a line changed from here; any other is `no`, with the reason after a colon.
 CHANGE_YES = "yes"
 CHANGE_SAYS = "it is not changed from here"
-## The kinds of a setting that is changed from here, by the word of its row: the dialog
-## of DIALOGS that changes one of that kind, the control of it that holds the value, and
-## what the <values> of the row are: "choices", <value>=<label> with commas between, in
-## the order to offer, or "range", <smallest>..<largest>. A kind that is not listed here
-## is changed as a short text.
+## Kinds of setting: dialog, value control, and what <values> hold (choices or range); an unlisted kind is a short text.
 SETTING_KINDS = {
     "choice": {"dialog": "setting", "control": "choice", "values": "choices"},
     "number": {"dialog": "setting-number", "control": "number", "values": "range"},
     "tier": {"dialog": "setting-tier", "control": "preset", "values": "tier"},
 }
 SETTING_KIND_OTHER = {"dialog": "setting-text", "control": "words", "values": ""}
-## The dialog of the setting of the style this screen is drawn in (STYLE_VARIABLE), whatever
-## its kind: the styles of STYLES and the colours of COLOURS, each a group of radio buttons,
-## saved as one value, `<style>-<colours>`, the colours by the style's own name of them.
+## The style setting has its own dialog: styles and colours as radio groups, saved as `<style>-<colours>`.
 STYLE_DIALOG = "setting-style"
 
 
-## What `--manager-config-digest --full` printed, as levels. A `subject` row names a
-## subject and its label; each `line` row after it is one line of that subject, by the
-## fields of DIGEST_FIELDS, and its last field names the root it stands in. Each root
-## this read fills (READS) holds the subjects that have a line there, in the order of the
-## operation, each a row that is entered; and the level of a subject in a root holds its
-## lines of that root, each by its label alone, or by its key where it has none. A line
-## of another root than those, and one too short to say its root, is left out. Of a
-## secret its state is kept, and the value its row carries, which is its masked form, for the form of a credential. At
-## the end of its row a subject shows how many of its lines are missing. A subject of DIGEST_LEVEL_ONLY has its level and no row in the list of its
-## root: its lines are what another part reads (`Member Settings`), and its folder is shown by another feature (`Scope Settings`, Scopes.py).
+## `--manager-config-digest --full` as levels: each root holds its subjects, each subject its lines; a secret keeps its masked value.
 def parseDigestLevels(readKey, text):
     names = dict((name, pluginLevel(name)) for name, base in PLUGIN_BASES.items() if base and (listReadOf(list(base)) or ("",))[0] == readKey)
     levels = dict((level, []) for level in names.values())
@@ -96,8 +69,7 @@ def parseDigestLevels(readKey, text):
     subjectFields = {}
     held = {}
     usedIds = {}
-    ## what each group of a subject shows as, from its `group` row, which stands ahead of
-    ## its lines: `group <subject> <group> <lines> <label>`. A digest of before prints none
+    ## A `group` row labels a group ahead of its lines; a digest may print none.
     groupLabels = {}
     for printed in text.splitlines():
         fields = printed.split("\t")
@@ -134,9 +106,7 @@ def parseDigestLevels(readKey, text):
                 line["range"] = (low, high) if low.isdigit() and high.isdigit() else None
             if (line["choices"] or line["range"]) and not changeRefusal(line):
                 DECLARED_LINES[line["key"]] = line
-            ## The id of a line is its group and its key; the same key held by more than one scope of one outside system (SLACK_CHANNEL_MAGIC_TEAM under
-            ## magic-team and under magic-coordinator) is one row for each, and the selection is kept by the id: the later rows of a key take the scope
-            ## that holds them after it, and the first keeps the id it always had.
+            ## A line id is group and key; a key held by several scopes gets the scope after it, and the first keeps the plain id.
             lineId = setting["group"] + " " + setting["key"]
             levelIds = usedIds.setdefault((root, name), set())
             while lineId in levelIds:
@@ -146,14 +116,7 @@ def parseDigestLevels(readKey, text):
             lineRow["line"] = line
             levels[root + "/" + name].append(lineRow)
             held[(root, name)]["subject"]["lines"].append(line)
-    ## inside a subject that has more than one group its lines stand group by group, in the
-    ## order the groups first come: a heading for each, by the label its `group` row
-    ## gives, or by the word of the group as it comes where no row gives one, and its
-    ## lines under it (groupedRows). The window of such a line is titled with that
-    ## heading ahead of its label, since lines of several groups read alike. A
-    ## subject of one group shows its lines alone, as they come; and so does one whose
-    ## groups hold one line each, no two of them of one label: a heading over every line
-    ## would tell nothing apart there.
+    ## A subject of several groups shows them under headings, unless each holds one line of its own label.
     for (root, name), row in held.items():
         groupMembers = {}
         for lineRow in levels[root + "/" + name]:
@@ -188,12 +151,7 @@ def changeRefusal(line):
     return unspaced(reason).strip() or CHANGE_SAYS
 
 
-## What one line of the digest reads as. ALL VALUES ARE SHOWN, also where an assessment is given: a credential that is set reads as its
-## one form, as the operation printed it (its first quarter, then * for the rest), and nothing beside it; one that is not, as not
-## configured. A line that offers choices reads as the label of
-## the one it is set to. A scope of an outside system reads as set, with the keys it
-## lacks, or as missing them, and a key it holds as its value; a CLI is usable or not;
-## any other line by its value, a missing one marked as that.
+## What a line reads as: its value, a choice by its label, a secret only in its masked form, a missing one marked.
 def valueWords(subjectName, line):
     value = line["value"]
     if line.get("choices"):
@@ -203,8 +161,7 @@ def valueWords(subjectName, line):
             ## the credential itself is shown, in its one form, and nothing beside it: wherever the masked value is shown, `configured` is not
             return value
         return settingWords(line["state"], "")
-    ## the line of a scope of an outside system has no source: it reads as set or missing, with what it lacks; the line of a key it holds has the scope as its
-    ## source, and reads as its value (below), beside the assessment of the scope above it
+    ## A scope line of an outside system has no source and reads set or missing; a key it holds reads as its value.
     if subjectName == "systems" and not line.get("source") and line["state"] == "set":
         return "set" + (", lacks " + value.replace(",", ", ") if value else "")
     if subjectName == "systems" and not line.get("source") and line["state"] == "missing":
@@ -221,47 +178,29 @@ def digestWords(subjectName, line):
     return valueWords(subjectName, line) + (", " + SOURCE_WORDS.get(line["source"], line["source"]) if line.get("source") else "")
 
 
-## SETTINGS SHOW VALUES, NOT DESCRIPTIONS. What a setting is saved as, the raw value, is what its table
-## shows in its VALUE column, and a path in its place form; the description of a choice belongs to the
-## detail of the setting, written after the value. The form that changes a setting offers the choices
-## by their descriptions all the same, and saves the raw value, as it did.
+## Settings show raw values, not descriptions: a choice's description belongs to the detail and the form.
 
-## The text a path in a value is shown as: by the rule of the locations (placedLine) where the left
-## window takes it (placedShown), else as it is. Set before a table is laid out, so that it is not
-## broken in the middle of a path.
+## Paths in place form where the left window takes it; set before layout, so a path is not broken.
 def placer(state):
     return (lambda text: placedLine(state, text)[0]) if placedShown(state) else (lambda text: text)
 
 
-## What a choice reads as in the detail of a setting, its value first and its description after it in
-## brackets; one with no value stands by its description, and one whose description is its value by
-## the value.
+## A choice in the detail: value first, description in brackets, either alone where the other is empty.
 def choiceWords(value, label, place):
     shown = place(value)
     return "%s (%s)" % (shown, label) if value and label and label != value else shown or label
 
 
-## What a line reads as in the VALUE column of a table: a line that offers choices by the value it is
-## saved as, any other as valueWords says; a path in its place form.
+## The VALUE column: a choice by its saved value, any other by valueWords, a path in place form.
 def tableValue(subjectName, line, place):
     return place(line["value"] if line.get("choices") and line["state"] not in STATES_SECRET else valueWords(subjectName, line))
 
 
-## The subjects of the digest whose lines a table sets out by their group, in a column of its
-## own that these words head, then each line's key and what it reads as: a row a line, with no
-## heading row and no column of labels (the owner: "Pointless: SETTING VALUE KEY.... Make
-## MEMBER KEY VALUE", and the CLI view the same). The group is the word the digest gives it.
+## Subjects whose table has a group column: group, key and value a row, with no heading rows.
 GROUP_COLUMNS = {"scopes": "MEMBER", "cli": "CLI"}
 
 
-## Lines of the digest as the rows of a table of the left pane, group by group, each group
-## under a heading of its own where there is more than one: each line by its label, what it
-## reads as, a missing one in its colour, where its value comes from, and its key where its
-## label is not the key. A line with no label shows by its key. Where the missing ones stand
-## first (SUMMARIES) they are the first group, each with its own group after its key. A
-## subject of GROUP_COLUMNS: each line by its group, its key and what it reads as, in the
-## same order. Gives the heads, the rows, the kinds and the looks, a column no line has a
-## word for left out.
+## Digest lines as table rows by group, missing ones first when asked; columns with nothing in them are left out.
 def digestTable(subjectName, lines, missingFirst=False, place=lambda text: text):
     ahead = [line for line in lines if line["state"] in STATES_MISSING] if missingFirst else []
     groups = []
@@ -297,23 +236,18 @@ def digestTable(subjectName, lines, missingFirst=False, place=lambda text: text)
     return [heads[index] for index in shown], rows, [("key", "text", "enum", "text")[index] for index in shown], looks
 
 
-## The selected subject of the digest for the left pane: its label, how many lines and how
-## many of them missing as its caption, what it holds in words, dim, and its lines as a
-## table (digestTable), as many as the pane shows, or every row while `e` shows them all.
+## The selected digest subject for the left pane: its lines as a table.
 def subjectLines(state, subject, missingFirst=False):
     heads, rows, kinds, looks = digestTable(subject["name"], subject["lines"], missingFirst, placer(state))
     return tableSummaryLines(state, heads, rows, kinds, looks=looks)
 
 
-## A subject of the digest as a folder: its lines, as its row shows them, in the form its
-## root declares.
+## A subject as a folder: its lines in the form its root declares.
 def subjectSummary(state, path, row, form):
     return subjectLines(state, row["subject"], form.get("missingFirst", False)) if row and row.get("subject") else None
 
 
-## A group of the lines of a subject for the left pane, while its heading is selected in
-## the list: its label, how many lines it holds and how many of them are missing, then its
-## lines as a table (digestTable), the missing ones first.
+## A selected group heading for the left pane: its lines as a table, missing ones first.
 def groupLines(state, group, place=lambda text: text):
     heads, rows, kinds, looks = digestTable(group["subject"], [line for line in group["lines"] if line["state"] in STATES_MISSING]
                                             + [line for line in group["lines"] if line["state"] not in STATES_MISSING], False, place)
@@ -323,13 +257,7 @@ def groupLines(state, group, place=lambda text: text):
     return tableSummaryLines(state, heads, rows, kinds, looks=looks)
 
 
-## The selected line of a subject for the left pane, from its row: what it is now first,
-## of a secret only its state; the style this screen is drawn in where that is not what
-## the line says; its description; then its key, its group, its state, where its value
-## comes from, whom a change is for, what it takes, the file it is saved in, and whether
-## Enter changes it, or why not, in the words of its row. A line that offers choices reads as
-## the value it is saved as and its description after it (choiceWords), and takes its values
-## so, each value first.
+## The selected line for the left pane: value, notes, description, then its fields and whether Enter changes it.
 def settingLines(line, width, place=lambda text: text):
     if line["choices"] and line["state"] not in STATES_SECRET:
         value = choiceWords(line["value"], dict(line["choices"]).get(line["value"], line["value"]), place)
@@ -363,11 +291,7 @@ def settingRefusal(state, row):
     return changeRefusal(row["line"]) if row and row.get("line") else CHANGE_SAYS
 
 
-## Enter on a setting: the dialog of its kind (SETTING_KINDS), with what it is now, its key
-## and whom OK saves it for: its choices as radio buttons, on the one it is set to; a
-## number to type, with the range it takes; or a short text. The style of the interface
-## has a dialog of its own (STYLE_DIALOG), on the style and the colours this screen is
-## drawn in. Nothing of a secret is put into a field.
+## Enter on a setting opens the dialog of its kind on its current value; no secret is put into a field.
 def askSetting(state, row):
     line = row.get("line") if row else None
     if line is not None and scopeLine(line) and changeRefusal(line):
@@ -394,10 +318,7 @@ def askSetting(state, row):
     return ""
 
 
-## OK in the dialog of a setting: the choice, or what was typed, as it stands, is saved
-## through the operation, once, by the key of the line; the style of the interface is
-## taken by this screen at once. A number that is not one of the range of its row is not
-## sent: the dialog says so and stays, and nothing is called.
+## OK saves once by the line's key; a number outside its range is refused in the dialog and nothing is called.
 def submitSetting(state, dialog, button):
     line = dialog["about"]["line"]
     kind = SETTING_KINDS.get(line["kind"], SETTING_KIND_OTHER)
@@ -432,8 +353,7 @@ def submitSetting(state, dialog, button):
         return None
     if line["key"] == STYLE_VARIABLE:
         setStyle(value)
-    ## the mouse and the spacers apply at once, as the style does: the screen reads both from its environment, where the start put what the user saved, so the environment is changed and the
-    ## terminal told about the mouse; the list draws its spacers anew at the next turn
+    ## The mouse and the spacers are read from the environment, so it is changed here and applies at once.
     if line["key"] in (MOUSE_VARIABLE, SPACERS_VARIABLE):
         if value:
             os.environ[line["key"]] = value
@@ -447,9 +367,7 @@ def submitSetting(state, dialog, button):
     return None
 
 
-## What the save of a setting printed: its row `saved`, the key, the value as it was read
-## back, whom it is saved for, and the file, set out for the left pane, and what the
-## status line says of it.
+## The save's `saved` row for the left pane, and what the status line says of it.
 def settingAnswer(text, says, width):
     for line in text.splitlines():
         fields = line.split("\t")
@@ -465,16 +383,6 @@ def scopeLine(line):
     return line["subject"] == SCOPE_SUBJECT and bool(line["group"]) and bool(line["key"])
 
 
-def scopeIdOf(line):
-    return "agents:" + line["group"]
-
-
-## The line of the digest that declares what a key takes, its choices or its range, wherever the key is held: the same form offers the same values. None where no
-## line does, or the digest has not been read.
-def declaredLine(state, key):
-    return DECLARED_LINES.get(key)
-
-
 ## The form of a key of a scope that something declares: the dialog of its kind, on the values it takes, saved in that scope by its operation.
 def askScopeDeclared(state, key, valueNow, scopeId, scopeLabel, declared):
     state.answer = None
@@ -488,9 +396,7 @@ def askScopeDeclared(state, key, valueNow, scopeId, scopeLabel, declared):
         ## two selectors: the preset, and the effort (unset, or one of those offered, with the one the value holds if it is another)
         presetNow, colon, effortNow = valueNow.partition(":")
         efforts = [(effort, effort) for effort in line["efforts"]] + ([(effortNow, effortNow)] if effortNow and effortNow not in line["efforts"] else [])
-        ## "unset" first: a member's tier is an OVERRIDE of the team's, and an override must be
-        ## removable in the place that set it. Without this the console could assign and never clear,
-        ## which is how a member stayed pinned to another provider nobody meant to keep paying.
+        ## `unset` first: a member's tier overrides the team's, and must be removable where it was set.
         fill["preset"] = {"options": [("", "unset — inherit the team's")] + list(line["choices"]), "value": presetNow}
         fill["effort"] = {"options": [("", "unset")] + efforts, "value": effortNow}
         fill["about"] = {"lines": [("now", valueNow), ("key", key), ("scope", scopeLabel), "The preset, and how hard it thinks. OK saves them as one value in that scope. Space chooses, Tab goes to the other."]}
@@ -500,13 +406,12 @@ def askScopeDeclared(state, key, valueNow, scopeId, scopeLabel, declared):
     return ""
 
 
-## Enter on a line that is a key of a scope and that the digest does not change: the form of the key in `Scope Settings` (askScopeEdit), which reads its value whole,
-## saves it with `--manager-scope-set` and, for a credential, shows its one form and has Reveal; or the form of its kind where the digest declares what the key takes.
+## Enter on a scope key the digest does not change: its declared form, else the `Scope Settings` form.
 def askScopeLine(state, row):
     line = row["line"]
     secret = line["state"] in STATES_SECRET
     held = {"name": line["key"], "state": "secret-set" if line["state"] == "secret-set" else "missing" if line["state"] in STATES_MISSING else "set",
-            "value": line["value"] or "-", "type": "credential" if secret else "setting", "description": "-", "scope": scopeIdOf(line),
+            "value": line["value"] or "-", "type": "credential" if secret else "setting", "description": "-", "scope": "agents:" + line["group"],
             "scopeLabel": "Agents: " + line["group"]}
     return askScopeKey(state, held)
 
@@ -520,12 +425,7 @@ for dialogName in set(kind["dialog"] for kind in list(SETTING_KINDS.values()) + 
 
 ## ---- a credential: its form ----
 
-## The form of a credential: Enter on a line whose state is that of a secret opens it. It holds the value as the
-## digest prints it, in the form of a credential, in a field of a short text; its button Reveal, which Ctrl-R presses, reads the
-## value whole, by the setting reader (CREDENTIAL_READ), and puts it in that field for as long as the form is open. It saves as the dialogs
-## of the settings do (submitSetting), where its line is changed from here; else it only closes. The value whole is held
-## nowhere else, and the form that closes leaves nothing of it. The mask is no security boundary: a shell read shows it.
-## The dialogs whose form reads a value whole while it is open, which an app feature adds to (LocalManagerScreen.Scopes.py of `.local`): what they read is kept for them (applyResult).
+## A credential's form shows the masked value; Reveal reads it whole, held in the dialog alone.
 readingDialogs(CREDENTIAL_DIALOG)
 CREDENTIAL_READ = "full:credential"
 CREDENTIAL_SAYS = {
@@ -536,8 +436,7 @@ CREDENTIAL_SAYS = {
 }
 
 
-## The value revealed, whole, where it can be read: wrapped under the lines of the form, as well as in its field, which shows a line of it only.
-## It is held in the dialog alone, and goes with it when it closes.
+## The value whole, under the form's lines and in its field; it goes with the dialog.
 def revealedShown(dialog, value):
     control = dialogControl(dialog, "about")
     base = control.setdefault("shownBase", list(control["lines"]))
@@ -548,20 +447,13 @@ def credentialFits(state, row):
     return bool(row and row.get("line")) and row["line"]["state"] in STATES_SECRET
 
 
-## The scope the setting reader is asked for the credential of that line, or None where the screen does not know it.
-def credentialScope(line):
-    if line["subject"] not in CREDENTIAL_SCOPE:
-        return None
-    return CREDENTIAL_SCOPE[line["subject"]] or line["group"]
-
-
-## Enter on a credential: its form, with its key, its scope, whether it is changed from here, and its value in the form of
-## a credential in the field. A line that is not changed from here has the buttons Close and Reveal.
+## Enter on a credential: its form; a line not changed from here has Close and Reveal only.
 def askCredential(state, row):
     line = row["line"]
     if scopeLine(line) and changeRefusal(line):
         return askScopeLine(state, row)
-    scope = credentialScope(line)
+    ## the scope the setting reader is asked for it, None where the screen does not know it
+    scope = (CREDENTIAL_SCOPE[line["subject"]] or line["group"]) if line["subject"] in CREDENTIAL_SCOPE else None
     refusal = changeRefusal(line)
     state.answer = None
     fill = {"about": {"lines": [("key", line["key"]), ("scope", scope or "unknown"), ("change", "no: " + refusal if refusal else "yes"),
@@ -575,8 +467,7 @@ def askCredential(state, row):
     return ""
 
 
-## The button Reveal, which Ctrl-R presses: the credential is read whole, once, and shown in the field by fillCredential.
-## It gives what the form says meanwhile, so that the form stays open.
+## Reveal: reads the credential whole once; fillCredential shows it, and the form stays open.
 def revealCredential(state, dialog):
     about = dialog["about"]
     if not about["target"]["level"]:
@@ -587,8 +478,7 @@ def revealCredential(state, dialog):
     return CREDENTIAL_SAYS["reading"]
 
 
-## The form as it stands now, at every turn while it is open: once the read it asked for has answered, the value whole
-## stands in its field, or the line says why it could not be read.
+## At every turn the form is open: the answered read fills the field, or says why it could not.
 def fillCredential(state, dialog):
     about = dialog["about"]
     target = about["target"]
@@ -606,8 +496,7 @@ def fillCredential(state, dialog):
     dialog["says"] = ""
 
 
-## OK in the form: the setting is saved as any is (submitSetting) where the line is changed from here and what stands in the
-## field is none of the two values the form showed; else nothing is saved, and the form closes.
+## OK saves only where the line is changed from here and the field holds neither value the form showed.
 def submitCredential(state, dialog, button):
     about = dialog["about"]
     if button == "reveal":
@@ -624,13 +513,7 @@ DIALOG_FILLS[CREDENTIAL_DIALOG] = fillCredential
 DIALOG_KEYS[CREDENTIAL_DIALOG] = ("CTRL-r", "Reveal", lambda state, dialog: pressButton(state, "reveal"))
 
 
-## What a root of the digest holds, for the left pane while its section or the row that
-## goes up inside it is selected: how many subjects, lines and missing ones as its caption,
-## and what the root is, dim; then its subjects as a table, those with a missing line first,
-## each with how many lines it holds, how many of them are missing, in their colour, and
-## what it holds in words; and the folders the root holds beside them (FIXED_ROWS), each
-## with how many rows it holds where they were read already, and what it holds (FOLDER_WORDS).
-## None until the read of the digest has answered.
+## A root's left pane: its subjects, those with missing lines first, and its fixed folders.
 def digestSummary(state, path, row, form):
     root = levelKey(path)
     if root not in state.rows:
@@ -661,8 +544,7 @@ def settingsFocus(state, row):
 
 ## ---- the plugin: `Settings` ----
 
-## The plugin offers the places of the lines of the digest of the settings (`lines`: level:kind) that are changed by its forms
-## wherever they are listed: the member's own, in `Team Members`.
+## The `lines` places of the digest changed by these forms wherever listed, also in `Team Members`.
 registerPlugin({
     "name": "settings",
     "apps": ("agents",),
@@ -674,14 +556,10 @@ registerPlugin({
         "settings/*": {"lines": "subjectSummary"},
     },
     "reads": {
-        ## The settings and the configuration of the workspace as they are, by subject: every
-        ## line with its description, whether and how it is changed, and, as its last field,
-        ## which of the two roots it is of (DIGEST_FIELDS). One read fills both roots, and under
-        ## each the level of every subject that has a line there (parseDigestLevels).
+        ## One read fills both roots and every subject level under them (parseDigestLevels).
         "list:settings": {"operation": ["--manager-config-digest", "--full"], "rows": "digest"},
         "list:settings/*": {"from": "list:settings"},
-        ## One credential whole, read when its form is asked for it by its key and never before (revealCredential): by the
-        ## setting reader as every program reads a setting, from the scope {level} by the key {id}.
+        ## One credential whole, read only when its form asks, by the setting reader from scope {level}, key {id}.
         "full:credential": {"operation": ["--agents-config-option", "{level}", "--select", "{id}"], "rows": "credential-read", "kind": "plan", "demand": True},
     },
     "commands": (

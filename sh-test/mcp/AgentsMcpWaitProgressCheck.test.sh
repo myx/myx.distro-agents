@@ -80,7 +80,7 @@ rigWaited(){ ## scenario name -- the seconds the TIMEOUT line names
 rigBoundOf(){ ## scenario name
 	local boundWaited
 	boundWaited="$( rigWaited "$1" )"
-	case "$boundWaited" in ''|*[!0123456789]*) printf 'unread:%s' "$boundWaited" ; return 0 ;; esac
+	case "$boundWaited" in ''|*[!0-9]*) printf 'unread:%s' "$boundWaited" ; return 0 ;; esac
 	if [ "$boundWaited" -ge "$rigBoundSafe" ] && [ "$boundWaited" -lt "$rigBoundRaised" ] ; then
 		printf 'safe'
 	elif [ "$boundWaited" -ge "$rigBoundRaised" ] && [ "$boundWaited" -lt $(( rigBoundRaised + rigBoundRaised - rigBoundSafe )) ] ; then

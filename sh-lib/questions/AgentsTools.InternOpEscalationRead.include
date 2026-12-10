@@ -30,9 +30,9 @@
 		esac
 		readStatus="$( AgentsToolsEscalationField "$readFile" status )"
 		if [ "$readStatus" = "reply-received" ] ; then
-			## An apply that stopped after its record closed is finished first, so what is read
-			## is the whole of it.
-			AgentsToolsEscalationApplyResume "$readFile" "$readId"
+			## An apply stopped after its record closed is finished first, unless its holder lives.
+			[ ! -f "$( AgentsToolsEscalationClaimDir "$readFile" )/verdict" ] || ! AgentsToolsEscalationClaim "$readFile" finish \
+				|| AgentsToolsEscalationApplyFinish "$readFile" "$readId"
 			AgentsToolsEscalationRecorded "$readFile" "$readId"
 			return 0
 		fi
@@ -41,8 +41,7 @@
 			printf 'ESCALATION: %s closed %s\n' "$readId" "${readStatus:-unknown}"
 			return 0
 		fi
-		## A held change is carried out only while the session that made it runs. With that
-		## session gone it is dropped, whatever its thread holds, and its prompt says so.
+		## A held change whose session is gone is dropped, whatever its thread holds.
 		if [ "$readKind" = "change" ] ; then
 			type AgentsChangeSessionGone > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpChange.include"
 			if AgentsChangeSessionGone "$readFile" ; then
@@ -53,8 +52,7 @@
 				return 0
 			fi
 		fi
-		## An apply that stopped before its record closed is completed first: the answer it noted
-		## stands, whatever its thread says now. A holder still alive is left to it.
+		## An apply stopped before its record closed is completed first; its noted answer stands.
 		if [ -f "$( AgentsToolsEscalationClaimDir "$readFile" )/verdict" ] ; then
 			local readResumed="" readResumeRc=0
 			readResumed="$( AgentsToolsEscalationApply "$readFile" "$readId" "" "" "" )" || readResumeRc=$?
@@ -62,18 +60,11 @@
 				0|5) printf '%s\n' "$readResumed" ; return 0 ;;
 			esac
 		fi
-		## Not answered yet: the question's own thread, then a forward's thread, are read now.
-		## The first line is the verdict; the CLARIFY lines after it are kept once it is applied.
-		## A request that went up the chain (AgentsToolsEscalationReroute) is answered by the one
-		## it is addressed to now: its own thread, where the accounts it was first addressed to
-		## answer, gives no verdict any more. So an answer that was not applied is never read and
-		## sent up again on the next read, and never stands in front of the answer of a forward.
+		## Read the question's thread, then a forward's; a rerouted ask takes no verdict from its first thread.
 		local readOut="" readRerouted=""
 		readRerouted="$( AgentsToolsEscalationField "$readFile" rerouted-from )"
-		## A CONTACT'S ASK IS READ AS THE CLIENT-* MEMBER THAT REACHED IT (Q970): its post is on the other organisation's
-		## side, where only that member's own settings reach, and the member keeps which one on the record.
+		## A contact's ask is read as the client-* member that reached it (Q970).
 		local readBy="$readMember" readContactMember=""
-		[ -f "${readFile%.md}.fields" ] || : > /dev/null
 		readContactMember="$( LC_ALL=C awk -F'\t' '$1 == "contact-member" { print $2 ; exit ; }' "${readFile%.md}.fields" 2> /dev/null )" || :
 		[ -z "$readContactMember" ] || readBy="$readContactMember"
 		readOut="$( AgentsToolsEscalationThreadVerdict "$readBy" "$readFile" "$readId" \
@@ -99,9 +90,7 @@
 				fi
 			;;
 		esac
-		## A thread that could not be read, and no verdict from the other one: an error that names
-		## the conversation, the identity it was read with and Slack's error. Never RETURNED, and
-		## never open, since whether it was answered is exactly what is not known.
+		## An unread thread with no verdict elsewhere is an error: never RETURNED, never open.
 		case "${readVerdict%%$'\t'*}" in
 			RETURNED|OPEN|UNREADABLE)
 				if [ -n "$readUnreadable" ] ; then
@@ -123,47 +112,37 @@
 			readReason="${readVerdict#*$'\t'}" ; readReason="${readReason#*$'\t'}"
 			## Up the chain and not answered there yet: said as that, never as a reply that named nothing.
 			[ -n "$readReason" ] || [ -z "$readRerouted" ] || readReason="$( AgentsToolsEscalationField "$readFile" reroute-reason ), so that answer is not applied; the request is addressed to $( AgentsToolsEscalationField "$readFile" address-to ) now and stays open for that answer"
-			## Returned to the asker: what the person wrote is kept on the record and its item's
-			## Decisions, as clarifications are, and the question stays open.
-			! printf '%s\n' "$readOut" | LC_ALL=C grep -q '^CLARIFY' || AgentsToolsEscalationClarify "$readId" "$readOut" > /dev/null
+			## Returned: the person's words are kept, and the question stays open.
+			case $'\n'"$readOut" in *$'\nCLARIFY'*) AgentsToolsEscalationClarify "$readId" "$readOut" > /dev/null ;; esac
 			printf 'ESCALATION: %s open\n' "$readId"
 			printf 'VERDICT: RETURNED\n'
 			[ -z "$readReason" ] || printf 'VERDICT-REASON: %s\n' "$readReason"
 			AgentsToolsEscalationSaid "$readOut"
 			return 0
 		fi
-		## The words on the verdict's own line come with it as "<verdict> -- <words>", for every
-		## kind (AgentsEscalationVerdict.awk, MDAT_VERDICT_WORDS): they are its text, given to the
-		## asker with it and kept on the record. The verdict is what stands ahead of them.
+		## Words after the verdict come as "<verdict> -- <words>" and are its text.
 		case "${readVerdict%%$'\t'*}" in
 			*' -- '*) readText="${readVerdict%%$'\t'*}" ; readText="${readText#* -- }" ; readVerdict="${readVerdict%% -- *}"$'\t'"${readVerdict#*$'\t'}" ;;
 		esac
-		## A review verdict's text is what the person wrote with it: after the word, in the rest
-		## of that reply and in every later one; for a click, in every reply of his there.
+		## A review verdict's text is all the person wrote with it, a click's replies included.
 		if [ "$readKind" = "review" ] ; then
 			type AgentsReviewPromptText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 			readText="$( AgentsReviewPromptText "$readOut" )"
 			readVerdict="${readVerdict%%[ $'\t']*}"$'\t'"${readVerdict#*$'\t'}"
 		fi
-		## The floor is a message of the question's own thread, which is what stays watched; a
-		## verdict read from a forward's thread leaves it at the question.
+		## The floor is a message of the question's own thread; a forward's verdict leaves it there.
 		local readFloor=""
 		[ -n "$readForward" ] || readFloor="$( AgentsToolsEscalationFloor "$readOut" )"
-		## The message he sent, taken as this answer: its ts rides with the verdict, so the close can
-		## acknowledge the answer ON that message (:eyes:) and not on the question's own post. A verdict
-		## read from a forward's thread names a message of another conversation, so the close is given
-		## none there -- a reaction in the question's channel on that ts would be in the wrong channel.
-		[ -n "$readForward" ] || readAnswerTs="$( printf '%s\n' "$readOut" | LC_ALL=C awk -F'\t' '$1 == "ANSWER-TS" { print $2 ; exit ; }' )"
+		## The answer's ts takes the acknowledgement; none for a forward, which is another channel.
+		[ -n "$readForward" ] || readAnswerTs="$( printf '%s\n' "$readOut" | LC_ALL=C awk -F'\t' '$1 == "ANSWER-TS" && ! answerSeen++ { print $2 ; }' )"
 		local readApplied="" readApplyRc=0
 		readApplied="$( AgentsToolsEscalationApply "$readFile" "$readId" "${readVerdict%%$'\t'*}" "$readText" "${readVerdict#*$'\t'}" "" "" "$readFloor" "$readForward" "$readAnswerTs" )" || readApplyRc=$?
 		case "$readApplyRc" in
 			0)
 				printf '%s\n' "$readApplied"
-				## The reply the answer was read from, so a reader that keeps what stands under it
-				## takes THAT message, never the first one the thread listed ahead of it.
+				## ANSWER-TS names the reply read, so a reader takes that message.
 				[ -z "$readAnswerTs" ] || printf 'ANSWER-TS: %s\n' "$readAnswerTs"
-				## An allow that went up the chain is not applied: for the asker the question is
-				## still open, said with the reason and never as a reply that named nothing.
+				## An allow that went up the chain is not applied: still open for the asker.
 				case "$readApplied" in
 					"ESCALATION: $readId rerouted"*)
 						printf 'VERDICT: RETURNED\n'
@@ -175,8 +154,7 @@
 			;;
 			## An allow whose grant could not be written: not applied, said as returned, still open.
 			5) printf '%s\n' "$readApplied" ; return 0 ;;
-			## The claim was another answer's. A read reports what stands: the verdict that
-			## answer recorded, or that it is still being recorded.
+			## The claim was another answer’s: report what stands.
 			3)
 				if [ "$( AgentsToolsEscalationField "$readFile" status )" = "reply-received" ] ; then
 					AgentsToolsEscalationRecorded "$readFile" "$readId"
@@ -190,11 +168,9 @@
 				set +e ; return 1
 			;;
 		esac
-		## The rest of the reply and every later one: clarifications on this verdict, given to
-		## whoever reads this result and kept on the record.
+		## The rest of the reply and later ones are clarifications, given and kept.
 		AgentsToolsEscalationSaid "$readOut"
-		## An applied answer closed the record, which moved to closed/ (retention, T9): the status
-		## is read where it lies now, or an empty field reads as an open record and the words are dropped.
+		## The closed record moved to closed/: read its status where it lies now.
 		local readWhereFile=""
 		readWhereFile="$( AgentsToolsEscalationRecord "$readId" 2> /dev/null )" || :
 		[ -z "$readWhereFile" ] || readFile="$readWhereFile"

@@ -49,7 +49,7 @@ rigPath="$rigTmp/bin:$PATH"
 ## The bound read from the tree this check runs against, never typed here: a check that carries the value it tests
 ## passes on the day the value changes.
 rigBound="$( MDLT_ORIGIN="$rigOrigin" bash -c '. "$1" || exit 9 ; printf "%s\n" "$agentsSessionCommsLockRetries"' _ "$rigPackage/sh-lib/session/AgentsTools.SessionComms.include" 2> /dev/null )"
-case "$rigBound" in ''|*[!0123456789]*) rigRefuse "the retake bound was not read from $rigPackage/sh-lib/session/AgentsTools.SessionComms.include, so this check would test a number it made up" ;; esac
+case "$rigBound" in ''|*[!0-9]*) rigRefuse "the retake bound was not read from $rigPackage/sh-lib/session/AgentsTools.SessionComms.include, so this check would test a number it made up" ;; esac
 
 rigPassCount=0
 rigFailCount=0
@@ -138,7 +138,7 @@ rigScene regain || rigRefuse "the rig could not make the workspace of the first 
 rigRegainWs="$rigWs" rigRegainComms="$rigComms" rigRegainDir="$rigDir"
 rigStartReader "$rigRegainWs" "$rigRegainDir/start.out"
 rigRegainPid="$( rigStartPid "$rigRegainDir/start.out" )"
-case "$rigRegainPid" in ''|*[!0123456789]*) rigRefuse "the first start named no process, and answered: $( LC_ALL=C head -1 "$rigRegainDir/start.out" 2> /dev/null )" ;; esac
+case "$rigRegainPid" in ''|*[!0-9]*) rigRefuse "the first start named no process, and answered: $( LC_ALL=C head -1 "$rigRegainDir/start.out" 2> /dev/null )" ;; esac
 rigProcNote "$rigRegainPid" ; rigStarted="$rigStarted $rigRegainPid"
 disown "$rigRegainPid" 2> /dev/null || :
 
@@ -146,7 +146,7 @@ rigScene taken || rigRefuse "the rig could not make the workspace of the second 
 rigTakenWs="$rigWs" rigTakenComms="$rigComms" rigTakenDir="$rigDir"
 rigStartReader "$rigTakenWs" "$rigTakenDir/start.out"
 rigTakenPid="$( rigStartPid "$rigTakenDir/start.out" )"
-case "$rigTakenPid" in ''|*[!0123456789]*) rigRefuse "the second start named no process, and answered: $( LC_ALL=C head -1 "$rigTakenDir/start.out" 2> /dev/null )" ;; esac
+case "$rigTakenPid" in ''|*[!0-9]*) rigRefuse "the second start named no process, and answered: $( LC_ALL=C head -1 "$rigTakenDir/start.out" 2> /dev/null )" ;; esac
 rigProcNote "$rigTakenPid" ; rigStarted="$rigStarted $rigTakenPid"
 disown "$rigTakenPid" 2> /dev/null || :
 
@@ -154,7 +154,7 @@ rigScene alone || rigRefuse "the rig could not make the workspace of the control
 rigAloneWs="$rigWs" rigAloneComms="$rigComms" rigAloneDir="$rigDir"
 rigStartReader "$rigAloneWs" "$rigAloneDir/start.out"
 rigAlonePid="$( rigStartPid "$rigAloneDir/start.out" )"
-case "$rigAlonePid" in ''|*[!0123456789]*) rigRefuse "the control start named no process, and answered: $( LC_ALL=C head -1 "$rigAloneDir/start.out" 2> /dev/null )" ;; esac
+case "$rigAlonePid" in ''|*[!0-9]*) rigRefuse "the control start named no process, and answered: $( LC_ALL=C head -1 "$rigAloneDir/start.out" 2> /dev/null )" ;; esac
 rigProcNote "$rigAlonePid" ; rigStarted="$rigStarted $rigAlonePid"
 disown "$rigAlonePid" 2> /dev/null || :
 

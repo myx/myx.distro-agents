@@ -15,7 +15,7 @@ agentsTranscriptFromLog=""
 AgentsTranscriptNowInto(){ ## variable: epoch seconds, now
 	local intoClock=""
 	case "${agentsTranscriptClockEpoch:-}${agentsTranscriptClockSeconds:-x}" in
-		*[!0123456789]*) intoClock=read ;;
+		*[!0-9]*) intoClock=read ;;
 		*) [ "$(( SECONDS - agentsTranscriptClockSeconds ))" -lt 60 ] || intoClock=read ;;
 	esac
 	if [ -n "$intoClock" ] ; then
@@ -27,7 +27,7 @@ AgentsTranscriptNowInto(){ ## variable: epoch seconds, now
 
 ## An epoch as UTC, `YYYY-MM-DDTHH:MM:SSZ` or compact, by civil-from-days arithmetic: no process.
 AgentsTranscriptUtcInto(){ ## variable, epoch seconds, compact (optional)
-	case "${2:-}" in ''|*[!0123456789]*) return 1 ;; esac
+	case "${2:-}" in ''|*[!0-9]*) return 1 ;; esac
 	local utcDay=$(( $2 / 86400 + 719468 )) utcSec=$(( $2 % 86400 )) utcEra utcDoe utcYoe utcDoy utcMp utcYear utcMonth utcDate
 	utcEra=$(( utcDay / 146097 )) ; utcDoe=$(( utcDay - utcEra * 146097 ))
 	utcYoe=$(( ( utcDoe - utcDoe / 1460 + utcDoe / 36524 - utcDoe / 146096 ) / 365 ))
@@ -106,20 +106,20 @@ AgentsTranscriptPathInto(){ ## variable, session id
 		intoKeptAt="" ; intoKeptBytes="" ; intoKept="" ; intoSizeDir=""
 		AgentsTranscriptSessionDirInto intoSizeDir "${2:-}" || intoSizeDir=""
 		[ -z "$intoSizeDir" ] || { read -r intoKeptAt intoKeptBytes intoKept < "$intoSizeDir/transcript.size" ; } 2> /dev/null || :
-		case "$intoKeptAt:$intoKeptBytes" in *[!0123456789:]*|:*|*:) intoKept="" ;; esac
+		case "$intoKeptAt:$intoKeptBytes" in *[!0-9:]*|:*|*:) intoKept="" ;; esac
 		if [ -n "$intoKept" ] && [ "$intoKept" = "$intoCurrent" ] && [ "$(( intoNow - intoKeptAt ))" -ge 0 ] && [ "$(( intoNow - intoKeptAt ))" -lt 60 ] ; then
 			intoBytes="$intoKeptBytes"
 			agentsTranscriptSizedAt="$(( SECONDS - ( intoNow - intoKeptAt ) ))"
 		else
 			intoBytes="$(( $( wc -c < "$intoCurrent" 2>/dev/null ) ))"
-			case "$intoBytes" in ''|*[!0123456789]*) intoBytes=0 ;; esac
+			case "$intoBytes" in ''|*[!0-9]*) intoBytes=0 ;; esac
 			agentsTranscriptSizedAt="$SECONDS"
 			[ -z "$intoSizeDir" ] || printf '%s %s %s\n' "$intoNow" "$intoBytes" "$intoCurrent" > "$intoSizeDir/transcript.size" 2> /dev/null || :
 		fi
 		agentsTranscriptSizedPath="$intoCurrent" ; agentsTranscriptSizedBytes="$intoBytes"
 	fi
 	intoRoll="${MDAT_TRANSCRIPT_ROLL_BYTES:-8388608}"
-	case "$intoRoll" in ''|*[!0123456789]*) intoRoll=8388608 ;; esac
+	case "$intoRoll" in ''|*[!0-9]*) intoRoll=8388608 ;; esac
 	if [ "$intoBytes" -ge "$intoRoll" ] ; then
 		if ( set -C ; : > "$intoNext" ) 2>/dev/null ; then
 			AgentsTranscriptNowInto intoStamp ; AgentsTranscriptUtcInto intoStamp "$intoStamp"
@@ -366,9 +366,10 @@ agentsReplyLongBytes=4096
 ## The preview and the pointer of a kept result; writes nothing. For a Read, the hint names the file read, not the copy.
 AgentsTranscriptReplyRef(){ ## file, the file a Read read (optional)
 	[ -f "$1" ] || return 1
-	LC_ALL=C awk -v refPath="$1" -v refOrigin="${2:-}" -v refBytes="$(( $( LC_ALL=C wc -c < "$1" ) ))" -v refLines="$( LC_ALL=C awk 'END { print NR + 0 }' "$1" )" -v refMore="... max_bytes on that Read sets how much of the rest comes back, so read the rest only where the work needs it ..." '
-		{ byteTotal += length( $0 ) + 1 ; if ( NR > 10 && byteTotal > 3584 ) { exit ; } ; if ( byteTotal <= 1024 ) { fitLines = NR ; } ; if ( byteTotal <= 3584 ) { capLines = NR ; } ; keptLine[ NR ] = $0 ; seenLines = NR ; }
+	refPath="$1" refOrigin="${2:-}" LC_ALL=C awk -v refBytes="$(( $( LC_ALL=C wc -c < "$1" ) ))" -v refMore="... max_bytes on that Read sets how much of the rest comes back, so read the rest only where the work needs it ..." '
+		{ byteTotal += length( $0 ) + 1 ; if ( NR > 10 && byteTotal > 3584 ) { next ; } ; if ( byteTotal <= 1024 ) { fitLines = NR ; } ; if ( byteTotal <= 3584 ) { capLines = NR ; } ; keptLine[ NR ] = $0 ; seenLines = NR ; }
 		END {
+			refPath = ENVIRON["refPath"] ; refOrigin = ENVIRON["refOrigin"] ; refLines = NR ;
 			shownLines = ( fitLines > 10 ) ? fitLines : 10 ; if ( shownLines > seenLines ) { shownLines = seenLines ; } ; if ( shownLines > capLines ) { shownLines = capLines ; } ;
 			for ( lineNo = 1 ; lineNo <= shownLines ; lineNo++ ) { print keptLine[ lineNo ] ; }
 			if ( shownLines == 0 && seenLines > 0 ) {
@@ -432,7 +433,7 @@ AgentsTranscriptReplyDate(){
 	AgentsTranscriptNowInto dateNow
 	dateZone="${agentsTranscriptClockZone:-}"
 	case "$dateZone" in
-		[+-][0123456789][0123456789][0123456789][0123456789]) ;;
+		[+-][0-9][0-9][0-9][0-9]) ;;
 		*) printf 'current-date: %s' "$( date '+%Y-%m-%d %H:%M %z' )" ; return 0 ;;
 	esac
 	AgentsTranscriptUtcInto dateLocal "$(( dateNow + ( 10#${dateZone:1:2} * 3600 + 10#${dateZone:3:2} * 60 ) * ${dateZone:0:1}1 ))"
@@ -446,12 +447,15 @@ AgentsTranscriptReplyFloor(){
 	## The member of the run, as the served harness takes it: a native root caller is magic-coordinator's.
 	floorMember="${harnessAgent:-${MDAT_SPAWN_AGENT:-magic-coordinator}}"
 	[ -n "${MMDAPP:-}" ] || return 0
-	type AgentsToolsSessionChatFloor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	floorKey="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
 	[ -n "$floorKey" ] || return 0
+	type AgentsToolsSessionChatFloor > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
 	## a selected workspace gets the session's folder made here, before the run is served from it
 	[ ! -d "$MMDAPP/.local/agents" ] || [ -d "$MMDAPP/.local/agents/sessions/$floorKey" ] || { type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1 ; AgentsToolsSessionChatDir "$floorKey" > /dev/null && mkdir -p "$MMDAPP/.local/agents/sessions/$floorKey" 2> /dev/null ; } || :
 	## the thread is marked of interest, and a session no reader serves gets its cache's new messages; no pull starts here
+	if [ "${MDAT_COMMS_READER:-}" != "off" ] && AgentsToolsSessionChatThread "$floorKey" > /dev/null 2>&1 ; then
+		type AgentsToolsCommsCacheInterest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
+	fi
 	( local floorThread="" floorNow="" floorLooked="" floorSeen="" floorRender=""
 	  ## The communications reader's own rule: where it is off, no read of a thread is made and none is started.
 	  [ "${MDAT_COMMS_READER:-}" != "off" ] || exit 0
@@ -460,19 +464,18 @@ AgentsTranscriptReplyFloor(){
 	  AgentsTranscriptNowInto floorNow
 	  ## The member's pointer first, as the Wait's own chat source does: what the file holds before this fill is not new to it.
 	  AgentsToolsSessionChatReaderInit "$floorKey" "$floorMember"
-	  type AgentsToolsCommsCacheInterest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
 	  AgentsToolsCommsCacheSlackDirInto floorDir "$floorMember" false "${floorThread%%:*}" "${floorThread#*:}" 2> /dev/null || exit 0
 	  AgentsToolsCommsCacheInterest "$floorDir" "$floorNow"
 	  ## A reader that looked at this session lately fills its chat file itself: nothing is done here then.
 	  floorLooked="$( AgentsToolsSessionChatReaderLooked "$floorKey" )"
-	  case "$floorLooked" in ''|*[!0123456789]*) floorLooked=0 ;; esac
+	  case "$floorLooked" in ''|*[!0-9]*) floorLooked=0 ;; esac
 	  [ $(( floorNow - floorLooked )) -ge 15 ] || exit 0
 	  if AgentsToolsCommsCacheState "$floorDir" ; then
-		floorSeen="$( LC_ALL=C awk -F'\t' -v where="$floorThread" '
-			function secOf(v) { sub(/\..*$/, "", v) ; return ( v == "" ? 0 : v + 0 ) ; }
-			function fracOf(v) { if ( v !~ /\./ ) { return "000000" ; } ; sub(/^[^.]*\./, "", v) ; return substr(v "000000", 1, 6) ; }
-			$3 == where && ( secOf($2) > secOf(best) || ( secOf($2) == secOf(best) && fracOf($2) > fracOf(best) ) ) { best = $2 ; }
-			END { print best ; }' <<< "$( AgentsToolsSessionChatResolvedStream "$floorKey" 2> /dev/null )" 2> /dev/null )" || floorSeen=""
+		floorSeen="$( LC_ALL=C awk -F'\t' -v wantThread="$floorThread" '
+			function secOf(stampText) { sub(/\..*$/, "", stampText) ; return ( stampText == "" ? 0 : stampText + 0 ) ; }
+			function fracOf(stampText) { if ( stampText !~ /\./ ) { return "000000" ; } ; sub(/^[^.]*\./, "", stampText) ; return substr(stampText "000000", 1, 6) ; }
+			$3 == wantThread && ( secOf($2) > secOf(newestStamp) || ( secOf($2) == secOf(newestStamp) && fracOf($2) > fracOf(newestStamp) ) ) { newestStamp = $2 ; }
+			END { print newestStamp ; }' <<< "$( AgentsToolsSessionChatResolvedStream "$floorKey" 2> /dev/null )" 2> /dev/null )" || floorSeen=""
 		## served from its newest block, else from the moment of the first import; nothing older is brought in
 		if [ -z "$floorSeen" ] ; then floorSeen="$( AgentsToolsSessionChatPointer "$floorKey" "import:$floorThread" )" || floorSeen=0 ; fi
 		if [ "$floorSeen" != "$agentsCommsCacheNewest" ] ; then
@@ -504,7 +507,8 @@ AgentsTranscriptReplyFinish(){ ## tool name, result text, path a Read read (opti
 	case "$finishBase:${3:-}:${4:-}" in
 		Skill:*|ToolSearch:*|Read:*/.local/agents/sessions/*/results/*) ;;
 		Read:*:ranged) ;;
-		*) finishText="$( AgentsTranscriptReplyLong "$1" "$2" "${3:-}" )" ;;
+		## four bytes a character at most, so a shorter text is certainly under the bound
+		*) [ "$(( ${#2} * 4 ))" -le "$agentsReplyLongBytes" ] || finishText="$( AgentsTranscriptReplyLong "$1" "$2" "${3:-}" )" ;;
 	esac
 	printf '%s\n' "$finishText"
 }

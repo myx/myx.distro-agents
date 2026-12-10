@@ -18,7 +18,7 @@
 ##
 
 agentsCommsEventIdle="${MDAT_COMMS_EVENT_ID_IDLE_SECONDS:-60}"
-case "$agentsCommsEventIdle" in ''|*[!0123456789]*|0) agentsCommsEventIdle=60 ;; esac
+case "$agentsCommsEventIdle" in ''|*[!0-9]*|0) agentsCommsEventIdle=60 ;; esac
 
 ## The thread's folder: one a workspace, beside the cache it serves. The one definition of that store path, and a
 ## check reads it by name, so a call site never writes the path out.
@@ -74,7 +74,7 @@ AgentsToolsInternCommsEventId(){ ## --run
 ## millisecond, as EventIdentifier does.
 AgentsCommsEventIdHandler(){ ## how many ids
 	local idLeft="${1:-1}" idNow idTurn
-	case "$idLeft" in ''|0*|*[!0123456789]*) idLeft=1 ;; esac
+	case "$idLeft" in ''|0*|*[!0-9]*) idLeft=1 ;; esac
 	## A new thread never reuses its predecessor's millisecond. This process holds the clock and the sequence from its first
 	## answer, so the one thing it cannot see is what the thread before it minted. Waiting for the second to turn makes its
 	## first millisecond later than anything that thread could have written, and the sequence then carries the order inside
@@ -273,7 +273,7 @@ AgentsCommsIngestAppend(){ ## the cache folder, the rows
 ## already holds is not written twice. An id already in Slack's own form is printed as it is.
 AgentsCommsIngestSlackTs(){ ## the last id seen
 	local tsBound="${MDAT_SLACK_READ_BOUND_SECONDS:-120}"
-	case "$tsBound" in ''|*[!0123456789]*) tsBound=120 ;; esac
+	case "$tsBound" in ''|*[!0-9]*) tsBound=120 ;; esac
 	case "$1" in
 		[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]Z-*) ;;
 		*) printf '%s\n' "$1" ; return 0 ;;

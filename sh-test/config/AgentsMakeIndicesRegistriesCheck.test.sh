@@ -468,6 +468,8 @@ rigAssert "--help-syntax prints both lines, once each" "$rigRc $( rigErrN "📘 
 
 echo "-- 11. nothing was posted --"
 rigAssert "no run of this check issued a request" "$( [ -e "$rigTmp/curl.calls" ] && wc -l < "$rigTmp/curl.calls" | LC_ALL=C tr -d ' ' || echo 0 )" "0"
+"$rigTmp/bin/curl" control < /dev/null || :
+rigAssert "control: a request would have been logged" "$( LC_ALL=C grep -c -x -F -- control "$rigTmp/curl.calls" || : )" "1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MAKE INDICES REGISTRIES CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

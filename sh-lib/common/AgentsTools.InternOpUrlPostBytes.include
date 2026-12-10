@@ -82,7 +82,7 @@ AgentsToolsUrlPostBytes(){ ## --url <url> --body-file <path> [--context <caller-
 	postLine="${postOut##*$'\n'}"
 	## Digits enumerated, never a bracket range -- see MAGIC.md.
 	case "$postLine" in
-		[0123456789]*" "[0123456789]*)
+		[0-9]*" "[0-9]*)
 			read -r postStatus postBytes <<< "$postLine"
 		;;
 	esac

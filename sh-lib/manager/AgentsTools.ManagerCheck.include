@@ -86,7 +86,7 @@ case "$1" in
 			case "$1" in
 				--local) runLocal="yes" ; shift ;;
 				--seconds)
-					case "${2:-}" in ''|*[!0123456789]*|0*|?????*)
+					case "${2:-}" in ''|*[!0-9]*|0*|?????*)
 						echo "⛔ ERROR: $MDSC_CMD $runOp: --seconds takes a whole number above nought of up to four digits -- nothing was run" >&2
 						set +e ; return 1
 					;; esac

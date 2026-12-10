@@ -40,7 +40,7 @@ AgentsToolsCommsEmailSend(){ ## member, channel-id or declared name, subject, re
 		return 1
 	}
 	## A reply target that is no message id is no target to reply under: an id is a run of digits and dots.
-	case "$emailReplyTo" in *[!0123456789.]*) emailReplyTo="" ;; esac
+	case "$emailReplyTo" in *[!0-9.]*) emailReplyTo="" ;; esac
 	type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 	set -- --intern-op-comms-email-send "$emailMember" "$emailAddress" -- "$emailSubject" -- --from-stdin
 	[ -z "$emailReplyTo" ] || set -- "$@" --in-reply-to "$emailReplyTo"
@@ -53,7 +53,7 @@ AgentsToolsCommsEmailSend(){ ## member, channel-id or declared name, subject, re
 AgentsToolsCommsEmailCacheFile(){ ## cache folder, uid, month (YYYYMM), from, subject, the body file
 	local mailFolder="$1" mailUid="$2" mailMonth="$3" mailFrom="$4" mailSubject="$5" mailBody="$6"
 	local mailLine mailBodyName mailStateAt mailStateAtFile mailStateFrom mailStateNewest mailStateTmp mailCap="${agentsCommsCacheLineCap:-2000}"
-	case "$mailUid$mailMonth" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$mailUid$mailMonth" in ''|*[!0-9]*) return 1 ;; esac
 	mkdir -p "$mailFolder/$mailMonth" 2> /dev/null || return 1
 	mailLine="$mailUid | $mailFrom | $mailSubject"
 	mailBodyName="$mailMonth/$mailUid.body.txt"
@@ -88,7 +88,7 @@ AgentsToolsCommsEmailCacheServe(){ ## cache folder, floor uid
 ## One mail the cache already holds by UID, printed as the fetch prints it; rc 1 where the folder holds no such UID, the cue to fetch and file it.
 AgentsToolsCommsEmailCacheMessage(){ ## cache folder, uid
 	local heldFolder="$1" heldUid="$2" heldMonth heldFile
-	case "$heldUid" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$heldUid" in ''|*[!0-9]*) return 1 ;; esac
 	for heldMonth in "$heldFolder"/[0-9][0-9][0-9][0-9][0-9][0-9] ; do
 		heldFile="$heldMonth/$heldUid.body.txt"
 		[ -f "$heldFile" ] || continue

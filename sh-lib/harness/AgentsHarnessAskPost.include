@@ -15,7 +15,7 @@ AgentsHarnessAskParty(){ ## name
 	local partyRoot=""
 	case "$1" in
 		human-owner) return 0 ;;
-		''|event-track|event-alert|magic-team|*[!abcdefghijklmnopqrstuvwxyz0123456789-]*) return 1 ;;
+		''|event-track|event-alert|magic-team|*[!a-z0-9-]*) return 1 ;;
 	esac
 	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 	AgentsToolsSkillsetRootInto partyRoot "${MMDAPP:-}"

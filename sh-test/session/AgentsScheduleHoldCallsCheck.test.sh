@@ -155,7 +155,7 @@ rigCalls(){ LC_ALL=C grep -c -e "^$1" "$rigTmp/calls" || : ; }
 rigMarker(){ ## the marker's word: its moment as a number, `none` where there is no marker
 	local markerAt=""
 	{ read -r markerAt < "$rigWs/.local/agents/schedule/holding" ; } 2> /dev/null || { printf 'none' ; return 0 ; }
-	case "$markerAt" in ''|*[!0123456789]*) printf 'bad' ;; *) printf 'number' ;; esac
+	case "$markerAt" in ''|*[!0-9]*) printf 'bad' ;; *) printf 'number' ;; esac
 }
 rigPointer(){ ## the duty's pointer of the schedule, handed or handed-from, its ts or `none`
 	local pointerAt=""

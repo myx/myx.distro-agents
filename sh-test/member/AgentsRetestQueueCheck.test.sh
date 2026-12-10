@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 ## Behavioural check on the retest queue (--retest-queue, --retest-drain, --retest-result), run on a fixture
-## machine built here, offline. What it holds: MAGIC.md, the section of this file.
+## machine built here, offline.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -33,7 +33,9 @@ rigAssert(){ ## what is asserted, got, want
 
 ## The workspace's own tree: the tooling copied once from the origin, with the runner and three tiny tests.
 rigTake(){ ## folder below the origin, folder below the rig's tree -- that folder copied whole, links followed, .git left out
-	mkdir -p "$rigLive/$2" && tar -C "$MDLT_ORIGIN/$1" --exclude .git -chf - . 2> /dev/null | tar -C "$rigLive/$2" -xf - 2> /dev/null
+	mkdir -p "$rigLive/$2" || return 1
+	tar -C "$MDLT_ORIGIN/$1" --exclude .git -chf - . 2> /dev/null | tar -C "$rigLive/$2" -xf - 2> /dev/null
+	[ "${PIPESTATUS[*]}" = "0 0" ]
 }
 rigTake myx/myx.distro-agents/sh-lib myx/myx.distro-agents/sh-lib || rigRefuse "the tooling's sh-lib could not be copied into the rig"
 rigTake myx/myx.distro-agents/sh-scripts myx/myx.distro-agents/sh-scripts || rigRefuse "the tooling's sh-scripts could not be copied into the rig"
@@ -420,10 +422,9 @@ while [ "$rigWaitLeft" -gt 0 ] ; do
 	sleep 1
 	rigWaitLeft=$(( rigWaitLeft - 1 ))
 done
-rigLeft="$( rigRunners )"
 rigNote="$( rigRunnerPids )" ; [ -z "$rigNote" ] || rigProcNote $rigNote
 rigAssert "a drain ended by a signal leaves no runner of its batch alive, or the next drain ends the orphan before it starts: the probe sees a runner while one is held, and no runner of this rig is left once the next drain has taken the queue over" \
-	"control:$rigControl left:$rigLeft next-drain:$rigNextRc" \
+	"control:$rigControl left:$( rigRunners ) next-drain:$rigNextRc" \
 	"control:seen left:0 next-drain:0"
 [ -z "$rigNote" ] || rigProcSignal TERM $rigNote
 [ -z "$rigCNote" ] || rigProcSignal TERM $rigCNote

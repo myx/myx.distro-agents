@@ -45,7 +45,7 @@ rigThreadPid(){
 	local pidLine="" pidNow
 	{ IFS= read -r pidLine < "$rigThreadDir/thread.lock" || [ -n "$pidLine" ] ; } 2> /dev/null || return 0
 	pidNow="${pidLine%% *}"
-	case "$pidNow" in ''|*[!0123456789]*) return 0 ;; esac
+	case "$pidNow" in ''|*[!0-9]*) return 0 ;; esac
 	kill -0 "$pidNow" 2> /dev/null || return 0
 	printf '%s\n' "$pidNow"
 }

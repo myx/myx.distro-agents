@@ -14,7 +14,7 @@
 			## one stays visible to ListAgents and TaskOutput, and Ctrl-C still reaches it.
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 			waitTimeoutSeconds="$( AgentsToolsConfigOption magic-team --select-default SPAWN_WAIT_TIMEOUT_SECONDS 0 )"
-			case "$waitTimeoutSeconds" in *[!0123456789]*|'') waitTimeoutSeconds=0 ;; esac
+			case "$waitTimeoutSeconds" in *[!0-9]*|'') waitTimeoutSeconds=0 ;; esac
 			## A spawn made from inside a session is detached: its own process
 			## group, HUP ignored, so the bound that ends its caller's pass does not end it.
 			## The main loop's own pass spawn has no parent session and stays in the group.

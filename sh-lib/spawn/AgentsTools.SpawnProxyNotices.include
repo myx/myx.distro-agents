@@ -25,7 +25,7 @@ AgentsToolsSpawnProxySessionNotice(){ ## thread or conversation, the member it i
 		shift 6 2> /dev/null || shift $#
 		## A further slot travels as every slot does, under its own name: lower-case letters.
 		while [ $# -ge 2 ] ; do
-			[ -z "$1" ] || [ -n "${1//[abcdefghijklmnopqrstuvwxyz_]/}" ] || export "ASKP_F_$1=$2"
+			[ -z "$1" ] || [ -n "${1//[a-z_]/}" ] || export "ASKP_F_$1=$2"
 			shift 2
 		done
 		AgentsToolsAskPostFill block tooling-note.post.format.md "" 2> /dev/null
@@ -177,7 +177,7 @@ AgentsToolsSpawnProxyEndNotice(){ ## the run's record, what its closer saw of a 
 		endLine="run-stopped"
 		endAt="${endStop%% *}" ; endBy="${endStop#* }"
 	else
-		case "$endBound" in ''|0|*[!0123456789]*) endBound="" ;; *) endLine="run-bound" ;; esac
+		case "$endBound" in ''|0|*[!0-9]*) endBound="" ;; *) endLine="run-bound" ;; esac
 	fi
 	if [ -z "$endLine" ] ; then
 		## It ended by itself: whether a handback of it stands where its end would be told, by the one reading of what a run handed back (AgentsToolsSpawnProxyHandbacks).

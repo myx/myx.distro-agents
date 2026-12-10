@@ -25,7 +25,7 @@ while [ $# -gt 0 ] ; do
 		*) echo "⛔ ERROR: AgentsDutyLiveCycle.sh: no such option: $1" >&2 ; exit 2 ;;
 	esac
 done
-case "$liveBound$liveRuns" in ''|*[!0123456789]*) echo "⛔ ERROR: AgentsDutyLiveCycle.sh: --bound and --runs are whole numbers" >&2 ; exit 2 ;; esac
+case "$liveBound$liveRuns" in ''|*[!0-9]*) echo "⛔ ERROR: AgentsDutyLiveCycle.sh: --bound and --runs are whole numbers" >&2 ; exit 2 ;; esac
 [ -n "$livePreset" ] && [ -n "$liveSettings" ] || { echo "⛔ ERROR: AgentsDutyLiveCycle.sh: --preset and --settings-workspace are required" >&2 ; exit 2 ; }
 [ -f "$liveSettings/.local/.agents/preset-$livePreset.agent.env" ] || { echo "⛔ ERROR: AgentsDutyLiveCycle.sh: no preset $livePreset in the settings of $liveSettings" >&2 ; exit 2 ; }
 [ -f "$liveOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || { echo "⛔ ERROR: AgentsDutyLiveCycle.sh: no tooling at --origin '$liveOrigin'" >&2 ; exit 2 ; }

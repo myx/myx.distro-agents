@@ -18,7 +18,7 @@ AgentsToolsReviewUnseenEscalate(){ ## the member the scan acts as
 		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 		## An item already raised is left alone: one escalation per review entry, kept beside the item.
 		unSince="$( AgentsToolsFrontmatterKey "$unPath" review-since-epoch )"
-		case "$unSince" in ''|*[!0123456789]*) continue ;; esac
+		case "$unSince" in ''|*[!0-9]*) continue ;; esac
 		unSeen=$(( unNow - unSince ))
 		[ "$unSeen" -ge "$unLimit" ] || continue
 		unReviewer="$( AgentsToolsFrontmatterKey "$unPath" review-by )"

@@ -482,10 +482,9 @@ rigAssert "nothing but the two registries is written for it" "$( [ "$( rigOthers
 echo "-- 10b. the usage-limit flag of a session: the provider's own message, and the date it reopens --"
 ## The provider's own message, as the harness keeps it (AgentsHarnessRefusalKeep); one parser makes the one wording.
 rigLimitFixture="$rigPackage/sh-test/check-fixtures/provider-usage-limit.refused.txt"
-rigLimitInclude="$rigPackage/sh-lib/session/AgentsTools.UsageLimit.include"
 rigLimitText="stopped on the provider usage limit: reopens 2026-11-01 00:00 UTC"
 [ -f "$rigLimitFixture" ] || rigRefuse "the usage-limit fixture is missing: $rigLimitFixture"
-( MMDAPP="$rigWs" ; . "$rigLimitInclude" ; AgentsToolsUsageLimitMark tok-two "$( cat "$rigLimitFixture" )" ) \
+( MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/session/AgentsTools.UsageLimit.include" ; AgentsToolsUsageLimitMark tok-two "$( cat "$rigLimitFixture" )" ) \
 	|| rigRefuse "the usage-limit flag could not be kept in the store of tok-two"
 rigFlagOf(){ ## session id -- the usage-limit flag of its row in the last output, one field: the third-last, a refused count and the chapter stand after it
 	LC_ALL=C awk -F'\t' -v wantId="$1" '$1 == "session" && $2 == wantId { print $(NF-2) ; }' "$rigTmp/out"
@@ -561,6 +560,8 @@ rigAssert "--active keeps it, as it keeps a finished session: a failed one can b
 
 echo "-- 13. nothing was posted --"
 rigAssert "no run of this check issued a request" "$( [ -s "$rigTmp/curl.calls" ] && echo requested || echo 0 )" "0"
+"$rigTmp/bin/curl" control < /dev/null || :
+rigAssert "control: a request would have been logged" "$( rigWhole "$rigTmp/curl.calls" control )" "1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER SESSION LIST CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

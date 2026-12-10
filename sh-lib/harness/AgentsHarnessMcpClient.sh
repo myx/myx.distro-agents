@@ -1,49 +1,24 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-## AgentsHarnessMcpClient.sh -- MCP server enumeration, declaration and calling for
-## the universal harness. Sourced by AgentsUniversalHarness.sh and never executed:
-## everything here runs in the core's process, exactly as AgentsHarnessHooks.sh does.
-## THE TOOL SET IS DYNAMIC. AgentsHarnessMcpEnumerate runs as this file loads, and the
-## core runs it again before a later round whenever AgentsHarnessMcpStale says the
-## catalogue it holds may no longer be the servers' own: mcp.servers.index is not the
-## content the last enumeration read, a server was unavailable at that enumeration, or
-## a call has since failed to reach its server. Otherwise the catalogue is kept for the
-## session -- re-spawning every server for initialize + tools/list cost over a second a
-## round -- and $harnessMcpToolsJson sends the same bytes. A round whose enumeration
-## matches the last one sends the same bytes too. On the Anthropic wire `tools`
-## is bound by every thinking block produced after it, so a set that changes mid-leg
-## there is a 400 at replay (AgentsAnthropicStub.sh, constraint 3).
-## A SERVER IS SPAWNED ONLY BECAUSE harnessMcpServers HOLDS IT -- named by --mcp-server,
-## or else the servers our installer registers for this workspace minus myx.distro,
-## read again by the core's AgentsHarnessMcpServerSet on every enumeration.
-## A server the catalogue still names but that has since gone is not hidden by the
-## cache: its call is an ERROR the model reads, and that failure is what re-enumerates.
-## A run holding none starts no process, opens no file and leaves this file inert,
-## which is also what keeps the offline checks offline.
+## AgentsHarnessMcpClient.sh -- MCP enumeration, declaration and calling for the universal harness, sourced into the core's process.
+## The tool set is dynamic, kept for the session until stale: on the Anthropic wire a set changed mid-leg is a 400 at replay.
+## A server is spawned only because harnessMcpServers holds it; a run holding none starts no process.
 
-## Where a server's command, args and env come from: our installer-written index while it
-## vouches for this workspace, else the same registration composed from our own primary
-## sources -- one answer either way, and never a file written for an external tool.
+## A server's registration: our installer-written index, else the same composed from our primary sources; never an external tool's file.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpConfig.include"
 
-## The same newline-delimited, TAB-separated shape harnessHooksList carries, so the
-## per-call lookup stays builtins-only: server, tool, declared name, and the file
-## holding that tool's own inputSchema as the server sent it.
+## One TAB-separated line a tool, so the per-call lookup is builtins only: server, tool, declared name, schema file.
 harnessMcpCatalogue=""
-## The sentence a named-but-unavailable server owes the model, placed in the system
-## prompt: nothing else in the run says why a tool it expected is not there.
+## Said in the system prompt, so the model knows why a tool it expected is missing.
 harnessMcpUnavailableNote=""
-## This run's own declarations, each already preceded by its separating comma, so
-## AgentsWireRequestBody concatenates it straight into the wire's own literal set.
+## Declarations, each with its leading comma, so the wire body concatenates them straight in.
 harnessMcpToolsJson=""
 harnessMcpConfigFile=""
 harnessMcpConfigFault=""
-## mcp.servers.index exactly as the last enumeration found it, `absent` or `present:`
-## and its whole content, compared byte for byte with builtins -- no fork per round.
+## The index as last enumerated, `absent` or `present:<content>`, compared with builtins.
 harnessMcpConfigSeen=""
-## Published by AgentsHarnessMcpRun/AgentsHarnessMcpReply for their callers, the way
-## the core's own AgentsHarnessPathAllowed publishes $harnessResolvedPath.
+## Out-values of AgentsHarnessMcpRun and AgentsHarnessMcpReply.
 harnessMcpFault=""
 harnessMcpStatus=0
 harnessMcpDiag=""
@@ -52,34 +27,23 @@ harnessMcpReply=""
 ## ASCII letters and digits, enumerated: a bracket range answers by the host's collation.
 AgentsHarnessMcpNameOk(){ ## the name, then the punctuation this kind of name may carry
 	case "$1" in
-		''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"$2"]*) return 1 ;;
+		''|*[!a-zA-Z0-9"$2"]*) return 1 ;;
 	esac
 }
 
-## The document arrives on this function's own stdin, so one shape reads a file
-## and a single response line alike.
+## Reads its document on stdin, from a file or from one response line.
 AgentsHarnessMcpField(){ ## key path
 	LC_ALL=C awk -v path="$1" -v optional=1 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk"
 }
 
-## One shape for every way a named server fails to become tools: the operator is
-## told on stderr, and the sentence the model is owed is built from that same
-## reason rather than from a second wording that could disagree with it.
+## The model is told the same reason the operator is.
 AgentsHarnessMcpDegrade(){ ## server name, reason
 	printf '%s\n' "${harnessWarn}🔌 mcp${harnessOff} ${harnessValue}$1${harnessOff} ${harnessBad}unavailable${harnessOff} ${harnessDim}-- $2${harnessOff}" >&2
 	harnessMcpUnavailableNote="${harnessMcpUnavailableNote}The MCP server \`$1\` was named for this run and is unavailable: $2. Nothing from it is available to you, so work with the built-in tools alone, and say in your answer that it was unavailable.
 "
 }
 
-## Resolves the named server among the registered ones and runs it once against the request
-## document already written to $harnessScratch/mcp.req, leaving its answers in
-## $harnessScratch/mcp.out. One process per exchange, and its whole conversation is
-## written before it starts: bash 3.2 has no way to hold a bidirectional stdio session
-## open without mkfifo plus statically allocated descriptors. The server reads, answers
-## the awaited id, and then reaches EOF, which is what ends it. Non-zero sets
-## $harnessMcpFault to the reason. The bound comes from the caller rather than from one
-## global: enumeration happens at spawn time before the member works and is held to
-## seconds, while a tool call is a deliberate operation and keeps the run bound.
+## One process per exchange, its whole input written ahead; the bound comes from the caller, short at enumeration.
 AgentsHarnessMcpRun(){ ## server name, wall-clock bound in whole seconds, awaited request id
 	local runName="$1" runBound="$2" runWant="$3" runCommand runArgIndex runEnvKey runEnvValue runRc=0 runPid runWatchPid runPoll
 	local runArgs=() runEnv=()
@@ -90,8 +54,7 @@ AgentsHarnessMcpRun(){ ## server name, wall-clock bound in whole seconds, awaite
 		harnessMcpFault="$harnessMcpConfigFault"
 		return 1
 	fi
-	## A name reaching a config key, a process argument and a filename below, and a name
-	## that fails is dropped saying so -- never quietly rewritten to fit.
+	## A name reaches a config key, an argument and a filename; one that fails is refused, never rewritten.
 	if ! AgentsHarnessMcpNameOk "$runName" "_.-" ; then
 		harnessMcpFault="that is not a bare server name -- letters, digits, underscore, dot and hyphen only"
 		return 1
@@ -108,9 +71,7 @@ AgentsHarnessMcpRun(){ ## server name, wall-clock bound in whole seconds, awaite
 		harnessMcpFault="its registration did not resolve (rc=$runRc, from $harnessMcpFrom)"
 		return 1
 	fi
-	## Absolute only: it is handed to `env` after the assignments, where the leading `/`
-	## is what guarantees it can never be read as one of them, and a relative command
-	## would resolve against whatever this leg's cwd happens to be.
+	## Absolute only: after env's assignments the leading `/` keeps it from being read as one.
 	case "$runCommand" in
 		/*) ;;
 		*)
@@ -127,8 +88,7 @@ AgentsHarnessMcpRun(){ ## server name, wall-clock bound in whole seconds, awaite
 		return 1
 	fi
 
-	## Credentials live here and reach the child's environment; nothing from `env`
-	## ever reaches argv, where every process on the box could read it.
+	## Credentials reach the child's environment only, never argv.
 	runRc="$harnessMcpResEnvRc"
 	if [ "$runRc" != "0" ] && [ "$runRc" != "3" ] ; then
 		harnessMcpFault="its \`env\` did not read as an object (rc=$runRc)"
@@ -145,35 +105,22 @@ AgentsHarnessMcpRun(){ ## server name, wall-clock bound in whole seconds, awaite
 		fi
 		runEnv+=( "$runEnvKey=$runEnvValue" )
 	done
-	## THE GIT GUARD REACHES THE SERVER'S OWN SHELL (the owner's ruling of 26 November). A server is started with `env`, and
-	## what it starts inherits PATH from here: myx.common's `lib_execShStdin` is exactly such a shell, and this package never
-	## sees inside it. So the guard folder goes first on the PATH the server is given, made and exported at this launch, and
-	## the server's child meets the guard wherever it runs git. Made here, so the folder is current at every launch.
+	## The server's own shell (lib_execShStdin) inherits PATH, so the git guard folder goes first on it.
 	if [ -n "${MMDAPP:-}" ] ; then
 		type AgentsToolsGitGuardPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include"
 		AgentsToolsGitGuardPath "$MMDAPP"
 		runEnv+=( "PATH=$PATH" )
 	fi
 
-	## Answers go to a file, never through `$( )`: a capture returns on pipe-EOF rather
-
-	## than on process exit, so one child the server leaves behind would hang this leg
-	## for that child's whole lifetime.
-	## stdin stays open until the awaited answer is in, or the server has gone: EOF is a
-	## stdio server's signal to shut down, and one answering a call from a background
-	## job -- myx.common's lib_execShStdin does -- exits on it with that answer unwritten.
+	## To a file, never `$( )`; stdin stays open until the answer is in, since EOF shuts a stdio server down.
 	: > "$harnessScratch/mcp.out"
 	: > "$harnessScratch/mcp.err"
 	rm -f "$harnessScratch/mcp.timedout" "$harnessScratch/mcp.exited"
-	## Polled from 0.05s, doubling to the old 1s floor: a healthy server answers in
-	## milliseconds, and a whole second per exchange was most of what one cost. A `sleep`
-	## that takes no fraction fails at once, and the whole second stands in for it.
+	## Polled from 0.05s, doubling to 1s; a sleep that takes no fraction fails at once.
 	{
 		cat "$harnessScratch/mcp.req"
 		runPoll=0.05
-		## A WHOLE-SECOND NAP FORKS NOTHING: a long call (a Wait of minutes) polled here with a `sleep` process every second, in
-		## every live run. From one second on the nap is the builtin `read -t` on a fifo nobody writes, which times out without a process. The
-		## fractions before it stay `sleep`: bash 3.2 takes whole seconds only.
+		## From 1s the nap is `read -t` on a fifo, no process; bash 3.2 takes whole seconds only.
 		[ -p "$harnessScratch/mcp.nap" ] || mkfifo "$harnessScratch/mcp.nap" 2> /dev/null || :
 		while [ ! -f "$harnessScratch/mcp.exited" ] && ! AgentsHarnessMcpReply "$runWant" ; do
 			case "$runPoll" in
@@ -199,25 +146,16 @@ AgentsHarnessMcpRun(){ ## server name, wall-clock bound in whole seconds, awaite
 				> "$harnessScratch/mcp.out" 2>"$harnessScratch/mcp.err" || runRc=$?
 			[ "$runRc" != 124 ] || : > "$harnessScratch/mcp.timedout"
 		else
-			## Watchdog where no `timeout` exists, the shape AgentsHarnessToolBash uses.
-			## `<&0` is load-bearing: a background job's stdin is otherwise /dev/null.
+			## Watchdog where no `timeout` exists; `<&0` is load-bearing, a background job's stdin is else /dev/null.
 			{
 				env ${runEnv[@]+"${runEnv[@]}"} "$runCommand" ${runArgs[@]+"${runArgs[@]}"} \
 					<&0 > "$harnessScratch/mcp.out" 2>"$harnessScratch/mcp.err" &
 				runPid=$!
-				## The >/dev/null is load-bearing: without it the orphaned `sleep` holds
-				## this block's own pipe open for the whole bound.
-				## The watchdog ends the server it was started for and no other process: at the
-				## bound the pid alone may name whoever was given that number since. So it keeps
-				## when the server began, read as the watchdog starts, and signals only while that
-				## pid is still the process that began then (AgentsToolsRunProcessesBegan, the
-				## one reading a process is kept by, loaded in the watchdog's own shell). Where no
-				## start can be read, nothing is signalled by the number alone.
+				## >/dev/null is load-bearing; it signals only the process that began when the server did, never a bare pid.
 				(
 					type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 					runBegan="$( printf '%s\n' "$runPid" | AgentsToolsRunProcessesBegan 2> /dev/null )"
-					## The sleep is a background child of this watchdog and the TERM that ends the watchdog ends it too, by the job list:
-					## a foreground sleep survived the TERM as an orphan under launchd, one `sleep <bound>` a server start (the restart check counted them).
+					## The TERM that ends the watchdog ends its sleep too, which would else live on as an orphan.
 					trap 'kill $( jobs -p ) 2>/dev/null ; exit 0' TERM
 					sleep "$runBound" & wait $! || exit 0
 					[ -n "$runBegan" ] && [ "$( printf '%s\n' "$runPid" | AgentsToolsRunProcessesBegan 2> /dev/null )" = "$runBegan" ] && kill -TERM "$runPid" 2>/dev/null && : > "$harnessScratch/mcp.timedout"
@@ -240,13 +178,7 @@ AgentsHarnessMcpRun(){ ## server name, wall-clock bound in whole seconds, awaite
 	fi
 }
 
-## The transport is one JSON object per line, so the answers are told apart by the
-## request id they carry rather than by their position: a banner line, a notification
-## and a log line each sit in this stream too. Publishes $harnessMcpReply.
-## Every line is read by ONE awk -- the field reader's own engine, AgentsHarnessArgTable.awk
-## in its per-line mode -- rather than one per line, and the last line whose `id` is the
-## awaited one is the answer, as before. Only whole lines count: a last line the server
-## has not finished writing is not one yet, exactly as `read` never returned it.
+## Answers are told apart by request id, not position; only whole lines count, the last match wins.
 AgentsHarnessMcpReply(){ ## request id
 	local replyWant="$1" replyText="" replyEnc replyAwkRc=0
 	harnessMcpReply=""
@@ -267,20 +199,16 @@ AgentsHarnessMcpReply(){ ## request id
 	[ -n "$harnessMcpReply" ]
 }
 
-## The three lines every exchange opens with; only the last request differs. The handshake names the session this run
-## serves, so a tool served through the server writes to that run's own store; a run that knows no
-## session sends the handshake it always sent.
+## The handshake names the session this run serves, so a served tool writes to that run's store.
 AgentsHarnessMcpHandshake(){
 	local handshakeSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
 	case "$handshakeSession" in ''|.|..|*/*|*[[:space:]]*) handshakeSession='' ;; esac
 	printf '%s\n' \
-		"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"AgentsUniversalHarness\",\"version\":\"1\"$( [ -z "$handshakeSession" ] || printf ',\"sessionId\":\"%s\"' "$handshakeSession" )}}}" \
+		"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"AgentsUniversalHarness\",\"version\":\"1\"${handshakeSession:+,\"sessionId\":\"$handshakeSession\"}}}}" \
 		'{"jsonrpc":"2.0","method":"notifications/initialized"}'
 }
 
-## The mcp.servers.index content as it stands now, in the shape harnessMcpConfigSeen holds:
-## the installer rewriting it is what changes the registered set. A builtin read: this
-## runs before every round, and a fork there is what the cache saves.
+## Builtin read: this runs before every round.
 harnessMcpConfigNow=""
 AgentsHarnessMcpConfigNow(){
 	local configPath="${MMDAPP:-}/.local/agents/mcp.servers.index" configText=""
@@ -290,15 +218,7 @@ AgentsHarnessMcpConfigNow(){
 	harnessMcpConfigNow="present:$configText"
 }
 
-## Left by a call that could not reach its server -- or named a tool no server declares
-## -- for the core to see between rounds: the call runs in a command substitution, so a
-## variable set there never reaches it, and a file does.
-AgentsHarnessMcpCallFault(){
-	: > "$harnessScratch/mcp.call.fault" 2>/dev/null || :
-}
-
-## Zero when the catalogue held may no longer be the servers' own, so the core enumerates
-## again before this round; non-zero keeps it. Consumes the call-fault marker.
+## Zero when the held catalogue may be stale; consumes the call-fault marker, a file since the call runs in a subshell.
 AgentsHarnessMcpStale(){
 	local staleRc=1
 	if [ -f "$harnessScratch/mcp.call.fault" ] ; then
@@ -312,13 +232,7 @@ AgentsHarnessMcpStale(){
 	return "$staleRc"
 }
 
-## The per-call path. Its whole contract is that it always prints a tool result: a
-## server that dies mid-run, refuses, or answers unreadably becomes an `ERROR: ...`
-
-## the model reads and the round carries on -- never a silent restart and never an
-## exit. Named outside the AgentsHarnessTool* family on purpose: that family is the
-## STATIC tool class AgentsHarnessSelfCheck.test.awk matches site by site, and a runtime
-## tool has no declaration in the sources for it to match against.
+## Always prints a tool result; kept outside the AgentsHarnessTool* family, which the self check matches statically.
 AgentsHarnessMcpCall(){ ## declared name, raw arguments JSON
 	local callName="$1" callArgs="$2" callServer="" callTool="" callRow callRc=0 callCount callIndex callType callText callOut=""
 	while IFS= read -r callRow ; do
@@ -331,18 +245,16 @@ AgentsHarnessMcpCall(){ ## declared name, raw arguments JSON
 		esac
 	done <<< "$harnessMcpCatalogue"
 	if [ -z "$callServer" ] ; then
-		AgentsHarnessMcpCallFault
+		: > "$harnessScratch/mcp.call.fault" 2>/dev/null || :
 		printf 'ERROR: unknown tool: %s -- no MCP server this run enumerated declares it\n' "$callName"
 		return 0
 	fi
 
-	## A JSON-RPC request is one line, and a decoded `arguments` may carry real newlines
-	## between its tokens; a newline inside a string literal is not legal JSON, so
-	## replacing one with a space can never change a value.
+	## A request is one line: a raw newline between tokens is not legal inside a string, so a space is safe.
 	[ -n "$callArgs" ] || callArgs='{}'
 	callArgs="${callArgs//$'\n'/ }"
 	callArgs="${callArgs//$'\r'/ }"
-	printf '%s' "$callArgs" | LC_ALL=C awk -v path=__probe__ -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" >/dev/null 2>&1 || callRc=$?
+	LC_ALL=C awk -v path=__probe__ -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" <<< "$callArgs" >/dev/null 2>&1 || callRc=$?
 	## rc 0 found it, rc 3 parsed and it is absent -- both prove one JSON object.
 	case "$callRc" in
 		0|3) ;;
@@ -357,12 +269,12 @@ AgentsHarnessMcpCall(){ ## declared name, raw arguments JSON
 		printf '%s\n' '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"'"$callTool"'","arguments":'"$callArgs"'}}'
 	} > "$harnessScratch/mcp.req"
 	if ! AgentsHarnessMcpRun "$callServer" "$harnessRunTimeout" 3 ; then
-		AgentsHarnessMcpCallFault
+		: > "$harnessScratch/mcp.call.fault" 2>/dev/null || :
 		printf 'ERROR: %s: the MCP server `%s` could not be run: %s\n' "$callName" "$callServer" "$harnessMcpFault"
 		return 0
 	fi
 	if ! AgentsHarnessMcpReply 3 ; then
-		AgentsHarnessMcpCallFault
+		: > "$harnessScratch/mcp.call.fault" 2>/dev/null || :
 		printf 'ERROR: %s: the MCP server `%s` returned no answer to this call (exit status %s)%s\n' "$callName" "$callServer" "$harnessMcpStatus" "${harnessMcpDiag:+ -- it said: $harnessMcpDiag}"
 		return 0
 	fi
@@ -378,8 +290,7 @@ AgentsHarnessMcpCall(){ ## declared name, raw arguments JSON
 	callRc=0
 	callCount="$( AgentsHarnessMcpField result.content.__count < "$harnessScratch/mcp.result" )" || callRc=$?
 	if [ "$callRc" != "0" ] ; then
-		## No `content` array at all: hand back whatever `result` the server did write,
-		## rather than reporting nothing about an answer it considers successful.
+		## No `content` array: hand back whatever `result` the server wrote.
 		callOut="$( LC_ALL=C awk -v path=result -v mode=raw -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" < "$harnessScratch/mcp.result" 2>/dev/null )" || :
 		[ -n "$callOut" ] || callOut="ERROR: $callName: the MCP server \`$callServer\` answered with neither a result nor an error this harness can read"
 		printf '%s\n' "$callOut"
@@ -400,8 +311,7 @@ AgentsHarnessMcpCall(){ ## declared name, raw arguments JSON
 	done
 	[ -n "$callOut" ] || callOut="(the MCP server returned no content)"$'\n'
 
-	## `isError` is the server saying its own call failed, which the model must read as
-	## a failure rather than as content.
+	## `isError` is the server saying its own call failed.
 	callRc=0
 	callText="$( AgentsHarnessMcpField result.isError < "$harnessScratch/mcp.result" )" || callRc=$?
 	if [ "$callRc" = "0" ] && [ "$callText" = "true" ] ; then
@@ -411,12 +321,9 @@ AgentsHarnessMcpCall(){ ## declared name, raw arguments JSON
 	printf '%s' "$callOut"
 }
 
-## Enumerates the server set as it stands now and rebuilds the catalogue, the
-## declarations and the unavailable note from nothing. Run once as this file loads and
-## again by the core before a later round that AgentsHarnessMcpStale calls for.
+## Rebuilds the catalogue, declarations and unavailable note from nothing.
 AgentsHarnessMcpEnumerate(){
-	## Taken before the set is read: a change landing in between is then seen next round.
-	## Only the model loop has rounds to compare, so a served --intern-tool call opens no file for it.
+	## Read before the set, so a change in between is seen next round; a served call has no rounds.
 	if [ -z "${harnessToolOnly:-}" ] ; then
 		AgentsHarnessMcpConfigNow
 		harnessMcpConfigSeen="$harnessMcpConfigNow"
@@ -431,25 +338,17 @@ AgentsHarnessMcpEnumerate(){
 	type AgentsHarnessMcpServerSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpResources.include"
 	AgentsHarnessMcpServerSet
 	if [ "${#harnessMcpServers[@]}" -gt 0 ] ; then
-		## Enumeration runs before the member does any work, and a healthy stdio server
-		## answers `initialize` in milliseconds, so it is bounded in seconds rather than by
-		## the run bound a deliberate tool call keeps. The 30 is a policy
-		## value, not a measurement.
+		## Enumeration is bounded in seconds, not by the run bound; 30 is a policy value.
 		harnessMcpEnumTimeout="${MDAT_HARNESS_MCP_ENUM_TIMEOUT:-30}"
 		## Whole seconds, by explicit enumeration rather than a collation-dependent range.
 		case "$harnessMcpEnumTimeout" in
-			*[!0123456789]*)
+			*[!0-9]*)
 				echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: MDAT_HARNESS_MCP_ENUM_TIMEOUT must be whole seconds, got: $harnessMcpEnumTimeout" >&2
 				exit 1
 			;;
 		esac
 
-		## Named servers and no configuration is not the inert case: the inert case is a
-		## spawn that named none, which never reaches here at all.
-		## Our own registration: the installer's index, or the same composed from our
-		## primary sources. mcp.servers.json, `.mcp.json` and `.vscode/mcp.json` are
-		## installer output for external tools, never a source read here -- reading one
-		## would make something we publish the authority.
+		## Our own registration only: reading mcp.servers.json or `.mcp.json` would make our own output the authority.
 		harnessMcpConfigFile="${MMDAPP:-}/.local/agents/mcp.servers.index"
 		if [ -z "${MMDAPP:-}" ] ; then
 			harnessMcpConfigFault="MMDAPP is not set, so there is no workspace registration to resolve it against"
@@ -511,11 +410,9 @@ AgentsHarnessMcpEnumerate(){
 					continue
 				fi
 				harnessMcpDesc="$( AgentsHarnessMcpField "$harnessMcpToolPath.description" < "$harnessScratch/mcp.reply" )" || :
-				## A dot is a legal name here and a 400 on the wire, whose names are [A-Za-z0-9_-]:
-				## it becomes `_`, the spelling mcp__myx_distro__execute already has everywhere.
+				## A dot is a 400 on the wire, so it becomes `_`.
 				harnessMcpDeclared="mcp__${harnessMcpName//./_}__${harnessMcpTool//./_}"
-				## A SERVER'S TOOL IS DECLARED AS THE SERVER SENT IT (AgentsHarnessMcpCheck): no description property is added to it. The harness
-				## still accepts and strips a description on every secondary call; what the model is told it may pass is the server's own schema.
+				## Declared as the server sent it, no description property added.
 				harnessMcpDeclaration="$( AgentsWireToolDeclaration "$harnessMcpDeclared" "$harnessMcpDesc" "$( < "$harnessMcpSchemaFile" )" )" || {
 					printf '%s\n' "${harnessWarn}🔌 mcp${harnessOff} ${harnessDim}$harnessMcpName: dropped the tool ${harnessOff}${harnessValue}$harnessMcpTool${harnessOff}${harnessDim} -- its declaration could not be rendered${harnessOff}" >&2
 					continue
@@ -525,17 +422,15 @@ AgentsHarnessMcpEnumerate(){
 				printf '%s\n' "   ${harnessDim}·${harnessOff} ${harnessTool}${harnessMcpDeclared}${harnessOff} ${harnessDim}declared${harnessOff}" >&2
 			done
 		done
-		## The declarations in the order of their declared names (F10.7), whatever order the servers and their lists came in: the
-		## MCP tools stand after the floor in every request, and the same set is then the same bytes from one run to the next.
-		## A declaration is one line (its newlines are escaped) and holds no raw tab.
-		## The tools only the MCP server serves are listed here too, in the same order, saying where they run, so the harness and the server list the same tools (S2.1).
+		## Sorted by declared name (F10.7), so the same set is the same bytes; MCP-only tools are listed too (S2.1).
 		type AgentsToolsUnservedInHarness > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessUnserved.include"
 		if [ -z "${harnessToolOnly:-}" ] && [ -z "${MDAT_MCP_SERVED_MARKER:-}" ] ; then
 			while IFS= read -r harnessMcpUnservedName ; do
 				[ -n "$harnessMcpUnservedName" ] || continue
 				## Named as the server's tools are in the harness, mcp__<server>__<tool>.
 				harnessMcpDeclared="mcp__myx_distro__${harnessMcpUnservedName}"
-				harnessMcpDeclaration="$( AgentsWireToolDeclaration "$harnessMcpDeclared" "$( AgentsToolsUnservedSays harness "$harnessMcpUnservedName" | LC_ALL=C sed 's/ Pass description to give a short description of why\.$//' )" '{"type":"object","properties":{},"required":[]}' )" || continue
+				harnessMcpUnservedSays="$( AgentsToolsUnservedSays harness "$harnessMcpUnservedName" )"
+			harnessMcpDeclaration="$( AgentsWireToolDeclaration "$harnessMcpDeclared" "${harnessMcpUnservedSays% Pass description to give a short description of why.}" '{"type":"object","properties":{},"required":[]}' )" || continue
 				harnessMcpDeclList="${harnessMcpDeclList}${harnessMcpDeclared}"$'\t'"${harnessMcpDeclaration}"$'\n'
 			done <<< "$( AgentsToolsUnservedInHarness )"
 		fi

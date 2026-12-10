@@ -44,7 +44,7 @@ AgentsToolsExternalOwnerRows(){ ## due|all
 			extWhy=""
 			if [ -n "$extRecheck" ] ; then
 				extEpoch="$( printf '%s\n' "$extRecheck" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
-				case "$extEpoch" in ''|*[!0123456789]*) ;; *) [ "$extEpoch" -gt "$extNow" ] || extWhy="recheck-passed" ;; esac
+				case "$extEpoch" in ''|*[!0-9]*) ;; *) [ "$extEpoch" -gt "$extNow" ] || extWhy="recheck-passed" ;; esac
 			fi
 			[ -n "$extWhy" ] || case $'\n'"$extChanged"$'\n' in *$'\n'"$extFile"$'\n'*) extWhy="changed" ;; esac
 			[ -n "$extWhy" ] || continue

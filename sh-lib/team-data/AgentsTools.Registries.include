@@ -163,7 +163,7 @@ AgentsToolsRegistryRenderPlain(){ ## heading, registry name, columns, rows to sh
 		sawRow="true"
 		showCount=$(( showCount + 1 ))
 		case "$showMax" in
-			''|0|*[!0123456789]*) printf '%s\n' "$registryRow" ; continue ;;
+			''|0|*[!0-9]*) printf '%s\n' "$registryRow" ; continue ;;
 		esac
 		if [ "$showCount" -le "$showMax" ] ; then printf '%s\n' "$registryRow" ; else showHidden=$(( showHidden + 1 )) ; fi
 	done < "$registryFile"

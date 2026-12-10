@@ -16,7 +16,7 @@
 AgentsToolsThreadLockHolderLives(){ ## `<pid> <start>`
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local holderPid="${1%% *}" holderStart="${1#* }" holderNow
-	case "$holderPid" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$holderPid" in ''|*[!0-9]*) return 1 ;; esac
 	[ "$holderStart" != "$1" ] && [ -n "$holderStart" ] || return 1
 	holderNow="$( printf '%s\n' "$holderPid" | AgentsToolsRunProcessesBegan )" || :
 	[ "$holderNow" != "$1" ] || return 0
@@ -78,7 +78,7 @@ AgentsToolsThreadCodeChanged(){ ## variable name, lock path, other files...
 AgentsToolsThreadLogBound(){ ## log path
 	local boundSize
 	boundSize="$( { LC_ALL=C wc -c < "$1" ; } 2> /dev/null )" || return 1
-	boundSize="${boundSize//[!0123456789]/}"
+	boundSize="${boundSize//[!0-9]/}"
 	[ -n "$boundSize" ] && [ "$boundSize" -gt 131072 ] || return 1
 	{ LC_ALL=C tail -c 65536 "$1" | LC_ALL=C sed 1d > "$1.aside" && mv -f "$1.aside" "$1" ; } 2> /dev/null || { rm -f "$1.aside" 2> /dev/null ; return 1 ; }
 	return 0

@@ -158,7 +158,7 @@ rigWaited=0
 while [ ! -s "$rigEndedShell" ] && [ "$rigWaited" -lt 100 ] ; do sleep 0.1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigEndedPid="$( head -1 "$rigEndedShell" 2> /dev/null )"
 rigEndedNamed=named
-case "$rigEndedPid" in ''|*[!0123456789]*) rigEndedNamed=none ;; esac
+case "$rigEndedPid" in ''|*[!0-9]*) rigEndedNamed=none ;; esac
 rigAssert "control: the body named the shell that waits on it" "$rigEndedNamed" named
 rigProcNote "$rigEndedPid"
 rigProcSignal TERM "$rigEndedPid" || :

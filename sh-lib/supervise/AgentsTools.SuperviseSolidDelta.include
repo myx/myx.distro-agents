@@ -24,7 +24,7 @@ AgentsToolsSolidGateMarkerWrite(){ ## workspace path, total, package root -- the
 	local gateMarker gateTotal gatePackage gateZero gateNow gateTemp
 	gateMarker="${1%/}/.local/agents/solid-gate.last"
 	gateTotal="$2" ; gatePackage="$3"
-	case "$gateTotal" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$gateTotal" in ''|*[!0-9]*) return 1 ;; esac
 	[ -d "${gatePackage:-}" ] || return 1
 	mkdir -p "${gateMarker%/*}" || return 1
 	gateNow="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
@@ -48,20 +48,20 @@ AgentsToolsSuperviseSolidDelta(){ ## workspace path, now (epoch) -- one `solid-d
 	deltaMarker="${deltaWs}/.local/agents/solid-gate.last"
 	[ -s "$deltaMarker" ] || return 0
 	deltaTotal="$( LC_ALL=C awk '$1 == "total" { print $2 ; exit ; }' "$deltaMarker" )" || :
-	case "$deltaTotal" in ''|*[!0123456789]*) return 0 ;; esac
+	case "$deltaTotal" in ''|*[!0-9]*) return 0 ;; esac
 	deltaAt="$( LC_ALL=C awk '$1 == "at" { print $2 ; exit ; }' "$deltaMarker" )" || :
 	deltaZero="$( LC_ALL=C awk '$1 == "zero-at" { print $2 ; exit ; }' "$deltaMarker" )" || :
 	deltaPackage="$( LC_ALL=C awk '$1 == "package" { print $2 ; exit ; }' "$deltaMarker" )" || :
 	if [ -n "$deltaAt" ] ; then
 		deltaAtEpoch="$( AgentsToolsSolidGateEpochOf "$deltaAt" )" || :
-		case "$deltaAtEpoch" in ''|*[!0123456789]*) ;; *) deltaAtAge="$(( ( deltaNow - deltaAtEpoch ) / 60 ))m" ;; esac
+		case "$deltaAtEpoch" in ''|*[!0-9]*) ;; *) deltaAtAge="$(( ( deltaNow - deltaAtEpoch ) / 60 ))m" ;; esac
 	fi
 	case "$deltaZero" in
 		''|-) ;;
 		*)
 			deltaZeroEpoch="$( AgentsToolsSolidGateEpochOf "$deltaZero" )" || :
 			case "$deltaZeroEpoch" in
-				''|*[!0123456789]*) ;;
+				''|*[!0-9]*) ;;
 				*)
 					deltaZeroAge="$(( ( deltaNow - deltaZeroEpoch ) / 60 ))m"
 					## A folder the marker names but this host cannot read gives no delta, and its age says so, rather than a zero

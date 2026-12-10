@@ -208,7 +208,7 @@
 			case "$answerSession" in ''|-|*/*|.|..) ;; *)
 				mkdir -p "$MMDAPP/.local/agents/pending/answers" 2> /dev/null || :
 				{ IFS= read -r answerKept < "$MMDAPP/.local/agents/pending/answers/$answerSession.epoch" ; } 2> /dev/null || answerKept=""
-				case "$answerKept" in ''|*[!0123456789]*) ;; *) [ "$answerKept" -le "$answerEpoch" ] || answerEpoch="$answerKept" ;; esac
+				case "$answerKept" in ''|*[!0-9]*) ;; *) [ "$answerKept" -le "$answerEpoch" ] || answerEpoch="$answerKept" ;; esac
 				## A write that failed leaves no file: absent reads as no answer, never as a stale one.
 				printf '%s\n' "$answerEpoch" > "$MMDAPP/.local/agents/pending/answers/$answerSession.epoch" 2> /dev/null \
 					|| rm -f "$MMDAPP/.local/agents/pending/answers/$answerSession.epoch" 2> /dev/null || :

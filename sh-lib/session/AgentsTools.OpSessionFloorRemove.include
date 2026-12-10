@@ -9,7 +9,7 @@
 			local floorRemoveSeconds="${1:-}" floorRemoveMember floorRemoveKey
 			shift 2>/dev/null || shift $#
 			case "$floorRemoveSeconds" in
-				''|*[!0123456789]*|0|0[0123456789]*)
+				''|*[!0-9]*|0|0[0-9]*)
 					echo "$MDSC_CMD: ⛔ ERROR: --session-floor-remove takes whole seconds, 1 or more, got: ${floorRemoveSeconds:-<none>}" >&2
 					set +e ; return 1
 				;;

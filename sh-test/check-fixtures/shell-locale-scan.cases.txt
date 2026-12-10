@@ -1,0 +1,20 @@
+LC_ALL=C cksum < "$caseFile"
+caseRoot="$( LC_ALL=C awk '/^source[[:space:]]+root[[:space:]]/ { print $3 ; }' "$caseFile" )"
+LC_ALL=C awk '/[a-z]+/ { print ; }' "$caseFile"
+LC_ALL=C grep -q -i -F -- "$caseWord" "$caseFile"
+LC_ALL=C grep -q -F -- "$caseWord" "$caseFile"
+LC_ALL=C sort -u "$caseFile"
+local LC_ALL=C
+## LC_ALL=C cat is named in a comment only
+case "$caseWord" in *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._+-]*) return 1 ;; esac
+case "$caseWord" in D[ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*) : ;; esac
+case "$caseWord" in *[!A-Za-z0-9._+-]*) return 1 ;; esac
+printf -v casePattern "^[A-Za-z\200-\377-]+\$"
+LC_ALL=C awk '
+	/^key:/ { print $2 ; }
+' "$caseFile"
+LC_ALL=C awk '
+	/^[a-f]+$/ { caseFound = 1 ; }
+' "$caseFile"
+LC_ALL=C wc -l < "$caseFile"
+LC_ALL=C tr 'a-z' 'A-Z' < "$caseFile"

@@ -144,7 +144,7 @@ AgentsToolsRootSessionServe(){ ## scratch root, server pid, operation, id given,
 	## magic-coordinator is the default member, and the only one whose behaviour carries a root-harness profile.
 	rootMember="${rootMemberGiven:-${MDAT_SPAWN_AGENT:-}}"
 	[ -n "$rootMember" ] || rootMember="magic-coordinator"
-	case "$rootMember" in *[!abcdefghijklmnopqrstuvwxyz0123456789-]*) rootMember="" ;; esac
+	case "$rootMember" in *[!a-z0-9-]*) rootMember="" ;; esac
 	if [ -z "$rootMember" ] ; then
 		AgentsToolsRootSessionLockGive "$rootLock"
 		printf 'ERROR: RootSession: the member given is no bare member name, so no session was made.\n'
@@ -171,7 +171,7 @@ AgentsToolsRootSessionServe(){ ## scratch root, server pid, operation, id given,
 			rootId="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )" || :
 			rootToken="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )" || :
 			case "$rootId:$rootToken" in
-				*[!0123456789abcdef:-]*|:*|*:)
+				*[!0-9abcdef:-]*|:*|*:)
 					AgentsToolsRootSessionLockGive "$rootLock"
 					printf 'ERROR: RootSession: uuidgen produced no session id or no token, so nothing was made.\n'
 					return 1
@@ -275,7 +275,7 @@ AgentsToolsRootSessionServe(){ ## scratch root, server pid, operation, id given,
 			## The session's own member wins over the environment and the default.
 			if [ -n "$rootDir" ] && [ -s "$rootDir/root-session.member" ] ; then
 				IFS= read -r rootMember < "$rootDir/root-session.member" || :
-				case "$rootMember" in *[!abcdefghijklmnopqrstuvwxyz0123456789-]*) rootMember="" ;; esac
+				case "$rootMember" in *[!a-z0-9-]*) rootMember="" ;; esac
 			fi
 			[ -n "$rootMember" ] || rootMember="magic-coordinator"
 			AgentsToolsRootSessionLockGive "$rootLock"

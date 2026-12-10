@@ -31,7 +31,7 @@ AgentsToolsSessionChatUnchangedSince(){ ## session, mark file
 AgentsToolsSessionChatMessagesToSince(){ ## member, since epoch, since ISO stamp
 	local toStat toChats=()
 	while IFS= read -r toStat ; do
-		case "${toStat%% *}" in ''|*[!0123456789]*) continue ;; esac
+		case "${toStat%% *}" in ''|*[!0-9]*) continue ;; esac
 		[ "${toStat%% *}" -lt "$2" ] || toChats+=( "${toStat#* }" )
 	done <<< "$( for toPath in "${MMDAPP:-/nonexistent}/.local/agents/sessions"/*/session.chat ; do [ -f "$toPath" ] || continue ; printf '%s %s\n' "$( date -r "$toPath" +%s 2> /dev/null )" "$toPath" ; done )"
 	[ ${#toChats[@]} -gt 0 ] || return 0
@@ -127,7 +127,7 @@ AgentsToolsSessionChatReaderLooked(){ ## session
 	case "$1" in ''|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	{ IFS= read -r lookedLine < "$MMDAPP/.local/agents/comms/looked/$1" ; } 2> /dev/null || return 0
 	lookedLine="${lookedLine%% *}"
-	case "$lookedLine" in ''|*[!0123456789]*) ;; *) printf '%s\n' "$lookedLine" ;; esac
+	case "$lookedLine" in ''|*[!0-9]*) ;; *) printf '%s\n' "$lookedLine" ;; esac
 	return 0
 }
 
@@ -207,7 +207,7 @@ AgentsToolsSessionChatStamp(){ ## session, block number, ts, conversation:thread
 	stampDir="$( AgentsToolsSessionChatDir "$1" )" || return 1
 	stampFile="$stampDir/$agentsSessionChatName.index"
 	[ -f "$stampFile" ] || return 1
-	case "$2" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$2" in ''|*[!0-9]*) return 1 ;; esac
 	AgentsToolsSessionChatLockTake "$1"
 	printf '%s\t%s\t%s\t%s\n' "$2" "${3:--}" "${4:--}" "-" >> "$stampDir/$agentsSessionChatName.stamps" 2> /dev/null
 	AgentsToolsSessionChatLockGive
@@ -303,7 +303,7 @@ AgentsToolsSessionChatPointerInto(){ ## variable, session, reader
 		collect:?*:?*) intoMember="${3#collect:}" ; intoMember="${intoMember%%:*}" ;;
 		*:?*) intoMember="${3##*:}" ;;
 	esac
-	case "$intoMember" in *[!abcdefghijklmnopqrstuvwxyz0123456789-]*) intoMember="" ;; esac
+	case "$intoMember" in *[!a-z0-9-]*) intoMember="" ;; esac
 	[ -n "${MMDAPP:-}" ] || intoMember=""
 	for intoFile in "${intoMember:+$MMDAPP/.local/agents/member-pointers/$intoMember.pointers}" "$MMDAPP/.local/agents/sessions/$2/$agentsSessionChatName.pointers" ; do
 		[ -n "$intoFile" ] || continue
@@ -327,21 +327,21 @@ AgentsToolsSessionChatPointerInto(){ ## variable, session, reader
 
 ## Keeps a reader's position, directly; `max` only moves a number forward, and a member's position always does.
 AgentsToolsSessionChatPointerSet(){ ## session, reader, value, max (optional)
-	local pointerDir pointerFile pointerTmp chatLock="" pointerMember=""
+	local pointerDir pointerFile pointerFrom="" pointerTmp chatLock="" pointerMember=""
 	## A member's key keeps its member's file; the session-thread keys (read, remove, import, topup) stay in the session.
 	case "$2" in
 		read:*|remove:*|import:*|topup:*) ;;
 		collect:?*:?*) pointerMember="${2#collect:}" ; pointerMember="${pointerMember%%:*}" ;;
 		*:?*) pointerMember="${2##*:}" ;;
 	esac
-	case "$pointerMember" in *[!abcdefghijklmnopqrstuvwxyz0123456789-]*) pointerMember="" ;; esac
+	case "$pointerMember" in *[!a-z0-9-]*) pointerMember="" ;; esac
 	[ -n "${MMDAPP:-}" ] || pointerMember=""
 	if [ -n "$pointerMember" ] ; then
 		## A member's position only goes forward; a value that is no position, a scan's `<cksum>-<size>`, is replaced as given.
 		pointerDir="$MMDAPP/.local/agents/member-pointers"
 		mkdir -p "$pointerDir" 2> /dev/null || return 1
 		pointerFile="$pointerDir/$pointerMember.pointers"
-		case "$3" in ''|*[!0123456789.]*|*.*.*) ;; *) set -- "$1" "$2" "$3" max ;; esac
+		case "$3" in ''|*[!0-9.]*|*.*.*) ;; *) set -- "$1" "$2" "$3" max ;; esac
 		AgentsToolsSessionChatLockTake "member.$pointerMember"
 	else
 		type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
@@ -352,10 +352,11 @@ AgentsToolsSessionChatPointerSet(){ ## session, reader, value, max (optional)
 	fi
 	pointerTmp="$( mktemp "$pointerFile.XXXXXX" 2> /dev/null )" || :
 	if [ -n "$pointerTmp" ] ; then
-		{ [ ! -f "$pointerFile" ] || cat "$pointerFile" ; } 2> /dev/null | LC_ALL=C awk -F'\t' -v OFS='\t' -v wantKey="$2" -v newValue="$3" -v onlyForward="${4:-}" '
+		[ -f "$pointerFile" ] || pointerFrom=/dev/null
+		LC_ALL=C awk -F'\t' -v OFS='\t' -v wantKey="$2" -v newValue="$3" -v onlyForward="${4:-}" '
 			$1 == wantKey { hasKey = 1 ; if ( onlyForward == "max" && ( $2 + 0 ) > ( newValue + 0 ) ) { print ; } else { print wantKey, newValue ; } next ; }
 			{ print ; }
-			END { if ( ! hasKey ) { print wantKey, newValue ; } ; }' >| "$pointerTmp" 2> /dev/null \
+			END { if ( ! hasKey ) { print wantKey, newValue ; } ; }' "${pointerFrom:-$pointerFile}" >| "$pointerTmp" 2> /dev/null \
 			&& mv -f "$pointerTmp" "$pointerFile" 2> /dev/null || rm -f "$pointerTmp"
 	fi
 	AgentsToolsSessionChatLockGive
@@ -382,7 +383,7 @@ AgentsToolsSessionChatPointerUnset(){ ## session, reader -- direct, as the point
 ## Removes a member's floor until a deadline (`remove:<member>`, epoch): consumed silently while ahead, cleared once past.
 AgentsToolsSessionChatFloorRemove(){ ## session, member, seconds
 	local removeNow
-	case "$3" in ''|*[!0123456789]*) return 1 ;; esac
+	case "$3" in ''|*[!0-9]*) return 1 ;; esac
 	removeNow="$( date +%s )" || return 1
 	AgentsToolsSessionChatPointerSet "$1" "remove:$2" "$(( removeNow + $3 ))"
 }
@@ -397,15 +398,6 @@ AgentsToolsSessionChatThread(){ ## session
 	[ -f "$threadDir/session.thread" ] && IFS= read -r threadLine < "$threadDir/session.thread" || return 1
 	[ -n "$threadLine" ] || return 1
 	printf '%s' "$threadLine"
-}
-
-## The run whose id is the session's is its executor, every other a participant.
-AgentsToolsSessionChatRole(){ ## session
-	if [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || [ "${MDAT_SPAWN_SESSION_ID:-}" = "$1" ] ; then
-		printf 'executor'
-	else
-		printf 'participant'
-	fi
 }
 
 ## A member with no pointer gets one at the end of the file, so what was there is not new to it.
@@ -426,7 +418,7 @@ agentsSessionChatEyes=""
 agentsSessionChatFilter=""
 agentsSessionChatSeen=""
 AgentsToolsSessionChatFloor(){ ## session, member, covered (optional), `deliver` (optional: the pointer moves as the blocks are printed)
-	local floorDir floorCount=0 floorLine floorPointer floorSide floorThread floorThreadTs floorRemove="" floorNow="" floorKind floorValue
+	local floorDir floorCount=0 floorLine floorPointer floorSide floorThread floorThreadTs floorRemove="" floorNow="" floorKind floorValue floorRole=executor
 	agentsSessionChatNewest="" agentsSessionChatSeen=""
 	## NOTHING NEW STARTS NO PROCESS (a tool return asks this every time): the folder, the pointers and the count by builtins alone.
 	case "$1" in ''|.|..|*/*|*[[:space:]]*) return 0 ;; esac
@@ -439,7 +431,7 @@ AgentsToolsSessionChatFloor(){ ## session, member, covered (optional), `deliver`
 	if [ -n "$floorRemove" ] ; then
 		floorNow="$( date +%s )"
 		case "$floorRemove" in
-			*[!0123456789]*)
+			*[!0-9]*)
 				AgentsToolsSessionChatPointerUnset "$1" "remove:$2"
 			;;
 			*)
@@ -457,7 +449,7 @@ AgentsToolsSessionChatFloor(){ ## session, member, covered (optional), `deliver`
 	## A STAMP ADDS NO BLOCK, so the number of blocks is the index's own count: this path resolves nothing.
 	while IFS= read -r floorLine ; do floorCount=$(( floorCount + 1 )) ; done 2> /dev/null < "$floorDir/$agentsSessionChatName.index"
 	AgentsToolsSessionChatPointerInto floorPointer "$1" "read:$2" || return 0
-	case "$floorPointer" in ''|*[!0123456789]*) return 0 ;; esac
+	case "$floorPointer" in ''|*[!0-9]*) return 0 ;; esac
 	[ "$floorCount" -gt "$floorPointer" ] || return 0
 	floorThread="$( AgentsToolsSessionChatThread "$1" )" || :
 	## A session with no thread but a tooling thread reads its own blocks back through that thread.
@@ -465,11 +457,13 @@ AgentsToolsSessionChatFloor(){ ## session, member, covered (optional), `deliver`
 		type AgentsToolsCommsPrintbackTrackThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.include"
 		floorThread="$( AgentsToolsCommsPrintbackTrackThread "$1" 2> /dev/null )" || :
 	fi
-	floorSide="$( mktemp "$floorDir/floor.XXXXXX" 2> /dev/null )" || return 0
 	AgentsToolsSessionChatReadPath "$1" || return 0
+	## The run whose id is the session's is its executor, every other a participant.
+	[ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || [ "${MDAT_SPAWN_SESSION_ID:-}" = "$1" ] || floorRole=participant
+	floorSide="$( mktemp "$floorDir/floor.XXXXXX" 2> /dev/null )" || return 0
 	## The Slack identities, loaded here where the floor reads one: a load is placed where its call is reached, never at this file's own load.
 	type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
-	LC_ALL=C awk -v after="$floorPointer" -v session="$1" -v member="$2" -v role="$( AgentsToolsSessionChatRole "$1" )" -v thread="$floorThread" -v memberId="$( AgentsSlackIdentityId "$2" )" \
+	LC_ALL=C awk -v after="$floorPointer" -v session="$1" -v member="$2" -v role="$floorRole" -v thread="$floorThread" -v memberId="$( AgentsSlackIdentityId "$2" )" \
 		-v covered="${3:-}" -v replySource="replies:$1" -v side="$floorSide" -v filter="${agentsSessionChatFilter:-}" -v pendingBefore="$( date -u -v-"$agentsSessionChatPendingSeconds"S +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || date -u -d "$agentsSessionChatPendingSeconds seconds ago" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || printf '' )" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionChatRead.awk" "$agentsSessionChatReadPath" "$floorDir/$agentsSessionChatName" 2> /dev/null || :
 	## What the read reported: newest and threadts once; the delivered blocks, those seen past the pointer, and their eyes `<conversation>:<ts>`.
@@ -515,7 +509,7 @@ AgentsToolsSessionChatSeen(){ ## session, member, block number...
 	[ -f "$seenFile" ] || return 1
 	shift 2
 	seenNumbers=" $* "
-	case "$seenNumbers" in *[!\ 0123456789]*) return 1 ;; esac
+	case "$seenNumbers" in *[!\ 0-9]*) return 1 ;; esac
 	AgentsToolsSessionChatLockTake "$seenSession"
 	seenRows="$( SEEN_NUMBERS="$seenNumbers" LC_ALL=C awk -F'\t' -v wantMember="$seenMember" '
 		$1 + 0 > 0 && index(ENVIRON["SEEN_NUMBERS"], " " $1 " ") > 0 {
@@ -535,20 +529,20 @@ AgentsToolsSessionChatImport(){ ## session, conversation:thread, rendering file,
 	AgentsToolsSessionChatViaWriter import "${1:-}" "${2:-}" "$importFile" "${4:-}" "${5:-}" "${MDAT_SPAWN_LAUNCH_MARKER:-}" || AgentsToolsSessionChatImportDirect "$@"
 }
 AgentsToolsSessionChatImportDirect(){ ## session, conversation:thread, rendering file, origin, seen (optional), launch marker (optional: the caller's, given by the thread's request; the environment's otherwise)
-	local importDir importWork importHistory=0 importStamp importMarker importMap chatLock="" importLine importNo
+	local importDir importWork importHistory=0 importStamp importMarker importMap chatLock="" importLine importNo importKnown
 	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
 	importDir="$( AgentsToolsSessionChatDir "$1" )" || return 0
 	[ -f "$3" ] || return 0
 	mkdir -p "$importDir" 2> /dev/null || return 0
 	importWork="$( mktemp -d "$importDir/import.XXXXXX" 2> /dev/null )" || return 0
 	AgentsToolsSessionChatLockTake "$1"
-	if ! AgentsToolsSessionChatPointer "$1" "import:$2" > /dev/null ; then
+	if ! AgentsToolsSessionChatPointerInto importKnown "$1" "import:$2" ; then
 		importHistory="$( date +%s )"
 		importMarker="${6:-${MDAT_SPAWN_LAUNCH_MARKER:-}}"
 		if [ -n "$importMarker" ] && [ -f "$importMarker" ] ; then
 			type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 			AgentsToolsFileMtimeInto importStamp "$importMarker" || importStamp=""
-			case "$importStamp" in ''|*[!0123456789]*) ;; *) importHistory="$importStamp" ;; esac
+			case "$importStamp" in ''|*[!0-9]*) ;; *) importHistory="$importStamp" ;; esac
 		fi
 		## Written under the lock this function holds already, so it is not asked for again.
 		printf 'import:%s\t%s\n' "$2" "$importHistory" >> "$importDir/$agentsSessionChatName.pointers" 2> /dev/null || :

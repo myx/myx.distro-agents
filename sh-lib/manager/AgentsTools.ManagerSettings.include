@@ -353,7 +353,7 @@ AgentsToolsManagerConfigSettingTakes(){ ## kind, what it takes, value, `read` (m
 			case ",$2" in *",$3="*) return 0 ;; esac
 		;;
 		number)
-			case "$3" in *[!0123456789]*|0*|????????*) return 1 ;; esac
+			case "$3" in *[!0-9]*|0*|????????*) return 1 ;; esac
 			[ -z "${4:-}" ] || return 0
 			[ "$3" -ge "${2%%..*}" ] && [ "$3" -le "${2##*..}" ] && return 0
 		;;

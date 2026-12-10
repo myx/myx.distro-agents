@@ -21,10 +21,10 @@
 			esac
 		done
 		local lateDays="${MDAT_PENDING_LATE_DAYS:-7}" lateEvery="${MDAT_PENDING_LATE_EVERY_MINUTES:-15}" lateMax="${MDAT_PENDING_LATE_MAX:-10}" lateBack="${MDAT_PENDING_LATE_BACKOFF:-4}"
-		case "$lateDays" in ''|*[!0123456789]*) lateDays=7 ;; esac
-		case "$lateEvery" in ''|*[!0123456789]*) lateEvery=15 ;; esac
-		case "$lateMax" in ''|*[!0123456789]*) lateMax=10 ;; esac
-		case "$lateBack" in ''|*[!0123456789]*) lateBack=4 ;; esac
+		case "$lateDays" in ''|*[!0-9]*) lateDays=7 ;; esac
+		case "$lateEvery" in ''|*[!0-9]*) lateEvery=15 ;; esac
+		case "$lateMax" in ''|*[!0-9]*) lateMax=10 ;; esac
+		case "$lateBack" in ''|*[!0-9]*) lateBack=4 ;; esac
 		local lateStore="$MMDAPP/.local/agents/pending-late" lateNow lateRow lateId lateClosed lateReadAt lateFloor lateAge lateGap lateDue="" lateLock
 		local lateReadCount=0 lateDelivered=0 lateUnreadable=0 lateDropped=0
 		if [ -d "$lateStore" ] ; then
@@ -36,7 +36,7 @@
 				lateId="${lateRow##*/}"
 				lateClosed="" lateReadAt="" lateFloor=""
 				{ IFS=' ' read -r lateClosed lateReadAt lateFloor ; } 2> /dev/null < "$lateRow" || :
-				case "$lateClosed$lateReadAt" in ''|*[!0123456789]*) rm -f "$lateRow" ; lateDropped=$(( lateDropped + 1 )) ; continue ;; esac
+				case "$lateClosed$lateReadAt" in ''|*[!0-9]*) rm -f "$lateRow" ; lateDropped=$(( lateDropped + 1 )) ; continue ;; esac
 				lateAge=$(( lateNow - lateClosed ))
 				if [ "$lateAge" -gt $(( lateDays * 86400 )) ] ; then rm -f "$lateRow" ; lateDropped=$(( lateDropped + 1 )) ; continue ; fi
 				lateGap=0

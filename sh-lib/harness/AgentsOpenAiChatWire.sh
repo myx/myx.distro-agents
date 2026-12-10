@@ -103,15 +103,15 @@ AgentsWireAssistantToolCallsRecord(){
 AgentsWireToolCallEntry(){
 	local entryIdEsc="$1" entryNameEsc="$2"
 	## Bare ids and names need no JSON escape, which saves a process per string.
-	case "$1" in ''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-]*) entryIdEsc="$( printf '%s' "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )" ;; esac
-	case "$2" in ''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-]*) entryNameEsc="$( printf '%s' "$2" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )" ;; esac
+	case "$1" in ''|*[!a-zA-Z0-9._:-]*) entryIdEsc="$( printf '%s' "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )" ;; esac
+	case "$2" in ''|*[!a-zA-Z0-9._:-]*) entryNameEsc="$( printf '%s' "$2" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )" ;; esac
 	printf '%s' '{"id":"'"$entryIdEsc"'","type":"function","function":{"name":"'"$entryNameEsc"'","arguments":"'"$( printf '%s' "$3" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"'"}}'
 }
 
 ## One role:tool result per call; with a date, the content is two text parts.
 AgentsWireToolResultRecord(){ ## call id, result text, date line (optional), image mime (optional), image data (optional)
 	local resultCallIdEsc="$1" resultDate="${3:-}" resultTextEsc
-	case "$1" in ''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-]*) resultCallIdEsc="$( printf '%s' "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )" ;; esac
+	case "$1" in ''|*[!a-zA-Z0-9._:-]*) resultCallIdEsc="$( printf '%s' "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )" ;; esac
 	## Valid UTF-8 only: a byte cap can cut a character, and the service refuses the whole request for one bad byte.
 	resultTextEsc="$( printf '%s' "$2" | { iconv -f UTF-8 -t UTF-8 -c 2> /dev/null || cat ; } | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 	## This wire's tool result is text only, so an image follows as its own user message.
@@ -205,7 +205,7 @@ agentsWireThinkCol=0
 ## Wraps sanitised thinking to the gutter; forks nothing, as it runs per delta.
 AgentsWireThinkingWrap(){ ## sanitised text
 	local wrapWord wrapGlobWasOff wrapWidth="${COLUMNS:-100}"
-	case "$wrapWidth" in ''|*[!0123456789]*) wrapWidth=100 ;; esac
+	case "$wrapWidth" in ''|*[!0-9]*) wrapWidth=100 ;; esac
 	[ "$wrapWidth" -ge 40 ] || wrapWidth=100
 	## Split words, never glob a model's * into filenames; the option is restored as found.
 	case "$-" in *f*) wrapGlobWasOff=1 ;; *) wrapGlobWasOff="" ; set -f ;; esac

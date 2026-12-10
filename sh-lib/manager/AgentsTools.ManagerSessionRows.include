@@ -2,29 +2,18 @@
 # ^^^ for syntax checking in the editor only
 type AgentsSessionStoreDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 
-##
-## AgentsTools.ManagerSessionRows.include -- the rows of the --manager-session-* family: the console's own
-## view of the coworking sessions of this workspace, defined once and loaded by every caller of them, the
-## dispatcher AgentsTools.ManagerSession.include among them. Sourced, never run: definitions, the globals they
-## share, and guarded loads only. Who may call each function was asked where the family is dispatched.
-##
-## A session is no stored thing: it is the rows of the spawned-sessions registry that carry
-## one session-id, grouped at read time (AgentsManagerSessionRows.awk). A reader that passes
-## by updates the registry: an operation here rebuilds what it reads, in the same call, and
-## measures which runs are alive by the one rule the render uses
-## (AgentsToolsRegistryMeasureRows, AgentsTools.Registries.include).
+## AgentsTools.ManagerSessionRows.include -- the rows of the --manager-session-* family: the console's view of this workspace's
+## coworking sessions, grouped at read time from the spawned-sessions registry. A library.
 
 
-## The control state of one session, or of every session whose thread left a pid file or a lock, one `<id> <alive|gone|none> <pid>`
-## a line, as it was measured for this call.
+## One session's control state, or every held session's, `<id> <alive|gone|none> <pid>` a line.
 AgentsToolsManagerSessionControls(){ ## session id (every session of the workspace where not given)
 	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local controlsRoot="" controlsFile controlsId controlsLine controlsNamed="" controlsFound="" controlsTab=$'\t' controlsNl=$'\n'
 	AgentsSessionStoreDirInto controlsRoot "${MMDAPP:-}" || return 0
 	case "${1:-}" in
 		'')
-			## THE LIVE LIST, NOT A GLOB OF EVERY SESSION: the sessions a thread holds are the only ones with a control state to read, and
-			## they name themselves in one file. A store of thousands of folders is not walked for the eleven that have a thread.
+			## Only the sessions a thread holds have a control state, and the live list names them: the store is not walked.
 			type AgentsToolsSessionLiveIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include"
 			if [ -s "${MMDAPP:-/nonexistent}/.local/agents/live-sessions" ] ; then
 				set --
@@ -84,24 +73,14 @@ AgentsToolsManagerSessionControls(){ ## session id (every session of the workspa
 }
 
 
-## The rows --manager-session-list prints: the sessions and their runs handed by the session store, then grouped, sorted and counted.
-## THE BY-HAND FULL HISTORY, AND NO SCREEN'S READ: it walks the store, so it lists every session the workspace ever had with
-## every run of each. The console's two lists read the live blocks and the closed index instead, each its own operation, and
-## neither takes this path. Fails, printing nothing, where the store's registries cannot be rebuilt.
+## The --manager-session-list rows: walks the whole store, so it is no screen's read. Fails, printing nothing, on a failed rebuild.
 AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for the active sessions only (may be empty)
 	type AgentsSessionRowsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	local rowsOp="$1" rowsActive="${2:-}" rowsLearn="" rowsFile rowsPending rowsSpawned rowsLine measuredDated="" rowsTtl=30 rowsFresh=""
 	local rowsDated=()
 	[ "$rowsOp" != --schedule-learning ] || rowsLearn=1
-	## THE ACTIVE LIST IS THE NON-CLOSED SESSIONS, NOT THE LIVE ONES (sketch 14.5: "Active Sessions -- shows non-closed
-	## sessions, same format as root table"). A session whose thread has gone and whose record still stands is active, and it
-	## has no live block; the blocks alone printed 32 rows where the store holds 34. So this list takes the full read, and the
-	## blocks serve only the console's own live view (DistroAgentsTools --manager-session-active-list).
-	## The waiting and all lists take the same read, for the same reason.
-	## THE LIST IS PREPARED AND KEPT THIRTY SECONDS: a pass that asks for the whole history asks often, and deriving every
-	## session and run again each time is what made its first page seconds. The active and waiting lists keep their own copy
-	## too: the supervisor and the root read them at every tick, and each was a full derivation of the whole store.
-	local rowsKept="$MMDAPP/.local/agents/manager-sessions.ready.${rowsOp#--}${rowsActive:+.active}" rowsKeptAt rowsKeptNow rowsKeep
+	## Active means non-closed, not live, so it takes the full read; the all and waiting lists do too.
+	local rowsKept="$MMDAPP/.local/agents/manager-sessions.ready.${rowsOp#--}${rowsActive:+.active}" rowsKeptAt rowsKeptNow
 	case "$rowsOp" in
 		--all-sessions|--manager-session-list|--waiting-sessions) [ -n "$MMDAPP" ] || rowsKept="" ;;
 		*) rowsKept="" ;;
@@ -110,21 +89,14 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 		rowsKeptAt="$( LC_ALL=C date -r "$rowsKept" +%s 2> /dev/null )" || :
 		rowsKeptNow="$( date +%s )" || :
 		case "$rowsKeptAt$rowsKeptNow" in
-			''|*[!0123456789]*) ;;
+			''|*[!0-9]*) ;;
 			*)
-				## THE AGE AND THE STORES: a copy is served only while no spawn record, ask or session file is newer than it.
-				## Age alone served a counters row that counted an ask the store no longer held. One find over the three stores.
-				## THE WAITING LIST KEEPS FIVE MINUTES AND READS THE ASKS ALONE: the state it prints is "waits on an answer", and the
-				## asks are what change it -- a session's control/state moves every few seconds whether it waits or not, so that leg
-				## rebuilt the whole list on every tick. The pace gate's own five minutes
-				## is the lag a status surface may carry, as `--tasks` states it.
-				## THE SESSIONS LEG IS control/state AND NOTHING ELSE: the store held 305,989 files on 2026-11-26, and `-type f`
-				## walked 42 s of them on every call, where the rows read 2,996 state files.
+				## A kept copy is served while young and while no record, ask or session state is newer: waiting reads asks alone.
 				if [ "$rowsOp" = "--waiting-sessions" ] ; then
 					rowsTtl=300
 					rowsFresh="$( find "${MMDAPP%/}/.local/agents/pending" -type f -newer "$rowsKept" -print -quit 2> /dev/null )"
 				else
-					rowsFresh="$( { find "${MMDAPP%/}/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -type f -newer "$rowsKept" 2> /dev/null ; find "${MMDAPP%/}/.local/agents/sessions" -mindepth 3 -maxdepth 3 -name state -path '*/control/*' -newer "$rowsKept" 2> /dev/null ; find "${MMDAPP%/}/.local/agents/pending" -type f -newer "$rowsKept" 2> /dev/null ; } | LC_ALL=C head -1 )"
+					rowsFresh="$( { find "${MMDAPP%/}/.local/agents/spawned" -mindepth 2 -maxdepth 2 -name '*.spawn.md' -type f -newer "$rowsKept" 2> /dev/null ; find "${MMDAPP%/}/.local/agents/sessions" -mindepth 3 -maxdepth 3 -name state -path '*/control/*' -newer "$rowsKept" 2> /dev/null ; find "${MMDAPP%/}/.local/agents/pending" -type f -newer "$rowsKept" 2> /dev/null ; } | sed -n 1p )"
 				fi
 				if [ "$(( rowsKeptNow - rowsKeptAt ))" -lt "$rowsTtl" ] \
 					&& [ -z "$rowsFresh" ] ; then
@@ -149,16 +121,13 @@ AgentsToolsManagerSessionRows(){ ## the operation as it was called, "active" for
 }
 
 
-## THE ONE RENDER of every session list, over the measured rows it is given: the store's facts of each run, the asks still open, then
-## grouped, ordered, counted and kept, so the reads that build their rows from the live blocks and the closed index print exactly what
-## the full read prints, and no second ordering is written here.
+## The one render of every session list: facts, open asks, grouping, order, counts and the kept copy.
 AgentsToolsManagerSessionRowsRender(){ ## measured rows text, pending registry file, "active" or empty, 1 for learning or empty, kept copy or empty, control text or empty
 	local renderRows="$1" renderPending="$2" renderActive="${3:-}" renderLearn="${4:-}" renderKept="${5:-}" renderControl="${6:-}"
 	local renderTab=$'\t' renderKeep
 	type AgentsToolsManagerHostName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerRunActivity.include"
 	type AgentsSessionRunFacts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-	## THE CONTROL COLUMN COMES FROM THE BLOCKS when the caller hands one: a block's own header says whether its thread is
-	## alive, and an index row says `none`, so no session folder is probed for a row of the list.
+	## The control column comes from the caller's blocks where given, so no session folder is probed for a row.
 	[ -n "$renderControl" ] || renderControl="$( AgentsToolsManagerSessionControls )"
 	printf '%s' "$renderRows" \
 		| MDAT_MANAGER_CONTROL="$renderControl" LC_ALL=C awk -v activeOnly="${renderActive:+1}" -v learnOnly="$renderLearn" -v loadAverage="$( AgentsToolsManagerLoadAverage )" -v hostName="$( AgentsToolsManagerHostName )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionTokens.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDateMinutes.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerSessionRows.awk" \
@@ -169,55 +138,36 @@ AgentsToolsManagerSessionRowsRender(){ ## measured rows text, pending registry f
 }
 
 
-## The rows a list prints from the text it is handed: the stored rows of the three session stores, measured into live and
-## state, then rendered as every session list renders. The text is written to this call's own scratch file, which is the
-## one form AgentsToolsRegistryMeasureRows reads, and nothing of a store is walked for it.
+## The rows of stored text, measured and rendered as every list is; the measuring reads a file, so one is written.
 AgentsToolsManagerSessionStoreRows(){ ## stored rows text, the operation as it was called, "active" or empty, kept copy or empty, control text or empty
 	local storeRows="$1" storeOp="$2" storeActive="${3:-}" storeKept="${4:-}" storeControl="${5:-}" storeFile storePending
 	storePending="$MMDAPP/.local/agents/pending-replies.registry"
-	## THE ASKS ARE THE ONE REGISTRY THIS READ STILL ASKS FOR: its own writers rebuild it as an ask opens and closes, so it is
-	## read as it lies. Built once here only where it has never been built, so the first read of a fresh workspace counts the
-	## asks it has rather than none.
+	## The pending-replies registry is read as it lies, and built here only where it never was.
 	if [ ! -f "$storePending" ] ; then
 		type AgentsToolsRegistryRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 		AgentsToolsRegistryRebuild pending-replies > /dev/null 2>&1 || :
 	fi
 	type AgentsToolsRegistryMeasureRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
-	## A SCRATCH FILE IS NEEDED, AND ITS ABSENCE IS SAID: the list printed nothing at all where the folder could not be made, and a screen then said
-	## "No sessions." over a full store without naming the reason.
+	## A scratch folder that cannot be made is said, never an empty list.
 	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null || {
 		echo "⛔ ERROR: $MDSC_CMD $storeOp: cannot make $MMDAPP/.local/temp, where the list measures its rows" >&2 ; return 1 ; }
 	storeFile="$( mktemp "$MMDAPP/.local/temp/mdat-session-store.XXXXXX" 2> /dev/null )" || {
 		echo "⛔ ERROR: $MDSC_CMD $storeOp: cannot write a scratch file under $MMDAPP/.local/temp" >&2 ; return 1 ; }
 	printf '%s\n' "$storeRows" > "$storeFile" 2> /dev/null || { rm -f "$storeFile" 2> /dev/null ; return 1 ; }
-	AgentsToolsRegistryMeasureRows "$storeFile" "" "" 17
+	AgentsToolsRegistryMeasureRows "$storeFile" "" "" 17 || { rm -f "$storeFile" 2> /dev/null ; return 1 ; }
 	rm -f "$storeFile" 2> /dev/null
-	type AgentsToolsManagerSessionRowsRender > /dev/null 2>&1 || { echo "⛔ ERROR: $MDSC_CMD $storeOp: the session-rows renderer is not loaded" >&2 ; return 1 ; }
 	AgentsToolsManagerSessionRowsRender "$measuredDated" "$storePending" "$storeActive" "" "$storeKept" "$storeControl"
 }
 
-## ACTIVE SESSIONS, FROM THE LIVE BLOCKS AND NOTHING ELSE: one block per session whose thread is running, and no closed
-## session's folder, record or store opened for it. A block is itself a registry file of the seventeen stored columns, so it
-## is measured as one, and its owner's `seq:` line is what proves it holds its session as the session is now. A block its
-## owner has not caught up reads `stale` and is left out. The count of files opened is the same at three closed sessions as
-## at sixteen hundred.
+## Active sessions from the live blocks alone: no closed session's folder, record or store is opened.
 AgentsToolsManagerSessionActiveRows(){ ## the operation as it was called, "active" or empty
 	type AgentsToolsSessionLiveBlockText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.include"
 	local activeRows
 	activeRows="$( AgentsToolsSessionLiveBlockText )" || :
-	AgentsToolsManagerSessionStoreRows "$activeRows" "$1" "" "" "$( AgentsToolsManagerSessionLiveControl "$activeRows" )"
+	AgentsToolsManagerSessionStoreRows "$activeRows" "$1" "" "" "$( printf '%s\n' "$activeRows" | LC_ALL=C awk -F'\t' 'NF == 3 { print $1, $2, $3 ; }' || : )"
 }
 
-## The ids the live blocks name whose thread is `alive`, `gone` or `none`, one `<id> <word> <pid>` a line: the control column
-## of a session list, from the blocks, so no session folder is probed for it.
-AgentsToolsManagerSessionLiveControl(){ ## the blocks' text
-	printf '%s\n' "${1:-}" | LC_ALL=C awk -F'\t' 'NF == 3 { print $1, $2, $3 ; }' || :
-	return 0
-}
-
-## CLOSED SESSIONS, FROM THE INDEX'S WINDOW: the newest page of the append-only index, then one runs block per row shown, and
-## nothing proportional to the store. A session's own row comes from the index alone, and each of its runs from the folder's
-## block, both in the registry's seventeen columns, so no session store and no record is opened for the page.
+## Closed sessions, one page of the append-only index with a runs block per row: nothing grows with the store.
 AgentsToolsManagerSessionClosedRows(){ ## the operation as it was called, page
 	local closedPage="${2:-0}" closedRows closedText=""
 	type AgentsToolsSessionClosedWindow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStores.include"
@@ -229,7 +179,7 @@ AgentsToolsManagerSessionClosedRows(){ ## the operation as it was called, page
 	local closedOne closedRuns
 	while IFS=$'\t' read -r closedOne closedRuns ; do
 		case "$closedRuns" in ''|-) continue ;; esac
-		closedText="$closedText$( printf '%s\n' "$closedRuns" | LC_ALL=C tr ',' '\n' | while IFS= read -r closedOne ; do
+		closedText="$closedText$( for closedOne in ${closedRuns//,/ } ; do
 			case "$closedOne" in
 				(''|-|*/*) continue ;;
 				(*) AgentsToolsSpawnRowsBlockText "$closedOne" || : ;;
@@ -239,11 +189,7 @@ AgentsToolsManagerSessionClosedRows(){ ## the operation as it was called, page
 	AgentsToolsManagerSessionStoreRows "$closedText" "$1" "" ""
 }
 
-## The record of each row of a spawned-sessions registry given on standard input, where it is
-## found by its name, <store>/<tracking-name>/<spawn-id>.md. `entries`: one entry pair a
-## record for AgentsRegistryHeaderRows.awk, the sandbox then the record, so that awk reads
-## what those records say now. `kept`: the rows that have no such record, as they are, a row
-## whose file is gone among them; a row with no spawn id has the record that bears its session's name.
+## Of registry rows on stdin: `entries` for each row's own record, `kept` the rows that have none.
 AgentsToolsManagerSessionRecordEntries(){ ## the store, spawned; entries or kept -- stdin: registry rows
 	type AgentsToolsRegistryRowsEntry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 	local entriesStore="$1" entriesWant="$2" entriesLine entriesTracking entriesSession entriesSkip entriesSpawn entriesRest entriesFile
@@ -267,35 +213,7 @@ AgentsToolsManagerSessionRecordEntries(){ ## the store, spawned; entries or kept
 	return 0
 }
 
-## The one session an id names, for an operation that reads one session and never the
-## workspace: its rows of the spawned-sessions registry, measured, and as the list prints
-## them. The id is a session's, or a run's own: a session's id shows the session, and the own
-## id of a run that joined one shows the session that run belongs to, with that run chosen.
-## The founder's own id is its session's, so "run" as the third word takes the id as a run's
-## own alone. Into five variables of the caller: scopeSession, the session; scopeRun, the one
-## run chosen, `-` for every run of the session; scopeMeasured, the measured rows of the
-## session (measuredDated of AgentsToolsRegistryMeasureRows); scopeListed, its `session` row
-## and its `run` rows in the form and the order of the list; scopeControl, its control thread
-## as it was measured for that row (AgentsToolsManagerSessionControls), empty where it has none.
-##
-## A registry stores what the tooling needs to work fast, so the registries are read as they
-## lie, and only one session's rows are measured. A reader that passes by still updates what
-## it reads, and a read of a session holds every run of it that has a record now: a registry
-## is taken as it lies only while it holds its store as the store is now, and is rebuilt
-## first, once, where it does not (AgentsManagerSessionScope.awk). spawned-sessions: every
-## sandbox folder the store has and no other, each with as many record rows as it has record
-## files, every row of sixteen columns, and a row of the id. pending-replies: every ask by
-## its name and no other, and of each ask of the session the status its record says now. No
-## time is compared: a record added to a folder the session already has moves no time a row
-## names, and the shell's newer-than test counts whole seconds. What a record of the session
-## says is then read from the record itself, at every call, so a status that moved is never
-## old, and no registry is rebuilt for it; the state its control thread stored is read with
-## it, from the session's own folder. The cost: the names in the store are listed, one
-## folder a sandbox, and the records of the one session are read; no other record is opened.
-## A board item that starts or stops waiting on a reply is the one change not seen here: its
-## row is rebuilt by the next reader that rebuilds pending-replies, as the list does. Fails,
-## rc 1 and one line, where no record carries the id, or a registry cannot be rebuilt: the
-## line ends with what its caller then did not do, `nothing is shown` where it names none.
+## One session by its id or a run's own, into scopeSession, scopeRun, scopeMeasured, scopeListed, scopeControl. rc 1 said.
 AgentsToolsManagerSessionScope(){ ## the operation as it was called, the id, "run" where the id is a run's own alone (may be empty), what is not done on a failure (may be empty), "fresh" where the caller signals and so must read the process list now
 	type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 	type AgentsToolsRegistryRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
@@ -312,10 +230,7 @@ AgentsToolsManagerSessionScope(){ ## the operation as it was called, the id, "ru
 			if AgentsToolsRegistrySpawnedSessionsRebuild ; then scopeFresh="yes" ; else scopeFresh="failed" ; fi
 		fi
 		while [ "$scopeFresh" != "failed" ] ; do
-			## `fresh` or `stale`, whether the registry holds every sandbox folder and every record
-			## file the store has now; then, where a row carries the id, the run chosen, the
-			## session, and the rows of that session as they stand in the file. The store is
-			## listed by the shell, a name each, and no file of it is opened.
+			## `fresh` or `stale`, then the run, the session and its rows; the store is listed by name and no file of it opened.
 			scopePicked="$( { printf '%s\n' "$scopeStore"/*/ ; printf '%s\n' "$scopeStore"/*/*.spawn.md ; } \
 				| MDAT_MANAGER_ID="$scopeId" MDAT_MANAGER_STORE="$scopeStore/" LC_ALL=C awk -v scopeMode=runs -v ownOnly="${scopeOwn:+1}" \
 					-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk" -f "$scopeLib/manager/AgentsManagerSessionScope.awk" "$scopeFile" - 2>/dev/null )" || scopePicked=""
@@ -330,8 +245,7 @@ AgentsToolsManagerSessionScope(){ ## the operation as it was called, the id, "ru
 	if [ "$scopeFresh" != "failed" ] && [ -n "$scopePicked" ] ; then
 		scopeRun=${scopePicked%%"$scopeNl"*} ; scopePicked=${scopePicked#*"$scopeNl"}
 		scopeSession=${scopePicked%%"$scopeNl"*} ; scopeRows=${scopePicked#*"$scopeNl"}
-		## The asks' registry, by the same comparison: an ask of the session carries the session's
-		## id or the own id of one of its runs.
+		## The asks' registry by the same comparison: an ask carries the session's id or a run's own.
 		scopeIds=" $scopeSession "
 		while read -r scopeTracking scopeSkip scopeSkip scopeSkip scopeSkip scopeSkip scopeSkip scopeSpawn scopeRest ; do
 			[ -z "$scopeSpawn" ] || [ "$scopeSpawn" = "-" ] || scopeIds="$scopeIds$scopeSpawn "
@@ -351,12 +265,7 @@ AgentsToolsManagerSessionScope(){ ## the operation as it was called, the id, "ru
 		echo "⛔ ERROR: $MDSC_CMD $scopeOp: no record of this workspace carries '$scopeId' as $scopeRest -- $scopeNot" >&2
 		return 1
 	fi
-	## What each record of the session says now, by the registry's own reader of a record, in
-	## place of what its row said when the registry was built: a status that moved, a date
-	## set, a name given since. A row with no record to find by its name, its spawn id unknown
-	## or its file gone, stands as the registry has it.
-	## The state its control thread stored is read with them, from the session's own folder,
-	## where it is a file.
+	## Each record is read now, so a moved status or name is never old; a row with no record stands as the registry has it.
 	scopeState=""
 	AgentsSessionMarkerFileInto scopeState "$scopeSession" control/state || scopeState=""
 	scopeReread="$( {
@@ -364,18 +273,15 @@ AgentsToolsManagerSessionScope(){ ## the operation as it was called, the id, "ru
 			AgentsToolsManagerSessionRecordEntries "$scopeStore" entries <<< "$scopeRows"
 		} | LC_ALL=C awk -v registryRows=spawned -v registryColumns=17 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsRegistryHeaderRows.awk" )"
 	scopeRows="$( AgentsToolsManagerSessionRecordEntries "$scopeStore" kept <<< "$scopeRows" )$scopeNl$scopeReread"
-	## The one measuring of a row takes a registry file: the rows of this session alone, in a
-	## file of this call's own, so that no other session is measured for it.
+	## The measuring takes a registry file: this session's rows alone go into one of this call's own.
 	mkdir -p "$MMDAPP/.local/temp" && scopeTemp="$( mktemp "$MMDAPP/.local/temp/mdat-manager-session.XXXXXX" )" || {
 		echo "⛔ ERROR: $MDSC_CMD $scopeOp: could not create a scratch file under $MMDAPP/.local/temp -- $scopeNot" >&2
 		return 1
 	}
-	printf '%s\n' "$scopeRows" > "$scopeTemp"
-	AgentsToolsRegistryMeasureRows "$scopeTemp" "" "" 17 "$scopeNow"
+	printf '%s\n' "$scopeRows" > "$scopeTemp" && AgentsToolsRegistryMeasureRows "$scopeTemp" "" "" 17 "$scopeNow" || { rm -f "$scopeTemp" ; return 1 ; }
 	rm -f "$scopeTemp"
 	scopeMeasured="$measuredDated"
-	## Grouped, ordered and named as the list does it, by the list's own awk; its counters row,
-	## the last, counts this session alone and is no row of a read.
+	## Grouped and named by the list's own awk; its counters row counts one session and is dropped.
 	scopeControl="$( AgentsToolsManagerSessionControls "$scopeSession" )"
 	type AgentsSessionRunFacts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	scopeListed="$( printf '%s' "$scopeMeasured" \
@@ -388,21 +294,12 @@ AgentsToolsManagerSessionScope(){ ## the operation as it was called, the id, "ru
 	return 0
 }
 
-## One session, or one run of it, in full: the rows --manager-session-read prints and the Dispatcher's
-## --session-record (DistroAgentsDispatcher.fn.sh) prints, the one function both call. The records and
-## the stores of that one session are read, never another's.
-## THE CHECKLISTS OF A SESSION'S MEMBERS, for its summary : `checklist <session> <member> <line>`, a row a line of each
-## member's list, read where its run keeps it (the folder of a record of the session), else in the session's store. A member once.
-## The id given is a session's or a run's: a run read gives the list of its own member, and that is what its Summary shows.
-## The runs of the session are its rows in the spawned-sessions registry, and a run's record is found
-## by its spawn id, the one reading of that (AgentsToolsSpawnRecord). The sandbox root is
-## never walked here a second way: a list of sessions that greps every record costs a session list
-## the whole tree, every ten seconds.
+## `checklist <session> <member> <line>` rows of a session's members, each once; records by spawn id, never a walk.
 AgentsToolsManagerSessionChecklistRows(){ ## session id
-	type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
 	local listSpawn listRecord listSpawned="" listSessions=""
 	AgentsSpawnedStoreDirInto listSpawned "${MMDAPP:-}" || return 0
 	AgentsSessionStoreDirInto listSessions "${MMDAPP:-}" || return 0
+	type AgentsToolsSpawnRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunRecords.include"
 	{
 		printf '%s\n' "$listSpawned/$1/-"
 		while IFS= read -r listSpawn ; do
@@ -421,7 +318,7 @@ AgentsToolsManagerSessionChecklistRows(){ ## session id
 				listPairs="$listPairs$listMember"$'\t'"$listFile"$'\n'
 			done
 		done
-		listPairs="$( printf '%s' "$listPairs" | LC_ALL=C awk -F'\t' '!seen[$1]++' )"
+		listPairs="$( printf '%s' "$listPairs" | LC_ALL=C awk -F'\t' '!listSeen[$1]++' )"
 		while IFS=$'\t' read -r listMember listFile ; do
 			[ -n "$listFile" ] || continue
 			while IFS= read -r listLine || [ -n "$listLine" ] ; do
@@ -456,11 +353,7 @@ AgentsToolsManagerSessionReadRows(){ ## the operation as it was called, the id, 
 	return 0
 }
 
-## The end of one run's transcript, read over all its parts: `cut` or `whole` on the first
-## line, whether anything of the transcript is left out, then the fewest whole events at its
-## end that hold at least the lines asked for (AgentsManagerSessionTranscript.awk, tail). Only
-## the last parts are opened, as many as hold those lines; where the text taken starts inside
-## a body whose head line stands before it, more is taken. rc 1 for a run with no transcript.
+## The end of a run's transcript: `cut` or `whole`, then the fewest whole events holding the lines asked. rc 1 none.
 AgentsToolsManagerTranscriptTail(){ ## spawn id, lines
 	local tailWant="$2" tailParts=() tailPart tailFrom tailTotal tailCount tailTake tailBefore tailText
 	type AgentsTranscriptParts > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
@@ -474,7 +367,7 @@ AgentsToolsManagerTranscriptTail(){ ## spawn id, lines
 		while [ "$tailFrom" -gt 0 ] && [ "$tailTotal" -lt "$tailTake" ] ; do
 			tailFrom=$(( tailFrom - 1 ))
 			tailCount="$( awk 'END { print NR + 0 }' "${tailParts[$tailFrom]}" 2>/dev/null )"
-			case "$tailCount" in ''|*[!0123456789]*) tailCount=0 ;; esac
+			case "$tailCount" in ''|*[!0-9]*) tailCount=0 ;; esac
 			tailTotal=$(( tailTotal + tailCount ))
 		done
 		tailBefore=0

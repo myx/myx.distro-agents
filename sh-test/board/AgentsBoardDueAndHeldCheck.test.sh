@@ -130,7 +130,7 @@ rigDueSection(){
 
 rigWindowSeconds="$( rigWindow )"
 case "$rigWindowSeconds" in
-	''|*[!0123456789]*) rigWindowSeconds="" ;;
+	''|*[!0-9]*) rigWindowSeconds="" ;;
 esac
 rigStampForward="$( rigStamp 600 )"
 rigStampBehind="$( rigStamp -600 )"

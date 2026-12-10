@@ -126,14 +126,14 @@ rigSlackEscapes(){ ## log file
 
 rigWithin(){ ## value, ceiling
 	case "$1" in
-		''|*[!0123456789]*) printf 'not-a-number-%s' "$1" ; return 0 ;;
+		''|*[!0-9]*) printf 'not-a-number-%s' "$1" ; return 0 ;;
 	esac
 	[ "$1" -le "$2" ] || { printf 'over-%s-by-%s' "$2" "$(( $1 - $2 ))" ; return 0 ; }
 	printf 'within-%s' "$2"
 }
 rigAtLeast(){ ## value, floor
 	case "$1" in
-		''|*[!0123456789]*) printf 'not-a-number-%s' "$1" ; return 0 ;;
+		''|*[!0-9]*) printf 'not-a-number-%s' "$1" ; return 0 ;;
 	esac
 	[ "$1" -ge "$2" ] || { printf 'under-%s' "$2" ; return 0 ; }
 	printf 'at-least-%s' "$2"

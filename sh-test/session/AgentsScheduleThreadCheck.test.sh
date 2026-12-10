@@ -51,7 +51,7 @@ rigThreadEnd(){
 	[ -f "$rigWs/.local/agents/schedule-thread/thread.lock" ] || return 0
 	endLine="$( cat "$rigWs/.local/agents/schedule-thread/thread.lock" 2> /dev/null )" || return 0
 	endPid="${endLine%% *}"
-	case "$endPid" in ''|*[!0123456789]*) return 0 ;; esac
+	case "$endPid" in ''|*[!0-9]*) return 0 ;; esac
 	rigProcSignalWithChildren KILL "$endPid" 2> /dev/null || :
 	return 0
 }
@@ -131,7 +131,7 @@ rigThreadPid(){
 	[ -f "$rigWs/.local/agents/schedule-thread/thread.lock" ] || return 0
 	pidLine="$( cat "$rigWs/.local/agents/schedule-thread/thread.lock" 2> /dev/null )" || return 0
 	pidNow="${pidLine%% *}"
-	case "$pidNow" in ''|*[!0123456789]*) return 0 ;; esac
+	case "$pidNow" in ''|*[!0-9]*) return 0 ;; esac
 	kill -0 "$pidNow" 2> /dev/null || return 0
 	printf '%s\n' "$pidNow"
 }

@@ -57,8 +57,8 @@ The body of this member's armed `# Maintainer Notes`. Read it when that file is 
   variable, and the path, the trap and the removal sites go with it.
 - A file declares `#!/bin/sh`, and the mechanism that runs it evaluates its body inside a bash script.
   It is held to the bash standard: the shebang is inert text, and the mechanism is what settles it.
-- A comment is accurate, durable and forty lines long. It fails the quantity check and moves to the
-  package's own `MAGIC.md`, its content never having been the problem.
+- A comment is accurate, durable and forty lines long. It fails the quantity check and is cut to its limit, its content never having been the problem. It is
+  never moved whole into the package's `MAGIC.md`: a design gotcha in it becomes one named entry there.
 
 ## Librarian Comments
 

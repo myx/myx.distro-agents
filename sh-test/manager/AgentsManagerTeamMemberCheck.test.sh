@@ -13,12 +13,13 @@ rigRefuse(){
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerTeamMemberCheck )" || exit 1
+rigMachine=""
+trap 'chmod -R u+rwX -- "$rigTmp" "$rigMachine" 2> /dev/null ; rm -rf -- "$rigTmp" "$rigMachine"' EXIT
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## The other workspaces stand outside .local/agents/scratch/: no folder there is a workspace of a machine.
 mkdir -p "$MMDAPP/.local/temp" || rigRefuse "the workspace has no .local/temp for the other workspaces of the rig"
 rigMachine="$( mktemp -d "$MMDAPP/.local/temp/AgentsManagerTeamMemberCheck.XXXXXXXX" )" || rigRefuse "no folder could be made for the other workspaces of the rig"
 rigMachine="$( cd "$rigMachine" && pwd -P )" || exit 1
-trap 'chmod -R u+rwX -- "$rigTmp" "$rigMachine" 2> /dev/null ; rm -rf -- "$rigTmp" "$rigMachine"' EXIT
 rigWs="$rigTmp/ws-here" ; rigFar="$rigMachine/ws-far" ; rigHome="$rigTmp/home"
 rigAgents="$rigWs/.local/agents"
 rigShared="$rigHome/.agents/magic-team"
@@ -558,6 +559,8 @@ done
 rigAssert "control: every secret of the rig stands in a scope file of a workspace a call here read the settings of" "$( for rigSecret in $rigSecrets ; do cat "$rigWs/.local/.agents"/*.agent.env "$rigFar/.local/.agents"/*.agent.env | LC_ALL=C grep -c -F -e "$rigSecret" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "yyyyyyy"
 rigAssert "no secret of the rig stands whole anywhere in what the calls of this check printed, on either stream" "$rigLeaks of $( LC_ALL=C awk 'END { print ( NR > 100 ) ? "many-lines" : "too-few-lines" ; }' "$rigTmp/all.printed" )" "0 of many-lines"
 rigAssert "no run of this check issued a request" "$( [ -s "$rigTmp/curl.calls" ] && echo requested || echo 0 )" "0"
+"$rigTmp/bin/curl" control < /dev/null || :
+rigAssert "control: a request would have been logged" "$( rigWhole "$rigTmp/curl.calls" control )" "1"
 
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ MANAGER TEAM MEMBER CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1

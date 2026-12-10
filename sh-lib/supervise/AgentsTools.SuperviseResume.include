@@ -50,7 +50,7 @@ AgentsToolsSuperviseResume(){ ## [--workspace <path>]...
 	type AgentsSessionMarked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	type AgentsToolsSpawnRuns > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 		resumeWait="${SUPERVISE_RESUME_SECONDS:-${DUTY_RESTART_SECONDS:-300}}"
-	case "$resumeWait" in ''|*[!0123456789]*) resumeWait=300 ;; esac
+	case "$resumeWait" in ''|*[!0-9]*) resumeWait=300 ;; esac
 	resumeNow="$( date +%s )"
 	resumeWho="${MDAT_SPAWN_AGENT:-magic-coordinator}"
 	type AgentsToolsTeamDataRootOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataRoot.include"
@@ -94,7 +94,7 @@ AgentsToolsSuperviseResume(){ ## [--workspace <path>]...
 					"${resumeRun:0:8}" "$resumeMember" "$resumeKilledAt" ; continue ;;
 			esac
 			## The moment it ended is the record's own last write, as the duty's restart reads it: its mtime.
-			case "$resumeEnded" in ''|*[!0123456789]*) continue ;; esac
+			case "$resumeEnded" in ''|*[!0-9]*) continue ;; esac
 			resumeAge=$(( resumeNow - resumeEnded ))
 			[ "$resumeAge" -lt 0 ] && resumeAge=0
 			[ "$resumeAge" -ge "$resumeWait" ] || { printf 'held %s %s %s ended %ss ago, inside the %ss sleep\n' "${resumeWs##*/}" \

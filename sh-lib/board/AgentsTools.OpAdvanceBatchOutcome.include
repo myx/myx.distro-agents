@@ -106,7 +106,7 @@
 		priorRoundEpoch="$( AgentsToolsBoardItemEpoch "$priorRound" )"
 		roundRecorded=0
 		case "$priorRoundEpoch" in
-			''|*[!0123456789]*) ;;
+			''|*[!0-9]*) ;;
 			*) [ "$(( priorRoundEpoch + agentsBoardStaleWindowSeconds ))" -le "$( date +%s )" ] || roundRecorded=1 ;;
 		esac
 		if [ "$roundRecorded" = 1 ] \

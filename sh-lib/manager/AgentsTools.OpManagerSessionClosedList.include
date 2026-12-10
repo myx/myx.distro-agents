@@ -12,7 +12,7 @@ type AgentsToolsManagerSessionClosedRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx
 		while [ $# -gt 0 ] ; do
 			case "$1" in
 				--page)
-					case "${2:-}" in ''|*[!0123456789]*) echo "⛔ ERROR: $MDSC_CMD $listOp: --page takes a number of a page, got: ${2:-nothing}" >&2 ; set +e ; return 1 ;; esac
+					case "${2:-}" in ''|*[!0-9]*) echo "⛔ ERROR: $MDSC_CMD $listOp: --page takes a number of a page, got: ${2:-nothing}" >&2 ; set +e ; return 1 ;; esac
 					listPage="$2"
 					shift 2
 				;;

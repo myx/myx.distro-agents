@@ -94,8 +94,8 @@ AgentsToolsSessionControlRelease(){
 		[ -f "$controlDir/release.$releaseSpawn" ] || printf '%s\n0\n' "$releaseNow" > "$controlDir/release.$releaseSpawn" 2> /dev/null
 		releaseSeen="" ; releaseCalled=""
 		{ read -r releaseSeen ; read -r releaseCalled ; } 2> /dev/null < "$controlDir/release.$releaseSpawn"
-		case "$releaseSeen" in ''|*[!0123456789]*) releaseSeen="$releaseNow" ;; esac
-		case "$releaseCalled" in ''|*[!0123456789]*) releaseCalled=0 ;; esac
+		case "$releaseSeen" in ''|*[!0-9]*) releaseSeen="$releaseNow" ;; esac
+		case "$releaseCalled" in ''|*[!0-9]*) releaseCalled=0 ;; esac
 		## The accept's own dismissal is given its time first: the run ends by it in seconds, where its Wait reads it.
 		[ "$(( releaseNow - releaseSeen ))" -ge "$controlClosing" ] || continue
 		[ "$(( releaseNow - releaseCalled ))" -ge "$controlClosing" ] || continue

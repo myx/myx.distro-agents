@@ -39,7 +39,7 @@
 		## page and legitimate; a --limit of 0 asks for nothing.
 		if [ -n "$boardStartAt" ] ; then
 			case "$boardStartAt" in
-				*[!0123456789]*)
+				*[!0-9]*)
 					printf '%s\n' "⛔ ERROR: $MDSC_CMD --$boardContext: --start-at not a number: $boardStartAt" >&2
 					set +e ; return 1
 				;;
@@ -47,7 +47,7 @@
 		fi
 		if [ -n "$boardLimit" ] ; then
 			case "$boardLimit" in
-				*[!0123456789]*|0)
+				*[!0-9]*|0)
 					printf '%s\n' "⛔ ERROR: $MDSC_CMD --$boardContext: --limit not above zero: $boardLimit" >&2
 					set +e ; return 1
 				;;

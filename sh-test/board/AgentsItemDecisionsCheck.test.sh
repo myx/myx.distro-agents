@@ -13,9 +13,9 @@ rigRefuse(){
 [ -f "$rigTool" ] || rigRefuse "the tool is not at the origin this workspace resolves: $rigTool"
 [ -f "$rigHarness" ] || rigRefuse "the harness is not at the origin this workspace resolves: $rigHarness"
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
-rigTmp="$( rigTempDir AgentsItemDecisionsCheck )" || exit 1
 ## Calls here start the rig's schedule thread, a detached process: it is ended before the tree goes.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends its threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
+rigTmp="$( rigTempDir AgentsItemDecisionsCheck )" || exit 1
 trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigStore="$rigTmp/ws/.local/agents/pending"
 rigBoard="$rigTmp/data/board"
@@ -366,7 +366,7 @@ rigAnswerAsked(){ ## reply text, replying account (default URIGOWNER), seconds t
 		## Newest first: a row that leaves an older readback open must not take this answer.
 		for answerFile in $( ls -t "$rigStore"/*.md 2> /dev/null ) "" ; do
 			[ -n "$answerFile" ] || break
-			[ "$( rigField "$answerFile" status )" = reply-pending ] && LC_ALL=C grep -q '^decision-kind	' "${answerFile%.md}.fields" 2> /dev/null && [ -n "$( rigField "$answerFile" question-ts )" ] && break
+			[ "$( rigField "$answerFile" status )" = reply-pending ] && LC_ALL=C grep -q $'^decision-kind\t' "${answerFile%.md}.fields" 2> /dev/null && [ -n "$( rigField "$answerFile" question-ts )" ] && break
 		done
 		[ -z "$answerFile" ] || break
 		sleep 1 ; answerLeft=$(( answerLeft - 1 ))
@@ -419,6 +419,7 @@ rigDid1="$( rigAskedId dask1 )"
 rigAssert "asked: nothing recorded yet, and said so" "$rigRc:$( rigAskedLines ):$( LC_ALL=C grep -c "^DECISION-ASKED $rigDid1 human-owner: " "$rigTmp/dask1" )" 0:0:1
 rigAssert "a readback on the item, keeping its kind" "$( rigField "$rigStore/$rigDid1.md" kind ):$( rigField "$rigStore/$rigDid1.md" item ):$( rigField "$rigStore/$rigDid1.md" status ):$( LC_ALL=C awk -F'\t' '$1 == "decision-kind" { print $2 ; }' "$rigStore/$rigDid1.fields" 2> /dev/null )" "readback:$rigAsked:reply-pending:resolved"
 rigAssert "the exact text is what was posted"        "$( LC_ALL=C grep -c -F 'The rig asks before it records.' "$RIG_SCENARIO/post.$( cat "$RIG_SCENARIO/posts" 2> /dev/null )" 2> /dev/null )" 1
+rigAssert "and the curl log names a post, so the no-post counts above can fail" "$( LC_ALL=C awk '$0 == "chat.postMessage" { postSeen = 1 ; } END { print postSeen ? "logged" : "none" ; }' "$RIG_CURL_LOG" )" logged
 rigAnswerAsked "yes"
 ## Its asker is gone: another member's read of the thread takes the answer, and the decision lands.
 rigDecOp dread1 --intern-op-escalation-read magic-coordinator "$rigDid1"
@@ -476,16 +477,6 @@ echo "-- a party asked through the operation: its own yes lands the line --"
 ## The identity cache’s first line is its lock generation, written empty so the rig’s rows are the ones read.
 mkdir -p "$rigTmp/ws/.local/agents/cache"
 printf '%s\n' "$( printf '' | LC_ALL=C cksum )" 'magic-coordinator=UCOORD0001=-=-=-=-' > "$rigTmp/ws/.local/agents/cache/slack-identities.cache"
-rigReadbackField(){ ## readback id, field -- an ask that never opened reads empty
-	[ -n "$1" ] || return 0
-	local rbFile="$rigStore/$1.md" ; [ -f "$rbFile" ] || rbFile="$rigStore/closed/$1.md"
-	[ -f "$rbFile" ] || return 0
-	rigField "$rbFile" "$2"
-}
-rigReadbackSlots(){ ## readback id -- its own fields, wherever the record now sits
-	[ -n "$1" ] || return 0
-	cat "$rigStore/$1.fields" "$rigStore/closed/$1.fields" 2> /dev/null
-}
 rigMemberParty="task-20261008T2100Z-rig-member-party"
 printf -- '---\ntype: task\nowner: magic-tester\nreview-by: magic-coordinator\n---\n\n# Rig member party\n' > "$rigBoard/running/$rigMemberParty.md"
 rigAnswerAccount="UCOORD0001"
@@ -515,8 +506,8 @@ rigDecOp celsewhere1 --record-decision --team-member "$rigMember" "$rigContactEl
 rigContactElsewhereId="$( rigAskedId celsewhere1 )"
 rigAnswerAsked "yes" URIGPROJA 8 || :
 rigDecOp celseread1 --intern-op-escalation-read magic-coordinator "$rigContactElsewhereId" || :
-rigContactUpId="$( rigReadbackSlots "$rigContactElsewhereId" | LC_ALL=C awk -F'\t' '$1 == "escalated" && ! escalatedSeen++ { print $2 ; }' )"
-rigAssert "the same contact outside that scope lands nothing, and goes up to the human-owner" "$( rigPartyLines "$rigContactElsewhere" ):$( [ -n "$rigContactUpId" ] && echo up ):$( rigReadbackField "$rigContactUpId" address-to )" "0:up:human-owner"
+rigContactUpId="$( cat "$rigStore/$rigContactElsewhereId.fields" "$rigStore/closed/$rigContactElsewhereId.fields" 2> /dev/null | LC_ALL=C awk -F'\t' '$1 == "escalated" && ! escalatedSeen++ { print $2 ; }' )"
+rigAssert "the same contact outside that scope lands nothing, and goes up to the human-owner" "$( rigPartyLines "$rigContactElsewhere" ):$( [ -n "$rigContactUpId" ] && echo up ):$( [ -z "$rigContactUpId" ] || rigField "$rigStore/$rigContactUpId.md" address-to )" "0:up:human-owner"
 rigAnswerAccount="" ; rigAnswerWait=""
 echo "-- confirmed by one who cannot decide it: it goes up to the human-owner, and his answer lands it --"
 rigAssert "asked of the human-owner, nothing goes up" "$( cat "$rigStore/$rigDid1.fields" "$rigStore/closed/$rigDid1.fields" 2> /dev/null | LC_ALL=C grep -c '^decision-escalate' )" 0

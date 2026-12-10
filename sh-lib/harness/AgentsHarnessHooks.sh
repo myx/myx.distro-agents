@@ -147,8 +147,8 @@ AgentsHarnessHooksRefusalInto(){ ## variable the caller emptied, tool name, raw 
 			hookReadLimit="${harnessArgV_limit-}"
 			hookReadPath="${harnessArgV_file_path-}"
 			[ -n "$hookReadPath" ] || hookReadPath="${harnessArgV_path-}"
-			case "$hookReadOffset" in ''|*[!0123456789]*) hookReadOffset="" ;; esac
-			case "$hookReadLimit" in ''|*[!0123456789]*) hookReadLimit="" ;; esac
+			case "$hookReadOffset" in ''|*[!0-9]*) hookReadOffset="" ;; esac
+			case "$hookReadLimit" in ''|*[!0-9]*) hookReadLimit="" ;; esac
 			AgentsHarnessContextEscapeInto hookFirstEsc "$hookReadPath" ; hookInputJson='{"file_path":"'"$hookFirstEsc"'"'"${hookReadOffset:+,\"offset\":$hookReadOffset}${hookReadLimit:+,\"limit\":$hookReadLimit}"'}'
 		;;
 		Write|Edit)

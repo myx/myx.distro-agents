@@ -36,7 +36,7 @@ AgentsToolsSeenLog(){ ## member, target, identity:account, ok|failed, the reason
 ## has it already. Quiet; rc 0 always.
 AgentsWaitSessionReceivedNote(){ ## member, <conversation>:<ts> of the message
 	local noteTs="${2##*:}"
-	case "$noteTs" in ''|*[!0123456789.]*|.*|*.) return 0 ;; esac
+	case "$noteTs" in ''|*[!0-9.]*|.*|*.) return 0 ;; esac
 	[ -n "${1:-}" ] && mkdir -p "${MMDAPP:-/nonexistent}/.local/agents/schedule/seen" 2> /dev/null || return 0
 	printf '%s\n' "$noteTs" >> "$MMDAPP/.local/agents/schedule/seen/$1.session" 2> /dev/null || :
 	return 0
@@ -46,7 +46,7 @@ AgentsToolsSeenReact(){ ## member, <conversation>:<ts> of the message
 	local seenMember="$1" seenTarget="$2" seenTs seenDir seenAccount seenIdentity seenRc seenDiag seenReason seenActor
 	seenTs="${seenTarget##*:}"
 	case "$seenTs" in
-		''|*[!0123456789.]*|.*|*.) return 1 ;;
+		''|*[!0-9.]*|.*|*.) return 1 ;;
 	esac
 	[ -n "$seenMember" ] && [ "${seenTarget%:*}" != "$seenTarget" ] || return 1
 	seenDir="${MMDAPP:-/nonexistent}/.local/agents/schedule/seen/$seenMember"
