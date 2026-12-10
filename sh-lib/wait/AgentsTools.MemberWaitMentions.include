@@ -289,7 +289,7 @@ AgentsWaitProbeMentions(){
 	while IFS= read -r probeLine ; do
 		probeWord="${probeLine%% *}"
 		case "$probeLine" in "$probeWord | "*) ;; *) continue ;; esac
-		case "$probeWord" in ''|*[!0-9.]*|.*|*.|*.*.*) continue ;; esac
+		case "$probeWord" in ''|*[!0123456789.]*|.*|*.|*.*.*) continue ;; esac
 		probeNewest="$probeWord"
 	done <<< "$probeKept"
 	[ -z "$probeNewest" ] || probeNewest="$probeNewest"$'\n'
@@ -331,7 +331,8 @@ AgentsWaitAddressedAsks(){ ## member, floor (a ts or epoch seconds; empty for no
 	[ ! -f "$askShown" ] || { IFS= read -r -d '' askShownList < "$askShown" ; } 2> /dev/null || :
 	askShownList=" ${askShownList//$'\n'/ } "
 	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
-	for askFile in $( AgentsToolsPendingKeys files 'status: reply-pending' ) ; do
+	## Read a line a record, never word-split: a workspace path may hold a space.
+	while IFS= read -r askFile ; do
 		[ -f "$askFile" ] || continue
 		askFront=0 askPending="" askTo="" askOwner="" askTs="" askChannel="" askThread="" askQuestion="" askWant=""
 		{ while IFS= read -r askLine || [ -n "$askLine" ] ; do
@@ -358,14 +359,14 @@ AgentsWaitAddressedAsks(){ ## member, floor (a ts or epoch seconds; empty for no
 		[ -n "$askPending" ] || continue
 		case " $askTo " in *" $askMember "*) ;; *) continue ;; esac
 		[ "$askOwner" != "$askMember" ] || continue
-		case "$askTs" in [0-9]*.[0-9]*) ;; *) continue ;; esac
+		case "$askTs" in [[:digit:]]*.[[:digit:]]*) ;; *) continue ;; esac
 		if [ -n "$askFloor" ] && ! AgentsWaitTsNewer "$askTs" "$askFloor" ; then
 			case "$askShownList" in *" ${askFile##*/} "*) continue ;; esac
 		fi
 		case "$askShownList" in *" ${askFile##*/} "*) ;; *) { mkdir -p "${askShown%/*}" && printf '%s\n' "${askFile##*/}" >> "$askShown" ; } 2> /dev/null || : ;; esac
 		printf '# in %s:%s\n' "$askChannel" "$askThread"
 		printf '%s | %s | [ask: %s] %s\n' "$askTs" "$askOwner" "${askFile##*/}" "${askQuestion:0:300}"
-	done
+	done <<< "$( AgentsToolsPendingKeys files 'status: reply-pending' )"
 	return 0
 }
 

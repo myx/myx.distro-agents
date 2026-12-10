@@ -42,8 +42,8 @@ AgentsToolsScheduleStartFailed(){ ## key, the start's output
 	printf '%s\n' "$failCount" > "$failStore/$1.fails" 2> /dev/null || :
 	[ "$failCount" -ge "$failLimit" ] || return 0
 	[ ! -f "$failStore/$1.escalated" ] || return 0
-	failWhy="$( printf '%s\n' "$2" | LC_ALL=C awk '/ERROR/ && ! errorAt { errorAt = NR ; } errorAt && NR <= errorAt + 4' | LC_ALL=C tr -s '\n' ' ' | LC_ALL=C cut -c1-600 )"
-	[ -n "$failWhy" ] || failWhy="$( printf '%s\n' "$2" | LC_ALL=C grep -v '^[[:space:]]*$' | LC_ALL=C tail -n 1 | LC_ALL=C cut -c1-200 )"
+	failWhy="$( printf '%s\n' "$2" | LC_ALL=C awk '/ERROR/ && ! errorAt { errorAt = NR ; } errorAt && NR <= errorAt + 4 { whyText = whyText $0 " " ; } END { gsub( / +/, " ", whyText ) ; printf "%s", substr( whyText, 1, 600 ) ; }' )"
+	[ -n "$failWhy" ] || failWhy="$( printf '%s\n' "$2" | LC_ALL=C awk 'NF { lastLine = $0 ; } END { printf "%s", substr( lastLine, 1, 200 ) ; }' )"
 	[ -n "$failWhy" ] || failWhy="it printed nothing"
 	if AgentsToolsScheduleStartEscalate "$1" "$failCount" "$failWhy" ; then
 		: > "$failStore/$1.escalated" 2> /dev/null || :
@@ -57,7 +57,7 @@ AgentsToolsScheduleStartEscalate(){ ## key, failures in a row, the last failure'
 	## rc 0 is the filing's own status, read from the tool and never from its words: a refusal is never a filed inquiry.
 	if ! escSaid="$( printf '# Inquiry: the schedule cannot start %s\n\nThe start of `%s` failed %s times in a row on %s. The schedule holds it for %s minutes, then tries again. While it is held, what it starts stays down.\n\n## The last failure\n\n%s\n\n## Next step\n\nFind the cause and fix it. A start that succeeds clears the hold. Until the hold ends, nothing starts this key.\n' \
 		"$1" "$1" "$2" "${MMDAPP##*/}" "$escHold" "$3" \
-		| bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" --upsert-inbox-inquiry magic-coordinator "inquiry-$( date -u +%Y%m%dT%H%M%SZ )-schedule-cannot-start-$( printf '%s' "$1" | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C tr -c 'a-z0-9' '-' | LC_ALL=C sed -e 's/--*/-/g' -e 's/^-//' -e 's/-$//' | cut -c1-50 ).md" 2>&1 )" ; then
+		| bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsItems.fn.sh" --upsert-inbox-inquiry magic-coordinator "inquiry-$( date -u +%Y%m%dT%H%M%SZ )-schedule-cannot-start-$( printf '%s' "$1" | LC_ALL=C awk '{ slugText = tolower( $0 ) ; gsub( /[^a-z0-9]+/, "-", slugText ) ; sub( /^-/, "", slugText ) ; sub( /-$/, "", slugText ) ; print substr( slugText, 1, 50 ) ; }' ).md" 2>&1 )" ; then
 		echo "schedule: the inquiry on the failing start of $1 could not be filed, so the key is not held and the next failure files it again: $( printf '%s\n' "$escSaid" | LC_ALL=C awk '/ERROR/ && errorLine == "" { errorLine = $0 ; } NF { lastLine = $0 ; } END { whyText = errorLine != "" ? errorLine : lastLine ; print substr( whyText != "" ? whyText : "it printed nothing", 1, 300 ) ; }' )" >&2
 		return 1
 	fi
@@ -66,7 +66,7 @@ AgentsToolsScheduleStartEscalate(){ ## key, failures in a row, the last failure'
 
 ## rc 0 while the key is held; an expired hold is lifted with its count.
 AgentsToolsScheduleStartHeld(){ ## key
-	local heldStore="$MMDAPP/.local/agents/schedule/starting" heldHold="${MDAT_SCHEDULE_START_FAILS_HOLD_MINUTES:-360}" heldAt heldNow
+	local heldStore="$MMDAPP/.local/agents/schedule/starting" heldHold="${MDAT_SCHEDULE_START_FAILS_HOLD_MINUTES:-360}" heldAt
 	case "$heldHold" in ''|*[!0123456789]*|0) heldHold=360 ;; esac
 	[ -f "$heldStore/$1.escalated" ] || return 1
 	## A hold older than this thread judged code it no longer runs, so the key is probed once.
@@ -74,11 +74,10 @@ AgentsToolsScheduleStartHeld(){ ## key
 		rm -f "$heldStore/$1.escalated" "$heldStore/$1.fails" 2> /dev/null
 		return 1
 	fi
-	heldNow="${agentsSchedulePassNow:-$( date +%s )}"
 	type AgentsToolsFileMtimeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FileMtime.include"
 	AgentsToolsFileMtimeInto heldAt "$heldStore/$1.escalated" || heldAt=0
 	case "$heldAt" in ''|*[!0123456789]*) heldAt=0 ;; esac
-	[ $(( heldNow - heldAt )) -lt $(( heldHold * 60 )) ] || { rm -f "$heldStore/$1.escalated" "$heldStore/$1.fails" 2> /dev/null ; return 1 ; }
+	[ $(( ${agentsSchedulePassNow:-$( date +%s )} - heldAt )) -lt $(( heldHold * 60 )) ] || { rm -f "$heldStore/$1.escalated" "$heldStore/$1.fails" 2> /dev/null ; return 1 ; }
 	return 0
 }
 
@@ -174,7 +173,7 @@ AgentsToolsScheduleSpawn(){ ## key, the arguments of --spawn-session...
 			case "$spawnDutySession" in ''|*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*) spawnDutySession="" ;; esac
 		;;
 	esac
-	mkdir -p "$spawnStore" 2> /dev/null || return 1
+	[ -d "$spawnStore" ] || mkdir -p "$spawnStore" 2> /dev/null || return 1
 	! AgentsToolsScheduleStartBlocked "$spawnKey" || return 1
 	( set -C ; : > "$spawnStore/$spawnKey" ) 2> /dev/null || return 1
 	(
@@ -217,14 +216,14 @@ AgentsToolsScheduleSpawnReport(){
 	local reportStore="$MMDAPP/.local/agents/schedule/starting" reportFile reportKey reportRc reportWhy reportHeld reportFails reportKept=""
 	## Caps by bytes without splitting a UTF-8 character, and says when it cut.
 	local reportCapAwk='
-		BEGIN { contFirst = sprintf( "%c", 128 ) ; contLast = sprintf( "%c", 191 ) ; }
-		{
-			totalBytes = length( $0 )
-			if ( totalBytes <= capBytes ) { print ; next ; }
+		function capSay( capText,    contFirst, contLast, totalBytes, keptBytes, afterByte ) {
+			contFirst = sprintf( "%c", 128 ) ; contLast = sprintf( "%c", 191 ) ;
+			totalBytes = length( capText )
+			if ( totalBytes <= capBytes ) { print capText ; return ; }
 			keptBytes = capBytes
-			afterByte = substr( $0, keptBytes + 1, 1 )
-			while ( keptBytes > 0 && afterByte >= contFirst && afterByte <= contLast ) { keptBytes-- ; afterByte = substr( $0, keptBytes + 1, 1 ) ; }
-			printf "%s[truncated: %d of %d bytes]\n", substr( $0, 1, keptBytes ), keptBytes, totalBytes
+			afterByte = substr( capText, keptBytes + 1, 1 )
+			while ( keptBytes > 0 && afterByte >= contFirst && afterByte <= contLast ) { keptBytes-- ; afterByte = substr( capText, keptBytes + 1, 1 ) ; }
+			printf "%s[truncated: %d of %d bytes]\n", substr( capText, 1, keptBytes ), keptBytes, totalBytes
 		}
 	'
 	## Held keys are said each pass, so the log shows why nothing starts them.
@@ -242,11 +241,11 @@ AgentsToolsScheduleSpawnReport(){
 		IFS= read -r reportRc < "$reportFile" || reportRc=1
 		## A lock refusal means the routine already runs: a wait, not a failure.
 		if [ "$reportRc" != 0 ] && LC_ALL=C grep -q -F 'the routine is already running: its locking document' "$reportStore/$reportKey.out" 2> /dev/null ; then
-			printf 'schedule: the start of %s waits: %s\n' "$reportKey" "$( LC_ALL=C grep -m 1 -F 'the routine is already running' "$reportStore/$reportKey.out" | LC_ALL=C awk -v capBytes=300 "$reportCapAwk" )"
+			printf 'schedule: the start of %s waits: %s\n' "$reportKey" "$( LC_ALL=C awk -v capBytes=300 "$reportCapAwk"' index( $0, "the routine is already running" ) && ! capDone++ { capSay( $0 ) ; }' "$reportStore/$reportKey.out" )"
 		elif [ "$reportRc" != 0 ] ; then
 			## The error line is anchored at the line head, so a marker quoted mid-line is not taken.
-			reportWhy="$( LC_ALL=C grep -m 1 -A 4 -E '^([A-Za-z0-9_.-]+: )*(⛔ )?ERROR:' "$reportStore/$reportKey.out" 2> /dev/null | LC_ALL=C tr -s '\n' ' ' | LC_ALL=C awk -v capBytes=600 "$reportCapAwk" )"
-			[ -n "$reportWhy" ] || reportWhy="$( LC_ALL=C grep -v '^[[:space:]]*$' "$reportStore/$reportKey.out" 2> /dev/null | LC_ALL=C tail -n 1 | LC_ALL=C awk -v capBytes=200 "$reportCapAwk" )"
+			reportWhy="$( LC_ALL=C awk -v capBytes=600 "$reportCapAwk"' /^([A-Za-z0-9_.-]+: )*(⛔ )?ERROR:/ && ! errorAt { errorAt = NR ; } errorAt && NR <= errorAt + 4 && $0 != "" { whyText = whyText $0 " " ; } END { capSay( whyText ) ; }' "$reportStore/$reportKey.out" 2> /dev/null )"
+			[ -n "$reportWhy" ] || reportWhy="$( LC_ALL=C awk -v capBytes=200 "$reportCapAwk"' NF { lastLine = $0 ; } END { capSay( lastLine ) ; }' "$reportStore/$reportKey.out" 2> /dev/null )"
 			[ -n "$reportWhy" ] || reportWhy="it printed nothing, exit $reportRc"
 			reportKept="$reportStore/$reportKey.failed.out"
 			mv -f "$reportStore/$reportKey.out" "$reportKept" || reportKept="$reportStore/$reportKey.out"
@@ -481,7 +480,7 @@ AgentsToolsScheduleTeamTags(){ ## the members to look for, spaced; force (yes|no
 	[ ! -f "$teamStore/team-channel" ] || read -r teamAt teamFloor < "$teamStore/team-channel" || :
 	case "$teamAt" in ''|*[!0123456789]*) teamAt="" ;; esac
 	[ "${2:-no}" = yes ] || [ -z "$teamAt" ] || [ $(( teamNow - teamAt )) -ge 60 ] || return 0
-	mkdir -p "$teamStore/tags" 2> /dev/null || return 0
+	[ -d "$teamStore/tags" ] || mkdir -p "$teamStore/tags" 2> /dev/null || return 0
 	[ -n "$teamFloor" ] || teamFloor="$teamNow.000000"
 	## Ids are taken before the read, which can rewrite their cache.
 	for teamMember in $1 ; do
@@ -494,11 +493,11 @@ AgentsToolsScheduleTeamTags(){ ## the members to look for, spaced; force (yes|no
 		teamId="${teamIdList#* $teamMember=}" ; teamId="${teamId%% *}"
 		type AgentsToolsTrackingDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.include"
 		## Own posts are not dropped: root run and duty share one sender word, and each must wake the other.
-		teamHit="$( printf '%s\n' "$teamOut" | AgentsToolsTrackingDrop "$teamMember" | MEMBER="$teamMember" MEMBER_ID="$teamId" FLOOR="$teamFloor" LC_ALL=C awk '
+		teamHit="$( printf '%s\n' "$teamOut" | AgentsToolsTrackingDrop "$teamMember" | TAG_MEMBER="$teamMember" TAG_MEMBER_ID="$teamId" TAG_FLOOR="$teamFloor" LC_ALL=C awk '
 			/^[0-9]+\.[0-9]+ \| / {
-				if ( $1 + 0 <= ENVIRON["FLOOR"] + 0 ) next
-				if ( ENVIRON["MEMBER_ID"] != "" && index( $0, "<@" ENVIRON["MEMBER_ID"] ">" ) > 0 ) { hitTs = $1 ; if ( index( $0, "[sender: " ) == 0 && $0 !~ /:[a-z0-9_+-]+: \*_[a-z0-9-]+_\*/ ) humanTs = $1 ; }
-				else if ( index( $0, "@" ENVIRON["MEMBER"] ) > 0 ) { hitTs = $1 ; if ( index( $0, "[sender: " ) == 0 && $0 !~ /:[a-z0-9_+-]+: \*_[a-z0-9-]+_\*/ ) humanTs = $1 ; }
+				if ( $1 + 0 <= ENVIRON["TAG_FLOOR"] + 0 ) next
+				if ( ENVIRON["TAG_MEMBER_ID"] != "" && index( $0, "<@" ENVIRON["TAG_MEMBER_ID"] ">" ) > 0 ) { hitTs = $1 ; if ( index( $0, "[sender: " ) == 0 && $0 !~ /:[a-z0-9_+-]+: \*_[a-z0-9-]+_\*/ ) humanTs = $1 ; }
+				else if ( index( $0, "@" ENVIRON["TAG_MEMBER"] ) > 0 ) { hitTs = $1 ; if ( index( $0, "[sender: " ) == 0 && $0 !~ /:[a-z0-9_+-]+: \*_[a-z0-9-]+_\*/ ) humanTs = $1 ; }
 			}
 			END { print hitTs "\t" humanTs ; }' )"
 		AgentsToolsScheduleTagNote "$teamMember" "${teamHit%%$'\t'*}" "${teamHit#*$'\t'}"
@@ -560,13 +559,13 @@ AgentsToolsScheduleTagNote(){ ## member, ts found (may be empty), the newest of 
 	if [ -n "${3:-}" ] ; then
 		[ ! -f "$MMDAPP/.local/agents/schedule/tags-person/$1" ] || read -r noteHuman < "$MMDAPP/.local/agents/schedule/tags-person/$1" || :
 		case "${noteHuman%%.*}" in ''|*[!0123456789]*) noteHuman=0 ;; esac
-		[ "${3%%.*}" -le "${noteHuman%%.*}" ] || { mkdir -p "$MMDAPP/.local/agents/schedule/tags-person" 2> /dev/null && printf '%s\n' "$3" > "$MMDAPP/.local/agents/schedule/tags-person/$1" ; }
+		[ "${3%%.*}" -le "${noteHuman%%.*}" ] || { { [ -d "$MMDAPP/.local/agents/schedule/tags-person" ] || mkdir -p "$MMDAPP/.local/agents/schedule/tags-person" 2> /dev/null ; } && printf '%s\n' "$3" > "$MMDAPP/.local/agents/schedule/tags-person/$1" ; }
 	fi
 	[ -n "$2" ] || return 0
 	[ ! -f "$MMDAPP/.local/agents/schedule/tags/$1" ] || read -r noteOld < "$MMDAPP/.local/agents/schedule/tags/$1" || :
 	case "${noteOld%%.*}" in ''|*[!0123456789]*) noteOld=0 ;; esac
 	[ "${2%%.*}" -gt "${noteOld%%.*}" ] || return 0
-	mkdir -p "$MMDAPP/.local/agents/schedule/tags" 2> /dev/null && printf '%s\n' "$2" > "$MMDAPP/.local/agents/schedule/tags/$1"
+	{ [ -d "$MMDAPP/.local/agents/schedule/tags" ] || mkdir -p "$MMDAPP/.local/agents/schedule/tags" 2> /dev/null ; } && printf '%s\n' "$2" > "$MMDAPP/.local/agents/schedule/tags/$1"
 }
 
 ## Prints the later of the scheduler's pointer and the session's read pointer into the member's tags.
@@ -592,7 +591,7 @@ AgentsToolsScheduleTagGive(){ ## member
 	local giveTag=""
 	[ ! -f "$MMDAPP/.local/agents/schedule/tags/$1" ] || read -r giveTag < "$MMDAPP/.local/agents/schedule/tags/$1" || :
 	[ -n "$giveTag" ] || return 0
-	mkdir -p "$MMDAPP/.local/agents/schedule/handed" 2> /dev/null && printf '%s\n' "$giveTag" > "$MMDAPP/.local/agents/schedule/handed/$1"
+	{ [ -d "$MMDAPP/.local/agents/schedule/handed" ] || mkdir -p "$MMDAPP/.local/agents/schedule/handed" 2> /dev/null ; } && printf '%s\n' "$giveTag" > "$MMDAPP/.local/agents/schedule/handed/$1"
 }
 
 ## Keeps the previous pointer for the new duty's scan, so a mention between two duties is read.
@@ -600,7 +599,7 @@ AgentsToolsScheduleTagCarry(){ ## member
 	local carryFrom=""
 	[ ! -f "$MMDAPP/.local/agents/schedule/handed/$1" ] || read -r carryFrom < "$MMDAPP/.local/agents/schedule/handed/$1" || :
 	case "${carryFrom%%.*}" in ''|*[!0123456789]*) return 0 ;; esac
-	mkdir -p "$MMDAPP/.local/agents/schedule/handed-from" 2> /dev/null && printf '%s\n' "$carryFrom" > "$MMDAPP/.local/agents/schedule/handed-from/$1"
+	{ [ -d "$MMDAPP/.local/agents/schedule/handed-from" ] || mkdir -p "$MMDAPP/.local/agents/schedule/handed-from" 2> /dev/null ; } && printf '%s\n' "$carryFrom" > "$MMDAPP/.local/agents/schedule/handed-from/$1"
 }
 
 ## rc 0 where the member holds a tag newer than its pointer and than the optional instant.
@@ -619,7 +618,7 @@ AgentsToolsScheduleDmTags(){ ## the members within their flags to look for, spac
 	local dmRosterTtl dmKeptAt dmKeptTemp dmStale dmRefresh dmParallel dmWork dmDue="" dmNotReached="" dmPids dmPid dmAlive dmRunning dmTotals dmOfMember dmOfConv dmOfIdentity dmOfAuth dmOfFloor dmOfId dmOfTagged dmOfRead dmReadIdx dmReadConv dmReadIdentity dmReadWho dmReadFloor dmFound=0
 	[ -n "$1$2" ] || return 0
 	dmNow="${agentsSchedulePassNow:-$( date +%s )}"
-	mkdir -p "$dmStore/dms" "$dmStore/dm-looked" "$dmStore/dm-roster" 2> /dev/null || return 0
+	{ [ -d "$dmStore/dms" ] && [ -d "$dmStore/dm-looked" ] && [ -d "$dmStore/dm-roster" ] ; } || mkdir -p "$dmStore/dms" "$dmStore/dm-looked" "$dmStore/dm-roster" 2> /dev/null || return 0
 	## Stamped with the look's own moment, since a long pass clock would make an old look read fresh.
 	dmStamp="$( date +%s )" || dmStamp="$dmNow"
 	dmBudget="${MDAT_SCHEDULE_DM_BUDGET_SECONDS:-60}" dmBegan="$SECONDS" dmLeft=""
@@ -649,17 +648,16 @@ AgentsToolsScheduleDmTags(){ ## the members within their flags to look for, spac
 		## The kept roster serves unless forced; a failed read is never kept.
 		dmRoster="" dmKeptAt="" dmStale=""
 		if [ "${3:-no}" != "yes" ] && [ -f "$dmStore/dm-roster/$dmMember" ] ; then
-			read -r dmKeptAt < "$dmStore/dm-roster/$dmMember" || dmKeptAt=""
+			{ read -r dmKeptAt || dmKeptAt="" ; IFS= read -r -d '' dmRoster || : ; } < "$dmStore/dm-roster/$dmMember"
 			case "$dmKeptAt" in ''|*[!0123456789]*) dmKeptAt="" ;; esac
 			if [ -n "$dmKeptAt" ] ; then
-				dmRoster="$( LC_ALL=C sed 1d "$dmStore/dm-roster/$dmMember" 2> /dev/null )" || :
 				[ $(( dmNow - dmKeptAt )) -lt "$dmRosterTtl" ] || dmStale=yes
 			fi
 		fi
 		## A stale roster serves now and is reread beside the look, one reader a member.
 		if [ -n "$dmStale" ] ; then
 			dmRefresh="$dmStore/dm-roster/.$dmMember.reading"
-			[ -z "$( find "$dmRefresh" -maxdepth 0 -mmin +5 2> /dev/null )" ] || rm -rf "$dmRefresh"
+			[ ! -d "$dmRefresh" ] || [ -z "$( find "$dmRefresh" -maxdepth 0 -mmin +5 2> /dev/null )" ] || rm -rf "$dmRefresh"
 			if mkdir "$dmRefresh" 2> /dev/null ; then
 				type DistroAgentsTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 				( dmFresh="" dmFreshTemp=""
@@ -868,7 +866,7 @@ AgentsToolsScheduleDutyCache(){ ## spawn record
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	cacheFile="$( AgentsToolsFrontmatterKey "$1" output-file )"
 	[ -n "$cacheFile" ] && [ -f "$cacheFile" ] || { printf 'unknown\n' ; return 0 ; }
-	case "$( LC_ALL=C grep -a -F 'shared prefix -- round 1 ' "$cacheFile" 2> /dev/null | tail -n 1 )" in
+	case "$( LC_ALL=C awk 'index( $0, "shared prefix -- round 1 " ) { lastLine = $0 ; } END { print lastLine ; }' "$cacheFile" 2> /dev/null )" in
 		*'round 1 read '*) printf 'read\n' ;;
 		*'round 1 wrote '*|*'round 1 cached nothing'*) printf 'nothing\n' ;;
 		*) printf 'unknown\n' ;;
@@ -935,8 +933,8 @@ AgentsToolsScheduleDutyLifetime(){ ## the duty's spawn record, member, whether t
 			type AgentsToolsScheduleClock > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleCommon.include"
 			read -r lifeNow lifeOffset lifeRest <<< "$( AgentsToolsScheduleClock )"
 			lifeNextStart="$( AgentsToolsScheduleNextWorkStart "$lifeNow" "$lifeOffset" )"
-			case "$lifeCacheLife:$lifeCacheTurns" in
-				*[!0123456789:]*|:*|*:) ;;
+			case "$lifeCacheRound:$lifeCacheLife:$lifeCacheTurns" in
+				*[!0123456789:]*|:*|*::*|*:) ;;
 				*)
 					if [ "$lifeRead" != read ] ; then
 						lifeLimit=0 ; lifeWhy="its last wake did not read its cache, so no keeping is shown cheaper"
@@ -965,7 +963,7 @@ AgentsToolsScheduleDayFirst(){ ## ask|record
 	case "$dayNow:$dayInto" in *[!0123456789:]*) return 0 ;; esac
 	dayStart=$(( dayNow - dayInto ))
 	if [ "$1" = "record" ] ; then
-		mkdir -p "${dayStore%/*}" 2> /dev/null && printf '%s\n' "$dayStart" > "$dayStore" 2> /dev/null
+		{ [ -d "${dayStore%/*}" ] || mkdir -p "${dayStore%/*}" 2> /dev/null ; } && printf '%s\n' "$dayStart" > "$dayStore" 2> /dev/null
 		return 0
 	fi
 	dayKept="" ; { IFS= read -r dayKept < "$dayStore" ; } 2> /dev/null || :
@@ -984,15 +982,14 @@ AgentsToolsScheduleStartedDutyRecords(){
 
 ## Keeps the work-duty sessions by the flags (MAGIC.md, "The schedule include: starting the duties").
 AgentsToolsScheduleWorkDuty(){ ## [variable name: filled with each part's seconds]
-	local dutyFlags dutyWork=no dutyCoordinator=no dutyMember dutyDir dutyAllowed dutyRecord dutyLook="" dutyLookOut="" dutyWhy="" dutyTeamIds="" dutyStale dutyPace="" dutyOwners dutyUrgent="" dutyMagic="" dutyNow dutyVacation dutyInbox="" dutyRoutine dutyKeptRoutine dutyKeptSession dutyKeptRecord dutyHold=""
+	local dutyFlags dutyWork=no dutyCoordinator=no dutyMember dutyDir dutyAllowed dutyRecord dutyLook="" dutyLookOut="" dutyWhy="" dutyTeamIds="" dutyStale dutyOwners dutyUrgent="" dutyMagic="" dutyNow dutyVacation dutyInbox="" dutyRoutine dutyKeptRoutine dutyKeptSession dutyKeptRecord dutyHold=""
 	## A step called alone is a pass of its own, with its own one refusal line.
 	[ -n "${agentsSchedulePassNow:-}" ] || agentsScheduleStartsRefused=""
 	AgentsToolsScheduleStartsAllowed || return 0
 	## The pace is said once, so a slow machine shows; each part's seconds go to the pass's overrun line.
 	local dutyAt="$SECONDS" dutyTimes=""
 	type AgentsToolsSchedulePaceText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/schedule/AgentsTools.ScheduleFlags.include"
-	dutyPace="$( AgentsToolsSchedulePaceText )"
-	printf '%s\n' "$dutyPace"
+	AgentsToolsSchedulePaceText
 	dutyTimes="pace $(( SECONDS - dutyAt ))s" ; dutyAt="$SECONDS"
 	## The duties are the pass's first starter; pending items read this marker after them.
 	agentsSchedulePassStarted=""
@@ -1103,7 +1100,7 @@ AgentsToolsScheduleWorkDuty(){ ## [variable name: filled with each part's second
 			[ ! -f "$MMDAPP/.local/agents/schedule/duty-session/$dutyMember" ] || read -r dutyKept < "$MMDAPP/.local/agents/schedule/duty-session/$dutyMember" || :
 			type AgentsToolsDutyKeptTagFold > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 			[ -z "$dutyKept" ] || AgentsToolsDutyKeptTagFold "$dutyMember" "$dutyKept"
-			rm -f "$MMDAPP/.local/agents/schedule/duty-session/$dutyMember" 2> /dev/null || :
+			[ ! -f "$MMDAPP/.local/agents/schedule/duty-session/$dutyMember" ] || rm -f "$MMDAPP/.local/agents/schedule/duty-session/$dutyMember" 2> /dev/null || :
 			agentsScheduleTagsSub=tags-person AgentsToolsScheduleTagNews "$dutyMember" || continue
 		fi
 		dutyRoutine="$( AgentsToolsScheduleDutyRoutine "$dutyMember" "$dutyDir" "$dutyAllowed" )"
@@ -1180,7 +1177,7 @@ AgentsToolsScheduleWorkDuty(){ ## [variable name: filled with each part's second
 			done
 		fi
 		if AgentsToolsScheduleSpawn "work-duty.$dutyMember" --session-thread:event-track --routine "$dutyRoutine" ${dutyRequest:+--conversation "$dutyRequest"} "$dutyMember" ; then
-			mkdir -p "$MMDAPP/.local/agents/schedule/duty" 2> /dev/null && date +%s > "$MMDAPP/.local/agents/schedule/duty/$dutyMember"
+			{ [ -d "$MMDAPP/.local/agents/schedule/duty" ] || mkdir -p "$MMDAPP/.local/agents/schedule/duty" 2> /dev/null ; } && date +%s > "$MMDAPP/.local/agents/schedule/duty/$dutyMember"
 			AgentsToolsScheduleTagCarry "$dutyMember"
 			AgentsToolsScheduleTagGive "$dutyMember"
 			printf 'work-duty: started the duty of %s%s\n' "$dutyMember" "$dutyWhy"
@@ -1237,7 +1234,7 @@ AgentsToolsScheduleImportantEmergency(){
 AgentsToolsScheduleEmergencyConfirm(){ ## the emergency item's file name
 	local confirmItem="$1" confirmStore="$MMDAPP/.local/agents/schedule/emergency-confirm" confirmTtl=3600
 	[ -n "$confirmItem" ] || return 0
-	mkdir -p "$confirmStore" 2> /dev/null || return 0
+	[ -d "$confirmStore" ] || mkdir -p "$confirmStore" 2> /dev/null || return 0
 	[ ! -e "$confirmStore/$confirmItem" ] || return 0
 	( set -C ; : > "$confirmStore/$confirmItem" ) 2> /dev/null || return 0
 	if ! printf 'An emergency item arrived in the coordinator%s incoming (%s). Confirm the emergency to set the emergency flag.\n' "'s" "$confirmItem" \
@@ -1328,10 +1325,10 @@ AgentsToolsScheduleLearningStep(){
 	fi
 	{ read -r stepLooker < "$stepMark/pid" ; } 2> /dev/null || stepLooker=""
 	case "$stepLooker" in
-		''|*[!0123456789]*) [ -z "$( find "$stepMark" -maxdepth 0 -mmin +10 2> /dev/null )" ] || rm -rf "$stepMark" ;;
+		''|*[!0123456789]*) [ ! -d "$stepMark" ] || [ -z "$( find "$stepMark" -maxdepth 0 -mmin +10 2> /dev/null )" ] || rm -rf "$stepMark" ;;
 		*) kill -0 "$stepLooker" 2> /dev/null && return 0 ; rm -rf "$stepMark" ;;
 	esac
-	mkdir -p "${stepMark%/*}" 2> /dev/null || return 0
+	[ -d "${stepMark%/*}" ] || mkdir -p "${stepMark%/*}" 2> /dev/null || return 0
 	mkdir "$stepMark" 2> /dev/null || return 0
 	( AgentsToolsScheduleLearning ; rm -rf "$stepMark" ) < /dev/null &
 	printf '%s\n' "$!" > "$stepMark/pid" 2> /dev/null || :
@@ -1343,7 +1340,7 @@ AgentsToolsScheduleLearning(){
 	local learnStore="$MMDAPP/.local/agents/schedule/learned" learnIndex="$MMDAPP/.local/agents/closed-sessions.index" learnAt="" learnChunk="" learnFailed=""
 	local learnOn=no learnFlags="" learnSeq learnId learnMember learnRoutine learnHost learnEnded learnWord learnStart learnTokens learnRuns learnRun learnRecord
 	local learnMembers learnOnly learnText learnFile learnReflected="" learnSpawned="" learnRecords=() LC_ALL=C
-	mkdir -p "$learnStore" 2> /dev/null || return 0
+	[ -d "$learnStore" ] || mkdir -p "$learnStore" 2> /dev/null || return 0
 	[ -s "$learnIndex" ] || return 0
 	{ IFS= read -r learnAt < "$learnStore/.closed-at" ; } 2> /dev/null || learnAt=""
 	case "$learnAt" in *[!0123456789]*) learnAt="" ;; esac
@@ -1375,7 +1372,7 @@ AgentsToolsScheduleLearning(){
 				[ ! -f "$learnRecord" ] || learnRecords+=( "$learnRecord" )
 			done
 		done
-		[ "${#learnRecords[@]}" = 0 ] || learnMembers="$( awk 'FNR == 1 { inFront = ( $0 == "---" ) ; next ; } inFront && $0 == "---" { inFront = 0 ; next ; } inFront && index( $0, "owner: " ) == 1 && ! seenOwner[substr( $0, 8 )]++ { printf "%s ", substr( $0, 8 ) ; }' "${learnRecords[@]}" 2> /dev/null )" || :
+		[ "${#learnRecords[@]}" = 0 ] || learnMembers="$( LC_ALL=C awk 'FNR == 1 { inFront = ( $0 == "---" ) ; next ; } inFront && $0 == "---" { inFront = 0 ; next ; } inFront && index( $0, "owner: " ) == 1 && ! seenOwner[substr( $0, 8 )]++ { printf "%s ", substr( $0, 8 ) ; }' "${learnRecords[@]}" 2> /dev/null )" || :
 		learnOnly=yes
 		for learnMember in $learnMembers ; do
 			[ "$learnMember" = magic-librarian ] || learnOnly=no
@@ -1384,7 +1381,7 @@ AgentsToolsScheduleLearning(){
 		type AgentsSlackLearnMarked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackSenderMark.include"
 		if ! AgentsSlackLearnMarked "$learnId" ; then
 			## The inboxes are read once a look, at the first session that needs them.
-			[ -n "$learnReflected" ] || learnReflected=$'\n'"$( LC_ALL=C grep -r -h --include='reflection-*.md' -E '^from-session: ' "${MDAT_DATA_ROOT:-/nonexistent}/inboxes" 2> /dev/null )"$'\n'
+			[ -n "$learnReflected" ] || learnReflected=$'\n'"$( LC_ALL=C grep -r -h --include='reflection-*.md' -E '^from-session: ' "${MDAT_DATA_ROOT:-/nonexistent}/inboxes" 2> /dev/null || : )"$'\n'
 			case "$learnReflected" in
 				*$'\n'"from-session: $learnId"$'\n'*) ;;
 				*)
@@ -1531,7 +1528,11 @@ AgentsToolsScheduleStartPending(){
 			case "$pendEpoch" in ''|*[!0123456789]*) ;; *) [ "$pendEpoch" -le "$pendNow" ] || { AgentsToolsScheduleSkipSay "$pendName" recheck-not-due "start-pending: $pendName is not started yet: its recheck date $pendRecheck is not due" "$pendNow" ; continue ; } ;; esac
 		fi
 		pendRoutine="$( AgentsToolsBoardItemHandler "$pendFile" 2> /dev/null )" || continue
-		pendRoutine="$( printf '%s\n' "$pendRoutine" | LC_ALL=C awk -F '\t' '$1 == "routine" && ! routineSeen++ { print $2 ; }' )"
+		pendRoutine=$'\n'"$pendRoutine"
+		case "$pendRoutine" in
+			*$'\nroutine\t'*) pendRoutine="${pendRoutine#*$'\nroutine\t'}" ; pendRoutine="${pendRoutine%%[$'\t\n']*}" ;;
+			*) pendRoutine="" ;;
+		esac
 		case "$pendRoutine" in ''|-) continue ;; esac
 		case "$pendRoutine" in
 			*.verify.routine.md*)
@@ -1567,7 +1568,11 @@ AgentsToolsScheduleStartPending(){
 					if AgentsReviewTools --intern-op-board-upsert-move-edit pending "$pendName" --from-state:pending \
 						--header:upsert:handler-routine:magic-team.epic-build.routine.md --context start-pending --log-verb:updated > /dev/null 2>&1 ; then
 						pendRoutine="$( AgentsToolsBoardItemHandler "$pendFile" 2> /dev/null )" || :
-						pendRoutine="$( printf '%s\n' "$pendRoutine" | LC_ALL=C awk -F '\t' '$1 == "routine" && ! routineSeen++ { print $2 ; }' )"
+						pendRoutine=$'\n'"$pendRoutine"
+						case "$pendRoutine" in
+							*$'\nroutine\t'*) pendRoutine="${pendRoutine#*$'\nroutine\t'}" ; pendRoutine="${pendRoutine%%[$'\t\n']*}" ;;
+							*) pendRoutine="" ;;
+						esac
 						printf 'start-pending: %s re-armed: its verify ran and nothing followed, so its build routine runs\n' "$pendName"
 					fi
 					case "$pendRoutine" in
@@ -1637,7 +1642,7 @@ AgentsToolsScheduleStartPending(){
 			continue
 		fi
 		pendOut="$( set -- --advance-to-running magic-coordinator "$pendName" --from-state:pending ; . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardAdvance.include" 2>&1 < /dev/null )" || {
-			printf 'start-pending: %s not moved to running, nothing started: %s\n' "$pendName" "$( printf '%s\n' "$pendOut" | LC_ALL=C awk '/ERROR|REFUS/ && ! faultSeen++' | LC_ALL=C cut -c1-300 )"
+			printf 'start-pending: %s not moved to running, nothing started: %s\n' "$pendName" "$( printf '%s\n' "$pendOut" | LC_ALL=C awk '/ERROR|REFUS/ && ! faultSeen++ { printf "%s", substr( $0, 1, 300 ) ; }' )"
 			continue
 		}
 		if [ -n "$pendInline" ] ; then
@@ -1714,14 +1719,13 @@ AgentsToolsScheduleRetestDrain(){
 	return 0
 }
 
-## Starts one detached drain of the board's Jira queue where an entry waits, so the site calls a queue's entries
-## make never hold the pass. The drain takes its own lock, so two of them never send one entry twice.
+## Starts one detached drain of the board's Jira queue where an entry waits, so the site calls a queue's entries make never hold the pass, and the drain takes its own lock, so no entry is sent twice.
 AgentsToolsScheduleBoardJiraDrain(){
 	local drainLog="$MMDAPP/.local/agents/schedule/board-jira-reflect.log" drainPid="" drainMonitor
 	[ -z "${agentsScheduleBoardJiraStarted:-}" ] || return 0
 	set -- "$MMDAPP/.local/agents/board-jira-reflect"/*
 	[ -f "${1:-}" ] || return 0
-	mkdir -p "${drainLog%/*}" 2> /dev/null && { printf '' >> "$drainLog" ; } 2> /dev/null || return 0
+	{ [ -d "${drainLog%/*}" ] || mkdir -p "${drainLog%/*}" 2> /dev/null ; } && { printf '' >> "$drainLog" ; } 2> /dev/null || return 0
 	## Own process group and HUP ignored, so the drain outlives the pass.
 	drainMonitor="$BASH_SUBSHELL:$-"
 	set -m

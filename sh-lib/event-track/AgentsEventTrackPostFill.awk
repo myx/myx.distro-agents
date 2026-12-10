@@ -50,7 +50,7 @@ function lastSlash( pathText,    slashAt, foundAt ) {
 	return foundAt ;
 }
 
-## A path as its last component, with its parent when that is 10 bytes or shorter.
+## A path as its last component, with its parent when that is short.
 function shortPath( pathText,    slashAt, baseText, parentText ) {
 	sub( /\/+$/, "", pathText ) ;
 	slashAt = lastSlash( pathText ) ;
@@ -857,7 +857,7 @@ END {
 			}
 			if ( boxAt == "" ) { boxAt = blockAt ; }
 			unitCount++ ;
-			## The subtitle, left out with a required slot empty; over 150 characters, the date alone.
+			## The subtitle, left out with a required slot empty; over Slack's limit for it, the date alone.
 			subtitleText = "" ;
 			if ( headSubject in subjectSubtitle ) {
 				fillMember = headWho ; fillDate = sldTokenAs( boxAt, subjectDateFormat[headSubject], "date-time" ) ;
@@ -873,7 +873,7 @@ END {
 			unitName[unitCount] = namePlain ;
 		}
 	}
-	## Into posts of at most 50 blocks, a box's children counted, cut between boxes.
+	## Into posts within Slack's block limit, a box's children counted, cut between boxes.
 	postTotal = 0 ; postBlocks = "" ; postWeight = 0 ; postLines = "" ; postNames = "" ;
 	for ( unitNo = 1 ; unitNo <= unitCount ; unitNo++ ) {
 		if ( postBlocks != "" && postWeight + unitWeight[unitNo] > 50 ) {

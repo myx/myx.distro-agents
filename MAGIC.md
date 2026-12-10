@@ -1673,8 +1673,83 @@ contracts are here.
 
 ### The Wait includes: the notes their comments held
 
-The shell lexes every comment of a file it sources, on every Wait. So `AgentsTools.MemberWait.include`, `AgentsTools.MemberWaitRun.include` and `AgentsTools.MemberWaitSources.include` keep one line a comment (S28.7).
+The shell lexes every comment of a file it sources, on every Wait. So `AgentsTools.MemberWait.include`, `AgentsTools.MemberWaitCore.include`, `AgentsTools.MemberWaitRun.include` and `AgentsTools.MemberWaitSources.include` keep one line a comment (S28.7).
 The longer text of each comment is kept below as it was written, under the code line it stood above. Code lines are quoted as they were when the notes moved.
+
+#### `AgentsTools.MemberWaitCore.include`
+
+- Above `agentsWaitCovered=""`
+
+~~~text
+The conversations and threads the other sources of this wait read, found from agentsWaitCoverSources (the
+wait's sources, set before it polls) when a post needs them, `?` until then: `<channel>` for a whole
+conversation, `<channel>:<thread>` for a thread, spaced.
+~~~
+
+- Above `AgentsWaitTsNewer(){ ## candidate, floor`
+
+~~~text
+Whether Slack ts (or epoch seconds) $1 is strictly newer than $2. Seconds as a number,
+microseconds as a fixed-width string, never a float -- the AgentsSlackThreadAnswers.awk rule.
+~~~
+
+- Above `agentsWaitImmediateGap=15`
+
+~~~text
+The TTL of a source. The timing of a source is a TTL and no interval: Wait loops, and a source whose previous check is
+still inside its own TTL is skipped on that pass. The TTLs are hardcoded, in seconds, and each is where its source is read:
+  - the session thread, read into the chat file (AgentsWaitChatTopUp) when no other source of the wait reads it: after 3, and 1
+    more for every 20 it has been quiet, from its newest message in the file, to 60 at most, so it is looked at ever more
+    rarely and stays watched;
+  - the replies to the run's own posts, a post at a time (AgentsWaitRepliesLookRead): 5, backing off linearly to a ceiling of
+    100 (20 times the base) once quiet reaches 1000 (200 times the base), never past it;
+  - the tags and mentions, and with them the team channel and the DMs they read (AgentsWaitProbeTagged): 15;
+  - a scan (AgentsWaitProbeScan): 300, how long an unchanged scan is left to stand. It is no floor on noticing a
+    message: a wake marker runs the scan at once (THE SCAN IS WOKEN AND NOT ON ITS TTL).
+The inbox, the board, a file and an ask are read at every pass, and so is a Slack source a caller names, at the divider of its
+kind (agentsWaitKindEvery, 1): the caller chose where to look. Email has no source of its own in Wait; its TTL, and Trello's, are in the table all the same,
+for the collection of the sources a scan reads.
+~~~
+
+- Above `agentsWaitImmediateGap=15`
+
+~~~text
+The immediate sources of a work-duty: its DMs, mentions and tags are read at the DM poll, never on the mentions' own 60 s TTL
+nor on the slow gap, which grows to 300 s. The poll is 15 s, and that is the longest a message for the member can wait.
+A plain session keeps every source's own TTL: its own thread and its open asks are its immediate sources, and both are read every round.
+~~~
+
+- Above `AgentsWaitFloorAdvance(){ ## session, source (slack:<channel>:<ts>:conversation), ts`
+
+~~~text
+Advances a stored wait's own floor for one slack:<channel>:<ts>:conversation source, to the ts the session's own
+floor (AgentsToolsSessionChatFloor, a tool return) just delivered on that same thread -- never backward
+(AgentsWaitTsNewer), and never where wait/state has no floor line for that exact source already: a source this
+wait never watched, or a session with no stored wait yet (no --wait-for-input of it ever ran), is left alone, so
+--wait-continue's "no stored wait" error is never changed by the floor's own side of this fix. Every other line of
+the file -- sources, addressee, include-own, mode, ttl, and every other source's own floor -- is kept untouched.
+~~~
+
+- Above `AgentsWaitOwnFile(){ ## a file a step of this wait wrote -- rc 0 while it is there`
+
+~~~text
+What a step of a wait wrote is there when the next step reads it. Where it is not -- the
+directory was taken from under the wait, or one file of it was -- the wait cannot tell an
+arrival from nothing: a rendering that is not there differs from every baseline, and was
+returned as RECEIVED with nothing in it, or its probes failed round after round and the
+wait stood deaf to its bound. So a step notes the first file it misses (AgentsWaitOwnFile),
+and the wait ends at once on WAIT-RESULT: ERROR and one line that names it. Nothing that
+arrived is taken as read by that: no floor moved, and the next wait reads from the same
+place. A directory that still stands is not removed then: it is kept as it stands, with
+`kept` saying what was missed and when, and its path is in that line.
+~~~
+
+- Above `AgentsWaitSeenDrop(){ ## the source's kind, its rendering file`
+
+~~~text
+A rendering without the person's messages this member was already handed (its seen claim, schedule/seen/<member>/<ts>): a source left with none renders empty and is no arrival.
+Only a wait that keeps state drops: an asking call and a collect keep to their own records. A section line waits for a message kept under it. Run in the wait's own scope.
+~~~
 
 #### `AgentsTools.MemberWait.include`
 
@@ -3256,7 +3331,7 @@ Standing decisions of the human-owner. Each holds until he changes it.
 
 ## For magic-developer
 
-- **A rig that copies this package alone fails every send, and the failure names a settings variable.** The copy's own siblings are invisible from that error, so the list below is the one thing a rig needs and cannot learn from the message. The general rule is `magic-developer/reference/code-craft.md:116`.
+- **A rig that copies this package alone fails every send, and the failure names a settings variable.** The copy's own siblings are invisible from that error, so the list below is the one thing a rig needs and cannot learn from the message. The general rule is `magic-developer/reference/code-craft.md`, "A check is code, and it is proven by its red".
 - **The packages this tree names** are `myx.distro-.local`, `myx.common`, `myx.distro-system`, `myx.distro-source`, `myx.distro-deploy` and `myx.distro-remote`. A count of files naming a package says nothing of the send path, so which of them a send specifically needs is unread.
 - **A cache folder of a direct conversation resolves through `AgentsToolsCommsCacheSlackDir`, and `AgentsToolsCommsCacheDir` names another folder there.** The generic call drops the reading account, so a DM resolves to `slack-<dm id>`. The real folder carries that account first: `slack-bot-<dm id>` as the bot, and `slack-<account user id>-<dm id>` as a member account. A rig that seeds the generic path seeds a folder no reader opens, which is why `rigOwnerCommsState` seeds through the slack-aware call. Measured 2026-11-23 01:35 +0200, at `sh-lib/comms/AgentsTools.CommsCache.include:24` and `:35`: a channel agrees under both calls, and both DM forms differ.
 
@@ -4692,7 +4767,7 @@ An item's members are its `restart-session` group, else its `owner` (`sh-lib/sch
 
 ## A comment states a durable fact, and one check holds it
 
-- **A comment states a durable fact or convention, and never narrates a run.** A red or green outcome, a date, and a state the code once had all stay out of it (`magic-developer/reference/code-craft.md:158`).
+- **A comment states a durable fact or convention, and never narrates a run.** A red or green outcome, a date, and a state the code once had all stay out of it (`magic-developer/reference/code-craft.md`, "Comments: quantity and content are two separate checks").
 - **The same rule reaches a builder in its brief skeleton** (`sh-lib/templates/epic-build-brief.document.format.md:50`).
 
 ## sh-lib/run/AgentsTools.RunLeft.include
@@ -7180,6 +7255,42 @@ See the check's assertion messages.
 
 See the check's assertion messages.
 
+## sh-lib/spawn/AgentsTools.SpawnProxySessionThreadOpen.include
+
+- Above `local rootTitle="$sessionCommentKept"`
+
+~~~text
+The team-channel root is not the tooling
+thread. One short human line, titled by --session-name-or-comment or
+else the routine's name and the member -- no id block, no host, no timestamps. That detail
+lives in the agent-log-thread's own session start post below.
+The root is the session's own post, seeded by the tooling, never a member's
+message: it names the session, by its name or comment, else its id, and who
+started it where that is known -- the member whose session brings the others in.
+Its text is its own template's (sh-lib/templates/session-thread.root.format.md),
+and the name, free text a caller chose, reaches Slack as itself
+(AgentsToolsSpawnProxySessionRootPost). The thread under it is the participants' own.
+Posted where this spawn runs, as its other settings are read: this workspace, so the
+token and the conversation are always one Slack's.
+The title is the session's own: the one its opening run gave it, read off its records where this run only joins it.
+A work-duty's root is posted in the owner's conversation and every other session's in the team's.
+~~~
+
+- Above `local rootStack="$routineStackLines"`
+
+~~~text
+The frames this session begins with, as its own record will carry them, so the opening post
+says the path the session starts on. Read from the session when it already has them.
+~~~
+
+- Above `if [ -n "$sessionThread" ] && { [ -n "$sessionJoined" ] || [ -n "$workDutyDispatchFile" ] || [ -n "$openRequestUsed" ] ; } ; then`
+
+~~~text
+Recorded at once as the session's, so the member brought in next finds it, and the
+session that brought this one in does (session-current, AgentsToolsSessionCurrentThreadFind).
+A duty records it for its own session too, which it starts alone and restarts into.
+~~~
+
 ## sh-lib/spawn/AgentsTools.SpawnProxyClose.include
 
 - A dismissal is the run's own `dismissed` mark in the session store, which its harness reads first, and a `DISMISSED` block in the session chat with ts `-`, which a waiting run reads at its tick. A restart takes a new spawn id and carries no mark.
@@ -7660,3 +7771,280 @@ See the check's assertion messages.
 ## What AgentsSpawnSupervisorHoldsCheck holds
 
 See the check's assertion messages.
+
+## The code-craft rules in this package's own names
+
+The general rules are in `magic-developer/reference/code-craft.md` and `shell.md`, each under its own name. These are the names, paths and checks they take in this package.
+
+- **A call to a package function loads that function's file where it is called**: `type F > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/<file>"`. Only the family's entry functions may be asked for optionally: the `DistroAgentsContext` bootstrap, as `myx.distro-source` does with `DistroSystemContext`, or a lazy tool entry that falls back to running the same tool script. Nobody sources a file with a dummy word (`--definitions-only`) to reach its functions. A library's operations run through its Run function.
+- **The call paths are a schedule pass, a Wait round, a permission gate, an ask, a tool call and a spawn start.** A new walk of a store on one is listed in `AgentsHotPathWalksCheck` with its reason, or it does not land.
+- **A subsystem has its own folder under `sh-lib/`**: `spawn/`, `schedule/`, `supervise/`, `undo/`, `routine/`, `event-track/`, `wait/`, `slack/`, `email/`, `google/`, `trello/`, `atlassian/`, `knowledge/`, `contacts/`, `grants/`, `board/`, `inbox/` and the rest.
+- **An include the MCP server sources on every request holds its tool list in one single-quoted string**, as `sh-lib/mcp/AgentsTools.InternMcpRequest.include` does. No apostrophe goes into that string, and an edit to such an include is followed by `bash -n` before the next tool call. The tool declarations of `AgentsOpenAiChatWire.sh` are one such string too, and `AgentsHarnessToolDeclarationsCheck` holds them.
+- **Inside tooling code a tool is reached through its loaded functions**: `Require ListDistroProjects ; Distro ListDistroProjects --select-all`. An operator, and a member at work, calls the command, `<Tool>.fn.sh --<operation>`.
+- **An include of another concern is that concern's contract**, whether `sh-lib/<concern>/*.include` or a shared awk file. The package is one subsystem, as the shared awk files and the distro index helpers show, and the breach scan carries no class for such a load.
+- **The stores are owned strictly**: `.local/agents/sessions/<id>/...`, `.local/agents/spawned/...`, the board, the inboxes, the vault. A store the package does not own belongs to the distro tooling.
+- **A store path is written literally where it is used**: `"$MMDAPP/.local/agents/sessions"`, `"$MDAT_DATA_ROOT/board"`, `"$MDLT_ORIGIN/..."`. No place function wraps it.
+- **A global takes its file's prefix**: `harnessX` in the harness, `agentsX` elsewhere.
+- **Before a function is inlined or removed, its callers are found by name in `sh-lib`, `sh-scripts` and `sh-test`.**
+- **The SOLID scan is `sh-test/solid/AgentsSolidBreachScan.sh`** (`--summary` for counts). The builder runs it on the tree the change touched, and its gate carries the rows beside live's. It reads `$MDLT_ORIGIN` when no root is given, so a default run reads live, not the copy. Its P0 classes come from `sh-test/solid/AgentsSolidContracts.py`: `unreached`, `silent-load`, `optional-call`, `dual-use`, `undefined-call`. `P6` is dead.
+- **A `foreign-store` row is a matching line, not a confirmed breach.** The class reads each line's code with its comments stripped, and prints one row for each foreign store the code names. So a store named in a printed message makes a row about a file the message never touched.
+- **A git diff is proved to apply with `patch --dry-run -p1 --forward`.**
+- **A check runs only through `sh-test/AgentsRunTests.sh`**, with `MDAT_SKILLSET_ROOT` set to the workspace's members. It builds its fixtures through `sh-test/check-fixtures/rig-owner-writes.include.sh`. It finds its subject by function name, or by a glob over `sh-lib/*/`. It calls an operation in the syntax `--help-syntax --<operation>` gives. Member operations take `--team-member <member>`, and the positional member is retired.
+- **`AgentsCommentAttributionCheck` is red on a rule's line that cites the ruling behind it.**
+- **The `WAIT-NEVER-READ` line is built by subtracting one list from another**, so a skip the wait takes prints the same words as a source that could not be read.
+- **An installer stops only where the services cannot be installed.** Everything configurable later (a missing checkout, key, credential or setting) is a `🙋 WARNING: <where>:` line, and the fragment exits 0. A stop is `⛔ ERROR: <where>:`. Both put the emoji first and name the step, and a guard names the missing variable.
+- **Untrusted heredoc content takes a checksummed delimiter**: `myx.distro-deploy`'s `( eval "$( cat << 'BLK_<cksum>' … )" )` is the family form to copy.
+
+## sh-lib/session/AgentsTools.InternSessionControl.include
+
+The design notes of the control thread, by the place in the file each belongs to.
+
+- **the head of the file** -- AgentsTools.InternSessionControl.include -- the control thread of one coworking session: a shell process of the tooling, a controller and monitor, no agent. The full contract -- the control/ layout (lock, pid, state, log, dead, gone, post.<run id>, takes, request, outcome), the state words, the tick, the end rules, and the death and request handling -- is in MAGIC.md section 12 (`--intern-session-control`). Sourced from DistroAgentsTools.fn.sh's `--intern-session-control` arm; needs $1/$@/$MDSC_CMD from dot-sourcing. A PAUSED RUN IS JUDGED BY NOTHING: the death reader of this thread asks the one pause flag reader.
+- **AgentsToolsSessionControlAgain** -- It takes no request until it is in place again: the shell that comes holds the trap of the wake only once it has set it, and says then what it takes. Emptied by this shell itself, with no process started.
+- **AgentsToolsSessionControlRefuse** -- One refusal at the start, said to the caller in one line: such a start is no thread, and is not put back.
+- **AgentsToolsSessionControlSay** -- Says one line. `event`: a line of the log of the thread, control/log, with its moment. `note`: never written, so that a tick that changes nothing writes nothing. A call of `--one` also says either to its caller, on standard error: it is a check by hand.
+- **AgentsToolsSessionControlOnce** -- The same, for a tick that could conclude nothing, or found nothing to set: said when the thread comes into that situation, and not again at every tick it lasts.
+- **AgentsToolsSessionControlRepoint** -- The input, the output and the errors of the thread: /dev/null and its own log, whatever it was started with. Where the log cannot be opened they are /dev/null, never its starter's.
+- **AgentsToolsSessionControlHolderLives** -- Whether the process a lock or a pid file names, `<pid> <start>`, is still that process. rc 0 it is. rc 1 it is not: no process has the number, or the one that has it began at another time, or it has ended and is only not collected yet. rc 2 it cannot be told: a process has the number and when it began could not be read; such a lock is left alone.
+- **AgentsToolsSessionControlLockHolder** -- The holder a session's control lock names: the lock file's own text, or the target of the link an older release made. Empty where it names nobody.
+- **AgentsToolsSessionControlLockTake** -- Takes the lock of the session for this process. rc 0 held, and controlTookOver names the holder it was taken over from, where it was. rc 1 another process holds it: controlHolder names it, and controlHolderTold is 2 where it could not be told whether that is still the thread. rc 2 the lock could not be made.
+- **AgentsToolsSessionControlLeave** -- Gives back what is this thread's own, and only that: its pid file first, then its lock. Its line in the reader's list goes with them, so a session that has ended costs a reader nothing.
+- **AgentsToolsSessionControlRows** -- The runs of one session, measured: the records of its kept list (AgentsToolsSpawnedSessionRecords), read by the registry's own reader of a record (AgentsRegistryHeaderRows.awk) and measured where a row's live and state are derived (AgentsToolsRegistryMeasureRows), so the thread and the list of sessions never disagree on which run is alive. No registry file is read or rebuilt, and nothing is written but a rows file of this thread's own under .local/temp. Into controlRows, sixteen words a row, and into controlRowsNames, the record files they were read from; rc 1 where the rows could not be made.
+- **AgentsToolsSessionControlJudge** -- What the rows of the session say, into controlSeen: `running`, a run of it is alive on this host, whatever its record says, as the list of sessions reads it; `finished`, none is and every record is closed; `foreign`, none is and every record still open is of another host, which nothing here can measure; `open`, none is and a record of this host, or one that names no host or no spawn, is still open; `none`, no record carries the id.
+- **AgentsToolsSessionControlJudge** -- A settled death, and a run that never started, read failed and are done with, not open: spawn-ended-without-close and spawn-failed are settled, as the registry reads them.
+- **AgentsToolsSessionControlLook** -- One read of the session, judged, into controlSeen. rc 0 it is. A read that is not sure judges nothing: rc 1 the records could not be read; rc 2 a record that was read before is there and cannot be read now, half written or cut, its name in controlBroken; rc 3 the process list of this host could not be read, so no run can be told alive or gone.
+- **AgentsToolsSessionControlLook** -- A record of the session keeps its name and its session for good, and is closed by a rename or written in place. One that was read and is still there, and does not name the session now, is in the middle of such a write: a tick must not take the session for finished because its last open record is being written. A record that is gone is no record any more.
+- **AgentsToolsSessionControlStateRead** -- The state file as it lies: its word into controlStateWord, its date into controlStateAt; both empty where there is none.
+- **AgentsToolsSessionControlStateWrite** -- Sets the state of the session: written aside and put in place by one rename, so a reader never sees half a state. Called only where the word changes. Its `seq:` line is the token of the session's live block (`AgentsTools.SessionStores.include`): it counts every write of this file, from the number the file holds now, so a block built from one write reads stale the moment the next one lands, and the count survives a thread that execs itself.
+- **AgentsToolsSessionControlStateWrite** -- THE SESSION'S OWN ROWS, prepared in its folder where its state is written: the rows of its runs, as the registry renders them, in `control/live.rows`. A reader of the live sessions reads eleven small files, never the store and never the registry. THEN THE SESSION'S LIVE BLOCK, `.local/agents/live/<session id>.rows`, with the `seq:` token this write of the state carried: the block every session list of the console reads, in place of a walk of the store. One write, one block, so the block and the state it was built from never disagree for longer than the write itself.
+- **AgentsToolsSessionControlSeconds** -- One setting of the thread, a number of seconds, of the scope magic-team: what is set, else its default; a value that is no number above zero reads as the default.
+- **AgentsToolsSessionControlDeathStart** -- WHAT IS DONE ABOUT ONE DEATH IS STARTED APART FROM THE TICK: the thread's own operation as a process of its own, `--death`, which makes the one bounded call (AgentsToolsSessionControlDeathPost, AgentsTools.SessionControlDeath.include): what is told and asked, then the read of the thread of the question, then the carrying out of its answer. It is never waited for and never signalled. What it says goes to the log of the thread. The process is kept in control/post.<run id>, as `<pid> <start>`: while that is still that process no second call about the same death is started, by this thread or by one started again. A start that is one of many, the read of a thread on its period, is not said in the log.
+- **AgentsToolsSessionControlDeathStep** -- ONE DEATH THAT IS NOT SETTLED, at one tick. The line of the death is the caller's deathsLine, and is changed here. In order: - a call about it in flight is left to end, by looking and never by waiting; - a call that has ended left its result: what it told and what it asked is kept on the line, and a result that says the death is settled settles it. A call that failed, or left nothing, is said in the log, and the next is started no sooner than the bound of a call later. AN ANSWER THAT COULD NOT BE CARRIED OUT is kept on the line with its moment and its reason, `not=<answer>,<moment>,<item put back, or ->,<why>`, and said in the log. It is not tried again by itself: the death stays unsettled and is its reviewer's again, who is asked again, once for each such answer; - a death whose record another closer closed before it was told and asked here is settled: that closer told its end, by its own rule; - a death that is asked: THE ANSWER IS READ FROM THE RECORD OF THE QUESTION, a file, and from nothing else at a tick. Open: the thread of the question is read by a call apart, every SESSION_CONTROL_ANSWER_READ_SECONDS, where every typed answer is read and applied; whoever else closes the record, a click or a reply taken by another reader, an answer given through the pending store, is taken the same way. Closed with one of the options of the question: the option is kept on the line, `answer=<option> answered=<moment>`, and a call apart carries it out. Withdrawn: the death is settled, how=withdrawn, and never asked again. Closed any other way, or gone: that is an answer that could not be carried out too, kept as one, and the reviewer is asked again; - where the line counts as many questions as answers that could not be carried out, a question is due, and a call apart asks it; - else a call about it is started.
+- **AgentsToolsSessionControlDeaths** -- THE DEATHS OF THE SESSION, judged at every read in full, from local facts alone: the rows of this read, the record of each run that is gone, and the process list. WHAT A DEATH IS: the process of a run is gone (its row reads no process, by the one rule a live run is told by), its record is still open (`spawn-started`), the record does not say that it was killed (`killed-by`, `killed-at`, AgentsToolsManagerKillMark), and its supervising shell is gone (`supervisor-process` of the record, read by AgentsToolsRunRecordedSupervisor). While that shell is alive the run is being closed, and is no death -- for at most SESSION_CONTROL_CLOSING_SECONDS, after which a shell still alive is one that will never close the record, and the record is closed as an ordered end with nothing asked. Whether the run handed back is not read: a handback alone decides nothing, and a run whose process lives is alive, whatever it handed back. A RECORD THAT NAMES NO SUPERVISING SHELL, an old one among them, is given the closing time of a record, SESSION_CONTROL_CLOSING_SECONDS, from the moment its process was first seen gone: that moment is kept in control/gone, `<run id> <seconds since 1970>` a line, so a thread started again does not start that time anew. A record that closes within it made an ordinary end, and its note goes. A death is believed on a second look at that run alone: its record still open, no process running as it, its supervising shell not alive. It is then written once, one line of control/dead (AgentsTools.SessionControlDeath.include says what a line holds), and said in the log. The founder of a session is its executor, every other run a participant. Then each death that is not settled is taken one step further (AgentsToolsSessionControlDeathStep). controlDeadOpen: how many are not settled.
+- **AgentsToolsSessionControlDeaths** -- A RUN A PAUSE HOLDS IS NEVER JUDGED DEAD: the pause holds its run at the points its own include names, and a process that is gone is the pause's own cold hold or its leave, never a death to ask about. Its record is left open, so the resume finds the run it held.
+- **AgentsToolsSessionControlDeaths** -- A SUPERVISING SHELL IS GIVEN THE CLOSING TIME AND NOT A SECOND MORE: a shell alive is closing its record, and a shell still alive once the time has passed never will, so the record is closed here. A shell already gone is closing nothing, so it is given no closing time: that run is a death at once.
+- **AgentsToolsSessionControlDeaths** -- A RUN PARKED ON ITS HANDBACK OR DISMISSED IS NOT DEAD: the harness ends such a run on purpose, leaving its record as it was, so its handback is its result and no question is asked about it. Its mark is the answer, and its record is closed as an ordered end. The run's own folder, then its session's: each quoted whole, a workspace path may hold a space.
+- **AgentsToolsSessionControlTick** -- One tick: what the session is now, and the state set where its word changed. It leaves in controlLeave why the thread ends, where it does. Every variable is the thread's own. No command of a tick can end the thread: each failure is taken here, and concludes nothing.
+- **AgentsToolsSessionControlTick** -- ITS SESSION IS GONE FROM THE DISK. The folder of the session is no more, alone or with the store above it: a workspace that was removed, a rig that was taken down. Nothing is there to watch and nowhere to keep a state, so the thread ends. It makes nothing again: its control folder would put the whole removed path back, and a thread that then found no record there would stay for good. It writes nothing either: its log went with the folder, so one line on its standard error says why, and no other does.
+- **AgentsToolsSessionControlTick** -- STILL THIS THREAD'S OWN. A control folder, a lock or a pid file that is gone is made again. A lock that names a process which is gone is taken over again. A lock that names another live thread ends this one, which touches nothing of the other's. The pid file and the lock's being there are looked at at every tick, and whom the lock names where either is not as it was, and at every read in full: a thread that takes a lock over writes its pid file too.
+- **AgentsToolsSessionControlTick** -- A REQUEST OF THE CONSOLE is looked for at every tick, the cheap one too: two names are asked of the folder, and nothing is read while neither stands (AgentsToolsSessionControlRequestStep, AgentsTools.SessionControlRequest.include).
+- **AgentsToolsSessionControlTick** -- NOTHING CHANGED: a process that ran as a run of the session at the last read is still that process, and the state file says running. The session is running, and no more is read.
+- **AgentsToolsSessionControlTick** -- Asked of each by signal 0: a builtin, so a cheap tick starts no process. That it is still the same process, begun when it was, is read at every read in full (controlWitness, set below), at most twelve ticks on.
+- **AgentsToolsSessionControlTick** -- THE SCHEDULE'S SERVICE THREAD IS ASKED FOR HERE, one of the three places that ask. A read in full comes once a minute at most, so the schedule is asked for at about that cadence and never on a cheap tick. The ask is its own responsibility block, throttled to one look in MDAT_SCHEDULE_ASK_SECONDS, and it starts the thread where none lives and where its lock names a process that is gone. It says one line, kept in the thread's own log, and never ends this tick.
+- **AgentsToolsSessionControlTick** -- FINISHED IS BELIEVED ON TWO READS, one after the other, that find the same records and both say so: it is the one word after which the thread ends.
+- **AgentsToolsSessionControlTick** -- The deaths of the session, judged at every read in full. While one is not settled the session is member-dead, whatever its other runs do, and the thread stays.
+- **AgentsToolsSessionControlTick** -- THE SESSION'S ROOT MESSAGE SHOWS ITS PAUSE: `double_vertical_bar` while the harness holds the session, off again once it does not. This tick is the one reader of that flag that runs by itself, and the call is costless where the flag has not moved: it reads two files and posts nothing. A reaction that does not land leaves its mark as it was, and the next tick asks again.
+- **AgentsToolsSessionControlTick** -- NOTHING HAS RUN FOR A LONG TIME: the thread ends itself. A session with no run alive on this host, no death left to settle and no request of the console taken has nothing left to watch, and a thread that stayed would hold a process for the rest of the day. The bound is SESSION_CONTROL_NO_RUN_END_SECONDS (3600), far past the closing time of a record and of a release, so a run being closed is never cut short by it. It is counted on the shell's own clock, so the tick asks no process what time it is.
+- **AgentsToolsSessionControlTick** -- What the next ticks ask after; a call of one tick has no next. Into controlWitness, `<pid> <start>` a line: for each row the last read measured alive, the processes that run as that spawn by their own word, or, where none does, the process its record names, each by the one rule's own reading (AgentsToolsRunPids, AgentsToolsRunRecorded). Empty where none could be named: every tick then reads in full.
+- **AgentsToolsSessionControlTick** -- A session the console killed whole says so, and by whom: the last outcome of the thread, where no state was set since (AgentsToolsSessionControlRequestKilled).
+- **AgentsToolsSessionControlTick** -- No death, or none yet: a run that is being closed, one in its closing time, one that was killed. Nothing is written, and the thread stays.
+- **AgentsToolsSessionControlTick** -- THE CLOSED LINE IS APPENDED HERE AND NOWHERE ELSE: this is the one call that knows every record of the session is closed, and it runs once for the session. AgentsSessionCloseRun is a run's own close and appends nothing.
+- **the operation body** -- The three modes above are started as a disowned subshell that execs the tool, so they ask as a process with no parent, and their Slack reads and posts stand down the guard that refuses such a caller (AgentsToolsSlackReadBounded). The mark is this shell's own and never exported: a console this worker starts asks for itself.
+- **the operation body** -- NOTHING BUT TERM ENDS THE THREAD, from its first moment: what a terminal sends, to it and to what it starts, is ignored; a broken pipe and the two user signals are taken, and end nothing. A call of `--one` is a call like any other and takes none.
+- **the operation body** -- A thread that was put back in place is put back again from its first moment on, whatever ends its shell before it ticks; a fresh one once it holds its lock.
+- **the operation body** -- IT RUNS AS NO MEMBER. A start from inside a member's session carries that session in its environment: its spawn id, its member, its sandbox, the id of its client. Each is emptied here for as long as this operation runs, for what it calls and for every process it starts, and is the caller's own again once it returns.
+- **the operation body** -- THE CARRYING OUT OF A REQUEST OF THE CONSOLE: the one bounded call, in this process of its own, which the thread started and does not wait for. It takes no lock and is no thread: it takes the request that waits by one rename, carries it out or refuses it, writes control/outcome for the console that asked, and ends.
+- **the operation body** -- WHAT IS DONE ABOUT ONE DEATH: the one bounded call, in this process of its own, which the thread started and does not wait for. It takes no lock and is no thread: it does what is due about the death of one run, one thing a call, to tell it and ask about it, to read the thread of its question, or to carry out its answer, leaves what it did for the next tick in control/post.<run id>.result, and ends.
+- **the operation body** -- THE ENDING OF ONE RUN: the one bounded call, in this process of its own, which the thread started and does not wait for. It ends the run the way the console's kill does, recorded under the name `session-control`, and ends.
+- **the operation body** -- This process, with when it began: the pid of the shell that runs these lines, also where that is a subshell, whose $$ is its starter's.
+- **the operation body** -- THE THREAD IS NO RUN. By the one rule a run is recognised by, a command line of the tooling is none, whatever id it carries; a start that puts another word before the script, an option of the interpreter, would read as a run of the very session it watches, and that session would then never finish. Such a start is refused.
+- **the operation body** -- And it shows in the process list under its own command line: `--run` is a process of its own, never a call inside another operation's process.
+- **the operation body** -- The id names a session: a record carries it as its session-id, or a folder of a session has that name, as the session a client founded has before a member joined. The own id of a run that joined a session is none: the thread is its session's.
+- **the operation body** -- ITS LINE IN THE READER'S LIST, written the moment it holds its lock: the communications reader reads that list alone, so a session that starts is looked after at once and a session that has closed costs it nothing.
+- **the operation body** -- IT INHERITS NOTHING THAT CAN END IT FROM ITS STARTER. From here on its input is /dev/null and its output and its errors are its own log; the descriptors 3 to 9 it was handed are closed; and its working folder is one that does not vanish.
+- **the operation body** -- The closing time of a record that names no supervising shell, and the bound of one post about a death, which is also how long a failed one waits for its next try. Each is read once, at the first tick that needs it: a thread whose session has no run that is gone reads neither, and its first tick comes at once.
+- **the operation body** -- THE LOG IS BOUNDED, so the thread never fills a disk with it: a log found over 128 KiB is cut back to its last 64 KiB, from the first whole line, by one rename, and one line says so. It is looked at after every line the thread writes and at every twelfth tick, which also bounds what a command of a tick wrote there past the thread's own lines.
+- **the operation body** -- THE WAIT BETWEEN TWO TICKS, waited for and never slept through: TERM ends it at once, and so does a signal that asks for a tick. It is made of sleeps of five seconds at most, and the thread SENDS NO SIGNAL, ever, to anything: the sleep it was waiting on when a signal came is left to run out, within five seconds, by itself. So no process id is kept to be signalled later, and none can be another's.
+- **the operation body** -- A sleep that ended before its time and by no signal to this thread: the next comes early. The third in a row is a sleep that cannot be made at all: its time is waited out by the shell itself, so the loop never spins.
+
+## sh-test/harness/AgentsHarnessIdleWaitCheck.test.sh
+
+What the check holds, as the numbers of its sections:
+
+    Behavioural check on `--idle-wait` of the model path (F10.5 gate B of the refactorings epic), run through the real core and the
+    Anthropic Messages wire against a fake `curl` replaying canned streams, which records each request body, and through the real
+    ThisSession operation (DistroAgentsSession.fn.sh --idle-wait) that the model's own Bash call makes. The call WRITES A REQUEST; the
+    harness reads it at the end of the round, when the round is whole, waits there -- in its own process, as the Wait tool waits, so a
+    dismissal, the seat and the review limit are the Wait tool's -- and on an arrival puts the conversation back to the run's checkpoint
+    (`opening` where the run holds it, else `armed`) with the arrival as the next input. The model spends nothing while it waits, and its
+    context does not grow by the rounds of the work it has done. Held:
+      1. an arrival returns the run to `armed`, and the request that follows is the first request through the end of the prefetch block,
+         byte for byte (the input token cache), the task block holding the task and the arrival
+      2. an arrival returns the run to `opening` where it holds it: the request that follows is the request at the checkpoint, byte for
+         byte, then the arrival as a user message; the work between is not in the conversation, the file it wrote is still there
+      3. the task block is the task itself and the one input of this cycle: a second return does not carry the first's (the new dispatch
+         of a rewind, `--executor-checkpoint-rewind --from-stdin`, given twice), for the init kind and for the count kind
+      4. a wait that comes back with no arrival because the CALL named a bound (a TIMEOUT) returns nothing: the model is told so, and
+         its conversation stays (the keepalive of no bound is item 8)
+      5. so does a wait that could not be made, and a wait of a session that is dismissed (the DISMISSED is the model's to read)
+      6. a run with no declared scan waits on the floor alone; a run with a scan waits on the floor and the scan
+      7. a run that holds no snapshot (after `exit`) takes the arrival as a message, and is told nothing was returned
+      8. a quiet round of the session's wait wakes the model with a keepalive: the conversation returns to the armed prefix and the
+         next turn is the first request through that prefix plus the keepalive, so the input cache stays alive
+      9. the spawner has given the run the report of its declared scan (it keeps the scan's pointer at that report): the first --idle-wait
+         does not wake on it. Without the pointer (1 to 7) the first --idle-wait wakes on the report the scan has
+     10. the prompt-cache line of round 1 (F10.7) is printed for round 1 of each leg -- the run's first, and the first after each rewind or wake --
+         and not for the rounds between, so that the last such line of a run's log is the cache's figure at its last wake: the work-duty's lifetime
+         reads it (a wake that read nothing from the cache ends the duty after 20 idle minutes, AgentsToolsScheduleDutyCache)
+     11. a message for the run in its session thread, with the wake marker its sender writes, wakes the idle-wait at once (within 5 s)
+     12. a duty's dispatch holds no scan text, so no request holds the scan of the start: not the first, and not the one after a rewind, for the
+         init kind and for the count kind
+     13. the duty sees its scan before the wait starts: where the wait returns on its declared scan alone, in its first poll round, the conversation is
+         NOT returned. The model is told its wait has not started and is given the lines of the scan that the view it was given lacks. That return
+         counts as the report given, so the next wait starts from it. A return with another source beside the scan, one in a later poll round, and
+         the third in a row, return the conversation as before
+     14. the idle wait decides its own return: the Wait it makes inside leaves no floor-rewind request behind (AgentsHarnessWaitFloorRewind), so a
+         duty whose last round is at or above half its restart threshold is not rewound a round after a seen return, nor a second time a round
+         after an ordinary idle arrival. The model's own Wait tool keeps its floor rewind on the same arrival
+     15. an open item of a work duty's list never holds its rewind once the duty declares it: a duty that holds a checkpoint and calls its idle wait
+         with the count of its pending items (checklist_pending_count, as a handback declares it), and has written its state note in the cycle, is
+         returned to the checkpoint at once, with no wait made, and the next input carries the open items. With no count, a wrong count, no state
+         note written, or an item in progress (work in hand), the items come back into the conversation, with one sentence that says what to do. The same list unchanged at the next idle wait
+         is returned as it was, with no second rewind. A list that changed is rewound again. Controls: a session that is no duty, a duty whose only
+         open item is the list's own wait item or one due later
+     16. the harness says once, on a tool result, when a duty's cycle has filled its context half-way: when the last round's prompt has grown to the
+         midpoint between the cycle's first round's prompt and the restart threshold. Once a cycle, again after a rewind. A session that is no duty is
+         told nothing, nor is a run whose provider reports no prompt sizes
+     17. a duty returned on a message takes the scan its routine declares again, so its scan file is the scan of this cycle (AgentsHarnessScanFill)
+    Offline by construction: no socket, no credential; a call to anything but the model is refused and logged.
+
+Notes by section of the check:
+
+- The skillset of the rig: the team's files with the standalone kind routine, a member, and routines of one participant -- one that declares a scan, one that declares none; both allow the checkpoint operations. `--idle-wait` needs no allows: of its own.
+- The dismissal comes after the second keepalive round, so what is held is the order of the rounds and not the speed of this machine. It lands once the third request is recorded, before the third wait starts: a two-second round can not end ahead of it.
+- The spawner's own run of the scan (AgentsToolsInputScanDefRun), for this member and this session, as it makes it at a start, acting as the member (a scan's text can depend on who runs it: grooming's roster section is the coordinator's). A scan's first run in a workspace stores what it keeps: the rig runs it once to settle that, and the run the run is given is the second, so the world between the spawner's run and the wait is the one that is quiet.
+- The wake is a one-second tick, so on a calm machine it is within 5 s of the post. On a busy one (a load average above 8) every process of the harness runs slower, so the bound is 20 s: still far under the 30 s bound a wait that missed the marker would end on. The delay is printed.
+- Twenty keepalive rounds, then the plain reply that follows them. Nothing is dismissed and nothing arrives, so the only thing that can end the idling is the count itself. One canned stream a round, so a run that never stops idling asks for a stream the rig does not have, and its own failure is the red this scenario must not report as a pass.
+- The same shape as scenario 10 with the bound named at 3 instead of the default 20, so an assertion counting the keepalive rounds tells the knob's value from the built-in one. The rig passes its own environment through to the run. The fourth round asks to idle again at the bound, which the wait's own guard refuses, and its refusal is the proof the guard reads the name rather than a built-in 20.
+- The scene is given the report of the scan as the spawner gives it (as in 9), then the rig makes the scan differ from what the session was given: it takes the report's `state-and-lock` line out of the view kept for the session and moves the pointer of the scan, as a cycle's own work changes a scan.
+- A work-duty (its routine is named so) whose last round is at or above half its restart threshold: the threshold is 20000 tokens, a round of the rig is 10000, and its restart growth bound (8192) keeps the run from restarting; the stream of the rig reports that round, so the gate of AgentsHarnessWaitFloorRewind passes at an arrival on a scan. The last round of each scene is the model's plain reply, which ends the run once the session is dismissed, so the dismissal is made by the model's own call in the round before it.
+- A work duty with no declared scan: its idle wait is made on the floor alone. The scene's list is written before the run, and by the scripts of the scene's folder while it runs. The checkpoint is `armed` (the run is prefetched). The last round of each scene is the model's plain reply, which ends the run once the model has dismissed the session in the round before it.
+- The threshold is 40000 tokens. The first round of the cycle reads 22000, which is above half the threshold already, so the size alone says nothing. The midpoint is 31000. The rounds read 22000, 22000, 25000, 28000 and 31000 tokens: the line is due at the result of the fifth. The restart growth bound (8192) keeps the run from restarting before it.
+- The scene is given the report of the scan as in 9, and the run's file of the start is made old. A message of the floor is the arrival, so no scan report came with it. The routine of this scene declares the scan, as the one of 13 does: the list scenes above leave the routine with none declared.
+
+## sh-lib/board/AgentsTools.ItemDecisions.include
+
+The section, its lines and its marker:
+
+    
+    AgentsTools.ItemDecisions.include -- a board item's `## Decisions` section: the dated
+    record of every answer, verdict, resolution and clarification that binds the item, so a
+    reopened or continued task loses none of them. Definitions only, sourced by the op file
+    AgentsTools.InternOpDecisions.include, the pending-reply store and the readers that show
+    the section first (the spawn brief, conversation.md, the session-context scan).
+    
+    One line per decision, appended oldest first, read newest first:
+      - <UTC> <who> <kind>: <one line> (<source ts or id>)
+    The section is the item's OWN one: a `## Decisions` heading, outside the frontmatter and
+    any fenced block, immediately followed by the marker line `<!-- decisions-of: <item> -->`
+    naming this item. A copy quoted from another item names that item, so it is never taken.
+    An item from before the marker: its last unmarked `## Decisions` outside a fence that no
+    `## Brief` heading precedes (a dispatch brief's quotes all sit under its `## Brief`).
+    Shown elsewhere, a section is headed `### Decisions (from <item>)`, which never collides.
+    A dispatch item that `tracks:` a task records each line on that task too, one level only.
+    
+
+Notes by the place in the file:
+
+- **agentsDecisionsKinds** -- The kinds a Decisions line carries. handback and review are the review flow's own (AgentsTools.ReviewFlow.include). approval is the reason a repeated approval was given (AgentsTools.ApprovalRecord.include).
+- **AgentsToolsDecisionsItemPath** -- The board path of an item, by name (with or without .md, a board/<state>/ prefix dropped). Prints nothing and rc 1 when no board state holds it.
+- **AgentsToolsDecisionsItemFromRef** -- The item an ask belongs to, as its name without .md: the first item name in <task ref> that a board state holds, else the `spawns:` dispatch item of the session's own spawn record, else nothing (rc 1).
+- **agentsDecisionsOwnAwk** -- The marker line that makes a `## Decisions` heading the item's own. awk functions over line[1..n], shared by the reader and the board edit, so both take the same section: decisionsOwn() is the own heading's line number (0 when none), and decisionsEnd() the section's last non-blank line before the next heading.
+- **function decisionsMarkState( s,    markText, markParty ) {** -- What the trailing mark of a line settles: a message the decision came from, or an ask whose record was found. A strike or a confirmation naming a party is handled, so the review leaves it out. A mark naming nobody settles nothing, and that covers the unknown party this package writes.
+- **agentsDecisionsKeepAwk** -- The awk program the body writes run (AgentsToolsDecisionsKeep): the stored item first, the new body second. It takes the own section of each by the reader's own functions, so a line the reader sees is a line this keeps. A refusal exits before anything reaches stdout.
+- **AgentsToolsDecisionsKeep** -- A body write keeps the item's recorded Decisions: the new body on stdin, the kept one on stdout. `keep` is a whole body, and puts the recorded block back; `edit` is a body derived from the item, and refuses where a recorded line would go. Both refuse a decision line the body brings that was never recorded, and a recorded line it changes. A refusal names each such line on stderr, prints nothing on stdout, and returns 1.
+- **AgentsToolsDecisionsBlock** -- The section as a block to show ahead of other context (a brief, conversation.md, a scan), headed `### Decisions (from <item>)` so it is never taken for the own section of the item it is quoted into; nothing at all when the item has no decision yet.
+- **AgentsToolsDecisionsRelatedPaths** -- The items whose Decisions bind a spawn, one path per line, no repeats: its own item, the item that one `tracks:`, and every `spawns:` item of the spawn records in its sandbox root, which is where the asks of a session it replaces or joins were recorded.
+- **AgentsToolsDecisionsTracked** -- The board path of the item a dispatch item `tracks:` (the task it works on): one level, never the item itself. rc 1 when it tracks nothing on the board.
+- **AgentsToolsDecisionsTrackingOwners** -- The owners of the dispatch items that `tracks:` this item, one a line, each once: the board's own walk of its dispatch items and its own reading of them, so a caller names an item and builds no path. One awk pass, never a process per item: a permission check asks it.
+- **AgentsToolsDecisionsEarlierTracked** -- The newest Decisions line that already answers a question: an answer, verdict, resolution or clarification whose text holds the question's first line, compared loosely. A first line under 12 characters is never matched, since it would match too much. The item is read, then the item it tracks, so a later session on the same task under a new dispatch finds the answer. Prints `<item name> | <line>`.
+- **in AgentsToolsDecisionsEarlierTracked** -- One pass over the lines, never a process a line. A struck line decides nothing, so it never stops the same question being asked again.
+- **AgentsToolsRoutineIsExecutor** -- Whether <member> is an executor of the routine a routine name names (AgentsToolsRoutineFile, AgentsTools.TeamRegistry.include): one its `executors:` lists, or any member where they list magic-team or `*`. rc 0 an executor; rc 1 not, or no such routine.
+- **AgentsToolsItemIsReviewer** -- Whether <member>, calling from this process, is the reviewer of an item: its `review-by`, else whoever the run of its spawn-id reports to (AgentsToolsItemReviewer). Empty (no review-by and no run of its own) or magic-coordinator: magic-coordinator; none: nobody; human-owner, and user-<account> for now: the human, from no spawned session; <name>.routine: an executor of that routine (magic-team or `*`: any member); <session>[:<member>]: that session itself, the member it names, or the member of its spawn record; a member name: that member. rc 0 the reviewer, rc 1 not.
+- **AgentsToolsItemIsOwnerOrParent** -- Whether <member>, calling from this process, may ask for an item's review: its owner, or the session that spawned its child -- that session itself or its member -- by the `parent-spawn-id:` of the spawn record its `spawn-id:` names. rc 0 may, rc 1 not.
+- **AgentsToolsItemIsParty** -- Whether <member>, calling from this process, is a party to an item: its owner, a member it names in `participants:`, its reviewer (AgentsToolsItemIsReviewer), or the member of a spawn that works it -- the one its `spawn-id:` names, or one whose `spawns:`/`spawned-by:` names it. rc 0 a party.
+- **AgentsToolsDecisionsFromPending** -- A closed pending-reply record's outcome, as one line on its item's Decisions: an answer, a typed verdict (with its text), a settle as resolved, an unknown reply as dismissed, an amend as an answer. A received one also clears the item's blocked-on/condition where that text names this ask (its id, question ts or thread ts). Best effort: a record with no item, or a board edit that fails, is logged and never undoes the close.
+- **in AgentsToolsDecisionsFromPending** -- Every other open item that waits on the ask by name gets the same line, its source naming the item the ask was filed on, and its blocker naming the ask cleared where the ask was answered: an item learns an answer whatever item it was asked for.
+- **AgentsToolsDecisionReadbackSlot** -- One slot of a pending-reply record's post, as kept beside it (`<id>.fields`, AgentsToolsAskPostFieldsPack): a doubled backslash read back as one. Empty where the record keeps no such slot.
+- **AgentsToolsDecisionPartyDecides** -- A decision asked before it is recorded: its exact text read back to its party, whose answer lands it (AgentsToolsDecisionsFromPending). One closing line: DECISION-RECORDED, DECISION-ASKED, DECISION-ESCALATED or DECISION-NOT-RECORDED. rc 1 where nothing was asked. A contact decides a decision itself where the team gives it the rights over the team's work: tier-admin or tier-owner. That is its team-wide tier read from its record, or a tier it holds for a scope named in `projects:` or `products:`. rc 0 where it decides.
+- **in AgentsToolsDecisionAccountDecides** -- A coordinate is written bare, `URIGADMIN1`, or with the team it is on, `client-nrt:URIGADMIN1`, and the store writes the labelled form. The account is the same one either way, and a record holding several is read one by one.
+- **in AgentsToolsDecisionReadbackOpen** -- A member's context names the item by its id. A person's names no internal id (AgentsToolsAskFieldsCheck), so the id stays out of it and the line to strike is said in plain words: the bookkeeping at its start, the time and the member, and at its end, the source in parentheses and the marks in brackets, is left off, and any internal id still in it is replaced.
+- **AgentsToolsDecisionsWaitersOf** -- The open items that wait on an ask by name, one a line: those of the backlog and the active states whose `condition:` or `blocked-on:` names its id, but the items named (the one the ask is filed on and the one that item tracks, which their own append covers). One awk pass, no process per item.
+- **AgentsToolsDecisionsStatusLine** -- The line an answered ask appends to a status, `<id> answered <verdict> by <who> at <time>`, from its closed record: an amended one's correction, its giver and its moment. rc 1, printing nothing, for a record with no verdict: unanswered, withdrawn or unknown.
+- **AgentsToolsDecisionsStatusNamers** -- The open items whose `status:` or `condition:` names an ask, one `<item path><TAB><first eight characters of its id>` a line: an id whole or by its short form alike, standing as its own word; only <id>'s where one is given. One awk pass over the backlog and the active states.
+- **AgentsToolsDecisionsStatusAppend** -- One line appended to an open item's `status:` through the board writer: never a move and never a body edit, and nothing where the status already holds that line. Prints `STATUS-ANSWERED <item> <state> <id>`; with <dry> set it writes nothing and prints `STATUS-STALE <item> <state> <id>`. rc 1 where the edit failed.
+- **AgentsToolsDecisionsStatusFromPending** -- AN ANSWER REACHES THE STATUS OF EVERY OPEN ITEM THAT NAMES ITS ASK: its record's own `item:`, and each item whose `status:` or `condition:` names its id, gets its line (AgentsToolsDecisionsStatusAppend). Best effort: a failed edit is said, and never undoes the close.
+- **AgentsToolsDecisionsClarification** -- One clarification or correction on a question's answer, as a `clarification` line on the Decisions of the item the question belongs to: who wrote it, its text, and the question it is on by its pending id. Best effort, as for the answer line: a record with no item records nothing here, and a board edit that fails is logged.
+- **agentsDecisionsAppendAwk** -- The awk program the board edit runs to add one line: at the end of the item's own `## Decisions` section, or as a new marked section at the end. The line and the marker come from MDAT_DECISIONS_LINE and MDAT_DECISIONS_MARKER, so no text of them is ever part of a program.
+- **AgentsToolsDecisionsAppend** -- Appends one line to an item's Decisions, through the board edit primitive, under a lock per item. Clears `blocked-on` and `condition` when <clear> is `all`, or each one whose text names any of the space-separated <mentions>. rc 1 when the item is not on the board or the edit failed; prints `DECISION-RECORDED <item> <state>` and any `BLOCKER-CLEARED <field>`.
+- **agentsDecisionsStrikeAwk** -- The awk program the strike runs: it marks one stored line struck, and refuses where that line stands not on the item, or already carries a mark. The line and the mark come from MDAT_DECISIONS_BASE and MDAT_DECISIONS_MARK, so no text of them is ever part of a program.
+- **AgentsToolsDecisionsStrike** -- Struck through a recorded line, never deleted: the line stays in place carrying ` [struck by <who>: <reason>]`, so a correction reads beside what it corrects. rc 1 when the item is not on the board, no line of its own Decisions is exactly that text, or the edit failed; prints `DECISION-STRUCK <item> <state>`. The dismissed line names its source: the readback that confirmed the strike, who confirmed it and when, so that readback strikes once.
+- **in AgentsToolsDecisionsStrike** -- A FAKE, DROPPED, IS ASKED AGAIN where it still binds: a line with no confirmed readback behind it never was a decision, so the caller is told how to put it to the one it was made with.
+- **AgentsToolsDecisionSourceOwnerMessage** -- HIS OWN MESSAGE IS HIS DECISION: where the source's first part names a Slack message, `slack:<channel>:<ts>` or the same reference bare, `<channel>:<ts>`, the form every post, log and readback of the team writes, that the comms cache holds and whose author is the human-owner's own account here, it prints the provenance `his message slack:<channel>:<ts>, by <account> at <time>`, rc 0. Anything else, or a message the cache does not hold, is rc 1.
+- **AgentsToolsDecisionSourceOwnerVerdict** -- THE ASK'S VERDICT IS HIS DECISION: a `--source` naming the pending ask the human-owner answered records the line from that answer, with its verdict, its account and its time as the provenance, and asks him nothing. Prints the provenance line; rc 1 for an id that is no answered ask of his.
+- **in AgentsToolsDecisionSourceOwnerVerdict** -- Any bare id the ask store resolves: production ids are uuids, and a rig names its own, so the store's own resolver is the judge and the shape here is only "one word, no path".
+- **AgentsToolsDecisionsAppendTracked** -- AgentsToolsDecisionsAppend, and then the same line on the item it `tracks:` (the task a dispatch item works on), so a later dispatch on that task finds it. One level only: the tracked item's own `tracks:` is never followed. The tracked line names the dispatch in its source; only the blockers that name the ask (<mentions>) are cleared there, never `all`. rc is the first append's: a tracked append that fails is a warning.
+
+## sh-lib/harness/AgentsHarnessAsk.include
+
+The design notes of the ask tool, by the function each belongs to.
+
+- **the head of the file** -- The parts of the ask tools, one file per concern (AgentsHarnessAsk*.include), each loaded by a function it defines: the harness stubs only the tool functions of this file, never a function of a part.
+- **AgentsHarnessAskCall** -- One call of a tool that asks. The name it was called by picks its row (AgentsTools.AskPost.include), which presets the kind, and the one ask function below runs it. A tool that presets its kind takes the parameters it declares, and the dispatcher refuses any other (AgentsHarnessRunTool). A second name, with no preset, takes kind as a parameter, and every parameter.
+- **AgentsHarnessAskAnnounce** -- How a tool that asks is announced: the question, then the conversation on its own line. A question and a target on one line push each other off the terminal, and this call may hold the run for minutes, so what it is waiting on has to be visible. Sets the caller's announce* fields.
+- **AgentsHarnessAsk** -- On a question already asked: the asker withdraws it, or closes its decision by its own readback of the reply. Each through the team operation that owns it; nothing is waited on.
+- **AgentsHarnessAsk** -- A re-wait: the question is already posted and recorded, so everything it is judged against comes from its open record, and nothing is posted again.
+- **AgentsHarnessAsk** -- A closed record is retained, not deleted: it moves into pending/closed/ (AgentsTools.InternOpPendingReply.include). Both are resolved here, so a closed one is told as closed rather than as a record this workspace never had -- and is not waited on.
+- **AgentsHarnessAsk** -- A change to a proposal whose root carries its verdict gets the verdict given back, as it does while the record is open: the record of a verdict is closed already, so it is asked here as well, before the record is told closed.
+- **AgentsHarnessAsk** -- A permission asked with entries is a Permission set of the asking member, for its task (below): the human-owner's to answer, in the bot's conversation with him, as every set is, whoever the call names. Entries go with a permission and nothing else.
+- **AgentsHarnessAsk** -- No target and no party named: asked where this run reports to (AgentsToolsRunRoute), the one address its questions and escalations go to: a session in its thread, addressed to its member; a member as a member is asked (below); a person, the human-owner. A session with no spawn record of its own keeps the default below.
+- **AgentsHarnessAsk** -- No target named: default to this session's own coworking thread, where one exists -- same rule and same reason as SendMessage's own default. An ad-hoc/ solo spawn holding none keeps the explicit-target requirement.
+- **AgentsHarnessAsk** -- THE ONE RULE THAT ANSWERS THIS, the send path's too: the tier the session recorded, else its kind rule. So a `private` session's question lands in the private conversation, and a `public` one is refused there. Its refusal is the member's, and it names the contacts route, so it is never swallowed here.
+- **AgentsHarnessAsk** -- A PROPOSAL OPENS ITS ROOT, NEVER A REPLY: an alias naming this session's thread or its parent's resolves to that thread's CHANNEL alone for a proposal, so the root is a message of its own. A THREAD NAMED BY THE CALLER IS REFUSED, never cut to its channel: a cut drops the target and says nothing.
+- **AgentsHarnessAsk** -- A session whose external side is its own root-native printback channel has no thread to put a question in: the ask is refused with what to do instead, and nothing is posted.
+- **AgentsHarnessAsk** -- A routine (`<name>.routine`) is asked by no post at all: the ask is recorded for that routine's executors, who answer it through the team operation (AgentsTools.MemberEscalation.include).
+- **AgentsHarnessAsk** -- A permission is asked by its refused call: the tooling says what is asked, and the asker gives the reason. A question of its own is optional there, and is shown with the reason.
+- **AgentsHarnessAsk** -- A CONTACT, `contact:<id>`, IS ASKED THROUGH THE CLIENT-* MEMBER THAT REACHES IT: that member alone holds the other organisation's credentials, and the ask posts to the contact's own conversation as that member, by the coordinator's client operation (AgentsHarnessAskContactSend). The party stays the addressee, `contact:<id>`, in the record and beside the answer; the post's own place is that side's, and the answer is read there as that member.
+- **AgentsHarnessAsk** -- Whether `to` names a thread is read past a client: marker, the other organisation's side of a client-* member (AgentsTools.CommsSlack.include): here and below.
+- **AgentsHarnessAsk** -- HIS OWN ACCOUNT IS HIM. An ask whose place and party are the human-owner's Slack account (SLACK_CHANNEL_HUMAN_OWNER), or that account with the word `human-owner`, is an ask of the human-owner, so it is the team bot's post, its record says `ask-identity: bot`, and one open ask of him is found whichever way it named him.
+- **AgentsHarnessAsk** -- A TEAM MEMBER'S NAME IS AN ADDRESSEE, NEVER A PLACE. Asked by its name, a member is asked in this session's own thread, a reply there addressed to that member, where the session reads it: the place a permission routed to a holder is asked in too (below). That member's own conversation is nobody else's to read, and only a member with an account has one. It stays the place only where this session has no thread. The human-owner is asked in the owner's own conversation, and a proposal opens a thread of its own.
+- **AgentsHarnessAsk** -- WHO A PERMISSION GOES TO is settled as it is asked (--intern-op-permission-route): the party named, where it holds the refused call and can be reached; else a holder running in this session; else the human-owner. Sent to another party, the question is addressed to that party, and the result says so in one NOTE line. Only a party named by its name is routed: a conversation, an account id and a routine are asked as given. An operation that fails, or names nobody, leaves the ask exactly as it was made.
+- **AgentsHarnessAsk** -- A member running in this session is asked where the asker pointed, the thread or conversation the session talks in. The named party's own conversation is not that place: then the session's thread, else the routed member's own conversation.
+- **AgentsHarnessAsk** -- An ask of the human-owner, in the owner's own conversation (`to` is `human-owner`), is the team bot's to post, whoever asks and whatever as_bot the call gave: a question, a readback, a decision and a permission alike, in the bot's conversation with the owner, as a Permission set is (--request-permission-set). So the owner is asked in one place, never in the conversation of whichever account asks, where the bot can place no answer emoji and read no answer. Its record then says `ask-identity: bot`, so its emoji and every later read, edit and reminder are the bot's too. An ask of a team member stays the asking member's own. Never a proposal: that is the coordinator's own, under its own rules. AN ASK OF THE HUMAN-OWNER IS A NEW THREAD OF ITS OWN, never a post in a work thread he takes no part in: addressed to him, it is asked in his own conversation, whatever place the call named.
+- **AgentsHarnessAsk** -- AN ASK TO THE HUMAN-OWNER NAMES ITS LEVEL (AgentsToolsAskLevelCheck). A proposal is always put to him, and a permission is its own level. For any other addressee the level is ignored. Refused before any lock is taken or anything is posted. A process whose own declarations (harnessToolsJson, or agentsWireToolsJson on the Anthropic wire) name this tool with no `level` field has a model that cannot pass one: its ask is posted with no level gate, and a level it gave is ignored. Declarations that name no entry for the tool, or none at all (a served call), leave the gate on.
+- **AgentsHarnessAsk** -- A QUESTION IS SAID IN PLAIN WORDS, WHATEVER ITS ADDRESSEE: a file path, a file name with a line, a code token between backticks, an internal id and a bare uuid each name nothing to a cold reader, and the detail belongs in the context (AgentsTools.AskAbout.include). AN ASK OF A PERSON IS HELD TO MORE. A person is the human-owner, asked by the team bot (askOwnerBot), or a contact (askContactMember). Its options and its context are read as its question is, no field holds a clock time, and the context holds 60 words at most. The detail goes on the item the ask is about. A permission ask names the place it asks for, so its file path is not refused to a person. Options that answer two decisions at once are refused to every addressee. Refused before any lock is taken or anything is posted, and the asker rewrites it.
+- **AgentsHarnessAsk** -- A CALL ANOTHER PARTICIPANT RUNNING IN THIS SESSION ALREADY HOLDS IS NOT ASKED OF HIM: the member is told to ask that participant, or to pass the permission on. The explicit `escalate` says the member needs it for itself, and the call is asked as it stands. A call the asker holds already is not asked either, the refusal standing only where the call was refused. The same rule a Permission set keeps (--intern-op-permission-set-ask), for one call asked alone.
+- **AgentsHarnessAsk** -- Whether the question is posted (AgentsTools.AskThread.include): an identical open question to the same addressee is not asked again. Every other question is a message of its own: a top-level message where `to` names a conversation or a person, so its thread is that question's own conversation, and never joined to another question's thread. Only a `to` naming a thread (<channel>:<ts>, the parent's) posts inside it. A question is the same one by its words. A permission is the same one by its refused call (askRefusedCall, AgentsHarnessAskCheck), however it is worded, or with no words at all.
+- **AgentsHarnessAsk** -- A question this session already had answered, or its item's Decisions answer, is not asked again. Never a proposal: a verdict was given to one document, and answers for no other. Nor a permission asked with entries: the answer one call had answers for no set.
+- **AgentsHarnessAsk** -- Finding, posting and recording are one step per addressee, so two askers at once never both post the same question or take the same number. Given back on every way out below, up to the record being written.
+- **AgentsHarnessAsk** -- The same question, asked of the human-owner before under a member's own account, stands in a conversation the bot is not in: asked again it is a new message of the bot's, never a reply there. One the bot asked keeps its own thread, as below.
+- **AgentsHarnessAsk** -- A FURTHER REFUSED CALL, while a permission question of this session to the human-owner is still open and unanswered, makes no new prompt: it is added to the open one, which then asks for every call in one post, and one answer covers them all (--intern-op-escalation-permission-add, AgentsTools.MemberEscalation.include). Added, nothing is posted or recorded here, and this call waits on that prompt as on its own. A call the open prompt asks for already is the same question, already open. Anything else -- no open prompt, one answered, an operation that fails -- leaves this ask exactly as it was made: a prompt of its own.
+- **AgentsHarnessAsk** -- THE WHOLE NEED OF A TASK IN ONE ASK. With entries the request is a Permission set of the asking member, for its task, asked by the team operation that asks every set (--intern-op-permission-set-ask, AgentsTools.InternOpPermission.include): one post, one answer, one grant. Nothing is posted or recorded here, and this call waits on that set as on a prompt of its own. Among the entries a line `purpose: <text>` says what the entries since the one before it are for; the reason says what the whole access is for. A set that is not asked comes back as what stopped it: an entry to correct, an ask that is open already, or the tooling's own failure, each said as itself.
+- **AgentsHarnessAsk** -- A STREAM OF CALLS ASKED ALONE IS STOPPED HERE. A call asked alone that would be one more prompt to the human-owner is not posted once he has answered as many of this session for this task as the one number allows (--intern-op-permission-single-asks; the number is agentsPermissionSingleAsks, AgentsTools.PermissionHolds.include): it goes back to its asker, to be asked with everything else the task still needs. A set never comes here; nor does a call added to an open prompt, one that is open already, or one asked of a member or the coordinator.
+- **AgentsHarnessAsk** -- Asking again is not how an answer is found: its thread is read first, and an answer already there closes the record and is returned, with nothing posted.
+- **AgentsHarnessAsk** -- The same question, asked before and closed: asked again it is still that question, so it goes into its own thread under its own number, never into a new top-level message -- and under the identity it was asked with, the one that can post in that conversation. Split by hand: a tab is IFS whitespace, so read would drop the empty number field.
+- **AgentsHarnessAsk** -- Only a question posted into a thread `to` names is numbered, since only there can several questions share one thread; a top-level question carries no number. The number is the person's, not the thread's: one counter per addressee, taken while the ask-thread lock is held, so the same person never sees two questions called Q1. A question asked into the thread another question opened for itself is a follow-up on that same question, and keeps its number, or its having none.
+- **AgentsHarnessAsk** -- The post is its tool's own template, filled (sh-lib/templates/): its title and icon, its fields, and how to answer its answer form. A required field left empty refuses here.
+- **AgentsHarnessAsk** -- A proposal opens its thread with its root, the question alone, and is itself the reply under it. Both are filled before anything is sent, so no root is posted with no proposal.
+- **AgentsHarnessAsk** -- One post, the question itself: to a person or a conversation it is a new top-level message, whose own thread carries its answer and whatever discussion follows it; to a thread (<channel>:<ts>, the parent's) it is a reply there. No opener goes ahead of it.
+- **AgentsHarnessAsk** -- Added to the open prompt: nothing is posted, and where that prompt stands is read from what the operation printed, as from a send.
+- **AgentsHarnessAsk** -- Over the plain-language floor: a correction to make, passed on as it is. Nobody was asked and nothing is pending, until the corrected question is sent.
+- **AgentsHarnessAsk** -- The question is posted, so from here it is a pending reply and is recorded as one. Recorded only now, never before the send: a question that was never posted is not a question nobody answered, and this tool's whole contract rests on those two never reading alike. The record is what lets a reply resume the work, or an unanswered question be re-asked, after this session is gone -- so it is written whether or not anybody waits here.
+- **AgentsHarnessAsk** -- A member with no account of its own is asked by its name and answers under the team's account: its name stands among the accounts that answer, and every reader of the answer tells its reply by the sender the tooling recorded on it (AgentsSlackThreadAnswers.awk).
+- **AgentsHarnessAsk** -- The answer emoji are for a click, and only an addressee account other than the poster's clicks. An addressee that answers under the poster's own account answers in text, `Q<n>:`, and the reader never counts that account's reactions, so its question gets no emoji at all: they would only be read back as its answer.
+- **AgentsHarnessAsk** -- The answer emoji go under the question itself, as the identity that posted it. A call added to an open prompt places none: that prompt has its own. A contact's post is on the other organisation's side, so its emoji are the client-* member's, under its own credentials.
+- **AgentsHarnessAsk** -- An escalation is answered before the work goes on, so a typed kind always waits. The one exception is the readback of a decision that --record-decision --with opens (MDAT_ASK_DECISION_KIND): its answer lands the decision by itself, from whichever reader closes it, so it waits only when its caller asked for --wait.
+- **AgentsHarnessAsk** -- An ask to a routine, a re-wait on one included (even re-addressed since), has no thread: its record is what is watched.
+- **AgentsHarnessAsk** -- An escalation to a member with no Slack account is answered through the team operation, which closes its record, so the record itself is what is watched.
+- **AgentsHarnessAsk** -- The wait IS the session's Wait: the question's wait item joins this session's wait set and is what is waited on, read by the same probe a later Wait reads it with. Only a question with no record falls back to its thread named directly.
+- **AgentsHarnessAsk** -- Added, this call waits on the stored wait whole -- the session's other open asks and every other source it holds -- and returns on whatever of it arrives, as a Wait does.
+- **AgentsHarnessAsk** -- A message on the session's floor ends the ask's wait as it ends any wait: the chat source joins the same stored wait, so the ask sees it and marks it seen.
+- **AgentsHarnessAsk** -- THE ROUND. A call that waits on the session's stored wait comes back, with nothing arrived, a little sooner than the prompt cache of the CLI service the session runs on expires (AgentsTools.CliService.include), as its Wait does: the turn that goes on waiting then reads the session's history from that cache.
+- **AgentsHarnessAsk** -- An ask closed with a verdict by another reader (the collect, the console, an escalation op) is answered: the call takes that verdict now, never waits on a thread whose answer is already taken.
+- **AgentsHarnessAsk** -- An escalation answered where this wait does not read -- through the team operation, or in the thread of its forward -- is found by its own read, which stands whether or not this round could read the question's thread.
+- **AgentsHarnessAsk** -- The round is over and nothing arrived: one line, the call that goes on waiting. The ask stays open and in the Wait set.
+- **AgentsHarnessAsk** -- THE BOUND IS KEPT BETWEEN SOURCES (AgentsTools.MemberWait.include): a round that has an arrival in hand ends before the source after it once the bound has passed, so this question's own source can come back unread, named in WAIT-NEVER-READ. An unread source says nothing about whether the question was answered -- it is not "no answer yet" -- so one more round of the same stored wait is taken before anything is concluded: what it holds for this question is this call's own answer when it has one, and what else the earlier round brought is said beside it, as a Wait says what else arrived. The stored floors and baselines stand, so nothing that source already had comes back as new.
+- **AgentsHarnessAsk** -- One more round of the same stored wait, so its floors and baselines stand: what the source already had is not new, and it is read because nothing arrived ahead of it in that round.
+- **AgentsHarnessAsk** -- This question's own block first, then what else the earlier round brought: AgentsHarnessAskSessionArrivals reads the own answer from the one, and says the other as the other source's arrival, as a Wait says it.
+- **AgentsHarnessAsk** -- Any filtered arrival ends the wait: a reply that classifies nothing goes back to the agent as RETURNED with the record open, and the agent may re-wait on it.
+- **AgentsHarnessAsk** -- The stored wait returns on whatever of it arrives. What is not this call's own answer is taken as a Wait takes it and given to the asker, saying what it is. With the own answer not among it, the call returns on that: the ask stays open and in the Wait set, and the last lines are the exact calls that go on waiting for it.

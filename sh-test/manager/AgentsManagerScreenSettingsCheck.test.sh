@@ -112,13 +112,13 @@ rigVal(){ ## name -- the value of the first `<name>=` line
 	printf '%s\n' "$rigOut" | LC_ALL=C awk -v valueName="$1=" 'index( $0, valueName ) == 1 && ! valueSaid { print substr( $0, length( valueName ) + 1 ) ; valueSaid = 1 ; }'
 }
 rigPane(){ ## tag, line counted from 1 -- the left pane's part of that line of the screen, without the spaces at its end
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -n "${2}p" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//'
+	printf '%s\n' "$rigOut" | LC_ALL=C awk -v tagText="$1|" -v lineNo="$2" 'index( $0, tagText ) == 1 && ++tagLines == lineNo' | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/  *$//'
 }
 rigPaneHolds(){ ## tag, text -- how many lines of the left pane of that screen are exactly the text, the spaces at their ends aside
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C sed -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/^▐/ /' -e 's/▌.*$//' -e 's/↑.*$//' -e 's/↓.*$//' -e 's/  *$//' | LC_ALL=C grep -c -x -F -- "$2" || :
+	printf '%s\n' "$rigOut" | LC_ALL=C sed -e "/^$1|/!d" -e "s/^$1|//" -e 's/^┌\(─\)* \(.*\) \(─\)*┐.*$/ \2/' -e 's/^╔\(═\)* \(.*\) \(═\)*╗.*$/ \2/' -e 's/^│/ /' -e 's/^║/ /' -e 's/│.*$//' -e 's/║.*$//' -e 's/▲.*$//' -e 's/▼.*$//' -e 's/▒.*$//' -e 's/■.*$//' -e 's/^▐/ /' -e 's/▌.*$//' -e 's/↑.*$//' -e 's/↓.*$//' -e 's/  *$//' | LC_ALL=C grep -c -x -F -- "$2" || :
 }
 rigScreenHolds(){ ## tag, text -- how many lines of that screen or box hold the text anywhere
-	printf '%s\n' "$rigOut" | LC_ALL=C grep "^$1|" | LC_ALL=C grep -c -F -- "$2" || :
+	printf '%s\n' "$rigOut" | rigNeedle="$2" LC_ALL=C awk -v tagText="$1|" 'index( $0, tagText ) == 1 && index( $0, ENVIRON["rigNeedle"] ) { lineCount++ ; } END { print lineCount + 0 ; }'
 }
 rigCalled(){ ## the arguments of a start -- how many times the stand-in was started with exactly those
 	LC_ALL=C grep -c -x -F -- "$1" "$MANAGER_SCREEN_RIG/calls" || :
@@ -248,7 +248,7 @@ show end
 RIGSCRIPT
 rigSize=""
 rigAssert "longone is selected, longer than the pane: from its top as many of its rows as the pane holds, a table, its missing lines first" "$( rigVal top.selected ) $( rigVal top.viewTop ) [$( rigPane top 3 | LC_ALL=C tr -s ' ' )]" "longone 0 [ SETTING VALUE KEY]"
-rigAssert "every row of it, the pane scrolling: no line for how many more, no count in its title, how many rows once in the frame" "$( rigScreenHolds top ' more' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^top|' | LC_ALL=C sed -n '2p' | LC_ALL=C grep -c -E 'rows\]' ) $( rigScreenHolds top ' 44 rows ' )" "0 0 1"
+rigAssert "every row of it, the pane scrolling: no line for how many more, no count in its title, how many rows once in the frame" "$( rigScreenHolds top ' more' ) $( printf '%s\n' "$rigOut" | LC_ALL=C awk '/^top\|/ && ++topLines == 2 && /rows\]/ { lineCount++ ; } END { print lineCount + 0 ; }' ) $( rigScreenHolds top ' 44 rows ' )" "0 0 1"
 rigAssert "the key that is missing stands on its first page, with its scope" "[$( rigPane top 4 | LC_ALL=C tr -s ' ' )][$( rigPane top 5 | LC_ALL=C tr -s ' ' )] $( rigVal end.spills )" "[ missing, first][ TRELLO_BOARD missing in magic-team] 0"
 
 echo "-- a subject is entered: its lines by their labels alone, and the left window shows the one selected --"
@@ -369,8 +369,8 @@ get i
 show i
 RIGSCRIPT
 rigAssert "the subjects are listed by their labels"                  "[$( rigVal w.selectedLabel )] [$( rigVal i.selectedLabel )]" "[Workspace Paths] [Interface Settings]"
-rigAssert "a line with no label shows by its key there too" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^c|' | LC_ALL=C tr -s ' ' | LC_ALL=C grep -c -F '║ ODD_KEY' )" "1"
-rigAssert "the subject of the interface shows its style as it is saved, by its value and not by the label of the choice, where it comes from, and its key" "$( printf '%s\n' "$rigOut" | LC_ALL=C grep '^i|' | LC_ALL=C tr -s ' ' | LC_ALL=C grep -c -F '│ Interface Style tv-system default MDLT_MANAGER_STYLE' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^i|' | LC_ALL=C grep -F 'Interface Settings ' | LC_ALL=C grep -c -F '►' )" "1 1"
+rigAssert "a line with no label shows by its key there too" "$( printf '%s\n' "$rigOut" | LC_ALL=C awk '/^c\|/ { gsub( /  +/, " " ) ; if ( index( $0, "║ ODD_KEY" ) ) { lineCount++ ; } ; } END { print lineCount + 0 ; }' )" "1"
+rigAssert "the subject of the interface shows its style as it is saved, by its value and not by the label of the choice, where it comes from, and its key" "$( printf '%s\n' "$rigOut" | LC_ALL=C awk '/^i\|/ { gsub( /  +/, " " ) ; if ( index( $0, "│ Interface Style tv-system default MDLT_MANAGER_STYLE" ) ) { lineCount++ ; } ; } END { print lineCount + 0 ; }' ) $( printf '%s\n' "$rigOut" | LC_ALL=C awk '/^i\|/ && index( $0, "Interface Settings " ) && index( $0, "►" ) { lineCount++ ; } END { print lineCount + 0 ; }' )" "1 1"
 
 echo "-- Enter on the style: a dialog of its own, the style and its colours; OK takes both at once and saves them as one value --"
 rigCaseLabelled style
@@ -440,7 +440,7 @@ RIGSCRIPT
 rigAssert "Enter on the setting opens its form: the dialog of the choices, on the setting, as before" "[$( rigVal dlg.dialog )] [$( rigVal dlg.dialogTitle )]" "[setting:choice|workspace-personal] [Console History Type]"
 rigAssert "it offers the same choices, each by its label as before: a radio button for each, the saved one chosen" "$( rigScreenHolds cbox '(•) Per User In This Workspace' ) $( rigScreenHolds cbox '( ) The File Bash Uses' )" "1 1"
 rigAssert "Space chooses the second, OK saves it: the write operation is called once, with the key and the raw value, not the label" "[$( rigVal chosen.dialog )] [$( rigVal saved.dialog )] $( rigCalled '--manager-config-set MDLT_CONSOLE_HISTORY bash-default' ) $( LC_ALL=C grep -c -e '--manager-config-set' "$MANAGER_SCREEN_RIG/calls" )" "[setting:choice|bash-default] [] 1 1"
-rigAssert "read back: the table of the subject shows the saved raw value, and the setting's detail shows it first, with its description after it" "$( rigScreenHolds table ' bash-default ' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^table|' | LC_ALL=C grep -F 'MDLT_CONSOLE_HISTORY' | LC_ALL=C grep -c -F 'The File Bash Uses' ) $( rigPaneHolds after ' Console History Type = bash-default (The File Bash Uses)' )" "1 0 1"
+rigAssert "read back: the table of the subject shows the saved raw value, and the setting's detail shows it first, with its description after it" "$( rigScreenHolds table ' bash-default ' ) $( printf '%s\n' "$rigOut" | LC_ALL=C awk '/^table\|/ && index( $0, "MDLT_CONSOLE_HISTORY" ) && index( $0, "The File Bash Uses" ) { lineCount++ ; } END { print lineCount + 0 ; }' ) $( rigPaneHolds after ' Console History Type = bash-default (The File Bash Uses)' )" "1 0 1"
 
 echo "-- the raw value, and the place form of a path, in the table and in the detail of a setting --"
 ## the functions of the screen over a line of the digest that offers a path as its choices, with a location registered for it
@@ -632,7 +632,7 @@ rigSome(){ ## count -- `some` where it is one or more, else `none`
 rigAssert "I takes the next style: Basic B/W, then Magic, then Turbo Vision again, each in the colours of now, and the status line names each" "$( rigVal s1.style ) [$( rigVal s1.notice )] $( rigVal s2.style ) [$( rigVal s2.notice )] $( rigVal s3.style )" "bw [interface style: Basic B/W - System] nu [interface style: Magic - System] tv"
 rigAssert "the compact style is no style any more: its name is refused and the style stays" "$( rigVal style.refused ) $( rigVal retired.style )" "mc tv"
 rigCount(){ ## tag letters -- how many cells of the roles of that tag are drawn in those looks
-	printf '%d\n' "$(( $( printf '%s\n' "$rigOut" | LC_ALL=C sed -n "s/^$1|//p" | LC_ALL=C tr -d -c "$2" | LC_ALL=C wc -c ) ))"
+	printf '%s\n' "$rigOut" | LC_ALL=C awk -v tagText="$1|" -v roleSet="[$2]" 'index( $0, tagText ) == 1 { roleText = substr( $0, length( tagText ) + 1 ) ; cellCount += gsub( roleSet, "", roleText ) ; } END { print cellCount + 0 ; }'
 }
 rigAssert "Magic: the windows stand in their own colour, a thin line on the bottom edge of the line above them and of their last line, the change of colour their sides, their shadow whole cells at their right; no line frame, no half block and nothing on the top of a cell" "$( rigScreenHolds m '▔' ) $( rigScreenHolds m '▀' ) $( rigSome "$( rigScreenHolds m '▁▁▁' )" ) $( rigScreenHolds m '▗' ) $( rigScreenHolds m '▐' ) $( rigScreenHolds m '▌' ) $( rigScreenHolds m '▝' ) $( rigScreenHolds m '┌' ) $( rigScreenHolds m '┏' ) $( rigScreenHolds m '┃' ) $( rigScreenHolds m '║' ) $( rigSome "$( rigCount mr V )" ) $( rigSome "$( rigCount mr v )" ) $( rigSome "$( rigCount mr E )" ) $( rigSome "$( rigCount mr a )" )" "0 0 some 0 0 0 0 0 0 0 0 some some some some"
 rigAssert "each title stands as a tab on the line over its window, in a look of its own, the active one in its own" "$( rigScreenHolds m '▁ Settings ▁' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^m|' | LC_ALL=C sed -n '2p' | LC_ALL=C grep -o '▟' | LC_ALL=C awk 'END { print NR ; }' ) $(( $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^mr|' | LC_ALL=C sed -n '2p' | LC_ALL=C tr -d -c 'T' | LC_ALL=C wc -c ) ))" "1 0 10"

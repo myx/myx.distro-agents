@@ -1,30 +1,13 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
 
-##
-## AgentsTools.ItemDecisions.include -- a board item's `## Decisions` section: the dated
-## record of every answer, verdict, resolution and clarification that binds the item, so a
-## reopened or continued task loses none of them. Definitions only, sourced by the op file
-## AgentsTools.InternOpDecisions.include, the pending-reply store and the readers that show
-## the section first (the spawn brief, conversation.md, the session-context scan).
-##
-## One line per decision, appended oldest first, read newest first:
-##   - <UTC> <who> <kind>: <one line> (<source ts or id>)
-## The section is the item's OWN one: a `## Decisions` heading, outside the frontmatter and
-## any fenced block, immediately followed by the marker line `<!-- decisions-of: <item> -->`
-## naming this item. A copy quoted from another item names that item, so it is never taken.
-## An item from before the marker: its last unmarked `## Decisions` outside a fence that no
-## `## Brief` heading precedes (a dispatch brief's quotes all sit under its `## Brief`).
-## Shown elsewhere, a section is headed `### Decisions (from <item>)`, which never collides.
-## A dispatch item that `tracks:` a task records each line on that task too, one level only.
-##
+## A board item `## Decisions` section: the dated record of what binds the item. Definitions only.
+## Line shape, marker and legacy rules: MAGIC.md, "sh-lib/board/AgentsTools.ItemDecisions.include".
 
 ## The kinds a Decisions line carries.
-## handback and review are the review flow's own (AgentsTools.ReviewFlow.include). approval is the reason a repeated approval was given (AgentsTools.ApprovalRecord.include).
 agentsDecisionsKinds=" answer verdict resolved dismissed clarification handback review handler approval "
 
-## The board path of an item, by name (with or without .md, a board/<state>/ prefix dropped).
-## Prints nothing and rc 1 when no board state holds it.
+## The board path of an item by name, any board/<state>/ prefix and .md optional; rc 1 when no state holds it.
 AgentsToolsDecisionsItemPath(){ ## item name
 	local pathFound
 	type AgentsToolsBoardItemInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
@@ -32,9 +15,7 @@ AgentsToolsDecisionsItemPath(){ ## item name
 	printf '%s\n' "$pathFound"
 }
 
-## The item an ask belongs to, as its name without .md: the first item name in <task ref>
-## that a board state holds, else the `spawns:` dispatch item of the session's own spawn
-## record, else nothing (rc 1).
+## The item of an ask: the first name in the ref that is on the board, else the `spawns:` item of the session record.
 AgentsToolsDecisionsItemFromRef(){ ## task ref text, session id
 	local refText="$1" refSession="$2" refName refSpawns
 	while IFS= read -r refName ; do
@@ -60,18 +41,13 @@ AgentsToolsDecisionsNorm(){ ## text
 	printf '%s\n' "$1" | LC_ALL=C awk '{ normLine = tolower( $0 ) ; gsub( /[^a-z0-9]+/, " ", normLine ) ; sub( /^ /, "", normLine ) ; sub( / $/, "", normLine ) ; printf "%s", normLine ; }'
 }
 
-## The marker line that makes a `## Decisions` heading the item's own.
-## awk functions over line[1..n], shared by the reader and the board edit, so both take the
-## same section: decisionsOwn() is the own heading's line number (0 when none), and
-## decisionsEnd() the section's last non-blank line before the next heading.
+## awk over line[1..n], shared by reader and board edit so both take the same section: decisionsOwn(), decisionsEnd().
 agentsDecisionsOwnAwk='
 	function struckBase( s ) {
 		while ( sub( / \[(struck by|confirmed by|backfilled)( [^]]*)?\]$/, "", s ) ) { }
 		return s ;
 	}
-	## What the trailing mark of a line settles: a message the decision came from, or an ask whose record
-	## was found. A strike or a confirmation naming a party is handled, so the review leaves it out.
-	## A mark naming nobody settles nothing, and that covers the unknown party this package writes.
+	## A named strike or confirmation is handled, a backfill settled; a mark naming nobody settles nothing.
 	function decisionsMarkState( s,    markText, markParty ) {
 		if ( s !~ /\]$/ ) { return "" ; }
 		markText = s ; sub( /^.*\[/, "", markText ) ;
@@ -106,9 +82,7 @@ agentsDecisionsOwnAwk='
 	}
 '
 
-## The awk program the body writes run (AgentsToolsDecisionsKeep): the stored item first, the new
-## body second. It takes the own section of each by the reader's own functions, so a line the
-## reader sees is a line this keeps. A refusal exits before anything reaches stdout.
+## Stored item first, new body second, read by the reader functions; a refusal exits before any stdout.
 agentsDecisionsKeepAwk="$agentsDecisionsOwnAwk"'
 	{ if ( FILENAME == ENVIRON["MDAT_KEEP_STORED"] ) { storedLine[++storedCount] = $0 ; } else { bodyLine[++bodyCount] = $0 ; } ; }
 	END {
@@ -193,10 +167,7 @@ agentsDecisionsKeepAwk="$agentsDecisionsOwnAwk"'
 	}
 '
 
-## A body write keeps the item's recorded Decisions: the new body on stdin, the kept one on stdout.
-## `keep` is a whole body, and puts the recorded block back; `edit` is a body derived from the item, and refuses where a
-## recorded line would go. Both refuse a decision line the body brings that was never recorded, and a recorded line it changes.
-## A refusal names each such line on stderr, prints nothing on stdout, and returns 1.
+## New body on stdin, kept one on stdout. keep: the block is put back; edit: refuses a dropped line. Unrecorded or changed lines are refused.
 AgentsToolsDecisionsKeep(){ ## stored item path, mode (keep|edit), label
 	local keepPath="$1" keepMode="$2" keepLabel="${3:-decision-keep}" keepMarker
 	## A new item has no recorded decisions, so every decision line its body brings is refused: it is read against an empty one.
@@ -223,9 +194,7 @@ AgentsToolsDecisionsLines(){ ## item path, cap
 	' "$1" 2> /dev/null
 }
 
-## The section as a block to show ahead of other context (a brief, conversation.md, a scan),
-## headed `### Decisions (from <item>)` so it is never taken for the own section of the item
-## it is quoted into; nothing at all when the item has no decision yet.
+## The section as a block headed `(from <item>)`, never taken for the own section where quoted; nothing when empty.
 AgentsToolsDecisionsBlock(){ ## item path, cap
 	local blockLine blockShown="" blockAll=0 blockName="${1##*/}"
 	while IFS= read -r blockLine ; do
@@ -239,9 +208,7 @@ AgentsToolsDecisionsBlock(){ ## item path, cap
 	printf '%s' "$blockShown"
 }
 
-## The items whose Decisions bind a spawn, one path per line, no repeats: its own item, the
-## item that one `tracks:`, and every `spawns:` item of the spawn records in its sandbox root,
-## which is where the asks of a session it replaces or joins were recorded.
+## Items whose Decisions bind a spawn: its own, the tracked one, and the `spawns:` items of its sandbox records.
 AgentsToolsDecisionsRelatedPaths(){ ## board item path (may be empty), sandbox root (may be empty)
 	local relName relPath relRecords=()
 	[ -z "$2" ] || [ ! -d "$2" ] || relRecords=( "$2"/*.md )
@@ -268,30 +235,7 @@ AgentsToolsDecisionsRelatedPaths(){ ## board item path (may be empty), sandbox r
 	done | LC_ALL=C awk -F/ '! ( $NF in nameSeen ) { nameSeen[$NF] = 1 ; print ; }'
 }
 
-## The newest Decisions line that already answers a question: an answer, verdict, resolution
-## or clarification whose text holds the question's first line, compared loosely. A first
-## line under 12 characters is never matched, since it would match too much.
-AgentsToolsDecisionsEarlier(){ ## item path, question text
-	local earlyQuestion earlyLine earlyBody
-	earlyQuestion="$( AgentsToolsDecisionsNorm "$( AgentsToolsDecisionsOneLine "$( printf '%s\n' "$2" | LC_ALL=C awk '$0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; exit ; }' )" 160 )" )"
-	[ "${#earlyQuestion}" -ge 12 ] || return 1
-	while IFS= read -r earlyLine ; do
-		case "$earlyLine" in
-			*' answer: '*|*' verdict: '*|*' resolved: '*|*' clarification: '*) ;;
-			*) continue ;;
-		esac
-		## A struck line decides nothing, so it never stops the same question being asked again.
-		case "$earlyLine" in *'[struck by '*) continue ;; esac
-		earlyBody="$( AgentsToolsDecisionsNorm "$earlyLine" )"
-		case " $earlyBody " in
-			*" $earlyQuestion "*) printf '%s\n' "$earlyLine" ; return 0 ;;
-		esac
-	done < <( AgentsToolsDecisionsLines "$1" 100000 )
-	return 1
-}
-
-## The board path of the item a dispatch item `tracks:` (the task it works on): one level,
-## never the item itself. rc 1 when it tracks nothing on the board.
+## The item a dispatch item `tracks:`, one level, never itself; rc 1 when none is on the board.
 AgentsToolsDecisionsTracked(){ ## item path
 	local trackedName trackedPath
 	[ -f "$1" ] || return 1
@@ -303,9 +247,7 @@ AgentsToolsDecisionsTracked(){ ## item path
 	printf '%s\n' "$trackedPath"
 }
 
-## The owners of the dispatch items that `tracks:` this item, one a line, each once: the board's own
-## walk of its dispatch items and its own reading of them, so a caller names an item and builds no path.
-## One awk pass, never a process per item: a permission check asks it.
+## Owners of the dispatch items tracking this item: one awk pass, since a permission check asks it.
 AgentsToolsDecisionsTrackingOwners(){ ## item name (with or without .md)
 	local trackName="${1##*/}" trackItems
 	trackName="${trackName%.md}"
@@ -321,13 +263,21 @@ AgentsToolsDecisionsTrackingOwners(){ ## item name (with or without .md)
 	' ${trackItems[@]+"${trackItems[@]}"} 2> /dev/null || :
 }
 
-## AgentsToolsDecisionsEarlier over the item, then the item it tracks, so a later session on
-## the same task under a new dispatch finds the answer. Prints `<item name> | <line>`.
+## The newest answer holding the question first line, on the item then the tracked one; under 12 characters never matches.
 AgentsToolsDecisionsEarlierTracked(){ ## item path, question text
-	local etPath etLine
+	local etPath etLine etQuestion
+	etQuestion="$( AgentsToolsDecisionsNorm "$( AgentsToolsDecisionsOneLine "$( printf '%s\n' "$2" | LC_ALL=C awk '!firstShown && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; firstShown = 1 ; }' )" 160 )" )"
+	[ "${#etQuestion}" -ge 12 ] || return 1
 	for etPath in "$1" "$( AgentsToolsDecisionsTracked "$1" )" ; do
 		[ -n "$etPath" ] || continue
-		etLine="$( AgentsToolsDecisionsEarlier "$etPath" "$2" )" || continue
+		## One pass, no process a line; a struck line decides nothing.
+		etLine="$( AgentsToolsDecisionsLines "$etPath" 100000 | LC_ALL=C awk -v wantText=" $etQuestion " '
+			! lineFound && / (answer|verdict|resolved|clarification): / && ! index( $0, "[struck by " ) {
+				normLine = tolower( $0 ) ; gsub( /[^a-z0-9]+/, " ", normLine ) ; sub( /^ /, "", normLine ) ; sub( / $/, "", normLine ) ;
+				if ( index( " " normLine " ", wantText ) ) { print ; lineFound = 1 ; }
+			}
+			END { exit ( lineFound ? 0 : 1 ) ; }
+		' )" || continue
 		etPath="${etPath##*/}"
 		printf '%s | %s\n' "${etPath%.md}" "$etLine"
 		return 0
@@ -337,11 +287,14 @@ AgentsToolsDecisionsEarlierTracked(){ ## item path, question text
 
 ## One frontmatter field of an item, empty when absent.
 AgentsToolsDecisionsField(){ ## item path, field
-	LC_ALL=C awk -v key="$2" '
-		NR == 1 && $0 == "---" { inFm = 1 ; next ; }
-		inFm && $0 == "---" { exit ; }
-		inFm && index( $0, key ": " ) == 1 { print substr( $0, length( key ) + 3 ) ; exit ; }
-	' "$1" 2> /dev/null
+	## Read by the builtin: no program is started for a field.
+	local fieldLine fieldAt=0
+	{ while IFS= read -r fieldLine || [ -n "$fieldLine" ] ; do
+		fieldAt=$(( fieldAt + 1 ))
+		if [ "$fieldAt" = 1 ] ; then [ "$fieldLine" = "---" ] || break ; continue ; fi
+		[ "$fieldLine" != "---" ] || break
+		case "$fieldLine" in "$2: "*) printf '%s\n' "${fieldLine#"$2: "}" ; break ;; esac
+	done < "$1" ; } 2> /dev/null
 }
 
 ## The member of a session, the `owner:` of its spawn record here; nothing when it has none.
@@ -366,9 +319,7 @@ AgentsToolsMemberListHas(){ ## list, member
 	return 1
 }
 
-## Whether <member> is an executor of the routine a routine name names (AgentsToolsRoutineFile,
-## AgentsTools.TeamRegistry.include): one its `executors:` lists, or any member where they list
-## magic-team or `*`. rc 0 an executor; rc 1 not, or no such routine.
+## rc 0 where the routine `executors:` list the member, magic-team or `*`.
 AgentsToolsRoutineIsExecutor(){ ## routine name, member
 	local reFile reExec
 	type AgentsToolsRoutineFile > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
@@ -381,13 +332,7 @@ AgentsToolsRoutineIsExecutor(){ ## routine name, member
 	return 1
 }
 
-## Whether <member>, calling from this process, is the reviewer of an item: its `review-by`,
-## else whoever the run of its spawn-id reports to (AgentsToolsItemReviewer). Empty (no
-## review-by and no run of its own) or magic-coordinator: magic-coordinator; none: nobody;
-## human-owner, and user-<account> for now: the human, from no spawned session; <name>.routine:
-## an executor of that routine (magic-team or `*`: any member); <session>[:<member>]: that
-## session itself, the member it names, or the member of its spawn record; a member name: that
-## member. rc 0 the reviewer, rc 1 not.
+## rc 0 where the member, calling from this process, is the reviewer; the review-by forms are in MAGIC.md.
 AgentsToolsItemIsReviewer(){ ## item path, member
 	local irBy irSession="" irMember="" irDir irActing=""
 	type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.include"
@@ -428,9 +373,7 @@ AgentsToolsItemIsReviewer(){ ## item path, member
 	return 1
 }
 
-## Whether <member>, calling from this process, may ask for an item's review: its owner, or
-## the session that spawned its child -- that session itself or its member -- by the
-## `parent-spawn-id:` of the spawn record its `spawn-id:` names. rc 0 may, rc 1 not.
+## rc 0 for the owner, or for the session or member that spawned the child of the item.
 AgentsToolsItemIsOwnerOrParent(){ ## item path, member
 	local opSpawn opParent
 	AgentsToolsMemberListHas "$( AgentsToolsDecisionsField "$1" owner )" "$2" && return 0
@@ -445,10 +388,7 @@ AgentsToolsItemIsOwnerOrParent(){ ## item path, member
 	return 1
 }
 
-## Whether <member>, calling from this process, is a party to an item: its owner, a member it
-## names in `participants:`, its reviewer (AgentsToolsItemIsReviewer), or the member of a spawn
-## that works it -- the one its `spawn-id:` names, or one whose `spawns:`/`spawned-by:` names it.
-## rc 0 a party.
+## rc 0 for a party: owner, participant, reviewer, or the member of a spawn working it.
 AgentsToolsItemIsParty(){ ## item path, member
 	local ipSpawn ipName="${1##*/}"
 	ipName="${ipName%.md}"
@@ -480,11 +420,7 @@ AgentsToolsItemIsParty(){ ## item path, member
 	return 1
 }
 
-## A closed pending-reply record's outcome, as one line on its item's Decisions: an answer, a
-## typed verdict (with its text), a settle as resolved, an unknown reply as dismissed, an amend
-## as an answer. A received one also clears the item's blocked-on/condition where that text
-## names this ask (its id, question ts or thread ts). Best effort: a record with no item, or
-## a board edit that fails, is logged and never undoes the close.
+## A closed ask as one Decisions line, clearing a blocker naming it. Best effort: it never undoes the close.
 AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 or empty), answer ts
 	local decId="$1" decFile="$2" decStatus="$3" decAmend="$4" decAnswerTs="$5" decKey decValue
 	local decItem="" decKind="" decTag="" decVerdict="" decVerdictText="" decBy="" decTo="" decQts="" decTts="" decChannel="" decAmendBy="" decFirst="" decWithdrawnBy="" decWithdrawReason="" decClosedBy=""
@@ -566,7 +502,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 					MDAT_DECISIONS_REVIEW_PLAN="$revRows" \
 					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --record-decision "$revOwner" "$decItem" --review --with human-owner \
 					--source "confirmed by ${decBy:-unknown} in readback $decId" 2>&1 < /dev/null )" \
-					|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: review readback $decId was answered by ${decBy:-nobody}, who holds no rights over $decItem, and it did not go up: $( printf '%s\n' "$decOut" | LC_ALL=C grep -m1 -E 'ERROR' )" >&2
+					|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: review readback $decId was answered by ${decBy:-nobody}, who holds no rights over $decItem, and it did not go up: $( LC_ALL=C grep -m1 -E 'ERROR' <<< "$decOut" )" >&2
 				revSent="$( LC_ALL=C sed -n '/^DECISION-ASKED \([^ ]*\) .*/{ s/^DECISION-ASKED \([^ ]*\) .*/\1/p; q; }' <<< "$decOut" )"
 				[ -z "$revSent" ] || printf 'escalated\t%s\n' "$revSent" >> "${decFile%.md}.fields" || :
 				return 0
@@ -610,7 +546,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 		## A decision sent up is read back to the party above, so nothing lands before that party answers.
 		decOut="$( unset CLAUDE_CODE_SESSION_ID MDAT_SESSION_ID ; MDAT_SPAWN_SESSION_ID="$( AgentsToolsDecisionsField "$decFile" session-id )" MDAT_SPAWN_AGENT="$decOwner" MDAT_DECISIONS_ASK_FIRST="$decUp" \
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --record-decision "$decOwner" "$decItem" "${decAsk[@]}" 2>&1 < /dev/null )" \
-			|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: readback $decId is closed with $decVerdict, but it did not land on $decItem: $( printf '%s\n' "$decOut" | LC_ALL=C grep -m1 -E 'ERROR|CORRECTION' )" >&2
+			|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: readback $decId is closed with $decVerdict, but it did not land on $decItem: $( LC_ALL=C grep -m1 -E 'ERROR|CORRECTION' <<< "$decOut" )" >&2
 		## A decision sent up keeps the readback it went up as, so it goes up once.
 		decSentUp="$( LC_ALL=C sed -n '/^DECISION-ASKED \([^ ]*\) .*/{ s/^DECISION-ASKED \([^ ]*\) .*/\1/p; q; }' <<< "$decOut" )"
 		[ -z "$decUp" ] || [ -z "$decSentUp" ] || printf 'escalated\t%s\n' "$decSentUp" >> "${decFile%.md}.fields" || :
@@ -637,7 +573,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 	if [ -n "$decAmend" ] ; then
 		decLineKind="answer" ; decWho="${decAmendBy:-$decWho}" ; decVerdict="amended: $decVerdict"
 	fi
-	decText="${decTag:+$decTag }$( AgentsToolsDecisionsOneLine "$( printf '%s\n' "$decFirst" | LC_ALL=C awk '$0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; exit ; }' )" 160 ) -> ${decVerdict:-(answered; the answer text was not recorded)}"
+	decText="${decTag:+$decTag }$( AgentsToolsDecisionsOneLine "$( printf '%s\n' "$decFirst" | LC_ALL=C awk '!firstShown && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { print ; firstShown = 1 ; }' )" 160 ) -> ${decVerdict:-(answered; the answer text was not recorded)}"
 	[ "$decStatus" != "reply-received" ] || [ -n "$decAmend" ] || decMentions="$decId $decQts $decTts"
 	local decClear=()
 	for decKey in $decMentions ; do decClear+=( --clear-if-mentions "$decKey" ) ; done
@@ -646,9 +582,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 		${decClear[@]+"${decClear[@]}"} \
 		--context "${MDSC_CMD:-pending-reply-close}" > /dev/null \
 		|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: $decId is closed, but its outcome was not recorded on item $decItem's Decisions" >&2
-	## Every other open item that waits on the ask by name gets the same line, its source naming the item the ask was filed
-	## on, and its blocker naming the ask cleared where the ask was answered: an item learns an answer whatever item it was
-	## asked for.
+	## Every other open item waiting on the ask gets the same line and has that blocker cleared.
 	local decWaiter decTracked=""
 	[ -z "$decItem" ] || decTracked="$( AgentsToolsDecisionsTracked "$( AgentsToolsDecisionsItemPath "$decItem" )" )" || :
 	for decWaiter in $( AgentsToolsDecisionsWaitersOf "$decId" "$decItem" "${decTracked##*/}" ) ; do
@@ -661,11 +595,12 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 	return 0
 }
 
-## One slot of a pending-reply record's post, as kept beside it (`<id>.fields`, AgentsToolsAskPostFieldsPack): a doubled
-## backslash read back as one. Empty where the record keeps no such slot.
+## One slot of the post kept in `<id>.fields`, a doubled backslash read back as one; empty where none.
 AgentsToolsDecisionReadbackSlot(){ ## record file, slot
-	local slotValue
-	slotValue="$( LC_ALL=C awk -F'\t' -v key="$2" '$1 == key { print substr( $0, length( key ) + 2 ) ; exit ; }' "${1%.md}.fields" 2> /dev/null )"
+	local slotLine slotValue=""
+	{ while IFS= read -r slotLine || [ -n "$slotLine" ] ; do
+		case "$slotLine" in "$2"$'\t'*) slotValue="${slotLine#*$'\t'}" ; break ;; esac
+	done < "${1%.md}.fields" ; } 2> /dev/null
 	printf '%s' "${slotValue//\\\\/\\}"
 }
 
@@ -677,10 +612,7 @@ AgentsToolsDecisionJsonText(){ ## text
 	printf '"%s"' "$jsonText"
 }
 
-## A decision asked before it is recorded: its exact text read back to its party, whose answer lands it (AgentsToolsDecisionsFromPending).
-## One closing line: DECISION-RECORDED, DECISION-ASKED, DECISION-ESCALATED or DECISION-NOT-RECORDED. rc 1 where nothing was asked.
-## A contact decides a decision itself where the team gives it the rights over the team's work: tier-admin or tier-owner.
-## That is its team-wide tier read from its record, or a tier it holds for a scope named in `projects:` or `products:`. rc 0 where it decides.
+## A contact decides where its team-wide or scoped tier is tier-admin or tier-owner.
 AgentsToolsDecisionPartyDecides(){ ## party, written contact:<id> for a contact, item path (its projects and products are the scopes read)
 	local pdScope
 	case "$1" in contact:?*) ;; *) return 1 ;; esac
@@ -703,9 +635,7 @@ AgentsToolsDecisionAccountDecides(){ ## account, item path (its projects and pro
 	AgentsToolsContactsStore decision-readback 2> /dev/null || return 1
 	for adFile in "$contactsPersons"/*.md ; do
 		[ -f "$adFile" ] || continue
-		## A coordinate is written bare, `URIGADMIN1`, or with the team it is on, `client-nrt:URIGADMIN1`, and the
-		## store writes the labelled form. The account is the same one either way, and a record holding several is
-		## read one by one.
+		## A coordinate is bare or `<team>:<id>`, and a record may hold several.
 		LC_ALL=C awk -v want="$1" '
 			$0 == "---" { fence++ ; if ( fence > 1 ) { exit ; } ; next ; }
 			fence == 1 && /^(slack-id|slack-conversation): / {
@@ -719,7 +649,7 @@ AgentsToolsDecisionAccountDecides(){ ## account, item path (its projects and pro
 					if ( value == want ) { found = 1 ; exit ; }
 				}
 			}
-			END { exit found ? 0 : 1 }
+			END { exit found ? 0 : 1 ; }
 		' "$adFile" 2> /dev/null || continue
 		adFile="${adFile##*/}"
 		! AgentsToolsDecisionPartyDecides "contact:${adFile%.md}" "${2:-}" || return 0
@@ -742,9 +672,7 @@ AgentsToolsDecisionReadbackOpen(){ ## member, item, kind, text, source (may be e
 	if { [ -z "${8:-}" ] || [ "$3" = review ] ; } && ! AgentsToolsPermissionIsHumanOwner "$6" && ! { [ "$3" != review ] && [ -n "$roPath" ] && AgentsToolsItemIsParty "$roPath" "$6" ; } && ! AgentsToolsDecisionPartyDecides "$6" "$roPath" ; then
 		roEscalate="human-owner"
 	fi
-	## A member's context names the item by its id. A person's names no internal id (AgentsToolsAskFieldsCheck), so the id stays
-	## out of it and the line to strike is said in plain words: the bookkeeping at its start, the time and the member, and at its
-	## end, the source in parentheses and the marks in brackets, is left off, and any internal id still in it is replaced.
+	## A person is told no internal id: the line to strike is said in plain words.
 	local roRef="Board item $roItem. " roLine="${8:-}"
 	case "$6" in contact:?*) roRef="" ;; *) ! AgentsToolsPermissionIsHumanOwner "$6" || roRef="" ;; esac
 	if [ -z "$roRef" ] ; then
@@ -804,9 +732,7 @@ AgentsToolsDecisionReadbackOpen(){ ## member, item, kind, text, source (may be e
 	return 0
 }
 
-## The open items that wait on an ask by name, one a line: those of the backlog and the active states whose `condition:` or
-## `blocked-on:` names its id, but the items named (the one the ask is filed on and the one that item tracks, which their own
-## append covers). One awk pass, no process per item.
+## Open items whose condition or blocked-on names the ask, but those named; one awk pass.
 AgentsToolsDecisionsWaitersOf(){ ## ask id, item name the ask is filed on (may be empty), item that item tracks (may be empty)
 	local waitItems
 	[ -n "${1:-}" ] || return 0
@@ -820,8 +746,7 @@ AgentsToolsDecisionsWaitersOf(){ ## ask id, item name the ask is filed on (may b
 	' "${waitItems[@]}" 2> /dev/null || :
 }
 
-## The line an answered ask appends to a status, `<id> answered <verdict> by <who> at <time>`, from its closed record: an amended
-## one's correction, its giver and its moment. rc 1, printing nothing, for a record with no verdict: unanswered, withdrawn or unknown.
+## `<id> answered <verdict> by <who> at <time>`; rc 1 for a record with no verdict.
 AgentsToolsDecisionsStatusLine(){ ## pending id, record file
 	local lineKey lineValue lineStatus="" lineVerdict="" lineBy="" lineAt="" lineAmendBy="" lineAmendAt=""
 	while IFS=$'\t' read -r lineKey lineValue ; do
@@ -838,9 +763,7 @@ AgentsToolsDecisionsStatusLine(){ ## pending id, record file
 	printf '%s answered %s by %s at %s' "$1" "$( AgentsToolsDecisionsOneLine "$lineVerdict" 160 )" "${lineAmendBy:-${lineBy:-unknown}}" "${lineAmendAt:-${lineAt:-unknown}}"
 }
 
-## The open items whose `status:` or `condition:` names an ask, one `<item path><TAB><first eight characters of its id>` a line: an
-## id whole or by its short form alike, standing as its own word; only <id>'s where one is given. One awk pass over the backlog and
-## the active states.
+## Open items whose status or condition names an ask, `<path><TAB><id head>`; one awk pass.
 AgentsToolsDecisionsStatusNamers(){ ## ask id (empty for every one)
 	local namerItems
 	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
@@ -861,9 +784,7 @@ AgentsToolsDecisionsStatusNamers(){ ## ask id (empty for every one)
 	' "${namerItems[@]}" 2> /dev/null || :
 }
 
-## One line appended to an open item's `status:` through the board writer: never a move and never a body edit, and nothing where
-## the status already holds that line. Prints `STATUS-ANSWERED <item> <state> <id>`; with <dry> set it writes nothing and prints
-## `STATUS-STALE <item> <state> <id>`. rc 1 where the edit failed.
+## One line appended to an open item `status:` by the board writer, once; <dry> only reports it stale.
 AgentsToolsDecisionsStatusAppend(){ ## item path, the line, pending id, dry (1 or empty)
 	local statName="${1##*/}" statPath="$1" statState statOld statLock="" statRc=0
 	case "$( AgentsToolsDecisionsField "$statPath" status )" in *"$2"*) return 0 ;; esac
@@ -892,8 +813,7 @@ AgentsToolsDecisionsStatusAppend(){ ## item path, the line, pending id, dry (1 o
 	printf 'STATUS-ANSWERED %s %s %s\n' "${statName%.md}" "$statState" "$3"
 }
 
-## AN ANSWER REACHES THE STATUS OF EVERY OPEN ITEM THAT NAMES ITS ASK: its record's own `item:`, and each item whose `status:` or
-## `condition:` names its id, gets its line (AgentsToolsDecisionsStatusAppend). Best effort: a failed edit is said, and never undoes the close.
+## The answer reaches the status of every open item naming its ask; best effort.
 AgentsToolsDecisionsStatusFromPending(){ ## pending id, record file
 	local fromLine fromItem fromPath fromHead fromOwn=""
 	fromLine="$( AgentsToolsDecisionsStatusLine "$1" "$2" )" || return 0
@@ -910,10 +830,7 @@ AgentsToolsDecisionsStatusFromPending(){ ## pending id, record file
 	return 0
 }
 
-## One clarification or correction on a question's answer, as a `clarification` line on the
-## Decisions of the item the question belongs to: who wrote it, its text, and the question it
-## is on by its pending id. Best effort, as for the answer line: a record with no item records
-## nothing here, and a board edit that fails is logged.
+## A clarification on an answer as a Decisions line of the item of the question; best effort.
 AgentsToolsDecisionsClarification(){ ## pending id, record file, author, text, message ts
 	local clItem clTag clChannel
 	[ -f "$2" ] || return 0
@@ -930,10 +847,7 @@ AgentsToolsDecisionsClarification(){ ## pending id, record file, author, text, m
 	return 0
 }
 
-## The awk program the board edit runs to add one line: at the end of the item's own
-## `## Decisions` section, or as a new marked section at the end. The line and the marker
-## come from MDAT_DECISIONS_LINE and MDAT_DECISIONS_MARKER, so no text of them is ever part
-## of a program.
+## Adds one line to the own section, or a new marked section; line and marker come from the environment.
 agentsDecisionsAppendAwk="$agentsDecisionsOwnAwk"'
 	{ line[NR] = $0 ; }
 	END {
@@ -953,10 +867,7 @@ agentsDecisionsAppendAwk="$agentsDecisionsOwnAwk"'
 	}
 '
 
-## Appends one line to an item's Decisions, through the board edit primitive, under a lock
-## per item. Clears `blocked-on` and `condition` when <clear> is `all`, or each one whose
-## text names any of the space-separated <mentions>. rc 1 when the item is not on the board
-## or the edit failed; prints `DECISION-RECORDED <item> <state>` and any `BLOCKER-CLEARED <field>`.
+## Appends under a per item lock; clear `all` or a named mention drops blocked-on and condition. rc 1 where not on the board or the edit failed.
 AgentsToolsDecisionsAppend(){ ## who, item, kind, text, source, clear (all|empty), mentions
 	local appWho="$1" appItem="$2" appKind="$3" appText="$4" appSource="$5" appClear="$6" appMentions="$7"
 	local appPath appState appName appLine appLock="" appField appValue appMention appRc=0 appHeaders=() appCleared=""
@@ -1001,9 +912,7 @@ AgentsToolsDecisionsAppend(){ ## who, item, kind, text, source, clear (all|empty
 	return 0
 }
 
-## The awk program the strike runs: it marks one stored line struck, and refuses where that line
-## stands not on the item, or already carries a mark. The line and the mark come from
-## MDAT_DECISIONS_BASE and MDAT_DECISIONS_MARK, so no text of them is ever part of a program.
+## Marks one stored line; line and mark come from the environment, never part of the program.
 agentsDecisionsStrikeAwk="$agentsDecisionsOwnAwk"'
 	{ line[NR] = $0 ; }
 	END {
@@ -1025,10 +934,7 @@ agentsDecisionsStrikeAwk="$agentsDecisionsOwnAwk"'
 	}
 '
 
-## Struck through a recorded line, never deleted: the line stays in place carrying ` [struck by <who>: <reason>]`,
-## so a correction reads beside what it corrects. rc 1 when the item is not on the board, no line of its
-## own Decisions is exactly that text, or the edit failed; prints `DECISION-STRUCK <item> <state>`. The dismissed line
-## names its source: the readback that confirmed the strike, who confirmed it and when, so that readback strikes once.
+## A strike keeps the line, marked, and adds a dismissed line naming its source, so one readback strikes once.
 AgentsToolsDecisionsStrike(){ ## who, item, the exact line, the reason, source (the confirming readback), the confirmation mark to set instead of a strike
 	local strikeWho="$1" strikeItem="$2" strikeLine strikeWhy
 	## The line is matched whole, as long as it is: a cut copy matches no stored line.
@@ -1063,8 +969,7 @@ AgentsToolsDecisionsStrike(){ ## who, item, the exact line, the reason, source (
 	AgentsToolsDecisionsAppend "$strikeWho" "$strikeName" dismissed "the line struck: $strikeLine -- ${strikeWhy}" "${5:-strike confirmed}" "" "" > /dev/null \
 		|| echo "⚠️ WARNING: $MDSC_CMD: $strikeName carries the strike, but its dismissed line was not recorded" >&2
 	printf 'DECISION-STRUCK %s %s\n' "${strikeName%.md}" "$strikeState"
-	## A FAKE, DROPPED, IS ASKED AGAIN where it still binds: a line with no confirmed readback behind it never was a decision, so the
-	## caller is told how to put it to the one it was made with.
+	## An unconfirmed line was never a decision: the caller is told how to ask it again.
 	case "$strikeLine" in
 		*"(readback "*", confirmed by "*) ;;
 		*"(his message slack:"*", by "*) ;;
@@ -1074,10 +979,7 @@ AgentsToolsDecisionsStrike(){ ## who, item, the exact line, the reason, source (
 	return 0
 }
 
-## HIS OWN MESSAGE IS HIS DECISION: where the source's first part names a Slack message, `slack:<channel>:<ts>`
-## or the same reference bare, `<channel>:<ts>`, the form every post, log and readback of the team writes,
-## that the comms cache holds and whose author is the human-owner's own account here, it prints the provenance
-## `his message slack:<channel>:<ts>, by <account> at <time>`, rc 0. Anything else, or a message the cache does not hold, is rc 1.
+## rc 0 with the provenance where the source names a cached Slack message written by the human-owner account.
 AgentsToolsDecisionSourceOwnerMessage(){ ## source
 	local somFirst="${1%%,*}" somRest somChannel somTs somLine="" somUser="" somDir somAt
 	case "$somFirst" in
@@ -1103,13 +1005,10 @@ AgentsToolsDecisionSourceOwnerMessage(){ ## source
 	printf 'his message %s, by %s at %s\n' "$somFirst" "$somUser" "${somAt:-unknown}"
 }
 
-## THE ASK'S VERDICT IS HIS DECISION: a `--source` naming the pending ask the human-owner answered records the
-## line from that answer, with its verdict, its account and its time as the provenance, and asks him nothing.
-## Prints the provenance line; rc 1 for an id that is no answered ask of his.
+## An answered ask of the human-owner is his decision: prints its provenance; rc 1 for any other id.
 AgentsToolsDecisionSourceOwnerVerdict(){ ## source (a pending id)
 	local sovId="${1%%,*}" sovFile sovKind sovStatus sovUser sovAt sovVerdict
-	## Any bare id the ask store resolves: production ids are uuids, and a rig names its own, so the store's own
-	## resolver is the judge and the shape here is only "one word, no path".
+	## The ask store resolver judges the id; here only one word with no path.
 	case "$sovId" in ''|*/*|*[[:space:]]*|.|..) return 1 ;; esac
 	type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include" || return 1
 	AgentsToolsPendingRecordPathInto sovFile "$sovId" || return 1
@@ -1133,11 +1032,7 @@ AgentsToolsDecisionSourceOwnerVerdict(){ ## source (a pending id)
 	printf 'his verdict %s, %s by %s at %s\n' "$sovId" "${sovVerdict:-answered}" "$sovUser" "${sovAt:-unknown}"
 }
 
-## AgentsToolsDecisionsAppend, and then the same line on the item it `tracks:` (the task a
-## dispatch item works on), so a later dispatch on that task finds it. One level only: the
-## tracked item's own `tracks:` is never followed. The tracked line names the dispatch in its
-## source; only the blockers that name the ask (<mentions>) are cleared there, never `all`.
-## rc is the first append's: a tracked append that fails is a warning.
+## Appends, then on the tracked item too, one level; only named blockers are cleared there; rc is that of the first.
 AgentsToolsDecisionsAppendTracked(){ ## who, item, kind, text, source, clear (all|empty), mentions
 	local atPath atTracked atName
 	AgentsToolsDecisionsAppend "$@" || return 1

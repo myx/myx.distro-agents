@@ -134,13 +134,14 @@ AgentsToolsEscalationConfirm(){ ## record file, request id, block (granted|denie
 		cfChannel="$( AgentsToolsEscalationField "$cfFile" forward-channel )" ; cfThread="$( AgentsToolsEscalationField "$cfFile" forward-ts )" ; cfBot=1
 	fi
 	[ -n "$cfChannel" ] && [ -n "$cfThread" ] || return 0
-	cfMark="${cfFile%.md}.confirmed.$( printf '%s' "$cfBlock:$cfVerdict:$cfBy" | LC_ALL=C cksum | LC_ALL=C tr -d ' \t' )"
+	cfMark="$( printf '%s' "$cfBlock:$cfVerdict:$cfBy" | LC_ALL=C cksum )"
+	cfMark="${cfFile%.md}.confirmed.${cfMark//[$' \t']/}"
 	( set -o noclobber ; : > "$cfMark" ) 2> /dev/null || return 0
 	cfOwner="$( AgentsToolsEscalationField "$cfFile" owner )" ; cfWho="$cfOwner"
 	type AgentsToolsPermissionPartyName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 	case "$cfKind" in
 		permission)
-			cfAsked="$( AgentsToolsEscalationAsked "$cfFile" | sed -n '1p' )"
+			cfAsked="$( AgentsToolsEscalationAsked "$cfFile" )" ; cfAsked="${cfAsked%%$'\n'*}"
 			cfTool="${cfAsked%%$'\t'*}" ; cfTarget="${cfAsked#*$'\t'}"
 			## A call refused for a contact is granted to the contact, not to the member that asked.
 			type AgentsSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
@@ -208,9 +209,15 @@ AgentsToolsEscalationForwardPost(){ ## record file, request id, forwarded by, wh
 		echo "$MDSC_CMD: ⛔ ERROR: the forward could not be posted, so $fpId is still answered only where it was asked: $( LC_ALL=C grep -m1 '⛔' <<< "$fpOut" )" >&2
 		return 1
 	}
-	fpChannel="$( LC_ALL=C sed -n '/^SENT_MESSAGE_CHANNEL=/{ s/^SENT_MESSAGE_CHANNEL=//p; q; }' <<< "$fpOut" )"
-	fpTs="$( LC_ALL=C sed -n '/^SENT_MESSAGE_TS=/{ s/^SENT_MESSAGE_TS=//p; q; }' <<< "$fpOut" )"
-	fpAddressees="$( LC_ALL=C sed -n '/^SENT_MESSAGE_ADDRESSEES=/{ s/^SENT_MESSAGE_ADDRESSEES=//p; q; }' <<< "$fpOut" )"
+	local fpLine
+	fpChannel="" fpTs="" fpAddressees=""
+	while IFS= read -r fpLine ; do
+		case "$fpLine" in
+			SENT_MESSAGE_CHANNEL=*) fpChannel="${fpLine#*=}" ;;
+			SENT_MESSAGE_TS=*) fpTs="${fpLine#*=}" ;;
+			SENT_MESSAGE_ADDRESSEES=*) fpAddressees="${fpLine#*=}" ;;
+		esac
+	done <<< "$fpOut"
 	if [ -z "$fpChannel" ] || [ -z "$fpTs" ] || [ -z "$fpAddressees" ] ; then
 		echo "$MDSC_CMD: ⛔ ERROR: the forward was posted but its thread or addressee could not be named, so its answer could not be recognised" >&2
 		return 1
@@ -295,7 +302,7 @@ AgentsToolsEscalationReroute(){ ## record file, request id, approver, what is no
 
 ## When a process started, as one word; nothing when there is no such process.
 AgentsToolsEscalationClaimStart(){ ## pid
-	LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null | LC_ALL=C awk 'NF { $1 = $1 ; gsub( / /, "_" ) ; print ; exit ; }'
+	LC_ALL=C ps -o lstart= -p "$1" 2>/dev/null | LC_ALL=C awk 'NF && ! startSeen++ { $1 = $1 ; gsub( / /, "_" ) ; print ; }'
 }
 
 ## rc 0 while a holder's process is alive or cannot be known gone.
@@ -448,7 +455,7 @@ AgentsToolsEscalationApplyFinish(){ ## record file, request id
 	finishItem="$( AgentsToolsEscalationField "$finishFile" item )"
 	AgentsToolsEscalationNoteFieldInto finishValue "$finishNote" verdict
 	if [ -n "$finishItem" ] && finishPath="$( AgentsToolsDecisionsItemPath "$finishItem" 2>/dev/null )" \
-		&& LC_ALL=C grep -q -F -- " -> $finishValue" <<< "$( LC_ALL=C grep -F -- "($finishId" "$finishPath" 2>/dev/null )" ; then
+		&& askMark="($finishId" verdictMark=" -> $finishValue" LC_ALL=C awk 'index( $0, ENVIRON["askMark"] ) && index( $0, ENVIRON["verdictMark"] ) { verdictFound = 1 ; exit ; } END { exit ! verdictFound ; }' "$finishPath" 2>/dev/null ; then
 		:
 	else
 		AgentsToolsDecisionsFromPending "$finishId" "$finishFile" reply-received "" ""
@@ -491,7 +498,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			while IFS= read -r applyAsked ; do
 				[ -n "$applyAsked" ] || continue
 				case "$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-holds "$applyHolder" "${applyAsked%%$'\t'*}" "${applyAsked#*$'\t'}" \
-					${applySession:+--session-id "$applySession"} | sed -n '1p' )" in
+					${applySession:+--session-id "$applySession"} )" in
 					'HOLDS '*) continue ;;
 				esac
 				AgentsToolsEscalationReroute "$applyFile" "$applyId" "$applyHolder" "$applyAsked" "$applyVerdict" "$applyFromForward" || return 1
@@ -549,7 +556,10 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 				${agentsEscalationCapacity:+--holds-as "$agentsEscalationCapacity"} \
 				$( [ "$applyVerdict" != "allow-task" ] || printf -- '--task %s' "$( AgentsToolsEscalationField "$applyFile" item )" ) 2>&1 )"
 			applyWhy="$applyGrant"
-			applyGrant="$( LC_ALL=C sed -n '/^\(GRANT: .*\)$/{ s/^\(GRANT: .*\)$/\1/p; q; }' <<< "$applyGrant" )"
+			case $'\n'"$applyGrant" in
+				*$'\nGRANT: '*) applyGrant=$'\n'"$applyGrant" ; applyGrant="GRANT: ${applyGrant#*$'\nGRANT: '}" ; applyGrant="${applyGrant%%$'\n'*}" ;;
+				*) applyGrant="" ;;
+			esac
 		;;
 		## A folder or project answer is a one-entry set of the session; a completed noted answer is worked out anew.
 		permission:allow-folder|permission:allow-project)
@@ -566,14 +576,20 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			fi
 			[ ! -f "${applyFile%.md}.set" ] || applyGrant="$( AgentsToolsPermissionSetApply "$applyId" "$applyBy" 2>&1 )" || :
 			applyWhy="$applyGrant"
-			applyGrant="$( LC_ALL=C sed -n '/^\(GRANT: .*\)$/{ s/^\(GRANT: .*\)$/\1/p; q; }' <<< "$applyGrant" )"
+			case $'\n'"$applyGrant" in
+				*$'\nGRANT: '*) applyGrant=$'\n'"$applyGrant" ; applyGrant="GRANT: ${applyGrant#*$'\nGRANT: '}" ; applyGrant="${applyGrant%%$'\n'*}" ;;
+				*) applyGrant="" ;;
+			esac
 		;;
 		## An approved permission set becomes the participants' grants and the item's record.
 		permission-set:allow-set)
 			type AgentsToolsPermissionSetApply > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionSetApply.include"
 			applyGrant="$( AgentsToolsPermissionSetApply "$applyId" "$applyBy" 2>&1 )" || :
 			applyWhy="$applyGrant"
-			applyGrant="$( LC_ALL=C sed -n '/^\(GRANT: .*\)$/{ s/^\(GRANT: .*\)$/\1/p; q; }' <<< "$applyGrant" )"
+			case $'\n'"$applyGrant" in
+				*$'\nGRANT: '*) applyGrant=$'\n'"$applyGrant" ; applyGrant="GRANT: ${applyGrant#*$'\nGRANT: '}" ; applyGrant="${applyGrant%%$'\n'*}" ;;
+				*) applyGrant="" ;;
+			esac
 		;;
 	esac
 	case "$applyKind:$applyVerdict" in
@@ -681,7 +697,7 @@ AgentsToolsEscalationApply(){ ## record file, request id, verdict, verdict text,
 			deny)
 				local applyDenied=""
 				applySession="$( AgentsToolsEscalationField "$applyFile" session-id )"
-				applyDenied="$( AgentsToolsEscalationAsked "$applyFile" | sed -n '1p' )"
+				applyDenied="$( AgentsToolsEscalationAsked "$applyFile" )" ; applyDenied="${applyDenied%%$'\n'*}"
 				type AgentsToolsPermissionAnswerPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPosts.include"
 				type AgentsSessionFolderInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 				applyDir=""
@@ -784,7 +800,7 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 	if [ "$threadRc" != "0" ] ; then
 		## Slack's own error where the call names one, else the read's first error line as it stands.
 		[ -z "$threadErrFile" ] || threadErr="$( LC_ALL=C sed -n '/^.*"error":"\([^"]*\)".*$/{ s/^.*"error":"\([^"]*\)".*$/\1/p; q; }' "$threadErrFile" 2> /dev/null )"
-		[ -n "$threadErr" ] || [ -z "$threadErrFile" ] || threadErr="$( LC_ALL=C grep -m1 -F '⛔' "$threadErrFile" 2> /dev/null | LC_ALL=C sed 's/^.*⛔ ERROR: //' )"
+		[ -n "$threadErr" ] || [ -z "$threadErrFile" ] || threadErr="$( LC_ALL=C awk 'index( $0, "⛔" ) { sub( /^.*⛔ ERROR: /, "" ) ; print ; exit ; }' "$threadErrFile" 2> /dev/null )"
 		[ -z "$threadErrFile" ] || rm -f "$threadErrFile"
 		printf 'UNREADABLE\t\tthe thread %s could not be read as %s: %s\n' "$threadChannel:$threadRoot" "$threadAs" "${threadErr:-the read failed and named no error}"
 		return 0
@@ -831,7 +847,9 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 		threadAnswers="$( printf '%s\n' "$threadAnswers" | LC_ALL=C grep -v '^AMBIGUOUS-REPLY ' )" || :
 	;; esac
 	## In a direct conversation a typed message is an answer too, only where the thread holds nothing.
-	if ! LC_ALL=C grep -q -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' <<< "$threadAnswers" \
+	## A line of an answer or a click, matched by the shell.
+	local threadAnswerLine=$'(^|\n)([0-9]+[.][0-9]+ [|] |reaction on the question: )'
+	if ! [[ "$threadAnswers" =~ $threadAnswerLine ]] \
 		&& AgentsToolsEscalationAskDirect "$threadFile" "$threadChannel" ; then
 		local threadDirect="" threadDirectRc=0
 		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
@@ -846,7 +864,7 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 		fi
 	fi
 	## Nothing an accepted account wrote or clicked: the question is open, and nothing is returned.
-	LC_ALL=C grep -q -E '^([0-9]+\.[0-9]+ \| |reaction on the question: )' <<< "$threadAnswers" || { printf 'OPEN\t\n' ; return 0 ; }
+	[[ "$threadAnswers" =~ $threadAnswerLine ]] || { printf 'OPEN\t\n' ; return 0 ; }
 	threadVerdict="$( printf '%s\n' "$threadAnswers" \
 		| MDAT_VERDICT_WORDS=1 MDAT_VERDICT_KIND="${threadKind:-question}" MDAT_VERDICT_OPTIONS="$threadOptions" MDAT_VERDICT_AUTHORS="$threadAuthors" \
 			MDAT_VERDICT_FOLDER="$( AgentsToolsEscalationFolderOffered "$threadFile" )" MDAT_VERDICT_PROJECT="$( AgentsToolsEscalationFolderOffered "$threadFile" project )" \
@@ -935,7 +953,7 @@ AgentsToolsEscalationRecord(){ ## request id
 
 ## Asks a reply's author, once, which open ask it answers.
 AgentsToolsEscalationWhichAsk(){ ## record file, channel, thread root, "<reply ts> <author>" lines
-	local whichStore="$MMDAPP/.local/agents/pending" whichLine whichTs whichWho whichMark whichTags="" whichFile whichKey whichStatus whichTag whichChannel
+	local whichLine whichTs whichWho whichMark whichTags="" whichFile whichKey whichStatus whichTag whichChannel
 	type AgentsToolsPendingKeys > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 	while IFS= read -r whichFile ; do
 		[ -f "$whichFile" ] || continue
@@ -954,7 +972,7 @@ AgentsToolsEscalationWhichAsk(){ ## record file, channel, thread root, "<reply t
 	[ -n "$whichTags" ] || return 0
 	while read -r whichTs whichWho ; do
 		[ -n "$whichTs" ] && [ -n "$whichWho" ] || continue
-		whichMark="$whichStore/which.$2.$whichTs"
+		whichMark="$MMDAPP/.local/agents/pending/which.$2.$whichTs"
 		( set -C ; : > "$whichMark" ) 2> /dev/null || continue
 		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 		printf 'Which ask does this answer: %s? Reply naming one, or click on that ask’s own post.\n' "$whichTags" \

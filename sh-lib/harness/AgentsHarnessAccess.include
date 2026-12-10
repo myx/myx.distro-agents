@@ -305,7 +305,7 @@ AgentsHarnessFileGate(){ ## tool, path, read|write
 		if [ -n "$harnessResolvedPath" ] && [ -n "${MMDAPP:-}" ] ; then
 			type AgentsToolsGrantsSessionCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include"
 			gateSession="${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}"
-			if AgentsToolsGrantsSessionEnsure "$MMDAPP" "$harnessGrantMember" "$gateSession" "$harnessSandboxInReal" "$harnessSandboxOutReal" "$harnessGateOrigin" ; then
+			if AgentsToolsGrantsSessionEnsure "$MMDAPP" "$harnessGrantMember" "$gateSession" "$harnessSandboxInReal" "$harnessSandboxOutReal" "${MDLT_ORIGIN:+$MDLT_ORIGIN/myx/myx.distro-agents/skillset}" ; then
 				AgentsToolsGrantsSessionCheck "$1" "$harnessResolvedPath" "$gateSession" "$MMDAPP" || gateRc=$?
 				case "$gateRc" in
 					0)

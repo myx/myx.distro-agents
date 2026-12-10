@@ -9,7 +9,15 @@
 ## One header of a record: its first `<name>: ` line within the frontmatter.
 AgentsToolsAuthorityField(){ ## file, name
 	[ -f "$1" ] || return 0
-	LC_ALL=C awk -v wantField="$2" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } ; next ; } dashCount == 1 && index( $0, wantField ": " ) == 1 { print substr( $0, length( wantField ) + 3 ) ; exit ; }' "$1" 2> /dev/null
+	## Read by the builtin: a gate reads many fields, and no program is started for any.
+	local fieldLine fieldDashes=0
+	{ while IFS= read -r fieldLine || [ -n "$fieldLine" ] ; do
+		case "$fieldLine" in
+			---) fieldDashes=$(( fieldDashes + 1 )) ; [ "$fieldDashes" != 2 ] || break ;;
+			"$2: "*) [ "$fieldDashes" != 1 ] || { printf '%s\n' "${fieldLine#"$2: "}" ; break ; } ;;
+		esac
+	done < "$1" ; } 2> /dev/null
+	return 0
 }
 
 ## Sets `<name> <value>` headers of a record, an absent one added; written beside it and renamed over it.
@@ -119,25 +127,6 @@ AgentsToolsAuthorityGranted(){ ## session
 	return 1
 }
 
-## rc 0 where the run's parent session has no live run left, so its holder's authority passes up.
-AgentsToolsAuthorityLadderUp(){ ## spawn record of the run whose authority is asked about
-	local ladderParent ladderRun ladderOne="${1##*/}" ladderStatus ladderSeen=0
-	type AgentsSessionRunHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-	AgentsSessionRunHeadersInto "${ladderOne%.spawn.md}" ladderParent=parent-session-id || :
-	case "$ladderParent" in ''|-|.|..|*/*) return 1 ;; esac
-	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-	for ladderRun in $( AgentsToolsSpawnedSessionRecords "$ladderParent" own 2> /dev/null ) ; do
-		ladderSeen=1
-		ladderOne="${ladderRun##*/}"
-		AgentsSessionRunHeadersInto "${ladderOne%.spawn.md}" ladderStatus=status || :
-		[ "$ladderStatus" = spawn-started ] || continue
-		type AgentsToolsSessionRecordLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
-		AgentsToolsSessionRecordLive "$ladderRun" && return 1
-	done
-	[ "$ladderSeen" = 1 ] || return 1
-	return 0
-}
-
 ## rc 0 where the caller is a member of the owners role, the last rung of the ladder.
 AgentsToolsAuthorityRoleHeld(){
 	local roleCaller
@@ -163,7 +152,23 @@ AgentsToolsAuthorityHolds(){ ## holder, session of the run acted on, the run's r
 		AgentsToolsAuthorityRoleHeld && return 0
 		! AgentsToolsAuthorityOwnerMapped || return 0
 	fi
-	if [ -n "${3:-}" ] && AgentsToolsAuthorityLadderUp "$3" ; then
+	## Where the run's parent session has no live run left, its holder's authority passes up.
+	local ladderRun ladderOne ladderStatus ladderSeen=0
+	case "$holdsParent" in
+		''|-|.|..|*/*) ;;
+		*)
+			type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
+			for ladderRun in $( AgentsToolsSpawnedSessionRecords "$holdsParent" own 2> /dev/null ) ; do
+				ladderSeen=1
+				ladderOne="${ladderRun##*/}"
+				AgentsSessionRunHeadersInto "${ladderOne%.spawn.md}" ladderStatus=status || :
+				[ "$ladderStatus" = spawn-started ] || continue
+				type AgentsToolsSessionRecordLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
+				! AgentsToolsSessionRecordLive "$ladderRun" || { ladderSeen=0 ; break ; }
+			done
+		;;
+	esac
+	if [ "$ladderSeen" = 1 ] ; then
 		AgentsToolsAuthorityRoleHeld && return 0
 		! AgentsToolsAuthorityOwnerMapped || return 0
 	fi
@@ -323,29 +328,6 @@ AgentsToolsAuthorityQuorumRead(){ ## request record
 	esac
 }
 
-## Where the request goes; a coordinator's never goes to a magic-coordinator.
-AgentsToolsAuthorityTarget(){ ## holder
-	local targetTo="" targetParent targetFounder targetMember
-	[ "$agentsAuthorityCallerKind" = member ] || { printf '%s\n' "$1" ; return 0 ; }
-	if [ "$agentsAuthorityCallerId" = magic-coordinator ] ; then
-		type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
-		type AgentsSessionRunHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-		AgentsSessionRunHeadersInto "$agentsAuthorityCallerRun" targetParent=parent-session-id "targetTo=$agentsRunRouteField" || :
-		if [ -n "$targetParent" ] ; then
-			targetMember=""
-			targetFounder="$( AgentsToolsAuthorityFounder "$targetParent" )" && { targetFounder="${targetFounder##*/}" ; AgentsSessionRunHeadersInto "${targetFounder%.spawn.md}" targetMember=owner || : ; }
-			[ "$targetMember" = magic-coordinator ] || { printf '%s%s\n' "$targetParent" "${targetMember:+:$targetMember}" ; return 0 ; }
-		fi
-		case "$targetTo" in user-?*) printf '%s\n' "$targetTo" ; return 0 ;; esac
-		printf 'human-owner\n'
-		return 0
-	fi
-	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
-	[ -n "$agentsAuthorityCallerRecord" ] && targetTo="$( AgentsToolsRunRoute "$agentsAuthorityCallerRecord" )" || :
-	case "$targetTo" in ''|none) targetTo="$1" ;; esac
-	printf '%s\n' "$targetTo"
-}
-
 ## Takes the escalation words into agentsAuthority{Mode,Timeout,Stop,Rest}; rc 1 for a bad timeout.
 AgentsToolsAuthorityFlags(){ ## arguments...
 	agentsAuthorityMode="" agentsAuthorityTimeout="" agentsAuthorityStop="" agentsAuthorityRest=()
@@ -404,7 +386,8 @@ AgentsToolsAuthorityChosen(){
 
 ## Says and logs the refusal of a bare call; rc 3.
 AgentsToolsAuthorityRefuse(){ ## what is asked (words), holder, session of the run acted on, how the options are named (console|tool)
-	local refuseOut="" refuseId=""
+	local refuseOut="" refuseId="" refuseFd=2
+	[ "${agentsAuthorityStream:-err}" != out ] || refuseFd=1
 	refuseOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-refusal-log "$agentsAuthorityCallerId" \
 		--session-id "${3:-none}" --tool authority --target "$2" --reason "$1" )" || refuseOut=""
 	[[ ! "$refuseOut" =~ refusal-[0123456789abcdef-]+ ]] || refuseId="${BASH_REMATCH[0]}"
@@ -418,7 +401,7 @@ AgentsToolsAuthorityRefuse(){ ## what is asked (words), holder, session of the r
 			printf '  to ask %s and return at once: the same call with --escalate-enqueue\n' "$2"
 		fi
 		[ -z "$refuseId" ] || printf '  refusal %s: with it the owners role can grant %s this authority in session %s\n' "$refuseId" "$agentsAuthorityCallerId" "${3:-none}"
-	} | if [ "${agentsAuthorityStream:-err}" = out ] ; then cat ; else cat >&2 ; fi
+	} >&$refuseFd
 	return 3
 }
 
@@ -432,7 +415,7 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 	## A choice among answers goes as a choice: its options, beside an allow and a deny of the one proposed.
 	if [ -n "$openQuestion" ] && [ "$( AgentsToolsAuthorityField "$openQuestion" kind )" = decision ] && [ -s "${openQuestion%.md}.options" ] ; then
 		openKind="decision"
-		openOptions="$( cat "${openQuestion%.md}.options" ; printf -- '- allow-once: let %s do it as proposed\n- deny: refuse it\n' "$agentsAuthorityCallerId" )"
+		openOptions="$( < "${openQuestion%.md}.options" )"$'\n'"- allow-once: let $agentsAuthorityCallerId do it as proposed"$'\n'"- deny: refuse it"
 	fi
 	## A text to provide goes as a question: the reply is the text, unless it allows or denies the one proposed.
 	if [ -n "$openQuestion" ] && [ "$openKind" = permission ] && [ -z "$( AgentsToolsAuthorityField "$openQuestion" select )" ] ; then
@@ -514,7 +497,8 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 	done <<< "$openOut"
 	## The owners role tops every chain: its members' accounts answer any request, and where the role is the one SLACK_CHANNEL_HUMAN_OWNER account, that account alone.
 	openAddressees=( $openPeople $openPeopleMembers $( AgentsToolsOwnerRoleMembers 2> /dev/null ) )
-	openAsking="$( printf '%s\n' "$openOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null | sed -n '1p' )"
+	openAsking="$( printf '%s\n' "$openOut" | LC_ALL=C grep '^{' | LC_ALL=C awk -v path=message.user -v optional=1 -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )"
+	openAsking="${openAsking%%$'\n'*}"
 	[ -n "$openAsking" ] || openAsking="the-team-bot"
 	openId="$( printf '%s\n' "$openText" | . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-open "$openSender" --store questions --to "$openChannel" \
 		--session-id "$openSession" --kind "$openKind" --address-to "$openTo" --channel "$openChannel" --question-ts "$openTs" --thread-ts "${openThreadTs:-$openTs}" \
@@ -559,7 +543,7 @@ AgentsToolsAuthorityRequestSettle(){ ## request record, verdict, answered by
 					## An option's word is read by the one reader of an answer (AgentsEscalationVerdict.awk),
 					## so its number and its first word alike name it here.
 					settleOption="$( printf '1.000001 | authority | %s\n' "$settleVerdict" | MDAT_VERDICT_KIND=decision MDAT_VERDICT_AUTHORS=authority \
-						MDAT_VERDICT_OPTIONS="$( cat "${settleFile%.md}.options" 2>/dev/null )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" 2>/dev/null )" || settleOption=""
+						MDAT_VERDICT_OPTIONS="$( < "${settleFile%.md}.options" )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationVerdict.awk" 2>/dev/null )" || settleOption=""
 					settleOption="${settleOption%%$'\t'*}"
 					case "$settleOption" in
 						''|RETURNED) printf 'NOT-AN-ANSWER %s\n' "$settleVerdict" ; return 1 ;;
@@ -572,7 +556,9 @@ AgentsToolsAuthorityRequestSettle(){ ## request record, verdict, answered by
 	## `allow-session` that cannot be signed and written grants nothing and leaves the request open.
 	if [ "$settleVerdict" = "allow-session" ] ; then
 		settleGrantOut="$( AgentsToolsAuthorityGrantSession "$settleFile" "$settleBy" 2>&1 )" || {
-			printf 'NOT-GRANTED %s: %s -- nothing is granted, and the request stays open\n' "$settleId" "$( LC_ALL=C sed -n '1s/^# [^:]*: //p' <<< "$settleGrantOut" )"
+			settleGrantOut="${settleGrantOut%%$'\n'*}"
+			case "$settleGrantOut" in '# '*': '*) settleGrantOut="${settleGrantOut#*: }" ;; *) settleGrantOut="" ;; esac
+			printf 'NOT-GRANTED %s: %s -- nothing is granted, and the request stays open\n' "$settleId" "$settleGrantOut"
 			return 1
 		}
 	fi
@@ -631,7 +617,9 @@ AgentsToolsAuthorityGrantSession(){ ## request record, answered by
 		echo "# $grantId: no session grant was written: $( LC_ALL=C grep -m1 'ERROR' <<< "$grantOut" )" >&2
 		return 1
 	}
-	LC_ALL=C grep -m1 '^GRANT: ' <<< "$grantOut"
+	case $'\n'"$grantOut" in *$'\nGRANT: '*) ;; *) return 1 ;; esac
+	grantOut=$'\n'"$grantOut" ; grantOut="${grantOut#*$'\nGRANT: '}"
+	printf 'GRANT: %s\n' "${grantOut%%$'\n'*}"
 }
 
 ## The action an approved request lets run, run once, as the one who asked for it. Prints one line.
@@ -658,7 +646,7 @@ AgentsToolsAuthorityRequestAct(){ ## request record
 	if [ "$actRc" = 0 ] ; then
 		printf 'ACTED %s: %s, exit %s\n' "$actId" "${actWords[*]}" "$actRc"
 	else
-		printf 'ACTED-NOT %s: %s, exit %s: %s\n' "$actId" "${actWords[*]}" "$actRc" "$( printf '%s\n' "$actOut" | LC_ALL=C grep -v '^SystemContext' | LC_ALL=C tail -1 )"
+		printf 'ACTED-NOT %s: %s, exit %s: %s\n' "$actId" "${actWords[*]}" "$actRc" "$( LC_ALL=C awk '! /^SystemContext/ { lastLine = $0 ; } END { print lastLine ; }' <<< "$actOut" )"
 	fi
 	[ "$actRc" = 0 ]
 }
@@ -793,7 +781,25 @@ AgentsToolsAuthorityGate(){ ## what (words), original (pending id or spawn id), 
 		AgentsToolsAuthorityRefuse "$gateWhat" "$gateHolder" "$gateSession" "$gateNamed"
 		return 3
 	fi
-	if [ -n "$gateConfirm" ] ; then gateTo="human-owner" ; else gateTo="$( AgentsToolsAuthorityTarget "$gateHolder" )" ; fi
+	## Where the request goes; a coordinator's never goes to a magic-coordinator.
+	local targetTo="" targetParent="" targetFounder targetMember=""
+	if [ -n "$gateConfirm" ] ; then
+		gateTo="human-owner"
+	elif [ "$agentsAuthorityCallerKind" != member ] ; then
+		gateTo="$gateHolder"
+	elif [ "$agentsAuthorityCallerId" = magic-coordinator ] ; then
+		gateTo=""
+		AgentsSessionRunHeadersInto "$agentsAuthorityCallerRun" targetParent=parent-session-id "targetTo=$agentsRunRouteField" || :
+		if [ -n "$targetParent" ] ; then
+			targetFounder="$( AgentsToolsAuthorityFounder "$targetParent" )" && { targetFounder="${targetFounder##*/}" ; AgentsSessionRunHeadersInto "${targetFounder%.spawn.md}" targetMember=owner || : ; }
+			[ "$targetMember" = magic-coordinator ] || gateTo="$targetParent${targetMember:+:$targetMember}"
+		fi
+		[ -n "$gateTo" ] || case "$targetTo" in user-?*) gateTo="$targetTo" ;; *) gateTo="human-owner" ;; esac
+	else
+		[ -n "$agentsAuthorityCallerRecord" ] && targetTo="$( AgentsToolsRunRoute "$agentsAuthorityCallerRecord" )" || :
+		case "$targetTo" in ''|none) targetTo="$gateHolder" ;; esac
+		gateTo="$targetTo"
+	fi
 	## A call asks once: asked again it joins its open request.
 	gateExisting="$( AgentsToolsAuthorityOpenRequestFor "$gateOriginal" "$gateWhat" )"
 	if [ -n "$gateExisting" ] ; then

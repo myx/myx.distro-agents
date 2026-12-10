@@ -424,7 +424,7 @@ rigOut="$( rigRun "RIG-TASK-TEXT" --routine-default --participants 'rig-member-b
 rigPartSession="$( printf '%s\n' "$rigOut" | LC_ALL=C sed -n 's/^SESSION_ID=//p' | LC_ALL=C sed -n 1p )"
 rigAssert "the session starts with the coordinator seated first and the executor; the participants are printed, each once, in the order given" \
 	"$( printf '%s\n' "$rigOut" | grep -c '^SESSION_ID=' ):$( printf '%s\n' "$rigOut" | grep -c -x -F 'MEMBERS=magic-coordinator rig-member-a' ):$( printf '%s\n' "$rigOut" | grep -c -x -F 'PARTICIPANTS=rig-member-b rig-member-a' )" "1:1:1"
-## Measured 2026-12-08: the run's record write drops the record note, so the live record has no participants.
+## The run's record write drops the record note, so the live record has no participants.
 rigAssert "the session's record names the session it is, and carries none of the record note the writer drops" \
 	"$( [ -s "$rigWs/.local/agents/spawned/$rigPartSession/$rigPartSession.spawn.md" ] && printf record || printf absent ):$( LC_ALL=C grep -c -e '^participants:' -e '^likely-permissions:' -e '^likely-tools:' "$rigWs/.local/agents/spawned/$rigPartSession/$rigPartSession.spawn.md" 2> /dev/null )" "record:0"
 rigWaitFor "$rigTmp/brief.rig-member-a" || rigRefuse "rig-member-a's own console never received a context"

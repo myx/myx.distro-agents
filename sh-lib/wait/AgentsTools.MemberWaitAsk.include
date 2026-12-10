@@ -14,13 +14,14 @@ type AgentsWaitProbeSlack > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-age
 ## read of the thread carries it. Whether the conversation is a direct one is asked of Slack once and kept beside the record (`.direct`: `im`, or `other <epoch>`, asked again
 ## after five minutes); only a conversation id that begins with D is asked about at all. A read that fails leaves the thread's result as it was.
 AgentsWaitAskDirectRead(){ ## member, record file, channel, floor, addressees, asking accounts, ask identity, the ask's rendering file, the question's own ts (the conversation is read from it)
-	local directCache="${2%.md}.direct" directKind="" directNow directThen
+	local directCache="${2%.md}.direct" directKind="" directNow directThen directBotFlag=""
 	case "$3" in D*) ;; *) return 1 ;; esac
 	## A record closed and moved to pending/closed/ takes its sidecars with it: a wait still on it writes no cache
 	## beside where it was, so no orphan .direct is left in the live store.
 	[ -f "$2" ] || return 1
 	[ ! -f "$directCache" ] || { IFS= read -r directKind < "$directCache" ; } 2> /dev/null || :
-	directNow="$( date +%s )"
+	directNow="${agentsWaitRoundNow:-}"
+	[ -n "$directNow" ] || directNow="$( date +%s )"
 	case "$directKind" in
 		im) ;;
 		other\ *)
@@ -41,7 +42,8 @@ AgentsWaitAskDirectRead(){ ## member, record file, channel, floor, addressees, a
 		fi
 	fi
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
-	AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$1" "$3" --oldest "${9:-$4}" ${7:+$( [ "$7" = bot ] && printf '%s' --identity-bot )} > "$8.direct" 2> /dev/null || return 1
+	[ "$7" != bot ] || directBotFlag=--identity-bot
+	AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$1" "$3" --oldest "${9:-$4}" $directBotFlag > "$8.direct" 2> /dev/null || return 1
 	AgentsWaitOwnFile "$8.direct" || return 1
 	LC_ALL=C awk 'NR == 1 && /^## target=/ { next ; } { print ; }' "$8.direct" \
 		| LC_ALL=C awk -v rootTs="${9:-$4}" -v askingUsers="$6" -v fromUsers="$5" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" \
@@ -78,7 +80,7 @@ AgentsWaitProbeAsk(){
 	local probeMember="$1" probeTarget="$2" probeOut="$4" probeRecord probeLine
 	local probeStatus="" probeChannel="" probeTs="" probeThreadTs="" probeAddressees="" probeFollow=""
 	local probeAsking="" probeRevision="" probeKind="" probeSelect="" probeIdentity=""
-	local probeBySession="" probeByOperation="" probeUnread="" probeContactMember="" probeReadMember="" probeUnseen="" probeWant="" probeSkipped="" probeMarkIdentity="" probeMarkReader="" probeMarkThread="" probeMarkAt="" probeWho=""
+	local probeBySession="" probeByOperation="" probeUnread="" probeContactMember="" probeReadMember="" probeUnseen="" probeWant="" probeSkipped="" probeMarkIdentity="" probeMarkReader="" probeMarkThread="" probeMarkAt="" probeWho="" probeAsBot=false probeFieldName probeFieldValue
 	AgentsWaitAskRecordInto probeRecord "$probeTarget"
 	[ -f "$probeRecord" ] || return 2
 	while IFS= read -r probeLine ; do
@@ -105,8 +107,13 @@ AgentsWaitProbeAsk(){
 	[ -n "$probeSelect" ] || probeSelect="$( AgentsToolsPendingReplyAnswerForm "$probeRecord" )"
 
 	## The member that reached a contact is kept beside the post, among its fields, as its own record's slots are.
-	[ -n "$probeContactMember" ] || probeContactMember="$( LC_ALL=C awk -F'\t' '$1 == "contact-member" { print $2 ; exit ; }' "${probeRecord%.md}.fields" 2> /dev/null )" || :
-	[ -n "$probeContactMember" ] || probeContactMember=""
+	if [ -z "$probeContactMember" ] && [ -f "${probeRecord%.md}.fields" ] ; then
+		while IFS=$'\t' read -r probeFieldName probeFieldValue || [ -n "$probeFieldName" ] ; do
+			[ "$probeFieldName" = "contact-member" ] || continue
+			probeContactMember="$probeFieldValue"
+			break
+		done < "${probeRecord%.md}.fields"
+	fi
 	## A contact's ask is read as the client-* member that reached it: that side's thread is nobody else's to read, and
 	## the send went out as that member. Every other ask is read as the asking member.
 	probeReadMember="${probeContactMember:-$probeMember}"
@@ -132,21 +139,22 @@ AgentsWaitProbeAsk(){
 			[ "$probeUnseen" != "$probeWant" ] || { [ "$probeStatus" = "reply-pending" ] && [ $(( ${agentsWaitRoundNow:-$( date +%s )} - probeMarkAt )) -ge 3600 ] ; } || probeSkipped=1
 		fi
 		## Read with the identity the question was asked with, as every reader of its answer does.
+		[ "$probeIdentity" != "bot" ] || probeAsBot=true
 		## A proposal is answered on its root alone: the clicks under its root, never those under
 		## the proposal reply, and the replies after that reply (AgentsSlackThreadAnswersSince.awk).
 		if [ -n "$probeSkipped" ] ; then
 			probeUnread=1
 		elif [ "$probeKind" = "proposal" ] && [ -n "$probeRevision" ] && [ -z "$probeFollow" ] ; then
-			AgentsWaitProbeSlack "$probeReadMember" "$probeChannel:$probeThreadTs" "$probeTs" "$probeOut.root" "$probeAddressees" "false" "$probeAsking" "" "$( [ "$probeIdentity" = "bot" ] && printf 'true' || printf 'false' )" || probeUnread=$?
+			AgentsWaitProbeSlack "$probeReadMember" "$probeChannel:$probeThreadTs" "$probeTs" "$probeOut.root" "$probeAddressees" "false" "$probeAsking" "" "$probeAsBot" || probeUnread=$?
 			[ -n "$probeUnread" ] || LC_ALL=C awk -v sinceTs="$probeRevision" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswersSince.awk" \
 				< "$probeOut.root" > "$probeOut" 2> /dev/null || probeUnread=1
 		elif [ -n "$probeFollow" ] ; then
 			## An answered ask is read from its question, whose poster never answers it, and only what came after its follow floor is kept: the floor is no question.
-			AgentsWaitProbeSlack "$probeReadMember" "$probeChannel:$probeThreadTs" "$probeTs" "$probeOut.root" "$probeAddressees" "false" "$probeAsking" "$probeAlso" "$( [ "$probeIdentity" = "bot" ] && printf 'true' || printf 'false' )" || probeUnread=$?
+			AgentsWaitProbeSlack "$probeReadMember" "$probeChannel:$probeThreadTs" "$probeTs" "$probeOut.root" "$probeAddressees" "false" "$probeAsking" "$probeAlso" "$probeAsBot" || probeUnread=$?
 			[ -n "$probeUnread" ] || LC_ALL=C awk -v sinceTs="$probeFollow" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackThreadAnswersSince.awk" \
 				< "$probeOut.root" > "$probeOut" 2> /dev/null || probeUnread=1
 		else
-			AgentsWaitProbeSlack "$probeReadMember" "$probeChannel:$probeThreadTs" "${probeFollow:-${probeRevision:-$probeTs}}" "$probeOut" "$probeAddressees" "false" "$probeAsking" "$probeAlso" "$( [ "$probeIdentity" = "bot" ] && printf 'true' || printf 'false' )" || probeUnread=$?
+			AgentsWaitProbeSlack "$probeReadMember" "$probeChannel:$probeThreadTs" "${probeFollow:-${probeRevision:-$probeTs}}" "$probeOut" "$probeAddressees" "false" "$probeAsking" "$probeAlso" "$probeAsBot" || probeUnread=$?
 		fi
 		## The first refusal is said once in the wait's result and kept beside the record. A refusal again, of an open ask after the hour, only moves the mark; a read that now succeeds takes it away.
 		if [ -n "$probeUnread" ] ; then

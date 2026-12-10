@@ -317,7 +317,7 @@ rigCallerBad=""
 for rigCaller in MDAT_SPAWN_AGENT=keeper-rig MDAT_SPAWN_AGENT=magic-coordinator harnessAgent=magic-tester MDAT_SPAWN_SESSION_ID=run-c ; do
 	rigPre=( "$rigCaller" )
 	rigRun "$rigOp"
-	[ "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigRefusedHead ) $( rigTroubles )" = "1 0 1 1" ] || rigCallerBad="$rigCallerBad [$rigCaller: rc $rigRc, $( LC_ALL=C grep -e 'ERROR' -e 'WARNING' "$rigTmp/err" | LC_ALL=C grep -v -F -- 'SystemContext.SetInputSpec' | head -2 )]"
+	[ "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigRefusedHead ) $( rigTroubles )" = "1 0 1 1" ] || rigCallerBad="$rigCallerBad [$rigCaller: rc $rigRc, $( LC_ALL=C grep -e 'ERROR' -e 'WARNING' "$rigTmp/err" | LC_ALL=C grep -v -F -- 'SystemContext.SetInputSpec' | LC_ALL=C sed -n 1,2p )]"
 	rigRun "$rigOp" --active
 	[ "$rigRc $(( $( wc -c < "$rigTmp/out" ) )) $( rigRefusedHead )" = "1 0 1" ] || rigCallerBad="$rigCallerBad [$rigCaller --active: rc $rigRc]"
 done

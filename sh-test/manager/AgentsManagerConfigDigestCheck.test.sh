@@ -68,7 +68,7 @@ rigMask(){ ## value -- the F11.8 form: the first quarter, 4 to 20 characters, th
 	[ "$maskShown" -ge 4 ] || maskShown=4
 	[ "$maskShown" -le 20 ] || maskShown=20
 	printf '%s' "${maskValue:0:$maskShown}"
-	[ "$maskLength" -le "$maskShown" ] || printf '%*s' $(( maskLength - maskShown )) '' | LC_ALL=C tr ' ' '*'
+	[ "$maskLength" -le "$maskShown" ] || { printf -v maskValue '%*s' $(( maskLength - maskShown )) '' ; printf '%s' "${maskValue// /*}" ; }
 }
 : > "$rigTmp/all"
 rigPre=()
@@ -92,7 +92,7 @@ rigPart(){ ## subject, file -- the rows of that subject in the file: its subject
 	LC_ALL=C awk -F'\t' -v wantSubject="$1" '$2 == wantSubject { print ; }' "$2"
 }
 rigTroubles(){ ## -- how many lines of the last stderr are an error or a warning, but for the one every rig of this package gets
-	LC_ALL=C grep -E -- 'ERROR|WARNING' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || :
+	LC_ALL=C awk '/ERROR|WARNING/ && ! index( $0, "SystemContext.SetInputSpec" ) { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/err"
 }
 rigWhole(){ ## file, text -- how many lines of the file are that text, whole
 	LC_ALL=C grep -c -x -F -- "$2" "$1" 2> /dev/null || :
@@ -360,7 +360,7 @@ rigForm(){ ## row kind -- the form line of that row in the entry, its back quote
 rigAssert "its entry gives the form of each of the two rows" "$( rigForm subject ) | $( rigForm line )" "subject <subject> <lines> <label> | line <subject> <group> <key> <state> <value> <label>"
 rigRun "$rigOp"
 rigAssert "and every row printed has exactly the fields its form names, a line of the interface apart, whose own form has two more" "$( for rigKind in subject line ; do LC_ALL=C awk -F'\t' -v wantKind="$rigKind" -v wantFields="$( rigForm "$rigKind" | LC_ALL=C awk '{ print NF ; }' )" '$1 == wantKind && !( $1 == "line" && $2 == "interface" ) { rowCount++ ; if ( NF != wantFields ) badCount++ ; } END { printf "%s:%s ", ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp/out" ; done )" "rows:0 rows:0 "
-rigAssert "the entry names the nine subjects and the four states" "$( for rigWord in workspace cli systems loop scopes interface console control knowledge set missing secret-set secret-missing ; do rigEntry | LC_ALL=C grep -c -F -- "\`$rigWord\`" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "yyyyyyyyyyyyy"
+rigAssert "the entry names the nine subjects and the four states" "$( for rigWord in workspace cli systems loop scopes interface console control knowledge set missing secret-set secret-missing ; do rigEntry | LC_ALL=C awk -v wantedWord="\`$rigWord\`" 'index( $0, wantedWord ) { wordFound = 1 ; } END { printf "%s", wordFound ? "y" : "n" ; }' ; done )" "yyyyyyyyyyyyy"
 cat > "$rigTmp/help-words" <<'RIGWORDS'
 A credential is printed in one form
 the first quarter of its value
@@ -371,7 +371,7 @@ reads `secret-set` and has only that password masked
 In full (`--full`), the form the settings views of the console read
 It only reads
 RIGWORDS
-rigAssert "the entry gives the form of a credential, the keys that are one, the rule of a password in a URL, and says that the call only reads" "$( while IFS= read -r rigWords ; do rigEntry | LC_ALL=C tr -s ' \t\n' ' ' | LC_ALL=C grep -c -F -e "$rigWords" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done < "$rigTmp/help-words" )" "yyyyyyyy"
+rigAssert "the entry gives the form of a credential, the keys that are one, the rule of a password in a URL, and says that the call only reads" "$( while IFS= read -r rigWords ; do rigEntry | LC_ALL=C tr -s ' \t\n' ' ' | LC_ALL=C awk -v wantedWords="$rigWords" 'index( $0, wantedWords ) { wordsFound = 1 ; } END { printf "%s", wordsFound ? "y" : "n" ; }' ; done < "$rigTmp/help-words" )" "yyyyyyyy"
 rigAssert "and no longer says that a key is a secret unless it is known not to be, nor that nothing of a secret is printed" "$( rigEntry | LC_ALL=C tr -s ' \t\n' ' ' | LC_ALL=C grep -c -F -e 'unless it is known not to be' -e 'Nothing of the value of a secret is printed' || : )" "0"
 rigAssert "control: the entry was cut up to the next operation's heading" "$( rigEntry | LC_ALL=C grep -c -F -- 'TAB-separated' || : ) $( rigEntry | LC_ALL=C grep -c -F -- '--manager-session-list' || : )" "1 0"
 rigRun --help-syntax
@@ -421,7 +421,7 @@ rigAssert "the style of the interface by its own name, and the key of every line
 rigAssert "the include has the one declaration of its own labels, the interface settings' come from .local with it, and the labels come from them: control, a line it has no row for gets the label -, which the rule above fails" "$( LC_ALL=C grep -c -e '^agentsManagerConfigLabels="' "$rigInclude" || : ) $( printf '%s\n' "$rigTable" | LC_ALL=C grep -c -e '|' | LC_ALL=C awk '{ print ( $1 > 20 ) ? "rows" : "few" ; }' ) [$( rigNamed workspace paths no-such-line )] [$( rigNamed loop main-loop no-such-header )] [$( rigNamed nonesuch any ANY_KEY )] [$( rigNamed workspace paths workspace-root )]" "1 rows [-] [-] [-] [Workspace_Root]"
 rigAssert "the rule of a key's own words: a key of one word gets a second, an empty word is none, a word of the include's list stands in capitals" "$( rigNamed scopes any-scope PORT ) $( rigNamed scopes any-scope KEY_2__URL ) $( rigNamed cli any-cli XAI_API_KEY ) [$rigCapitals]" "Port_Setting Key_2_URL XAI_API_Key [API CLI ID IMAP SMTP URL UTC XAI]"
 rigAssert "every line the include prints under a key of its own has its own row in the declaration, none left to a row for any key: each key it names where it makes a line, and each key the workspace asks its CLI services by" "$( rigLacking="" ; rigCount=0 ; while read -r rigOwner rigOne ; do [ -n "$rigOne" ] || continue ; rigCount=$(( rigCount + 1 )) ; printf '%s\n' "$rigTable" | LC_ALL=C grep -q -e "^$rigOwner|[^|]*|$rigOne|." || rigLacking="$rigLacking $rigOwner/$rigOne" ; done <<< "$( { LC_ALL=C sed -n 's/^.*AgentsToolsManagerConfig\(Path\)\{0,1\}Line \([a-z][a-z]*\) [^ ]* \([a-z][a-z-]*\) .*$/\2 \3/p' "$rigInclude" "$rigHere"/*/AgentsTools.OpManagerConfigDigest.include ; LC_ALL=C sed -n 's/^	for cliKey in \([A-Z_ ]*\) ; do$/\1/p' "$rigInclude" | LC_ALL=C tr ' ' '\n' | LC_ALL=C sed -e 's/^/cli /' ; } | LC_ALL=C sort -u )" ; printf '%s%s' "$( [ "$rigCount" -ge 15 ] && echo many || echo "few:$rigCount" )" "${rigLacking:- none-lacking}" )" "many none-lacking"
-rigAssert "the entry of the help says what a label is, and names the label of each subject" "$( rigEntry | LC_ALL=C grep -c -F -e '<label> is what a screen calls' || : ) $( for rigWord in 'Workspace Paths' 'CLI Presets and Tiers' 'Outside Systems' 'Main Loop' 'Scope Settings' 'Interface Settings' 'Console Behaviour' 'Session Control' ; do rigEntry | LC_ALL=C grep -c -F -- "\`$rigWord\`" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "1 yyyyyyyy"
+rigAssert "the entry of the help says what a label is, and names the label of each subject" "$( rigEntry | LC_ALL=C grep -c -F -e '<label> is what a screen calls' || : ) $( for rigWord in 'Workspace Paths' 'CLI Presets and Tiers' 'Outside Systems' 'Main Loop' 'Scope Settings' 'Interface Settings' 'Console Behaviour' 'Session Control' ; do rigEntry | LC_ALL=C awk -v wantedWord="\`$rigWord\`" 'index( $0, wantedWord ) { wordFound = 1 ; } END { printf "%s", wordFound ? "y" : "n" ; }' ; done )" "1 yyyyyyyy"
 
 echo "-- 13. each line in full: its description, and whether it can be changed --"
 rigRun "$rigOp" --full
@@ -447,7 +447,7 @@ rigAssert "a group that is a name has that name as it is written, not made over:
 rigAssert "no group is without a label, and the label of a group of the tooling's own is never one word: a new group cannot come without one" "$( LC_ALL=C awk -F'\t' '$1 == "group" { rowCount++ ; if ( $5 == "-" || $5 == "" ) badCount++ ; isNamed = ( $2 == "systems" || $2 == "scopes" || ( $2 == "cli" && $3 != "workspace" ) ) ; if ( !isNamed && $5 !~ /^[A-Z][A-Za-z]*(_[A-Z][A-Za-z]*)+$/ ) badCount++ ; } END { print ( rowCount > 10 ? "groups" : "few" ) ":" badCount + 0 ; }' "$rigTmp/full" ) $( printf '%s\n' "$rigTable" | LC_ALL=C awk -F'|' 'NF > 1 && $2 != "" && $3 == "" { rowCount++ ; if ( $4 == "" ) badCount++ ; } END { print rowCount + 0 ":" badCount + 0 ; }' )" "groups:0 18:0"
 rigRun "$rigOp" cli
 rigAssert "without --full no group row is printed: the rows are as they were" "$rigRc $( LC_ALL=C grep -c -e '^group' "$rigTmp/out" || : )" "0 0"
-rigAssert "the entry of the help says that under the line of a scope of a system stands one line for each key the scope holds a value of, with its value or its credential in the one form, that a key held with no value has none, and that in full it names its scope and its file" "$( for rigWords in 'stands one line for each key of the system the scope holds a value of' 'or `secret-set` and a credential in the one form above' 'a key held with no value has no line of its own' 'carries <source>, the scope that holds the key, and <where>, the file of that scope' ; do rigEntry | LC_ALL=C tr -s ' \t\n' ' ' | LC_ALL=C grep -c -F -e "$rigWords" | LC_ALL=C awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done )" "yyyy"
+rigAssert "the entry of the help says that under the line of a scope of a system stands one line for each key the scope holds a value of, with its value or its credential in the one form, that a key held with no value has none, and that in full it names its scope and its file" "$( for rigWords in 'stands one line for each key of the system the scope holds a value of' 'or `secret-set` and a credential in the one form above' 'a key held with no value has no line of its own' 'carries <source>, the scope that holds the key, and <where>, the file of that scope' ; do rigEntry | LC_ALL=C tr -s ' \t\n' ' ' | LC_ALL=C awk -v wantedWords="$rigWords" 'index( $0, wantedWords ) { wordsFound = 1 ; } END { printf "%s", wordsFound ? "y" : "n" ; }' ; done )" "yyyy"
 rigAssert "the entry of the help gives the form of a group's row" "$( rigEntry | LC_ALL=C sed -n -e 's/^[[:space:]]*`\(group <.*>\)`$/\1/p' )" "group <subject> <group> <lines> <label>"
 rigRun "$rigOp" --full scopes
 rigAssert "in full one subject is printed by its name as without" "$rigRc $( cksum < "$rigTmp/out" )" "0 $( LC_ALL=C awk -F'\t' '$2 == "scopes"' "$rigTmp/full" | cksum )"

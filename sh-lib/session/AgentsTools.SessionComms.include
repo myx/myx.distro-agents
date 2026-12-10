@@ -438,7 +438,8 @@ AgentsToolsSessionCommsMember(){ ## session
 	if [ -z "$memberRecord" ] && [ -d "$MMDAPP/.local/agents/spawned" ] ; then
 		## The session's first record from the kept per-session list (AgentsTools.StartedRecords.include), never a grep of every record on a comms pass.
 		type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-		memberRecord="$( AgentsToolsSpawnedSessionRecords "$1" own 2> /dev/null | LC_ALL=C sed -n '1p' )" || :
+		memberRecord="$( AgentsToolsSpawnedSessionRecords "$1" own 2> /dev/null )" || :
+		memberRecord="${memberRecord%%$'\n'*}"
 	fi
 	[ -n "$memberRecord" ] || return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
@@ -468,7 +469,7 @@ AgentsToolsSessionCommsRead(){ ## session, conversation:thread, member, added-co
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$readMember" "$readThread" --thread --identity-bot ${readOldest:+--oldest "$readOldest"} > "$readWork/read" 2> "$readWork/err" || readRc=$?
 	if [ "$readRc" != 0 ] ; then
-		printf -v "$5" '%s' "$( LC_ALL=C grep -m1 -e 'ERROR' "$readWork/err" 2> /dev/null | LC_ALL=C tr -s '\t\r ' ' ' | LC_ALL=C cut -c1-300 )"
+		printf -v "$5" '%.300s' "$( LC_ALL=C grep -m1 -e 'ERROR' "$readWork/err" 2> /dev/null | LC_ALL=C tr -s '\t\r ' ' ' )"
 		rm -rf "$readWork"
 		return 1
 	fi
@@ -529,7 +530,10 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 		AgentsToolsSessionCommsOutboxMark "$postSession" "$postFile" refused "the outbox file names no member, or a method the writer does not post"
 		return 2
 	fi
-	postPayload="$( tail -n +3 "$postFile" 2> /dev/null )"
+	## Everything from line 3, read by the shell, its trailing newlines taken off as a capture would.
+	postPayload=""
+	{ IFS= read -r postLine && IFS= read -r postLine && IFS= read -r -d '' postPayload ; } 2> /dev/null < "$postFile" || :
+	while : ; do case "$postPayload" in *$'\n') postPayload="${postPayload%$'\n'}" ;; *) break ;; esac ; done
 	type AgentsToolsResolveSlackBotToken > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include" || return 1
 	if [ "$postIdentity" = "user" ] ; then
 		type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
@@ -621,7 +625,7 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 		AgentsToolsSessionCommsSay "session $postSession: the post of block $postNo is refused by Slack (${postError:-no error code}); it is not posted again"
 		return 2
 	fi
-	AgentsToolsSessionCommsOnce "answer:$postSession:$postNo" "session $postSession: the answer to the post of block $postNo is no Slack response: $( printf '%s' "$postResponse" | LC_ALL=C tr -s '\r\n\t ' ' ' | LC_ALL=C cut -c1-200 )"
+	AgentsToolsSessionCommsOnce "answer:$postSession:$postNo" "session $postSession: the answer to the post of block $postNo is no Slack response: $( printf '%s' "${postResponse:0:200}" | LC_ALL=C tr -s '\r\n\t ' ' ' )"
 	return 1
 }
 
@@ -659,7 +663,7 @@ AgentsToolsSessionCommsTake(){ ## session, the file left in chat.inbox
 		AgentsToolsSessionCommsSay "session $takeSession: a message of the console, from $takeFrom to $takeTo, is sent into the session thread"
 		return 0
 	fi
-	takeWhy="$( LC_ALL=C grep -m1 -e 'ERROR' "$takeFile.out" 2> /dev/null | LC_ALL=C tr -s '\t\r ' ' ' | LC_ALL=C cut -c1-300 )"
+	takeWhy="$( LC_ALL=C grep -m1 -e 'ERROR' "$takeFile.out" 2> /dev/null | LC_ALL=C tr -s '\t\r ' ' ' )" ; takeWhy="${takeWhy:0:300}"
 	{ printf '# %s\n' "${takeWhy:-it was not sent, and the send operation said nothing}" ; cat "$takeFile.taken" ; } > "$takeFile.refused" 2> /dev/null && rm -f "$takeFile.taken" "$takeFile.out"
 	AgentsToolsSessionCommsSay "session $takeSession: a message of the console was kept aside: ${takeWhy:-it was not sent}"
 	return 0
@@ -691,10 +695,7 @@ AgentsToolsSessionCommsTick(){ ## session, conversation:thread (may be empty: th
 			## What the console left goes first, never held behind the posts of a backlog.
 			for tickFile in "$tickDir"/chat.inbox/*.msg ; do
 				[ -e "$tickFile" ] || break
-				for tickName in $( cd "$tickDir/chat.inbox" 2> /dev/null && LC_ALL=C ls -d -- *.msg ) ; do
-					AgentsToolsSessionCommsTake "$tickSession" "$tickDir/chat.inbox/$tickName"
-				done
-				break
+				AgentsToolsSessionCommsTake "$tickSession" "$tickFile"
 			done
 			## Posts go oldest first, none overtaking one that must wait, and this pass takes its share only.
 			for tickFile in "$tickDir"/chat.outbox/*.retry ; do

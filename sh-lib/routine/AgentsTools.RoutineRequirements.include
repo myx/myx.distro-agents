@@ -101,18 +101,6 @@ AgentsToolsRoutineWaitWords(){ ## routine file path, team member
 	done <<< "$( AgentsToolsRoutineKeyLines "$1" wait-sources )"
 }
 
-## The tooling list `operations:` is read against, one operation word a line: the operations of the help, and every word the dispatcher routes (a pattern's trailing `*` taken off).
-AgentsToolsRoutineOperationWords(){
-	LC_ALL=C sed -n 's/^📘 syntax: [^ ]* \(--[a-z0-9-]*\).*/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md"
-	LC_ALL=C awk '
-		/^\t\t--[a-z0-9]/ && /\)[ \t]*$/ {
-			armText = $0 ; sub( /^[ \t]+/, "", armText ) ; sub( /\)[ \t]*$/, "", armText ) ;
-			altCount = split( armText, altWords, "|" ) ;
-			for ( altNo = 1 ; altNo <= altCount ; altNo++ ) { altWord = altWords[altNo] ; sub( /\*$/, "", altWord ) ; if ( altWord ~ /^--/ ) { print altWord ; } ; }
-		}
-	' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-}
-
 ## Overriding a refusal: a refusal of one requirement at a start is overridden only by a permission, never by a flag the member passes to itself: the grant of the tool `override` for the target `<requirement>:<routine file>`, asked through RequestPermission one requirement at a time and held by the member making the start from what it was given; `operations` is not overridable. Prints how it is held and rc 0, or rc 1.
 AgentsToolsRoutineOverride(){ ## the member making the start (may be empty), its session, the requirement, the routine file name
 	[ "$3" != "operations" ] && [ -n "$1" ] || return 1
@@ -124,27 +112,6 @@ AgentsToolsRoutineOverride(){ ## the member making the start (may be empty), its
 AgentsToolsRoutineOverrideAsk(){ ## the requirement, the routine file name
 	[ "$1" != "operations" ] || return 0
 	printf '%s' "; the refusal can be overridden by a permission only: ask for tool override, target $1:$2 (RequestPermission), one requirement at a time"
-}
-
-## The help verb's ask of the one party who can supply what a start lacks: an inquiry in magic-coordinator's inbox by the existing hand-off (--upsert-inbox-inquiry), naming the routine and the requirement. Never fails its caller.
-AgentsToolsRoutineStartAsk(){ ## the member the run is, the routine file, the requirement, what is missing (words), the session id, the run id
-	local askFile askRc=0 warnFile warnKey warnCount
-	mkdir -p "$MMDAPP/.local/temp" || return 0
-	## Counted: one line `<requirement>:<routine> <count>` in the agents' counter cache, rewritten whole by one writer, so a start that keeps warning about the same requirement is seen.
-	warnFile="$MMDAPP/.local/cache/agents/routine-start-warnings.txt"
-	warnKey="$3:${2%.routine.md}"
-	mkdir -p "${warnFile%/*}" 2> /dev/null || :
-	warnCount="$( LC_ALL=C awk -v wantKey="$warnKey" '$1 == wantKey { print $2 + 0 ; exit ; }' "$warnFile" 2> /dev/null )" || :
-	warnCount=$(( ${warnCount:-0} + 1 ))
-	if { LC_ALL=C awk -v wantKey="$warnKey" '$1 != wantKey' "$warnFile" 2> /dev/null ; printf '%s %s\n' "$warnKey" "$warnCount" ; } > "$warnFile.new" 2> /dev/null \
-		&& mv "$warnFile.new" "$warnFile" 2> /dev/null ; then : ; else rm -f "$warnFile.new" ; warnCount=1 ; fi
-	echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the start of $2 lacks $3 ($4) and goes on -- warning $warnCount for $warnKey" >&2
-	askFile="$( mktemp "$MMDAPP/.local/temp/mdat-start-ask.XXXXXX" )" || return 0
-	printf '# Inquiry: %s needs a %s for its start\n\nThe start of `%s` as %s (session %s, run %s) lacks something only you can supply, and went on with a warning (%s so far):\n\n%s\n\nPlease supply it for that session.\n' "$2" "$3" "$2" "$1" "$5" "$6" "$warnCount" "$4" > "$askFile"
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.include" --upsert-inbox-inquiry magic-coordinator "inquiry-$( date -u +%Y%m%dT%H%MZ )-start-$3-${2%.routine.md}.md" --from-file "$askFile" > /dev/null || askRc=$?
-	rm -f "$askFile"
-	[ "$askRc" -eq 0 ] || echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the inquiry to magic-coordinator for $2 could not be filed" >&2 || :
-	return 0
 }
 
 ## One requirement of a routine at one site. Prints `<verb><TAB><why>`; rc 1 for reject, else 0. The fact a site knows is its fourth word: at `spawn`, `item=attached|none` for tracking-item and `context=spawned|inline|joined` for start-context (joined counts as spawned); a caller that already read the requirement's key passes its value as the fifth word and the key is not read again.
@@ -208,7 +175,17 @@ AgentsToolsRoutineRequirement(){ ## requirement, site (save|spawn|start), routin
 			opsExecutors="$( AgentsToolsRoutineKey "$reqFile" executors )"
 			opsExecutors="${opsExecutors//,/ }"
 			opsTooling="$( LC_ALL=C awk -v SECTION="Routine-specific tooling" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineHeadings.awk" "$reqFile" )"
-			opsKnown="$( AgentsToolsRoutineOperationWords )"
+			## The tooling list `operations:` is read against, one operation word a line: the operations of the help, and every word the dispatcher routes (a trailing `*` taken off).
+			opsKnown="$(
+				LC_ALL=C sed -n 's/^📘 syntax: [^ ]* \(--[a-z0-9-]*\).*/\1/p' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.DistroAgentsTools.help.md"
+				LC_ALL=C awk '
+					/^\t\t--[a-z0-9]/ && /\)[ \t]*$/ {
+						armText = $0 ; sub( /^[ \t]+/, "", armText ) ; sub( /\)[ \t]*$/, "", armText ) ;
+						altCount = split( armText, altWords, "|" ) ;
+						for ( altNo = 1 ; altNo <= altCount ; altNo++ ) { altWord = altWords[altNo] ; sub( /\*$/, "", altWord ) ; if ( altWord ~ /^--/ ) { print altWord ; } ; }
+					}
+				' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+			)"
 			for opsPrefix in ${reqValue//,/ } ; do
 				case "$opsPrefix" in
 					--?*) ;;

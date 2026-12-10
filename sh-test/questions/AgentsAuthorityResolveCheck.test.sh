@@ -148,7 +148,7 @@ rigNewRequest(){ ## -- the id of a request record made since rigSeenMark, whose 
 	for newFile in $( find "$rigWs/.local" -type f -name '*.md' 2> /dev/null ) ; do
 		case "$rigSeen" in *" ${newFile##*/} "*) continue ;; esac
 		[ -n "$( rigField "$newFile" address-to )" ] || continue
-		basename "$newFile" .md ; return 0
+		newFile="${newFile##*/}" ; printf '%s\n' "${newFile%.md}" ; return 0
 	done
 }
 rigHasNew(){ [ -n "$( rigNewRequest )" ] ; }
@@ -291,7 +291,7 @@ echo "-- 6. a grant by the owners role, a recorded permission: refused before it
 rigAsk rig-granted-a keeper-myx decision --options "$rigOptions"
 rigOp --manager-pending-reply-answer --id "$rigPend" --answer keep ; rigOpRc=$?
 rigAssert "before the grant: refused"                         "$( rigRefusal magic-coordinator )" refused:names-it:wait:enqueue
-rigGrantRefusal="$( cat "$rigTmp/op.out" "$rigTmp/op.err" | LC_ALL=C grep -o -E 'refusal-[0-9a-f-]+' | LC_ALL=C sed -n 1p )"
+rigGrantRefusal="$( LC_ALL=C grep -h -o -E 'refusal-[0-9a-f-]+' "$rigTmp/op.out" "$rigTmp/op.err" | LC_ALL=C sed -n 1p )"
 rigOp --intern-op-permission-grant-open human-owner --session-id rig-grant --refusal-id "${rigGrantRefusal:-none}" --kind session ; rigOpRc=$?
 rigAssert "the owners role grants it, recorded"               "$rigOpRc:$( LC_ALL=C grep -c '^GRANT: session ' "$rigTmp/op.out" )" "0:1"
 rigAsk rig-granted-b magic-tester decision --options "$rigOptions"
@@ -364,7 +364,7 @@ for rigCase in "p|rig-parent" "u|user-rig-starter" "n|human-owner" ; do
 	rigWhich="${rigCase%%|*}" ; rigTo="${rigCase#*|}"
 	rigAsk "rig-asks-$rigWhich" keeper-myx decision --options "$rigOptions"
 	RIG_OP_AGENT=magic-coordinator RIG_OP_SESSION="rig-coord-$rigWhich" rigOp --answer-escalation --team-member magic-coordinator "$rigPend" keep --escalate-enqueue ; rigOpRc=$?
-	rigAssert "coordinator $rigWhich: PENDING, a request to $rigTo" "$rigOpRc:$( rigRequest "$( rigPendingId )" | LC_ALL=C sed 's/^[^ ]* //' | LC_ALL=C sed 's/:.*//' )" "0:$rigTo"
+	rigAssert "coordinator $rigWhich: PENDING, a request to $rigTo" "$rigOpRc:$( rigRequest "$( rigPendingId )" | LC_ALL=C sed -e 's/^[^ ]* //' -e 's/:.*//' )" "0:$rigTo"
 	rigAssert "coordinator $rigWhich: the original untouched"  "$( rigStatus "$rigPend" )" "reply-pending:"
 done
 rigAssert "and no request is addressed to magic-coordinator itself" "$( rigRequestsTo magic-coordinator )" "$rigToCoordBefore"

@@ -35,7 +35,6 @@ type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-a
 ## this record's, the one record of the run's own posts.
 agentsWaitRepliesSiblings=10
 
-## A value of a side file the reading awk wrote, `<key> <value>` a line.
 ## THE SLACK ACCOUNTS THAT REACT FOR THE TEAM, spaced: the bot's own account, and every member's account this workspace knows. A
 ## reaction only they hold is the tooling's own and no input to handle (S6.38: the human-owner's rule is at least the bot's reactions on
 ## a session root message). Both are files the workspace already keeps, so this starts no request of its own:
@@ -52,8 +51,13 @@ AgentsToolsWaitOursReactIds(){
 	printf '%s' "${agentsWaitOursReactIds% }"
 }
 
-AgentsWaitRepliesSide(){ ## side file, key
-	LC_ALL=C awk -v wantKey="$2" '$1 == wantKey { sub(/^[^ ]+ /, "") ; print ; exit ; }' "$1" 2> /dev/null
+## A value of a side file the reading awk wrote, `<key> <value>` a line, into the variable, read by the shell: no process.
+AgentsWaitRepliesSide(){ ## variable, side file, key
+	local sideKey sideValue sideFound=""
+	while read -r sideKey sideValue || [ -n "$sideKey" ] ; do
+		[ "$sideKey" != "$3" ] || { sideFound="$sideValue" ; break ; }
+	done 2> /dev/null < "$2"
+	printf -v "$1" '%s' "$sideFound"
 }
 
 ## One post of the record: looked at when its TTL has passed. Appends what it found to the rendering
@@ -93,7 +97,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	read -r lookWhere lookTs lookAddr lookThreadFloor lookChanFloor lookSibs lookReact lookChecked lookRest <<< "$3"
 	lookAddr="${lookAddr:--}" ; lookThreadFloor="${lookThreadFloor:--}" ; lookChanFloor="${lookChanFloor:--}"
 	lookSibs="${lookSibs:-0}" ; lookReact="${lookReact:--}" ; lookChecked="${lookChecked:-0}"
-	case "$lookTs" in ''|.*|*.|*.*.*|*[!0-9.]*) return 1 ;; esac
+	case "$lookTs" in ''|.*|*.|*.*.*|*[!0123456789.]*) return 1 ;; esac
 	case "$lookSibs$lookChecked" in ''|*[!0123456789]*) return 1 ;; esac
 	## After its check time a line may carry the identity the post was made under (`bot` or `user`, the send's own word) and the word `unseen`, set where Slack refused its thread
 	## as not visible: such a post is left alone, read no more. A post made under the bot is read as the bot, whose conversation it is.
@@ -102,7 +106,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 		*:*) lookChannel="${lookWhere%:*}" ; lookThread="${lookWhere##*:}" ;;
 		*) return 1 ;;
 	esac
-	case "$lookThread" in ''|.*|*.|*.*.*|*[!0-9.]*) return 1 ;; esac
+	case "$lookThread" in ''|.*|*.|*.*.*|*[!0123456789.]*) return 1 ;; esac
 	## Quiet since its newest message seen: the TTL grows with it.
 	lookActivity="${lookTs%%.*}"
 	for lookRest in "$lookThreadFloor" "$lookChanFloor" ; do
@@ -157,9 +161,11 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	}
 	## A thread the cache does not hold yet has no rendering: unread, and looked at again next round.
 	[ -f "$lookFile.thread" ] || return 3
+	## Called in this shell, never captured: the accounts are then read once for the process.
+	AgentsToolsWaitOursReactIds > /dev/null
 	## The sibling cap is off for a thread read: the awk reads nothing at a cap of 0, and a thread never holds a million.
 	LC_ALL=C awk -v threadTs="$lookThread" -v addressees="${lookAddr//,/ }" -v siblingsMax=1000000 -v postTs="$lookTs" -v floorTs="$lookFrom" -v callerName="$lookMember" -v deliver="$lookDeliver" -v side="$lookFile.thread.side" \
-		-v oursReactIds="$( AgentsToolsWaitOursReactIds )" -v callerId="$( AgentsSlackIdentityId "$lookMember" )" \
+		-v oursReactIds="${agentsWaitOursReactIds% }" -v callerId="$( AgentsSlackIdentityId "$lookMember" )" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitOwnPostReplies.awk" \
 		< "$lookFile.thread" > "$lookFile.thread.out" 2>> "$lookFile.thread.err" || lookRc=$?
 	AgentsWaitOwnFile "$lookFile.thread.out" || return 2
@@ -169,10 +175,10 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 		return 2
 	fi
 	if [ "$lookDeliver" = "1" ] ; then
-		lookSide="$( AgentsWaitRepliesSide "$lookFile.thread.side" newest )"
+		AgentsWaitRepliesSide lookSide "$lookFile.thread.side" newest
 		[ "$lookSide" = "-" ] || [ -z "$lookSide" ] || lookNewThreadFloor="$lookSide"
 	fi
-	lookReactions="$( AgentsWaitRepliesSide "$lookFile.thread.side" reactions )"
+	AgentsWaitRepliesSide lookReactions "$lookFile.thread.side" reactions
 	: > "$lookFile.chan.out"
 	## Its conversation, for a post at the top of it: until ten siblings have followed, the people it
 	## addressed and whoever mentions the run; after the tenth only a mention of the run, read on from
@@ -219,7 +225,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 		fi
 		LC_ALL=C awk -v mode=channel -v teamIds="$agentsWaitRepliesTeamIds" -v postTs="$lookTs" -v floorTs="$lookFrom" -v callerName="$lookMember" -v addressees="${lookAddr//,/ }" \
 			-v siblings="$lookSibs" -v siblingsMax="$agentsWaitRepliesSiblings" -v mentionsOnly="$lookMentionsOnly" -v side="$lookFile.chan.side" \
-			-v oursReactIds="$( AgentsToolsWaitOursReactIds )" -v callerId="$( AgentsSlackIdentityId "$lookMember" )" \
+			-v oursReactIds="${agentsWaitOursReactIds% }" -v callerId="$( AgentsSlackIdentityId "$lookMember" )" \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitOwnPostReplies.awk" \
 			< "$lookFile.chan" > "$lookFile.chan.out" 2>> "$lookFile.chan.err" || lookRc=$?
 		AgentsWaitOwnFile "$lookFile.chan.out" || return 2
@@ -228,9 +234,9 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 			[ ! -s "$lookFile.chan.err" ] || LC_ALL=C awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$lookFile.chan.err" >&2
 			return 2
 		fi
-		lookSide="$( AgentsWaitRepliesSide "$lookFile.chan.side" newest )"
+		AgentsWaitRepliesSide lookSide "$lookFile.chan.side" newest
 		[ "$lookSide" = "-" ] || [ -z "$lookSide" ] || lookNewChanFloor="$lookSide"
-		lookSide="$( AgentsWaitRepliesSide "$lookFile.chan.side" siblings )"
+		AgentsWaitRepliesSide lookSide "$lookFile.chan.side" siblings
 		case "$lookSide" in ''|*[!0123456789]*) ;; *) lookNewSibs="$lookSide" ;; esac
 	fi
 	## A reaction to the post: returned when the post has a set it did not have when it was last returned.
@@ -259,7 +265,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 ## The replies source: every post of the record that is due, oldest first. An unreadable post is left
 ## as it was and is looked at again; the source is unreadable only where every look failed.
 AgentsWaitProbeReplies(){
-	local probeMember="$1" probeSession="$2" probeOut="$4" probeNow probeLine probeCount=0 probeIndex probeAttempted=0 probeFailed=0 probeRc probeTake probeWatched
+	local probeMember="$1" probeSession="$2" probeOut="$4" probeNow probeLine probeCount=0 probeStart probeAttempted=0 probeFailed=0 probeRc probeTake probeWatched
 	local probeLines=()
 	AgentsWaitClear "$probeOut" || return 2
 	AgentsWaitClear "$probeOut.advance" || return 2

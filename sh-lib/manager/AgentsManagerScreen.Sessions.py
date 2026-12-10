@@ -354,14 +354,6 @@ def agentsSummary(state, path, row, form):
 ROUTINE_SUFFIX = ".routine.md"
 
 
-## A session's default name: the selector without its owner prefix and `.routine.md`.
-def routineName(selector, owner):
-    name = selector[:-len(ROUTINE_SUFFIX)] if selector.endswith(ROUTINE_SUFFIX) else selector
-    if owner and name.startswith(owner + ".") and len(name) > len(owner) + 1:
-        name = name[len(owner) + 1:]
-    return name
-
-
 ## Startable only with members named: `not-startable` for that cause alone.
 def routineAsksMembers(routine):
     return routine["start"] == "not-startable" and routine.get("needs") == "members"
@@ -375,9 +367,10 @@ def parseRoutineRows(text):
         if fields[0] != "routine" or len(fields) < 9:
             continue
         routine = {"selector": fields[1], "owner": fields[2], "start": fields[3], "executors": unspaced(fields[4]),
-                   "session": unspaced(fields[5]), "title": unspaced(fields[7]), "reason": unspaced(fields[8]),
-                   "name": routineName(fields[1], fields[2])}
-        routine["label"] = fields[1][:-len(ROUTINE_SUFFIX)] if fields[1].endswith(ROUTINE_SUFFIX) else fields[1]
+                   "session": unspaced(fields[5]), "title": unspaced(fields[7]), "reason": unspaced(fields[8])}
+        routine["label"] = label = fields[1][:-len(ROUTINE_SUFFIX)] if fields[1].endswith(ROUTINE_SUFFIX) else fields[1]
+        ## a session's default name: the label without its owner prefix
+        routine["name"] = label[len(fields[2]) + 1:] if fields[2] and label.startswith(fields[2] + ".") and len(label) > len(fields[2]) + 1 else label
         routine["needs"] = fields[9] if len(fields) > 9 else "-"
         row = newRow(fields[2] + "/" + fields[1], routine["label"], "record", False, fields)
         row["routine"] = routine
@@ -1026,8 +1019,7 @@ def activeSessionRows(state, path):
 
 ## The sessions that are closed: every one the list gave a phase other than `active`.
 def closedSessionRows(state, path):
-    ## THE LIVE LIST STANDS IN UNTIL THE WINDOW ANSWERS: the list carries the closed sessions of the store it read, so a screen that asked for the
-    ## window and has not its answer yet shows them rather than nothing.
+    ## THE LIVE LIST STANDS IN UNTIL THE WINDOW ANSWERS: it carries closed sessions too, shown rather than nothing.
     held = state.rows.get(CLOSED_OF)
     if held is None:
         held = state.rows.get(SESSIONS_OF)

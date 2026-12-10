@@ -7,7 +7,6 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 
 ## The names of the family: a regex, and RIG_SLACK_PIECE_<OP>, RIG_SLACK_ROUTER, RIG_SLACK_FAMILY_REGEX or RIG_ROUTER_LIMIT overrides one with no edit of this file.
-rigFamilyRegex="${RIG_SLACK_FAMILY_REGEX:-^AgentsTools\.(MemberCommsSlack|InternOpCommsSlack).*\.include$}"
 rigRouter="${RIG_SLACK_ROUTER:-AgentsTools.MemberCommsSlack.include}"
 rigRouterLimit="${RIG_ROUTER_LIMIT:-150}"
 rigMember="magic-tester"
@@ -23,12 +22,9 @@ rigPieceSend="${RIG_SLACK_PIECE_SEND:-AgentsTools.InternOpCommsSlackSend.include
 ## file-fetch also sources the file-info helper: RIG_SLACK_ALSO_FILEFETCH set empty refuses it.
 rigAlsoFileFetch="${RIG_SLACK_ALSO_FILEFETCH-AgentsTools.InternOpCommsSlackFileInfo.include}"
 
-rigRefuse(){
-	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-}
-[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || rigRefuse "no dispatcher at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents"
-[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/"$rigRouter" ] || rigRefuse "no router at the origin: $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/$rigRouter"
-[ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || rigRefuse "MDAT_SKILLSET_ROOT does not hold $rigMember, so a stub would have no member to act as"
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || { echo "⛔ ERROR: no dispatcher at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/"$rigRouter" ] || { echo "⛔ ERROR: no router at the origin: $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/$rigRouter -- refusing to report a result" >&2 ; exit 1 ; }
+[ -r "${MDAT_SKILLSET_ROOT:-}/$rigMember/$rigMember.basic.md" ] || { echo "⛔ ERROR: MDAT_SKILLSET_ROOT does not hold $rigMember, so a stub would have no member to act as -- refusing to report a result" >&2 ; exit 1 ; }
 
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSlackPathIsolationCheck )" || exit 1
@@ -48,16 +44,16 @@ rigAssert(){ ## what is asserted, got, want
 
 ## The classifier: a log is the files one call sourced, a path a line.
 rigFamilyOf(){ ## log -- the family's files it names, once each, a basename a line
-	nameRegex="$rigFamilyRegex" LC_ALL=C awk '{ partCount = split( $0, pathPart, "/" ) ; if ( pathPart[ partCount ] ~ ENVIRON[ "nameRegex" ] ) { print pathPart[ partCount ] ; } ; }' "$1" | LC_ALL=C sort -u
+	nameRegex="${RIG_SLACK_FAMILY_REGEX:-^AgentsTools\.(MemberCommsSlack|InternOpCommsSlack).*\.include$}" LC_ALL=C awk '{ partCount = split( $0, pathPart, "/" ) ; if ( pathPart[ partCount ] ~ ENVIRON[ "nameRegex" ] ) { print pathPart[ partCount ] ; } ; }' "$1" | LC_ALL=C sort -u
 }
 rigClassify(){ ## log, the operation's own include (empty: the router alone is allowed), own-required|own-optional|router-optional -- `ok`, or what is wrong, in a line
 	local classFamily classExtra classOwn="${2%% *}"
 	classFamily="$( rigFamilyOf "$1" )"
 	classExtra="$( printf '%s\n' "$classFamily" | LC_ALL=C awk -v routerName="$rigRouter" -v allowedList=" $2 " 'NF && $0 != routerName && index( allowedList, " " $0 " " ) == 0 { printf "%s ", $0 ; }' )"
-	[ "$3" = "router-optional" ] || case " $( printf '%s' "$classFamily" | LC_ALL=C tr '\n' ' ' ) " in *" $rigRouter "*) ;; *) printf 'the router was not sourced' ; return 0 ;; esac
+	[ "$3" = "router-optional" ] || case $'\n'"$classFamily"$'\n' in *$'\n'"$rigRouter"$'\n'*) ;; *) printf 'the router was not sourced' ; return 0 ;; esac
 	[ -z "$classExtra" ] || { printf 'sourced besides the router and its own: %s' "${classExtra% }" ; return 0 ; }
 	if [ "$3" = "own-required" ] && [ -n "$classOwn" ] ; then
-		case " $( printf '%s' "$classFamily" | LC_ALL=C tr '\n' ' ' ) " in *" $classOwn "*) ;; *) printf 'its own include was not sourced: %s' "$classOwn" ; return 0 ;; esac
+		case $'\n'"$classFamily"$'\n' in *$'\n'"$classOwn"$'\n'*) ;; *) printf 'its own include was not sourced: %s' "$classOwn" ; return 0 ;; esac
 	fi
 	printf 'ok'
 }
@@ -80,21 +76,20 @@ rigAssert "classifier: a log of nothing passes where the router is optional" "$(
 rigAssert "classifier: another operation's include is named where the router is optional" "$( rigClassify "$rigTmp/log.extra" "" router-optional )" "sourced besides the router and its own: $rigPieceReact $rigPieceSend"
 
 echo "-- the rig: a copy of the package under check, a log line at the head of each include, a fake curl --"
-rigOrigin="$rigTmp/origin"
-mkdir -p "$rigOrigin/myx" "$rigTmp/bin" "$rigTmp/ws/.local/.agents" "$rigTmp/ws/.local/agents" "$rigTmp/data" || exit 1
+mkdir -p "$rigTmp/origin/myx" "$rigTmp/bin" "$rigTmp/ws/.local/.agents" "$rigTmp/ws/.local/agents" "$rigTmp/data" || exit 1
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-copy.include.sh" || exit 1
 for rigPkg in "$MDLT_ORIGIN"/myx/myx.distro-* "$MDLT_ORIGIN"/myx/myx.common ; do
 	[ -d "$rigPkg" ] || continue
-	rigCopyTree "$rigPkg" "$rigOrigin/myx/${rigPkg##*/}" || rigRefuse "the copy of ${rigPkg##*/} failed"
+	rigCopyTree "$rigPkg" "$rigTmp/origin/myx/${rigPkg##*/}" || { echo "⛔ ERROR: the copy of ${rigPkg##*/} failed -- refusing to report a result" >&2 ; exit 1 ; }
 done
-[ "$( find "$rigOrigin" -type l | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" = "0" ] || rigRefuse "the copy holds a link, so a rig could reach the real tree"
-find "$rigOrigin" -name .git -prune -exec rm -rf {} +
-find "$rigOrigin/myx/myx.distro-agents/sh-lib" -name '*.include' -type f | while IFS= read -r rigFile ; do
+[ -z "$( find "$rigTmp/origin" -type l )" ] || { echo "⛔ ERROR: the copy holds a link, so a rig could reach the real tree -- refusing to report a result" >&2 ; exit 1 ; }
+find "$rigTmp/origin" -name .git -prune -exec rm -rf {} +
+find "$rigTmp/origin/myx/myx.distro-agents/sh-lib" -name '*.include' -type f | while IFS= read -r rigFile ; do
 	rigLogLine='[ -z "${RIG_SOURCED_LOG:-}" ] || printf '"'"'%s\n'"'"' "${BASH_SOURCE[0]}" >> "$RIG_SOURCED_LOG"' LC_ALL=C awk 'NR == 1 && $0 !~ /^#!/ { print ENVIRON[ "rigLogLine" ] ; } { print ; } NR == 1 && $0 ~ /^#!/ { print ENVIRON[ "rigLogLine" ] ; }' "$rigFile" > "$rigFile.rigtmp" \
 		&& cat "$rigFile.rigtmp" > "$rigFile" && rm -f "$rigFile.rigtmp" || exit 1
-done || rigRefuse "the log line could not be put at the head of the includes"
-for rigRouterCopy in "$rigOrigin/myx/myx.distro-agents/sh-lib"/*/"$rigRouter" ; do break ; done
-[ "$( LC_ALL=C sed -n 2p "$rigRouterCopy" | LC_ALL=C cut -c1-40 )" = '[ -z "${RIG_SOURCED_LOG:-}" ] || printf ' ] || rigRefuse "the router of the copy carries no log line"
+done || { echo "⛔ ERROR: the log line could not be put at the head of the includes -- refusing to report a result" >&2 ; exit 1 ; }
+for rigRouterCopy in "$rigTmp/origin/myx/myx.distro-agents/sh-lib"/*/"$rigRouter" ; do break ; done
+[ "$( LC_ALL=C sed -n 2p "$rigRouterCopy" | LC_ALL=C cut -c1-40 )" = '[ -z "${RIG_SOURCED_LOG:-}" ] || printf ' ] || { echo "⛔ ERROR: the router of the copy carries no log line -- refusing to report a result" >&2 ; exit 1 ; }
 
 cat > "$rigTmp/bin/curl" <<'RIG_CURL'
 #!/usr/bin/env bash
@@ -123,18 +118,16 @@ RIG_CURL
 chmod +x "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
 export PATH
-[ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check could issue real requests"
+[ "$( command -v curl )" = "$rigTmp/bin/curl" ] || { echo "⛔ ERROR: the fake curl is not first on PATH, so this check could issue real requests -- refusing to report a result" >&2 ; exit 1 ; }
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
 printf 'SLACK_USER_TOKEN=rig-user-token-TESTER\n' > "$rigTmp/ws/.local/.agents/$rigMember.agent.env"
 printf 'rig share body\n' > "$rigTmp/share.txt"
-RIG_CURL_LOG="$rigTmp/curl.log"
-RIG_SOURCED_LOG="$rigTmp/sourced.log"
-export RIG_CURL_LOG RIG_SOURCED_LOG
+export RIG_CURL_LOG="$rigTmp/curl.log" RIG_SOURCED_LOG="$rigTmp/sourced.log"
 
 rigCall(){ ## arguments of the dispatcher -- one call in a process of its own, its sourced files in $RIG_SOURCED_LOG, its Slack methods in $RIG_CURL_LOG, its status returned
 	: > "$RIG_CURL_LOG" ; : > "$RIG_SOURCED_LOG"
 	( cd "$rigTmp/ws" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_ID \
-		MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigOrigin" MDAT_DATA_ROOT="$rigTmp/data" MDAT_SPAWN_AGENT="$rigMember" bash "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ) \
+		MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigTmp/origin" MDAT_DATA_ROOT="$rigTmp/data" MDAT_SPAWN_AGENT="$rigMember" bash "$rigTmp/origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ) \
 		> "$rigTmp/call.out" 2> "$rigTmp/call.err" < /dev/null
 }
 
@@ -157,16 +150,13 @@ rigOne file-share "$rigPieceFileShare" files.getUploadURLExternal CRIG00001 --fr
 rigOne send-message "$rigPieceSend" chat.postMessage CRIG00001 RIG-BODY
 
 echo "-- the stubs, with --print-required-scopes --"
-rigScopes(){ ## -- the scopes the last call printed, on one line
-	LC_ALL=C tr '\n' ' ' < "$rigTmp/call.out" | LC_ALL=C sed 's/ $//'
-}
 rigStubs(){ ## operation, its include, the scopes it prints
 	local stubRc
 	rigCall "--client-comms-slack-$1" --print-required-scopes ; stubRc=$?
 	rigAssert "client stub $1: the router and at most its own include, no other of the family; the scopes it prints; ended 0" \
-		"$( rigClassify "$RIG_SOURCED_LOG" "$2" own-optional ):$stubRc:$( rigScopes )" "ok:0:$3"
+		"$( rigClassify "$RIG_SOURCED_LOG" "$2" own-optional ):$stubRc:$( LC_ALL=C tr '\n' ' ' < "$rigTmp/call.out" | LC_ALL=C sed 's/ $//' )" "ok:0:$3"
 	rigCall "--slack-$1" --print-required-scopes ; stubRc=$?
-	rigAssert "member stub $1: the same" "$( rigClassify "$RIG_SOURCED_LOG" "$2" own-optional ):$stubRc:$( rigScopes )" "ok:0:$3"
+	rigAssert "member stub $1: the same" "$( rigClassify "$RIG_SOURCED_LOG" "$2" own-optional ):$stubRc:$( LC_ALL=C tr '\n' ' ' < "$rigTmp/call.out" | LC_ALL=C sed 's/ $//' )" "ok:0:$3"
 }
 rigStubs read "$rigPieceRead" 'channels:read channels:history groups:read groups:history im:read im:history mpim:read mpim:history im:write'
 rigStubs search-messages "$rigPieceSearch" 'search:read'
@@ -181,7 +171,7 @@ rigStubs send-message "$rigPieceSend" "chat:write users:read channels:read chann
 echo "-- the cheap load every Wait makes --"
 : > "$RIG_CURL_LOG" ; : > "$RIG_SOURCED_LOG"
 ( cd "$rigTmp/ws" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_ID \
-	MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigOrigin" MDAT_DATA_ROOT="$rigTmp/data" MDAT_SPAWN_AGENT="$rigMember" \
+	MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigTmp/origin" MDAT_DATA_ROOT="$rigTmp/data" MDAT_SPAWN_AGENT="$rigMember" \
 	bash -c '. "$1" ; printf "rc=%s\n" "$?"' rig "$rigRouterCopy" ) \
 	> "$rigTmp/call.out" 2> "$rigTmp/call.err" < /dev/null
 IFS= read -r rigPlainOut < "$rigTmp/call.out" || :
@@ -191,14 +181,14 @@ rigAssert "the plain source parsed no more than the router's lines (limit $rigRo
 	"$( [ "$( rigLinesOfFamily "$RIG_SOURCED_LOG" )" -le "$rigRouterLimit" ] && printf within || printf 'over: %s lines parsed' "$( rigLinesOfFamily "$RIG_SOURCED_LOG" )" )" within
 : > "$RIG_CURL_LOG" ; : > "$RIG_SOURCED_LOG"
 ( cd "$rigTmp/ws" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SPAWN_AGENT -u MDAT_SESSION_ID \
-	MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigOrigin" MDAT_DATA_ROOT="$rigTmp/data" MDAT_SPAWN_AGENT="$rigMember" \
+	MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigTmp/origin" MDAT_DATA_ROOT="$rigTmp/data" MDAT_SPAWN_AGENT="$rigMember" \
 	bash -c '. "$1" ; AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read --print-required-scopes' rig "$rigRouterCopy" ) \
 	> "$rigTmp/call.out" 2> "$rigTmp/call.err" < /dev/null
-rigAssert "the Run function answers the scopes, by the router alone" "$( rigScopes ):$( rigClassify "$RIG_SOURCED_LOG" "" own-optional )" \
+rigAssert "the Run function answers the scopes, by the router alone" "$( LC_ALL=C tr '\n' ' ' < "$rigTmp/call.out" | LC_ALL=C sed 's/ $//' ):$( rigClassify "$RIG_SOURCED_LOG" "" own-optional )" \
 	"channels:read channels:history groups:read groups:history im:read im:history mpim:read mpim:history im:write:ok"
 printf 'quiet\n' > "$rigTmp/quiet.txt"
 rigCall --wait-for-input --team-member "$rigMember" --wait-source "file:$rigTmp/quiet.txt" --wait-timeout 2 --wait-poll-interval 1
-rigAssert "control of the wait: it ran its rounds" "$( LC_ALL=C grep -c 'poll round' "$rigTmp/call.out" | LC_ALL=C tr -d ' ' | LC_ALL=C awk '{ print ( $1 > 0 ) ? "ran" : "did-not-run" ; }' )" ran
+rigAssert "control of the wait: it ran its rounds" "$( LC_ALL=C grep -q 'poll round' "$rigTmp/call.out" && printf ran || printf did-not-run )" ran
 rigAssert "a Wait over a file source sourced nothing of the family but the router, which it may leave unloaded" "$( rigClassify "$RIG_SOURCED_LOG" "" router-optional )" ok
 rigAssert "and its cheap load parsed no more than the router's lines (limit $rigRouterLimit)" \
 	"$( [ "$( rigLinesOfFamily "$RIG_SOURCED_LOG" )" -le "$rigRouterLimit" ] && printf within || printf 'over: %s lines parsed' "$( rigLinesOfFamily "$RIG_SOURCED_LOG" )" )" within
@@ -208,7 +198,7 @@ rigControl(){ ## operation, its include, the scopes it prints
 	local controlRc
 	rigCall "--intern-op-comms-slack-$1" --print-required-scopes ; controlRc=$?
 	rigAssert "control, intern arm $1: the router and its own include, no other of the family; the scopes; ended 0" \
-		"$( rigClassify "$RIG_SOURCED_LOG" "$2" own-required ):$controlRc:$( rigScopes )" "ok:0:$3"
+		"$( rigClassify "$RIG_SOURCED_LOG" "$2" own-required ):$controlRc:$( LC_ALL=C tr '\n' ' ' < "$rigTmp/call.out" | LC_ALL=C sed 's/ $//' )" "ok:0:$3"
 	rigStubs "$1" "$2" "$3"
 }
 rigControl presence-status AgentsTools.MemberCommsSlackPresence.include 'rtm:stream users:read'
@@ -219,24 +209,24 @@ rigControl profile-get "AgentsTools.MemberCommsSlackProfile.include AgentsTools.
 echo "-- the first search of a process --"
 rigCall --slack-search-messages CRIG00001 --comms-since-utime 1700000000 ; rigSearchRc=$?
 rigAssert "a first search in a fresh process: ended 0, and asked search.messages once" \
-	"$rigSearchRc:$( LC_ALL=C grep -c -x 'search.messages' "$RIG_CURL_LOG" | LC_ALL=C tr -d ' ' )" "0:1"
+	"$rigSearchRc:$( LC_ALL=C grep -c -x 'search.messages' "$RIG_CURL_LOG" )" "0:1"
 ## The control: the same search in a process that loaded the router before, as a Wait does; only an order fault differs.
 : > "$RIG_CURL_LOG"
 ( cd "$rigTmp/ws" && env -u CLAUDE_CODE_SESSION_ID -u MDAT_SPAWN_SESSION_ID -u MDAT_SESSION_ID \
-	MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigOrigin" MDAT_DATA_ROOT="$rigTmp/data" MDAT_SPAWN_AGENT="$rigMember" \
+	MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$rigTmp/origin" MDAT_DATA_ROOT="$rigTmp/data" MDAT_SPAWN_AGENT="$rigMember" \
 	bash -c '. "$1" ; set +e ; . "$2" --intern-op-comms-slack-read --print-required-scopes > /dev/null ; DistroAgentsTools --slack-search-messages CRIG00001 --comms-since-utime 1700000100 > /dev/null ; echo "rc=$?"' \
-	rig "$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$rigRouterCopy" "$rigMember" ) > "$rigTmp/loaded.out" 2> "$rigTmp/loaded.err" < /dev/null
+	rig "$rigTmp/origin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$rigRouterCopy" "$rigMember" ) > "$rigTmp/loaded.out" 2> "$rigTmp/loaded.err" < /dev/null
 rigAssert "control, the same search in a process that loaded the router before: ended 0, and asked search.messages once" \
-	"$( LC_ALL=C sed -n 's/^rc=//p' "$rigTmp/loaded.out" ):$( LC_ALL=C grep -c -x 'search.messages' "$RIG_CURL_LOG" | LC_ALL=C tr -d ' ' )" "0:1"
+	"$( LC_ALL=C sed -n 's/^rc=//p' "$rigTmp/loaded.out" ):$( LC_ALL=C grep -c -x 'search.messages' "$RIG_CURL_LOG" )" "0:1"
 
 echo "-- a finding beside the split: the search arm loads the comms cache it files its answer in --"
 if [ -z "${RIG_FINDINGS:-}" ] ; then
 	echo "   skipped: a finding beside the split (RIG_FINDINGS=1 runs it)"
 else
 	rigAssert "a first search in a fresh process left no \"command not found\" on its error stream: $( LC_ALL=C sed -n 's/.*: \([A-Za-z]*\): command not found.*/\1/p' "$rigTmp/call.err" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" \
-		"$( LC_ALL=C grep -c 'command not found' "$rigTmp/call.err" | LC_ALL=C tr -d ' ' )" 0
+		"$( LC_ALL=C grep -c 'command not found' "$rigTmp/call.err" )" 0
 	rigAssert "control: nor did the same search in a process that loaded the router before: $( LC_ALL=C sed -n 's/.*: \([A-Za-z]*\): command not found.*/\1/p' "$rigTmp/loaded.err" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" \
-		"$( LC_ALL=C grep -c 'command not found' "$rigTmp/loaded.err" | LC_ALL=C tr -d ' ' )" 0
+		"$( LC_ALL=C grep -c 'command not found' "$rigTmp/loaded.err" )" 0
 fi
 
 if [ "$rigFailCount" -ne 0 ] ; then

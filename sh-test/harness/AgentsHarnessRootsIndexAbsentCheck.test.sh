@@ -26,9 +26,9 @@ rigAbsent="$rigTmp/absent-root"
 rigRows="$( HOME="$rigTmp/home" MDAT_SKILLSET_ROOT= bash -c '
 	. "$1/sh-lib/harness/AgentsHarnessAccess.include" || exit 1
 	. "$1/sh-lib/harness/AgentsHarnessRootsIndex.include" || exit 1
-	AgentsHarnessRootsFingerprint "$2" || exit 1
-	AgentsHarnessRootsEnc "$agentsRootsPrint"
-	printf "%s\nprint\t%s\nread\t%s\t\nread\t%s\t%s\nwref\t%s\t%s\nend\n" "$agentsRootsIndexHeader" "$agentsRootsEnc" "$3" "$4" "$4" "$4" "$4" > "$2/.local/agents/harness.roots.index" || exit 1
+	AgentsHarnessRootsFingerprint "$2" rigPrint || exit 1
+	AgentsHarnessRootsEnc "$rigPrint" rigEnc
+	printf "%s\nprint\t%s\nread\t%s\t\nread\t%s\t%s\nwref\t%s\t%s\nend\n" "$agentsRootsIndexHeader" "$rigEnc" "$3" "$4" "$4" "$4" "$4" > "$2/.local/agents/harness.roots.index" || exit 1
 	MDLT_ORIGIN=""
 	harnessAccessRoots=() ; harnessWriteAccessRoots=()
 	AgentsHarnessRootsIndexUse "$2" "" 0 || { echo "INDEX-NOT-USED" ; exit 0 ; }

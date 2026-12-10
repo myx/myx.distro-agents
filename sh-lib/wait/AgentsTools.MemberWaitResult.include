@@ -280,8 +280,8 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 										done < "$owedInboxFolder/$owedInboxName"
 									fi
 									case "$owedInboxAddr" in
-										*[!A-Za-z0-9:.]*|*:*:*:*|*.*.*) owedInboxAddr="" ;;
-										slack:[A-Z0-9]*:[0-9]*.[0-9]*) ;;
+										*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789:.]*|*:*:*:*|*.*.*) owedInboxAddr="" ;;
+										slack:[[:upper:][:digit:]]*:[[:digit:]]*.[[:digit:]]*) ;;
 										*) owedInboxAddr="" ;;
 									esac
 									owedInboxLines="$owedInboxLines$owedInboxName"$'\n'
@@ -309,7 +309,7 @@ type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-ag
 					## The owner's account is the rig's own, as the send reads it: magic-team's SLACK_CHANNEL_HUMAN_OWNER where that is an account id, else the mention cache.
 					type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 					waitSenderOwner="$( AgentsToolsConfigOption magic-team --select SLACK_CHANNEL_HUMAN_OWNER 2> /dev/null )" || :
-					case "$waitSenderOwner" in [UW][A-Z0-9]*) ;; *) waitSenderOwner="$( AgentsSlackIdentityId human-owner )" ;; esac
+					case "$waitSenderOwner" in [UW][[:upper:][:digit:]]*) ;; *) waitSenderOwner="$( AgentsSlackIdentityId human-owner )" ;; esac
 					: > "$waitSenderMap"
 					type AgentsToolsContactsFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include" || return 1
 					type AgentsToolsContactsContactedBy > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsContactedBy.include" || return 1

@@ -6,8 +6,8 @@ set -u
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
 . "$rigTest/check-fixtures/rig-reply.include.sh" || { echo "⛔ ERROR: the rig's reply fixture is missing from the package: sh-test/check-fixtures/rig-reply.include.sh -- refusing to report a result" >&2 ; exit 1 ; }
-rigHarness="$( ls "$rigHere"/*/AgentsUniversalHarness.sh )"
-rigInclude="$( ls "$rigHere"/*/AgentsTools.MemberWait.include )"
+set -- "$rigHere"/*/AgentsUniversalHarness.sh "$rigHere"/*/AgentsTools.MemberWait.include
+rigHarness="$1" rigInclude="$2"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigMember="magic-tester"
 
@@ -22,6 +22,8 @@ rigRefuse(){
 
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
+## A kept process is signalled through the rig's one helper, sourced before the fake curl goes on PATH.
+. "$rigTest/check-fixtures/rig-processes.include.sh" || { echo "⛔ ERROR: the rig's process helper is missing from the package: sh-test/check-fixtures/rig-processes.include.sh -- refusing to report a result" >&2 ; exit 1 ; }
 rigTmp="$( rigTempDir AgentsHarnessWaitCheck )" || exit 1
 trap 'rm -rf -- "$rigTmp"' EXIT
 
@@ -87,7 +89,7 @@ rigVerdict(){ ## scenario title
 
 rigHolds(){ ## file, text
 	[ -f "$1" ] || { printf 'no-such-output' ; return 0 ; }
-	case "$( cat "$1" )" in
+	case "$( < "$1" )" in
 		*"$2"*) printf 'yes' ;;
 		*)      printf 'no' ;;
 	esac
@@ -162,7 +164,7 @@ rigToolResult(){ ## request-body file, destination file
 
 rigPrefix(){ ## file, prefix
 	[ -f "$1" ] || { printf 'no-such-output' ; return 0 ; }
-	case "$( cat "$1" )" in
+	case "$( < "$1" )" in
 		"$2"*) printf 'yes' ;;
 		*)     printf 'no' ;;
 	esac
@@ -191,6 +193,7 @@ rigOp(){ ## output basename, the member the wait acts as, then the operation's o
 	opStart="$( date +%s )"
 	MMDAPP="$rigOpWs" "$rigTool" --wait-for-input --team-member "$opMember" "$@" > "$rigOpOut" 2> "$rigOpErr" &
 	opPid=$!
+	rigProcNote "$opPid"
 	(
 		opLeft="$rigOpGuard"
 		while [ "$opLeft" -gt 0 ] ; do
@@ -199,9 +202,9 @@ rigOp(){ ## output basename, the member the wait acts as, then the operation's o
 			opLeft=$(( opLeft - 1 ))
 		done
 		printf 'rig: the wait did not return within %ss, and was killed\n' "$rigOpGuard" >> "$rigTmp/$opName.err"
-		kill -TERM "$opPid" 2>/dev/null || :
+		rigProcSignal TERM "$opPid" || :
 		sleep 2
-		kill -KILL "$opPid" 2>/dev/null || :
+		rigProcSignal KILL "$opPid" || :
 		## The killed run's working folder is named by its pid.
 		rm -rf -- "$rigOpWs/.local/temp/mdat-member-wait.$rigMember.$opPid"
 	) &
@@ -309,7 +312,7 @@ rigDropM="$rigTmp/dropM.txt"
 rigOp failing-source-mixed "$rigMember" --wait-source "file:not-an-absolute-path" --wait-source "file:$rigDropM" --wait-timeout 2 --wait-poll-interval 1
 rigAssert "mixed: the wait completes"                   "$( rigMarker "$rigOpOut" )" "WAIT-RESULT: TIMEOUT"
 rigAssert "mixed: it returns 0"                         "$rigOpStatus" 0
-rigAssert "mixed: the read source is not named as never read" "$( LC_ALL=C grep '^WAIT-NEVER-READ: ' "$rigOpOut" | LC_ALL=C grep -c -F "$rigDropM" )" 0
+rigAssert "mixed: the read source is not named as never read" "$( LC_ALL=C awk -v wantText="$rigDropM" '/^WAIT-NEVER-READ: / && index( $0, wantText ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigOpOut" )" 0
 rigAssert "mixed: it does not say none could be read"   "$( rigHolds "$rigOpOut" 'None of the sources could be read' )" no
 rigAssert "mixed: no blanket read claim"                "$( rigHolds "$rigOpOut" 'those sources were read' )" no
 rigAssert "mixed: the never-read line names only the unread one" "$( LC_ALL=C awk '/^WAIT-NEVER-READ: / { print ; }' "$rigOpOut" )" "WAIT-NEVER-READ: [file:not-an-absolute-path]"
@@ -449,7 +452,7 @@ rigAssert "it is not dressed as a failed wait"           "$( rigHolds "$rigScena
 rigAssert "THE TIMEOUT IS ONE LINE, NAMING THE NEXT CALL" "$( rigHolds "$rigScenarioDir/result" 'NEXT: run --idle-wait, if you are waiting for new work or a dismissal' )" yes
 rigAssert "with no prose: the description says it is normal" "$( rigHolds "$rigScenarioDir/result" 'COMPLETE, SUCCESSFUL' )" no
 rigAssert "and no header lines"                          "$( rigHolds "$rigScenarioDir/result" '# sources:' )" no
-rigAssert "the round carried on to an answer"            "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
+rigAssert "the round carried on to an answer"            "$( < "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigVerdict "the Wait tool -- declaration, announce, dispatch, and a TIMEOUT reaching the model as TIMEOUT"
 
 rigStart tool-error
@@ -467,7 +470,7 @@ rigAssert "the model is told nothing is known"           "$( rigHolds "$rigScena
 rigAssert "the operation's own reason reaches it"        "$( rigHolds "$rigScenarioDir/result" "kind 'pigeon'" )" yes
 rigAssert "and the kinds that do exist"                  "$( rigHolds "$rigScenarioDir/result" 'Kinds this build carries: slack file' )" yes
 rigAssert "a failed wait names no next step"             "$( rigHolds "$rigScenarioDir/result" 'NEXT:' )" no
-rigAssert "the round carried on to an answer"            "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
+rigAssert "the round carried on to an answer"            "$( < "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigVerdict "the Wait tool -- an unwaitable source reaching the model as a failed wait, not as silence"
 
 rigStart tool-no-agent
@@ -483,7 +486,7 @@ rigAssert "a tool result was returned at all"            "$( rigHolds "$rigScena
 rigAssert "the refusal names the missing identity"       "$( rigPrefix "$rigScenarioDir/result" 'ERROR: this harness was started without --agent' )" yes
 rigAssert "it states that nothing was waited on"         "$( rigHolds "$rigScenarioDir/result" 'Nothing was waited on' )" yes
 rigAssert "no wait was performed at all"                 "$( rigHolds "$rigScenarioDir/result" 'WAIT-RESULT' )" no
-rigAssert "the round carried on to an answer"            "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
+rigAssert "the round carried on to an answer"            "$( < "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigVerdict "the Wait tool with no --agent -- refused before any wait, and never under a guessed name"
 
 ## 8. --wait-include-own is refused where it has no effect.
@@ -503,7 +506,7 @@ rigAssert "control: no mismatch diagnostic"               "$( rigHolds "$rigOpEr
 rigVerdict "--wait-include-own on a source where it has no effect -- refused, with a same-source control"
 
 ## 9. The thread-answers awk skips the caller's own post unless includeOwn=1.
-rigAnswersAwk="$( ls "$rigHere"/*/AgentsSlackThreadAnswers.awk )"
+set -- "$rigHere"/*/AgentsSlackThreadAnswers.awk ; rigAnswersAwk="$1"
 rigRenderFile="$rigTmp/render.conversation.txt"
 cat > "$rigRenderFile" <<RIG_RENDER
 1700000002.000001 | U100 | [sender: $rigMember] RIG-OWN-POST
@@ -512,13 +515,13 @@ RIG_RENDER
 
 rigAnswersDefault="$rigTmp/answers.default.out"
 LC_ALL=C awk -v rootTs=1700000001.000000 -v fromUsers="" -v tag="" -v threadCount=0 -v others="" -v mode="conversation" -v callerName="$rigMember" -v includeOwn=0 \
-	-f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigAnswersAwk" < "$rigRenderFile" > "$rigAnswersDefault" 2>/dev/null
+	-f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigAnswersAwk" < "$rigRenderFile" > "$rigAnswersDefault"
 rigAssert "default: the caller's own post is excluded"    "$( rigHolds "$rigAnswersDefault" 'RIG-OWN-POST' )" no
 rigAssert "default: the other member's post still counts" "$( rigHolds "$rigAnswersDefault" 'RIG-OTHER-POST' )" yes
 
 rigAnswersIncluded="$rigTmp/answers.included.out"
 LC_ALL=C awk -v rootTs=1700000001.000000 -v fromUsers="" -v tag="" -v threadCount=0 -v others="" -v mode="conversation" -v callerName="$rigMember" -v includeOwn=1 \
-	-f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigAnswersAwk" < "$rigRenderFile" > "$rigAnswersIncluded" 2>/dev/null
+	-f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigAnswersAwk" < "$rigRenderFile" > "$rigAnswersIncluded"
 rigAssert "control: includeOwn=1 brings the own post back" "$( rigHolds "$rigAnswersIncluded" 'RIG-OWN-POST' )" yes
 rigAssert "control: the other member's post still counts"  "$( rigHolds "$rigAnswersIncluded" 'RIG-OTHER-POST' )" yes
 rigVerdict "AgentsSlackThreadAnswers.awk -- the own-post skip is real, and includeOwn=1 lifts exactly it"
@@ -537,7 +540,7 @@ DISMISSED
 RIG_RENDER
 rigAnswersDismiss="$rigTmp/answers.dismiss.out"
 LC_ALL=C awk -v rootTs=1700000001.000000 -v fromUsers="" -v tag="" -v threadCount=0 -v others="" -v mode="conversation" -v callerName="$rigMember" -v includeOwn=0 \
-	-f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigAnswersAwk" < "$rigRenderDismiss" > "$rigAnswersDismiss" 2>/dev/null
+	-f "$rigHere"/*/AgentsDismissalMatch.awk -f "$rigAnswersAwk" < "$rigRenderDismiss" > "$rigAnswersDismiss"
 rigAssert "same-bot spawner DISMISSED tagged to the caller is kept" "$( rigHolds "$rigAnswersDismiss" '1700000002.000001' )" yes
 rigAssert "...with its body line"                                  "$( LC_ALL=C grep -c -x 'DISMISSED' "$rigAnswersDismiss" )" 1
 rigAssert "the caller's own DISMISSED-looking post is dropped"     "$( rigHolds "$rigAnswersDismiss" '1700000003.000001' )" no
@@ -603,6 +606,7 @@ rigNew(){ ## output basename, then the operation's own arguments
 		${rigNewPoll:+MDAT_WAIT_POLL_SECONDS=$rigNewPoll} \
 		"$opTool" --wait-for-input --team-member "$rigMember" "$@" > "$rigNewOut" 2> "$rigNewErr" &
 	opPid=$!
+	rigProcNote "$opPid"
 	(
 		opLeft="$rigNewGuard"
 		while [ "$opLeft" -gt 0 ] ; do
@@ -611,9 +615,9 @@ rigNew(){ ## output basename, then the operation's own arguments
 			opLeft=$(( opLeft - 1 ))
 		done
 		printf 'rig: the wait did not return within %ss, and was killed\n' "$rigNewGuard" >> "$rigNewErr"
-		kill -TERM "$opPid" 2>/dev/null || :
+		rigProcSignal TERM "$opPid" || :
 		sleep 2
-		kill -KILL "$opPid" 2>/dev/null || :
+		rigProcSignal KILL "$opPid" || :
 	) &
 	opWatchPid=$!
 	wait "$opPid" || rigNewStatus=$?
@@ -861,15 +865,15 @@ rigActStart=$(( rigActNow - 3600 ))
 mkdir -p "$rigNewDir/ws/.local/agents/pending"
 printf -- '---\nstatus: reply-pending\nchannel: CRIG00001\nquestion-ts: %s.000100\nthread-ts: %s.000100\n---\n\n# Question asked\n' "$(( rigActNow - 2 ))" "$(( rigActNow - 2 ))" > "$rigNewDir/ws/.local/agents/pending/rig-fresh.md"
 printf -- '---\nstatus: reply-pending\nchannel: CRIG00001\nquestion-ts: %s.000100\nthread-ts: %s.000100\n---\n\n# Question asked\n' "$rigActStart" "$rigActStart" > "$rigNewDir/ws/.local/agents/pending/rig-old.md"
-## The include sourced with no operation defines its functions, then refuses the empty one.
+## The two functions are the core library's, sourced as one.
 rigActNap(){ ## sources, floors -- prints "<what> <nap>"
-	( set +u ; MMDAPP="$rigNewDir/ws" ; . "$rigInclude" --rig-functions-only > /dev/null 2>&1
+	( set +u ; MMDAPP="$rigNewDir/ws" ; . "${rigInclude%.include}Core.include"
 	  AgentsWaitNewestActivityInto rigActLine "$rigActStart" rig-act "$1" "$2"
 	  AgentsWaitBackoffNapInto rigActNapSeconds "$rigActNow" "${rigActLine%%$'\t'*}"
 	  printf '%s %s\n' "${rigActLine#*$'\t'}" "$rigActNapSeconds" )
 }
 rigActBare(){ ## seconds since the activity -- prints the nap
-	( set +u ; MMDAPP="$rigNewDir/ws" ; . "$rigInclude" --rig-functions-only > /dev/null 2>&1 ; AgentsWaitBackoffNapInto rigActNapSeconds "$rigActNow" "$(( rigActNow - $1 ))" ; printf '%s\n' "$rigActNapSeconds" )
+	( set +u ; MMDAPP="$rigNewDir/ws" ; . "${rigInclude%.include}Core.include" ; AgentsWaitBackoffNapInto rigActNapSeconds "$rigActNow" "$(( rigActNow - $1 ))" ; printf '%s\n' "$rigActNapSeconds" )
 }
 rigAssert "an hour into a quiet call: 5 + 3600/20"              "$( rigActNap "slack:human-owner" "slack:human-owner=$rigActStart" )" "start 185"
 rigAssert "the 300s cap is unchanged"                           "$( rigActBare 7200 )" 300
@@ -929,8 +933,8 @@ for rigReactEntry in $rigReactTable ; do
 	rigReactTs="${rigReactRest#*:}"
 	rigAssert "$rigReactSet is reacted as :$rigReactEmoji: on $rigReactTs" "$( LC_ALL=C awk -v wantText="$rigReactTs $rigReactEmoji" '$0 == wantText { hitCount++ ; } END { print hitCount + 0 ; }' "$rigNewDir/reactions" 2>/dev/null || printf 0 )" 1
 done
-## The four named reactions, plus eyes on msg-400 and msg-500.
-rigAssert "the four named, and one automatic eyes per returned message" "$( rigLines "$rigNewDir/reactions" )" 6
+## The named reactions, plus eyes on msg-400 and msg-500.
+rigAssert "the named ones, and one automatic eyes per returned message" "$( rigLines "$rigNewDir/reactions" )" 6
 ## Named reactions precede the wait; automatic eyes follow the read.
 rigNamedOrders=""
 rigNamedExpected=""
@@ -1365,7 +1369,7 @@ rigAssert "control: and stops before the next tool"            "$( rigHolds "$ri
 rigAssert "the model is shown TIMEOUT as its opening"          "$( rigPrefix "$rigScenarioDir/result" 'WAIT-RESULT: TIMEOUT (' )" yes
 rigAssert "as the one line, without the mode header"           "$( rigHolds "$rigScenarioDir/result" 'WAIT-MODE: default' )" no
 rigAssert "the session state landed in the session store"      "$( ls "$rigScenarioDir"/.local/agents/sessions/*/wait/state 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1
-rigAssert "the round carried on to an answer"                  "$( cat "$rigScenarioDir/out" )" RIG-FINAL-MARKER
+rigAssert "the round carried on to an answer"                  "$( < "$rigScenarioDir/out" )" RIG-FINAL-MARKER
 rigAssert "a TIMEOUT names the idle wait as its next step" "$( rigHolds "$rigScenarioDir/result" 's) NEXT: run --idle-wait, if you are waiting for new work or a dismissal' )" yes
 rigAssert "and names it once"                                  "$( LC_ALL=C awk '{ hitCount += gsub( /NEXT: /, "&" ) ; } END { print hitCount + 0 ; }' "$rigScenarioDir/result" )" 1
 rigVerdict "the Wait tool declares mode and the id sets, and an explicit default stores its state"
@@ -1428,9 +1432,8 @@ rigAssert "no state is left in the session store"              "$( ls "$rigScena
 rigAssert "a CLOSED names no next step"                        "$( rigHolds "$rigScenarioDir/result" 'NEXT:' )" no
 rigVerdict "the Wait tool with mode close returns CLOSED at once and leaves no state"
 
-rigSlackLogs="$( cat "$rigTmp"/new-*/curl.log 2>/dev/null )"
-rigAssert "no new row issued a request that was not a Slack method" "$( printf '%s\n' "$rigSlackLogs" | LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' )" 0
-rigAssert "and the new rows did issue some, so the logs are live" "$( printf '%s\n' "$rigSlackLogs" | LC_ALL=C awk 'NF { rowCount++ ; } END { print ( rowCount >= 6 ) ? "live" : "silent" ; }' )" live
+rigAssert "no new row issued a request that was not a Slack method" "$( LC_ALL=C awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/new-*/curl.log )" 0
+rigAssert "and the new rows did issue some, so the logs are live" "$( LC_ALL=C awk 'NF { rowCount++ ; } END { print ( rowCount >= 6 ) ? "live" : "silent" ; }' "$rigTmp"/new-*/curl.log )" live
 rigVerdict "the session Wait rows stayed offline -- every request is on a log, and each was a Slack-shaped one"
 
 rigAssert "nothing ever reached slack.com"               "$( rigCurlNamed 'slack.com' )" 0

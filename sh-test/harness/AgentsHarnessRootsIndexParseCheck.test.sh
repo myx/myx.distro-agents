@@ -28,7 +28,7 @@ LC_ALL=C awk -v ws="$rigWs" 'BEGIN {
 
 echo "-- 1. 3000 roots are read within 20 seconds --"
 ( env -u MDAT_SKILLSET_ROOT MDLT_ORIGIN="" bash -c '. "$1/sh-lib/harness/AgentsHarnessRootsIndex.include" || exit 3
-	AgentsHarnessRootsFingerprint(){ agentsRootsPrint="rig-print" ; }
+	AgentsHarnessRootsFingerprint(){ eval "$2=rig-print" ; }
 	harnessAccessRoots=() harnessWriteAccessRoots=()
 	AgentsHarnessRootsIndexUse "$2" "" 0 || exit 4
 	printf "%s %s %s %s %s\n" "${#harnessAccessRoots[@]}" "${harnessAccessRoots[2999]}" "${harnessAccessRootsReal[2999]}" "${harnessWriteAccessRoots[*]}" "${#harnessAccessRootsOpen[@]}"' rig "$rigPkg" "$rigWs" > "$rigTmp/answer" 2> "$rigTmp/err" ) &

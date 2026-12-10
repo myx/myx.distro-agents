@@ -55,12 +55,6 @@ harnessToolsJson='[
 {"type":"function","function":{"name":"DistroAgentsTesting","description":"The testing system: tests, retests and the report. Give the operation with its leading --, such as --slack-read, and its words in args. Pass description to give a short description of why.","parameters":{"type":"object","properties":{"operation":{"type":"string","description":"The operation to run, with its leading --, such as --slack-read. List the operations of this file with DistroAgentsTesting --help-syntax."},"args":{"type":"array","items":{"type":"string"},"description":"Optional. The positional arguments and flags of the operation, in order."},"description":{"type":"string","description":"Optional. One short sentence: why this call is made, what you expect from it. Recorded as your stated intent in the transcript and the tracking feed; it does not change what the tool does."}},"required":["operation"]}}}
 ]'
 
-## Bare ids and names need no JSON escape, which saves a process per string.
-AgentsWireEscapeBare(){ ## text
-	case "$1" in ''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-]*) return 1 ;; esac
-	return 0
-}
-
 AgentsWireToolDeclaration(){ ## declared name, description, input schema JSON
 	printf '%s' '{"type":"function","function":{"name":"'"$1"'","description":"'"$( printf '%s' "$2" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"'","parameters":'"$3"'}}'
 }
@@ -108,15 +102,16 @@ AgentsWireAssistantToolCallsRecord(){
 ## id and name are escaped: neither is guaranteed free of quote or backslash.
 AgentsWireToolCallEntry(){
 	local entryIdEsc="$1" entryNameEsc="$2"
-	AgentsWireEscapeBare "$1" || entryIdEsc="$( printf '%s' "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
-	AgentsWireEscapeBare "$2" || entryNameEsc="$( printf '%s' "$2" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
+	## Bare ids and names need no JSON escape, which saves a process per string.
+	case "$1" in ''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-]*) entryIdEsc="$( printf '%s' "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )" ;; esac
+	case "$2" in ''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-]*) entryNameEsc="$( printf '%s' "$2" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )" ;; esac
 	printf '%s' '{"id":"'"$entryIdEsc"'","type":"function","function":{"name":"'"$entryNameEsc"'","arguments":"'"$( printf '%s' "$3" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"'"}}'
 }
 
 ## One role:tool result per call; with a date, the content is two text parts.
 AgentsWireToolResultRecord(){ ## call id, result text, date line (optional), image mime (optional), image data (optional)
 	local resultCallIdEsc="$1" resultDate="${3:-}" resultTextEsc
-	AgentsWireEscapeBare "$1" || resultCallIdEsc="$( printf '%s' "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
+	case "$1" in ''|*[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-]*) resultCallIdEsc="$( printf '%s' "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )" ;; esac
 	## Valid UTF-8 only: a byte cap can cut a character, and the service refuses the whole request for one bad byte.
 	resultTextEsc="$( printf '%s' "$2" | { iconv -f UTF-8 -t UTF-8 -c 2> /dev/null || cat ; } | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 	## This wire's tool result is text only, so an image follows as its own user message.
@@ -311,27 +306,28 @@ AgentsWireStreamConsume(){
 ## Builds the non-streaming document shape, so the core has one dispatch path.
 AgentsWireSynthesizeResponse(){
 	local synthToolCount="" synthFinishReason="" synthCalls="" synthIdx=0
-	local synthId synthName synthReasoning synthReasoningEsc
+	local synthId synthName synthArgs synthReasoning="" synthReasoningEsc
 	{ IFS= read -r synthToolCount ; } 2>/dev/null < "$harnessScratch/stream.tool.count" || :
 	[ -n "$synthToolCount" ] || synthToolCount=0
 	{ IFS= read -r synthFinishReason ; } 2>/dev/null < "$harnessScratch/stream.finish_reason" || :
 	## Reasoning is escaped once, for the next turn to carry back.
-	synthReasoning="$( cat "$harnessScratch/stream.reasoning" 2>/dev/null )" || :
+	[ ! -f "$harnessScratch/stream.reasoning" ] || synthReasoning="$( < "$harnessScratch/stream.reasoning" )"
 	synthReasoningEsc=""
 	[ -z "$synthReasoning" ] || synthReasoningEsc=',"reasoning_content":"'"$( printf '%s' "$synthReasoning" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"'"'
 	if [ "$synthToolCount" -gt 0 ] ; then
 		[ -n "$synthFinishReason" ] || synthFinishReason="tool_calls"
 		while [ "$synthIdx" -lt "$synthToolCount" ] ; do
-			synthId="" synthName=""
+			synthId="" synthName="" synthArgs=""
 			{ IFS= read -r synthId ; } 2>/dev/null < "$harnessScratch/stream.tool.$synthIdx.id" || :
 			{ IFS= read -r synthName ; } 2>/dev/null < "$harnessScratch/stream.tool.$synthIdx.name" || :
-			synthCalls="${synthCalls}${synthCalls:+,}$( AgentsWireToolCallEntry "$synthId" "$synthName" "$( cat "$harnessScratch/stream.tool.$synthIdx.args" 2>/dev/null )" )"
+			[ ! -f "$harnessScratch/stream.tool.$synthIdx.args" ] || synthArgs="$( < "$harnessScratch/stream.tool.$synthIdx.args" )"
+			synthCalls="${synthCalls}${synthCalls:+,}$( AgentsWireToolCallEntry "$synthId" "$synthName" "$synthArgs" )"
 			synthIdx=$(( synthIdx + 1 ))
 		done
 		harnessResponse='{"choices":[{"index":0,"message":{"role":"assistant","content":null'"$synthReasoningEsc"',"tool_calls":['"$synthCalls"']},"finish_reason":"'"$synthFinishReason"'"}]}'
 	else
 		[ -n "$synthFinishReason" ] || synthFinishReason="stop"
-		harnessResponse='{"choices":[{"index":0,"message":{"role":"assistant","content":"'"$( printf '%s' "$( cat "$harnessScratch/stream.content" 2>/dev/null )" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"'"'"$synthReasoningEsc"'},"finish_reason":"'"$synthFinishReason"'"}]}'
+		harnessResponse='{"choices":[{"index":0,"message":{"role":"assistant","content":"'"$( printf '%s' "$( < "$harnessScratch/stream.content" )" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"'"'"$synthReasoningEsc"'},"finish_reason":"'"$synthFinishReason"'"}]}'
 	fi
 }
 

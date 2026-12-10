@@ -208,7 +208,7 @@ case "$1" in
 						;;
 						--comms-since-date-time)
 							case "$2" in
-								[0-9][0-9][0-9][0-9]-[0-1][0-9]-[0-3][0-9]*) ;;
+								[[:digit:]][[:digit:]][[:digit:]][[:digit:]]-[01][[:digit:]]-[0123][[:digit:]]*) ;;
 								*)
 									echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: --comms-since-date-time: must start with YYYY-MM-DD: $2" >&2
 									set +e ; return 1
@@ -226,7 +226,7 @@ case "$1" in
 						set +e ; return 1
 					fi
 					case "$2" in
-						*[!A-Za-z0-9._-]*)
+						*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]*)
 							echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: --comms-source-floor: <source-key> must be the scan's own source key, letters, digits, dot, underscore and hyphen only: $2" >&2
 							set +e ; return 1
 						;;
@@ -390,7 +390,7 @@ case "$1" in
 			echo "$MDSC_CMD: session-context-scan: ⛔ ERROR: MDAT_DATA_ROOT is not set" >&2
 			set +e ; return 1
 		}
-		local headersJoined="" sep=""
+		local headersJoined="" sep="" h
 		if [ ${#headers[@]} -gt 0 ] ; then
 			for h in ${headers[@]+"${headers[@]}"} ; do
 				headersJoined+="$sep$h"
@@ -548,7 +548,7 @@ case "$1" in
 			fi
 		fi
 
-		local h val mi handlerRc handlerOut boardHeldRows boardDecisionLines parkedLine parkedTitle parkedDate parkedEpoch parkedNow=""
+		local val mi handlerRc handlerOut boardHeldRows boardDecisionLines parkedLine parkedTitle parkedDate parkedEpoch parkedNow=""
 		## Each item's token totals, summed now over what sits under it, never stored
 		## (AgentsTools.SessionTokens.include); one read of the board for all of them.
 		local boardTokenRows=""

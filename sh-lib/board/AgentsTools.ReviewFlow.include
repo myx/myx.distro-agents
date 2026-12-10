@@ -141,7 +141,7 @@ AgentsReviewToReview(){ ## who, item file name, kind (handback|review), reason w
 		type AgentsToolsRoutineDeliverablesInForce > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsTools.RoutineRequirements.include"
 		toDeliverables="$( AgentsToolsRoutineDeliverablesInForce "$toSpawn" )"
 		if [ -n "$toDeliverables" ] ; then
-			toDeliverableOps=( --header:upsert:deliverables:"$( printf '%s\n' "$toDeliverables" | LC_ALL=C awk 'BEGIN { ORS = "" ; } { printf "%s%s", ( NR > 1 ? "; " : "" ), $0 ; }' )" )
+			toDeliverableOps=( --header:upsert:deliverables:"${toDeliverables//$'\n'/; }" )
 		fi
 	fi
 	if ! AgentsReviewTools --intern-op-board-upsert-move-edit review "$toItem" --from-state:running \
@@ -389,7 +389,7 @@ AgentsReviewRestart(){ ## item name, record path (may be empty), corrections tex
 	## A resume records its own path once it runs (the proxy); a new process is recorded here.
 	[ -n "$rsFrom" ] || [ -n "$rsContext" ] || AgentsReviewRecord "$rsWho" "$rsItem" review "restart: new-process ($rsWhy)" RESTART ""
 	## The item carries the new session, so a handback finds it.
-	rsSessionNew="$( LC_ALL=C sed -n '/^SESSION_ID=/{ s/^SESSION_ID=//p; q; }' <<< "$rsOut" )"
+	case $'\n'"$rsOut" in *$'\nSESSION_ID='*) rsSessionNew=$'\n'"$rsOut" ; rsSessionNew="${rsSessionNew#*$'\nSESSION_ID='}" ; rsSessionNew="${rsSessionNew%%$'\n'*}" ;; esac
 	[ -z "$rsSessionNew" ] || AgentsToolsBoardExecutionReceiptWrite "$rsItem" "$rsSessionNew" || :
 	printf 'RETURN: restarted %s on %s, session %s, sandbox %s, %s\n' "$rsMember" "${rsItem%.md}" "$rsSessionNew" "${rsTracking:-new}" \
 		"$( if [ -n "$rsFrom" ] ; then printf 'resuming %s' "$rsFrom" ; elif [ -n "$rsContext" ] ; then printf 'resuming its kept context %s' "$rsContext" ; else printf 'new process (%s)' "$rsWhy" ; fi )"
@@ -866,7 +866,8 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 				return 1
 			}
 			printf '%s\n' "$opOut" | LC_ALL=C grep -v '^# ' || :
-			opWhy="$( LC_ALL=C sed -n '/^ACCEPT-DISMISS: /{ s/^ACCEPT-DISMISS: //p; q; }' <<< "$opOut" )"
+			opWhy=""
+			case $'\n'"$opOut" in *$'\nACCEPT-DISMISS: '*) opWhy=$'\n'"$opOut" ; opWhy="${opWhy#*$'\nACCEPT-DISMISS: '}" ; opWhy="${opWhy%%$'\n'*}" ;; esac
 			case "$opVerb" in
 				accept) opWord="accepted${opText:+: $opText}" ;;
 				*) opWord="closed: $opReason" ;;
@@ -905,7 +906,8 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 			opPath="$( AgentsToolsDecisionsItemPath "$opItem" )" || return 1
 			opRecord="$( AgentsReviewChildRecord "$opPath" )" || :
 			if [ -n "$opRecord" ] && AgentsReviewChildLive "$opRecord" > /dev/null ; then
-				opWhy="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewSendToChild.include" "$opWho" "$opRecord" "$( printf 'Your item %s is open again. It was RETURNED for corrections. Continue the same task, then hand back again.\n\n%s' "${opItem%.md}" "$opText" )" )" || {
+				printf -v opLine 'Your item %s is open again. It was RETURNED for corrections. Continue the same task, then hand back again.\n\n%s' "${opItem%.md}" "$opText"
+				opWhy="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewSendToChild.include" "$opWho" "$opRecord" "$opLine" )" || {
 					printf 'RETURN: not delivered: %s\n' "${opWhy#not sent: }"
 					return 1
 				}

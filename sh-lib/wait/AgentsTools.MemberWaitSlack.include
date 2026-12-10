@@ -33,8 +33,8 @@ type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-
 ## line, so a reply goes back to the conversation it was read from. From the bot's DM only what the person wrote is kept. rc 0 read, 1 the target names no person (the
 ## caller reads it as a conversation), 2 neither DM could be read.
 AgentsWaitProbeSlackPerson(){ ## member, target, since, the probe's out file
-	local personMember="$1" personTarget="$2" personSince="$3" personOut="$4" personId="" personIdentity personInfo personDm personSeen=" " personFailed=0 personParts=0 personRendered="" personLine personTmp=""
-	case "$personSince" in ''|*[!0-9.]*) personSince="$( date +%s )" ;; esac
+	local personMember="$1" personTarget="$2" personSince="$3" personOut="$4" personId="" personIdentity personInfo personDm personSeen=" " personFailed=0 personParts=0 personRendered="" personLine personTmp="" personBotFlag=""
+	case "$personSince" in ''|*[!0123456789.]*) personSince="$( date +%s )" ;; esac
 	## The ids a probe keeps, a week, per member, in .local/cache/comms/slack/.dm-<member>.txt: the direct conversations below
 	## (`<identity> <person> <dm id> <at>`) and, since call-path audit row 19, the person's own id (`target <target> <person> <at>`),
 	## so the target resolve, one tooling process with a sed and a head, runs only for a target not kept. A target that names no
@@ -69,9 +69,10 @@ AgentsWaitProbeSlackPerson(){ ## member, target, since, the probe's out file
 				[ "$personKeyLine:$personKeyP" = "$personKeyIdentity:$personId" ] && break
 				personKeyD=""
 			done < "$MMDAPP/.local/cache/comms/slack/.dm-$personMember.txt"
-			case "$personKeyD" in D[A-Z0-9]*) personKeyN=$(( personKeyN + 1 )) ;; *) continue ;; esac
+			case "$personKeyD" in D[[:upper:][:digit:]]*) personKeyN=$(( personKeyN + 1 )) ;; *) continue ;; esac
 			type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
-			personKeyOut="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$personMember" "$personKeyD" --oldest "$personSince" $( [ "$personKeyIdentity" = bot ] && printf '%s' --identity-bot ) 2> /dev/null < /dev/null )" || { personKey="" ; break ; }
+			personBotFlag="" ; [ "$personKeyIdentity" != bot ] || personBotFlag=--identity-bot
+			personKeyOut="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$personMember" "$personKeyD" --oldest "$personSince" $personBotFlag 2> /dev/null < /dev/null )" || { personKey="" ; break ; }
 			personKeyOut="${#personKeyOut}:${personKeyOut: -120}"
 			personKey="$personKey/${personKeyOut//[[:space:]]/_}"
 		done
@@ -98,7 +99,7 @@ AgentsWaitProbeSlackPerson(){ ## member, target, since, the probe's out file
 			personDm="$( printf '%s\n' "$personInfo" | LC_ALL=C awk -v path=channel.id -v dialect=slack -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" 2> /dev/null )" || :
 			[ -n "$personDm" ] || { personFailed=$(( personFailed + 1 )) ; continue ; }
 			case "$personDm" in
-				D[A-Z0-9]*)
+				D[[:upper:][:digit:]]*)
 					{ mkdir -p "${personDmFile%/*}" && personTmp="$( mktemp "$personDmFile.XXXXXX" )" && { [ ! -f "$personDmFile" ] || LC_ALL=C awk -v k="$personIdentity" -v p="$personId" '!( $1 == k && $2 == p )' "$personDmFile" ; printf '%s %s %s %s\n' "$personIdentity" "$personId" "$personDm" "$personNow" ; } > "$personTmp" && mv -f "$personTmp" "$personDmFile" ; } 2> /dev/null || rm -f "${personTmp:-}" 2> /dev/null
 				;;
 			esac
@@ -106,11 +107,12 @@ AgentsWaitProbeSlackPerson(){ ## member, target, since, the probe's out file
 		case "$personSeen" in *" $personDm "*) continue ;; esac
 		personSeen="$personSeen$personDm "
 		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
-		AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$personMember" "$personDm" --oldest "$personSince" $( [ "$personIdentity" = bot ] && printf '%s' --identity-bot ) > "$personOut.part" 2> "$personOut.err" || { personFailed=$(( personFailed + 1 )) ; LC_ALL=C awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$personOut.err" >&2 ; continue ; }
+		personBotFlag="" ; [ "$personIdentity" != bot ] || personBotFlag=--identity-bot
+		AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$personMember" "$personDm" --oldest "$personSince" $personBotFlag > "$personOut.part" 2> "$personOut.err" || { personFailed=$(( personFailed + 1 )) ; LC_ALL=C awk '! /^(X-Request-Detail: |ACTING_IDENTITY=|RESPONSE_BODY_STATE=)/' "$personOut.err" >&2 ; continue ; }
 		AgentsWaitOwnFile "$personOut.part" || return 2
-		LC_ALL=C awk -v person="$personId" -v onlyPerson="$( [ "$personIdentity" = bot ] && printf 1 || printf 0 )" '
+		LC_ALL=C awk -v person="$personId" -v identity="$personIdentity" '
 			NR == 1 && /^## target=/ { next ; }
-			/^[0-9]+\.[0-9]+ \| / { split($0, f, " \\| ") ; keep = ( onlyPerson == 0 || f[2] == person ) ; }
+			/^[0-9]+\.[0-9]+ \| / { split($0, f, " \\| ") ; keep = ( identity != "bot" || f[2] == person ) ; }
 			keep { print ; }' "$personOut.part" > "$personOut.part.kept" 2>> "$personOut.err" || return 2
 		AgentsWaitTrackingDropFile "$personMember" "$personOut.part.kept"
 		personRendered="$personRendered# in $personDm"$'\n'
@@ -151,7 +153,7 @@ AgentsWaitProbeSlack(){
 	local probeAsBot="${9:-${MDAT_WAIT_READ_AS_BOT:-}}"
 	## A READ FROM NO FLOOR IS REFUSED BY THE OPERATION, and a Wait always names one: a caller outside a Wait
 	## reads from its own start, so the read costs what arrived from now on and never the whole history.
-	case "$probeSince" in ''|*[!0-9.]*) probeSince="$( date +%s )" ;; esac
+	case "$probeSince" in ''|*[!0123456789.]*) probeSince="$( date +%s )" ;; esac
 	local probeArgs probeThread="false" probeMode="" probePersonRc=1
 	case "$probeTarget" in
 		*:*|'') ;;
@@ -304,7 +306,19 @@ AgentsWaitProbeSlack(){
 		fi
 	done
 	## The session thread, read here, is brought into the session chat file too: one read serves this source and the file.
-	case "$probeTarget" in client:*) ;; *) [ "$probeThread" != "true" ] || [ "$probeRc" != "0" ] || AgentsWaitChatImportRead "$probeMember" "$probeTarget" "$probeOut.rendered" || : ;; esac
+	local importSession="" importThread=""
+	case "$probeTarget" in client:*) ;; *)
+		if [ "$probeThread" = "true" ] && [ "$probeRc" = "0" ] ; then
+			type AgentsToolsSessionChatImport > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
+			importSession="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
+			[ -z "$importSession" ] || importThread="$( AgentsToolsSessionChatThread "$importSession" )" || importThread=""
+			## Delivered by the source that read it, so it is the member's own.
+			if [ -n "$importThread" ] && [ "$importThread" = "$probeTarget" ] ; then
+				AgentsToolsSessionChatImport "$importSession" "$probeTarget" "$probeOut.rendered" slack "$probeMember" || :
+				AgentsToolsSessionChatPointerSet "$importSession" "topup:$probeTarget" "$( date +%s )" || :
+			fi
+		fi
+	;; esac
 	## What the tooling posted itself is no arrival (AgentsTools.TrackingDrop.include); the chat file above holds the whole thread as it was.
 	## Not for an ask: its own post is the tooling's, and the answer to it, a click on that post, stands on its line.
 	[ -n "$probeAsking$probeAlso" ] || AgentsWaitTrackingDropFile "$probeMember" "$probeOut.rendered"
@@ -366,20 +380,6 @@ AgentsWaitProbeSlack(){
 	return 0
 }
 
-## A read of the session thread by another source of this wait brings it into the file too: the rendering <file> is the thread's.
-AgentsWaitChatImportRead(){ ## member, conversation:thread, the rendering file
-	local importSession importThread
-	type AgentsToolsSessionChatImport > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
-	importSession="${MDAT_SESSION_ID:-${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}}"
-	[ -n "$importSession" ] || return 0
-	importThread="$( AgentsToolsSessionChatThread "$importSession" )" || return 0
-	[ "$importThread" = "$2" ] || return 0
-	## Delivered by the source that read it, so it is the member's own.
-	AgentsToolsSessionChatImport "$importSession" "$2" "$3" slack "$1"
-	AgentsToolsSessionChatPointerSet "$importSession" "topup:$2" "$( date +%s )"
-	return 0
-}
-
 ## A WHOLE THREAD THROUGH THE COMMS CACHE (AgentsTools.CommsCache.include), slack/slack-<channel>-<thread ts>, rendered: served from it
 ## within its TTL, else only the replies after its newest are read from Slack and merged, so a thread is pulled once per TTL
 ## whatever reads it. rc 0 the rendering is written, 1 the cache cannot serve (the caller reads Slack itself), 2 the read failed.
@@ -392,7 +392,7 @@ AgentsWaitThreadCached(){ ## member, <channel>:<thread ts>, the rendering file, 
 	## Says to the caller that the file is as it left it, so it keeps what it made of it (agentsWaitThreadUnchanged).
 	agentsWaitThreadUnchanged=""
 	case "$2" in
-		*[!A-Za-z0-9.:]*|:*|*:) ;;
+		*[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.:]*|:*|*:) ;;
 		*:*)
 			if AgentsToolsCommsCacheSlackDirInto tcDir "$1" "${4:-false}" "${2%%:*}" "${2#*:}" ; then
 				AgentsToolsCommsCacheInterest "$tcDir" "$tcNow" "$tcTtl"
@@ -477,10 +477,11 @@ AgentsWaitReadRendered(){ ## member, read target, thread|conversation, oldest (a
 ## `[fyi: <note>]` in its head line, right after the sender, and a `# fyi: <note> -- for your knowledge, not yours to answer` line
 ## stands before the part. That mark is what a reader of the rows (AgentsToolsInputScanReportEmpty) tells a message of no work by.
 AgentsWaitTaggedPart(){ ## member, where, what, floor, the rendering, the tags rendering, [shown elsewhere], [the FYI note]
-	local partOut="$6.part" partText=""
+	local partOut="$6.part" partText="" partAddressees="$3" partMentionsOnly=0
+	case "$3" in mentions|dm-mentions) partAddressees="" ; partMentionsOnly=1 ;; esac
 	type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
-	partText="$( LC_ALL=C awk -v mode=channel -v postTs=0 -v floorTs="${4:-0}" -v callerName="$1" -v callerId="$( AgentsSlackIdentityId "$1" )" -v addressees="$( case "$3" in (mentions|dm-mentions) ;; (*) printf '%s' "$3" ;; esac )" \
-		-v siblings=0 -v siblingsMax=1000000 -v mentionsOnly="$( case "$3" in (mentions|dm-mentions) printf 1 ;; (*) printf 0 ;; esac )" \
+	partText="$( LC_ALL=C awk -v mode=channel -v postTs=0 -v floorTs="${4:-0}" -v callerName="$1" -v callerId="$( AgentsSlackIdentityId "$1" )" -v addressees="$partAddressees" \
+		-v siblings=0 -v siblingsMax=1000000 -v mentionsOnly="$partMentionsOnly" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsDismissalMatch.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsWaitOwnPostReplies.awk" \
 		< "$5" 2> /dev/null )" || return 1
 	## A mention the member already received through a session thread it takes part in is left out (AgentsWaitSessionReceivedDrop.awk).

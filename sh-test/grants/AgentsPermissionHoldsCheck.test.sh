@@ -19,7 +19,7 @@ done
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsPermissionHoldsCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
-## The check is bounded, and the watch ticks once a second so it ends with the check (2026-10-31: one holds call takes 7s).
+## The check is bounded, and the watch ticks once a second so it ends with the check: one holds call takes 7s.
 rigDeadline="${RIG_DEADLINE_SECONDS:-1800}"
 ## The tick is waited for apart, so the kill takes it too: a left process fails the check.
 ( trap 'kill "${rigTick:-}" 2> /dev/null || : ; exit 0' TERM ; rigLeft="$rigDeadline" ; while [ "$rigLeft" -gt 0 ] ; do kill -0 $$ 2> /dev/null || exit 0 ; sleep 1 & rigTick=$! ; wait "$rigTick" ; rigLeft=$(( rigLeft - 1 )) ; done
@@ -64,7 +64,7 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigHas(){ ## file, text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	case "$( cat "$1" )" in *"$2"*) printf yes ;; *) printf no ;; esac
+	case "$( < "$1" )" in *"$2"*) printf yes ;; *) printf no ;; esac
 }
 
 ## Session rig-cow: coordinator, developer (spawned by it) and tester; a task item; standing rows.
@@ -133,16 +133,16 @@ rigHolds(){ ## member, tool, target, [session]
 }
 rigRefusal(){ ## member, session, tool, target
 	rigOp --intern-op-permission-refusal-log "$1" --session-id "$2" --tool "$3" --target "$4" --reason rig
-	LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/op.out" | sed -n 1p
+	LC_ALL=C sed -n '/^\(refusal-[0-9a-f-]*\)$/ { p ; q ; }' "$rigTmp/op.out"
 }
 rigGrantRead(){ ## member, session, tool, target
 	rigOp --intern-op-permission-grant-read "$1" --session-id "$2" --tool "$3" --target "$4"
-	LC_ALL=C sed -n 's/^GRANT: \([a-z]*\) .*$/\1/p' "$rigTmp/op.out" | sed -n 1p
+	LC_ALL=C sed -n '/^GRANT: \([a-z]*\) .*$/ { s//\1/p ; q ; }' "$rigTmp/op.out"
 }
 rigGrantOpen(){ ## approver, session, refusal id, kind, [task], [member whose holding bounds the grant]; prints "<rc> <first GRANT/NOT-HOLDS line>"
 	local openRc=0
 	rigOp --intern-op-permission-grant-open "$1" --session-id "$2" --refusal-id "$3" --kind "$4" ${5:+--task "$5"} ${6:+--holds-as "$6"} || openRc=$?
-	printf '%s %s' "$openRc" "$( LC_ALL=C grep -m1 -E '^(GRANT|NOT-HOLDS):' "$rigTmp/op.out" | LC_ALL=C awk '{ print $1 ; }' )"
+	printf '%s %s' "$openRc" "$( LC_ALL=C awk '/^(GRANT|NOT-HOLDS):/ { print $1 ; exit ; }' "$rigTmp/op.out" )"
 }
 rigField(){ ## record path under pending/, field -- a closed record is read from pending/closed/
 	[ -f "$1" ] || set -- "${1%/*}/closed/${1##*/}" "$2"
@@ -227,7 +227,7 @@ rigAssert "a person is held to the holding named for it: where that member does 
 rigAssert "a person who holds nothing itself is refused with no holding named" "$( rigGrantOpen user-rig rig-tester "$rigIdPerson" session )" "3 NOT-HOLDS:"
 rigAssert "where the member named holds it, the grant is written, to the one who asked" "$( rigGrantOpen user-rig rig-tester "$rigIdPerson" session '' magic-developer )" "0 GRANT:"
 rigAssert "and recorded under the person who gave it, never under the member whose holding bounded it" \
-	"$( LC_ALL=C grep -c -F -e ":user-rig:" "$rigWs/.local/agents/sessions/rig-tester/grants" ):$( LC_ALL=C grep -F -e "$rigIdPerson" "$rigWs/.local/agents/sessions/rig-tester/grants" | LC_ALL=C grep -c -F -e ":magic-developer:" )" "1:0"
+	"$( LC_ALL=C grep -c -F -e ":user-rig:" "$rigWs/.local/agents/sessions/rig-tester/grants" ):$( LC_ALL=C awk -v wantId="$rigIdPerson" 'index( $0, wantId ) && index( $0, ":magic-developer:" ) { hitCount++ ; } END { print hitCount + 0 ; }' "$rigWs/.local/agents/sessions/rig-tester/grants" )" "1:0"
 rigAssert "the call it admits is the asker's own" "$( rigGrantRead magic-tester rig-tester Write "$rigWs/DEV/p.txt" )" session
 
 echo "-- allow for this session is that run's own: no other participant of the coworking session is let through --"
@@ -269,9 +269,9 @@ rigAssert "re-addressed to the human-owner"                "$( rigField "$rigWs/
 rigAssert "through the existing forward"                   "$( [ -n "$( rigField "$rigWs/.local/agents/pending/$rigPend.md" forward-ts )" ] && printf yes || printf no )" yes
 rigAssert "one post was made for it"                       "$(( $( rigCalls chat.postMessage ) - rigPosts >= 1 ))" 1
 rigAssert "the request is posted to the human-owner with why it came up, and its three answer emoji are placed under it" \
-	"$( LC_ALL=C grep -l -F 'The answer in this thread is the verdict for this request. magic-coordinator does not hold Write on `' "$rigTmp"/post.[0-9]* 2>/dev/null | LC_ALL=C awk 'END { print NR ; }' ):$( LC_ALL=C awk -v wantTs="$( rigField "$rigWs/.local/agents/pending/$rigPend.md" forward-ts )" '$1 == wantTs { printf "%s ", $2 ; }' "$rigTmp/reactions" 2>/dev/null )" "1:x one repeat "
+	"$( rigSaid 'The answer in this thread is the verdict for this request. magic-coordinator does not hold Write on `' ):$( LC_ALL=C awk -v wantTs="$( rigField "$rigWs/.local/agents/pending/$rigPend.md" forward-ts )" '$1 == wantTs { printf "%s ", $2 ; }' "$rigTmp/reactions" 2>/dev/null )" "1:x one repeat "
 rigAssert "and it shows the human-owner no request id" \
-	"$( LC_ALL=C grep -l -F 'The answer in this thread is the verdict' "$rigTmp"/post.[0-9]* 2>/dev/null | LC_ALL=C xargs grep -l -F -- "$rigPend" 2>/dev/null | LC_ALL=C awk 'END { print NR ; }' )" 0
+	"$( rigSaid 'The answer in this thread is the verdict' "$rigPend" )" 0
 rigAssert "its record says it waits on the human-owner"    "$( rigField "$rigWs/.local/agents/pending/$rigPend.md" blocked-on )" "reply from human-owner"
 ## A holder that is not running in this session is never chosen: nobody there would see the request.
 rigDead rig-dev
@@ -544,7 +544,7 @@ sleep(){
 	local sleepWhole="${1:-0}" sleepNext
 	sleepWhole="${sleepWhole%%.*}"
 	case "$sleepWhole" in ''|*[!0123456789]*) sleepWhole=0 ;; esac
-	sleepNext="$( mktemp "$rigTrackClock.XXXXXX" )" && printf '%s\n' "$(( $( cat "$rigTrackClock" ) + sleepWhole ))" > "$sleepNext" && mv -f "$sleepNext" "$rigTrackClock"
+	sleepNext="$( mktemp "$rigTrackClock.XXXXXX" )" && printf '%s\n' "$(( $( < "$rigTrackClock" ) + sleepWhole ))" > "$sleepNext" && mv -f "$sleepNext" "$rigTrackClock"
 	command sleep 0.1
 }
 export rigTrackClock
@@ -579,7 +579,7 @@ rigTrackPosts(){ ## fixed text... -> how often the first stands in the posts sin
 			postRest = $0 ; firstText = ENVIRON["RIG_TRACK_TEXT_1"] ;
 			while ( ( textPos = index( postRest, firstText ) ) > 0 ) { hitCount++ ; postRest = substr( postRest, textPos + length( firstText ) ) ; }
 		}
-		END { print hitCount + 0 ; }' "$rigTmp/track.posts" | LC_ALL=C tr -d '\n'
+		END { printf "%d", hitCount ; }' "$rigTmp/track.posts"
 }
 rigTrackMark
 RIG_OP_AGENT=magic-developer RIG_OP_SESSION=rig-dev
@@ -670,7 +670,7 @@ printf -- '---\nstatus: dispatch-started\nowner: magic-developer\nsession-id: ri
 	| rigOwnerBoardPut running "dispatch-rig-set.md"
 ## The body as posted: the request's record keeps it, under its own heading.
 rigSetBody(){ ## pending id
-	LC_ALL=C awk 'inBody { print ; } $0 == "# Question asked" { inBody = 1 ; }' "$rigWs/.local/agents/pending/$1.md" 2>/dev/null | LC_ALL=C awk 'NF || bodySeen { bodySeen = 1 ; print ; }'
+	LC_ALL=C awk 'inBody && ( NF || bodySeen ) { bodySeen = 1 ; print ; } $0 == "# Question asked" { inBody = 1 ; }' "$rigWs/.local/agents/pending/$1.md" 2>/dev/null
 }
 rigSetAsk(){ ## item, request options... -> the pending id
 	RIG_OP_AGENT=magic-coordinator RIG_OP_SESSION=rig-coord
@@ -685,27 +685,27 @@ rigSetId="$( rigSetAsk dispatch-rig-set --entry "Write:$rigWs/SETP/**" --entry "
 [ -n "$rigSetId" ] || rigRefuse "the rig's permission set request asked nothing: $( head -2 "$rigTmp/op.err" )"
 rigSetBody "$rigSetId" > "$rigTmp/set.body"
 rigAssert "five tools on one place are one line, two places two lines each with its own tools in one fixed order, and a target in no place keeps its path" \
-	"$( LC_ALL=C awk '$0 == "**🔑 Asked for**" { inList = 1 ; next ; } inList && /^$/ { exit ; } inList && /^- / { print ; }' "$rigTmp/set.body" | LC_ALL=C tr '\n' '|' )" \
+	"$( LC_ALL=C awk '$0 == "**🔑 Asked for**" { inList = 1 ; next ; } inList && /^$/ { exit ; } inList && /^- / { printf "%s|", $0 ; }' "$rigTmp/set.body" )" \
 	'- `rig-ws:SETP/**` — Read, Grep, Glob, Edit, Write|- `rig-ws:SETQ/**` — Read, Write|- `/nowhere/rig-set/**` — Read|'
 rigAssert "each purpose is right under its place, first after the question, and a place with none has no such line" \
-	"$( sed -n '3,10p' "$rigTmp/set.body" | LC_ALL=C tr '\n' '|' )" \
+	"$( LC_ALL=C awk 'NR >= 3 && NR <= 10 { printf "%s|", $0 ; }' "$rigTmp/set.body" )" \
 	'May the participants have these, for this task only?||**🔑 Asked for**|- `rig-ws:SETP/**` — Read, Grep, Glob, Edit, Write|  - need to read some files|- `rig-ws:SETQ/**` — Read, Write|  - want to update vars there|- `/nowhere/rig-set/**` — Read|'
 rigAssert "what is held is grouped the same way, with its holder" \
-	"$( LC_ALL=C awk '$0 == "**✅ Already held, passed on by the holder**" { inList = 1 ; next ; } inList && /^$/ { exit ; } inList { print ; }' "$rigTmp/set.body" | LC_ALL=C tr '\n' '|' )" '- `rig-ws:DEV/held/**` — Edit (magic-developer)|'
+	"$( LC_ALL=C awk '$0 == "**✅ Already held, passed on by the holder**" { inList = 1 ; next ; } inList && /^$/ { exit ; } inList { printf "%s|", $0 ; }' "$rigTmp/set.body" )" '- `rig-ws:DEV/held/**` — Edit (magic-developer)|'
 rigAssert "no absolute path of the place is anywhere in the post, no separate list of places, and no line is written twice" \
 	"$( LC_ALL=C grep -c -F "$rigWs" "$rigTmp/set.body" ):$( LC_ALL=C grep -c -e 'Places' -e ' is rig-ws:' "$rigTmp/set.body" ):$( LC_ALL=C grep . "$rigTmp/set.body" | LC_ALL=C sort | LC_ALL=C uniq -d | LC_ALL=C grep -c . )" "0:0:0"
 rigAssert "with a purpose given the task is its title with both names, and no longer text" \
-	"$( LC_ALL=C awk '$0 == "**🗂 Task**" { inList = 1 ; next ; } inList && /^$/ { exit ; } inList { print ; }' "$rigTmp/set.body" | LC_ALL=C tr '\n' '|' )" 'Fix the vars loader|`task-rig-set` · `dispatch-rig-set`|'
+	"$( LC_ALL=C awk '$0 == "**🗂 Task**" { inList = 1 ; next ; } inList && /^$/ { exit ; } inList { printf "%s|", $0 ; }' "$rigTmp/set.body" )" 'Fix the vars loader|`task-rig-set` · `dispatch-rig-set`|'
 rigAssert "the session: what the spawn that started it said it is for, first, then its short id and its thread" \
 	"$( LC_ALL=C awk '$0 == "**🧵 Session**" { inList = 1 ; next ; } inList && /^$/ { exit ; } inList { print ; }' "$rigTmp/set.body" )" 'rework the vars loader · `rig-set` · `CRIG00001:1700000000.000500`'
 rigAssert "each participant with the host its spawn runs on and what it was brought in for" \
 	"$( LC_ALL=C awk '$0 == "**👥 Participants**" { inList = 1 ; next ; } inList && /^$/ { exit ; } inList { print ; }' "$rigTmp/set.body" | LC_ALL=C sort | LC_ALL=C tr '\n' '|' )" \
 	"- magic-coordinator · host rig-host-a — rework the vars loader|- magic-developer · host $rigHost — change the loader code|- magic-tester · host rig-host-c — check it against the samples|"
 rigAssert "who asks and where, and how to answer, said once with whom an allow reaches" \
-	"$( LC_ALL=C awk '$0 == "**🙋 Asked by**" { inList = 1 ; next ; } inList { print ; }' "$rigTmp/set.body" | LC_ALL=C tr '\n' '|' )" \
+	"$( LC_ALL=C awk '$0 == "**🙋 Asked by**" { inList = 1 ; next ; } inList { printf "%s|", $0 ; }' "$rigTmp/set.body" )" \
 	"magic-coordinator · $rigHost / ${rigWs##*/}||**✅ How to answer**|- click ❌ to deny, or 🔓 to allow the set: an allow gives these to every participant listed|- or reply \`allow-set\`, \`deny\`, or \`edit:\` followed by the change|- the word first; a comment after a comma, or on the next lines|"
 rigAssert "the post that went out is that body, to the human-owner" \
-	"$( LC_ALL=C grep -l -F 'rig-ws:SETP/**' "$rigTmp"/post.[0-9]* 2>/dev/null | LC_ALL=C awk 'END { print NR ; }' ):$( rigField "$rigWs/.local/agents/pending/$rigSetId.md" kind ):$( rigField "$rigWs/.local/agents/pending/$rigSetId.md" address-to )" "1:permission-set:human-owner"
+	"$( rigSaid 'rig-ws:SETP/**' ):$( rigField "$rigWs/.local/agents/pending/$rigSetId.md" kind ):$( rigField "$rigWs/.local/agents/pending/$rigSetId.md" address-to )" "1:permission-set:human-owner"
 rigAssert "the record keeps every entry exactly as asked, with its exact target, and each purpose with its place" \
 	"$( LC_ALL=C grep -c -x -F "entry: Write:$rigWs/SETP/**" "$rigWs/.local/agents/pending/$rigSetId.set" ):$( LC_ALL=C grep -c '^entry: ' "$rigWs/.local/agents/pending/$rigSetId.set" ):$( LC_ALL=C grep -c -x -F "purpose: $rigWs/SETP/**"$'\t''need to read some files' "$rigWs/.local/agents/pending/$rigSetId.set" ):$( LC_ALL=C grep -c -x -F "purpose: $rigWs/SETQ/**"$'\t''want to update vars there' "$rigWs/.local/agents/pending/$rigSetId.set" ):$( LC_ALL=C grep -c '^purpose: ' "$rigWs/.local/agents/pending/$rigSetId.set" )" "1:8:1:1:2"
 RIG_OP_SESSION=rig-human rigOp --answer-escalation --team-member human-owner "$rigSetId" allow-set
@@ -718,7 +718,7 @@ rigSetId="$( rigSetAsk dispatch-rig-set --entry "Read:$rigWs/SETR/**" --scope ta
 rigSetBody "$rigSetId" > "$rigTmp/set.body"
 rigAssert "a request with no purpose is asked as any other" "$( [ -n "$rigSetId" ] && printf asked || printf refused ):$( LC_ALL=C grep -c '^  - ' "$rigTmp/set.body" ):$( LC_ALL=C grep -c '^purpose: ' "$rigWs/.local/agents/pending/$rigSetId.set" 2>/dev/null )" "asked:0:0"
 rigAssert "with no purpose the task shows its title, both names and its first paragraph, four sentences at most, cut at a sentence end" \
-	"$( LC_ALL=C awk '$0 == "**🗂 Task**" { inList = 1 ; next ; } inList && /^$/ { exit ; } inList { print ; }' "$rigTmp/set.body" | LC_ALL=C tr '\n' '|' )" \
+	"$( LC_ALL=C awk '$0 == "**🗂 Task**" { inList = 1 ; next ; } inList && /^$/ { exit ; } inList { printf "%s|", $0 ; }' "$rigTmp/set.body" )" \
 	'Fix the vars loader|`task-rig-set` · `dispatch-rig-set`|The loader drops a variable whose value holds an equals sign. It must keep the whole value! Add a check for it. Then run the suite?|'
 rigAssert "and it still says the session, the participants with their hosts, who asks and the scope" \
 	"$( LC_ALL=C grep -c -e '`rig-set` · ' -e ' · host rig-host-c' -e "^magic-coordinator · $rigHost / " -e 'for this task only' "$rigTmp/set.body" )" 4
@@ -728,7 +728,7 @@ printf -- '---\nstatus: dispatch-started\nowner: magic-developer\nsession-id: ri
 rigSetId="$( rigSetAsk dispatch-rig-set --entry "Read:$rigWs/SETS/**" --scope session --session-id rig-set )"
 rigSetBody "$rigSetId" > "$rigTmp/set.body"
 rigAssert "the spawner's own description of the dispatch is that text where one was stored, and a session scope is said in its own words" \
-	"$( LC_ALL=C awk '$0 == "**🗂 Task**" { inList = 1 ; next ; } inList && /^$/ { exit ; } inList { print ; }' "$rigTmp/set.body" | LC_ALL=C tail -n 1 ):$( sed -n 3p "$rigTmp/set.body" )" \
+	"$( LC_ALL=C awk '$0 == "**🗂 Task**" { inList = 1 ; next ; } inList && /^$/ { exit ; } inList { lastRow = $0 ; } END { print lastRow ; }' "$rigTmp/set.body" ):$( sed -n 3p "$rigTmp/set.body" )" \
 	'bring the loader in line with the vars file:May the participants have these, for this session only?'
 ## An item with no title, a request with no session: what there is, and no empty heading.
 rigOwnerBoardWrite running "task-rig-bare.md" -- '---\nstatus: task\nowner: magic-tester\n---\n\nno heading here.\n'
@@ -787,7 +787,7 @@ rigSetCounts(){ ## -> "<grant lines>:<set records>:<Decisions lines naming the r
 	printf '%s:%s:%s:%s' "$( LC_ALL=C grep -c -F 'SETC' "$rigWs/.local/agents/sessions/rig-set/grants" 2>/dev/null )" \
 		"$( LC_ALL=C grep -l -x -F "escalation: $rigSetIdC" "$rigWs/.local/agents/sessions/rig-set"/set-*.md 2>/dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" \
 		"$( cat "$rigData"/board/*/dispatch-rig-set.md "$rigData"/board/*/task-rig-set.md 2>/dev/null | LC_ALL=C grep -c -F "($rigSetIdC" )" \
-		"$( cat "$rigData"/board/*/dispatch-rig-set.md "$rigData"/board/*/task-rig-set.md 2>/dev/null | LC_ALL=C grep '^access-control: ' | LC_ALL=C tr ',' '\n' | LC_ALL=C grep -c -F 'SETC' )"
+		"$( cat "$rigData"/board/*/dispatch-rig-set.md "$rigData"/board/*/task-rig-set.md 2>/dev/null | LC_ALL=C awk -F, '/^access-control: / { for ( fieldAt = 1 ; fieldAt <= NF ; fieldAt++ ) if ( index( $fieldAt, "SETC" ) ) hitCount++ ; } END { printf "%d", hitCount ; }' )"
 }
 rigSetBefore="$( rigSetCounts )"
 rigAssert "control: the set was applied once, and its note is marked applied" "$( [ "${rigSetBefore%%:*}" -gt 0 ] && printf granted || printf none ):$( [ -f "${rigSetFileC%.md}.answered/verdict.applied" ] && printf applied || printf none )" "granted:applied"
@@ -868,7 +868,7 @@ rigAssert "accepted sibling: a session set is for everyone in the session" "$( L
 rigOp --request-permission-set --team-member magic-coordinator dispatch-rig-set --entry "Write,Read,Glob:$rigWs/SETZ/**" --scope task --session-id rig-set --participant magic-tester
 rigSetIdZ="$( LC_ALL=C sed -n 's/^PERMISSION-SET: asked //p' "$rigTmp/op.out" )"
 rigAssert "one entry naming three tools for one target is three entries on the record, one a tool" \
-	"$( LC_ALL=C grep '^entry: ' "$rigWs/.local/agents/pending/$rigSetIdZ.set" 2>/dev/null | LC_ALL=C tr '\n' '|' )" "entry: Write:$rigWs/SETZ/**|entry: Read:$rigWs/SETZ/**|entry: Glob:$rigWs/SETZ/**|"
+	"$( LC_ALL=C awk '/^entry: / { printf "%s|", $0 ; }' "$rigWs/.local/agents/pending/$rigSetIdZ.set" 2>/dev/null )" "entry: Write:$rigWs/SETZ/**|entry: Read:$rigWs/SETZ/**|entry: Glob:$rigWs/SETZ/**|"
 rigSetPosts="$( rigCalls chat.postMessage )" ; rigSetRc=0
 rigOp --request-permission-set --team-member magic-coordinator dispatch-rig-set --entry "Read,Everything:$rigWs/SETZ2/**" --scope task --session-id rig-set --participant magic-tester || rigSetRc=$?
 rigAssert "a list naming a tool the permission model does not know is a correction, never a refusal: nothing is asked, and no word means every tool" \

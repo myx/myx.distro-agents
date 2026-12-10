@@ -23,7 +23,7 @@ rigRefuse(){
 rigTmp="$( rigTempDir AgentsSessionControlStartCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 ## The ids of this run's sessions carry the name mktemp gave it, so that a copy of this check that runs beside it never counts this one's threads.
-rigTag="${rigTmp##*.}" ; rigTag="$( printf '%s' "$rigTag" | LC_ALL=C tr -c -d 'A-Za-z0-9' )"
+rigTag="${rigTmp##*.}" ; rigTag="${rigTag//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789]/}"
 [ -n "$rigTag" ] || rigRefuse "the rig has no name of its own to tell its sessions by"
 rigWs="$rigTmp/ws" ; rigHome="$rigTmp/home" ; rigSkills="$rigTmp/skills" ; rigData="$rigTmp/data"
 rigSp="$rigWs/.local/agents/spawned" ; rigStores="$rigWs/.local/agents/sessions"
@@ -346,7 +346,7 @@ rigSay="$RIG_TMP/stand-in.$$"
 {
 	printf 'args: %s\n' "$*"
 	env | LC_ALL=C grep -E '^(MDAT_SPAWN_[A-Z_]*|MDAT_SESSION_ID|MDAT_SESSION_THREAD|MDAT_CONVERSATION_THREADS|harnessSessionId|harnessAgent|CLAUDE_CODE_SESSION_ID)=' | LC_ALL=C sed 's/^/env: /'
-	env | LC_ALL=C grep -E '^(MMDAPP|RIG_KEPT)=' | LC_ALL=C sed 's/=.*$//' | LC_ALL=C sed 's/^/kept: /'
+	env | LC_ALL=C grep -E '^(MMDAPP|RIG_KEPT)=' | LC_ALL=C sed -e 's/=.*$//' -e 's/^/kept: /'
 	for rigFd in 5 9 ; do ( : >&"$rigFd" ) 2> /dev/null && printf 'descriptor %s: open\n' "$rigFd" || printf 'descriptor %s: closed\n' "$rigFd" ; done
 	[ /dev/fd/0 -ef /dev/null ] && printf 'input: /dev/null\n' || printf 'input: other\n'
 } > "$rigSay"
@@ -438,7 +438,7 @@ rigCode(){ ## file -- its lines that are no comment
 	LC_ALL=C grep -v '^[[:space:]]*#' "$1"
 }
 rigAssert "one function starts a thread, and the console, the advance lock take (through the board's housekeeping) and the main loop reach it through the one check" \
-	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -E '^AgentsToolsSessionControlStart\(\)\{' || : ) $( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -F -e '--intern-session-control --run --session-id "$startSession"' || : ) $( rigCode "$rigHere"/*/AgentsTools.OpManagerSessionControlStart.include | LC_ALL=C grep -c -e 'AgentsToolsSessionControlCheckWorkspace' -e 'AgentsToolsSessionControlStart "' || : ) $( rigCode "$rigHere"/*/AgentsTools.BoardHousekeeping.include | LC_ALL=C grep -c -e '| AgentsToolsSessionControlCheck ' || : ) $( rigCode "$rigHere"/*/AgentsTools.InternMainLoop.include | LC_ALL=C grep -c -e 'AgentsToolsSessionControlCheckWorkspace' || : )" "1 1 2 1 1"
+	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -E '^AgentsToolsSessionControlStart\(\)\{' || : ) $( LC_ALL=C grep -h -v '^[[:space:]]*#' "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -F -e '--intern-session-control --run --session-id "$startSession"' || : ) $( rigCode "$rigHere"/*/AgentsTools.OpManagerSessionControlStart.include | LC_ALL=C grep -c -e 'AgentsToolsSessionControlCheckWorkspace' -e 'AgentsToolsSessionControlStart "' || : ) $( rigCode "$rigHere"/*/AgentsTools.BoardHousekeeping.include | LC_ALL=C grep -c -e '| AgentsToolsSessionControlCheck ' || : ) $( rigCode "$rigHere"/*/AgentsTools.InternMainLoop.include | LC_ALL=C grep -c -e 'AgentsToolsSessionControlCheckWorkspace' || : )" "1 1 2 1 1"
 
 echo "-- 10. the guard: every check of sh-test that names an operation which starts control threads ends them --"
 ## Every operation that starts a detached thread: a check naming one outside a comment ends its rig's threads in its EXIT trap.

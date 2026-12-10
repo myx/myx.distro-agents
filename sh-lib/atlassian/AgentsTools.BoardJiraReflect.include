@@ -52,7 +52,7 @@ AgentsToolsBoardJiraKeyKeep(){ ## item filename, key
 	local keepIndex="$MDAT_DATA_ROOT/atlassian/jira-mirror.index" keepTemp=""
 	mkdir -p "${keepIndex%/*}" 2> /dev/null || return 1
 	keepTemp="$( mktemp "${keepIndex%/*}/.keep.XXXXXX" 2> /dev/null )" || return 1
-	{ [ ! -f "$keepIndex" ] || LC_ALL=C awk -F'\t' -v want="$1" '$1 != want { print }' "$keepIndex" 2> /dev/null ; printf '%s\t%s\n' "$1" "$2" ; } > "$keepTemp" 2> /dev/null \
+	{ [ ! -f "$keepIndex" ] || LC_ALL=C awk -F'\t' -v want="$1" '$1 != want { print ; }' "$keepIndex" 2> /dev/null ; printf '%s\t%s\n' "$1" "$2" ; } > "$keepTemp" 2> /dev/null \
 		&& mv -f "$keepTemp" "$keepIndex" 2> /dev/null || { rm -f "$keepTemp" ; return 1 ; }
 	return 0
 }
@@ -125,7 +125,7 @@ AgentsToolsBoardJiraReflectSend(){ ## entry file -- rc 0 where the issue now car
 	## A KEY THIS INDEX HOLDS IS ASKED FOR DIRECTLY: the issue read happens either way, and the search
 	## runs only for an item whose key is not kept yet.
 	local sendIndex="$MDAT_DATA_ROOT/atlassian/jira-mirror.index" sendKeyKept=""
-	[ ! -s "$sendIndex" ] || sendKeyKept="$( LC_ALL=C awk -F'\t' -v want="$sendItem" '$1 == want { print $2 ; exit }' "$sendIndex" 2> /dev/null )" || :
+	[ ! -s "$sendIndex" ] || sendKeyKept="$( LC_ALL=C awk -F'\t' -v want="$sendItem" '$1 == want { print $2 ; exit ; }' "$sendIndex" 2> /dev/null )" || :
 	## A NEW ITEM HAS NO ISSUE YET, so its first write goes straight to the create: a search there can
 	## only answer nothing, and it costs a site round-trip.
 	local sendFound="" sendSearchRc=0

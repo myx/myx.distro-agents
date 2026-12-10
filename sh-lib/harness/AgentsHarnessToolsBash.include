@@ -161,16 +161,16 @@ AgentsHarnessBashKillByPattern(){ ## variable, command text
 	killText="$( printf '%s\n' "$2" | LC_ALL=C sed -e "s/'[^']*'/''/g" -e 's/^[[:space:]]*#.*$//' -e 's/[[:space:]]#.*$//' )"
 	## A command stands first on its line or after a separator, with any run of wrapper words (sudo, nohup, exec, ...) before it.
 	local killAt='(^|[;&|(`])[[:space:]]*((then|do|else|exec|sudo|xargs|nohup|command|builtin|time)[[:space:]]+)*'
-	if printf '%s\n' "$killText" | LC_ALL=C grep -q -E "$killAt"'(pkill|killall)([[:space:]]|$)' ; then
+	if LC_ALL=C grep -q -E "$killAt"'(pkill|killall)([[:space:]]|$)' <<< "$killText" ; then
 		printf -v "$1" '%s' "pkill or killall" ; return 0
 	fi
-	if printf '%s\n' "$killText" | LC_ALL=C grep -q -E "$killAt"'kill[[:space:]]+[^;&|]*(\$\([[:space:]]*(pgrep|ps)([[:space:]]|\))|`[[:space:]]*(pgrep|ps)([[:space:]]|`))' ; then
+	if LC_ALL=C grep -q -E "$killAt"'kill[[:space:]]+[^;&|]*(\$\([[:space:]]*(pgrep|ps)([[:space:]]|\))|`[[:space:]]*(pgrep|ps)([[:space:]]|`))' <<< "$killText" ; then
 		printf -v "$1" '%s' "kill of what pgrep or ps lists" ; return 0
 	fi
-	if printf '%s\n' "$killText" | LC_ALL=C grep -q -E '\|[[:space:]]*xargs([[:space:]]+-[^[:space:]]+)*[[:space:]]+kill([[:space:]]|$)' ; then
+	if LC_ALL=C grep -q -E '\|[[:space:]]*xargs([[:space:]]+-[^[:space:]]+)*[[:space:]]+kill([[:space:]]|$)' <<< "$killText" ; then
 		printf -v "$1" '%s' "kill through xargs" ; return 0
 	fi
-	if printf '%s\n' "$killText" | LC_ALL=C grep -q -E "$killAt"'kill[[:space:]]+(-[A-Za-z0-9]+[[:space:]]+)*-1([[:space:]]|$)' ; then
+	if LC_ALL=C grep -q -E "$killAt"'kill[[:space:]]+(-[A-Za-z0-9]+[[:space:]]+)*-1([[:space:]]|$)' <<< "$killText" ; then
 		printf -v "$1" '%s' "kill of every process" ; return 0
 	fi
 	return 1

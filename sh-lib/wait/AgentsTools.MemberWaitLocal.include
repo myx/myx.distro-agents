@@ -16,7 +16,7 @@ type AgentsWaitPut > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-
 ## is a state, and a drop that appears later is exactly the arrival being waited
 ## for.
 AgentsWaitProbeFile(){
-	local probeMember="$1" probeTarget="$2" probeSince="$3" probeOut="$4" probeRc=0
+	local probeTarget="$2" probeOut="$4"
 	case "$probeTarget" in
 		/*) ;;
 		*)  return 2 ;;

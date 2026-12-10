@@ -33,11 +33,12 @@ def storeSummary(summaryState, summaryPath, summaryRow, summaryForm):
                              + [[summaryHeld["label"], "-"] for summaryHeld in summaryItems], ("key", "text"))
 
 
-## The columns of the table of a folder's items: its name, its front matter, its date (or the stamp of its name), its size; a column no item has a word for is left out.
+## The columns of the table of a folder's items: its name, its front matter, its date (or the stamp of its name, `<YYYYMMDD>T<HHMM>`, as a date), its size; a column no item has a word for is left out.
 ITEM_COLUMNS = (
     ("NAME", lambda columnItem: columnItem["name"], "key"),
     ("TYPE", lambda columnItem: columnItem.get("type", ""), "enum"),
-    ("DATE", lambda columnItem: columnItem.get("date", "")[:16] or stampText(columnItem["stamp"]), "text"),
+    ("DATE", lambda columnItem: columnItem.get("date", "")[:16] or ("%s-%s-%s %s:%s" % (columnItem["stamp"][:4], columnItem["stamp"][4:6], columnItem["stamp"][6:8], columnItem["stamp"][9:11], columnItem["stamp"][11:])
+                                                                       if len(columnItem["stamp"]) == 13 and (columnItem["stamp"][:8] + columnItem["stamp"][9:]).isdigit() else ""), "text"),
     ("OWNER", lambda columnItem: columnItem.get("owner", ""), "text"),
     ("STATUS", lambda columnItem: columnItem.get("status", ""), "enum"),
     ("SIZE", lambda columnItem: shortBytes(columnItem["bytes"]), "text"),
@@ -45,13 +46,6 @@ ITEM_COLUMNS = (
 ## The Board's columns leave out the type and the size, and its date is the front matter's alone.
 STORE_ITEM_COLUMNS = {"board": tuple(("DATE", lambda columnItem: columnItem.get("date", "")[:16], "text") if columnEntry[0] == "DATE" else columnEntry
                                      for columnEntry in ITEM_COLUMNS if columnEntry[0] not in ("TYPE", "SIZE"))}
-
-
-## The stamp of an item's name, `<YYYYMMDD>T<HHMM>`, as a date: `2026-10-01 09:00`.
-def stampText(stampName):
-    if len(stampName) != 13 or not (stampName[:8] + stampName[9:]).isdigit():
-        return ""
-    return "%s-%s-%s %s:%s" % (stampName[:4], stampName[4:6], stampName[6:8], stampName[9:11], stampName[11:])
 
 
 ## The summary of a folder of a store: its items as a table (tableSummaryLines), the newest first where their names are dated, in the store's own columns where it has them (STORE_ITEM_COLUMNS).
@@ -135,7 +129,7 @@ def figureShown(shownFigure):
     return figureValue(shownFigure) + ("  (%s)" % shownFigure["level"] if shownFigure["level"] in shownOrder and shownOrder.index(shownFigure["level"]) > 0 else "")
 
 
-## The summary of `Team Data`: as its caption whether it is there and its size; as facts the mode, the remote and the branch; its other figures, its git state (gitLines), its board and its main loop, each as a table in the look of its level (the main loop judged on a full team rig alone), from the blocks the dashboard gave and the digest of the settings, each where it was read.
+## The summary of `Team Data`: as its caption whether it is there and its size; as facts the mode, the remote and the branch; its other figures, its git state (its branch and what it tracks, ahead and behind as of its last fetch, what is not committed, its last commit), its board and its main loop, each as a table in the look of its level (the main loop judged on a full team rig alone), from the blocks the dashboard gave and the digest of the settings, each where it was read.
 def teamDataSummary(teamState, teamPath, teamRow, teamForm):
     teamData = teamDataFigures(teamState, TEAM_DATA["data"])
     if teamData is None:
@@ -145,8 +139,7 @@ def teamDataSummary(teamState, teamPath, teamRow, teamForm):
     teamSize = [figureValue(teamFigure) for teamKey, teamFigure in teamData if teamFigure["unit"] == "bytes"]
     teamLines = [looked("Team data: %s%s." % ("there" if teamDataHere(teamState) else "not there", ", " + teamSize[0] if teamSize else ""), BOLD)]
     teamMode = modeShown(teamState)
-    teamFull = digestLineOf(teamState, *TEAM_DATA["full"])
-    teamFull = teamFull is not None and teamFull["state"] == "set"
+    teamFull = (digestLineOf(teamState, *TEAM_DATA["full"]) or {}).get("state") == "set"
     teamRemote = digestLineOf(teamState, *TEAM_DATA["remote"])
     teamBranch = digestLineOf(teamState, *TEAM_DATA["branch"])
     ## the root by the rule of the locations where the view takes it, so it is broken to the pane as it shows
@@ -172,7 +165,15 @@ def teamDataSummary(teamState, teamPath, teamRow, teamForm):
         teamLines.extend(headingLines("Items") + teamHead + [teamLine for teamBlock in teamBlocks for teamLine in teamBlock])
     teamGit = teamDataFigures(teamState, TEAM_DATA["git"])
     if teamGit:
-        teamLines.extend(headingLines("Git") + gitLines(dict(teamGit), teamState.viewWidth))
+        gitFigures = dict(teamGit)
+        gitText = dict((figureKey, unspaced(gitFigures[figureKey]["value"])) for figureKey in ("repository", "branch", "upstream", "ahead", "behind", "uncommitted", "last-subject") if figureKey in gitFigures)
+        gitFacts = [("repository", "none: the team data is no repository")]
+        if gitText.get("repository", "") == "yes":
+            gitFacts = [("branch", "%s, %s" % (gitText.get("branch", "") or "no branch", ("tracking " + gitText["upstream"]) if gitText.get("upstream", "") else "tracking nothing"))]
+            ## each count in the look of its level
+            gitFacts.extend((figureKey, gitText.get(figureKey, ""), dict(DASHBOARD["levels"]).get(gitFigures[figureKey]["level"], {}).get("look") if figureKey in gitFigures else None) for figureKey in ("ahead", "behind", "uncommitted"))
+            gitFacts.append(("last commit", "%s ago%s" % (figureValue(gitFigures["last-commit"]), (": " + gitText["last-subject"]) if gitText.get("last-subject", "") else "") if "last-commit" in gitFigures else ""))
+        teamLines.extend(headingLines("Git") + factLines(gitFacts, teamState.viewWidth))
     teamBoard = [(teamKey[len(TEAM_DATA["board"]):], teamFigure) for teamKey, teamFigure in teamData if teamKey.startswith(TEAM_DATA["board"])]
     if teamBoard:
         teamLines.extend(headingLines("Board") + summaryTable(("STATE", "ITEMS"), [[teamName, figureValue(teamFigure)] for teamName, teamFigure in teamBoard], teamState.viewWidth))
@@ -186,20 +187,6 @@ def teamDataSummary(teamState, teamPath, teamRow, teamForm):
     else:
         teamLines.extend(["", looked("No main loop here: a workspace has one in the mode %s alone." % TEAM_DATA["teamRig"], DIM)])
     return teamLines
-
-
-## The git state of the team data, as its block gives it, as facts: its branch and what it tracks, ahead and behind as of its last fetch, what is not committed, each in the look of its level, and its last commit.
-def gitLines(gitFigures, gitWidth):
-    gitText = dict((figureKey, unspaced(gitFigures[figureKey]["value"])) for figureKey in ("repository", "branch", "upstream", "ahead", "behind", "uncommitted", "last-subject") if figureKey in gitFigures)
-    if gitText.get("repository", "") != "yes":
-        return factLines([("repository", "none: the team data is no repository")], gitWidth)
-    return factLines([
-        ("branch", "%s, %s" % (gitText.get("branch", "") or "no branch", ("tracking " + gitText["upstream"]) if gitText.get("upstream", "") else "tracking nothing")),
-        ("ahead", gitText.get("ahead", ""), dict(DASHBOARD["levels"]).get(gitFigures["ahead"]["level"], {}).get("look") if "ahead" in gitFigures else None),
-        ("behind", gitText.get("behind", ""), dict(DASHBOARD["levels"]).get(gitFigures["behind"]["level"], {}).get("look") if "behind" in gitFigures else None),
-        ("uncommitted", gitText.get("uncommitted", ""), dict(DASHBOARD["levels"]).get(gitFigures["uncommitted"]["level"], {}).get("look") if "uncommitted" in gitFigures else None),
-        ("last commit", "%s ago%s" % (figureValue(gitFigures["last-commit"]), (": " + gitText["last-subject"]) if gitText.get("last-subject", "") else "") if "last-commit" in gitFigures else ""),
-    ], gitWidth)
 
 
 ## Why a cleanup is not offered here, or nothing: one that needs a rig, in any mode of the workspace but a team rig, by the label of that mode; and while the mode is read.
@@ -261,7 +248,7 @@ DIALOG_HANDLERS["cleanup"] = submitCleanup
 def cleanupsFocus(linesState, linesRow):
     if linesRow["kind"] != "operation":
         return None
-    linesCleanup = (dict(CLEANUPS).get(linesRow["id"]) if linesRow is not None else None)
+    linesCleanup = dict(CLEANUPS)[linesRow["id"]]
     linesRefusal = cleanupRefusal(linesState, linesRow)
     linesText = wrapToCells(linesCleanup["does"], max(10, linesState.viewWidth - 1)) + [""]
     linesText.extend(factLines([("runs", commandText(linesCleanup["operation"])),

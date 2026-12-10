@@ -40,9 +40,11 @@ AgentsToolsTeamDataSettle(){ ## bound seconds
 		{ AgentsToolsTeamDataThreadPass commit ; } 3> /dev/null || :
 	fi
 	## A write that landed while that pass ran, and one whose entry never came: committed here, as the thread would have committed it.
+	local settlePaths=()
 	while IFS= read -r settlePath ; do
-		[ -z "$settlePath" ] || AgentsToolsTeamDataCommitPathsNow "the store's writers, settled before the resync" "$settlePath"
+		[ -z "$settlePath" ] || settlePaths+=( "$settlePath" )
 	done <<< "$( AgentsToolsTeamDataSettleDirty )"
+	[ "${#settlePaths[@]}" -eq 0 ] || AgentsToolsTeamDataCommitPathsNow "the store's writers, settled before the resync" "${settlePaths[@]}"
 	[ -z "$( AgentsToolsTeamDataSettleDirty )" ]
 }
 
@@ -65,7 +67,7 @@ AgentsToolsTeamDataAuditUntrackLocked(){ ## where
 	[ -n "$untrackRoot" ] || return 0
 	while IFS= read -r untrackEntry ; do
 		[ -z "$untrackEntry" ] || untrackPaths+=( "$untrackEntry" )
-	done <<< "$( git -C "$untrackRoot" ls-files -- audit 2> /dev/null | LC_ALL=C grep '\.log$' || : )"
+	done <<< "$( git -C "$untrackRoot" ls-files -- 'audit/*.log' 2> /dev/null )"
 	[ "${#untrackPaths[@]}" -gt 0 ] || return 0
 	if [ ! -f "$untrackRoot/.gitignore" ] ; then
 		printf 'audit/**/*.log\n' > "$untrackRoot/.gitignore"
@@ -304,7 +306,7 @@ AgentsToolsTeamDataCommitPathsNowLocked(){ ## context, path...
 	if [ "$gitRc" -ne 0 ] ; then
 		gitDir="$( git -C "$repoRoot" rev-parse --absolute-git-dir 2> /dev/null )" || :
 		## A store's index.lock that no git process of that repository holds is stale: removed, said, and the add is made again.
-		if [ -n "$gitDir" ] && [ -e "$gitDir/index.lock" ] && [ -z "$( pgrep -f "git.*$( printf '%s' "$repoRoot" | sed 's/[][\.*^$/]/\\&/g' )" 2> /dev/null | sed -n 1p )" ] \
+		if [ -n "$gitDir" ] && [ -e "$gitDir/index.lock" ] && [ -z "$( pgrep -f "git.*$( printf '%s' "$repoRoot" | sed 's/[][\.*^$/]/\\&/g' )" 2> /dev/null )" ] \
 			&& echo "# $MDSC_CMD: team-data commit: ⚠️ WARNING: a stale index.lock was found with no git holding it, removed: $gitDir/index.lock" >&2 \
 			&& rm -f "$gitDir/index.lock" 2> /dev/null ; then
 			gitRc=0
@@ -568,7 +570,8 @@ AgentsToolsTeamDataPushIfAheadLocked(){ ## where
 		return 0
 	fi
 	headFull="$( git -C "$repoRoot" rev-parse HEAD 2>/dev/null )" || :
-	remoteHead="$( git -C "$repoRoot" ls-remote origin "refs/heads/$pushBranch" 2>/dev/null | LC_ALL=C awk 'NR == 1 { print $1 ; }' )" || :
+	remoteHead="$( git -C "$repoRoot" ls-remote origin "refs/heads/$pushBranch" 2>/dev/null )" || :
+	remoteHead="${remoteHead%%$'\t'*}"
 	if [ -z "$headFull" ] || [ "$remoteHead" != "$headFull" ] ; then
 		echo "⚠️ WARNING: $MDSC_CMD: $pushWhere: team-data push reported success but origin/$pushBranch reads back '${remoteHead:-<nothing>}', not ${headFull:-<unknown>}; the next close retries" >&2
 		return 0
@@ -678,8 +681,8 @@ AgentsToolsTeamDataPrepareStore(){
 		[ "${prepareProbe%/*}" != "$prepareProbe" ] || { prepareProbe="" ; break ; }
 		prepareProbe="${prepareProbe%/*}"
 	done
-	if [ ! -e "$MDAT_DATA_ROOT/.git" ] && [ -n "$prepareProbe" ] && git -C "$prepareProbe" rev-parse --show-toplevel > /dev/null 2>&1 ; then
-		echo "⚠️ WARNING: $MDSC_CMD --owner-setup-storage: $MDAT_DATA_ROOT sits inside the larger repository $( git -C "$prepareProbe" rev-parse --show-toplevel ), so no repository is made for it and no identity is written" >&2
+	if [ ! -e "$MDAT_DATA_ROOT/.git" ] && [ -n "$prepareProbe" ] && prepareProbe="$( git -C "$prepareProbe" rev-parse --show-toplevel 2> /dev/null )" ; then
+		echo "⚠️ WARNING: $MDSC_CMD --owner-setup-storage: $MDAT_DATA_ROOT sits inside the larger repository $prepareProbe, so no repository is made for it and no identity is written" >&2
 		return 0
 	fi
 	if [ ! -e "$MDAT_DATA_ROOT/.git" ] ; then

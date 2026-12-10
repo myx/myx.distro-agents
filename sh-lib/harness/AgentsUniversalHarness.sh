@@ -64,7 +64,7 @@ harnessStatusRows=""
 harnessHostName=""
 if [ -t 2 ] && [ -n "${TERM-}" ] && [ "$TERM" != dumb ] ; then
 	harnessTitleActive=1
-	harnessHostName="$( uname -n )"
+	harnessHostName="$HOSTNAME"
 fi
 
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessDisplay.include"
@@ -193,8 +193,6 @@ harnessContextFile=""
 harnessFromContext=""
 ## The start arguments, whole: a duty restarts in place with them on newer code.
 harnessStartArgv=( "$@" ) harnessStartSelf="$0"
-## The root flags as given, in their order: each call of a batch is made with them (AgentsHarnessBatchCall).
-harnessRootFlags=()
 while [ $# -gt 0 ] ; do
 	case "$1" in
 		--tier)
@@ -213,7 +211,6 @@ while [ $# -gt 0 ] ; do
 				exit 1
 			fi
 			harnessAccessRoots+=( "$2" )
-			harnessRootFlags+=( "$1" "$2" )
 			shift 2
 		;;
 		--access-write-root|--access-root)
@@ -224,7 +221,6 @@ while [ $# -gt 0 ] ; do
 			fi
 			harnessWriteAccessRoots+=( "$2" )
 			harnessAccessRoots+=( "$2" )
-			harnessRootFlags+=( "$1" "$2" )
 			shift 2
 		;;
 		--mcp-server)
@@ -745,7 +741,6 @@ harnessResolvedPath=""
 harnessGrantOpen=""
 harnessGrantOpenFor=""
 harnessGrantLayer=""
-harnessGateOrigin="${MDLT_ORIGIN:+$MDLT_ORIGIN/myx/myx.distro-agents/skillset}"
 
 [ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include"
 
@@ -790,7 +785,7 @@ harnessAskName="AskQuestion"
 harnessToolSearchFloorFile="$harnessScratch/toolsearch.floor"
 [ -n "$harnessToolOnly" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include"
 
-harnessPrefetch="" harnessPrefetchWhat="" harnessPrefetchReads="" harnessPrefetchRoutineSum="" harnessPrefetchRoutineFiles=""
+harnessPrefetch="" harnessPrefetchReads="" harnessPrefetchRoutineSum="" harnessPrefetchRoutineFiles=""
 harnessPrefetchOneLine="Already in this run's first message, unchanged since then"
 harnessPrefetchReadName="" harnessPrefetchReadFile="" harnessPrefetchReadSections=""
 harnessPrefetchRoutineFile=""
@@ -831,13 +826,11 @@ if [ -n "$harnessToolOnly" ] ; then
 	AgentsHarnessParkClear(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" ; AgentsHarnessParkClear "$@" ; }
 	AgentsHarnessRefusedTargetDecode(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" ; AgentsHarnessRefusedTargetDecode "$@" ; }
 	AgentsHarnessReportsNone(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReports.include" ; AgentsHarnessReportsNone "$@" ; }
-	AgentsHarnessPrefetchBuild(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include" ; AgentsHarnessPrefetchBuild "$@" ; }
 	AgentsHarnessPrefetchRecordKey(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include" ; AgentsHarnessPrefetchRecordKey "$@" ; }
 	AgentsHarnessBareName(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessBareName "$@" ; }
 	AgentsHarnessCallerMember(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessCallerMember "$@" ; }
 	AgentsHarnessDispatchField(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessDispatchField "$@" ; }
 	AgentsHarnessDispatchItemPath(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessDispatchItemPath "$@" ; }
-	AgentsHarnessOthersRunning(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessOthersRunning "$@" ; }
 	AgentsHarnessSessionPids(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessSessionPids "$@" ; }
 	AgentsHarnessSessionWordPids(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessSessionWordPids "$@" ; }
 	AgentsHarnessWindowedRead(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include" ; AgentsHarnessWindowedRead "$@" ; }
@@ -849,11 +842,8 @@ if [ -n "$harnessToolOnly" ] ; then
 	AgentsHarnessDismissedBy(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessDismissedBy "$@" ; }
 	AgentsHarnessDismissedFile(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessDismissedFile "$@" ; }
 	AgentsHarnessDismissedKeep(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessDismissedKeep "$@" ; }
-	AgentsHarnessParked(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessParked "$@" ; }
 	AgentsHarnessParkedFile(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessParkedFile "$@" ; }
-	AgentsHarnessRefusalClear(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessRefusalClear "$@" ; }
 	AgentsHarnessRefusalKeep(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessRefusalKeep "$@" ; }
-	AgentsHarnessRestartKeep(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessRestartKeep "$@" ; }
 	AgentsHarnessSeatRefuse(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessSeatRefuse "$@" ; }
 	AgentsHarnessSeatTake(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include" ; AgentsHarnessSeatTake "$@" ; }
 	AgentsHarnessToolRead(){ . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolsFile.include" ; AgentsHarnessToolRead "$@" ; }
@@ -922,11 +912,10 @@ fi
 [ -z "$harnessNeedsMcp" ] || . "$harnessWireFile"
 ## The declarations are read by the model path, and on a served call by ToolSearch alone.
 if [ -n "$harnessNeedsMcp" ] && { [ -z "$harnessToolOnly" ] || [ "$harnessToolOnlyName" = ToolSearch ] ; } ; then
-	[ -z "${harnessToolsJson:-}" ] || harnessToolsJson="$( printf '%s\n' "$harnessToolsJson" | LC_ALL=C sed "s/{{READ_CAP_BYTES}}/$harnessReadCap/g" )"
-	[ -z "${harnessToolsJson:-}" ] || harnessToolsJson="$( printf '%s\n' "$harnessToolsJson" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTaskArgsFill.awk" )"
+	[ -z "${harnessToolsJson:-}" ] || harnessToolsJson="$( printf '%s\n' "$harnessToolsJson" | LC_ALL=C sed "s/{{READ_CAP_BYTES}}/$harnessReadCap/g" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTaskArgsFill.awk" )"
 	if [ -n "${harnessToolsJson:-}" ] ; then
 		harnessOpsFiles=()
-		for harnessOpsTool in $( printf '%s' "$harnessToolsJson" | LC_ALL=C grep -o '"name":"DistroAgents[A-Za-z]*"' | LC_ALL=C sed 's/"name":"//; s/"$//' | LC_ALL=C sort -u ) ; do
+		for harnessOpsTool in $( printf '%s' "$harnessToolsJson" | LC_ALL=C awk '{ restText = $0 ; while ( match( restText, /"name":"DistroAgents[A-Za-z]*"/ ) ) { toolName = substr( restText, RSTART + 8, RLENGTH - 9 ) ; restText = substr( restText, RSTART + RLENGTH ) ; if ( ! nameSeen[toolName]++ ) { print toolName ; } ; } ; }' ) ; do
 			[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.$harnessOpsTool.help.md" ] || harnessOpsFiles+=( "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.$harnessOpsTool.help.md" )
 		done
 		## One awk takes the syntax lines of every help file, then rewrites the declarations from stdin.
@@ -1093,13 +1082,13 @@ fi
 ## This run's own text, told only in the task block, so the layers before it stay cached.
 harnessRunNotes=""
 ## The request is ordered most-shared first for the cache; the system message is the team layer only.
-harnessSystemCommon="Use the given tools to accomplish the request, then reply with a final plain-text message once done. A plain-text reply with no tool call ends your run, so never give one while the work is still open: waiting for an answer, a reply, another session or any other event is not done. Wait for it with the Wait tool (mcp__myx_distro__Wait over MCP), and after a TIMEOUT wait again, look elsewhere or escalate -- never end the run just to wait. Then carry on obeying your instructions. Nobody is reading this terminal, so a question written into your own answer reaches no one: where you genuinely need a decision only a person can make, AskQuestion is the one way to ask for one. Otherwise make the most reasonable choice and state what you did."
 harnessSystemTail=" (no sandboxing beyond the paths below). You may only read, write, list, search or run commands with a working directory under one of these access roots:
 $harnessSystemRoots
 $harnessWriteNote"
 harnessSystemTeam="" harnessMemberText=""
 
 ## The prefetch is built before the member text, which says whether the skill is already there.
+type AgentsHarnessPrefetchBuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSkills.include"
 AgentsHarnessPrefetchBuild
 ## With --agent the member's identity replaces the generic opener; `Skill` below is prose no check sees.
 if [ -n "$harnessAgent" ] ; then
@@ -1114,7 +1103,7 @@ if [ -n "$harnessAgent" ] ; then
 	if [ -r "$harnessServedSkillset/magic-team/magic-team.armed.md" ] ; then
 		printf -v harnessSystemTeam '%s\n\n%s' "$harnessSystemTeam" "$( < "$harnessServedSkillset/magic-team/magic-team.armed.md" )"
 	fi
-	printf -v harnessSystemTeam '%s\n\n%s' "$harnessSystemTeam" "$harnessSystemCommon"
+	printf -v harnessSystemTeam '%s\n\n%s' "$harnessSystemTeam" "Use the given tools to accomplish the request, then reply with a final plain-text message once done. A plain-text reply with no tool call ends your run, so never give one while the work is still open: waiting for an answer, a reply, another session or any other event is not done. Wait for it with the Wait tool (mcp__myx_distro__Wait over MCP), and after a TIMEOUT wait again, look elsewhere or escalate -- never end the run just to wait. Then carry on obeying your instructions. Nobody is reading this terminal, so a question written into your own answer reaches no one: where you genuinely need a decision only a person can make, AskQuestion is the one way to ask for one. Otherwise make the most reasonable choice and state what you did."
 	harnessSystemText="$harnessSystemTeam"
 	## The member layer stays out of the system message: a member byte there ends the shared prefix.
 	harnessMemberText="## Your role -- the same for every session of $harnessAgent"
@@ -1245,6 +1234,7 @@ AgentsHarnessWithholdResults(){ ## the first recorded result to withhold
 ## The text plus the CheckList and dispatch Decisions, so a fresh leg keeps what its handover dropped.
 AgentsHarnessStateOnDiskText(){ ## the text so far
 	local stateText="$1" stateList="" stateItem="" stateItemPath="" stateDecisions=""
+	type AgentsHarnessCheckListPlace > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
 	if AgentsHarnessCheckListPlace 2> /dev/null && [ -s "$harnessCheckListFolder/$harnessCheckListMember.checklist.md" ] ; then
 		## Tagged as a CheckList read shows it, so the fresh leg knows which items it may drop.
 		type AgentsToolsCheckListSourcesTagged > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.CheckListSources.include"
@@ -1555,9 +1545,9 @@ while : ; do
 		harnessResponseSynthesized=1
 	fi
 
-	## $harnessResponse is an error body or the synthesized document; below cannot tell which.
-	harnessErrorRc=0
-	harnessErrorCode="$( AgentsWireErrorCode )" || harnessErrorRc=$?
+	## A synthesized document holds no error, so only an error body is read for one: rc 3 is none found.
+	harnessErrorRc=3
+	[ "$harnessResponseSynthesized" = 1 ] || { harnessErrorRc=0 ; harnessErrorCode="$( AgentsWireErrorCode )" || harnessErrorRc=$? ; }
 	if [ "$harnessErrorRc" = "0" ] ; then
 		harnessErrorDetail="$( AgentsHarnessArgValue "$harnessResponse" message )"
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: $harnessHost refused the request -- $harnessErrorCode: ${harnessErrorDetail:-<no message>}" >&2
@@ -1604,6 +1594,7 @@ while : ; do
 	fi
 
 	## An answer the provider gave clears the rig's refusal-for-money mark (AgentsHarnessRefusalKeep): the provider answers again, so the schedule may start.
+	type AgentsHarnessRefusalClear > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 	AgentsHarnessRefusalClear
 	## The closing round's text is the answer; its tool calls never run, and an empty one falls through below as any round does.
 	if [ "$harnessClosingRound" = "1" ] ; then
@@ -1640,6 +1631,7 @@ while : ; do
 		harnessRestartCount=$(( harnessRestartCount + 1 ))
 		type AgentsTranscriptHarnessRestart > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscriptLoop.include"
 		AgentsTranscriptHarnessRestart "$harnessRestartCount" "${#harnessSummary}" || :
+		type AgentsHarnessRestartKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 		AgentsHarnessRestartKeep "$harnessRestartCount" "$harnessContextTokens" || :
 		AgentsHarnessContextBegin 0
 		## The prompt signal is reset; the growth bound is the run's, not the old leg's, and stays.
@@ -1706,12 +1698,13 @@ while : ; do
 		## A plain reply ends neither a duty nor a run whose session others still run: it waits, and is asked again.
 		type AgentsToolsSessionOthersRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 		type AgentsSessionMarked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+		type AgentsHarnessOthersRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
 		if [ -z "$harnessDismissedEnd" ] && [ "${harnessDutyPlainRuns:-0}" -lt 10 ] && { [ "$harnessMaxQuiet" = 0 ] || [ "$harnessQuietRounds" -lt "$harnessMaxQuiet" ] ; } \
 			&& { AgentsHarnessWorkDuty || AgentsHarnessOthersRunning || { [ -n "$harnessExecutorRecord" ] && AgentsToolsSessionOthersRunning "$harnessExecutorRecord" > /dev/null 2>&1 ; } ; } \
 			&& ! AgentsSessionMarked "${MDAT_SPAWN_SESSION_ID:-}" dismissed ; then
 			harnessDutyPlainRuns=$(( ${harnessDutyPlainRuns:-0} + 1 ))
 			harnessIdleForce=1
-			AgentsHarnessIdleWait - $( AgentsHarnessIdleRoutineSources | LC_ALL=C tr '\n' ' ' )
+			AgentsHarnessIdleWait - $( AgentsHarnessIdleRoutineSources )
 			harnessIdleForce=""
 			continue
 		fi
@@ -1735,7 +1728,8 @@ while : ; do
 			harnessQuitFolder="$( AgentsHarnessCheckListPlace && printf '%s' "$harnessCheckListFolder" )" || :
 		fi
 		if [ -n "$harnessQuitFolder" ] ; then
-			harnessQuitHash="$( printf '%s' "$harnessQuitOpen" | LC_ALL=C cksum | LC_ALL=C awk '{ print $1 "-" $2 ; }' )"
+			harnessQuitHash="$( printf '%s' "$harnessQuitOpen" | LC_ALL=C cksum )"
+			harnessQuitHash="${harnessQuitHash// /-}"
 			harnessQuitStored="" harnessQuitLeft="$harnessQuitLimit" harnessQuitAttempt=1
 			[ ! -f "$harnessQuitFolder/checklist.quit-attempt" ] || IFS= read -r harnessQuitStored < "$harnessQuitFolder/checklist.quit-attempt" || :
 			case "$harnessQuitStored" in
@@ -1749,7 +1743,7 @@ while : ; do
 			esac
 			## A counter that cannot be kept bounds nothing, so a failed write ends the run.
 			if [ "$harnessQuitLeft" -gt 0 ] && printf '%s %s\n' "$harnessQuitHash" "$harnessQuitLeft" > "$harnessQuitFolder/checklist.quit-attempt" 2> /dev/null ; then
-				harnessMessages+=( "$( AgentsWireUserRecord "$( printf "This session's CheckList still holds %s pending item(s), and a plain reply ends the run with them open. Do one of three things, then carry on: close each item you have finished with CheckList, mark the one you are working on in progress, or hand back with checklist_pending_count=%s listing them as unfinished. This is attempt %s of %s on this same list, and at 0 the run ends with the items still open for the reviewer." "$harnessQuitCount" "$harnessQuitCount" "$harnessQuitAttempt" "$harnessQuitLimit" )" )" )
+				harnessMessages+=( "$( AgentsWireUserRecord "This session's CheckList still holds $harnessQuitCount pending item(s), and a plain reply ends the run with them open. Do one of three things, then carry on: close each item you have finished with CheckList, mark the one you are working on in progress, or hand back with checklist_pending_count=$harnessQuitCount listing them as unfinished. This is attempt $harnessQuitAttempt of $harnessQuitLimit on this same list, and at 0 the run ends with the items still open for the reviewer." )" )
 				continue
 			fi
 		fi
@@ -1874,6 +1868,7 @@ while : ; do
 		printf '%s\n' "🏁 ${harnessDim}dismissed, and the handback is given: the run ends here${harnessOff}" >&2
 		harnessExitClean=1 ; exit 0
 	fi
+	type AgentsHarnessParked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 	if AgentsHarnessParked ; then
 		printf '%s\n' "🏁 ${harnessDim}parked on its handback: the run ends here until a verdict starts it again${harnessOff}" >&2
 		harnessExitClean=1 ; exit 0

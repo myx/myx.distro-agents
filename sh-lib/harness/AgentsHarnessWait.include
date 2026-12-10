@@ -77,7 +77,7 @@ AgentsHarnessRefusalKeep(){ ## the reason, one line
 	local keepRoot="${MDAT_SPAWN_SANDBOX_ROOT:-}" keepSession="${MDAT_SPAWN_SESSION_ID:-}" keepReason keepFile keepTemp
 	[ -n "$keepRoot" ] && [ -n "$keepSession" ] && [ -n "${1:-}" ] || return 0
 	keepFile="$keepRoot/$keepSession.refused"
-	keepReason="$( printf '%s' "$1" | LC_ALL=C tr '\n\t' '  ' )"
+	keepReason="${1//[$'\n\t']/ }"
 	keepTemp="$( mktemp "$keepFile.tmp.XXXXXX" 2> /dev/null )" || return 0
 	{ printf '%s\n' "$keepReason" > "$keepTemp" 2>/dev/null && chmod 644 "$keepTemp" && mv -f "$keepTemp" "$keepFile" ; } 2>/dev/null || rm -f -- "$keepTemp"
 	## Every refusal is flagged, not only the usage limit: one line appended to
@@ -444,9 +444,12 @@ AgentsHarnessWaitFloorRewind(){ ## the sources the Wait named, the wait result f
 	## WHAT ARRIVED MUST CARRY ITS OWN CONTEXT, since the rewind drops the conversation that asked: each source this arrival came on is a
 	## permanent record -- an ask's answer (the floor notice restates the question and the verdict), an inbox document, an input-scan update,
 	## the session floor's own records -- never a raw channel message (slack:, mentions:, tagged:, dms:), which would arrive without it.
-	local fwArrived=""
-	fwArrived="$( LC_ALL=C sed -n 's/^# arrived on: //p' "$2" 2> /dev/null | LC_ALL=C tr ',' ' ' )"
-	[ -n "${fwArrived// /}" ] || return 0
+	local fwArrived="" fwLine
+	{ while IFS= read -r fwLine || [ -n "$fwLine" ] ; do
+		case "$fwLine" in '# arrived on: '*) fwArrived="$fwArrived${fwArrived:+$'\n'}${fwLine#'# arrived on: '}" ;; esac
+	done < "$2" ; } 2> /dev/null || :
+	fwArrived="${fwArrived//,/ }"
+	[ -n "${fwArrived//[ $'\n']/}" ] || return 0
 	for fwSource in $fwArrived ; do
 		case "$fwSource" in
 			ask:*|inbox:*|inquiries:*|scan:*|chat:*|floor|board:*) ;;
@@ -462,7 +465,14 @@ AgentsHarnessWaitFloorRewind(){ ## the sources the Wait named, the wait result f
 	if [ -z "$fwTarget" ] ; then
 		printf 'NOTE: no return to the checkpoint on this floor wait: this duty holds no opening or armed snapshot.\n' ; return 0
 	fi
-	fwRow="$( printf '%s\n' "${harnessSnapshots:-}" | LC_ALL=C awk -F '\t' -v want="$fwTarget" '$1 == want { print $4 " " $5 ; exit ; }' )"
+	## The 4th and 5th words of its row; split on every tab, so an empty field keeps its place.
+	local fwRest
+	while IFS= read -r fwRest ; do
+		case "$fwRest" in "$fwTarget"$'\t'*) ;; *) continue ;; esac
+		fwRest="${fwRest#*$'\t'}" ; fwRest="${fwRest#*$'\t'}" ; fwRest="${fwRest#*$'\t'}"
+		fwRow="${fwRest%%$'\t'*}" ; fwRest="${fwRest#*$'\t'}" ; fwRow="$fwRow ${fwRest%%$'\t'*}"
+		break
+	done <<< "${harnessSnapshots:-}"
 	type AgentsHarnessCheckpointSum > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessCheckpoint.include"
 	fwSum="$( AgentsHarnessCheckpointSum )"
 	if [ -z "$fwRow" ] || [ "$fwRow" != "$fwSum" ] ; then
@@ -608,7 +618,10 @@ AgentsHarnessToolWait(){
 				else
 					waitDismissedEarlier="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewWaitExpire.include" "${harnessAgent:-unknown}" "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" 2> /dev/null )" || :
 					[ -z "$waitDismissedEarlier" ] || printf '%s\n' "$waitDismissedEarlier"
-					waitDismissedEarlier="$( LC_ALL=C sed -n '/^WAIT-DISMISSED-BY: /{ s/^WAIT-DISMISSED-BY: //p; q; }' <<< "$waitDismissedEarlier" )"
+					case $'\n'"$waitDismissedEarlier" in
+						*$'\nWAIT-DISMISSED-BY: '*) waitDismissedEarlier=$'\n'"$waitDismissedEarlier" ; waitDismissedEarlier="${waitDismissedEarlier#*$'\nWAIT-DISMISSED-BY: '}" ; waitDismissedEarlier="${waitDismissedEarlier%%$'\n'*}" ;;
+						*) waitDismissedEarlier="" ;;
+					esac
 					[ -z "$waitDismissedEarlier" ] || AgentsHarnessDismissedKeep "$waitDismissedEarlier"
 					printf 'NEXT: you are dismissed -- end your run\n'
 					return 0
@@ -748,7 +761,15 @@ AgentsHarnessToolWait(){
 	## the CheckList's own line follows, which is what the member's list costs a quiet round.
 	## THE SECONDS WAITED ARE NOT MACHINERY TIME (the owner's pace ruling): the call's record keeps what the tooling spent around the
 	## wait (mach_ms), from the wait's own `# waited: <n>s` line, which both a TIMEOUT and a RECEIVED carry.
-	waitWaitedSec="$( LC_ALL=C sed -n '/^# waited: \([0-9]*\)s of .*/{ s/^# waited: \([0-9]*\)s of .*/\1/p; q; }' "$harnessScratch/wait.out" 2> /dev/null )"
+	## One read of the result by the shell: every round comes here, so no program is started for its lines.
+	local waitLine waitNeverRead="" waitSourceErrors=""
+	{ while IFS= read -r waitLine || [ -n "$waitLine" ] ; do
+		case "$waitLine" in
+			'# waited: '[0123456789]*'s of '*) [ -n "$waitWaitedSec" ] || { waitWaitedSec="${waitLine#'# waited: '}" ; waitWaitedSec="${waitWaitedSec%%s of *}" ; } ;;
+			'WAIT-NEVER-READ: '*) waitNeverRead="$waitNeverRead$waitLine"$'\n' ;;
+			'WAIT-SOURCE-ERROR: '*|'# probes that could not run this wait'*) waitSourceErrors="$waitSourceErrors$waitLine"$'\n' ;;
+		esac
+	done < "$harnessScratch/wait.out" ; } 2> /dev/null || :
 	## Kept where the record reads it (AgentsHarnessToolRunMsKeep, where the kept context is loaded), else in the variable alone.
 	type AgentsHarnessToolRunMsKeep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessContext.include"
 	case "$waitWaitedSec" in ''|*[!0123456789]*) ;; *) AgentsHarnessToolRunMsKeep "$(( waitWaitedSec * 1000 ))" ;; esac
@@ -762,11 +783,11 @@ AgentsHarnessToolWait(){
 		else
 			printf 'WAIT-RESULT: TIMEOUT (%ss) NEXT: run --idle-wait, if you are waiting for new work or a dismissal\n' "$waitWaitedSec"
 		fi
-		LC_ALL=C grep '^WAIT-NEVER-READ: ' "$harnessScratch/wait.out" || :
+		printf '%s' "$waitNeverRead"
 		## A SOURCE DENIED, AND ONE WHOSE PROBE COULD NOT RUN, ARE CARRIED THROUGH TOO: neither is counted as
 		## never-read, so on a wait whose every source was denied or failed, this line was the whole result and it read
 		## exactly like a wait that read everything and found it quiet.
-		LC_ALL=C grep -E '^WAIT-SOURCE-ERROR: |^# probes that could not run this wait' "$harnessScratch/wait.out" || :
+		printf '%s' "$waitSourceErrors"
 		AgentsHarnessWaitCheckListLine
 		AgentsHarnessWaitBackgroundLine
 		return 0

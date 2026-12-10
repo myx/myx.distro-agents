@@ -29,7 +29,7 @@ rigBegin=$( date +%s )
 echo "-- register --"
 rigFresh
 rigScript=DistroAgentsTesting rigOp "$rigTmp/r1" --test-register RigOne --project "$rigProject" --script sh-test/RigOne.test.sh --functionality queueing --keyword retest --keyword rig --nightly yes
-rigAssert "a test is registered: rc 0, and it says so" "$rigRc $( cat "$rigTmp/r1.out" )" "0 registered: RigOne"
+rigAssert "a test is registered: rc 0, and it says so" "$rigRc $( < "$rigTmp/r1.out" )" "0 registered: RigOne"
 rigAssert "its file holds the project, script, functionality, keywords and flag as given" "$( rigField "$rigDir/RigOne.md" project ) $( rigField "$rigDir/RigOne.md" script ) $( rigField "$rigDir/RigOne.md" functionality ) $( rigField "$rigDir/RigOne.md" keywords ) $( rigField "$rigDir/RigOne.md" nightly )" "$rigProject sh-test/RigOne.test.sh queueing retest,rig yes"
 rigAssert "what is not given is a dash, and it was never invalidated" "$( rigField "$rigDir/RigOne.md" rig ) $( rigField "$rigDir/RigOne.md" documents ) $( rigField "$rigDir/RigOne.md" resources ) $( rigField "$rigDir/RigOne.md" invalidated-at )" "- - - -"
 rigAssert "it says when it was registered, and that is when it was updated" "$( [ -z "$( rigField "$rigDir/RigOne.md" registered-at )" ] || [ "$( rigField "$rigDir/RigOne.md" registered-at )" != "$( rigField "$rigDir/RigOne.md" updated-at )" ] || printf same )" "same"
@@ -59,7 +59,7 @@ rigAssert "a folder that is not there is refused" "$rigRc $( LC_ALL=C grep -c -F
 echo "-- update --"
 rigWas="$( rigField "$rigDir/RigTwo.md" registered-at )"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/u3" --test-update RigTwo --keyword a --keyword b --nightly yes
-rigAssert "only what is named changes: keywords and flag, and it says so" "$rigRc $( cat "$rigTmp/u3.out" ) $( rigField "$rigDir/RigTwo.md" keywords ) $( rigField "$rigDir/RigTwo.md" nightly ) $( rigField "$rigDir/RigTwo.md" project ) $( rigField "$rigDir/RigTwo.md" functionality )" "0 updated: RigTwo a,b yes $rigProject -"
+rigAssert "only what is named changes: keywords and flag, and it says so" "$rigRc $( < "$rigTmp/u3.out" ) $( rigField "$rigDir/RigTwo.md" keywords ) $( rigField "$rigDir/RigTwo.md" nightly ) $( rigField "$rigDir/RigTwo.md" project ) $( rigField "$rigDir/RigTwo.md" functionality )" "0 updated: RigTwo a,b yes $rigProject -"
 rigAssert "the date of registration stays" "$( rigField "$rigDir/RigTwo.md" registered-at )" "$rigWas"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/u3b" --test-update RigTwo --keyword c
 rigAssert "a list given again is replaced whole, and the flag stays" "$rigRc $( rigField "$rigDir/RigTwo.md" keywords ) $( rigField "$rigDir/RigTwo.md" nightly )" "0 c yes"
@@ -72,7 +72,7 @@ rigAssert "a script that is not there is refused, and the test is left as stored
 
 echo "-- unregister --"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/n4" --test-unregister RigThree
-rigAssert "the metadata goes, and the test and its script stay" "$rigRc $( cat "$rigTmp/n4.out" ) $( [ -f "$rigDir/RigThree.md" ] && printf metadata || printf gone ) $( [ ! -f "$rigLive/myx/myx.distro-agents/sh-test/RigThree.test.sh" ] || printf script-stays )" "0 unregistered: RigThree gone script-stays"
+rigAssert "the metadata goes, and the test and its script stay" "$rigRc $( < "$rigTmp/n4.out" ) $( [ -f "$rigDir/RigThree.md" ] && printf metadata || printf gone ) $( [ ! -f "$rigLive/myx/myx.distro-agents/sh-test/RigThree.test.sh" ] || printf script-stays )" "0 unregistered: RigThree gone script-stays"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/n4b" --test-unregister RigThree
 rigAssert "a second time is refused" "$rigRc $( LC_ALL=C grep -c -F -- 'RigThree is not registered' "$rigTmp/n4b.err" || : )" "1 1"
 
@@ -110,7 +110,7 @@ rigScript=DistroAgentsTesting rigOp "$rigTmp/o6c" --run-oldest-untested
 rigAssert "with every test passed, nothing is put in the queue, and it says so" "$rigRc $( LC_ALL=C grep -c . "$rigTmp/o6c.out" ) $( rigHolds waiting ) $( LC_ALL=C grep -c -F -- 'every registered test has passed' "$rigTmp/o6c.err" || : )" "0 0 0 1"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/v6" --test-invalidate RigOne
 rigScript=DistroAgentsTesting rigOp "$rigTmp/l6b" --test-list
-rigAssert "an invalidation drops the pass record: RigOne is not passed and says when it was invalidated, RigTwo is still passed" "$rigRc $( cat "$rigTmp/v6.out" ) $( LC_ALL=C awk -F'\t' '$1 == "test" && $2 == "RigOne" { passedColumn = $7 ; datedWord = ( $8 == "-" ? "" : "dated" ) ; } { lastLine = $0 ; } END { gsub( /\t/, "|", lastLine ) ; print passedColumn " " datedWord " " lastLine ; }' "$rigTmp/l6b.out" )" "0 invalidated: RigOne - dated tests|2|1|1"
+rigAssert "an invalidation drops the pass record: RigOne is not passed and says when it was invalidated, RigTwo is still passed" "$rigRc $( < "$rigTmp/v6.out" ) $( LC_ALL=C awk -F'\t' '$1 == "test" && $2 == "RigOne" { passedColumn = $7 ; datedWord = ( $8 == "-" ? "" : "dated" ) ; } { lastLine = $0 ; } END { gsub( /\t/, "|", lastLine ) ; print passedColumn " " datedWord " " lastLine ; }' "$rigTmp/l6b.out" )" "0 invalidated: RigOne - dated tests|2|1|1"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/o6d" --run-oldest-untested
 rigAssert "so the invalidated test is the oldest untested again" "$( rigField "$rigQueue/waiting/$( LC_ALL=C sed -n 1p "$rigTmp/o6d.out" ).request" test )" "RigOne"
 rigScript=DistroAgentsTools rigOp "$rigTmp/d6c" --retest-drain
@@ -144,7 +144,7 @@ rigScript=DistroAgentsTesting rigOp "$rigTmp/e1" --run-all-nightly-regressions
 rigScript=DistroAgentsTesting rigOp "$rigTmp/e1b" --run-oldest-untested
 rigAssert "with no directive naming a folder no test is eligible: neither run puts anything in the queue, and each says so" "$rigRc $( LC_ALL=C grep -c . "$rigTmp/e1.out" ) $( LC_ALL=C grep -c . "$rigTmp/e1b.out" ) $( rigHolds waiting ) $( LC_ALL=C grep -c -F -- 'no registered test is in a sh-test folder that a testing directive names' "$rigTmp/e1.err" || : ) $( LC_ALL=C grep -c -F -- 'no registered test is in a sh-test folder that a testing directive names' "$rigTmp/e1b.err" || : )" "0 0 0 0 1 1"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/e1c" --test-register RigNine --project "$rigProject" --script sh-test/RigThree.test.sh
-rigAssert "a test whose folder no directive names is registered all the same, and it says it is not eligible for system runs" "$rigRc $( cat "$rigTmp/e1c.out" ) $( LC_ALL=C grep -c -F -- 'registered; not eligible for system runs: no testing directive names source/myx/myx.distro-agents/sh-test' "$rigTmp/e1c.err" || : ) $( [ ! -f "$rigDir/RigNine.md" ] || printf stands )" "0 registered: RigNine 1 stands"
+rigAssert "a test whose folder no directive names is registered all the same, and it says it is not eligible for system runs" "$rigRc $( < "$rigTmp/e1c.out" ) $( LC_ALL=C grep -c -F -- 'registered; not eligible for system runs: no testing directive names source/myx/myx.distro-agents/sh-test' "$rigTmp/e1c.err" || : ) $( [ ! -f "$rigDir/RigNine.md" ] || printf stands )" "0 registered: RigNine 1 stands"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/e1d" --test-unregister RigNine
 rigDirective sh-other
 rigScript=DistroAgentsTesting rigOp "$rigTmp/e2" --run-all-nightly-regressions
@@ -172,7 +172,7 @@ rigAssert "with nothing registered neither run is possible, and the list is only
 echo "-- the canonical names --"
 rigFresh
 rigScript=DistroAgentsTesting rigOp "$rigTmp/s1" --test-register RigOne --project "$rigProject" --script sh-test/RigOne.test.sh --keyword canonical
-rigAssert "--test-register registers, its keyword kept" "$rigRc $( cat "$rigTmp/s1.out" ) $( rigField "$rigDir/RigOne.md" keywords )" "0 registered: RigOne canonical"
+rigAssert "--test-register registers, its keyword kept" "$rigRc $( < "$rigTmp/s1.out" ) $( rigField "$rigDir/RigOne.md" keywords )" "0 registered: RigOne canonical"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/s2" --test-update RigOne --nightly yes
 rigScript=DistroAgentsTesting rigOp "$rigTmp/s3" --test-list
 rigAssert "--test-update changes it, and --test-list lists it" "$rigRc $( rigField "$rigDir/RigOne.md" nightly ) $( LC_ALL=C awk -F'\t' -v wantId=RigOne -v wantColumn=6 '$1 == "test" && $2 == wantId { print $wantColumn ; exit ; }' "$rigTmp/s3.out" )" "0 yes yes"
@@ -182,7 +182,7 @@ rigScript=DistroAgentsTesting rigOp "$rigTmp/s5" --run-all-nightly-regressions
 rigAssert "--run-all-nightly-regressions puts the eligible tests in it" "$rigRc $( rigHolds waiting )" "0 2"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/s6" --test-invalidate RigOne
 rigScript=DistroAgentsTesting rigOp "$rigTmp/s7" --test-unregister RigOne
-rigAssert "--test-invalidate and --test-unregister do as theirs" "$rigRc $( cat "$rigTmp/s6.out" ) $( cat "$rigTmp/s7.out" ) $( find "$rigDir" -maxdepth 1 -name '*.md' 2> /dev/null | LC_ALL=C grep -c . || : )" "0 invalidated: RigOne unregistered: RigOne 0"
+rigAssert "--test-invalidate and --test-unregister do as theirs" "$rigRc $( < "$rigTmp/s6.out" ) $( < "$rigTmp/s7.out" ) $( find "$rigDir" -maxdepth 1 -name '*.md' 2> /dev/null | LC_ALL=C grep -c . || : )" "0 invalidated: RigOne unregistered: RigOne 0"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/s8" --test-bogus
 rigAssert "a --test- word of an operation that does not exist is refused as an invalid option" "$rigRc $( LC_ALL=C grep -c -F -- 'invalid option' "$rigTmp/s8.err" || : )" "1 1"
 
@@ -199,7 +199,7 @@ echo "-- a member the common options placed --"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/p1" --test-list --team-member magic-tester
 rigAssert "a list with the member given lists the test" "$rigRc $( LC_ALL=C awk -F'\t' -v wantId=RigOne -v wantColumn=2 '$1 == "test" && $2 == wantId { print $wantColumn ; exit ; }' "$rigTmp/p1.out" )" "0 RigOne"
 rigScript=DistroAgentsTesting rigOp "$rigTmp/p2" --test-unregister --team-member magic-tester RigOne
-rigAssert "an unregister with the member given reads the id after it" "$rigRc $( cat "$rigTmp/p2.out" ) $( find "$rigDir" -maxdepth 1 -name '*.md' 2> /dev/null | LC_ALL=C grep -c . || : )" "0 unregistered: RigOne 0"
+rigAssert "an unregister with the member given reads the id after it" "$rigRc $( < "$rigTmp/p2.out" ) $( find "$rigDir" -maxdepth 1 -name '*.md' 2> /dev/null | LC_ALL=C grep -c . || : )" "0 unregistered: RigOne 0"
 rigTeamMember=""
 
 if [ "$rigFails" -ne 0 ] ; then

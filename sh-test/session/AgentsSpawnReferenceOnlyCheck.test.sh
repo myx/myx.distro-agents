@@ -9,13 +9,10 @@ set -u
 for rigHarness in "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsUniversalHarness.sh ; do break ; done
 rigProxy="--intern-op-agent-spawn-proxy"
 
-rigRefuse(){
-	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
-}
-[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || rigRefuse "the tool is not at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-[ -f "$rigHarness" ] || rigRefuse "the harness is not in the package: $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/AgentsUniversalHarness.sh"
+[ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" ] || { echo "⛔ ERROR: the tool is not at the origin this workspace resolves: $MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh -- refusing to report a result" >&2 ; exit 1 ; }
+[ -f "$rigHarness" ] || { echo "⛔ ERROR: the harness is not in the package: $MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/*/AgentsUniversalHarness.sh -- refusing to report a result" >&2 ; exit 1 ; }
 ## A spawn of this rig that is not waited for starts a detached control thread of its session: the rig ends it before its tree is removed.
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || { echo "⛔ ERROR: the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh -- refusing to report a result" >&2 ; exit 1 ; }
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsSpawnReferenceOnlyCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -26,11 +23,10 @@ rigThereSkills="$rigThere/.local/agents/members"
 mkdir -p "$rigTmp/bin" "$rigScenarioDir" "$rigWs/.local/.agents" "$rigSkills" "$rigThere/.local/.agents" "$rigThereSkills" "$rigHome/.agents/magic-team"
 rigBoardStates "$rigData" running
 cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/slack-send-identity-check.curl.stub.sh" "$rigTmp/bin/curl" \
-	|| rigRefuse "the fake curl fixture is missing from the package: $MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/slack-send-identity-check.curl.stub.sh"
+	|| { echo "⛔ ERROR: the fake curl fixture is missing from the package: $MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/slack-send-identity-check.curl.stub.sh -- refusing to report a result" >&2 ; exit 1 ; }
 chmod +x "$rigTmp/bin/curl"
-PATH="$rigTmp/bin:$PATH"
-export PATH
-[ "$( command -v curl )" = "$rigTmp/bin/curl" ] || rigRefuse "the fake curl is not first on PATH, so this check would issue real requests"
+export PATH="$rigTmp/bin:$PATH"
+[ "$( command -v curl )" = "$rigTmp/bin/curl" ] || { echo "⛔ ERROR: the fake curl is not first on PATH, so this check would issue real requests -- refusing to report a result" >&2 ; exit 1 ; }
 
 rigFails=0 rigPasses=0
 rigAssert(){ ## what is asserted, got, want
@@ -41,9 +37,9 @@ rigAssert(){ ## what is asserted, got, want
 	fi
 }
 rigWaitFor(){ ## seconds, test command...
-	local waitLeft="$1" ; shift
-	while ! "$@" && [ "$waitLeft" -gt 0 ] ; do sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
-	"$@"
+	local waitLeft="$1"
+	while ! "${@:2}" && [ "$waitLeft" -gt 0 ] ; do sleep 1 ; waitLeft=$(( waitLeft - 1 )) ; done
+	"${@:2}"
 }
 
 ## The rig machine: ws-here is the workspace every call is made from; ws-there holds a member ws-here does not.
@@ -116,19 +112,19 @@ echo "-- the spawn proxy, which every start goes through --"
 rigRun "$rigProxy" keeper-myx --dispatch-doc:create --context rig-reference-only ; rigRc=$?
 rigAssert "control: a member whose SKILL.md says status: active is started, with a session id, and the proxy does not wait" \
 	"$( LC_ALL=C grep -c -x 'status: active' "$rigSkills/keeper-myx/SKILL.md" ) $rigRc $( LC_ALL=C grep -e 'ERROR' -e 'ASSERT' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || : ) $( LC_ALL=C grep -c -e '^SESSION_ID=.' -e '^STATUS=started$' -e '^DISPATCH_ITEM=dispatch-' "$rigTmp/out" )" "1 0 0 3"
-rigWaitFor 30 rigConsolesAre keeper-myx 1 || rigRefuse "the stand-in console never ran for the control start: $( LC_ALL=C grep -e ERROR "$rigTmp/err" | LC_ALL=C grep -v -F SetInputSpec | LC_ALL=C sed -n 1p )"
+rigWaitFor 30 rigConsolesAre keeper-myx 1 || { echo "⛔ ERROR: the stand-in console never ran for the control start: $( LC_ALL=C grep -e ERROR "$rigTmp/err" | LC_ALL=C grep -v -F SetInputSpec | LC_ALL=C sed -n 1p ) -- refusing to report a result" >&2 ; exit 1 ; }
 rigAssert "its console received the brief" "$( cat "$rigScenarioDir"/brief.keeper-myx.* 2> /dev/null | LC_ALL=C grep -c -x 'RIG-BRIEF-TEXT' )" "1"
 rigSettle
 rigMadeBefore="$( rigMade )" ; rigStoresBefore="$( find "$rigWs/.local/agents/sessions" -mindepth 1 -maxdepth 1 ! -name '.*' 2> /dev/null | LC_ALL=C grep -c . || : )"
 rigAssert "control: that start made a sandbox with its record, a board item, a console and a post" "$rigMadeBefore" "1 1 1 1 1"
 rigRun "$rigProxy" human-owner --dispatch-doc:create --context rig-reference-only ; rigRc=$?
 rigAssert "human-owner, whose SKILL.md says status: reference-only, is refused: rc 1, nothing on stdout, one error line, which names it and says an identity record is never started" \
-	"$( LC_ALL=C grep -c -x 'status: reference-only' "$rigSkills/human-owner/SKILL.md" ) $rigRc $( LC_ALL=C wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -x -F -- "$( rigLine human-owner "$rigProxy" )" "$rigTmp/err" 2> /dev/null || : ) $( LC_ALL=C grep -e 'ERROR' -e 'ASSERT' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || : )" "1 1 0 1 1"
+	"$( LC_ALL=C grep -c -x 'status: reference-only' "$rigSkills/human-owner/SKILL.md" ) $rigRc $(( $( LC_ALL=C wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -x -F -- "$( rigLine human-owner "$rigProxy" )" "$rigTmp/err" 2> /dev/null || : ) $( LC_ALL=C grep -e 'ERROR' -e 'ASSERT' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || : )" "1 1 0 1 1"
 rigAssert "and it leaves nothing behind: no sandbox, no record, no item, no console, no post, and no run store" "$( rigMade ) / $( find "$rigWs/.local/agents/sessions" -mindepth 1 -maxdepth 1 ! -name '.*' 2> /dev/null | LC_ALL=C grep -c . || : )" "$rigMadeBefore / $rigStoresBefore"
 rigFormsBad=""
 for rigForm in "--dispatch-doc:none" "--dispatch-doc:none --wait" "--dispatch-doc:create --wait" "--dispatch-doc:create --session-new" "--dispatch-doc:create --routine-default" "--dispatch-doc:create --routine solo" "--from-stdin --dispatch-doc:create --calling-member magic-coordinator" "--dispatch-doc:create --session-thread:event-track" ; do
 	rigRun "$rigProxy" human-owner $rigForm --context rig-reference-only ; rigRc=$?
-	[ "$rigRc $( LC_ALL=C wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -x -F -- "$( rigLine human-owner "$rigProxy" )" "$rigTmp/err" 2> /dev/null || : ) $( LC_ALL=C grep -e 'ERROR' -e 'ASSERT' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || : ) $( rigMade ) / $( find "$rigWs/.local/agents/sessions" -mindepth 1 -maxdepth 1 ! -name '.*' 2> /dev/null | LC_ALL=C grep -c . || : )" = "1 0 1 1 $rigMadeBefore / $rigStoresBefore" ] \
+	[ "$rigRc $(( $( LC_ALL=C wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -x -F -- "$( rigLine human-owner "$rigProxy" )" "$rigTmp/err" 2> /dev/null || : ) $( LC_ALL=C grep -e 'ERROR' -e 'ASSERT' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || : ) $( rigMade ) / $( find "$rigWs/.local/agents/sessions" -mindepth 1 -maxdepth 1 ! -name '.*' 2> /dev/null | LC_ALL=C grep -c . || : )" = "1 0 1 1 $rigMadeBefore / $rigStoresBefore" ] \
 		|| rigFormsBad="$rigFormsBad [$rigForm: rc $rigRc, made $( rigMade ), $( LC_ALL=C grep -e ERROR "$rigTmp/err" | LC_ALL=C grep -v -F SetInputSpec | LC_ALL=C sed -n 1p )]"
 done
 rigAssert "in every form of the call: waited for or not, with or without a dispatch item, a session of its own, a routine, a calling member, a session that starts alone" "${rigFormsBad:-each refused, nothing left}" "each refused, nothing left"
@@ -189,7 +185,7 @@ echo "-- the console's own operations --"
 rigMadeBefore="$( rigMade )" ; rigStoresBefore="$( find "$rigWs/.local/agents/sessions" -mindepth 1 -maxdepth 1 ! -name '.*' 2> /dev/null | LC_ALL=C grep -c . || : )"
 rigRun --manager-spawn-member human-owner ; rigRc=$?
 rigAssert "--manager-spawn-member refuses in the same line, under its own name, and leaves nothing behind" \
-	"$rigRc $( LC_ALL=C wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' ' ) $( LC_ALL=C grep -c -x -F -- "$( rigLine human-owner --manager-spawn-member )" "$rigTmp/err" 2> /dev/null || : ) $( LC_ALL=C grep -e 'ERROR' -e 'ASSERT' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || : ) $( rigMade ) / $( find "$rigWs/.local/agents/sessions" -mindepth 1 -maxdepth 1 ! -name '.*' 2> /dev/null | LC_ALL=C grep -c . || : )" "1 0 1 1 $rigMadeBefore / $rigStoresBefore"
+	"$rigRc $(( $( LC_ALL=C wc -c < "$rigTmp/out" ) )) $( LC_ALL=C grep -c -x -F -- "$( rigLine human-owner --manager-spawn-member )" "$rigTmp/err" 2> /dev/null || : ) $( LC_ALL=C grep -e 'ERROR' -e 'ASSERT' "$rigTmp/err" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || : ) $( rigMade ) / $( find "$rigWs/.local/agents/sessions" -mindepth 1 -maxdepth 1 ! -name '.*' 2> /dev/null | LC_ALL=C grep -c . || : )" "1 0 1 1 $rigMadeBefore / $rigStoresBefore"
 rigRun --manager-routine-list ; rigRc=$?
 rigAssert "--manager-routine-list says not-startable, with the reason in words, for a routine whose executors name an identity record" \
 	"$rigRc | $( LC_ALL=C awk -F'\t' -v wantName=keeper-myx.owner.routine.md '$1 == "routine" && $2 == wantName { print $4, $5, $9 ; }' "$rigTmp/out" )" "0 | not-startable human-owner its_executor_human-owner_is_an_identity_record,_which_is_never_started"

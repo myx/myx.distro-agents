@@ -65,7 +65,7 @@ echo "-- 1. first write: search, create, key kept --"
 rigReflect task-rig.md running
 rigAssert "one label search" "$( rigCalls --jira-issue-search )" "1"
 rigAssert "and a create" "$( rigCalls --jira-issue-create )" "1"
-rigAssert "and the key is kept" "$( LC_ALL=C awk -F'\t' '$1 == "task-rig.md" { print $2 }' "$rigData/atlassian/jira-mirror.index" 2> /dev/null )" "RIGPROJ-1"
+rigAssert "and the key is kept" "$( LC_ALL=C awk -F'\t' '$1 == "task-rig.md" { print $2 ; }' "$rigData/atlassian/jira-mirror.index" 2> /dev/null )" "RIGPROJ-1"
 echo "-- 2. second write: no search, the issue read by the kept key --"
 rigReflect task-rig.md processed
 rigAssert "no search on the kept key" "$( rigCalls --jira-issue-search )" "0"
@@ -75,7 +75,7 @@ echo "-- 3. a new item's create goes straight to the create --"
 rigReflect task-rig-three.md running create
 rigAssert "no search on a new item" "$( rigCalls --jira-issue-search )" "0"
 rigAssert "and one create" "$( rigCalls --jira-issue-create )" "1"
-rigAssert "and its key is kept" "$( LC_ALL=C awk -F'\t' '$1 == "task-rig-three.md" { print $2 }' "$rigData/atlassian/jira-mirror.index" 2> /dev/null )" "RIGPROJ-1"
+rigAssert "and its key is kept" "$( LC_ALL=C awk -F'\t' '$1 == "task-rig-three.md" { print $2 ; }' "$rigData/atlassian/jira-mirror.index" 2> /dev/null )" "RIGPROJ-1"
 echo "-- 4. a move inside one status bucket sends no transition --"
 rigReflect task-rig-two.md pending
 rigAssert "no transition on the first Backlog state" "$( rigCalls --jira-issue-transition )" "0"

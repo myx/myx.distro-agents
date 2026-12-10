@@ -36,7 +36,7 @@ AgentsWaitProbeDms(){
 	AgentsSessionKnown "$probeKey" || probeKey=""
 	if [ -n "$probeKey" ] ; then
 		AgentsToolsSessionChatPointerInto probePointer "$probeKey" "dms:$probeMember" 2> /dev/null || probePointer=""
-		probeRosterFile="$MMDAPP/.local/agents/sessions/$probeKey/dms-roster.$probeMember"
+		AgentsToolsMemberWaitDmsRosterInto probeRosterFile "$probeKey" "$probeMember" || probeRosterFile=""
 	else
 		{ IFS= read -r probePointer < "$probeOut.pointer" ; } 2> /dev/null || probePointer=""
 	fi
@@ -154,8 +154,15 @@ AgentsWaitProbeDms(){
 	AgentsWaitPut "$probeOut" "$probeText" || return 2
 	AgentsWaitOwnFile "$probeOut" || return 2
 	[ "$probeParts" -eq 0 ] || [ "$probeFailed" -lt "$probeParts" ] || return 2
-	local probeNewestText=""
-	probeNewestText="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { if ( ts == "" || $1 + 0 > ts + 0 ) ts = $1 ; } END { if ( ts != "" ) print ts ; }' "$probeOut" 2> /dev/null )" || :
+	## The newest head line's ts, read from what was just written, by the shell: no process a round.
+	local probeNewestText="" probeHeadTs
+	while IFS= read -r probeLine || [ -n "$probeLine" ] ; do
+		case "$probeLine" in *' | '*) probeHeadTs="${probeLine%% | *}" ;; *) continue ;; esac
+		case "$probeHeadTs" in
+			*[!0123456789.]*|.*|*.|*.*.*) ;;
+			*.*) ! AgentsWaitTsNewer "$probeHeadTs" "${probeNewestText:-0}" || probeNewestText="$probeHeadTs" ;;
+		esac
+	done <<< "$probeText"
 	## Written only where it differs (AgentsWaitPut): a quiet tick writes no file.
 	AgentsWaitPut "$probeOut.newest" "${probeNewestText:+$probeNewestText$'\n'}" || :
 	[ -z "${probeQuickKey:-}" ] || agentsWaitConvSeen="${agentsWaitConvSeen:-} $probeQuickKey"
@@ -170,7 +177,7 @@ AgentsWaitDmCachedNewestInto(){ ## variable, member, conversation, identity (bot
 	type AgentsToolsCommsCacheSlackDirInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include" || return 1
 	AgentsToolsCommsCacheSlackDirInto cachedDir "$2" "$cachedAsBot" "$3" || return 0
 	{ read -r cachedAt cachedFrom cachedNewest < "$cachedDir/.state.txt" ; } 2> /dev/null || return 0
-	case "$cachedNewest" in [0-9]*.[0-9]*) printf -v "$1" '%s' "$cachedNewest" ;; esac
+	case "$cachedNewest" in [[:digit:]]*.[[:digit:]]*) printf -v "$1" '%s' "$cachedNewest" ;; esac
 	return 0
 }
 

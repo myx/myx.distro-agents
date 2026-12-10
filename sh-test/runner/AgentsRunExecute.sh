@@ -7,25 +7,17 @@ set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
 runTestDir="${MDAT_SUITE_TESTDIR:?⛔ ERROR: AgentsRunTests.sh: MDAT_SUITE_TESTDIR is not set -- run this through AgentsRunTests.sh}"
-runWorkers="" runTimeout=900 runPassed="" runStallMargin=120 runYieldBound=120 runSweep="" runSweepHours=24 runWait=""
+runWorkers="" runTimeout=900 runStallMargin=120 runYieldBound=120 runWait=""
 ## The arguments as given, for the run that goes on detached.
 runArgs=( "$@" )
 while [ $# -gt 0 ] ; do
 	case "$1" in
-		--sweep-rigs|--sweep-rigs-list)
-			runSweep="$1" ; shift
-			if [ $# -gt 0 ] ; then
-				case "$1" in ''|*[!0123456789]*) echo "⛔ ERROR: AgentsRunTests.sh: $runSweep takes a number of hours: $1" >&2 ; exit 1 ;; esac
-				runSweepHours="$1" ; shift
-			fi
-		;;
 		-w|--workers) runWorkers="$2" ; shift 2 ;;
 		-t|--timeout) runTimeout="$2" ; shift 2 ;;
 		--stall-margin)
 			case "$2" in ''|*[!0123456789]*) echo "⛔ ERROR: AgentsRunTests.sh: --stall-margin takes a number of seconds: $2" >&2 ; exit 1 ;; esac
 			runStallMargin="$2" ; shift 2
 		;;
-		--passed) runPassed=1 ; shift ;;
 		--wait) runWait=1 ; shift ;;
 		--) shift ; break ;;
 		-*) echo "⛔ ERROR: AgentsRunTests.sh: unknown option: $1" >&2 ; exit 1 ;;
@@ -86,8 +78,9 @@ AgentsRunPassKey(){ ## test name... -- for each, on a line: the test, the key of
 }
 AgentsRunPassKeep(){ ## test name, key, seconds -- that pass on record, whole or not at all
 	mkdir -p "$runPassDir/$1" 2>/dev/null || return 1
-	printf 'passed=%s\nseconds=%s\norigin=%s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$3" "$MDLT_ORIGIN" > "$runPassDir/$1/.$2.$$" 2>/dev/null \
-		&& mv -f "$runPassDir/$1/.$2.$$" "$runPassDir/$1/$2" 2>/dev/null || { rm -f "$runPassDir/$1/.$2.$$" 2>/dev/null ; return 1 ; }
+	local keepTemp ; keepTemp="$( mktemp "$runPassDir/$1/.$2.XXXXXX" 2>/dev/null )" || return 1
+	printf 'passed=%s\nseconds=%s\norigin=%s\n' "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$3" "$MDLT_ORIGIN" > "$keepTemp" 2>/dev/null \
+		&& mv -f "$keepTemp" "$runPassDir/$1/$2" 2>/dev/null || { rm -f "$keepTemp" 2>/dev/null ; return 1 ; }
 }
 AgentsRunNames(){ ## name-substring... -- the tests of this copy, one on a line: every *.test.sh of sh-test and of its subfolders, or those whose name contains any of the substrings
 	local namesTest namesName namesWant namesPick
@@ -127,14 +120,14 @@ AgentsRunRunnerAlive(){ ## pid -- rc 0 while a process of that pid is running th
 }
 AgentsRunHandLockNote(){ ## -- what the hand lock's holder wrote in it, on one line
 	local noteText
-	noteText="$( cat "$runHandLock"/* 2>/dev/null | LC_ALL=C tr '\n' ' ' | LC_ALL=C cut -c1-240 )"
+	noteText="$( LC_ALL=C awk '{ noteAll = noteAll $0 " " ; } END { printf "%s", substr( noteAll, 1, 240 ) ; }' "$runHandLock"/* 2>/dev/null )"
 	noteText="${noteText% }"
 	printf '%s' "${noteText:-(no note in it)}"
 }
 AgentsRunHandLockOwn(){ ## -- rc 0 when the lock was taken by hand by this run's own caller, for this run
 	[ -n "$runOwnFolder" ] || return 1
 	! LC_ALL=C grep -q '^runner-pid: ' "$runHandLock"/* 2>/dev/null || return 1
-	case " $( cat "$runHandLock"/* 2>/dev/null | LC_ALL=C tr -c 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-' ' ' ) " in
+	case " $( LC_ALL=C awk '{ gsub( /[^A-Za-z0-9._-]/, " " ) ; printf "%s ", $0 ; }' "$runHandLock"/* 2>/dev/null ) " in
 		*" $runOwnFolder "*) return 0 ;;
 	esac
 	return 1
@@ -242,8 +235,9 @@ AgentsRunDescribeTicket(){ ## ticket file -- that place named as its own ticket 
 		describeDoing=", running: $describeDone of $describeAll checks done"
 		[ ! -f "$1.yield" ] || describeDoing=", its lanes given up between two checks: $describeDone of $describeAll checks done"
 	fi
+	[ "$describeKind" = check ] || describeKind=run
 	printf 'the %s of session %s%s, in the line for %s%s' \
-		"$( [ "$describeKind" = check ] && printf 'check' || printf 'run' )" \
+		"$describeKind" \
 		"${describeSession:-nobody}" "${describeOrigin:+ from $describeOrigin}" "$describeAge" "$describeDoing"
 }
 ## A fifo byte wakes one reader, so one is written per place in the line.
@@ -513,7 +507,7 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 			*)
 				turnTierItem="$( LC_ALL=C grep -m1 -oE '(task|dispatch)-[0-9]{8}T[0-9]{4}Z-[A-Za-z0-9.-]+\.md' "$MMDAPP/.local/agents/spawned/$turnTierSession/$turnTierSession.spawn.md" 2> /dev/null )" || :
 				if [ -n "$turnTierItem" ] && command -v DistroAgentsItems.fn.sh > /dev/null 2>&1 ; then
-					MDAT_SUITE_TIER="$( DistroAgentsItems.fn.sh --get-board-item "$turnTierItem" 2> /dev/null | LC_ALL=C sed -n 's/^mark: *//p' | LC_ALL=C sed -n 1p )" || :
+					MDAT_SUITE_TIER="$( DistroAgentsItems.fn.sh --get-board-item "$turnTierItem" 2> /dev/null | LC_ALL=C awk '/^mark:/ && ! markSeen++ { sub( /^mark: */, "" ) ; print ; }' )" || :
 				fi
 			;;
 		esac

@@ -90,26 +90,6 @@ def wizardStepAt(state, direction):
 
 ## Opens the next or the previous step. The steps are the dialogs `wizard:<name>:<step>`, declared here, each with the buttons its place among the steps
 ## that are not skipped has.
-## The answers a step already holds are put back into it when it opens again, over what its
-## fill says stands now: going back to a step and on again applies what was answered there.
-def wizardRestore(dialog, answers):
-    for control in dialog["controls"]:
-        if control["name"] not in answers:
-            continue
-        value = answers[control["name"]]
-        if control["kind"] == "checks":
-            control["value"] = list(value) if isinstance(value, list) else [value]
-        elif control["kind"] in ("radios", "list"):
-            ids = [option[0] for option in control["options"]]
-            if value in ids:
-                control["value"] = value
-                control["at"] = ids.index(value)
-        elif control["kind"] in ("input", "area"):
-            control["value"] = value
-            control["caret"] = len(value)
-            control["seen"] = value
-
-
 def wizardStep(state, direction):
     held = state.wizard
     step, made = wizardStepAt(state, direction)
@@ -127,7 +107,23 @@ def wizardStep(state, direction):
     buttons.append(("cancel", "Cancel"))
     DIALOGS[name] = {"title": made["title"], "feeds": "wizard", "first": made.get("first"), "controls": tuple(made["controls"]), "buttons": tuple(buttons)}
     DIALOG_HANDLERS[name] = submitWizardStep
-    wizardRestore(openDialog(state, name, made.get("fill"), {"wizard": held["name"], "step": step}, made["title"]), held["answers"].get(step, {}))
+    answers = held["answers"].get(step, {})
+    ## the answers a step already holds go back into it, over what its fill says stands now, so going back and on again applies them
+    for control in openDialog(state, name, made.get("fill"), {"wizard": held["name"], "step": step}, made["title"])["controls"]:
+        if control["name"] not in answers:
+            continue
+        value = answers[control["name"]]
+        if control["kind"] == "checks":
+            control["value"] = list(value) if isinstance(value, list) else [value]
+        elif control["kind"] in ("radios", "list"):
+            ids = [option[0] for option in control["options"]]
+            if value in ids:
+                control["value"] = value
+                control["at"] = ids.index(value)
+        elif control["kind"] in ("input", "area"):
+            control["value"] = value
+            control["caret"] = len(value)
+            control["seen"] = value
     return True
 
 
@@ -205,22 +201,13 @@ def cliEditing(held):
     return bool(held["context"].get("preset"))
 
 
-## The input of the apply, from the answers that changed: a line `<key> <TAB> <value>` each.
-def cliWriteInput(pairs):
-    lines = []
-    for key, answer, now in pairs:
-        if answer != now:
-            lines.append("%s\t%s\n" % (key, answer))
-    return "".join(lines)
-
-
-## The words and the input of the apply: the preset's name, a rename where the name changed, and the changed answers alone.
+## The words and the input of the apply: the preset's name, a rename where the name changed, and the changed answers alone, a line `<key> <TAB> <value>` each.
 def cliApply(held, pairs):
     preset = wizardName(held)
     words = ["--manager-wizard-apply", "cli-service", "--preset", preset]
     if cliEditing(held) and wizardName(held) != wizardPreset(held):
         words += ["--rename-from", wizardPreset(held)]
-    return "Configure CLI Service: %s" % preset, words, cliWriteInput(pairs)
+    return "Configure CLI Service: %s" % preset, words, "".join("%s\t%s\n" % (key, answer) for key, answer, now in pairs if answer != now)
 
 
 ## What a step of the CLI wizard titles itself: the preset's name, or a new one while it is not named yet.
@@ -785,10 +772,6 @@ for keyWhat in KEY_WIZARDS:
 
 ## The keys this account trusts, which the wizards add and remove in its authorized keys: the group `trusted` of the list
 ## is where a key is added, and a key of it is where one is removed. The account's own keys and the host keys are not.
-def keyTrustedGroup(row):
-    return bool(row and row.get("keyGroup")) and row["keyGroup"]["key"] == "trusted"
-
-
 def keyTrustedKey(row):
     held = row.get("serverKey") if row else None
     return held is not None and held["key"].startswith("trusted-")
@@ -805,7 +788,7 @@ def askKeyTrustDelete(state, row):
 
 
 ACTION_HANDLERS["keytrustadd"] = askKeyTrustAdd
-ACTION_FITS["keytrustadd"] = lambda state, row: keyTrustedGroup(row)
+ACTION_FITS["keytrustadd"] = lambda state, row: bool(row and row.get("keyGroup")) and row["keyGroup"]["key"] == "trusted"
 ACTION_REFUSALS["keytrustadd"] = lambda state, row: "this is not the keys we trust"
 
 ACTION_HANDLERS["keytrustdelete"] = askKeyTrustDelete

@@ -21,8 +21,8 @@ rigRefuse(){
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsAdvanceInputScanStatesCheck )" || exit 1
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the rig's fixture of the stores' own writers is missing from the package: sh-test/check-fixtures/rig-owner-writes.include.sh"
 trap 'rigControlThreadsEnd "$rigTmp" || : ; rm -rf -- "$rigTmp"' EXIT
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the rig's fixture of the stores' own writers is missing from the package: sh-test/check-fixtures/rig-owner-writes.include.sh"
 ## The rig's own process list, `<pid> <command line>`: the host listing is answered from it, other calls by the real ps.
 mkdir -p "$rigTmp/ps-bin"
 rigRealTool ps "$rigTmp/ps-bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
@@ -262,6 +262,7 @@ for rigKept in task-rig-rv-advr.md task-rig-rv-none.md task-rig-rv-human.md task
 	rigCheck "control: $rigKept is byte-identical after the scan"          "$( LC_ALL=C grep -q -F -x -- "$( cd "$rigD/board/review" && cksum -- "$rigKept" )" "$rigTmp/b1.rev0" && printf same || printf different )" same
 done
 echo "   the scan's result carries nothing about it"
+rigCheck "control: a line that opens either section is counted"        "$( rigHeadings <( printf '## review queue\n## spawn housekeeping\n' ) )" 2
 rigCheck "no stdout line opens a review queue or spawn housekeeping section" "$( rigHeadings "$rigTmp/b1.s1" )" 0
 rigCheck "control: the review digest row of a review item is there"     "$( rigHasLine "$rigTmp/b1.s1" '## review/task-rig-rv-none.md' )" yes
 rigCheck "control: the spawned sessions heading is there"               "$( rigHasLine "$rigTmp/b1.s1" '## spawned sessions' )" yes
@@ -428,8 +429,8 @@ rigCheck "control: the fake curl is first on PATH"                        "$( PA
 rigPass "$rigTmp/b5.s1"
 rigCheck "the acting pass closed the dead dispatch"                       "$( rigLoc dispatch-rig-d1.md )" review
 rigCheck "exactly one post reached the thread"                            "$( rigPosts "$rigTmp/b5/scenario" )" 1
-rigCheck "the post's text names the closed item"                          "$( rigBoxLines "$rigTmp/b5/scenario" | LC_ALL=C grep -o 'dispatch-rig-d1.md' | LC_ALL=C awk 'END { print NR ; }' )" 1
-rigCheck "one line per action, each opening with 'housekeeping: ' (the record, the item, the review-by)" "$( rigBoxLines "$rigTmp/b5/scenario" | LC_ALL=C grep -o 'housekeeping: ' | LC_ALL=C awk 'END { print NR ; }' )" 3
+rigCheck "the post's text names the closed item"                          "$( rigBoxLines "$rigTmp/b5/scenario" | LC_ALL=C awk '{ hitCount += gsub( /dispatch-rig-d1\.md/, "&" ) ; } END { printf "%d", hitCount ; }' )" 1
+rigCheck "one line per action, each opening with 'housekeeping: ' (the record, the item, the review-by)" "$( rigBoxLines "$rigTmp/b5/scenario" | LC_ALL=C awk '{ hitCount += gsub( /housekeeping: /, "&" ) ; } END { printf "%d", hitCount ; }' )" 3
 rigCheck "the review-by action is one of those lines"                     "$( rigBoxLines "$rigTmp/b5/scenario" | LC_ALL=C grep -c 'housekeeping: task-rig-r1.md review-by -> magic-coordinator' || : )" 1
 rigCheck "the post went to the thread its session's record names"        "$( LC_ALL=C grep -c '1.000001' "$rigTmp/b5/scenario/bodies.log" 2> /dev/null || : )" 1
 rigCheck "and never to one a file of the sandbox names"                   "$( LC_ALL=C grep -c '9.000009' "$rigTmp/b5/scenario/bodies.log" 2> /dev/null || : )" 0
@@ -576,7 +577,7 @@ rigAsync(){ ## variable for the record it left, case name, the console's own lin
 	local asyncBefore asyncFile asyncRecord=""
 	printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat > /dev/null\n%s\n%s\n' "$rigKept" "$3" > "$rigW/DistroAgentsConsole.sh"
 	chmod +x "$rigW/DistroAgentsConsole.sh"
-	asyncBefore="$( ls "$rigSp"/*/*.spawn.md 2> /dev/null )"
+	printf -v asyncBefore '%s\n' "$rigSp"/*/*.spawn.md
 	printf 'Work on rigrepo/rigpkg/file.sh following rig-member.armed.md.\n' \
 		| env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/b10/home" PATH="$rigTmp/ps-bin:/usr/bin:/bin" MMDAPP="$rigW" MDAT_DATA_ROOT="$rigD" MDLT_ORIGIN="$MDLT_ORIGIN" \
 			MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/b10/skills" RIG_TMP="$rigTmp" RIG_FN="$rigTool" \
@@ -602,7 +603,7 @@ rigAsyncRuns(){
 rigAsync rigAsyncRecord exit7 'echo first-on-stdout ; echo second-on-stderr >&2 ; echo third-on-stdout ; exit 7'
 rigAsyncEnded
 rigCheck "its exit status is the run's own, kept on the record"          "$( rigHeader "$rigAsyncRecord" exit-code )" 7
-rigCheck "its output is in the order the run wrote it, both streams"     "$( LC_ALL=C grep -h -o -e first-on-stdout -e second-on-stderr -e third-on-stdout "$( LC_ALL=C sed -n 's/^OUTPUT_FILE=//p' "$rigTmp/b10/async-exit7.out" | sed -n 1p )" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "first-on-stdout second-on-stderr third-on-stdout "
+rigCheck "its output is in the order the run wrote it, both streams"     "$( LC_ALL=C grep -h -o -e first-on-stdout -e second-on-stderr -e third-on-stdout "$( LC_ALL=C sed -n '/^OUTPUT_FILE=/ { s///p ; q ; }' "$rigTmp/b10/async-exit7.out" )" 2> /dev/null | LC_ALL=C tr '\n' ' ' )" "first-on-stdout second-on-stderr third-on-stdout "
 rigCheck "the record keeps the process the launch started"               "$( LC_ALL=C grep -c -E '^run-process: [0-9]+ [^ ]+$' "$rigAsyncRecord" )" 1
 rigCheck "a run that has ended is not running"                           "$( rigAsyncRuns )" not-running
 ## A stand-in that carries no session word on its command line, and stays: the process the record names is the console itself.
@@ -648,7 +649,7 @@ rigMcpCall(){ ## id, tool, arguments object -- sends one tools/call and waits fo
 	rigMcpAwait "$1"
 }
 rigMcpText(){ ## id -- the text of that reply, newlines still written as \n, its date item left out
-	LC_ALL=C grep "\"id\":$1," "$rigMd/replies" | rigReplyBare | LC_ALL=C sed -n 's/.*"text":"\(.*\)"}\],"isError".*/\1/p' | sed -n 1p
+	LC_ALL=C grep "\"id\":$1," "$rigMd/replies" | rigReplyBare | LC_ALL=C sed -n '/.*"text":"\(.*\)"}\],"isError".*/ { s//\1/p ; q ; }'
 }
 rigMcpClose(){
 	exec 7>&-
@@ -658,7 +659,7 @@ rigMcpClose(){
 }
 rigMcpOpen m1
 printf '{"jsonrpc":"2.0","id":2,"method":"tools/list"}\n' >&7 ; rigMcpAwait 2
-rigCheck "the execute tool's schema declares merge_stderr as a boolean"   "$( LC_ALL=C grep '"id":2,' "$rigMd/replies" | LC_ALL=C grep -c '"merge_stderr":{"type":"boolean"' || : )" 1
+rigCheck "the execute tool's schema declares merge_stderr as a boolean"   "$( LC_ALL=C awk '/"id":2,/ && /"merge_stderr":\{"type":"boolean"/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigMd/replies" )" 1
 rigMcpCall 3 execute '{"command":"echo rigout ; echo errdefault >&2"}'
 rigCheck "default (no argument): stderr is in the result"                 "$( rigMcpText 3 )" 'rigout\nerrdefault'
 rigMcpCall 4 execute '{"command":"echo rigout ; echo errtrue >&2","merge_stderr":true}'
@@ -706,8 +707,7 @@ rigO2="$rigTmp/s2origin"
 mkdir -p "$rigO2/myx"
 for rigEntry in "$MDLT_ORIGIN"/* ; do [ "${rigEntry##*/}" = myx ] || rigCopyTree "$rigEntry" "$rigO2/${rigEntry##*/}" ; done
 for rigEntry in "$MDLT_ORIGIN"/myx/* ; do [ "${rigEntry##*/}" = myx.distro-agents ] || rigCopyTree "$rigEntry" "$rigO2/myx/${rigEntry##*/}" ; done
-mkdir "$rigO2/myx/myx.distro-agents"
-( cd "$MDLT_ORIGIN/myx/myx.distro-agents" && tar cf - --exclude=.git . ) | ( cd "$rigO2/myx/myx.distro-agents" && tar xf - )
+rigCopyTree "$MDLT_ORIGIN/myx/myx.distro-agents" "$rigO2/myx/myx.distro-agents" || rigRefuse "the rig origin could not copy myx.distro-agents"
 rigTool2="$rigO2/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigArmLine='		--rig-daemon) . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.include ; AgentsToolsDaemonLine "housekeeping: rig-daemon" ; echo "daemon-op-stdout" ; return 0 ;;' \
 	LC_ALL=C awk '{ print ; } !armsDone && $0 == "\tcase \"$1\" in" { print ENVIRON["rigArmLine"] ; armsDone = 1 ; }' "$rigTool2" > "$rigTool2.new" && mv "$rigTool2.new" "$rigTool2" && chmod +x "$rigTool2"

@@ -67,7 +67,7 @@ chmod 770 "$rigWs/.local/.agents" ; chmod 660 "$rigWs/.local/.agents"/*.agent.en
 
 echo "-- control: with no tier setting the team's own spawn settings are read as ever --"
 rigAssert "the CLI service is none with no tier: an old line of the scope is not read"  "$( rigRead=1 rigRun --agents-config-option magic-team --select SPAWN_CLI_SERVICE ; cat "$rigTmp/run.out" )" ""
-rigAssert "the credential is the team's"                                           "$( rigRead=1 rigRun --agents-config-option magic-team --select ANTHROPIC_API_KEY ; [ "$( cat "$rigTmp/run.out" )" = "$rigOldKey" ] && printf same || printf differs )" same
+rigAssert "the credential is the team's"                                           "$( rigRead=1 rigRun --agents-config-option magic-team --select ANTHROPIC_API_KEY ; [ "$( < "$rigTmp/run.out" )" = "$rigOldKey" ] && printf same || printf differs )" same
 rigAssert "the harness tier asked is none"                                         "$( rigRead=1 rigRun --agents-config-option magic-team --select SPAWN_HARNESS_TIER ; cat "$rigTmp/run.out" )" ""
 
 echo "-- the tier settings --"
@@ -135,7 +135,7 @@ rigAssert "a rig with no tier setting chooses none"                             
 echo "-- the spawn settings, answered from the preset --"
 rigRun --agents-config-option magic-team --delete SPAWN_HARNESS_TIER
 rigAssert "asked none: the CLI service is the preset's, inherited from rig-claude"  "$( rigRead=1 rigRun --agents-config-option magic-team --select SPAWN_CLI_SERVICE ; cat "$rigTmp/run.out" )" claude
-rigAssert "the credentials are the preset's (inherited), not the team's"           "$( rigRead=1 rigRun --agents-config-option magic-team --select ANTHROPIC_API_KEY ; [ "$( cat "$rigTmp/run.out" )" = "$rigSecretA" ] && printf same || printf differs )$( rigRead=1 rigRun --agents-config-option magic-team --select CLAUDE_CODE_OAUTH_TOKEN ; [ "$( cat "$rigTmp/run.out" )" = "$rigSecretB" ] && printf same || printf differs )" samesame
+rigAssert "the credentials are the preset's (inherited), not the team's"           "$( rigRead=1 rigRun --agents-config-option magic-team --select ANTHROPIC_API_KEY ; [ "$( < "$rigTmp/run.out" )" = "$rigSecretA" ] && printf same || printf differs )$( rigRead=1 rigRun --agents-config-option magic-team --select CLAUDE_CODE_OAUTH_TOKEN ; [ "$( < "$rigTmp/run.out" )" = "$rigSecretB" ] && printf same || printf differs )" samesame
 rigAssert "a credential the preset's CLI service does not read is answered empty, the team's old one not given" "$( rigRead=1 rigRun --agents-config-option magic-team --select DEEPSEEK_API_KEY ; [ -s "$rigTmp/run.out" ] && printf held || printf empty )" empty
 rigAssert "the harness tier answered is the resolved one: a model name, tier asked none, is normal" "$( rigRead=1 rigRun --agents-config-option magic-team --select SPAWN_HARNESS_TIER ; cat "$rigTmp/run.out" )" normal
 rigAssert "the model of the main tier is the preset's model name, the light one none"  "$( rigRead=1 rigRun --agents-config-option magic-team --select HARNESS_MODEL_MAIN ; cat "$rigTmp/run.out" )|$( rigRead=1 rigRun --agents-config-option magic-team --select HARNESS_MODEL_LIGHT ; cat "$rigTmp/run.out" )" "claude-sonnet-5-5|"
@@ -149,12 +149,12 @@ rigAssert "the effort after the preset lifts a normal tier to heavy"            
 rigRun --agents-config-option magic-team --upsert SPAWN_TIER_NORMAL rig-sonnet
 rigPreset="rig-scw"
 rigAssert "a spawn's own preset (MDAT_SPAWN_PRESET) is the one answered: its CLI service" "$( rigRead=1 rigRun --agents-config-option magic-team --select SPAWN_CLI_SERVICE ; cat "$rigTmp/run.out" )" scaleway
-rigAssert "its credential, and none of the team's or of the preset it was not"      "$( rigRead=1 rigRun --agents-config-option magic-team --select SCALEWAY_API_KEY ; [ "$( cat "$rigTmp/run.out" )" = "$rigSecretC" ] && printf same || printf differs )|$( rigRead=1 rigRun --agents-config-option magic-team --select DEEPSEEK_API_KEY ; [ -s "$rigTmp/run.out" ] && printf held || printf empty )|$( rigRead=1 rigRun --agents-config-option magic-team --select ANTHROPIC_API_KEY ; [ -s "$rigTmp/run.out" ] && printf held || printf empty )" "same|empty|empty"
+rigAssert "its credential, and none of the team's or of the preset it was not"      "$( rigRead=1 rigRun --agents-config-option magic-team --select SCALEWAY_API_KEY ; [ "$( < "$rigTmp/run.out" )" = "$rigSecretC" ] && printf same || printf differs )|$( rigRead=1 rigRun --agents-config-option magic-team --select DEEPSEEK_API_KEY ; [ -s "$rigTmp/run.out" ] && printf held || printf empty )|$( rigRead=1 rigRun --agents-config-option magic-team --select ANTHROPIC_API_KEY ; [ -s "$rigTmp/run.out" ] && printf held || printf empty )" "same|empty|empty"
 rigAssert "its macro normal gives the tier normal, and no model name"               "$( rigRead=1 rigRun --agents-config-option magic-team --select SPAWN_HARNESS_TIER ; cat "$rigTmp/run.out" )|$( rigRead=1 rigRun --agents-config-option magic-team --select HARNESS_MODEL_MAIN ; cat "$rigTmp/run.out" )" "normal|"
 rigRun --agents-config-option magic-team --select-default SPAWN_CLI_SERVICE fallback
 rigAssert "--select-default is answered the same way"                              "$( cat "$rigTmp/run.out" )" scaleway
 rigPreset=""
-rigAssert "a key that is no spawn setting is read as ever"                         "$( rigRead=1 rigRun --agents-config-option magic-team --select SLACK_BOT_TOKEN ; [ "$( cat "$rigTmp/run.out" )" = "rig-bot-token-TEAM" ] && printf same || printf differs )$( rigRead=1 rigRun --agents-config-option magic-team --select WAIT_ROUND_SECONDS ; cat "$rigTmp/run.out" )" "same120"
+rigAssert "a key that is no spawn setting is read as ever"                         "$( rigRead=1 rigRun --agents-config-option magic-team --select SLACK_BOT_TOKEN ; [ "$( < "$rigTmp/run.out" )" = "rig-bot-token-TEAM" ] && printf same || printf differs )$( rigRead=1 rigRun --agents-config-option magic-team --select WAIT_ROUND_SECONDS ; cat "$rigTmp/run.out" )" "same120"
 rigAssert "the team's own spawn settings are not erased: they stand in their scope, read by the scope's reader"  "$( LC_ALL=C grep -c -e '^SPAWN_CLI_SERVICE=claude-native$' "$rigWs/.local/.agents/magic-team.agent.env" )" 1
 printf 'SPAWN_TIER_NORMAL=rig-gone\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 rigRun --agents-config-option magic-team --select SPAWN_CLI_SERVICE ; rigRc=$?
@@ -169,20 +169,20 @@ echo "-- a CLI service named by the caller --"
 rigSecretF="sk-RIGaaaCRED-7Hn2Vb5Qd9Xw3Lm8Pt1Zc4Rk6Jf0"
 rigPreset="-claude"
 rigAssert "the CLI service is none from the scope here too: the named one is the caller's own"  "$( rigRead=1 rigRun --agents-config-option magic-team --select SPAWN_CLI_SERVICE ; cat "$rigTmp/run.out" )" ""
-rigAssert "a Claude credential is the first claude block's, the team's old one not given"  "$( rigRead=1 rigRun --agents-config-option magic-team --select ANTHROPIC_API_KEY ; [ "$( cat "$rigTmp/run.out" )" = "$rigSecretA" ] && printf same || printf differs )$( rigRead=1 rigRun --agents-config-option magic-team --select CLAUDE_CODE_OAUTH_TOKEN ; [ "$( cat "$rigTmp/run.out" )" = "$rigSecretB" ] && printf same || printf differs )" samesame
+rigAssert "a Claude credential is the first claude block's, the team's old one not given"  "$( rigRead=1 rigRun --agents-config-option magic-team --select ANTHROPIC_API_KEY ; [ "$( < "$rigTmp/run.out" )" = "$rigSecretA" ] && printf same || printf differs )$( rigRead=1 rigRun --agents-config-option magic-team --select CLAUDE_CODE_OAUTH_TOKEN ; [ "$( < "$rigTmp/run.out" )" = "$rigSecretB" ] && printf same || printf differs )" samesame
 rigPreset="-claude-native"
-rigAssert "a native service has the credentials of its leg"                         "$( rigRead=1 rigRun --agents-config-option magic-team --select ANTHROPIC_API_KEY ; [ "$( cat "$rigTmp/run.out" )" = "$rigSecretA" ] && printf same || printf differs )" same
+rigAssert "a native service has the credentials of its leg"                         "$( rigRead=1 rigRun --agents-config-option magic-team --select ANTHROPIC_API_KEY ; [ "$( < "$rigTmp/run.out" )" = "$rigSecretA" ] && printf same || printf differs )" same
 rigPreset="-scaleway"
-rigAssert "a Scaleway credential is the scaleway block's"                          "$( rigRead=1 rigRun --agents-config-option magic-team --select SCALEWAY_API_KEY ; [ "$( cat "$rigTmp/run.out" )" = "$rigSecretC" ] && printf same || printf differs )" same
+rigAssert "a Scaleway credential is the scaleway block's"                          "$( rigRead=1 rigRun --agents-config-option magic-team --select SCALEWAY_API_KEY ; [ "$( < "$rigTmp/run.out" )" = "$rigSecretC" ] && printf same || printf differs )" same
 rigPreset="-deepseek"
-rigAssert "one no block holds is the scope's own, as ever"                          "$( rigRead=1 rigRun --agents-config-option magic-team --select DEEPSEEK_API_KEY ; [ "$( cat "$rigTmp/run.out" )" = "$rigOldDeep" ] && printf same || printf differs )" same
+rigAssert "one no block holds is the scope's own, as ever"                          "$( rigRead=1 rigRun --agents-config-option magic-team --select DEEPSEEK_API_KEY ; [ "$( < "$rigTmp/run.out" )" = "$rigOldDeep" ] && printf same || printf differs )" same
 rigPreset="-claude"
 rigAssert "a credential the named service does not read is the scope's: none here"  "$( rigRead=1 rigRun --agents-config-option magic-team --select SCALEWAY_API_KEY ; [ -s "$rigTmp/run.out" ] && printf held || printf empty )" empty
 printf '%s\n' "PRESET_CLI_SERVICE=claude" "ANTHROPIC_API_KEY=$rigSecretF" > "$rigWs/.local/.agents/preset-rig-aaa-claude.agent.env"
-rigAssert "the first block by name that holds it is the one"                        "$( rigRead=1 rigRun --agents-config-option magic-team --select ANTHROPIC_API_KEY ; [ "$( cat "$rigTmp/run.out" )" = "$rigSecretF" ] && printf same || printf differs )" same
+rigAssert "the first block by name that holds it is the one"                        "$( rigRead=1 rigRun --agents-config-option magic-team --select ANTHROPIC_API_KEY ; [ "$( < "$rigTmp/run.out" )" = "$rigSecretF" ] && printf same || printf differs )" same
 rm -f "$rigWs/.local/.agents/preset-rig-aaa-claude.agent.env"
 printf '%s\n' "PRESET_EXTEND=rig-claude" "ANTHROPIC_API_KEY=sk-RIGextCRED-3Pq8Wd2Hn6Tb9Vm1Zc5Lk7Jf4Rx0Gs" > "$rigWs/.local/.agents/preset-rig-aaa-ext.agent.env"
-rigAssert "a block that extends is not one that has the service of its own"          "$( rigRead=1 rigRun --agents-config-option magic-team --select ANTHROPIC_API_KEY ; [ "$( cat "$rigTmp/run.out" )" = "$rigSecretA" ] && printf same || printf differs )" same
+rigAssert "a block that extends is not one that has the service of its own"          "$( rigRead=1 rigRun --agents-config-option magic-team --select ANTHROPIC_API_KEY ; [ "$( < "$rigTmp/run.out" )" = "$rigSecretA" ] && printf same || printf differs )" same
 rm -f "$rigWs/.local/.agents/preset-rig-aaa-ext.agent.env"
 rigPreset=""
 
@@ -192,13 +192,13 @@ printf 'PRESET_CLI_SERVICE=grok\nXAI_API_KEY=%s\n' "$rigSecretC" > "$rigPayer/.l
 printf 'SPAWN_TIER_NORMAL=rig-paid\nSPAWN_CLI_SERVICE=copilot\n' > "$rigPayer/.local/.agents/magic-team.agent.env"
 printf 'SPAWN_SETTINGS_WORKSPACE=payer\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 rigAssert "the team's tier setting and the preset are the paying workspace's: its CLI service"  "$( rigRead=1 rigRun --agents-config-option magic-team --select SPAWN_CLI_SERVICE ; cat "$rigTmp/run.out" )" grok
-rigAssert "its credential"                                                         "$( rigRead=1 rigRun --agents-config-option magic-team --select XAI_API_KEY ; [ "$( cat "$rigTmp/run.out" )" = "$rigSecretC" ] && printf same || printf differs )" same
+rigAssert "its credential"                                                         "$( rigRead=1 rigRun --agents-config-option magic-team --select XAI_API_KEY ; [ "$( < "$rigTmp/run.out" )" = "$rigSecretC" ] && printf same || printf differs )" same
 rigPreset="rig-paid"
 rigAssert "a spawn's preset is read there too"                                     "$( rigRead=1 rigRun --agents-config-option magic-team --select SPAWN_CLI_SERVICE ; cat "$rigTmp/run.out" )" grok
 rigPreset="-grok"
-rigAssert "a named service finds its credential in the paying workspace's block first"  "$( rigRead=1 rigRun --agents-config-option magic-team --select XAI_API_KEY ; [ "$( cat "$rigTmp/run.out" )" = "$rigSecretC" ] && printf same || printf differs )" same
+rigAssert "a named service finds its credential in the paying workspace's block first"  "$( rigRead=1 rigRun --agents-config-option magic-team --select XAI_API_KEY ; [ "$( < "$rigTmp/run.out" )" = "$rigSecretC" ] && printf same || printf differs )" same
 rigPreset="-scaleway"
-rigAssert "and, where that has none, in this workspace's own"                       "$( rigRead=1 rigRun --agents-config-option magic-team --select SCALEWAY_API_KEY ; [ "$( cat "$rigTmp/run.out" )" = "$rigSecretC" ] && printf same || printf differs )" same
+rigAssert "and, where that has none, in this workspace's own"                       "$( rigRead=1 rigRun --agents-config-option magic-team --select SCALEWAY_API_KEY ; [ "$( < "$rigTmp/run.out" )" = "$rigSecretC" ] && printf same || printf differs )" same
 rigPreset=""
 
 echo "-- guard: no whole secret on any stream; the real workspace untouched --"

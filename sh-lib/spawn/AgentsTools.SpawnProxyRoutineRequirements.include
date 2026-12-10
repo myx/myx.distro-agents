@@ -14,14 +14,25 @@
 				fi
 			}
 			[ "${requirementVerdict%%$'\t'*}" != "automate" ] || [ "$teamDataKept" = "no" ] || dispatchDocMode="create"
-			## HELP: the one party who can supply what is missing is asked, by the path every hand-off to the coordinator takes, an
-			## inquiry in its inbox naming the routine, and the start goes on with a warning that is counted: it is kept on the
-			## run's record as `start-warning:` and said here, where the start's own output (the Launch of the console among
-			## it) shows it. Counted from the records.
+			## HELP: the start goes on with a counted warning, kept on the run record as `start-warning:`, and magic-coordinator is asked to supply what is missing.
 			if [ "${requirementVerdict%%$'\t'*}" = "help" ] ; then
 				startWarnings="${startWarnings}start-warning: ${requirementVerdict#*$'\t'}"$'\n'
 				echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: $routineRecorded: ${requirementVerdict#*$'\t'}" >&2
-				AgentsToolsRoutineStartAsk "$callerName" "$routineRecorded" tracking-item "${requirementVerdict#*$'\t'}" "$sessionId" "$MDAT_SPAWN_SESSION_ID" || :
+				## The ask is an inquiry in magic-coordinator's inbox and never fails the start; its warnings are counted, one line `<requirement>:<routine> <count>`, rewritten whole.
+				if mkdir -p "$MMDAPP/.local/temp" "$MMDAPP/.local/cache/agents" ; then
+					local startAskCount startAskFile
+					: >> "$MMDAPP/.local/cache/agents/routine-start-warnings.txt"
+					startAskCount="$( LC_ALL=C awk -v wantKey="tracking-item:${routineRecorded%.routine.md}" -v newFile="$MMDAPP/.local/cache/agents/routine-start-warnings.txt.new" '$1 == wantKey { wantCount = $2 + 0 ; next ; } { print > newFile ; } END { print wantKey, wantCount + 1 > newFile ; print wantCount + 1 ; }' "$MMDAPP/.local/cache/agents/routine-start-warnings.txt" 2> /dev/null )" \
+						&& mv "$MMDAPP/.local/cache/agents/routine-start-warnings.txt.new" "$MMDAPP/.local/cache/agents/routine-start-warnings.txt" 2> /dev/null \
+						|| { rm -f "$MMDAPP/.local/cache/agents/routine-start-warnings.txt.new" ; startAskCount=1 ; }
+					echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the start of $routineRecorded lacks tracking-item (${requirementVerdict#*$'\t'}) and goes on -- warning $startAskCount for tracking-item:${routineRecorded%.routine.md}" >&2
+					if startAskFile="$( mktemp "$MMDAPP/.local/temp/mdat-start-ask.XXXXXX" )" ; then
+						printf '# Inquiry: %s needs a tracking-item for its start\n\nThe start of `%s` as %s (session %s, run %s) lacks something only you can supply, and went on with a warning (%s so far):\n\n%s\n\nPlease supply it for that session.\n' "$routineRecorded" "$routineRecorded" "$callerName" "$sessionId" "$MDAT_SPAWN_SESSION_ID" "$startAskCount" "${requirementVerdict#*$'\t'}" > "$startAskFile"
+						. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.OpUpsertInboxInquiry.include" --upsert-inbox-inquiry magic-coordinator "inquiry-$( date -u +%Y%m%dT%H%MZ )-start-tracking-item-${routineRecorded%.routine.md}.md" --from-file "$startAskFile" > /dev/null \
+							|| echo "⚠️ WARNING: ${MDSC_CMD:-DistroAgentsTools}: the inquiry to magic-coordinator for $routineRecorded could not be filed" >&2
+						rm -f "$startAskFile"
+					fi
+				fi
 			fi
 			requirementVerdict="$( AgentsToolsRoutineRequirement start-context spawn "$routineFilePath" "context=$startContext" )" || {
 				if requirementHeld="$( AgentsToolsRoutineOverride "$spawnCallMember" "$parentSessionId" start-context "$routineRecorded" )" ; then
@@ -35,9 +46,7 @@
 			## What the routine's `operations:` finds against its executors is said and refuses nothing: the row predicts another system's refusal.
 			requirementVerdict="$( AgentsToolsRoutineRequirement operations spawn "$routineFilePath" )" || :
 			printf '%s\n' "$requirementVerdict" | LC_ALL=C awk -F'\t' -v routine="$routineRecorded" '$1 == "reject" || $1 == "help" { print "⚠️ REPORT: " routine ": " $2 ; }' >&2 || :
-			## WHETHER THE RUN'S ITEM IS REVIEWED is the routine's say (`review-by:`, its own else its kind routine's, F6.5): `none`
-			## disables the review, `inherit` leaves it to where the run reports to, any other value is the reviewer. A reviewer
-			## its caller named (--review-by) stands, as the more specific.
+			## `review-by:` names the reviewer, `none` disables review, `inherit` leaves it to the report target; a caller `--review-by` wins.
 			local routineReviewBy
 			requirementVerdict="$( AgentsToolsRoutineRequirement review-by spawn "$routineFilePath" )" || {
 				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $routineRecorded: ${requirementVerdict#*$'\t'} -- nothing was started" >&2
@@ -48,8 +57,7 @@
 				''|inherit) ;;
 				*) [ -n "$reviewBySaid" ] || reviewBySaid="$routineReviewBy" ;;
 			esac
-			## THE TIER A ROUTINE NAMES IS ONE OF THE FOUR, OR NO START RUNS ON IT: a word none of the four names is
-			## refused here, and a routine that names none passes with the default its start resolves.
+			## A routine tier outside the four is refused here; none named passes with the default of its start.
 			requirementVerdict="$( AgentsToolsRoutineRequirement security-tier spawn "$routineFilePath" )" || {
 				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: $routineRecorded: ${requirementVerdict#*$'\t'} -- nothing was started" >&2
 				set +e ; spawnProxyRoutineRequirementsEnded=1 ; return 1

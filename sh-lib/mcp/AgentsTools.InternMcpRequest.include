@@ -29,39 +29,17 @@ AgentsMcpPaceRecord(){ ## tool name, start epoch
 	return 0
 }
 
-## A wait with no process: a fifo beside the wire lock, written when the lock is taken; a timer where no fifo can be made.
-AgentsMcpShortWait(){ ## seconds
-	local mcpSpinLine=""
-	if [ -z "${mcpSpinFifoOpen:-}" ] ; then
-		if mkfifo "$mcpScratchRoot/spin.nap" 2> /dev/null || [ -p "$mcpScratchRoot/spin.nap" ] ; then
-			{ exec 9<> "$mcpScratchRoot/spin.nap" ; } 2> /dev/null && mcpSpinFifoOpen=yes
-		fi
-	fi
-	if [ -n "${mcpSpinFifoOpen:-}" ] ; then IFS= read -r -t "$1" -u 9 mcpSpinLine 2> /dev/null || : ; return 0 ; fi
-	sleep "$1"
-}
-
-## A fifo hands each byte to one reader, so the wake is written once for each request in flight.
-AgentsMcpSpinPoke(){ ## -- wakes the requests waiting on this server's fifo, now
-	local mcpPokeLeft=0 mcpPokeFile
-	[ -n "${mcpSpinFifoOpen:-}" ] || return 0
-	for mcpPokeFile in "$mcpScratchRoot"/inflight/* ; do
-		[ -f "$mcpPokeFile" ] || continue
-		mcpPokeLeft=$(( mcpPokeLeft + 1 ))
-	done
-	[ "$mcpPokeLeft" -gt 0 ] || mcpPokeLeft=1
-	while [ "$mcpPokeLeft" -gt 0 ] ; do
-		printf '\n' >&9 2> /dev/null || :
-		mcpPokeLeft=$(( mcpPokeLeft - 1 ))
-	done
-	return 0
-}
-
 AgentsMcpWireLockAcquire(){
-	local mcpLockWaited=0 mcpLockHolder="" mcpLockSeen=""
+	local mcpLockWaited=0 mcpLockHolder="" mcpLockSeen="" mcpSpinLine="" mcpPokeLeft=0 mcpPokeFile
 	while ! mkdir "$mcpScratchRoot/wire.lock" 2>/dev/null ; do
-		## No fork and no busy loop: one timed read of the fifo a second, 30 s in all.
-		AgentsMcpShortWait 1
+		## No fork and no busy loop: one timed read a second, 30 s in all, of a fifo beside the wire lock that is written when
+		## the lock is taken; a timer where no fifo can be made.
+		if [ -z "${mcpSpinFifoOpen:-}" ] ; then
+			if mkfifo "$mcpScratchRoot/spin.nap" 2> /dev/null || [ -p "$mcpScratchRoot/spin.nap" ] ; then
+				{ exec 9<> "$mcpScratchRoot/spin.nap" ; } 2> /dev/null && mcpSpinFifoOpen=yes
+			fi
+		fi
+		if [ -n "${mcpSpinFifoOpen:-}" ] ; then IFS= read -r -t 1 -u 9 mcpSpinLine 2> /dev/null || : ; else sleep 1 ; fi
 		mcpLockWaited=$(( mcpLockWaited + 1 ))
 		## A holder keeps the wire for one printf: a lock whose holder is gone on two looks was left by a killed handler.
 		if [ "$mcpLockWaited" -ge 2 ] ; then
@@ -83,7 +61,18 @@ AgentsMcpWireLockAcquire(){
 		return 1
 	done
 	printf '%s\n' "$$" > "$mcpScratchRoot/wire.holder" 2> /dev/null || :
-	AgentsMcpSpinPoke
+	## A fifo hands each byte to one reader, so the wake is written once for each request in flight.
+	if [ -n "${mcpSpinFifoOpen:-}" ] ; then
+		for mcpPokeFile in "$mcpScratchRoot"/inflight/* ; do
+			[ -f "$mcpPokeFile" ] || continue
+			mcpPokeLeft=$(( mcpPokeLeft + 1 ))
+		done
+		[ "$mcpPokeLeft" -gt 0 ] || mcpPokeLeft=1
+		while [ "$mcpPokeLeft" -gt 0 ] ; do
+			printf '\n' >&9 2> /dev/null || :
+			mcpPokeLeft=$(( mcpPokeLeft - 1 ))
+		done
+	fi
 	return 0
 }
 
@@ -196,9 +185,12 @@ AgentsMcpReplyText(){ ## tool name, result
 	printf '%s' "$replyText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk"
 }
 
-## Undelivered printback notices as a content part of their own; the digest marks them delivered before this prints.
-AgentsMcpReplyNoticePart(){
+## The date, the floor and the notices, each a text part with its leading comma; a call of a batch carries none.
+AgentsMcpReplyBesidePart(){
 	[ -z "${MDAT_REPLY_IN_BATCH:-}" ] || return 0
+	type AgentsTranscriptReplyBeside > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
+	printf ',{"type":"text","text":"%s"}' "$( AgentsTranscriptReplyBeside | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
+	## Undelivered printback notices as a content part of their own; the digest marks them delivered before this prints.
 	[ -n "${mcpRootSessionId:-}" ] || return 0
 	type AgentsToolsCommsPrintbackNoticeDigest > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.include"
 	local noticePart=""
@@ -206,26 +198,9 @@ AgentsMcpReplyNoticePart(){
 	[ -z "$noticePart" ] || printf ',{"type":"text","text":"%s"}' "$( printf '%s' "$noticePart" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
 }
 
-## The date, the floor and the notices, each a text part with its leading comma; a call of a batch carries none.
-AgentsMcpReplyBesidePart(){
-	[ -z "${MDAT_REPLY_IN_BATCH:-}" ] || return 0
-	type AgentsTranscriptReplyBeside > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionTranscript.include"
-	printf ',{"type":"text","text":"%s"}' "$( AgentsTranscriptReplyBeside | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsMcpJsonEscape.awk" )"
-	AgentsMcpReplyNoticePart
-}
-
-## One progress frame under the wire lock, never past the stop file; rc 1 only where the client end is gone.
-AgentsMcpSendProgress(){ ## raw token, progress, stop file
-	local progressRc=0
-	AgentsMcpWireLockAcquire || return 0
-	[ -f "$3" ] || printf '{"jsonrpc":"2.0","method":"notifications/progress","params":{"progressToken":%s,"progress":%s,"message":"still waiting"}}\n' "$1" "$2" >&3 || progressRc=1
-	rmdir "$mcpScratchRoot/wire.lock" 2>/dev/null
-	return "$progressRc"
-}
-
 ## A frame every <seconds> while <pid> runs; TERM cuts the sleep. A frame that fails ends the call, its client gone.
 AgentsMcpProgressBeat(){ ## raw token, seconds, pid, stop file
-	local beatCount=0 beatSleep=""
+	local beatCount=0 beatSleep="" beatRc=0
 	trap '' PIPE
 	trap '[ -z "$beatSleep" ] || kill "$beatSleep" 2>/dev/null' TERM
 	while [ ! -f "$4" ] && kill -0 "$3" 2>/dev/null ; do
@@ -236,7 +211,12 @@ AgentsMcpProgressBeat(){ ## raw token, seconds, pid, stop file
 		[ ! -f "$4" ] || break
 		kill -0 "$3" 2>/dev/null || break
 		beatCount=$(( beatCount + 1 ))
-		AgentsMcpSendProgress "$1" "$beatCount" "$4" 2>/dev/null || {
+		## One progress frame under the wire lock, never past the stop file; a failed write only where the client end is gone.
+		if AgentsMcpWireLockAcquire 2>/dev/null ; then
+			[ -f "$4" ] || printf '{"jsonrpc":"2.0","method":"notifications/progress","params":{"progressToken":%s,"progress":%s,"message":"still waiting"}}\n' "$1" "$beatCount" 2>/dev/null >&3 || beatRc=1
+			rmdir "$mcpScratchRoot/wire.lock" 2>/dev/null
+		fi
+		[ "$beatRc" = 0 ] || {
 			printf '%s\n' "$MDSC_CMD: mcp-request: progress frame not written, the client is gone -- ending the call it was for" >&2
 			kill -TERM -- "-$3" 2>/dev/null
 			break
@@ -248,13 +228,6 @@ AgentsMcpProgressBeat(){ ## raw token, seconds, pid, stop file
 ## Whether a call here runs as a task (AgentsTools.ToolTask.include): it needs the session its process folder belongs to.
 AgentsMcpTaskUsable(){
 	[ "${MDAT_TOOL_TASK_OFF:-}" != yes ] && [ -n "${harnessSessionId:-${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-}}}" ]
-}
-
-## The first word of the job's pid file, `<pid> <start>`, or a pid alone.
-AgentsMcpJobPid(){ ## job directory
-	local jobKept=""
-	[ ! -f "$1/pid" ] || IFS= read -r jobKept < "$1/pid" || :
-	printf '%s\n' "${jobKept%% *}"
 }
 
 ## Ends a call's process group at its bound (TERM, KILL 5 s on) only while its leader is still that process (MAGIC.md).

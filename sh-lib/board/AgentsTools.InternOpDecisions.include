@@ -129,8 +129,8 @@ case "$1" in
 							## The tail is read off the line with its trailing mark taken off, so a bracket inside that mark decides nothing.
 							lineText = struckBase( docLine[rowNo] ) ;
 							tailAt = index( lineText, " (" ) ; lineTail = ( tailAt ? substr( lineText, tailAt ) : "" ) ;
-							lineAction = "prune" ;
-							if ( index( docLine[rowNo], " (" ) && substr( docLine[rowNo], index( docLine[rowNo], " (" ) ) ~ /withdrawn/ ) { lineAction = "re-ask" ; } else if ( lineTail ~ /answered by|settled/ || decisionsMarkState( docLine[rowNo] ) == "settled" ) { lineAction = "confirm" ; }
+							lineAction = "prune" ; markAt = index( docLine[rowNo], " (" ) ;
+							if ( markAt && substr( docLine[rowNo], markAt ) ~ /withdrawn/ ) { lineAction = "re-ask" ; } else if ( lineTail ~ /answered by|settled/ || decisionsMarkState( docLine[rowNo] ) == "settled" ) { lineAction = "confirm" ; }
 							printf "%d\t%s\t%s\n", ++lineNumber, lineAction, struckBase( docLine[rowNo] ) ;
 						}
 					}
@@ -256,11 +256,11 @@ case "$1" in
 			## A ruling the human-owner never gave is not a member's to record: text telling a decision by him is recorded only with the message or the ask's verdict it came from.
 			if printf '%s\n' "$decText" | LC_ALL=C awk '{ if ( $0 ~ /(^|[^A-Za-z])([Hh]is|[Hh]er|[Hh]e|[Ss]he|human-owner|the owner)(\047s)?[ \t]+(ruling|rulings|verdict|verdicts|decision|decisions|decided|ruled|said|says|words|answer|answered|order|ordered|wants|wanted|asked|approval|approved)([^A-Za-z]|$)/ ) { ownerHit = 1 ; } ; } END { exit ( ownerHit ? 0 : 1 ) ; }' ; then
 				type AgentsToolsPermissionIsHumanOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
-				local decOwnSourced="" decOwnSource decOwnFirst decOwnChannel="" decOwnRecord
+				local decOwnSourced="" decOwnFirst decOwnChannel="" decOwnRecord
 				! AgentsToolsPermissionIsHumanOwner "${decRbBy:-}" || decOwnSourced="his readback"
 				if [ -z "$decOwnSourced" ] ; then
-					decOwnSource="${decSource#readback "$decReadback", confirmed by ${decRbBy:-unknown} at ${decRbAt:-unknown}}" ; decOwnSource="${decOwnSource#, }"
-					decOwnFirst="${decOwnSource%%,*}"
+					decOwnFirst="${decSource#readback "$decReadback", confirmed by ${decRbBy:-unknown} at ${decRbAt:-unknown}}" ; decOwnFirst="${decOwnFirst#, }"
+					decOwnFirst="${decOwnFirst%%,*}"
 					case "$decOwnFirst" in
 						slack:*:*)
 							decOwnChannel="${decOwnFirst#slack:}" ; decOwnChannel="${decOwnChannel%%:*}"

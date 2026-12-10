@@ -272,7 +272,10 @@ AgentsHarnessToolWriteRun(){
 		;;
 	esac
 	type AgentsToolsDocGuardDecide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocGuard.include"
-	if ! AgentsToolsDocGuardDecide "$toolPath" "$( [ ! -e "$toolPath" ] || cat -- "$toolPath" 2>/dev/null )" "$toolContent" harness ; then
+	## Read by the shell's own redirection: no program is started for the text.
+	local toolStands=""
+	[ ! -f "$toolPath" ] || { toolStands="$( < "$toolPath" )" ; } 2>/dev/null || :
+	if ! AgentsToolsDocGuardDecide "$toolPath" "$toolStands" "$toolContent" harness ; then
 		printf 'ERROR: the document-contract guard refused the write of %s -- nothing was written\n' "$toolPath" ; return 0
 	fi
 	## Held for approval: nothing is written. The change is kept and shown instead.
@@ -469,7 +472,7 @@ AgentsHarnessToolEditRun(){
 		;;
 	esac
 	type AgentsToolsDocGuardDecide > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.DocGuard.include"
-	if ! AgentsToolsDocGuardDecide "$toolPath" "$( cat "$toolPath" 2>/dev/null )" "$( < "$editsSource" )" harness ; then
+	if ! AgentsToolsDocGuardDecide "$toolPath" "$( < "$toolPath" )" "$( < "$editsSource" )" harness ; then
 		printf 'ERROR: the document-contract guard refused the edit of %s -- nothing was written\n' "$toolPath" ; return 0
 	fi
 	## Held: the change is kept with the file as it stands under the lock, which it was worked out from.

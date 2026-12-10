@@ -114,7 +114,9 @@ AgentsToolsRegistryRunningRows(){ ## workspace (default MMDAPP)
 		countLive="$countLive $countId"
 	done <<< "$countNamed"
 	set -- $countLive
-	printf '%s%s\n' "$#" "$( [ "$#" -eq 0 ] || printf ' %s' "$@" )"
+	printf '%s' "$#"
+	[ "$#" -eq 0 ] || printf ' %s' "$@"
+	printf '\n'
 	return 0
 }
 

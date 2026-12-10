@@ -519,7 +519,7 @@ echo "-- a refusal of the apply tool names the ask that lifts it --"
 rigOpSession="rig-refused"
 rigRefusalDir="$rigWs/.local/agents/sessions/$rigOpSession"
 rigFresh ; rigOp "$rigTmp/refusal.out" apply --repository "$rigRepo" --scratch "$rigScratch"
-rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/refusal.out" | LC_ALL=C sed -n 1p )"
+rigRefusalId="$( LC_ALL=C sed -n 's/^REFUSAL-ID: \(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/refusal.out" )" ; rigRefusalId="${rigRefusalId%%$'\n'*}"
 rigAssert "one REFUSAL-ID line of a refusal id, on the line after the GRANT REFUSED line" \
 	"$( LC_ALL=C grep -c -E '^REFUSAL-ID: refusal-[0-9a-f-]+$' "$rigTmp/refusal.out" ):$( LC_ALL=C awk '/^GRANT REFUSED:/ { refusedAt = NR ; } /^REFUSAL-ID:/ { print NR - refusedAt ; exit ; }' "$rigTmp/refusal.out" )" 1:1
 rigRefusalFile="$rigRefusalDir/$rigRefusalId.md"

@@ -306,7 +306,7 @@ type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agen
 		if [ -n "$waitSince" ] ; then
 			case "$waitSince" in
 				## A Slack message ts is epoch seconds with microseconds, the same <epoch>[.<micros>] shape --oldest takes on the read side.
-				''|.*|*.|*[!0-9.]*|*.*.*)
+				''|.*|*.|*[!0123456789.]*|*.*.*)
 					echo "WAIT-RESULT: ERROR"
 					echo "⛔ ERROR: $MDSC_CMD --wait-for-input: --wait-since-utime: not epoch seconds, and not a Slack message ts either -- pass <epoch>[.<micros>]: $waitSince" >&2
 					set +e ; return 1

@@ -16,16 +16,6 @@ def readMarks(state, key):
     return marks + " " if marks else ""
 
 
-## The name of the level the list is at, as its title names it, its marks aside.
-def levelName(state):
-    if not state.path:
-        return ROOT_TITLE
-    for row in levelRowsAt(state, state.path[:-1]):
-        if row["id"] == state.path[-1] and row["kind"] != "up":
-            return row["label"]
-    return state.path[-1]
-
-
 ## The line an answered view shows where it has no text of its own, drawn dim: `no data`, the one line
 ## every empty view gives, but for the check list of one participant, which says what it means. The
 ## place kind and the member are in hand here, and nowhere the generic Markdown text is set out.

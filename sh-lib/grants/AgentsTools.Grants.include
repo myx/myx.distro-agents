@@ -143,7 +143,7 @@ AgentsToolsGrantsIndexWrite(){ ## workspace
 	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 	AgentsToolsSkillsetRootInto agentsGrantsSkillsetRoot "$1"
 	writeFile="${1%/}/.local/agents/grants.index"
-	[ "$agentsGrantsSkillsetRoot" = "${1%/}/.local/agents/members" ] || writeFile="$writeFile.${agentsGrantsSkillsetRoot//[!A-Za-z0-9._-]/_}"
+	[ "$agentsGrantsSkillsetRoot" = "${1%/}/.local/agents/members" ] || writeFile="$writeFile.${agentsGrantsSkillsetRoot//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]/_}"
 	writeTemp="$( mktemp "$writeFile.XXXXXX" )" || :
 	if [ -z "$writeTemp" ] || ! ( AgentsToolsGrantsIndexText "$1" ) > "$writeTemp" ; then
 		[ -z "$writeTemp" ] || rm -f -- "$writeTemp"
@@ -188,7 +188,7 @@ AgentsToolsGrantsIndexEnsure(){ ## workspace
 	## One index per member set root, so callers under different roots never rebuild each other's: the workspace's own root keeps the plain name.
 	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 	AgentsToolsSkillsetRootInto agentsGrantsSkillsetRoot "$ensureWs"
-	[ "$agentsGrantsSkillsetRoot" = "$ensureWs/.local/agents/members" ] || ensureFile="$ensureFile.${agentsGrantsSkillsetRoot//[!A-Za-z0-9._-]/_}"
+	[ "$agentsGrantsSkillsetRoot" = "$ensureWs/.local/agents/members" ] || ensureFile="$ensureFile.${agentsGrantsSkillsetRoot//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]/_}"
 	if AgentsToolsGrantsIndexFresh "$ensureWs" "$ensureFile" ; then
 		agentsGrantsIndexFile="$ensureFile" ; return 0
 	fi
@@ -222,17 +222,18 @@ AgentsToolsGrantsMemberRows(){ ## workspace, member
 ## place holding it decides. Prints its name, rc 0; rc 1 when the path may be written. The rows
 ## for every member (`.all` of the slices) are read while the index has not moved since they were cut.
 AgentsToolsGrantsCeilingPlace(){ ## workspace, resolved path
-	local ceilWho ceilVerb ceilGlob ceilPattern ceilCeiling ceilName ceilFile
+	local ceilWho ceilVerb ceilGlob ceilPattern ceilCeiling ceilName ceilFile ceilText=""
 	AgentsToolsGrantsIndexEnsure "$1" || return 1
 	ceilFile="$agentsGrantsIndexFile"
 	[ -z "$ceilFile" ] || [ ! -f "$ceilFile.by-member/.all" ] || [ "$ceilFile" -nt "$ceilFile.by-member/.all" ] || ceilFile="$ceilFile.by-member/.all"
+	if [ -n "$ceilFile" ] ; then { IFS= read -r -d '' ceilText < "$ceilFile" ; } 2> /dev/null || : ; else ceilText="$agentsGrantsIndexText" ; fi
 	while IFS=$'\t' read -r ceilWho ceilVerb ceilGlob ceilPattern ceilCeiling ceilName ; do
 		[ "$ceilWho" = "*" ] && [ "$ceilVerb" = ceiling ] || continue
 		[[ $2 == $ceilPattern ]] || continue
 		[ "$ceilCeiling" = read-only ] || return 1
 		printf '%s' "$ceilName"
 		return 0
-	done < <( if [ -n "$ceilFile" ] ; then cat "$ceilFile" ; else printf '%s\n' "$agentsGrantsIndexText" ; fi )
+	done <<< "$ceilText"
 	return 1
 }
 
@@ -457,7 +458,14 @@ AgentsToolsGrantsStoreEnded(){ ## session store directory
 				'1:status: spawn-started') return 1 ;;
 				## A session whose first launch failed may run on under a later spawn of its own folder: it has not ended while one is started.
 				'1:status: spawn-'*)
-					LC_ALL=C grep -qs '^status: spawn-started$' "$endedRoot/$endedId"/*.spawn.md && return 1
+					## Read by the shell: a gate check comes here, and starts no program for it.
+					local endedOther endedOtherLine
+					for endedOther in "$endedRoot/$endedId"/*.spawn.md ; do
+						[ -f "$endedOther" ] || continue
+						while IFS= read -r endedOtherLine || [ -n "$endedOtherLine" ] ; do
+							[ "$endedOtherLine" != "status: spawn-started" ] || return 1
+						done < "$endedOther"
+					done
 					## A session that wrote its own chat, roster or log after this record ran on, whatever the record says.
 					endedFresh=""
 					for endedOwn in "$endedStore/session.chat" "$endedStore/dms-roster" "$endedStore/session.log" ; do
@@ -699,7 +707,7 @@ AgentsToolsGrantsSessionLocate(){ ## workspace, member, session id (may be empty
 	type AgentsToolsSkillsetRootInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.Root.include"
 	AgentsToolsSkillsetRootInto agentsGrantsSkillsetRoot "$locateWs"
 	agentsGrantsIndexFile="$locateWs/.local/agents/grants.index"
-	[ "$agentsGrantsSkillsetRoot" = "$locateWs/.local/agents/members" ] || agentsGrantsIndexFile="$agentsGrantsIndexFile.${agentsGrantsSkillsetRoot//[!A-Za-z0-9._-]/_}"
+	[ "$agentsGrantsSkillsetRoot" = "$locateWs/.local/agents/members" ] || agentsGrantsIndexFile="$agentsGrantsIndexFile.${agentsGrantsSkillsetRoot//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._-]/_}"
 	case "$3" in
 		''|*/*|.|..) ;;
 		*) agentsGrantsSessionFile="$locateWs/.local/agents/sessions/$3/permissions.$2.index" ;;
@@ -830,8 +838,8 @@ AgentsToolsGrantsMemberList(){ ## workspace, member, session id (may be empty)
 	[ -z "$agentsGrantsBoard" ] || type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" || return 1
 	local agentsGrantsOpenStates="${agentsBoardOpenStates:-}"
 	export agentsGrantsEnded agentsGrantsUsed agentsGrantsBoard agentsGrantsOpenStates agentsGrantsItemRuns
-	{ if [ -n "$agentsGrantsIndexFile" ] ; then cat "$agentsGrantsIndexFile" ; else printf '%s\n' "$agentsGrantsIndexText" ; fi ; } \
+	{ [ -n "$agentsGrantsIndexFile" ] || printf '%s\n' "$agentsGrantsIndexText" ; } \
 		| LC_ALL=C awk -v mode=list -v member="$2" -v now="$( date -u +%s )" -v ttl="$listTtl" \
 			-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsPattern.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsSessionIndex.awk" \
-			- ${listFiles[@]+"${listFiles[@]}"}
+			"${agentsGrantsIndexFile:--}" ${listFiles[@]+"${listFiles[@]}"}
 }

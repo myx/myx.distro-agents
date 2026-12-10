@@ -81,12 +81,13 @@ AgentsWireInitMessages(){
 ## A resumed leg's system, from the bytes the context kept: the escaped text as it was sent, and the bytes of its escaped first block (0 where it went as one string, and for a context kept before it was written).
 ## A kept split system goes back as the two blocks it was sent as, never rendered again from the skillset as it is now, so the resumed request is the original byte for byte.
 AgentsWireSystemReplay(){ ## escaped system text, bytes of its escaped first block
-	local replayFirst replaySecond
+	## Cut by bytes, by the shell itself: no process.
+	local replayFirst replaySecond LC_ALL=C
 	agentsWireSystemJson="$1" agentsWireSystemBlocks="" agentsWireSystemSharedBytes=0
 	case "${2:-}" in ''|*[!0123456789]*|0) return 0 ;; esac
-	replayFirst="$( printf '%s' "$1" | LC_ALL=C cut -c "1-$2" )"
-	replaySecond="$( printf '%s' "$1" | LC_ALL=C cut -c "$(( $2 + 5 ))-" )"
-	[ "$( printf '%s' "$1" | LC_ALL=C cut -c "$(( $2 + 1 ))-$(( $2 + 4 ))" )" = '\n\n' ] && [ -n "$replaySecond" ] || return 0
+	replayFirst="${1:0:$2}"
+	replaySecond="${1:$(( $2 + 4 ))}"
+	[ "${1:$2:4}" = '\n\n' ] && [ -n "$replaySecond" ] || return 0
 	agentsWireSystemBlocks='[{"type":"text","text":"'"$replayFirst"'","cache_control":'"$agentsWireCacheControlFloor"'},{"type":"text","text":"'"$replaySecond"'"}]'
 	agentsWireSystemSharedBytes="$2"
 }
@@ -157,7 +158,8 @@ AgentsWireRequestBody(){
 	if [ -n "$agentsWireSystemBlocks" ] ; then bodyOut="$bodyOut$agentsWireSystemBlocks" ; else bodyOut="$bodyOut"'"'"$agentsWireSystemJson"'"' ; fi
 	## A run with no tools (MDAT_HARNESS_TOOLS_OFF=yes, the plain agent) sends no tools and no tool choice.
 	[ "${MDAT_HARNESS_TOOLS_OFF:-}" = yes ] || bodyOut="$bodyOut"',"tools":'"${agentsWireToolsJson%]}${harnessMcpToolsJson:-}"'],"tool_choice":{"type":"'"${harnessToolChoice:-auto}"'"}'
-	bodyOut="$bodyOut"',"messages":'"$( IFS=, ; echo "[${harnessMessages[*]}]" )"
+	local IFS=,
+	bodyOut="$bodyOut"',"messages":'"[${harnessMessages[*]}]"
 	[ -z "$harnessReasoningEffort" ] || bodyOut="$bodyOut"',"output_config":{"effort":"'"$harnessReasoningEffort"'"}'
 	## The effort none: the thinking off (AgentsHarnessEffortApply).
 	[ -z "${harnessThinkingOff:-}" ] || bodyOut="$bodyOut"',"thinking":{"type":"disabled"}'
@@ -290,14 +292,16 @@ AgentsWireSynthesizeResponse(){
 		synthBlock=""
 		case "$synthType" in
 			thinking)
-				synthThinking="$( cat "$harnessScratch/stream.block.$synthIdx.thinking" 2>/dev/null ; printf X )"
-				synthSignature="$( cat "$harnessScratch/stream.block.$synthIdx.signature" 2>/dev/null ; printf X )"
-				synthBlock='{"type":"thinking","thinking":"'"$( AgentsWireJsonEscape "${synthThinking%X}" )"'","signature":"'"$( AgentsWireJsonEscape "${synthSignature%X}" )"'"}'
+				## Read whole by the shell, trailing newlines kept; an absent file reads as empty.
+				synthThinking="" synthSignature=""
+				{ IFS= read -r -d '' synthThinking < "$harnessScratch/stream.block.$synthIdx.thinking" ; } 2>/dev/null || :
+				{ IFS= read -r -d '' synthSignature < "$harnessScratch/stream.block.$synthIdx.signature" ; } 2>/dev/null || :
+				synthBlock='{"type":"thinking","thinking":"'"$( AgentsWireJsonEscape "$synthThinking" )"'","signature":"'"$( AgentsWireJsonEscape "$synthSignature" )"'"}'
 			;;
 			text)
 				## An empty text block is refused on replay, so it is not carried.
-				synthPart="$( cat "$harnessScratch/stream.block.$synthIdx.text" 2>/dev/null ; printf X )"
-				synthPart="${synthPart%X}"
+				synthPart=""
+				{ IFS= read -r -d '' synthPart < "$harnessScratch/stream.block.$synthIdx.text" ; } 2>/dev/null || :
 				synthText="$synthText$synthPart"
 				[ -z "$synthPart" ] || synthBlock='{"type":"text","text":"'"$( AgentsWireJsonEscape "$synthPart" )"'"}'
 			;;

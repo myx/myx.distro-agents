@@ -368,7 +368,7 @@ case "$1" in
 		## The waits of the member are poked, so one that naps long still reads the new item at once (AgentsToolsWakePoke).
 		type AgentsHookFire > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.Hook.include"
 		AgentsHookFire store-changed wake "$memberName"
-		echo "# $MDSC_CMD: member-inbox-upsert: wrote $itemName ($( printf '%s\n' "$content" | awk 'END { print NR + 0 }' ) lines)$writeNote" >&2
+		echo "# $MDSC_CMD: member-inbox-upsert: wrote $itemName ($( printf '%s\n' "$content" | awk 'END { print NR + 0 ; }' ) lines)$writeNote" >&2
 
 		## The commit and the push are the team-data thread's (AgentsToolsTeamDataCommitPaths): this op writes files.
 		if [ "$noCommit" = "no" ] ; then

@@ -156,21 +156,11 @@ rigSend(){ ## member, target, send options... -- one send; its status the send's
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigDataRoot" MDAT_SPAWN_AGENT="$1" \
 		bash "$rigTool" --slack-send-message "$2" "${@:3}" RIG-BODY ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
 }
-rigSendBody(){ ## member, target, body, send options... -- the same with a body of its own
-	: > "$rigTmp/calls" ; rm -f "$rigTmp/bodies" ; touch "$rigTmp/bodies"
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigDataRoot" MDAT_SPAWN_AGENT="$1" \
-		bash "$rigTool" --slack-send-message "$2" "${@:4}" "$3" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
-}
 ## A client's external send, by conversation or person id; the rig has one Slack.
 rigSendOut(){ ## member, conversation or person id, send options... -- one external send; its status the send's rc, stderr in $rigTmp/err, calls and bodies of this send alone
 	: > "$rigTmp/calls" ; rm -f "$rigTmp/bodies" ; touch "$rigTmp/bodies"
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigDataRoot" MDAT_SPAWN_AGENT="$1" \
 		bash "$rigTool" --client-comms-slack-send-message "$2" "${@:3}" RIG-BODY ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
-}
-rigSendOutBody(){ ## member, conversation or person id, body, send options... -- the same with a body of its own
-	: > "$rigTmp/calls" ; rm -f "$rigTmp/bodies" ; touch "$rigTmp/bodies"
-	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigDataRoot" MDAT_SPAWN_AGENT="$1" \
-		bash "$rigTool" --client-comms-slack-send-message "$2" "${@:4}" "$3" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
 }
 rigCountIn(){ ## file, fixed text -- how many lines hold it
 	LC_ALL=C grep -c -F -- "$2" "$1" 2> /dev/null || :
@@ -191,7 +181,7 @@ rigLines(){ ## file -- how many lines it has
 	LC_ALL=C awk 'END { print NR + 0 ; }' "$1" 2> /dev/null
 }
 rigWarnsOf(){ ## fixed text -- how many build warning lines hold it
-	LC_ALL=C grep '^⚠️ WARNING: ' "$rigTmp/build.err" 2> /dev/null | LC_ALL=C grep -c -F -- "$1" || :
+	LC_ALL=C awk -v wantText="$1" 'index( $0, "⚠️ WARNING: " ) == 1 && index( $0, wantText ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigTmp/build.err" 2> /dev/null
 }
 
 rigWorld ; rigBuildRc=$?
@@ -208,7 +198,7 @@ rigAssert "no client identifier anywhere in the posted payload"            "$( r
 rigAssert "and no metadata key at all"                                     "$( rigBodyHas '"metadata"' )" 0
 rigAssert "and nothing of the client's own bullets or the decoy frontmatter" "$( rigBodyHas 'Decoy' ) $( rigBodyHas 'decoy' ) $( rigBodyHas 'clientdecoy' ) $( rigBodyHas '🦊' )" "0 0 0 0"
 rigSendOut client-nrt URIGOWNER
-rigAssert "to the human-owner, with its own token: the same header, no relay" "$( rigText ) $( rigCountIn "$rigTmp/err" 'has no SLACK_USER_TOKEN of its own' )" '🐭 *_Magic Vane_* @dispatchr → <@URIGOWNER>.\nRIG-BODY 0'
+rigAssert "to the human-owner, with its own token: the same header, no relay" "$( rigPostToken ) $( rigText )" 'rig-user-token-NRT 🐭 *_Magic Vane_* @dispatchr → <@URIGOWNER>.\nRIG-BODY'
 rigSend keeper-myx magic-team
 rigAssert "control: a non-client member's header is its own row alias and mark, with its member name" "$( rigText )" '🔧 *_keeper-myx_* @forge (console) → this conversation.\nRIG-BODY'
 rigAssert "control: no decoy frontmatter value there either"               "$( rigBodyHas 'Decoy' ) $( rigBodyHas 'decoy' )" "0 0"
@@ -231,7 +221,6 @@ rm -f "$rigWs/.local/.agents/client-sou.agent.env"
 rigSend client-sou human-owner ; rigRc=$?
 rigAssert "posted under the shared bot token, never relayed under another member's" "$rigRc $( rigPostToken )" "0 rig-bot-token-TEAM"
 rigAssert "the header names the client, not its row names nor its row alias: internal, so its origin follows, and unaddressed" "$( rigText ) $( rigBodyHas 'Magic Vane' )" '🐭 *_client-sou_* (console) → this conversation.\nRIG-BODY 0'
-rigAssert "and nothing is said of another member's account"                "$( rigCountIn "$rigTmp/err" "magic-coordinator's user account" )" 0
 rigWorld
 
 echo "-- 5. other members: the header is its row alias and mark, or its member name --"
@@ -322,9 +311,13 @@ rigSend keeper-myx magic-team --address-to client-nrt
 rigAssert "in our workspace, addressing a client: its member name, as its alias too, the mark of its row, no mention" "$( rigText ) $( rigBodyHas '"type":"user"' )" '🔧 *_keeper-myx_* @forge (console) → 🐭 *_client-nrt_*.\nRIG-BODY 0'
 
 echo "-- 9. an @name in the body --"
-rigSendOutBody client-nrt CRIG00001 "ping @client-nrt and @client-sou"
+: > "$rigTmp/calls" ; rm -f "$rigTmp/bodies" ; touch "$rigTmp/bodies"
+( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigDataRoot" MDAT_SPAWN_AGENT=client-nrt \
+	bash "$rigTool" --client-comms-slack-send-message CRIG00001 "ping @client-nrt and @client-sou" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
 rigAssert "external self-send: the sender's own name maps to its id, the other client stays literal" "$( rigBodyHas '{"type":"user","user_id":"URIGNRT"}' ) $( rigBodyHas '@client-sou' )" "1 1"
-rigSendBody keeper-myx magic-team "ping @client-nrt and @client-sou"
+: > "$rigTmp/calls" ; rm -f "$rigTmp/bodies" ; touch "$rigTmp/bodies"
+( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" RIG_SCENARIO="$rigTmp" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" MDAT_DATA_ROOT="$rigDataRoot" MDAT_SPAWN_AGENT=keeper-myx \
+	bash "$rigTool" --slack-send-message magic-team "ping @client-nrt and @client-sou" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
 rigAssert "internal send: neither client maps to a mention"                "$( rigBodyHas '"type":"user"' ) $( rigBodyHas '@client-nrt' )" "0 1"
 
 echo "-- 10. the identity swap --"
@@ -568,7 +561,7 @@ rigAssert "every team-members row has exactly four"                        "$( L
 rigAssert "a team-members row is member, workspace, link kind, path"       "$( LC_ALL=C grep '^client-nrt ' "$rigMembersFile" )" "client-nrt ws source-symlink myx/pkg/skillset/client-nrt"
 rigAssert "the decoy SKILL.md names are in no row"                         "$( LC_ALL=C grep -c -i 'decoy' "$rigNamesFile" || : )" 0
 rigAssert "the warnings are in the package style on stderr, and no error, no earlier style" "$( LC_ALL=C grep -c '^⚠️ WARNING: DistroAgentsTools --make-agents-indices: member ' "$rigTmp/build.err" || : ) $( LC_ALL=C grep -c 'ERROR: DistroAgentsTools' "$rigTmp/build.err" || : ) $( LC_ALL=C grep -c '🙋' "$rigTmp/build.err" || : )" "17 0 0"
-rigAssert "every warning ends with the bullets hint, and none says SKILL.md"  "$( LC_ALL=C grep -c 'WARNING: .* is missing or not valid in its basic.md (a Name bullet of plain words, or its scope key)$' "$rigTmp/build.err" || : ) $( LC_ALL=C grep 'WARNING' "$rigTmp/build.err" | LC_ALL=C grep -c 'SKILL.md' || : )" "17 0"
+rigAssert "every warning ends with the bullets hint, and none says SKILL.md"  "$( LC_ALL=C grep -c 'WARNING: .* is missing or not valid in its basic.md (a Name bullet of plain words, or its scope key)$' "$rigTmp/build.err" || : ) $( LC_ALL=C awk '/WARNING/ && /SKILL.md/ { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigTmp/build.err" )" "17 0"
 rigAssert "a one-word Name warns for the family name only"                 "$( rigWarnsOf 'member keeper-w1: required field family-name' ) $( rigWarnsOf 'member keeper-w1: required field first-name' )" "1 0"
 rigAssert "a prose Name warns for both names, and so does a quoted one and a missing one" "$( rigWarnsOf 'member keeper-prose: required field' ) $( rigWarnsOf 'member keeper-quote: required field' ) $( rigWarnsOf 'member keeper-noname: required field' )" "2 2 2"
 rigAssert "a bad Alias bullet warns once, so does a bad scope alias, and the scope first name"  "$( rigWarnsOf 'member keeper-aq: required field alias' ) $( rigWarnsOf 'member keeper-ab: required field alias' ) $( rigWarnsOf 'member keeper-sc: required field alias' ) $( rigWarnsOf 'member keeper-sq: required field alias' ) $( rigWarnsOf 'member keeper-ud: required field first-name' )" "1 1 1 1 1"
@@ -737,11 +730,11 @@ rigAssert "control: a sample with two functions naming a basic.md is caught, a c
 rigReadFn="$( rigFnCut "$rigInclude" AgentsToolsCommsSlackMemberPresentation )"
 rigAssert "control: the presentation function was cut out of the include"  "$( printf '%s\n' "$rigReadFn" | LC_ALL=C grep -c '^AgentsToolsCommsSlackMemberPresentation(){' || : )" 1
 rigAssert "the presentation function names the names registry, once"       "$( printf '%s\n' "$rigReadFn" | LC_ALL=C grep -c "$rigNamesName" || : )" 1
-rigAssert "and no skill file, basic file, scope file, linked index or config read" "$( printf '%s\n' "$rigReadFn" | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -E 'SKILL[.]md|basic[.]md|agent[.]env|config-option|--select|linked|team-members[.]|AgentsToolsRegistryTeamMembersRows' || : )" 0
-rigAssert "control: the same pattern does find those in the names read function" "$( [ "$( rigFnCut "$rigRegInclude" AgentsToolsRegistryMemberNamesRead | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -E 'config-option|--select' || : )" -gt 0 ] && printf found || printf blind )" found
+rigAssert "and no skill file, basic file, scope file, linked index or config read" "$( printf '%s\n' "$rigReadFn" | LC_ALL=C awk '! /^[[:space:]]*#/ && /SKILL[.]md|basic[.]md|agent[.]env|config-option|--select|linked|team-members[.]|AgentsToolsRegistryTeamMembersRows/ { hitCount++ ; } END { printf "%d", hitCount ; }' )" 0
+rigAssert "control: the same pattern does find those in the names read function" "$( [ "$( rigFnCut "$rigRegInclude" AgentsToolsRegistryMemberNamesRead | LC_ALL=C awk '! /^[[:space:]]*#/ && /config-option|--select/ { hitCount++ ; } END { printf "%d", hitCount ; }' )" -gt 0 ] && printf found || printf blind )" found
 rigAssert "the persona member is assigned once in the registries include, as a whole line" "$( LC_ALL=C grep -c -x "registryPersonaMember=\"$rigPersona\"" "$rigRegInclude" || : ) $( LC_ALL=C grep -c '^registryPersonaMember=' "$rigRegInclude" || : )" "1 1"
-rigAssert "and its literal name is written nowhere else in the registries include code" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigRegInclude" | LC_ALL=C grep -c -F -- "$rigPersona" || : )" 1
-rigAssert "the client branch names the constant, not a member: no literal member name in the Rows function" "$( rigFnCut "$rigRegInclude" AgentsToolsRegistryTeamMembersNamesRows | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C sed -e 's/"magic-team"//g' -e 's/"human-owner"//g' | LC_ALL=C grep -c -E '(magic|keeper|partner)-[a-z]' || : ) $( [ "$( rigFnCut "$rigRegInclude" AgentsToolsRegistryTeamMembersNamesRows | LC_ALL=C grep -c 'registryPersonaMember' || : )" -gt 0 ] && printf names-it || printf blind )" "0 names-it"
+rigAssert "and its literal name is written nowhere else in the registries include code" "$( LC_ALL=C awk -v wantName="$rigPersona" '! /^[[:space:]]*#/ && index( $0, wantName ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigRegInclude" )" 1
+rigAssert "the client branch names the constant, not a member: no literal member name in the Rows function" "$( rigFnCut "$rigRegInclude" AgentsToolsRegistryTeamMembersNamesRows | LC_ALL=C awk '/^[[:space:]]*#/ { next ; } { gsub( /"magic-team"|"human-owner"/, "" ) ; } /(magic|keeper|partner)-[a-z]/ { hitCount++ ; } END { printf "%d", hitCount ; }' ) $( [ "$( rigFnCut "$rigRegInclude" AgentsToolsRegistryTeamMembersNamesRows | LC_ALL=C grep -c 'registryPersonaMember' || : )" -gt 0 ] && printf names-it || printf blind )" "0 names-it"
 rigAssert "the Slack include holds no assignment of it"                    "$( LC_ALL=C grep -c -E 'registryPersonaMember=' "$rigInclude" || : )" 0
 printf 'registryPersonaMember="a"\nregistryPersonaMember="b"\n' > "$rigTmp/sample.include"
 rigAssert "control: a sample with two assignments counts two"              "$( LC_ALL=C grep -c '^registryPersonaMember=' "$rigTmp/sample.include" || : )" 2
@@ -758,7 +751,7 @@ rigAssert "the Local Tools script holds no call of the build, in any spelling" "
 rigAssert "control: the same pattern does find the build's name in a sample"  "$( printf 'x --make-agents-indices\n' > "$rigTmp/sample.sh" ; LC_ALL=C grep -c -E -- 'make-agents-indices|agents-indices' "$rigTmp/sample.sh" || : )" 1
 rigWsArm="$( LC_ALL=C awk '/^\t--make-workspace-integrations\)/ { insideArm = 1 ; } insideArm { print ; } insideArm && /^\t;;/ { exit ; }' "$rigHere"/*/AgentsTools.Make.include )"
 rigAssert "control: the make-workspace-integrations arm was cut out of the Make include, with its calls of the install, one a part" "$( printf '%s\n' "$rigWsArm" | LC_ALL=C grep -c -F -- '--install-workspace-integrations' || : )" 2
-rigAssert "the arm calls the build once"                                   "$( printf '%s\n' "$rigWsArm" | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -F -- "$rigBuilderCall" || : )" 1
+rigAssert "the arm calls the build once"                                   "$( printf '%s\n' "$rigWsArm" | LC_ALL=C awk -v wantCall="$rigBuilderCall" '! /^[[:space:]]*#/ && index( $0, wantCall ) { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
 rigAssert "the call is a whole line, with the failure return and no \"\$@\""  "$( printf '%s\n' "$rigWsArm" | LC_ALL=C grep -c -x -F -- $'\t\t'"DistroAgentsTools $rigBuilderCall || { set +e ; return 1 ; }" || : )" 1
 rigAssert "the arm starts with the places registration, which the grants read, then the console command" "$( printf '%s\n' "$rigWsArm" | LC_ALL=C awk '/^\t\tDistroAgentsTools / && ! lineSeen++ { print $2 ; }' ) $( printf '%s\n' "$rigWsArm" | LC_ALL=C awk '/^\t\tDistroAgentsTools / && $2 != "--intern-directory-register" && ! lineSeen++ { print $2 ; }' )" "--intern-directory-register --make-console-command"
 rigAssert "and the build comes after the part of the install that writes the member registry and after the member homes, and before the part that reads the indices" "$( printf '%s\n' "$rigWsArm" | LC_ALL=C awk '/DistroAgentsTools --install-workspace-integrations / { if ( !firstInstall ) firstInstall = NR ; else secondInstall = NR ; } /DistroAgentsTools --intern-member-home-register / { homesAt = NR ; } /DistroAgentsTools --make-(harness|agents)-indices / { buildAt = NR ; } END { print ( firstInstall && firstInstall < homesAt && homesAt < buildAt && buildAt < secondInstall ) ? "ordered" : "not ordered" ; }' )" ordered

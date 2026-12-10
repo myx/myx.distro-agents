@@ -24,7 +24,7 @@ rigAgents="$rigWs/.local/agents"
 rigShared="$rigHome/.agents/magic-team"
 mkdir -p "$rigTmp/bin" "$rigWs/.local/.agents" "$rigAgents/members" "$rigAgents/spawned" "$rigFar/.local/.agents" "$rigFar/.local/agents/members" "$rigHome"
 rigHost="$( hostname -s 2>/dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
-rigTab="$( printf '\t' )"
+rigTab=$'\t'
 
 ## The rig's own ps answers the host listing from the rig's list, and hands every other call to the real ps.
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
@@ -219,7 +219,7 @@ rigWhole(){ ## file, text -- how many lines of the file are that text, whole
 }
 rigPrint(){ ## file -- its inode and the sum of its bytes; no-file where there is none
 	[ -f "$1" ] || { printf 'no-file\n' ; return 0 ; }
-	printf '%s:%s\n' "$( ls -i "$1" | LC_ALL=C awk '{ print $1 ; exit ; }' )" "$( cksum < "$1" | LC_ALL=C tr -s ' \t' '-' )"
+	printf '%s:%s\n' "$( ls -i "$1" | LC_ALL=C awk '{ print $1 ; }' )" "$( cksum < "$1" | LC_ALL=C tr -s ' \t' '-' )"
 }
 rigOthers(){ ## -- every file of the workspace we run from but the registries a call here rebuilds, the grants index and the two kept lists, each with the sum of its bytes, as one sum
 	( cd "$rigWs" && find . -type f ! -name team-members.registry ! -name spawned-sessions.registry ! -name pending-replies.registry ! -name 'grants.index*' ! -name 'permissions*.registry' ! -name ps-args.txt ! -name 'manager-sessions.ready.*' | LC_ALL=C sort | while IFS= read -r othersFile ; do printf '%s %s\n' "$othersFile" "$( cksum < "$othersFile" )" ; done ) | cksum

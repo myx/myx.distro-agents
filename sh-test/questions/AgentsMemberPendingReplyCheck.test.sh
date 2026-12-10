@@ -451,7 +451,7 @@ rigAssert "and it says so, once" "$( LC_ALL=C grep -c 'WARNING: the pending-repl
 
 echo "-- one record by its id: the whole of what the stores hold, after the lines a list prints --"
 rm -f "$rigStore2"/*
-rigTab="$( printf '\t' )"
+rigTab=$'\t'
 rigWholeId(){ ## number -- the id of that ask
 	printf '55555555-0000-0000-0000-0000000000%02d' "$1"
 }

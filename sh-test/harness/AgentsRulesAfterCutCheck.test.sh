@@ -42,13 +42,14 @@ printf 'x=1\n' > "$rigWs/.local/temp/team/code.sh"
 printf 'x=1\n' > "$rigWs/.local/temp/team/code2.sh"
 printf 'alpha\n' > "$rigWs/.local/temp/team/doc.md"
 
-rigEnv=( HARNESS_PROVIDER_NAME="rules-cut check rig" HARNESS_SELF_NAME="AgentsRulesAfterCutCheck.test.sh" HARNESS_ENDPOINT="https://rules-cut-check.invalid/v1/chat/completions"
-	HARNESS_HOST="rules-cut-check.invalid" HARNESS_WIRE="OpenAiChat" HARNESS_CREDENTIAL_NAMES="none -- this check never reads one" HARNESS_MODEL_LIGHT="rig-light"
-	HARNESS_MODEL_MAIN="rig-main" HARNESS_TOKEN_MAIN="rig-not-a-credential" )
 ## One served tool call as the MCP server makes it: session (may be empty), tool, argument object. The tool's own result on stdout.
 rigServed(){
 	local rigServedOut="$( printf '%s' "$3" | env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
-		MDAT_SPAWN_AGENT=rig-member ${1:+MDAT_CLIENT_SESSION_ID="$1"} "${rigEnv[@]}" bash "$rigHarness" --intern-tool "$2" 2> /dev/null )"
+		MDAT_SPAWN_AGENT=rig-member ${1:+MDAT_CLIENT_SESSION_ID="$1"} \
+		HARNESS_PROVIDER_NAME="rules-cut check rig" HARNESS_SELF_NAME="AgentsRulesAfterCutCheck.test.sh" HARNESS_ENDPOINT="https://rules-cut-check.invalid/v1/chat/completions" \
+		HARNESS_HOST="rules-cut-check.invalid" HARNESS_WIRE="OpenAiChat" HARNESS_CREDENTIAL_NAMES="none -- this check never reads one" HARNESS_MODEL_LIGHT="rig-light" \
+		HARNESS_MODEL_MAIN="rig-main" HARNESS_TOKEN_MAIN="rig-not-a-credential" \
+		bash "$rigHarness" --intern-tool "$2" 2> /dev/null )"
 	[ -n "$rigServedOut" ] || { echo "⛔ ERROR: no output from $2 $3, so the tool was never exercised -- refusing to report a result" >&2 ; exit 1 ; }
 	printf '%s\n' "$rigServedOut" | rigReplyBare
 }
@@ -69,16 +70,16 @@ rigOwnerSessionFolder "$rigFresh" || { echo "⛔ ERROR: the session folder could
 echo "-- 1. a fresh session records no cut and is not gated; after a compaction its Edit of code is refused --"
 printf 'x=1\n' > "$rigWs/.local/temp/team/code3.sh"
 rigOut="$( rigServed "$rigFresh" Edit "{\"file_path\":\"$rigWs/.local/temp/team/code3.sh\",\"old_string\":\"x=1\",\"new_string\":\"x=2\"}" )"
-rigAssert "a fresh session: the Edit of code passes, and the served calls made no record" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( cat "$rigWs/.local/temp/team/code3.sh" ):$( [ -e "$rigWs/.local/agents/sessions/$rigFresh/rules.cut" ] && printf record || printf none )" "passed:x=2:none"
+rigAssert "a fresh session: the Edit of code passes, and the served calls made no record" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( < "$rigWs/.local/temp/team/code3.sh" ):$( [ -e "$rigWs/.local/agents/sessions/$rigFresh/rules.cut" ] && printf record || printf none )" "passed:x=2:none"
 rigCompact "$rigFresh" > /dev/null
 rigOut="$( rigServed "$rigFresh" Edit "{\"file_path\":\"$rigWs/.local/temp/team/code.sh\",\"old_string\":\"x=1\",\"new_string\":\"x=2\"}" )"
-rigAssert "the first Edit of code is refused" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( cat "$rigWs/.local/temp/team/code.sh" )" "refused:x=1"
+rigAssert "the first Edit of code is refused" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( < "$rigWs/.local/temp/team/code.sh" )" "refused:x=1"
 rigAssert "the refusal names the five files" "$( case "$rigOut" in (*"rig-member/rig-member.armed.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigOut" in (*"magic-team/magic-team.armed.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigOut" in (*"magic-developer/reference/code-craft.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigOut" in (*"magic-developer/reference/shell.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigOut" in (*"magic-tester/reference/code-review.md"*) printf y ;; (*) printf n ;; esac )" "yyyyy"
 rigAssert "and names the one call that reads them" "$( case "$rigOut" in (*'BatchTools {"calls":[{"tool":"Skill","arguments":{"name":"rig-member","file":"rig-member.armed.md"}}'*) printf y ;; (*) printf n ;; esac )" "y"
 
 echo "-- 2. markdown and a read are not refused --"
 rigOut="$( rigServed "$rigFresh" Edit "{\"file_path\":\"$rigWs/.local/temp/team/doc.md\",\"old_string\":\"alpha\",\"new_string\":\"beta\"}" )"
-rigAssert "a markdown edit passes" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( cat "$rigWs/.local/temp/team/doc.md" )" "passed:beta"
+rigAssert "a markdown edit passes" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( < "$rigWs/.local/temp/team/doc.md" )" "passed:beta"
 rigOut="$( rigServed "$rigFresh" Read "{\"file_path\":\"$rigWs/.local/temp/team/code.sh\"}" )"
 rigAssert "a Read of the same code file passes" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac )" "passed"
 
@@ -92,20 +93,20 @@ rigAssert "one line of shell.md serves nothing, and the call continues from the 
 rigServed "$rigFresh" Skill '{"name":"magic-developer","file":"reference/shell.md","offset":2}' > /dev/null
 rigServed "$rigFresh" Skill "{\"name\":\"magic-tester\",\"file\":\"reference/code-review.md\"}" > /dev/null
 rigOut="$( rigServed "$rigFresh" Edit "{\"file_path\":\"$rigWs/.local/temp/team/code.sh\",\"old_string\":\"x=1\",\"new_string\":\"x=2\"}" )"
-rigAssert "every file served: the Edit passes and the file changed" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( cat "$rigWs/.local/temp/team/code.sh" )" "passed:x=2"
+rigAssert "every file served: the Edit passes and the file changed" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( < "$rigWs/.local/temp/team/code.sh" )" "passed:x=2"
 
 echo "-- 4. a second cut re-arms the gate; the hook says the rules are gone --"
 rigNote="$( rigCompact "$rigFresh" )"
 rigAssert "the hook's first message says the rules are gone, what is refused and the call" \
 	"$( case "$rigNote" in (*'rules are gone'*) printf y ;; (*) printf n ;; esac )$( case "$rigNote" in (*'an edit or write of code, an apply, an accept of a review, and a dispatch that names code'*) printf y ;; (*) printf n ;; esac )$( case "$rigNote" in (*'BatchTools {"calls":['*) printf y ;; (*) printf n ;; esac )" "yyy"
 rigOut="$( rigServed "$rigFresh" Edit "{\"file_path\":\"$rigWs/.local/temp/team/code2.sh\",\"old_string\":\"x=1\",\"new_string\":\"x=2\"}" )"
-rigAssert "after the compaction the same session is refused again" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( cat "$rigWs/.local/temp/team/code2.sh" )" "refused:x=1"
+rigAssert "after the compaction the same session is refused again" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( < "$rigWs/.local/temp/team/code2.sh" )" "refused:x=1"
 rigServed "$rigFresh" Skill '{"skill":"rig-member"}' > /dev/null
 rigOut="$( rigServed "$rigFresh" Edit "{\"file_path\":\"$rigWs/.local/temp/team/code2.sh\",\"old_string\":\"x=1\",\"new_string\":\"x=2\"}" )"
 rigAssert "a whole skill read serves the member's armed file and the team's: three files are left" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( case "$rigOut" in (*"rig-member.armed.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigOut" in (*"magic-team.armed.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigOut" in (*"code-craft.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigOut" in (*"shell.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigOut" in (*"code-review.md"*) printf y ;; (*) printf n ;; esac )" "refused:nnyyy"
 rigServed "$rigFresh" Skill "{\"name\":\"magic-developer\",\"file\":\"reference/code-craft.md\"}" > /dev/null ; rigServed "$rigFresh" Skill "{\"name\":\"magic-developer\",\"file\":\"reference/shell.md\"}" > /dev/null ; rigServed "$rigFresh" Skill "{\"name\":\"magic-tester\",\"file\":\"reference/code-review.md\"}" > /dev/null
 rigOut="$( rigServed "$rigFresh" Edit "{\"file_path\":\"$rigWs/.local/temp/team/code2.sh\",\"old_string\":\"x=1\",\"new_string\":\"x=2\"}" )"
-rigAssert "the files read again: the Edit passes" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( cat "$rigWs/.local/temp/team/code2.sh" )" "passed:x=2"
+rigAssert "the files read again: the Edit passes" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( < "$rigWs/.local/temp/team/code2.sh" )" "passed:x=2"
 
 echo "-- 5. an apply, an accept of a review and a dispatch that names code --"
 rigCompact "$rigFresh" > /dev/null
@@ -182,7 +183,7 @@ rigOut="$( rigServed rig-refs-1 Edit "{\"file_path\":\"$rigWs/.local/temp/team/c
 rigAssert "serving two fixed-list files the routine does not name lifts nothing" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac )" "refused"
 rigServed rig-refs-1 Skill "{\"name\":\"magic-tester\",\"file\":\"reference/rig-plan.md\"}" > /dev/null ; rigServed rig-refs-1 Skill "{\"name\":\"magic-developer\",\"file\":\"reference/shell.md\"}" > /dev/null ; rigServed rig-refs-1 Skill "{\"name\":\"rig-member\",\"file\":\"rig-member.armed.md\"}" > /dev/null ; rigServed rig-refs-1 Skill "{\"name\":\"magic-team\",\"file\":\"magic-team.armed.md\"}" > /dev/null
 rigOut="$( rigServed rig-refs-1 Edit "{\"file_path\":\"$rigWs/.local/temp/team/code4.sh\",\"old_string\":\"x=1\",\"new_string\":\"x=2\"}" )"
-rigAssert "serving the two references and the armed files lifts the refusal" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( cat "$rigWs/.local/temp/team/code4.sh" )" "passed:x=2"
+rigAssert "serving the two references and the armed files lifts the refusal" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( < "$rigWs/.local/temp/team/code4.sh" )" "passed:x=2"
 env -i HOME="$rigHome" PATH="/usr/bin:/bin:/usr/sbin:/sbin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_CLIENT_SESSION_ID="rig-refs-1" MDAT_SPAWN_SESSION_ID="rig-refs-run" MDAT_SKILLSET_ROOT="$rigSkills" harnessAgent=rig-member \
 	bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionRules.include && AgentsToolsSessionRulesCut rewind rig-member "" never-kept' > /dev/null 2>&1
 rigAssert "a rewind cut keeps the set it has" "$( LC_ALL=C tr '\n' ' ' 2> /dev/null < "$rigWs/.local/agents/sessions/rig-refs-1/rules.wanted" )" "magic-team/magic-team.armed.md magic-tester/reference/rig-plan.md magic-developer/reference/shell.md "
@@ -195,7 +196,7 @@ rigAssert "a record with no rules.wanted asks for the fixed list and the armed f
 	"$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( case "$rigOut" in (*"rig-member/rig-member.armed.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigOut" in (*"magic-team/magic-team.armed.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigOut" in (*"code-craft.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigOut" in (*"shell.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigOut" in (*"code-review.md"*) printf y ;; (*) printf n ;; esac )$( case "$rigOut" in (*"rig-plan.md"*) printf y ;; (*) printf n ;; esac )" "refused:yyyyyn"
 rigServed rig-refs-2 Skill "{\"name\":\"rig-member\",\"file\":\"rig-member.armed.md\"}" > /dev/null ; rigServed rig-refs-2 Skill "{\"name\":\"magic-team\",\"file\":\"magic-team.armed.md\"}" > /dev/null ; rigServed rig-refs-2 Skill "{\"name\":\"magic-developer\",\"file\":\"reference/code-craft.md\"}" > /dev/null ; rigServed rig-refs-2 Skill "{\"name\":\"magic-developer\",\"file\":\"reference/shell.md\"}" > /dev/null ; rigServed rig-refs-2 Skill "{\"name\":\"magic-tester\",\"file\":\"reference/code-review.md\"}" > /dev/null
 rigOut="$( rigServed rig-refs-2 Edit "{\"file_path\":\"$rigWs/.local/temp/team/code5.sh\",\"old_string\":\"x=1\",\"new_string\":\"x=2\"}" )"
-rigAssert "a record with no rules.wanted: the fixed list served lifts the refusal" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( cat "$rigWs/.local/temp/team/code5.sh" )" "passed:x=2"
+rigAssert "a record with no rules.wanted: the fixed list served lifts the refusal" "$( case "$rigOut" in (*"ERROR: "*"is refused: your rules are gone"*) printf refused ;; (*) printf passed ;; esac ):$( < "$rigWs/.local/temp/team/code5.sh" )" "passed:x=2"
 
 if [ "$rigFail" -ne 0 ] ; then
 	echo "⛔ RULES AFTER CUT CHECK FAILED: $rigFail of $(( rigPass + rigFail )) assertion(s)" >&2 ; exit 1

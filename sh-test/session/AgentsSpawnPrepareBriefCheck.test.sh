@@ -171,13 +171,12 @@ rigAssert "naming the file as matching more than one routine file" \
 rm -f "$rigSkills/rig-member/magic-team.coworking.routine.md"
 
 echo "-- a template that cannot be used --"
-## The template is the package's own: a temp origin (this package copied, the rest linked) holds the changed one.
+## The template is the package's own: a temp origin, a real copy of every package, holds the changed one.
 rigOrigin="$rigTmp/origin"
 mkdir -p "$rigOrigin/myx"
 for rigEntry in "$MDLT_ORIGIN"/* ; do [ "${rigEntry##*/}" = myx ] || rigCopyTree "$rigEntry" "$rigOrigin/${rigEntry##*/}" ; done
 for rigEntry in "$MDLT_ORIGIN"/myx/* ; do [ "${rigEntry##*/}" = myx.distro-agents ] || rigCopyTree "$rigEntry" "$rigOrigin/myx/${rigEntry##*/}" ; done
-mkdir "$rigOrigin/myx/myx.distro-agents"
-( cd "$MDLT_ORIGIN/myx/myx.distro-agents" && tar cf - --exclude=.git . ) | ( cd "$rigOrigin/myx/myx.distro-agents" && tar xf - )
+rigCopyTree "$MDLT_ORIGIN/myx/myx.distro-agents" "$rigOrigin/myx/myx.distro-agents" || rigRefuse "the rig origin could not copy myx.distro-agents"
 MDLT_ORIGIN="$rigOrigin"
 rigFn="$rigOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigOriginTemplate="$rigOrigin/myx/myx.distro-agents/sh-lib/templates/spawn-brief.document.format.md"

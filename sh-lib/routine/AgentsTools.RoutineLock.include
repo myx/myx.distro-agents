@@ -30,9 +30,8 @@ AgentsToolsAdvanceBranchBring(){ ## store root, branch
 		return 1
 	fi
 	if [ -n "$bringAhead" ] ; then
-		printf 'failed\nthe branch holds %s commit(s) origin does not have, so it cannot be brought level by a fast-forward: %s\n' \
-			"$( printf '%s\n' "$bringAhead" | LC_ALL=C awk 'END { print NR + 0 ; }' )" \
-			"$( printf '%s\n' "$bringAhead" | LC_ALL=C awk 'BEGIN { ORS = "" ; } { printf "%s%s", ( NR > 1 ? " " : "" ), substr( $0, 1, 12 ) ; }' )"
+		printf 'failed\n'
+		printf '%s\n' "$bringAhead" | LC_ALL=C awk '{ shortList = shortList ( NR > 1 ? " " : "" ) substr( $0, 1, 12 ) ; } END { printf "the branch holds %s commit(s) origin does not have, so it cannot be brought level by a fast-forward: %s\n", NR, shortList ; }'
 		return 1
 	fi
 	printf 'ok\n'
@@ -487,7 +486,11 @@ AgentsToolsRoutineStateWrite(){ ## the inbox member, the note, the operation (fo
 		return 1
 	fi
 	## A state write while the routine runs refreshes the lock, as the spawner's own take set it.
-	writeWord="$( LC_ALL=C sed -n '/^state: \(.*\)-running$/{ s/^state: \(.*\)-running$/\1/p; q; }' <<< "$lockFields" )"
+	local writeLine
+	writeWord=""
+	while IFS= read -r writeLine ; do
+		case "$writeLine" in 'state: '*-running) writeWord="${writeLine#state: }" ; writeWord="${writeWord%-running}" ; break ;; esac
+	done <<< "$lockFields"
 	if [ -n "$writeWord" ] ; then
 		local refreshDate
 		type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"

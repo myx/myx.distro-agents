@@ -6,9 +6,7 @@
 ## the session chat calls. Functions only: nothing runs when it is sourced.
 ##
 
-## The conversations and threads the other sources of this wait read, found from agentsWaitCoverSources (the
-## wait's sources, set before it polls) when a post needs them, `?` until then: `<channel>` for a whole
-## conversation, `<channel>:<thread>` for a thread, spaced.
+## What the other sources of this wait read, spaced: <channel> or <channel>:<thread>; `?` until needed.
 agentsWaitCovered=""
 agentsWaitCoverSources=""
 
@@ -60,13 +58,15 @@ AgentsWaitTrackingDropFile(){ ## member, a rendering file
 	type AgentsToolsTrackingDrop > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.TrackingDrop.include"
 	[ -f "$2" ] || return 0
 	AgentsToolsTrackingDrop "$1" < "$2" > "$2.nt" 2> /dev/null || { rm -f "$2.nt" ; return 0 ; }
-	## The drop read as much as it took away: the file stands as it is, unwritten.
-	if cmp -s "$2.nt" "$2" ; then rm -f "$2.nt" ; else mv -f "$2.nt" "$2" ; fi
+	## The drop read as much as it took away: the file stands as it is, unwritten. Compared by the shell, no process.
+	local dropNew="" dropWas=""
+	IFS= read -r -d '' dropNew < "$2.nt" 2> /dev/null || :
+	IFS= read -r -d '' dropWas < "$2" 2> /dev/null || :
+	if [ "$dropNew" = "$dropWas" ] ; then rm -f "$2.nt" ; else mv -f "$2.nt" "$2" ; fi
 	return 0
 }
 
-## Whether Slack ts (or epoch seconds) $1 is strictly newer than $2. Seconds as a number,
-## microseconds as a fixed-width string, never a float -- the AgentsSlackThreadAnswers.awk rule.
+## Whether ts $1 is strictly newer than $2, never compared as a float.
 AgentsWaitTsNewer(){ ## candidate, floor
 	local tsNewerSec="${1%%.*}" tsFloorSec="${2%%.*}" tsNewerFrac="" tsFloorFrac=""
 	case "$1" in *.*) tsNewerFrac="${1#*.}" ;; esac
@@ -89,54 +89,26 @@ AgentsWaitRosterListsUser(){ ## roster, conversation
 	return 1
 }
 
-## The TTL of a source. The timing of a source is a TTL and no interval: Wait loops, and a source whose previous check is
-## still inside its own TTL is skipped on that pass. The TTLs are hardcoded, in seconds, and each is where its source is read:
-##   - the session thread, read into the chat file (AgentsWaitChatTopUp) when no other source of the wait reads it: after 3, and 1
-##     more for every 20 it has been quiet, from its newest message in the file, to 60 at most, so it is looked at ever more
-##     rarely and stays watched;
-##   - the replies to the run's own posts, a post at a time (AgentsWaitRepliesLookRead): 5, backing off linearly to a ceiling of
-##     100 (20 times the base) once quiet reaches 1000 (200 times the base), never past it;
-##   - the tags and mentions, and with them the team channel and the DMs they read (AgentsWaitProbeTagged): 15;
-##   - a scan (AgentsWaitProbeScan): 300, how long an unchanged scan is left to stand. It is no floor on noticing a
-##     message: a wake marker runs the scan at once (THE SCAN IS WOKEN AND NOT ON ITS TTL).
-## The inbox, the board, a file and an ask are read at every pass, and so is a Slack source a caller names, at the divider of its
-## kind (agentsWaitKindEvery, 1): the caller chose where to look. Email has no source of its own in Wait; its TTL, and Trello's, are in the table all the same,
-## for the collection of the sources a scan reads.
+## A source is skipped inside its own TTL; the TTLs are in MAGIC.md, "The Wait includes".
 
-## The order of the round plan: rc 0 where the kept source stands after the new one, its interval
-## longer, or the same and its name later in byte order, which is where `sort -n` over `<interval> <source>` lines placed them.
-AgentsWaitPlanAfter(){ ## kept interval, kept source, new interval, new source
-	local LC_ALL=C
-	[ "$1" -gt "$3" ] 2> /dev/null && return 0
-	[ "$1" -eq "$3" ] 2> /dev/null && [ "$2" \> "$4" ] && return 0
-	return 1
-}
-
-## The immediate sources of a work-duty: its DMs, mentions and tags are read at the DM poll, never on the mentions' own 60 s TTL
-## nor on the slow gap, which grows to 300 s. The poll is 15 s, and that is the longest a message for the member can wait.
-## A plain session keeps every source's own TTL: its own thread and its open asks are its immediate sources, and both are read every round.
+## The immediate sources of a work-duty are read at the DM poll, within 15 seconds.
 agentsWaitImmediateGap=15
 agentsWaitImmediateKinds="dms mentions tagged"
 
-## Advances a stored wait's own floor for one slack:<channel>:<ts>:conversation source, to the ts the session's own
-## floor (AgentsToolsSessionChatFloor, a tool return) just delivered on that same thread -- never backward
-## (AgentsWaitTsNewer), and never where wait/state has no floor line for that exact source already: a source this
-## wait never watched, or a session with no stored wait yet (no --wait-for-input of it ever ran), is left alone, so
-## --wait-continue's "no stored wait" error is never changed by the floor's own side of this fix. Every other line of
-## the file -- sources, addressee, include-own, mode, ttl, and every other source's own floor -- is kept untouched.
+## Advances one stored floor, never backward, and only where the stored wait already holds it.
 AgentsWaitFloorAdvance(){ ## session, source (slack:<channel>:<ts>:conversation), ts
 	local advanceFile advanceTmp advanceCurrent=""
 	[ -n "${MMDAPP:-}" ] || return 0
 	case "$1" in ''|.|..|*/*|*[[:space:]]*) return 0 ;; esac
 	case "$2" in slack:*:conversation) ;; *) return 0 ;; esac
-	case "$3" in ''|*[!0-9.]*) return 0 ;; esac
+	case "$3" in ''|*[!0123456789.]*) return 0 ;; esac
 	advanceFile="$MMDAPP/.local/agents/sessions/$1/wait/state"
 	[ -f "$advanceFile" ] || return 0
-	advanceCurrent="$( LC_ALL=C awk -v want="$2" '$1 == "floor" && $2 == want { print $3 ; exit ; }' "$advanceFile" 2> /dev/null )" || :
+	advanceCurrent="$( LC_ALL=C awk -v wantSource="$2" '$1 == "floor" && $2 == wantSource { print $3 ; exit ; }' "$advanceFile" 2> /dev/null )" || :
 	[ -n "$advanceCurrent" ] || return 0
 	AgentsWaitTsNewer "$3" "$advanceCurrent" || return 0
 	advanceTmp="$( mktemp "$advanceFile.XXXXXX" 2> /dev/null )" || return 0
-	LC_ALL=C awk -v want="$2" -v ts="$3" '$1 == "floor" && $2 == want { $3 = ts ; } { print ; }' "$advanceFile" >| "$advanceTmp" 2> /dev/null \
+	LC_ALL=C awk -v wantSource="$2" -v newTs="$3" '$1 == "floor" && $2 == wantSource { $3 = newTs ; } { print ; }' "$advanceFile" >| "$advanceTmp" 2> /dev/null \
 		&& mv -f "$advanceTmp" "$advanceFile" 2> /dev/null || rm -f "$advanceTmp"
 	return 0
 }
@@ -163,30 +135,21 @@ AgentsWaitPut(){ ## file, text
 	printf '%s' "$2" > "$1"
 }
 
-## What a step of a wait wrote is there when the next step reads it. Where it is not -- the
-## directory was taken from under the wait, or one file of it was -- the wait cannot tell an
-## arrival from nothing: a rendering that is not there differs from every baseline, and was
-## returned as RECEIVED with nothing in it, or its probes failed round after round and the
-## wait stood deaf to its bound. So a step notes the first file it misses (AgentsWaitOwnFile),
-## and the wait ends at once on WAIT-RESULT: ERROR and one line that names it. Nothing that
-## arrived is taken as read by that: no floor moved, and the next wait reads from the same
-## place. A directory that still stands is not removed then: it is kept as it stands, with
-## `kept` saying what was missed and when, and its path is in that line.
+## rc 0 while a step's file is there; the first one missed ends the wait on ERROR.
 AgentsWaitOwnFile(){ ## a file a step of this wait wrote -- rc 0 while it is there
 	[ ! -f "$1" ] || return 0
 	agentsWaitLost="${agentsWaitLost:-$1}"
 	return 1
 }
 
-## A rendering without the person's messages this member was already handed (its seen claim, schedule/seen/<member>/<ts>): a source left with none renders empty and is no arrival.
-## Only a wait that keeps state drops: an asking call and a collect keep to their own records. A section line waits for a message kept under it. Run in the wait's own scope.
+## Drops the person's messages already handed to this member, where the wait keeps state.
 AgentsWaitSeenDrop(){ ## the source's kind, its rendering file
 	case "$1" in slack|replies|mentions|tagged|dms) ;; *) return 0 ;; esac
 	[ -n "$waitMode" ] && [ -z "$waitCollect" ] && [ -z "${MDAT_WAIT_SEEN_OWN:-}" ] && [ -s "$2" ] || return 0
 	local dropLine dropTs dropUser dropHead dropText="" dropPending="" dropSections="yes" dropSkip="" dropKept=0 dropGone=0
 	while IFS= read -r dropLine || [ -n "$dropLine" ] ; do
 		dropHead=""
-		case "$dropLine" in [0-9]*' | '*)
+		case "$dropLine" in [[:digit:]]*' | '*)
 			dropTs="${dropLine%% *}"
 			case "$dropTs" in *[!0123456789.]*|.*|*.|*.*.*) ;; *.*) dropHead="yes" ;; esac
 		;; esac
@@ -218,3 +181,64 @@ AgentsWaitSeenDrop(){ ## the source's kind, its rendering file
 	return 0
 }
 
+## The backoff is measured from the newest activity on what a wait watches, never from the call start alone.
+AgentsWaitNewestActivityInto(){ ## variable, call start (epoch), session id, sources, floors used ("<source>=<ts> ...") -- "<epoch><tab><what>"
+	local actVar="$1"
+	shift
+	local actBest="$1" actWhat="start" actOne actSource actLine actOwn="" actOwnWhere="" actOwnTs="" actOwnSeen=""
+	local actChannel actThread actQts actFollow actRecord
+	for actOne in $4 ; do
+		actOne="${actOne##*=}" ; actOne="${actOne%%.*}"
+		case "$actOne" in ''|*[!0123456789]*) continue ;; esac
+		[ "$actOne" -le "$actBest" ] || { actBest="$actOne" ; actWhat="floor" ; }
+	done
+	type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
+	if [ -n "$2" ] && AgentsOwnPostsHas "$2" ; then
+		actOwn="$( AgentsOwnPostsLast "$2" )"
+		## The record's first line is its latest post, and its first two words are the thread and the ts.
+		actOwnWhere="${actOwn%% *}" ; actOwnTs="${actOwn#* }" ; actOwnTs="${actOwnTs%% *}" ; actOwnTs="${actOwnTs%%.*}"
+		case "$actOwnTs" in ''|*[!0123456789]*) actOwnTs="" ;; esac
+	fi
+	for actSource in $3 ; do
+		## Here and below, a slack source's shape is read past a client: marker.
+		case "${actSource/#slack:client:/slack:}" in
+			slack:*:*:conversation) actOne="${actSource#slack:}" ; [ "${actOne%:conversation}" != "$actOwnWhere" ] || actOwnSeen=1 ;;
+			slack:*:*) [ "${actSource#slack:}" != "$actOwnWhere" ] || actOwnSeen=1 ;;
+			slack:*) actOwnSeen=1 ;;
+			## The replies to the run's own posts carry the reply to any of them.
+			replies:*) actOwnSeen=1 ;;
+			ask:*)
+				AgentsWaitAskRecordInto actRecord "${actSource#ask:}"
+				[ -f "$actRecord" ] || continue
+				actChannel="" actThread="" actQts="" actFollow=""
+				while IFS= read -r actLine ; do
+					case "$actLine" in
+						'channel: '*) actChannel="${actLine#channel: }" ;;
+						'thread-ts: '*) actThread="${actLine#thread-ts: }" ;;
+						'question-ts: '*) actQts="${actLine#question-ts: }" ;;
+						'follow-floor: '*) actFollow="${actLine#follow-floor: }" ;;
+						'# '*) break ;;
+					esac
+				done < "$actRecord"
+				[ "$actChannel:$actThread" != "$actOwnWhere" ] || actOwnSeen=1
+				for actOne in "$actQts" "$actFollow" ; do
+					actOne="${actOne%%.*}"
+					case "$actOne" in ''|*[!0123456789]*) continue ;; esac
+					[ "$actOne" -le "$actBest" ] || { actBest="$actOne" ; actWhat="question" ; }
+				done
+			;;
+		esac
+	done
+	if [ -n "$actOwnSeen" ] && [ -n "$actOwnTs" ] && [ "$actOwnTs" -gt "$actBest" ] ; then
+		actBest="$actOwnTs" ; actWhat="own-post"
+	fi
+	printf -v "$actVar" '%s\t%s' "$actBest" "$actWhat"
+}
+
+## One nap of the default backoff: 5 seconds, plus 1 for every 20 since the newest activity, capped at 300.
+AgentsWaitBackoffNapInto(){ ## variable, now (epoch), newest activity (epoch)
+	local napSeconds=5
+	[ "$2" -le "$3" ] || napSeconds=$(( 5 + ( $2 - $3 ) / 20 ))
+	[ "$napSeconds" -le 300 ] || napSeconds=300
+	printf -v "$1" '%s' "$napSeconds"
+}

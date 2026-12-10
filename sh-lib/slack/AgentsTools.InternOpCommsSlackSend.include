@@ -127,7 +127,8 @@ case "$1" in
 			case "$runDuty" in ''|*/*|.|..) ;; *) runDutyThread="$( AgentsSessionThread "$runDuty" )" || : ;; esac
 			case "$runDutyThread" in [CDG][ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*:[0123456789]*.[0123456789]*) ;; *) runDutyThread="" ;; esac
 			local runFallback=""
-			for runFallback in $( [ "$sendTarget" = session-current ] && printf 'session-parent' ) $runDutyThread human-owner ; do
+			[ "$sendTarget" != session-current ] || runFallback=session-parent
+			for runFallback in $runFallback $runDutyThread human-owner ; do
 				DistroAgentsToolsResolveTarget "$runFallback" "$memberName" > /dev/null 2>&1 && break
 				runFallback=""
 			done
@@ -512,8 +513,8 @@ case "$1" in
 			## The default metadata names the member; an external payload carries no internal identifier.
 			[ "$sendMetadata" != "$defaultMetadata" ] || sendMetadata=""
 		fi
-		local slackMentionMap="" mentionName mentionId
-		for mentionName in $( printf '%s\n' "$sourceText" | LC_ALL=C awk '
+		local slackMentionMap="" mentionName mentionId mentionText=""
+		[[ "$sourceText" != *@* ]] || mentionText="$( printf '%s\n' "$sourceText" | LC_ALL=C awk '
 			{
 				lineRest = $0 ;
 				while ( ( atAt = index( lineRest, "@" ) ) > 0 ) {
@@ -527,7 +528,8 @@ case "$1" in
 					lineRest = substr( lineRest, length( mentionWord ) + 1 ) ;
 				}
 			}
-		' ) ; do
+		' )"
+		for mentionName in $mentionText ; do
 			type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 			AgentsToolsTeamMemberDirectory "$mentionName" > /dev/null || continue
 			## A client has its only Slack account in another workspace, so its id renders wrongly here: it is mapped only as the sender itself in an external send.
@@ -779,9 +781,10 @@ case "$1" in
 					## A contact id is that person's Slack account from its record; none or several is refused, never guessed.
 					if AgentsToolsAssertBareName "$addrWho" "--address-to" slack-send-message 2> /dev/null && ! AgentsToolsTeamMemberDirectory "$addrWho" > /dev/null 2>&1 ; then
 						local addrRecord="" addrIds=""
-						addrRecord="$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsContacts.fn.sh" --contact-record "$addrWho" 2> /dev/null < /dev/null )" || :
+						type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include"
+						addrRecord="$( AgentsToolsContactsRecord --contact-record "$addrWho" 2> /dev/null )" || :
 						if [ -n "$addrRecord" ] ; then
-							addrIds="$( LC_ALL=C sed -n 's/^slack-id: //p' <<< "$addrRecord" | LC_ALL=C tr ', ' '\n\n' | LC_ALL=C sed -n 's/^[^:]*:\(U[A-Z0-9]\{8,\}\)$/\1/p' | LC_ALL=C sort -u )"
+							addrIds="$( LC_ALL=C awk '/^slack-id: / { wordCount = split( substr( $0, 11 ), idWords, /[, ]/ ) ; for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) { idWord = idWords[wordAt] ; if ( sub( /^[^:]*:/, "", idWord ) && idWord ~ /^U[A-Z0-9]+$/ && length( idWord ) >= 9 && ! ( idWord in idSeen ) ) { idSeen[idWord] = 1 ; printf "%s%s", idGap, idWord ; idGap = "\n" ; } } }' <<< "$addrRecord" )"
 							case "$addrIds" in
 								U*[!ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789]*|"")
 									echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --address-to '$addrWho': the contact record holds ${addrIds:+more than one Slack id}${addrIds:-no Slack id}, so the person cannot be addressed here. Nothing was sent. Send it again with --address-to set to their Slack account id, as the user field of their message in --slack-read shows it." >&2
@@ -880,21 +883,18 @@ case "$1" in
 				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --format $sendFormat content failed validate-json (see above)" >&2
 				set +e ; return 1
 			fi
-			case "$( printf '%s' "$blocksJson" | LC_ALL=C awk 'BEGIN{RS="\004" ; } { gsub(/^[ \t\r\n]+/, ""); gsub(/[ \t\r\n]+$/, ""); printf "%s", $0 ; }' )" in
-				'['*']')
-				;;
-				*)
-					echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --format $sendFormat content is valid JSON but not a bare array (must start with '[' and end with ']')" >&2
-					set +e ; return 1
-				;;
-			esac
+			if ! [[ "$blocksJson" =~ ^[[:space:]]*\[.*][[:space:]]*$ ]] ; then
+				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --format $sendFormat content is valid JSON but not a bare array (must start with '[' and end with ']')" >&2
+				set +e ; return 1
+			fi
 		fi
 		## What the session chat file records of this message: the body as it is, before the header Slack shows is put on it.
 		local chatBody="$rawText"
-		if LC_ALL=C grep -q -E '(^|[^@<A-Z0-9])[UW][A-Z0-9]{8,}([^A-Z0-9>]|$)' <<< "$rawText" ; then
+		## A superset of what the scan below takes, so a body with no such word starts no process.
+		if [[ "$rawText" =~ [UW][[:upper:][:digit:]]{8} ]] ; then
 			local bareId bareSaid
 			type AgentsToolsContactsFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include" || return 1
-			for bareId in $( printf '%s\n' "$rawText" | LC_ALL=C grep -o -E '(^|[^@<A-Z0-9])[UW][A-Z0-9]{8,}([^A-Z0-9>]|$)' | LC_ALL=C grep -o -E '[UW][A-Z0-9]{8,}' | sort -u ) ; do
+			for bareId in $( LC_ALL=C awk '{ lineLeft = $0 ; while ( match( lineLeft, /[UW][A-Z0-9]+/ ) ) { if ( RLENGTH >= 9 && ( RSTART == 1 || substr( lineLeft, RSTART - 1, 1 ) !~ /[@<A-Z0-9]/ ) && substr( lineLeft, RSTART + RLENGTH, 1 ) != ">" ) { foundId = substr( lineLeft, RSTART, RLENGTH ) ; if ( ! ( foundId in idSeen ) ) { idSeen[foundId] = 1 ; print foundId ; } } lineLeft = substr( lineLeft, RSTART + RLENGTH ) ; } }' <<< "$rawText" ) ; do
 				bareSaid="$( AgentsToolsContactsFind --find-contact "$bareId" 2> /dev/null | LC_ALL=C awk -F '\t' '$1 == "contact" && ! rowSeen++ { printf "%s%s", $3, ( $4 != "" && $4 != "-" ? ", " $4 : "" ) ; }' )" || :
 				[ -n "$bareSaid" ] || bareSaid="an account with no record"
 				rawText="$( printf '%s\n' "$rawText" | bareSaid="$bareSaid" LC_ALL=C awk -v wantId="$bareId" '
@@ -955,7 +955,9 @@ case "$1" in
 		[ -z "$blocksJson" ] || sendPayload="$sendPayload,\"blocks\":$blocksJson"
 		[ -z "$sendMetadata" ] || [ -n "$updateTs" ] || sendPayload="$sendPayload,\"metadata\":$sendMetadata"
 		sendPayload="$sendPayload}"
-		echo "# $MDSC_CMD --slack-send-message: POST https://slack.com/api/$sendApi using ${sendIdentity} token for $memberName -H 'Authorization: Bearer \$$( AgentsToolsCommsClientKey "$memberName" "$( [ "$sendIdentity" = user ] && printf SLACK_USER_TOKEN || printf SLACK_BOT_TOKEN )" )' -H 'Content-type: application/json' -d '$sendPayload'" >&2
+		local sendTokenKey=SLACK_BOT_TOKEN
+		[ "$sendIdentity" != user ] || sendTokenKey=SLACK_USER_TOKEN
+		echo "# $MDSC_CMD --slack-send-message: POST https://slack.com/api/$sendApi using ${sendIdentity} token for $memberName -H 'Authorization: Bearer \$$( AgentsToolsCommsClientKey "$memberName" "$sendTokenKey" )' -H 'Content-type: application/json' -d '$sendPayload'" >&2
 		local sendToken botTokenSource=""
 		if [ "$sendIdentity" = "user" ] ; then
 			sendToken="$memberUserToken"
@@ -1088,7 +1090,8 @@ case "$1" in
 				rmdir "$sendLogDir/comms-slack-send.migrate.lock" 2>/dev/null || :
 			fi
 			sendLog="$sendLogDir/comms-slack-send.${logStamp:0:4}-${logStamp:4:2}.log"
-			{ mkdir -p "$sendLogDir" && printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$logStamp" "$memberName" "$sendTarget" "$sendChannel" "$sendIdentity" "$1" "$( printf '%s' "$2" | LC_ALL=C tr -c 'A-Za-z0-9_.:=/ -' '_' )" "${logSession:--}" >> "$sendLog" ; } 2>/dev/null \
+			local logReason="${2//[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.:=\/ -]/_}"
+			{ { [ -d "$sendLogDir" ] || mkdir -p "$sendLogDir" ; } && printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$logStamp" "$memberName" "$sendTarget" "$sendChannel" "$sendIdentity" "$1" "$logReason" "${logSession:--}" >> "$sendLog" ; } 2>/dev/null \
 				|| echo "⚠️ WARNING: $MDSC_CMD --slack-send-message: could not append this send's outcome to $sendLog" >&2
 		}
 		AgentsToolsSlackSendChatKeep(){ ## retry|unknown|refused, why
@@ -1099,8 +1102,9 @@ case "$1" in
 			fi
 			if [ "$1" = "retry" ] ; then
 				type AgentsToolsCommsCacheOutboxAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
-				local keepDir=""
-				AgentsToolsCommsCacheSlackDirInto keepDir "$memberName" "$( [ "$sendIdentity" != "bot" ] || printf true )" "$sendChannel" "$threadTs" 2> /dev/null || :
+				local keepDir="" keepAsBot=""
+				[ "$sendIdentity" != "bot" ] || keepAsBot=true
+				AgentsToolsCommsCacheSlackDirInto keepDir "$memberName" "$keepAsBot" "$sendChannel" "$threadTs" 2> /dev/null || :
 				if [ -n "$keepDir" ] && [ -n "${sendChannel:-}" ] \
 					&& AgentsToolsCommsCacheOutboxAppend "$keepDir" "$chatKey" "$chatNo" "$memberName" "$sendIdentity" "$sendApi" "$sendPayload" "" "$postLocalId" ; then
 					return 0
@@ -1141,11 +1145,12 @@ case "$1" in
 			chatKey="${chatRecord%% *}" ; chatNo="${chatRecord##* }"
 		fi
 		## Stored once at post time under a local id; the store's folder is kept, as the link resolves another ts.
-		local postLocalId="" postStoreDir=""
+		local postLocalId="" postStoreDir="" postAsBot=false
+		[ "$sendIdentity" != "bot" ] || postAsBot=true
 		if [ -z "$updateTs" ] && [ -n "${sendChannel:-}" ] ; then
 			type AgentsToolsCommsCachePostStore > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
-			AgentsToolsCommsCacheSlackDirInto postStoreDir "$memberName" "$( [ "$sendIdentity" = "bot" ] && printf true || printf false )" "$sendChannel" "${threadTs:-}" 2> /dev/null || postStoreDir=""
-			[ -z "$postStoreDir" ] || postLocalId="$( AgentsToolsCommsCachePostStore "$postStoreDir" "$memberName" "$chatBody" "${threadTs:+$sendChannel:$threadTs}" "$( [ "$sendIdentity" = "bot" ] && printf true || printf false )" 2> /dev/null )" || :
+			AgentsToolsCommsCacheSlackDirInto postStoreDir "$memberName" "$postAsBot" "$sendChannel" "${threadTs:-}" 2> /dev/null || postStoreDir=""
+			[ -z "$postStoreDir" ] || postLocalId="$( AgentsToolsCommsCachePostStore "$postStoreDir" "$memberName" "$chatBody" "${threadTs:+$sendChannel:$threadTs}" "$postAsBot" 2> /dev/null )" || :
 		fi
 		## A message into another session's thread is copied into its chat first: our organisation only, never an edit.
 		local chatCopies=""
@@ -1168,7 +1173,7 @@ case "$1" in
 				## The comms cache outbox of the thread's channel, else the session's own outbox.
 				type AgentsToolsCommsCacheOutboxAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
 				if AgentsToolsCommsClientSide "$memberName" \
-					|| ! AgentsToolsCommsCacheSlackDirInto asyncDir "$memberName" "$( [ "$sendIdentity" = "bot" ] && printf true || printf false )" "$sendChannel" "$threadTs" \
+					|| ! AgentsToolsCommsCacheSlackDirInto asyncDir "$memberName" "$postAsBot" "$sendChannel" "$threadTs" \
 					|| ! AgentsToolsCommsCacheOutboxAppend "$asyncDir" "$chatKey" "$chatNo" "$memberName" "$sendIdentity" "$sendApi" "$sendPayload" "" "$postLocalId" ; then
 					AgentsToolsSlackSendChatKeep retry "queued for the comms reader: an async post to the session thread"
 				fi
@@ -1214,12 +1219,12 @@ case "$1" in
 				fi
 			;;
 		esac
-		local sendResponse sendAttempt=1 maxAttempts=5 sendBackoff=2 sendDone="false" joinAttempted="false" identitySwapped="false" permanentVerdict="" sendRc sendUnknown=""
+		local sendResponse sendAttempt=1 maxAttempts=5 sendBackoff=2 sendDone="false" joinAttempted="false" identitySwapped="false" permanentVerdict="" sendRc sendUnknown="" sendError=""
 		while [ "$sendAttempt" -le "$maxAttempts" ] ; do
 			## The body travels in a file, never argv, which a long message outgrows; stdin is the header's.
 			sendRc=0
 			## 200, above curl's own exit codes, is this machine failing before curl ran: nothing was sent, and it is said as such.
-			sendResponse="$( mkdir -p "$MMDAPP/.local/temp" && bodyFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-send.XXXXXX" )" || exit 200
+			sendResponse="$( { [ -d "$MMDAPP/.local/temp" ] || mkdir -p "$MMDAPP/.local/temp" ; } && bodyFile="$( mktemp "$MMDAPP/.local/temp/mdat-slack-send.XXXXXX" )" || exit 200
 				trap 'rm -f "$bodyFile"' EXIT
 				printf '%s' "$sendPayload" > "$bodyFile" || exit 200
 				curl -sS --connect-timeout 10 --max-time 120 -X POST "https://slack.com/api/$sendApi" \
@@ -1245,6 +1250,9 @@ case "$1" in
 					break
 				;;
 			esac
+			## Slack's own error word, for the lines below; empty where it gave none.
+			sendError=""
+			case "$sendResponse" in *'"error":"'*) sendError="${sendResponse#*'"error":"'}" ; sendError="${sendError%%'"'*}" ;; esac
 			## Slack's answer to an edit is a verdict: only a rate limit is retried.
 			if [ -n "$updateTs" ] ; then
 				case "$sendResponse" in
@@ -1345,7 +1353,7 @@ case "$1" in
 				*'"error":"ratelimited"'*|*'"error":"rate_limited"'*) ;;
 				## Any other answer of Slack is its verdict, said once and not retried.
 				*'"ok":false'*)
-					permanentVerdict="Slack answered and refused it ($( LC_ALL=C sed -n '/.*"error":"\([a-z_]*\)".*/{ s/.*"error":"\([a-z_]*\)".*/\1/p; q; }' <<< "$sendResponse" ))"
+					permanentVerdict="Slack answered and refused it ($sendError)"
 					echo "# $MDSC_CMD --slack-send-message: $permanentVerdict -- not retried, only a rate limit is tried again -- $sendResponse" >&2
 					break
 				;;
@@ -1406,13 +1414,18 @@ case "$1" in
 			## The ts is recorded against the post's local id.
 			if [ -n "$postLocalId" ] && [ -n "$sentTs" ] ; then
 				type AgentsToolsCommsCachePostLink > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsCache.include"
-				[ -n "$postStoreDir" ] || AgentsToolsCommsCacheSlackDirInto postStoreDir "$memberName" "$( [ "$sendIdentity" = "bot" ] && printf true || printf false )" "${sentChannel#client:}" "${sentThreadTs:-}" 2> /dev/null || :
+				## Set again: a swap above may have changed the identity.
+				postAsBot=false
+				[ "$sendIdentity" != "bot" ] || postAsBot=true
+				[ -n "$postStoreDir" ] || AgentsToolsCommsCacheSlackDirInto postStoreDir "$memberName" "$postAsBot" "${sentChannel#client:}" "${sentThreadTs:-}" 2> /dev/null || :
 				[ -z "$postStoreDir" ] || AgentsToolsCommsCachePostLink "$postStoreDir" "$memberName" "$postLocalId" "" "$sentTs" "$chatBody" || :
 			fi
 			## Its copies in the receiving sessions' files take the same ts, and keep their thread (AgentsToolsSessionChatDeliverStamp).
 			type AgentsToolsSessionChatDeliverStamp > /dev/null 2>&1 || [ -z "$chatCopies" ] || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChatCopies.include"
 			[ -z "$chatCopies" ] || [ -z "$sentTs" ] || AgentsToolsSessionChatDeliverStamp "$chatCopies" "$sentTs" 2> /dev/null || :
-			AgentsToolsSlackSendLogLine ok "$( [ -n "$updateTs" ] && printf 'edited' || printf 'posted' ) ts=$sentTs"
+			local sentVerb=posted
+			[ -z "$updateTs" ] || sentVerb=edited
+			AgentsToolsSlackSendLogLine ok "$sentVerb ts=$sentTs"
 			if [ -n "$wakeMember$addressedMembers" ] && [ -z "$updateTs" ] ; then
 				type AgentsToolsWakeTouch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.WakeMarker.include"
 				[ -z "$wakeMember" ] || AgentsToolsWakeTouch "$wakeMember" "$memberName" || :
@@ -1433,7 +1446,7 @@ case "$1" in
 				AgentsToolsSlackSendLogLine failed "unknown whether edited: $sendUnknown"
 			else
 				echo "⛔ ERROR: $MDSC_CMD --slack-send-message: the message $sendChannel:$updateTs was NOT edited -- ${permanentVerdict:-Slack did not confirm after $maxAttempts attempts}. It stands as it was: an edit is not queued, and no email is sent." >&2
-				AgentsToolsSlackSendLogLine failed "not edited: ${permanentVerdict:-no ok:true after $maxAttempts attempts} error=$( LC_ALL=C sed -n '/.*"error":"\([a-z_]*\)".*/{ s/.*"error":"\([a-z_]*\)".*/\1/p; q; }' <<< "$sendResponse" )"
+				AgentsToolsSlackSendLogLine failed "not edited: ${permanentVerdict:-no ok:true after $maxAttempts attempts} error=$sendError"
 			fi
 			set +e ; return 1
 		fi
@@ -1445,11 +1458,11 @@ case "$1" in
 		fi
 		if [ -n "$permanentVerdict" ] ; then
 			echo "⛔ ERROR: $MDSC_CMD --slack-send-message: nothing was posted -- $permanentVerdict. Slack answered, so comms are not stuck and no email is sent." >&2
-			AgentsToolsSlackSendLogLine failed "not posted: $permanentVerdict error=$( LC_ALL=C sed -n '/.*"error":"\([a-z_]*\)".*/{ s/.*"error":"\([a-z_]*\)".*/\1/p; q; }' <<< "$sendResponse" )"
+			AgentsToolsSlackSendLogLine failed "not posted: $permanentVerdict error=$sendError"
 			AgentsToolsSlackSendChatKeep refused "$permanentVerdict"
 			set +e ; return 1
 		fi
-		AgentsToolsSlackSendLogLine failed "not posted: no ok:true after $maxAttempts attempts error=$( LC_ALL=C sed -n '/.*"error":"\([a-z_]*\)".*/{ s/.*"error":"\([a-z_]*\)".*/\1/p; q; }' <<< "$sendResponse" )"
+		AgentsToolsSlackSendLogLine failed "not posted: no ok:true after $maxAttempts attempts error=$sendError"
 		AgentsToolsSlackSendChatKeep retry "no ok:true after $maxAttempts attempts"
 		echo "⛔ $MDSC_CMD --slack-send-message: Slack did not confirm after $maxAttempts attempts -- notifying by email that Slack comms are stuck" >&2
 		local fallbackUser

@@ -163,7 +163,7 @@ for rigEntry in "$MDLT_ORIGIN"/* ; do [ "${rigEntry##*/}" = myx ] || rigCopyTree
 for rigEntry in "$MDLT_ORIGIN"/myx/* ; do [ "${rigEntry##*/}" = myx.distro-agents ] || rigCopyTree "$rigEntry" "$rigOrigin/myx/${rigEntry##*/}" ; done
 for rigEntry in "$rigPackage"/* ; do
 	case "${rigEntry##*/}" in
-		sh-lib|sh-scripts) ( cd "$rigPackage" && tar cf - "${rigEntry##*/}" ) | ( cd "$rigOrigin/myx/myx.distro-agents" && tar xf - ) || rigRefuse "the package could not be copied for the marked run" ;;
+		sh-lib|sh-scripts) rigCopyTree "$rigEntry" "$rigOrigin/myx/myx.distro-agents/${rigEntry##*/}" || rigRefuse "the package could not be copied for the marked run" ;;
 		*) rigCopyTree "$rigEntry" "$rigOrigin/myx/myx.distro-agents/${rigEntry##*/}" ;;
 	esac
 done

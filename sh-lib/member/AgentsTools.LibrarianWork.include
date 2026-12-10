@@ -50,14 +50,16 @@ AgentsToolsLibrarianInput(){ ## op, mode (--from-stdin|--from-file), path (for -
 
 ## One line of free text, as a frontmatter value: line breaks and tabs made spaces, runs of spaces one, ends trimmed.
 AgentsToolsLibrarianOneLine(){ ## text
-	printf '%s' "$1" | LC_ALL=C tr '\n\r\t' '   ' | LC_ALL=C tr -s ' ' | LC_ALL=C sed -e 's/^ //' -e 's/ $//'
+	local oneLine
+	oneLine="$( printf '%s' "$1" | LC_ALL=C tr -s ' \n\r\t' ' ' )" ; oneLine="${oneLine# }"
+	printf '%s' "${oneLine% }"
 }
 
 ## The checksum of a file as the queue records it, `sha256:<hex>`.
 AgentsToolsLibrarianSum(){ ## file
 	local sumHex=""
-	if command -v shasum > /dev/null 2>&1 ; then sumHex="$( shasum -a 256 "$1" 2> /dev/null | LC_ALL=C cut -d ' ' -f 1 )"
-	elif command -v sha256sum > /dev/null 2>&1 ; then sumHex="$( sha256sum "$1" 2> /dev/null | LC_ALL=C cut -d ' ' -f 1 )"
+	if command -v shasum > /dev/null 2>&1 ; then sumHex="$( shasum -a 256 "$1" 2> /dev/null )" || : ; sumHex="${sumHex%% *}"
+	elif command -v sha256sum > /dev/null 2>&1 ; then sumHex="$( sha256sum "$1" 2> /dev/null )" || : ; sumHex="${sumHex%% *}"
 	fi
 	[ -n "$sumHex" ] || return 1
 	printf 'sha256:%s' "$sumHex"
@@ -141,8 +143,8 @@ AgentsToolsLibrarianSkillsetCore(){ ## op, team-member, pathname, producer, prod
 	upReason="$( AgentsToolsLibrarianPathCheck "$upPath" )" || { echo "$MDSC_CMD: ⛔ ERROR: $upOp: $upReason" >&2 ; return 1 ; }
 	AgentsToolsLibrarianCaller "$upOp" librarian > /dev/null || return 1
 	## learning: the librarian changes the skillset when learning is on, and offers proposals when it is not
-	case "$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --current-flags 2> /dev/null | LC_ALL=C sed -n 's/^learning: //p' )" in
-		yes*) ;;
+	case $'\n'"$( "$BASH" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsDispatcher.fn.sh" --current-flags 2> /dev/null )" in
+		*$'\nlearning: yes'*) ;;
 		*)
 			echo "$MDSC_CMD: ⛔ ERROR: $upOp: learning is off, so the librarian offers proposals and changes no skillset file: file this change as an inquiry-* to magic-coordinator, its text labelled (draft), for the quorum of the file's maintainers (magic-team.armed.md); nothing was saved" >&2
 			return 1
@@ -385,7 +387,7 @@ AgentsToolsLibrarianRequestUpdate(){ ## the operation, its arguments...
 		echo "$MDSC_CMD: ⛔ ERROR: $reqOp: the request could not be filled from its template (tooling-note.post.format.md, Librarian/update-request) -- nothing was filed" >&2
 		return 1
 	fi
-	reqTail="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' | LC_ALL=C cut -c1-8 )"
+	reqTail="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )" ; reqTail="${reqTail:0:8}"
 	reqName="inquiry-$( date -u +%Y%m%dT%H%MZ )-update-$reqKind-${reqTail:-$RANDOM$RANDOM}.md"
 	reqSent="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" || { rm -f "$reqDetail" "$reqOldPath" "$reqNewPath" ; return 1 ; }
 	{
@@ -424,7 +426,8 @@ AgentsToolsLibrarianQueueTake(){ ## the operation
 	local takeFile takeCount takeNo=0 takeList
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: MDAT_DATA_ROOT is not set" >&2 ; return 1 ; }
 	takeList="$( AgentsToolsLibrarianWaiting )"
-	takeCount="$( awk '$0 != "" { rowCount++ ; } END { print rowCount + 0 ; }' <<< "$takeList" )" || takeCount=0
+	takeCount=0
+	while IFS= read -r takeFile ; do [ -z "$takeFile" ] || takeCount=$(( takeCount + 1 )) ; done <<< "$takeList"
 	printf 'UPDATE-BATCH: %s request(s) waiting\n' "$takeCount"
 	while IFS= read -r takeFile ; do
 		[ -n "$takeFile" ] || continue
@@ -454,7 +457,7 @@ AgentsToolsLibrarianProduceText(){ ## target file, op, request file
 
 ## The text of a concrete-edit request, for its apply: the file as it is, its old string replaced by the new one, the old string being in it once.
 AgentsToolsLibrarianProduceEdit(){ ## target file, op, request file
-	local editOld editNew editOut editCount
+	local editOld editNew editOut editCount editOldText="" editNewText=""
 	[ -f "$1" ] || { echo "$MDSC_CMD: ⛔ ERROR: $2: the file to edit is not there: $1 -- nothing was saved" >&2 ; return 1 ; }
 	if LC_ALL=C grep -q $'\001' "$1" ; then echo "$MDSC_CMD: ⛔ ERROR: $2: the file holds a control character the edit cannot work around -- nothing was saved" >&2 ; return 1 ; fi
 	mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
@@ -464,7 +467,9 @@ AgentsToolsLibrarianProduceEdit(){ ## target file, op, request file
 		echo "$MDSC_CMD: ⛔ ERROR: $2: the request holds no old and new string -- nothing was saved" >&2
 		return 1
 	fi
-	editCount="$( AGENTS_LIB_OLD="$( cat "$editOld" ; printf x )" LC_ALL=C awk 'BEGIN { RS = "\001" ; oldText = ENVIRON["AGENTS_LIB_OLD"] ; oldText = substr( oldText, 1, length( oldText ) - 1 ) ; } { restText = $0 ; while ( ( matchAt = index( restText, oldText ) ) > 0 ) { matchCount++ ; restText = substr( restText, matchAt + length( oldText ) ) ; } ; } END { print matchCount + 0 ; }' "$1" )"
+	IFS= read -r -d '' editOldText < "$editOld" || :
+	IFS= read -r -d '' editNewText < "$editNew" || :
+	editCount="$( AGENTS_LIB_OLD="${editOldText}x" LC_ALL=C awk 'BEGIN { RS = "\001" ; oldText = ENVIRON["AGENTS_LIB_OLD"] ; oldText = substr( oldText, 1, length( oldText ) - 1 ) ; } { restText = $0 ; while ( ( matchAt = index( restText, oldText ) ) > 0 ) { matchCount++ ; restText = substr( restText, matchAt + length( oldText ) ) ; } ; } END { print matchCount + 0 ; }' "$1" )"
 	if [ "$editCount" != 1 ] ; then
 		rm -f "$editOld" "$editNew" "$editOut"
 		if [ "$editCount" = 0 ] ; then echo "$MDSC_CMD: ⛔ ERROR: $2: the old string is not in the file as it is now -- nothing was saved" >&2
@@ -472,7 +477,7 @@ AgentsToolsLibrarianProduceEdit(){ ## target file, op, request file
 		fi
 		return 1
 	fi
-	AGENTS_LIB_OLD="$( cat "$editOld" ; printf x )" AGENTS_LIB_NEW="$( cat "$editNew" ; printf x )" LC_ALL=C awk '
+	AGENTS_LIB_OLD="${editOldText}x" AGENTS_LIB_NEW="${editNewText}x" LC_ALL=C awk '
 		BEGIN { RS = "\001" ; oldText = ENVIRON["AGENTS_LIB_OLD"] ; oldText = substr( oldText, 1, length( oldText ) - 1 ) ; newText = ENVIRON["AGENTS_LIB_NEW"] ; newText = substr( newText, 1, length( newText ) - 1 ) ; }
 		{ matchAt = index( $0, oldText ) ; printf "%s%s%s", substr( $0, 1, matchAt - 1 ), newText, substr( $0, matchAt + length( oldText ) ) ; }
 	' "$1" > "$editOut"
@@ -583,7 +588,8 @@ AgentsToolsLibrarianQueueDone(){ ## the operation, its arguments...
 				return 1
 			fi
 			[ -z "$doneOut" ] || printf '%s\n' "$doneOut"
-			doneSaid="$( LC_ALL=C sed -n '/^OK: wrote /{ s/^OK: wrote //p; q; }' <<< "$doneOut" )"
+			doneSaid=""
+			case $'\n'"$doneOut" in *$'\nOK: wrote '*) doneSaid=$'\n'"$doneOut" ; doneSaid="${doneSaid#*$'\nOK: wrote '}" ; doneSaid="${doneSaid%%$'\n'*}" ;; esac
 			AgentsToolsLibrarianClose "$doneOp" "$doneName" applied "wrote ${doneSaid:-the file}"
 		;;
 	esac
@@ -686,7 +692,7 @@ AgentsToolsLibrarianDocDrift(){ ## the operation, its arguments...
 				driftRc=1
 				continue
 			fi
-			driftTail="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' | LC_ALL=C cut -c1-8 )"
+			driftTail="$( uuidgen 2> /dev/null | LC_ALL=C tr 'ABCDEF' 'abcdef' )" ; driftTail="${driftTail:0:8}"
 			driftName="inquiry-$( date -u +%Y%m%dT%H%MZ )-update-document-${driftTail:-$RANDOM$RANDOM}.md"
 			mkdir -p "$MMDAPP/.local/temp" 2> /dev/null
 			driftSent="$( mktemp "$MMDAPP/.local/temp/agent-librarian-tools.XXXXXX" )" || { driftRc=1 ; continue ; }

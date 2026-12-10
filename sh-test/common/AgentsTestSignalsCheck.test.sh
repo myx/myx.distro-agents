@@ -166,7 +166,7 @@ rigAssert "a watchdog in a subshell signals what was noted before it was started
 
 echo "-- 1f. when a process began is read by the tooling's own reading, and by no second one --"
 rigAssert "the helper reads it through AgentsToolsRunProcessesBegan of the tooling, and names no start column of ps itself" \
-	"$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHelper" | LC_ALL=C grep -c -F 'AgentsToolsRunProcessesBegan' ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHelper" | LC_ALL=C grep -c -e 'lstart' -e 'etime' -e 'start_time' )" "2 0"
+	"$( LC_ALL=C awk '/^[[:space:]]*#/ { next ; } /AgentsToolsRunProcessesBegan/ { readCount++ ; } /lstart|etime|start_time/ { columnCount++ ; } END { printf "%d %d", readCount, columnCount ; }' "$rigHelper" )" "2 0"
 rigAssert "that reading stands in the tooling" "$( LC_ALL=C grep -c '^AgentsToolsRunProcessesBegan(){' "$rigPackage"/sh-lib/*/AgentsTools.RunProcessesBegan.include )" 1
 rigAssert "and nothing of the tooling is defined in the check that sourced the helper" "$( type AgentsToolsRunProcessesBegan > /dev/null 2>&1 && echo defined || echo not-defined )" "not-defined"
 
@@ -227,8 +227,6 @@ printf '%s\n' \
 		'comms/AgentsSlackJsonReadTimeCheck.test.sh|1|kill -9 "$timedPid" 2> /dev/null|@probed' \
 		'comms/AgentsSlackJsonReadTimeCheck.test.sh|2|pkill -f "$rigSleep" 2> /dev/null|@own-path' \
 		'harness/AgentsHarnessAskForgedMarkCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed' \
-		'harness/AgentsHarnessAskFormsCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed' \
-		'harness/AgentsHarnessAskFormsCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed' \
 		'harness/AgentsHarnessAskMemberSenderCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed' \
 		'harness/AgentsHarnessAskMemberSenderCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed' \
 		'harness/AgentsHarnessAskNumberedReplyCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed' \
@@ -263,8 +261,6 @@ printf '%s\n' \
 		'harness/AgentsHarnessPermissionSetAskCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed' \
 		'harness/AgentsHarnessProposeApproveCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed' \
 		'harness/AgentsHarnessProposeApproveCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed' \
-		'harness/AgentsHarnessWaitCheck.test.sh|2|kill -TERM "$opPid"|@probed' \
-		'harness/AgentsHarnessWaitCheck.test.sh|2|kill -KILL "$opPid"|@probed' \
 		'harness/AgentsHarnessWaitCheck.test.sh|2|kill -TERM "$opWatchPid"|@own-watch' \
 		'manager/AgentsManagerSessionKillCheck.test.sh|1|kill -KILL "$cleanPid"|@kept-start' \
 		'manager/AgentsManagerSessionKillCheck.test.sh|1|kill -TERM "$( rigPid run-hard )"|a stand-in started seconds before, which has just said it is ready and stays five minutes; the TERM it ignores is the control of the scenario' \
@@ -616,7 +612,7 @@ rigGuard(){ ## list file, then the files
 ## All of sh-test but the helper and this check, whose list and controls are texts of signals; its own path is resolved.
 case "$0" in */*) rigSelf="$( cd "${0%/*}" && pwd -P )/${0##*/}" ;; *) rigSelf="$( pwd -P )/$0" ;; esac
 rigSelf="${rigSelf#"$( cd "$rigTest" && pwd -P )"/}"
-( cd "$rigTest" && find . -type f | LC_ALL=C sed 's|^\./||' | LC_ALL=C grep -v -x -F -e 'check-fixtures/rig-processes.include.sh' -e "$rigSelf" | LC_ALL=C sort ) > "$rigTmp/files"
+( cd "$rigTest" && find . -type f | LC_ALL=C awk -v selfPath="$rigSelf" '{ sub( /^\.\//, "" ) ; } $0 != "check-fixtures/rig-processes.include.sh" && $0 != selfPath' | LC_ALL=C sort ) > "$rigTmp/files"
 rigAssert "control: the files of sh-test are read, the runner, the fixtures and the checks among them, and none has a space in its name" \
 	"$( [ "$( wc -l < "$rigTmp/files" )" -ge 200 ] && echo many ) $( LC_ALL=C grep -c -x -e 'AgentsRunTests\.sh' -e 'check-fixtures/manager-screen\.driver\.py' -e 'check-fixtures/AgentsHarnessHooks\.legacy\.sh' -e '.*/AgentsReviewFlowCheck\.test\.sh' "$rigTmp/files" || : ) $( LC_ALL=C grep -c ' ' "$rigTmp/files" || : )" "many 4 0"
 rigGuardOut="$( cd "$rigTest" && rigGuard "$rigTmp/list" $( < "$rigTmp/files" ) )"

@@ -20,7 +20,7 @@
 				local heldBy=""
 				heldBy="$( LC_ALL=C awk 'index( $0, "process: " ) == 1 { print substr( $0, 10 ) ; exit ; }' "$waitDirKept/.held" 2> /dev/null )" || :
 				case "$heldBy" in
-					[0-9]*' '*) [ -z "$( printf '%s\n' "${heldBy%% *}" | AgentsToolsRunProcessesBegan 2> /dev/null | LC_ALL=C awk -v want="$heldBy" '$0 == want' )" ] || waitDirKept="" ;;
+					[[:digit:]]*' '*) [ -z "$( printf '%s\n' "${heldBy%% *}" | AgentsToolsRunProcessesBegan 2> /dev/null | LC_ALL=C awk -v want="$heldBy" '$0 == want' )" ] || waitDirKept="" ;;
 				esac
 			fi
 		fi
@@ -70,7 +70,8 @@
 			[ -n "$roundPlanTtl" ] || AgentsToolsSourceTtlInto roundPlanTtl "$roundPlanSource"
 			case "$roundPlanTtl" in ''|*[!0123456789]*) roundPlanTtl=0 ;; esac
 			roundPlanAt="$roundPlanCount"
-			while [ "$roundPlanAt" -gt 0 ] && AgentsWaitPlanAfter "${roundPlanTtls[$(( roundPlanAt - 1 ))]}" "${roundPlanNames[$(( roundPlanAt - 1 ))]}" "$roundPlanTtl" "$roundPlanSource" ; do
+			## A kept source stands after the new one where its interval is longer, or the same and its name later in byte order.
+			while [ "$roundPlanAt" -gt 0 ] && { [ "${roundPlanTtls[$(( roundPlanAt - 1 ))]}" -gt "$roundPlanTtl" ] 2> /dev/null || { [ "${roundPlanTtls[$(( roundPlanAt - 1 ))]}" -eq "$roundPlanTtl" ] 2> /dev/null && [ "${roundPlanNames[$(( roundPlanAt - 1 ))]}" \> "$roundPlanSource" ] ; } ; } ; do
 				roundPlanTtls[$roundPlanAt]="${roundPlanTtls[$(( roundPlanAt - 1 ))]}" ; roundPlanNames[$roundPlanAt]="${roundPlanNames[$(( roundPlanAt - 1 ))]}"
 				roundPlanAt=$(( roundPlanAt - 1 ))
 			done
@@ -229,6 +230,8 @@
 		local waitReadBoundBase="${MDAT_SLACK_READ_BOUND_SECONDS:-120}"
 		case "$waitReadBoundBase" in ''|*[!0123456789]*) waitReadBoundBase=120 ;; esac
 		local waitRound=0 waitOutcome="TIMEOUT" waitHits=""
+		## This wait's own: a process that runs several waits never carries one wait's answer into the next.
+		local waitCacheOnly="" waitProbedDirty="" waitProbedFlushedAt=""
 		local waitProbeFailures="" waitReadSources="" waitRemindNext=0 waitProbedAt=() waitDeferred="" waitReturned="" waitPermissionErrors="" waitDetachedTask=""
 		## The TTL holds across Waits. A source is checked only once its TTL has passed since any Wait of the session last checked it.
 		local waitProbedFile="" probedSource probedAt probedIndex=0 probedLines="" probedName probedWhen

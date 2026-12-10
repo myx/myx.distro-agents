@@ -3,17 +3,13 @@
 
 ## AgentsHarnessAsk.include: the ask tools, pending replies and escalations. Sourced by AgentsUniversalHarness.sh, definitions only.
 
-## The parts of the ask tools, one file per concern (AgentsHarnessAsk*.include), each loaded by a function it defines: the harness
-## stubs only the tool functions of this file, never a function of a part.
+## The parts of the ask tools, one file per concern; the harness stubs only the tool functions of this file, never one of a part.
 type AgentsHarnessPendingReplyOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPending.include"
 type AgentsHarnessAskPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.include"
 type AgentsHarnessAskAct > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskRevise.include"
 type AgentsHarnessAskSessionArrivals > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskResolve.include"
 
-## One call of a tool that asks. The name it was called by picks its row
-## (AgentsTools.AskPost.include), which presets the kind, and the one ask function below
-## runs it. A tool that presets its kind takes the parameters it declares, and the dispatcher refuses any other (AgentsHarnessRunTool).
-## A second name, with no preset, takes kind as a parameter, and every parameter.
+## One tool call that asks: the called name picks its row (AgentsTools.AskPost.include), which presets the kind.
 AgentsHarnessAskCall(){ ## the tool name as called
 	type AgentsToolsAskToolRow > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 	local callKind="${harnessArgV_kind}"
@@ -45,10 +41,7 @@ AgentsHarnessToolRequestPermission(){ AgentsHarnessAskCall RequestPermission ; }
 ## And the fifth: a proposal put to the human-owner, the coordinator's alone.
 AgentsHarnessToolProposeApprove(){ AgentsHarnessAskCall ProposeApprove ; }
 
-## How a tool that asks is announced: the question, then the conversation on its own line.
-## A question and a target on one line push each other off the terminal, and this call may
-## hold the run for minutes, so what it is waiting on has to be visible. Sets the caller's
-## announce* fields.
+## The question, then the conversation on its own line, so what a long call waits on stays visible; sets announce* fields.
 AgentsHarnessAskAnnounce(){
 	announceIcon="❔"
 	AgentsHarnessTruncateArgInto "${harnessArgV_to}" ; announcePath="$harnessTruncated"
@@ -71,8 +64,7 @@ AgentsHarnessAsk(){
 	## Free text is the form of a question with no select, so `text` names it too.
 	[ "$toolSelect" != "text" ] || toolSelect=""
 	AgentsHarnessAskPost || :
-	## On a question already asked: the asker withdraws it, or closes its decision by its own
-	## readback of the reply. Each through the team operation that owns it; nothing is waited on.
+	## On a question already asked: withdraw it, or close it by the readback of the asker; nothing is waited on.
 	if [ -n "$toolReadback$toolWithdraw" ] ; then
 		AgentsHarnessAskAct "$toolPendingId" "$toolReadback" "$toolWithdraw" "$toolUnderstood"
 		return 0
@@ -91,13 +83,10 @@ AgentsHarnessAsk(){
 	local askSelfIds=" " askRecordOnly="" askSessionWait="" askOthers="" askOwnRead="" askUnreadRetry=""
 	local askSession="" askRefusedTool="" askRefusedTarget="" askRefusedOwner="" askRefusedCall="" askRefusedFolder="" askRefusedProject=""
 	local askTag="" askKey="" askWhere="" askDupId="" askDupOwner="" askDupSession="" askLock="" askRoutine=""
-	## A re-wait: the question is already posted and recorded, so everything it is judged
-	## against comes from its open record, and nothing is posted again.
+	## A re-wait: everything comes from the open record and nothing is posted again.
 	if [ -n "$toolPendingId" ] ; then
 		local rewaitRecord="" rewaitStatus="" rewaitSession="" rewaitLine
-		## A closed record is retained, not deleted: it moves into pending/closed/
-		## (AgentsTools.InternOpPendingReply.include). Both are resolved here, so a closed one is
-		## told as closed rather than as a record this workspace never had -- and is not waited on.
+		## A closed record moves to pending/closed/, so both places are resolved; the questions store too.
 		type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 		## The questions store, where an authority ask (a contact's tier) is kept, is resolved too (AgentsToolsPendingRecordPathInto).
 		if AgentsHarnessBareName "$toolPendingId" ; then
@@ -132,8 +121,7 @@ AgentsHarnessAsk(){
 			printf 'ERROR: %s: pending reply %s belongs to session %s, not this one, so this session may not wait on it. Nothing was posted.\n' "$harnessAskName" "$toolPendingId" "$rewaitSession" ; return 0
 		fi
 		if [ "$rewaitStatus" != "reply-pending" ] ; then
-			## A change to a proposal whose root carries its verdict gets the verdict given back, as it does while the record is open: the record of
-			## a verdict is closed already, so it is asked here as well, before the record is told closed.
+			## A change to a closed proposal whose root carries its verdict gets that verdict back.
 			case "$toolRevise" in
 				''|false|0|no) ;;
 				*) if [ "$toolKind" = "proposal" ] ; then AgentsHarnessAskProposalVerdict "$toolPendingId" || return 0 ; fi ;;
@@ -158,9 +146,7 @@ AgentsHarnessAsk(){
 	else
 	## A proposal opens a thread of its own: to the human-owner, unless a conversation is named.
 	[ "$toolKind" != "proposal" ] || [ -n "$toolTo" ] || toolTo="human-owner"
-	## A permission asked with entries is a Permission set of the asking member, for its task
-	## (below): the human-owner's to answer, in the bot's conversation with him, as every set
-	## is, whoever the call names. Entries go with a permission and nothing else.
+	## A permission asked with entries is a Permission set, always the human-owner who answers it.
 	local askSetNote=""
 	if [ -n "$toolEntries" ] ; then
 		if [ "$toolKind" != "permission" ] ; then
@@ -172,10 +158,7 @@ AgentsHarnessAsk(){
 		esac
 		toolTo="human-owner" ; toolAddressTo="human-owner"
 	fi
-	## No target and no party named: asked where this run reports to (AgentsToolsRunRoute), the
-	## one address its questions and escalations go to: a session in its thread, addressed to its
-	## member; a member as a member is asked (below); a person, the human-owner. A session with no
-	## spawn record of its own keeps the default below.
+	## With no target and no party, asked where the run reports to (AgentsToolsRunRoute).
 	if [ -z "$toolTo" ] && [ -z "$toolAddressTo" ] ; then
 		local askRouteRecord="" askRouteTo=""
 		if AgentsSessionRunRecordInto askRouteRecord "${MDAT_SPAWN_SESSION_ID:-}" ; then
@@ -204,13 +187,9 @@ AgentsHarnessAsk(){
 			esac
 		fi
 	fi
-	## No target named: default to this session's own coworking thread, where one
-	## exists -- same rule and same reason as SendMessage's own default. An ad-hoc/
-	## solo spawn holding none keeps the explicit-target requirement.
+	## With no target, the own coworking thread of the session; a session with none needs a target.
 	if [ -z "$toolTo" ] ; then
-		## THE ONE RULE THAT ANSWERS THIS, the send path's too: the tier the session recorded, else its kind rule. So a
-		## `private` session's question lands in the private conversation, and a `public` one is refused there. Its
-		## refusal is the member's, and it names the contacts route, so it is never swallowed here.
+		## The one target rule of the send path: a refusal is the member's and is never swallowed.
 		type AgentsToolsCommsPrintbackSessionOwnTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsPrintback.include"
 		toolTo="$( AgentsToolsCommsPrintbackSessionOwnTarget )" || :
 	fi
@@ -225,9 +204,7 @@ AgentsHarnessAsk(){
 			toolTo="${toolTo%% *}" ; callAliasResolved="yes"
 		;;
 	esac
-	## A PROPOSAL OPENS ITS ROOT, NEVER A REPLY: an alias naming this session's thread or its
-	## parent's resolves to that thread's CHANNEL alone for a proposal, so the root is a message of its own.
-	## A THREAD NAMED BY THE CALLER IS REFUSED, never cut to its channel: a cut drops the target and says nothing.
+	## A proposal opens its own root: a thread alias resolves to its channel, a thread named by the caller is refused.
 	if [ "$toolKind" = "proposal" ] ; then
 		case "$toolTo" in
 			*:*)
@@ -236,16 +213,14 @@ AgentsHarnessAsk(){
 			;;
 		esac
 	fi
-	## A session whose external side is its own root-native printback channel has no thread to put a
-	## question in: the ask is refused with what to do instead, and nothing is posted.
+	## A printback channel has no thread to answer in, so the ask is refused.
 	case "$toolTo" in
 		printback:*)
 			printf 'ERROR: %s: %s is the root-native printback channel of this session, and a question is answered in a thread it has none of. Ask on a Slack thread, or send the message with SendMessage and wait on it. Nothing was sent.\n' "$harnessAskName" "$toolTo"
 			return 0
 		;;
 	esac
-	## A routine (`<name>.routine`) is asked by no post at all: the ask is recorded for that
-	## routine's executors, who answer it through the team operation (AgentsTools.MemberEscalation.include).
+	## A routine is asked by no post: the ask is recorded for its executors.
 	case "$toolTo" in
 		*:*) ;;
 		*.routine)
@@ -262,8 +237,7 @@ AgentsHarnessAsk(){
 	## The question as the post shows it, its retired marker and the asker's own number taken off (AgentsHarnessAskQuestionBare).
 	type AgentsHarnessAskQuestionBare > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessAskPost.include" || { printf 'ERROR: %s: the ask post functions could not be loaded, so nothing was sent.\n' "$harnessAskName" ; return 0 ; }
 	AgentsHarnessAskQuestionBare
-	## A permission is asked by its refused call: the tooling says what is asked, and the asker
-	## gives the reason. A question of its own is optional there, and is shown with the reason.
+	## A permission is asked by its refused call, so a question is optional there.
 	if [ -z "$toolQuestion" ] && [ "$toolKind" != "permission" ] ; then
 		printf 'ERROR: %s: question is required and was empty. Nothing was sent.\n' "$harnessAskName" ; return 0
 	fi
@@ -295,10 +269,7 @@ AgentsHarnessAsk(){
 	if [ -n "$askRoutine" ] && [ "$toolKind" = "question" ] ; then
 		printf 'ERROR: %s: a question to a routine must be of kind readback, decision or permission, since its executors answer it with a verdict of that kind. Nothing was recorded.\n' "$harnessAskName" ; return 0
 	fi
-	## A CONTACT, `contact:<id>`, IS ASKED THROUGH THE CLIENT-* MEMBER THAT REACHES IT: that member alone holds the
-	## other organisation's credentials, and the ask posts to the contact's own conversation as that member, by the
-	## coordinator's client operation (AgentsHarnessAskContactSend). The party stays the addressee, `contact:<id>`, in the
-	## record and beside the answer; the post's own place is that side's, and the answer is read there as that member.
+	## `contact:<id>` is asked through the client-* member that reaches it, on that side; the party stays `contact:<id>`.
 	local askContactMember="" askContactTarget="" askContactAccount="" askContactLine=""
 	case "$toolTo" in
 		contact:?*)
@@ -316,8 +287,7 @@ AgentsHarnessAsk(){
 			toolTo="$askContactTarget"
 		;;
 	esac
-	## Whether `to` names a thread is read past a client: marker, the other organisation's side
-	## of a client-* member (AgentsTools.CommsSlack.include): here and below.
+	## A client: marker is read past: a thread, event-track and event-alert have no party of their own.
 	if [ -z "$toolAddressTo" ] ; then
 		case "${toolTo#client:}" in
 			## A thread has no party of its own, and neither has event-track or event-alert: a place.
@@ -325,9 +295,7 @@ AgentsHarnessAsk(){
 			*) toolAddressTo="$toolTo" ;;
 		esac
 	fi
-	## HIS OWN ACCOUNT IS HIM. An ask whose place and party are the human-owner's Slack account (SLACK_CHANNEL_HUMAN_OWNER), or that
-	## account with the word `human-owner`, is an ask of the human-owner, so it is the team bot's post, its record says `ask-identity: bot`,
-	## and one open ask of him is found whichever way it named him.
+	## The human-owner account is the human-owner, so one open ask of him is found whichever way it named him.
 	if [ "$toolKind" != "proposal" ] && [ "$toolTo:$toolAddressTo" != "human-owner:human-owner" ] && [ -z "$askRoutine" ] && [ -z "$askContactMember" ] ; then
 		case "$toolTo" in
 			*:*|event-track|event-alert|*.routine) ;;
@@ -339,37 +307,30 @@ AgentsHarnessAsk(){
 			;;
 		esac
 	fi
-	## A TEAM MEMBER'S NAME IS AN ADDRESSEE, NEVER A PLACE. Asked by its name, a member is asked
-	## in this session's own thread, a reply there addressed to that member, where the session
-	## reads it: the place a permission routed to a holder is asked in too (below). That member's
-	## own conversation is nobody else's to read, and only a member with an account has one. It
-	## stays the place only where this session has no thread. The human-owner is asked in the
-	## owner's own conversation, and a proposal opens a thread of its own.
+	## A member name is an addressee, never a place: asked in the session thread, addressed to that member.
 	if [ "$toolKind" != "proposal" ] && [ "$toolTo" != "human-owner" ] && AgentsHarnessAskParty "$toolTo" ; then
 		local askMemberThread=""
 		type AgentsToolsSessionCurrentThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
 		askMemberThread="$( AgentsToolsSessionCurrentThreadFind 2>/dev/null )" || :
 		[ -z "$askMemberThread" ] || toolTo="$askMemberThread"
 	fi
-	## WHO A PERMISSION GOES TO is settled as it is asked (--intern-op-permission-route): the
-	## party named, where it holds the refused call and can be reached; else a holder running
-	## in this session; else the human-owner. Sent to another party, the question is addressed
-	## to that party, and the result says so in one NOTE line. Only a party named by its name
-	## is routed: a conversation, an account id and a routine are asked as given. An operation
-	## that fails, or names nobody, leaves the ask exactly as it was made.
+	## A permission goes to the named holder, else a running holder, else the human-owner; a failed route leaves it as made.
 	local askRouteOut="" askRoute=""
 	if [ "$toolKind" = "permission" ] && [ -z "$toolEntries" ] && [ -n "$toolRefusalId" ] && [ -z "$askRoutine" ] && [ -n "$harnessAgent" ] && AgentsHarnessAskParty "$toolAddressTo" ; then
 		askRouteOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.InternOpPermission.include" --intern-op-permission-route "$harnessAgent" \
 			--session-id "$askSession" --refusal-id "$toolRefusalId" --address-to "$toolAddressTo" )" || askRouteOut=""
-		askRoute="$( LC_ALL=C sed -n '/^ROUTE: /{ s/^ROUTE: //p; q; }' <<< "$askRouteOut" )"
+		## Its two lines are read by the shell, no program started.
+		askRouteOut=$'\n'"$askRouteOut"
+		case "$askRouteOut" in *$'\nROUTE: '*) askRoute="${askRouteOut#*$'\nROUTE: '}" ; askRoute="${askRoute%%$'\n'*}" ;; esac
 		if [ -n "$askRoute" ] && [ "$askRoute" != "$toolAddressTo" ] && AgentsHarnessAskParty "$askRoute" ; then
-			askRouteNote="NOTE: addressed to $askRoute, not $toolAddressTo: $( LC_ALL=C sed -n '/^ROUTE-REASON: /{ s/^ROUTE-REASON: //p; q; }' <<< "$askRouteOut" )"
+			askRouteNote="NOTE: addressed to $askRoute, not $toolAddressTo: "
+			case "$askRouteOut" in
+				*$'\nROUTE-REASON: '*) askRouteOut="${askRouteOut#*$'\nROUTE-REASON: '}" ; askRouteNote="$askRouteNote${askRouteOut%%$'\n'*}" ;;
+			esac
 			case "$askRoute" in
 				## The human-owner is asked by the team bot, in the bot's conversation with the owner (below).
 				human-owner) toolTo="human-owner" ;;
-				## A member running in this session is asked where the asker pointed, the thread or
-				## conversation the session talks in. The named party's own conversation is not that
-				## place: then the session's thread, else the routed member's own conversation.
+				## A member running here is asked where the asker pointed, else in the session thread, else its own conversation.
 				*)
 					if [ "$toolTo" = "$toolAddressTo" ] ; then
 						type AgentsToolsSessionThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.SessionThreads.include"
@@ -381,16 +342,7 @@ AgentsHarnessAsk(){
 			toolAddressTo="$askRoute"
 		fi
 	fi
-	## An ask of the human-owner, in the owner's own conversation (`to` is `human-owner`), is the
-	## team bot's to post, whoever asks and whatever as_bot the call gave: a question, a
-	## readback, a decision and a permission alike, in the bot's conversation with the owner, as
-	## a Permission set is (--request-permission-set). So the owner is asked in one place,
-	## never in the conversation of whichever account asks, where the bot can place no answer
-	## emoji and read no answer. Its record then says `ask-identity: bot`, so its emoji and
-	## every later read, edit and reminder are the bot's too. An ask of a team member stays the
-	## asking member's own. Never a proposal: that is the coordinator's own, under its own rules.
-	## AN ASK OF THE HUMAN-OWNER IS A NEW THREAD OF ITS OWN, never a post in a work thread he takes no part in: addressed to him,
-	## it is asked in his own conversation, whatever place the call named.
+	## An ask of the human-owner in his conversation is the bot's post, whatever as_bot says; never a proposal.
 	if [ "$toolKind" != "proposal" ] && [ "$toolAddressTo" = "human-owner" ] && [ "$toolTo" != "human-owner" ] && [ -z "${askRequestTaken:-}" ] ; then
 		askRouteNote="${askRouteNote:+$askRouteNote$'\n'}NOTE: asked in a new thread of its own in the human-owner's conversation, not in $toolTo: an ask of him is never posted in a work thread."
 		toolTo="human-owner"
@@ -404,11 +356,7 @@ AgentsHarnessAsk(){
 			;;
 		esac
 	fi
-	## AN ASK TO THE HUMAN-OWNER NAMES ITS LEVEL (AgentsToolsAskLevelCheck). A proposal is always put to him, and a permission is its own
-	## level. For any other addressee the level is ignored. Refused before any lock is taken or anything is posted.
-	## A process whose own declarations (harnessToolsJson, or agentsWireToolsJson on the Anthropic wire) name this tool with no `level` field
-	## has a model that cannot pass one: its ask is posted with no level gate, and a level it gave is ignored. Declarations that name
-	## no entry for the tool, or none at all (a served call), leave the gate on.
+	## An ask of the human-owner names its level, except a permission; a caller whose tool declares no level is not gated.
 	local askLevelOn="yes" askDeclJson="${harnessToolsJson:-${agentsWireToolsJson:-}}" askDeclKey="\"name\":\"$harnessAskName\"," askDeclNext='"name":"'
 	if [ -n "$askDeclJson" ] && [ "${askDeclJson#*"$askDeclKey"}" != "$askDeclJson" ] ; then
 		askDeclJson="${askDeclJson#*"$askDeclKey"}" ; askDeclJson="${askDeclJson%%"$askDeclNext"*}"
@@ -420,26 +368,14 @@ AgentsHarnessAsk(){
 	else
 		toolLevel=""
 	fi
-	## A QUESTION IS SAID IN PLAIN WORDS, WHATEVER ITS ADDRESSEE: a file path, a file name with a
-	## line, a code token between backticks, an internal id and a bare uuid each name nothing to
-	## a cold reader, and the detail belongs in the context (AgentsTools.AskAbout.include).
-	## AN ASK OF A PERSON IS HELD TO MORE. A person is the human-owner, asked by the team bot (askOwnerBot), or a contact
-	## (askContactMember). Its options and its context are read as its question is, no field holds a clock time, and the
-	## context holds 60 words at most. The detail goes on the item the ask is about.
-	## A permission ask names the place it asks for, so its file path is not refused to a person.
-	## Options that answer two decisions at once are refused to every addressee.
-	## Refused before any lock is taken or anything is posted, and the asker rewrites it.
+	## A question is said in plain words, and an ask of a person is held to more; refused before any lock or post.
 	if [ "$toolKind" != "proposal" ] ; then
 		local askPerson=""
 		[ -z "$askOwnerBot$askContactMember" ] || askPerson="yes"
 		type AgentsToolsAskFieldsCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.include"
 		AgentsToolsAskFieldsCheck "$harnessAskName" "$askPerson" "$( [ -z "$askPerson" ] || AgentsHarnessAskAbout title )" "$toolQuestion" "$toolOptions" "$toolContext" "$toolKind" || return 0
 	fi
-	## A CALL ANOTHER PARTICIPANT RUNNING IN THIS SESSION ALREADY HOLDS IS NOT ASKED OF HIM:
-	## the member is told to ask that participant, or to pass the permission on. The explicit
-	## `escalate` says the member needs it for itself, and the call is asked as it stands. A call the
-	## asker holds already is not asked either, the refusal standing only where the call was refused.
-	## The same rule a Permission set keeps (--intern-op-permission-set-ask), for one call asked alone.
+	## A call a running participant already holds is not asked of the human-owner, unless escalate is set.
 	if [ -n "$askOwnerBot" ] && [ "$toolKind" = "permission" ] && [ -z "$toolEntries" ] && [ -n "$toolRefusalId" ] && [ -n "$harnessAgent" ] ; then
 		local askHeldOwner="" askHeldTool="" askHeldTarget="" askHolder=""
 		type AgentsSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
@@ -472,13 +408,7 @@ AgentsHarnessAsk(){
 			;; esac
 		fi
 	fi
-	## Whether the question is posted (AgentsTools.AskThread.include): an identical open
-	## question to the same addressee is not asked again. Every other question is a message
-	## of its own: a top-level message where `to` names a conversation or a person, so its
-	## thread is that question's own conversation, and never joined to another question's
-	## thread. Only a `to` naming a thread (<channel>:<ts>, the parent's) posts inside it.
-	## A question is the same one by its words. A permission is the same one by its refused
-	## call (askRefusedCall, AgentsHarnessAskCheck), however it is worded, or with no words at all.
+	## One open question per addressee and words; a permission is the same one by its refused call.
 	askTag=""
 	## One readback per correction: its source is part of its key, and a readback with no source is keyed by what it reads back and the line it strikes.
 	local askCorrection="" askFindItem="$toolTaskRef" askReadAs=""
@@ -489,39 +419,26 @@ AgentsHarnessAsk(){
 	askKey="${askKey// /-}"
 	type AgentsToolsAskThreadFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskThread.include"
 	type AgentsToolsLocalLockTakeInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
-	## A question this session already had answered, or its item's Decisions answer, is not asked again.
-	## Never a proposal: a verdict was given to one document, and answers for no other. Nor a
-	## permission asked with entries: the answer one call had answers for no set.
+	## A question already answered, here or in the item Decisions, is not asked again; never a proposal or a set.
 	if [ "$toolKind" != "proposal" ] && [ -z "$toolEntries" ] ; then
 		AgentsHarnessAskEarlier "$toolKind" "$toolQuestion" "$askKey" "$toolAddressTo" "$toolRefusalId" "$toolTaskRef" && return 0
 	fi
 	if [ -n "$toolAddressTo" ] ; then
-		## Finding, posting and recording are one step per addressee, so two askers at once
-		## never both post the same question or take the same number. Given back on every
-		## way out below, up to the record being written.
+		## Finding, posting and recording are one locked step per addressee, so a number is never taken twice.
 		AgentsToolsLocalLockTakeInto askLock "ask-thread-$( printf '%s' "$toolAddressTo" | LC_ALL=C tr -c 'A-Za-z0-9._-' '_' )" 60 "the questions to $toolAddressTo" \
 			|| printf 'WARNING: %s: the question lock for %s could not be taken, so this question is posted without it, and its number may repeat one asked at the same moment.\n' "$harnessAskName" "$toolAddressTo" >&2
 		askWhere="$( AgentsToolsAskThreadFind "$toolTo" "$toolAddressTo" "$askKey" "$harnessAgent" "$askFindItem" "$toolKind" )"
 		## A proposal always opens its own thread: the thread of one closed before is never joined.
 		case "$toolKind:$askWhere" in proposal:SAME$'\t'*) askWhere="" ;; esac
 	fi
-	## The same question, asked of the human-owner before under a member's own account,
-	## stands in a conversation the bot is not in: asked again it is a new message of the
-	## bot's, never a reply there. One the bot asked keeps its own thread, as below.
+	## A question asked before under a member account, where the bot is not, is a new message of the bot.
 	if [ -n "$askOwnerBot" ] ; then
 		case "$askWhere" in
 			SAME$'\t'*$'\t'bot) ;;
 			SAME$'\t'*) askWhere="" ;;
 		esac
 	fi
-	## A FURTHER REFUSED CALL, while a permission question of this session to the human-owner is
-	## still open and unanswered, makes no new prompt: it is added to the open one, which then
-	## asks for every call in one post, and one answer covers them all
-	## (--intern-op-escalation-permission-add, AgentsTools.MemberEscalation.include). Added,
-	## nothing is posted or recorded here, and this call waits on that prompt as on its own.
-	## A call the open prompt asks for already is the same question, already open. Anything
-	## else -- no open prompt, one answered, an operation that fails -- leaves this ask exactly
-	## as it was made: a prompt of its own.
+	## A further refused call joins the open permission prompt of this session; any failure leaves it a prompt of its own.
 	local askJoined="" askJoinedOut=""
 	if [ -n "$askOwnerBot" ] && [ "$toolKind" = "permission" ] && [ -z "$toolEntries" ] && [ -n "$toolRefusalId" ] && [ -n "$harnessAgent" ] ; then
 		askJoinedOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.MemberEscalation.include" --intern-op-escalation-permission-add "$harnessAgent" \
@@ -530,7 +447,9 @@ AgentsHarnessAsk(){
 			'ADDED: '*)
 				askJoined="${askJoinedOut%%$'\n'*}" ; askJoined="${askJoined#ADDED: }"
 				askWhere=""
-				askRouteNote="${askRouteNote:+$askRouteNote$'\n'}NOTE: no new prompt was posted. This call is added to the open permission prompt of this session to the human-owner, pending reply $askJoined, which now asks for $( LC_ALL=C sed -n '/^ENTRIES: /{ s/^ENTRIES: //p; q; }' <<< "$askJoinedOut" ) calls in one post. One answer covers them all: allow-set grants every call of it for this session, deny grants none."
+				local askAddedCount=""
+				case $'\n'"$askJoinedOut" in *$'\nENTRIES: '*) askAddedCount=$'\n'"$askJoinedOut" ; askAddedCount="${askAddedCount#*$'\nENTRIES: '}" ; askAddedCount="${askAddedCount%%$'\n'*}" ;; esac
+				askRouteNote="${askRouteNote:+$askRouteNote$'\n'}NOTE: no new prompt was posted. This call is added to the open permission prompt of this session to the human-owner, pending reply $askJoined, which now asks for $askAddedCount calls in one post. One answer covers them all: allow-set grants every call of it for this session, deny grants none."
 			;;
 			'THERE: '*)
 				askJoinedOut="${askJoinedOut%%$'\n'*}"
@@ -538,14 +457,7 @@ AgentsHarnessAsk(){
 			;;
 		esac
 	fi
-	## THE WHOLE NEED OF A TASK IN ONE ASK. With entries the request is a Permission set of the
-	## asking member, for its task, asked by the team operation that asks every set
-	## (--intern-op-permission-set-ask, AgentsTools.InternOpPermission.include): one post, one
-	## answer, one grant. Nothing is posted or recorded here, and this call waits on that set
-	## as on a prompt of its own. Among the entries a line `purpose: <text>` says what the
-	## entries since the one before it are for; the reason says what the whole access is for.
-	## A set that is not asked comes back as what stopped it: an entry to correct, an ask that
-	## is open already, or the tooling's own failure, each said as itself.
+	## With entries the whole need of a task is one Permission set; what stopped a set is said as itself.
 	if [ -n "$toolEntries" ] ; then
 		local askSetArgs=() askSetLine askSetRc=0 askSetSaid=""
 		while IFS= read -r askSetLine ; do
@@ -567,18 +479,26 @@ AgentsHarnessAsk(){
 				askWhere="DUPLICATE"$'\t'"${askJoinedOut#THERE: }"$'\t'"$harnessAgent"$'\t'"$askSession"
 			;;
 			0:*'PERMISSION-SET: asked '*)
-				askJoined="$( LC_ALL=C sed -n '/^PERMISSION-SET: asked /{ s/^PERMISSION-SET: asked //p; q; }' <<< "$askJoinedOut" )"
-				askSetSaid="$( LC_ALL=C sed -n '/^SCOPE: /{ s/^SCOPE: //p; q; }' <<< "$askJoinedOut" )"
+				## Its lines are read by the shell in one pass, the first of each.
+				local askSetOut askSetCount=""
+				askJoined="" ; askSetSaid=""
+				while IFS= read -r askSetOut ; do
+					case "$askSetOut" in
+						'PERMISSION-SET: asked '*) [ -n "$askJoined" ] || askJoined="${askSetOut#PERMISSION-SET: asked }" ;;
+						'SCOPE: '*) [ -n "$askSetSaid" ] || askSetSaid="${askSetOut#SCOPE: }" ;;
+						'ENTRIES: '*) [ -n "$askSetCount" ] || askSetCount="${askSetOut#ENTRIES: }" ;;
+					esac
+				done <<< "$askJoinedOut"
 				case "$askSetSaid" in
 					'task '?*) askSetSaid="for the task ${askSetSaid#task }" ;;
 					*) askSetSaid="for this session" ;;
 				esac
-				askRouteNote="${askSetNote:+$askSetNote$'\n'}NOTE: asked as one Permission set, pending reply $askJoined: $( LC_ALL=C sed -n '/^ENTRIES: /{ s/^ENTRIES: //p; q; }' <<< "$askJoinedOut" ) entries for $harnessAgent, $askSetSaid. One answer of the human-owner covers them all: allow-set grants every entry, deny grants none, and edit returns the set to you with the change to make."
+				askRouteNote="${askSetNote:+$askSetNote$'\n'}NOTE: asked as one Permission set, pending reply $askJoined: $askSetCount entries for $harnessAgent, $askSetSaid. One answer of the human-owner covers them all: allow-set grants every entry, deny grants none, and edit returns the set to you with the change to make."
 			;;
 			## The same set for the same item was denied: that verdict is given back, and nothing is asked again.
 			0:*'PERMISSION-SET: denied '*)
 				[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
-				askSetSaid="$( LC_ALL=C sed -n '/^PERMISSION-SET: denied /{ s/^PERMISSION-SET: denied //p; q; }' <<< "$askJoinedOut" )"
+				askSetSaid=$'\n'"$askJoinedOut" ; askSetSaid="${askSetSaid#*$'\nPERMISSION-SET: denied '}" ; askSetSaid="${askSetSaid%%$'\n'*}"
 				printf 'ASK-RESULT: RECEIVED\n'
 				AgentsHarnessEscalationRead "${askSetSaid%% | *}" | LC_ALL=C grep -E '^(VERDICT|VERDICT-TEXT|ANSWERED-BY): ' || :
 				printf 'NOT ASKED AGAIN: this set was asked for this task before and is answered, so nothing was posted. The earlier answer, as `<id> | <answer> | <answered-by> | <answered-at>`:\n%s\n' "$askSetSaid"
@@ -592,8 +512,7 @@ AgentsHarnessAsk(){
 			*)
 				[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
 				## Its own lines only: what the request said as it stopped, the operation's name taken off.
-				askSetSaid="$( LC_ALL=C grep -e '^CORRECTION: ' -e 'permission-set-ask: ⛔ ERROR: ' "$harnessScratch/set-ask.err" 2> /dev/null \
-					| LC_ALL=C sed -e 's/^CORRECTION: [^:]*: //' -e 's/^.*permission-set-ask: ⛔ ERROR: //' | head -3 )"
+				askSetSaid="$( LC_ALL=C awk '/^CORRECTION: |permission-set-ask: ⛔ ERROR: / && ++saidCount <= 3 { sub( /^CORRECTION: [^:]*: /, "" ) ; sub( /^.*permission-set-ask: ⛔ ERROR: /, "" ) ; print ; }' "$harnessScratch/set-ask.err" 2> /dev/null )"
 				case "$askSetRc:$askJoinedOut" in
 					6:*) printf 'CORRECTION: %s: %s\n' "$harnessAskName" "${askSetSaid:-nothing was asked.}" ;;
 					## Before its participants are said nothing is posted: an entry stopped it.
@@ -604,13 +523,7 @@ AgentsHarnessAsk(){
 			;;
 		esac
 	fi
-	## A STREAM OF CALLS ASKED ALONE IS STOPPED HERE. A call asked alone that would be one more
-	## prompt to the human-owner is not posted once he has answered as many of this session
-	## for this task as the one number allows (--intern-op-permission-single-asks; the number
-	## is agentsPermissionSingleAsks, AgentsTools.PermissionHolds.include): it goes back to its
-	## asker, to be asked with everything else the task still needs. A set never comes here;
-	## nor does a call added to an open prompt, one that is open already, or one asked of a
-	## member or the coordinator.
+	## Single permission asks past agentsPermissionSingleAsks for a task go back, to be asked as one set.
 	if [ -n "$askOwnerBot" ] && [ "$toolKind" = "permission" ] && [ -z "$toolEntries" ] && [ -z "$askJoined" ] && [ -n "$harnessAgent" ] ; then
 		local askSingles=""
 		case "$askWhere" in
@@ -624,9 +537,11 @@ AgentsHarnessAsk(){
 			'SINGLE-ASKS: stop '*)
 				[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
 				askSingles="${askSingles#SINGLE-ASKS: stop }"
+				local askSingleMax=""
+				read -r _ askSingleMax _ <<< "${askSingles%%$'\n'*}"
 				printf 'CORRECTION: %s: nothing was posted. A session asks the human-owner for one call alone at most %s time(s) for a task, and he has already answered that many of this session for this task: pending reply %s. Ask once for what the rest of the task needs: call %s again with this refusal_id and entries, one entry for each place, written Tool,Tool:<folder>/**, with every tool you will use there, in every workspace the task touches, and say what the access is for. The entries must cover the refused call.\n' \
-					"$harnessAskName" "$( printf '%s\n' "${askSingles%%$'\n'*}" | LC_ALL=C awk '{ print $2 ; }' )" \
-					"$( LC_ALL=C sed -n 's/^ANSWERED: //p' <<< "$askSingles" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed -e 's/ $//' -e 's/ /, /g' )" "$harnessAskName"
+					"$harnessAskName" "$askSingleMax" \
+					"$( LC_ALL=C awk '/^ANSWERED: / { sub( /^ANSWERED: /, "" ) ; gsub( / /, ", " ) ; printf "%s%s", answerGap, $0 ; answerGap = ", " ; }' <<< "$askSingles" )" "$harnessAskName"
 				return 0
 			;;
 		esac
@@ -635,8 +550,7 @@ AgentsHarnessAsk(){
 		DUPLICATE$'\t'*)
 			[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
 			IFS=$'\t' read -r _ askDupId askDupOwner askDupSession <<< "$askWhere"
-			## Asking again is not how an answer is found: its thread is read first, and an
-			## answer already there closes the record and is returned, with nothing posted.
+			## The thread of a duplicate is read first: an answer there closes the record and is returned.
 			local askDupCollected=""
 			askDupCollected="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.InternOpPendingReply.include" --intern-op-pending-reply-collect \
 				--id "$askDupId" --context "$harnessAskName" | LC_ALL=C grep '^ANSWERED ' )" || askDupCollected=""
@@ -653,11 +567,7 @@ AgentsHarnessAsk(){
 			return 0
 		;;
 		SAME$'\t'*)
-			## The same question, asked before and closed: asked again it is still that
-			## question, so it goes into its own thread under its own number, never into a
-			## new top-level message -- and under the identity it was asked with, the one
-			## that can post in that conversation.
-			## Split by hand: a tab is IFS whitespace, so read would drop the empty number field.
+			## A closed same question goes into its own thread under its number and identity; a tab split by hand keeps empty fields.
 			local askSameRest="${askWhere#SAME$'\t'}" askSameChannel=""
 			askSameChannel="${askSameRest%%$'\t'*}" ; askSameRest="${askSameRest#*$'\t'}"
 			toolTo="$askSameChannel:${askSameRest%%$'\t'*}" ; askSameRest="${askSameRest#*$'\t'}"
@@ -668,12 +578,7 @@ AgentsHarnessAsk(){
 			esac
 		;;
 	esac
-	## Only a question posted into a thread `to` names is numbered, since only there can
-	## several questions share one thread; a top-level question carries no number. The
-	## number is the person's, not the thread's: one counter per addressee, taken while
-	## the ask-thread lock is held, so the same person never sees two questions called Q1.
-	## A question asked into the thread another question opened for itself is a follow-up
-	## on that same question, and keeps its number, or its having none.
+	## Only a question in a thread `to` names is numbered, one counter per addressee; a follow-up keeps its number.
 	case "$askWhere" in
 		SAME$'\t'*) ;;
 		*)
@@ -690,16 +595,15 @@ AgentsHarnessAsk(){
 			esac
 		;;
 	esac
-	## The post is its tool's own template, filled (sh-lib/templates/): its title and icon, its
-	## fields, and how to answer its answer form. A required field left empty refuses here.
-	askBody="$( AgentsHarnessAskBody )" || :
+	## The post is the template of its tool, filled; an empty required field refuses.
+	local askFillRc=0
+	askBody="$( AgentsHarnessAskBody )" || askFillRc=$?
 	if [ -z "$askBody" ] ; then
 		[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
-		printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. What the fill reported follows:\n%s\n' "$harnessAskName" "$( cat "$harnessScratch/ask-post.err" 2>/dev/null )"
+		printf 'ERROR: %s: the post could not be filled from its template, so nothing was sent. The fill of a %s ended with status %s. What the fill reported follows:\n%s\n' "$harnessAskName" "$toolKind" "$askFillRc" "$( cat "$harnessScratch/ask-post.err" 2>/dev/null )"
 		return 0
 	fi
-	## A proposal opens its thread with its root, the question alone, and is itself the reply
-	## under it. Both are filled before anything is sent, so no root is posted with no proposal.
+	## A proposal root is filled before anything is sent, so no root is posted with no proposal.
 	local askRootBody="" askLiveTs=""
 	if [ "$toolKind" = "proposal" ] ; then
 		askRootBody="$( AgentsHarnessAskRootBody )" || :
@@ -721,14 +625,11 @@ AgentsHarnessAsk(){
 	if [ -z "$toolAddressTo" ] ; then
 		printf 'ERROR: %s: `to` names a message, a thread or a place (%s) rather than a party, so address_to is required and was empty. An answer is recognised by who wrote it, so a question addressed to nobody could be answered by anybody. Nothing was sent.\n' "$harnessAskName" "$toolTo" ; return 0
 	fi
-	## One post, the question itself: to a person or a conversation it is a new top-level
-	## message, whose own thread carries its answer and whatever discussion follows it; to
-	## a thread (<channel>:<ts>, the parent's) it is a reply there. No opener goes ahead of it.
+	## One post, the question itself, with no opener ahead of it.
 	if [ -n "$askRoutine" ] ; then
 		askSent="(addressed to $askRoutine: nothing was posted; its executors answer it through the team operation)"
 	elif [ -n "$askJoined" ] ; then
-		## Added to the open prompt: nothing is posted, and where that prompt stands is read
-		## from what the operation printed, as from a send.
+		## Added to the open prompt: nothing is posted, and its place is read from what the operation printed.
 		askSent="$askJoinedOut"
 	elif [ -n "$askContactMember" ] ; then
 		## A contact is reached by the coordinator's client operation, as the member that reaches it (above).
@@ -738,8 +639,7 @@ AgentsHarnessAsk(){
 		askSent="$( [ "$toolTo:$toolKind" != "human-owner:permission" ] || harnessSendTold="true" ; harnessSendProse="$( AgentsHarnessAskProse )" AgentsHarnessToolSendMessage "$toolTo" "${askRootBody:-$askBody}" "$toolAsBot" "$toolAddressTo" "" true )"
 	fi
 	case "$askSent" in
-		## Over the plain-language floor: a correction to make, passed on as it is. Nobody was
-		## asked and nothing is pending, until the corrected question is sent.
+		## A CORRECTION is passed on as it is: nobody was asked and nothing is pending.
 		CORRECTION:*)
 			[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
 			printf '%s\n' "$askSent"
@@ -751,12 +651,7 @@ AgentsHarnessAsk(){
 			return 0
 		;;
 	esac
-	## The question is posted, so from here it is a pending reply and is recorded as
-	## one. Recorded only now, never before the send: a question that was never posted
-	## is not a question nobody answered, and this tool's whole contract rests on those
-	## two never reading alike. The record is what lets a reply resume the work, or an
-	## unanswered question be re-asked, after this session is gone -- so it is written
-	## whether or not anybody waits here.
+	## Recorded only after the send, so an unposted question never reads as an unanswered one.
 	local askSentLine askSentMembers=""
 	## The first of each SENT_MESSAGE_ field, read by the shell in one pass.
 	while IFS= read -r askSentLine ; do
@@ -771,9 +666,7 @@ AgentsHarnessAsk(){
 	## THE IDENTITY THAT REALLY POSTED IT is the record's, its emoji's and every later read's: a send swaps from the bot to the member's own account where the bot cannot reach the conversation, and then the post is not the bot's. A send that reports none leaves the identity as asked.
 	case $'\n'"$askSent"$'\n' in *$'\n'SENT_MESSAGE_IDENTITY=bot$'\n'*) toolAsBot="true" ;; *$'\n'SENT_MESSAGE_IDENTITY=user$'\n'*) toolAsBot="false" ;; esac
 	local askAccountIds="$askAddressees" askClickers="" askClickId=""
-	## A member with no account of its own is asked by its name and answers under the team's
-	## account: its name stands among the accounts that answer, and every reader of the answer
-	## tells its reply by the sender the tooling recorded on it (AgentsSlackThreadAnswers.awk).
+	## A member with no account answers under the team account, told apart by the recorded sender.
 	askAddressees="$askAddressees $askSentMembers"
 	askAddressees="${askAddressees# }" ; askAddressees="${askAddressees% }"
 	## The account this question was posted under never answers it, whatever address_to said.
@@ -786,15 +679,11 @@ AgentsHarnessAsk(){
 	fi
 	[ -n "$askJoined" ] && askPendingId="$askJoined" || askPendingId="$( AgentsHarnessPendingReplyOpen "$toolTo" "${askRootBody:+$askRootBody$'\n\n'}$askBody" "$toolKind" "$toolAddressTo" "$askChannel" "$askTs" "$askThreadTs" "$askAddressees" "$askSelfIds" "$toolRefusalId" "$toolOptions" "$askTag" "$askKey" "$toolAsBot" "$toolTaskRef" "$toolReason" "$toolSelect" "$( AgentsHarnessAskFields )" "$askLiveTs" "$toolLevel" )"
 	[ -z "$askLock" ] || AgentsToolsLocalLockGive "$askLock"
-	## The answer emoji are for a click, and only an addressee account other than the poster's clicks. An addressee that answers
-	## under the poster's own account answers in text, `Q<n>:`, and the reader never counts that account's reactions, so its
-	## question gets no emoji at all: they would only be read back as its answer.
+	## Answer emoji are for a click by an addressee account other than the poster.
 	for askClickId in $askAccountIds ; do
 		case "$askSelfIds" in *" $askClickId "*) ;; *) askClickers="$askClickId" ; break ;; esac
 	done
-	## The answer emoji go under the question itself, as the identity that posted it. A call
-	## added to an open prompt places none: that prompt has its own. A contact's post is on the other
-	## organisation's side, so its emoji are the client-* member's, under its own credentials.
+	## Emoji go under the question as the posting identity; a contact post takes those of its client-* member.
 	if [ -n "$askContactMember" ] ; then
 		type AgentsToolsAskPostReact > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskPost.include"
 		[ -z "$askChannel" ] || [ -z "$askTs" ] || [ -z "$askClickers" ] || AgentsToolsAskPostReact "$askContactMember" "${askChannel#client:}:$askTs" member add $( AgentsHarnessAskSeedNames ) || :
@@ -808,9 +697,7 @@ AgentsHarnessAsk(){
 		printf 'ERROR: %s: the question to %s could not be recorded, and nothing was posted, so THE QUESTION DOES NOT EXIST and nobody was asked. Ask it again.\n' "$harnessAskName" "$askRoutine" ; return 0
 	fi
 	fi ## end of the posting path
-	## An escalation is answered before the work goes on, so a typed kind always waits. The one exception is the readback of a
-	## decision that --record-decision --with opens (MDAT_ASK_DECISION_KIND): its answer lands the decision by itself, from
-	## whichever reader closes it, so it waits only when its caller asked for --wait.
+	## A typed kind always waits, except the readback of a decision, whose answer lands by itself.
 	local askWaitNote=""
 	case "$toolKind:$toolWait:${MDAT_ASK_DECISION_KIND:+decision}" in
 		question:*|readback:false:decision|readback:0:decision|readback:no:decision) ;;
@@ -827,16 +714,14 @@ AgentsHarnessAsk(){
 		;;
 	esac
 	if [ -z "$toolSource" ] ; then
-		## An ask to a routine, a re-wait on one included (even re-addressed since), has no thread:
-		## its record is what is watched.
+		## An ask to a routine has no thread: its record is watched.
 		case "$toolTo" in *:*) ;; *.routine) askRoutine="$toolTo" ;; esac
 		if [ -z "$askRoutine" ] && { [ -z "$askChannel" ] || [ -z "$askThreadTs" ] || [ -z "$askTs" ] ; } ; then
 			printf 'ASK-RESULT: POSTED\nThe question is posted to %s%s and NO WAIT WAS PERFORMED. The send could not name the thread it landed in, so there is no one thread to watch. Widening to the whole conversation is refused here: anything found there would not be known to answer this. Nothing is known about whether it was answered. What the send reported follows:\n%s\n' "$toolTo" "${askPendingId:+ and recorded as pending reply $askPendingId}" "$askSent"
 			[ -z "$askRouteNote" ] || printf '%s\n' "$askRouteNote"
 			return 0
 		fi
-		## An escalation to a member with no Slack account is answered through the team
-		## operation, which closes its record, so the record itself is what is watched.
+		## A member with no Slack account answers through the team operation, so the record is watched.
 		if [ -z "$askAddressees" ] && [ "$toolKind" != "question" ] && [ -n "$askPendingId" ] && AgentsHarnessBareName "$toolAddressTo" ; then
 			askRecordOnly=1
 			askTs=""
@@ -848,15 +733,11 @@ AgentsHarnessAsk(){
 			return 0
 		fi
 		[ -n "$askRecordOnly" ] || toolSource="slack:$askChannel:$askThreadTs"
-		## The wait IS the session's Wait: the question's wait item joins this session's wait set
-		## and is what is waited on, read by the same probe a later Wait reads it with. Only a
-		## question with no record falls back to its thread named directly.
+		## The wait is the Wait of the session: the question joins its wait set.
 		if [ -n "$askPendingId" ] ; then
-			## Added, this call waits on the stored wait whole -- the session's other open asks and
-			## every other source it holds -- and returns on whatever of it arrives, as a Wait does.
+			## Joining the stored wait returns on any source the session holds.
 			AgentsHarnessAskWaitItem add "$askPendingId" && askSessionWait=1 || :
-			## A message on the session's floor ends the ask's wait as it ends any wait:
-			## the chat source joins the same stored wait, so the ask sees it and marks it seen.
+			## The floor chat joins the same wait, so a message there ends it and is marked seen.
 			[ -n "$askSessionWait" ] && AgentsHarnessAskWaitItem add "$askPendingId" chat || :
 			toolSource="ask:$askPendingId"
 			askTs=""
@@ -870,11 +751,8 @@ AgentsHarnessAsk(){
 	if [ "$toolKind" != "question" ] && { { case "$toolTimeout" in ''|*[!0123456789]*) true ;; *) false ;; esac ; } || [ "$toolTimeout" -gt 60 ] ; } ; then
 		toolTimeout=60
 	fi
-	local askNeverRead="" askAnsweredElsewhere=""
-	## THE ROUND. A call that waits on the session's stored wait comes back, with nothing
-	## arrived, a little sooner than the prompt cache of the CLI service the session runs on
-	## expires (AgentsTools.CliService.include), as its Wait does: the turn that goes on
-	## waiting then reads the session's history from that cache.
+	local askNeverRead="" askAnsweredElsewhere="" askClosedText=""
+	## A call returns a little sooner than the prompt cache of its CLI service expires (AgentsTools.CliService.include).
 	local askStarted="" askRound=""
 	askStarted="$( date +%s )"
 	if [ -n "$askSessionWait" ] ; then
@@ -886,12 +764,12 @@ AgentsHarnessAsk(){
 	fi
 	while : ; do
 		askRounds=$(( askRounds + 1 ))
-		## An ask closed with a verdict by another reader (the collect, the console, an escalation op) is answered:
-		## the call takes that verdict now, never waits on a thread whose answer is already taken.
-		if [ -n "$askPendingId" ] && [ ! -f "$MMDAPP/.local/agents/pending/$askPendingId.md" ] \
-			&& LC_ALL=C grep -q -x 'status: reply-received' "$MMDAPP/.local/agents/pending/closed/$askPendingId.md" 2> /dev/null ; then
-			askAnsweredElsewhere=1
-			break
+		## An ask another reader closed with a verdict is answered now.
+		if [ -n "$askPendingId" ] && [ ! -f "$MMDAPP/.local/agents/pending/$askPendingId.md" ] ; then
+			## Read by the builtin: this is asked at every round.
+			askClosedText=""
+			{ IFS= read -r -d '' askClosedText < "$MMDAPP/.local/agents/pending/closed/$askPendingId.md" ; } 2> /dev/null || :
+			case $'\n'"$askClosedText"$'\n' in *$'\nstatus: reply-received\n'*) askAnsweredElsewhere=1 ; break ;; esac
 		fi
 		if [ -n "$askSessionWait" ] ; then
 			## The question's own item is the one source this call marks itself; every other arrival it returns is marked here.
@@ -900,16 +778,15 @@ AgentsHarnessAsk(){
 			case "$askWaitOut" in
 				ERROR:*)
 					askSessionWait=""
-					askWaitNote="${askWaitNote:+$askWaitNote$'\n'}NOTE: the stored wait of this session could not be run, so this call waited for its own answer alone and for nothing else the session waits on. What the wait reported: $( LC_ALL=C sed -n '2p' <<< "$askWaitOut" )"
+					askWaitNote="${askWaitNote:+$askWaitNote$'\n'}NOTE: the stored wait of this session could not be run, so this call waited for its own answer alone and for nothing else the session waits on. What the wait reported: "
+					case "$askWaitOut" in *$'\n'*) askOwnRead="${askWaitOut#*$'\n'}" ; askWaitNote="$askWaitNote${askOwnRead%%$'\n'*}" ; askOwnRead="" ;; esac
 				;;
 			esac
 		fi
 		[ -n "$askSessionWait" ] || askWaitOut="$( MDAT_WAIT_SEEN_OWN=1 MDAT_WAIT_SEEN_OWN_SOURCE="$toolSource" AgentsHarnessToolWait "$toolSource" "$toolTimeout" "" "$askTs" "$askAddressees" )"
 		case "${askWaitOut%%$'\n'*}" in
 			*TIMEOUT*)
-				## An escalation answered where this wait does not read -- through the team operation,
-				## or in the thread of its forward -- is found by its own read, which stands whether or
-				## not this round could read the question's thread.
+				## An escalation answered outside this wait is found by its own read, even when the thread was not read.
 				if [ "$toolKind" != "question" ] ; then
 					case "$( AgentsHarnessEscalationRead "$askPendingId" )" in
 						*"ESCALATION: $askPendingId answered"*) askAnsweredElsewhere=1 ; break ;;
@@ -924,41 +801,27 @@ AgentsHarnessAsk(){
 					esac
 				fi
 				askNeverRead=""
-				## The round is over and nothing arrived: one line, the call that goes on waiting.
-				## The ask stays open and in the Wait set.
+				## A quiet round ends with the call that goes on waiting; the ask stays open.
 				if [ -n "$askRound" ] && [ $(( $( date +%s ) - askStarted )) -ge "$askRound" ] ; then
 					printf 'ASK-RESULT: TIMEOUT (%ss) NEXT: %s pending_id=%s\n' "$(( $( date +%s ) - askStarted ))" "$harnessAskName" "$askPendingId"
 					return 0
 				fi
 			;;
 			*RECEIVED*)
-				## THE BOUND IS KEPT BETWEEN SOURCES (AgentsTools.MemberWait.include): a round that
-				## has an arrival in hand ends before the source after it once the bound has passed,
-				## so this question's own source can come back unread, named in WAIT-NEVER-READ. An
-				## unread source says nothing about whether the question was answered -- it is not
-				## "no answer yet" -- so one more round of the same stored wait is taken before
-				## anything is concluded: what it holds for this question is this call's own answer
-				## when it has one, and what else the earlier round brought is said beside it, as a
-				## Wait says what else arrived. The stored floors and baselines stand, so nothing that
-				## source already had comes back as new.
+				## The bound can end a round before this source is read; one more round of the same wait is taken before concluding.
 				if [ -z "$askUnreadRetry" ] && [ -n "$askSessionWait" ] && [ -z "$askAnsweredElsewhere" ] \
-					&& printf '%s\n' "$askWaitOut" | LC_ALL=C grep '^WAIT-NEVER-READ: ' | LC_ALL=C grep -q -F "[$toolSource]" ; then
-					## One more round of the same stored wait, so its floors and baselines stand: what
-					## the source already had is not new, and it is read because nothing arrived ahead
-					## of it in that round.
+					&& LC_ALL=C awk -v wantSource="[$toolSource]" '/^WAIT-NEVER-READ: / && index( $0, wantSource ) { sourceUnread = 1 ; } END { exit ! sourceUnread ; }' <<< "$askWaitOut" ; then
+					## The stored floors stand, so nothing already had comes back as new.
 					askUnreadRetry=1
 					askOwnRead="$( AgentsHarnessToolWait "" "$toolTimeout" "" "" "" "" continue "" "" "" "" ask )"
 					case "$askOwnRead" in
 						*"# arrived on: $toolSource"*)
-							## This question's own block first, then what else the earlier round brought:
-							## AgentsHarnessAskSessionArrivals reads the own answer from the one, and
-							## says the other as the other source's arrival, as a Wait says it.
+							## Its own block first, then what else the earlier round brought, as AgentsHarnessAskSessionArrivals reads it.
 							askWaitOut="$( printf '%s\n' "$askOwnRead" ; printf '%s\n' "$askWaitOut" | LC_ALL=C awk '/^# arrived on: / { shown = 1 ; } shown { print ; }' )"
 						;;
 					esac
 				fi
-				## Any filtered arrival ends the wait: a reply that classifies nothing goes back to
-				## the agent as RETURNED with the record open, and the agent may re-wait on it.
+				## Any filtered arrival ends the wait; a reply that classifies nothing leaves the record open.
 				break
 			;;
 			*)
@@ -967,14 +830,12 @@ AgentsHarnessAsk(){
 		esac
 	done
 	## The own record answered by the end of the round is this call's answer, whichever source brought word of it.
-	if [ -z "$askAnsweredElsewhere" ] && [ -n "$askPendingId" ] && [ ! -f "$MMDAPP/.local/agents/pending/$askPendingId.md" ] \
-		&& LC_ALL=C grep -q -x 'status: reply-received' "$MMDAPP/.local/agents/pending/closed/$askPendingId.md" 2> /dev/null ; then
-		askAnsweredElsewhere=1
+	if [ -z "$askAnsweredElsewhere" ] && [ -n "$askPendingId" ] && [ ! -f "$MMDAPP/.local/agents/pending/$askPendingId.md" ] ; then
+		askClosedText=""
+		{ IFS= read -r -d '' askClosedText < "$MMDAPP/.local/agents/pending/closed/$askPendingId.md" ; } 2> /dev/null || :
+		case $'\n'"$askClosedText"$'\n' in *$'\nstatus: reply-received\n'*) askAnsweredElsewhere=1 ;; esac
 	fi
-	## The stored wait returns on whatever of it arrives. What is not this call's own answer is
-	## taken as a Wait takes it and given to the asker, saying what it is. With the own answer
-	## not among it, the call returns on that: the ask stays open and in the Wait set, and the
-	## last lines are the exact calls that go on waiting for it.
+	## What is not the own answer is given to the asker; without the answer the ask stays open with its next call.
 	if [ -n "$askSessionWait" ] ; then
 		case "${askWaitOut%%$'\n'*}" in
 			'WAIT-RESULT: RECEIVED'*)

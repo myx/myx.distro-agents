@@ -28,7 +28,7 @@ AgentsMcpExecuteRun(){
 							if [ ! -d "$mcpJobsDir/$mcpJob" ] ; then
 								AgentsMcpSendError "$mcpId" -32602 "no such job in this server: $mcpJob"
 							else
-								## One line, `<pid> <start>`: the job's leader and when it began (AgentsMcpJobPid).
+								## One line, `<pid> <start>`: the job's leader and when it began.
 								mcpJobKept="" ; [ ! -f "$mcpJobsDir/$mcpJob/pid" ] || mcpJobKept="$( < "$mcpJobsDir/$mcpJob/pid" )"
 								mcpJobPid="${mcpJobKept%% *}"
 								if [ "kill" = "$mcpAction" ] ; then

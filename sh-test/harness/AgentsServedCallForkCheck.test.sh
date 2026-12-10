@@ -9,7 +9,7 @@
 ##      Red before the cut: a `cd` is traced for the missing path.
 ##   3. AgentsHarnessRootsDec on text with no backslash does no `%b` conversion and answers the text. Escaped text decodes as
 ##      before, and an empty text stays empty.
-##      Red before the cut: a `printf -v agentsRootsDec %b` is traced for plain text.
+##      Red before the cut: a `%b` conversion is traced for plain text.
 ##   4. The memory-read hook resolves every directory in its own shell: each `cd -P` of its trace starts with one plus sign.
 ##      Its answers are unchanged: a Read into a memory store is denied, a Read elsewhere is allowed.
 ##      Red before the cut: its `cd -P` lines start with two plus signs.
@@ -41,8 +41,8 @@ case "$( printf '%s\n' "$rigResolve" | LC_ALL=C grep '^MISS=' )" in "MISS=$rigTm
 case "$( printf '%s\n' "$rigResolve" | LC_ALL=C grep '^HIT=' )" in "HIT=$rigReal") ;; *) rigFail "a directory reached through a link no longer resolves to its physical path: $( printf '%s\n' "$rigResolve" | LC_ALL=C grep '^HIT=' )" ;; esac
 
 ## 3. AgentsHarnessRootsDec.
-rigDec="$( bash -c '. "$1/sh-lib/harness/AgentsHarnessRootsIndex.include" || exit 1 ; PS4="$2" ; set -x ; AgentsHarnessRootsDec "/plain/root" ; set +x ; rigPlain="$agentsRootsDec" ; AgentsHarnessRootsDec "a\\nb" ; rigEscaped="$agentsRootsDec" ; AgentsHarnessRootsDec "" ; printf "PLAIN=%s\nESCAPED=%s\nEMPTY=%s\n" "$rigPlain" "$rigEscaped" "$agentsRootsDec" >&2' _ "$rigPackage" "$rigPs4" 2>&1 > /dev/null )" || rigFail "the decode rig did not run: $rigDec"
-rigConversions="$( printf '%s\n' "$rigDec" | LC_ALL=C grep -c "printf -v agentsRootsDec %b" || : )"
+rigDec="$( bash -c '. "$1/sh-lib/harness/AgentsHarnessRootsIndex.include" || exit 1 ; PS4="$2" ; set -x ; AgentsHarnessRootsDec "/plain/root" rigPlain ; set +x ; AgentsHarnessRootsDec "a\\nb" rigEscaped ; rigEmpty=kept ; AgentsHarnessRootsDec "" rigEmpty ; printf "PLAIN=%s\nESCAPED=%s\nEMPTY=%s\n" "$rigPlain" "$rigEscaped" "$rigEmpty" >&2' _ "$rigPackage" "$rigPs4" 2>&1 > /dev/null )" || rigFail "the decode rig did not run: $rigDec"
+rigConversions="$( printf '%s\n' "$rigDec" | LC_ALL=C grep -c "printf -v rigPlain %b" || : )"
 [ "$rigConversions" = 0 ] || rigFail "AgentsHarnessRootsDec converted plain text $rigConversions time(s): the cut is gone"
 [ "$( printf '%s\n' "$rigDec" | LC_ALL=C grep '^PLAIN=' )" = "PLAIN=/plain/root" ] || rigFail "plain text no longer decodes to itself"
 [ "$( printf '%s\n' "$rigDec" | LC_ALL=C sed -n '/^ESCAPED=a$/{n;p;}' )" = "b" ] || rigFail "escaped text no longer decodes: its newline is gone"

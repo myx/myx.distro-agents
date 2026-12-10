@@ -378,10 +378,13 @@ AgentsSessionFolderStartedRecords(){ ## spawned folder name
 }
 
 ## the sessions store, a session's folder and a run's record: no other part builds a path into the store
-## This run's own session resolves to the folder the spawn proxy handed, so MMDAPP pointing elsewhere does not move it.
 AgentsSessionFolderInto(){ ## variable, workspace, session
 	printf -v "$1" '%s' ""
-	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; "${MDAT_SPAWN_SESSION_ID:-}") [ -z "${MDAT_SESSION_FOLDER:-}" ] || { printf -v "$1" '%s' "${MDAT_SESSION_FOLDER%/}" ; return 0 ; } ;; esac
+	case "${3:-}" in ''|-|.|..|*/*|*[[:space:]]*) return 1 ;; esac
+	## An id this run is takes the folder the spawn proxy handed; every other id, the one being started included, the store's.
+	if [ -n "${MDAT_SESSION_FOLDER:-}" ] && [ "$3" = "${MDAT_SESSION_ID:-}" ] ; then
+		printf -v "$1" '%s' "${MDAT_SESSION_FOLDER%/}" ; return 0
+	fi
 	case "${2:-}" in ''|/) return 1 ;; esac
 	printf -v "$1" '%s/%s/%s' "${2%/}" "$agentsSessionStoreLeaf" "$3"
 }

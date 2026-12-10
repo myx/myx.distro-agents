@@ -11,6 +11,12 @@
 ## next `---`. Nothing, and rc 0, for a file that does not open with `---`, a key it lacks, or a file that
 ## is not there: a caller reads an absent key as empty.
 AgentsToolsFrontmatterKey(){ ## file, key
-	LC_ALL=C awk -v want="$2: " 'NR == 1 { if ( $0 != "---" ) exit ; next ; } $0 == "---" { exit ; } index( $0, want ) == 1 { print substr( $0, length( want ) + 1 ) ; exit ; }' "$1" 2> /dev/null || :
+	## Read by the builtin: no program is started for a key.
+	local fmLine fmFirst=""
+	{ while IFS= read -r fmLine || [ -n "$fmLine" ] ; do
+		if [ -z "$fmFirst" ] ; then [ "$fmLine" = "---" ] || break ; fmFirst=1 ; continue ; fi
+		[ "$fmLine" != "---" ] || break
+		case "$fmLine" in "$2: "*) printf '%s\n' "${fmLine#"$2: "}" ; break ;; esac
+	done < "$1" ; } 2> /dev/null || :
 }
 

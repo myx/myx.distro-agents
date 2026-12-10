@@ -12,7 +12,7 @@
 ## message of its thread (and, in a session with no thread, its `local` console message), a participant the ones that name it,
 ## and the session's own printback channel's message. The file is kept up to date here: where no other source of this
 ## wait reads the session thread, the thread is read into the file when its TTL has passed (AgentsWaitChatTopUp); where one does,
-## that source's own read brings it in (AgentsWaitChatImportRead), so the thread is read once. Both paths run, and a message is
+## that source's own read brings it in (AgentsWaitProbeSlack), so the thread is read once. Both paths run, and a message is
 ## delivered once: what a source of the same Wait reads itself is read past here and not returned (AgentsWaitCoveredSet).
 ## Its rendering holds arrivals only (agentsWaitKindEmptyBaseline); the pointer moves once the wait has returned it
 ## (AgentsWaitChatCommit), and at once where the read held nothing to return.

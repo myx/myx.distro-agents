@@ -110,7 +110,11 @@
 				local ownSlackId=""
 				if [ "$slackOwnCredentials" = "true" ] ; then
 					type AgentsToolsCommsSlackResolveIds > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CoordinatorCommsSlack.include"
-					ownSlackId="$( AgentsToolsCommsSlackResolveIds "$actingMember" | LC_ALL=C sed -n '/^AUTH_USER_ID=/{ s///p; }' )" || :
+					ownSlackId="$( AgentsToolsCommsSlackResolveIds "$actingMember" )" || :
+					case $'\n'"$ownSlackId" in
+						*$'\nAUTH_USER_ID='*) ownSlackId=$'\n'"$ownSlackId" ; ownSlackId="${ownSlackId#*$'\nAUTH_USER_ID='}" ; ownSlackId="${ownSlackId%%$'\n'*}" ;;
+						*) ownSlackId="" ;;
+					esac
 				fi
 				if [ -z "$ownSlackId" ] && [ "$slackOwnCredentials" = "true" ] ; then
 					imPartial="$imPartial**NOTE:** partial -- identity-widening skipped, own Slack user id could not be resolved; watched-channel and open-thread reads unaffected"$'\n'
@@ -150,7 +154,9 @@
 				local humanOwnerParty=""
 				if [ "$commsMemberScopeOnly" != "true" ] ; then
 					type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
-					humanOwnerParty="$( DistroAgentsToolsResolveTarget human-owner | LC_ALL=C sed -n 's/^CHANNEL=//p' )" || :
+					humanOwnerParty="$( DistroAgentsToolsResolveTarget human-owner )" || :
+					## CHANNEL= is the resolver's first line, always.
+					humanOwnerParty="${humanOwnerParty#CHANNEL=}" ; humanOwnerParty="${humanOwnerParty%%$'\n'*}"
 					case "$humanOwnerParty" in
 						U*|W*)	;;
 						*)	humanOwnerParty="" ;;
@@ -532,13 +538,15 @@
 				## A known-stale thread is counted as scanned without a read, unless it is a target anyway.
 				local staleOnlyCount=0
 				if [ ${#staleTargets[@]} -gt 0 ] ; then
-					staleOnlyCount="$( { printf '%s\n' "$uniqueThreads" | LC_ALL=C sed 's/^/T /' ; printf '%s\n' ${staleTargets[@]+"${staleTargets[@]}"} | LC_ALL=C sort -u | LC_ALL=C sed 's/^/S /' ; } \
-						| LC_ALL=C awk '$1 == "T" { readTargets[$2] = 1 ; next ; } $1 == "S" && $2 != "" && !($2 in readTargets) { hitCount++ ; } END { print hitCount + 0 ; }' )" || staleOnlyCount=0
+					staleOnlyCount="$( LC_ALL=C awk 'NR == FNR { readTargets[$0] = 1 ; next ; } $0 != "" && ! ( $0 in readTargets ) && ! staleSeen[$0]++ { hitCount++ ; } END { print hitCount + 0 ; }' \
+						<( printf '%s\n' "$uniqueThreads" ) <( printf '%s\n' ${staleTargets[@]+"${staleTargets[@]}"} ) )" || staleOnlyCount=0
 				fi
 
 				## The display cap bounds reads: newest first, unknown recency before any, stopping at the first the cap excludes.
 				local threadOrder="" threadCapEngaged="false" threadCapped=0
-				if [ $(( sourceBlockCount + $( printf '%s\n' "$uniqueThreads" | LC_ALL=C awk 'NF { hitCount++ ; } END { print hitCount + 0 ; }' ) )) -gt "$sessionContextCapIm" ] ; then
+				local uniqueThread uniqueCount=0
+				while read -r uniqueThread ; do [ -z "$uniqueThread" ] || uniqueCount=$(( uniqueCount + 1 )) ; done <<< "$uniqueThreads"
+				if [ $(( sourceBlockCount + uniqueCount )) -gt "$sessionContextCapIm" ] ; then
 					threadCapEngaged="true"
 				fi
 				## `<index> <target> <latest or -> <floor> <origin>`, in launch order.

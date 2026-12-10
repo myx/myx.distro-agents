@@ -39,7 +39,7 @@ AgentsWaitProbedFlush(){
 		flushLines="$flushLines$flushSource"$'\t'"${waitProbedAt[$flushIndex]}"$'\n'
 	done
 	if [ -n "$flushLines" ] && mkdir -p "$waitStateDir" 2> /dev/null && flushTmp="$( mktemp "$waitProbedFile.XXXXXX" 2> /dev/null )" ; then
-		{ LC_ALL=C awk -F'\t' -v keep="$flushKeep" 'index(keep, "[" $1 "]") == 0' "$waitProbedFile" 2> /dev/null ; printf '%s' "$flushLines" ; } > "$flushTmp" 2> /dev/null \
+		{ LC_ALL=C awk -F'\t' -v keptKeys="$flushKeep" 'index(keptKeys, "[" $1 "]") == 0' "$waitProbedFile" 2> /dev/null ; printf '%s' "$flushLines" ; } > "$flushTmp" 2> /dev/null \
 			&& mv -f "$flushTmp" "$waitProbedFile" 2> /dev/null || rm -f "$flushTmp" 2> /dev/null
 	fi
 	waitProbedDirty="" waitProbedFlushedAt="$SECONDS"
@@ -122,7 +122,7 @@ AgentsWaitStateStore(){
 						## A tag, a DM and a mention keep their floor here too, or each call starts at its own start.
 						tagged:*|dms:*|mentions:*)
 							local storeNewestTs=""
-							storeNewestTs="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { if ( ts == "" || $1 + 0 > ts + 0 ) { ts = $1 ; } ; } END { if ( ts != "" ) { print ts ; } ; }' "$waitDir/now.${waitKeepAt[$storeIndex]}" 2> /dev/null )" || :
+							storeNewestTs="$( LC_ALL=C awk '/^[0-9]+\.[0-9]+ \| / { if ( newestTs == "" || $1 + 0 > newestTs + 0 ) { newestTs = $1 ; } ; } END { if ( newestTs != "" ) { print newestTs ; } ; }' "$waitDir/now.${waitKeepAt[$storeIndex]}" 2> /dev/null )" || :
 							echo "floor $storeSource ${storeNewestTs:-${waitFloorNew[${waitKeepAt[$storeIndex]}]:-${waitFloorOf[${waitKeepAt[$storeIndex]}]}}}"
 						;;
 						## The replies keep their words in the record of the run's own posts, the chat file's reader in its pointers, not here.
@@ -149,7 +149,7 @@ AgentsWaitAddressConvInto(){ ## variable, member, source -- the conversation of 
 	printf -v "$1" '%s' ""
 	case "$3" in slack:*) ;; *) return 0 ;; esac
 	case "$addrTarget" in
-		[CDG][A-Z0-9]*:*|[CDG][A-Z0-9]*) printf -v "$1" '%s' "${addrTarget%%:*}" ; return 0 ;;
+		[CDG][[:upper:][:digit:]]*:*|[CDG][[:upper:][:digit:]]*) printf -v "$1" '%s' "${addrTarget%%:*}" ; return 0 ;;
 		client:*) return 0 ;;
 	esac
 	type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
@@ -162,7 +162,7 @@ AgentsWaitSeenIds(){ ## member, source, the rendering file, the member's own Sla
 	## THE SESSION CHAT keeps its own ids beside its rendering, the probe's block numbers, and answers before any channel is worked out.
 	case "$2" in chat:*) LC_ALL=C sed -n 's/^eye //p' "$3.newest" 2> /dev/null ; return 0 ;; esac
 	case "${2/#slack:client:/slack:}" in
-		slack:[CDG][A-Z0-9]*) seenChannel="${2#slack:}" ; seenChannel="${seenChannel%%:*}" ;;
+		slack:[CDG][[:upper:][:digit:]]*) seenChannel="${2#slack:}" ; seenChannel="${seenChannel%%:*}" ;;
 		slack:*) type DistroAgentsToolsResolveTarget > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.CommsResolveTarget.include"
 			seenChannel="$( DistroAgentsToolsResolveTarget "${2#slack:}" "$1" 2> /dev/null | LC_ALL=C sed -n '/^CHANNEL=/{ s/^CHANNEL=//p; q; }' )" ;;
 		ask:*)
@@ -171,13 +171,13 @@ AgentsWaitSeenIds(){ ## member, source, the rendering file, the member's own Sla
 			seenChannel="$( LC_ALL=C awk '/^# / { exit ; } index( $0, "channel: " ) == 1 { print substr( $0, 10 ) ; exit ; }' "$seenRecord" 2> /dev/null )"
 		;;
 		esac
-	LC_ALL=C awk -v channel="$seenChannel" -v own="$4" '
-		function conv( word ) { return ( word ~ /^[CDG][A-Z0-9]+$/ ) ? word : "" ; }
-		/^# in / { w = $3 ; sub(/:.*$/, "", w) ; channel = conv( w ) ; next ; }
-		/^# via slack:/ { w = $3 ; sub(/:.*$/, "", w) ; channel = conv( w ) ; next ; }
+	LC_ALL=C awk -v convId="$seenChannel" -v ownUser="$4" '
+		function convOf( nameWord ) { return ( nameWord ~ /^[CDG][A-Z0-9]+$/ ) ? nameWord : "" ; }
+		/^# in / { headWord = $3 ; sub(/:.*$/, "", headWord) ; convId = convOf( headWord ) ; next ; }
+		/^# via slack:/ { headWord = $3 ; sub(/:.*$/, "", headWord) ; convId = convOf( headWord ) ; next ; }
 		## `# replies to your post <conversation>:<ts>`: the conversation is its sixth word, the fifth being `post`.
-		/^# replies to your post / { w = $6 ; sub(/:.*$/, "", w) ; channel = conv( w ) ; next ; }
-		/^[0-9]+\.[0-9]+ \| / { split( $0, f, " \\| " ) ; if ( channel != "" && f[2] ~ /^[UW][A-Z0-9]+$/ && f[2] != own ) { print channel ":" $1 ; } ; }' "$3"
+		/^# replies to your post / { headWord = $6 ; sub(/:.*$/, "", headWord) ; convId = convOf( headWord ) ; next ; }
+		/^[0-9]+\.[0-9]+ \| / { split( $0, lineField, " \\| " ) ; if ( convId != "" && lineField[2] ~ /^[UW][A-Z0-9]+$/ && lineField[2] != ownUser ) { print convId ":" $1 ; } ; }' "$3"
 }
 
 ## The rendering <in> of a source in its form, into <out>. rc 1, <out> not made, where the source is to be served as it is.
@@ -186,7 +186,7 @@ AgentsWaitSourceModeApply(){ ## member, source, form, in, out
 	applyRef="$applyTarget"
 	case "$applyTarget" in
 		client:*:*.*) applyRef="${applyTarget#client:}" ; applyRef="client:${applyRef%%:*}" ;;
-		*:[0-9]*.*) applyRef="${applyTarget%%:*}" ;;
+		*:[[:digit:]]*.*) applyRef="${applyTarget%%:*}" ;;
 	esac
 	applySlug="${2//[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_.-]/_}"
 	type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.Paths.include" || return 1
@@ -218,68 +218,6 @@ AgentsWaitSameFile(){ ## a, b
 AgentsWaitCopy(){ ## from, to
 	[ -f "$2" ] && AgentsWaitSameFile "$1" "$2" && return 0
 	cp "$1" "$2"
-}
-
-## The backoff is measured from the newest activity on what a wait watches, never from the call start alone.
-AgentsWaitNewestActivityInto(){ ## variable, call start (epoch), session id, sources, floors used ("<source>=<ts> ...") -- "<epoch><tab><what>"
-	local actVar="$1"
-	shift
-	local actBest="$1" actWhat="start" actOne actSource actLine actOwn="" actOwnWhere="" actOwnTs="" actOwnSeen=""
-	local actChannel actThread actQts actFollow actRecord
-	for actOne in $4 ; do
-		actOne="${actOne##*=}" ; actOne="${actOne%%.*}"
-		case "$actOne" in ''|*[!0123456789]*) continue ;; esac
-		[ "$actOne" -le "$actBest" ] || { actBest="$actOne" ; actWhat="floor" ; }
-	done
-	type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.OwnPosts.include"
-	if [ -n "$2" ] && AgentsOwnPostsHas "$2" ; then
-		actOwn="$( AgentsOwnPostsLast "$2" )"
-		## The record's first line is its latest post, and its first two words are the thread and the ts.
-		actOwnWhere="${actOwn%% *}" ; actOwnTs="${actOwn#* }" ; actOwnTs="${actOwnTs%% *}" ; actOwnTs="${actOwnTs%%.*}"
-		case "$actOwnTs" in ''|*[!0123456789]*) actOwnTs="" ;; esac
-	fi
-	for actSource in $3 ; do
-		## Here and below, a slack source's shape is read past a client: marker.
-		case "${actSource/#slack:client:/slack:}" in
-			slack:*:*:conversation) actOne="${actSource#slack:}" ; [ "${actOne%:conversation}" != "$actOwnWhere" ] || actOwnSeen=1 ;;
-			slack:*:*) [ "${actSource#slack:}" != "$actOwnWhere" ] || actOwnSeen=1 ;;
-			slack:*) actOwnSeen=1 ;;
-			## The replies to the run's own posts carry the reply to any of them.
-			replies:*) actOwnSeen=1 ;;
-			ask:*)
-				AgentsWaitAskRecordInto actRecord "${actSource#ask:}"
-				[ -f "$actRecord" ] || continue
-				actChannel="" actThread="" actQts="" actFollow=""
-				while IFS= read -r actLine ; do
-					case "$actLine" in
-						'channel: '*) actChannel="${actLine#channel: }" ;;
-						'thread-ts: '*) actThread="${actLine#thread-ts: }" ;;
-						'question-ts: '*) actQts="${actLine#question-ts: }" ;;
-						'follow-floor: '*) actFollow="${actLine#follow-floor: }" ;;
-						'# '*) break ;;
-					esac
-				done < "$actRecord"
-				[ "$actChannel:$actThread" != "$actOwnWhere" ] || actOwnSeen=1
-				for actOne in "$actQts" "$actFollow" ; do
-					actOne="${actOne%%.*}"
-					case "$actOne" in ''|*[!0123456789]*) continue ;; esac
-					[ "$actOne" -le "$actBest" ] || { actBest="$actOne" ; actWhat="question" ; }
-				done
-			;;
-		esac
-	done
-	if [ -n "$actOwnSeen" ] && [ -n "$actOwnTs" ] && [ "$actOwnTs" -gt "$actBest" ] ; then
-		actBest="$actOwnTs" ; actWhat="own-post"
-	fi
-	printf -v "$actVar" '%s\t%s' "$actBest" "$actWhat"
-}
-
-## One nap of the default backoff: 5 seconds, plus 1 for every 20 since the newest activity, capped at 300.
-AgentsWaitBackoffNapInto(){ ## variable, now (epoch), newest activity (epoch)
-	local napSeconds=5
-	[ "$2" -le "$3" ] || napSeconds=$(( 5 + ( $2 - $3 ) / 20 ))
-	[ "$napSeconds" -le 300 ] || napSeconds=300
-	printf -v "$1" '%s' "$napSeconds"
 }
 
 ## The reminders of a wait: an ask still waiting on a person is reminded on its schedule by the wait that stands for it.
@@ -463,7 +401,7 @@ case "$1" in
 						set +e ; return 1
 					fi
 					case "$2" in
-						*[!0-9A-Za-z._:\ -]*)
+						*[!0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._:\ -]*)
 							echo "WAIT-RESULT: ERROR"
 							echo "⛔ ERROR: $MDSC_CMD --wait-for-input: $1: a message id holds only letters, digits, '.', ':', '-' and '_'. Nothing was reacted to or waited on." >&2
 							set +e ; return 1
@@ -488,7 +426,7 @@ case "$1" in
 						sourceTail="${sourceSpec##*#}" ; sourceSpec="${sourceSpec%'#'*}"
 						case "$sourceTail" in
 							short|full) sourceMode="$sourceTail" ;;
-							ttl=[1-9]*) case "${sourceTail#ttl=}" in *[!0123456789]*) sourceTail="" ;; *) sourceTtl="${sourceTail#ttl=}" ;; esac ;;
+							ttl=[123456789]*) case "${sourceTail#ttl=}" in *[!0123456789]*) sourceTail="" ;; *) sourceTtl="${sourceTail#ttl=}" ;; esac ;;
 							*) sourceTail="" ;;
 						esac
 						if [ -z "$sourceTail" ] ; then

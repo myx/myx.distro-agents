@@ -129,20 +129,20 @@ rigTheirs(){ ## -- how many calls used a token a client holds for its other orga
 	LC_ALL=C grep -c -E ' rig-(user-token-ACME|bot-token-SOUOWN)$' "$rigTmp/calls" || :
 }
 rigElsewhere(){ ## -- how many calls used anything of the other workspace
-	LC_ALL=C grep -c 'THERE' "$rigTmp/calls" "$rigTmp/bodies" | LC_ALL=C awk -F: '{ hitCount += $2 ; } END { print hitCount + 0 ; }'
+	LC_ALL=C awk '/THERE/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp/calls" "$rigTmp/bodies"
 }
 rigHinted(){ ## the --client- operation that was run, the address refused, its alias -- how many lines of the last call refuse that address in that operation, naming its --member- twin
 	rigN "$rigTmp/err" "'$2' is refused in $1: for '${3:-$2}', $rigHint --${1#--client-comms-} operation $rigHintEnd."
 }
 rigSent(){ ## name -- that SENT_MESSAGE_ field of the last send
-	LC_ALL=C sed -n "s/^SENT_MESSAGE_$1=//p" "$rigTmp/err" "$rigTmp/out" 2> /dev/null | LC_ALL=C sed -n 1p
+	LC_ALL=C awk -v fieldMark="SENT_MESSAGE_$1=" 'index( $0, fieldMark ) == 1 && ! fieldSeen++ { print substr( $0, length( fieldMark ) + 1 ) ; }' "$rigTmp/err" "$rigTmp/out" 2> /dev/null
 }
 rigPendingId(){ ## -- the id of the one pending reply ws-here holds, open or just closed
 	## A closed record is kept, under pending/closed/.
-	{ ls "$rigWork/ws-here/.local/agents/pending" 2> /dev/null ; ls "$rigWork/ws-here/.local/agents/pending/closed" 2> /dev/null ; } | LC_ALL=C sed -n 's/\.md$//p' | LC_ALL=C sed -n 1p
+	{ ls "$rigWork/ws-here/.local/agents/pending" 2> /dev/null ; ls "$rigWork/ws-here/.local/agents/pending/closed" 2> /dev/null ; } | LC_ALL=C awk '/\.md$/ && ! nameSeen++ { sub( /\.md$/, "" ) ; print ; }'
 }
 rigPendingField(){ ## pending id, field
-	cat "$rigWork/ws-here/.local/agents/pending/$1.md" "$rigWork/ws-here/.local/agents/pending/closed/$1.md" 2> /dev/null | LC_ALL=C sed -n "s/^$2: //p" | LC_ALL=C sed -n 1p
+	cat "$rigWork/ws-here/.local/agents/pending/$1.md" "$rigWork/ws-here/.local/agents/pending/closed/$1.md" 2> /dev/null | LC_ALL=C awk -v fieldMark="$2: " 'index( $0, fieldMark ) == 1 && ! fieldSeen++ { print substr( $0, length( fieldMark ) + 1 ) ; }'
 }
 rigPendingDrop(){ ## -- every pending reply and wait state of ws-here, removed
 	rm -rf "$rigWork/ws-here/.local/agents/pending" "$rigWork/ws-here/.local/agents/sessions" "$rigWork/ws-here/.local/agents/ask-counters"
@@ -216,7 +216,7 @@ rigAssert "a conversation of the other organisation named with no marker in a --
 rigRun --slack-delete-message --team-member client-acme CACME00001:1700000001.000101
 rigAssert "and where it is not found there, the error says the side the call was on, and how the other organisation is reached" "$( rigN "$rigTmp/err" "THIS CALL USED the Slack here.slack.invalid, by the settings of the workspace $rigWork/ws-here (the workspace this operation runs in) -- this call is on our own organisation's side, where client-acme has no Slack settings of its own: what it holds is the other organisation's, read in a --client-* operation or for a client:<addressee> address" )" 1
 rigRun --slack-profile-get --team-member client-acme ; rigRc=$?
-rigAssert "an operation that needs the member's own account finds none on our side, and says which side it is on" "$( [ "$rigRc" -ne 0 ] && printf refused || printf done ) $( rigN "$rigTmp/err" 'this call is on our own organisation'"'"'s side, where client-acme has no Slack settings of its own' | LC_ALL=C awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' ) $( rigTheirs )" "refused said 0"
+rigAssert "an operation that needs the member's own account finds none on our side, and says which side it is on" "$( [ "$rigRc" -ne 0 ] && printf refused || printf done ) $( [ "$( rigN "$rigTmp/err" 'this call is on our own organisation'"'"'s side, where client-acme has no Slack settings of its own' )" -gt 0 ] && printf said || printf silent ) $( rigTheirs )" "refused said 0"
 
 echo "-- 3. a --client-* operation reaches the other organisation, under what the client itself holds for it --"
 rigRun --client-comms-slack-send-message --team-member client-acme CACME00001 RIG-BODY ; rigRc=$?
@@ -235,7 +235,7 @@ rigAssert "to a person of the other organisation, by id: the same token, and the
 rigRun --client-comms-slack-send-message --team-member client-sou CACME00001 --identity-bot RIG-BODY ; rigRc=$?
 rigAssert "a client that holds a bot token of its own posts under that one, never our team's bot" "$rigRc $( rigTokens chat.postMessage )$( rigOurs )" "0 rig-bot-token-SOUOWN 0"
 rigRun --client-comms-slack-send-message --team-member client-acme CACME00001 --identity-bot RIG-BODY ; rigRc=$?
-rigAssert "a client that holds no bot token of its own is refused the bot identity there: our team's bot does not stand in, and nothing is posted" "$rigRc $( rigLines "$rigTmp/bodies" ) $( rigOurs ) $( rigN "$rigTmp/err" 'this call is on the side of the other organisation, where only the settings client-acme itself holds are read, never the team'"'"'s' | LC_ALL=C awk '{ print ( $1 > 0 ) ? "said" : "silent" ; }' )" "1 0 0 said"
+rigAssert "a client that holds no bot token of its own is refused the bot identity there: our team's bot does not stand in, and nothing is posted" "$rigRc $( rigLines "$rigTmp/bodies" ) $( rigOurs ) $( [ "$( rigN "$rigTmp/err" 'this call is on the side of the other organisation, where only the settings client-acme itself holds are read, never the team'"'"'s' )" -gt 0 ] && printf said || printf silent )" "1 0 0 said"
 rigRun --client-comms-slack-send-message --team-member client-acme CNOTLISTD RIG-BODY ; rigRc=$?
 rigAssert "a recipient the client's contacts do not list is refused by the outbound contact gate, as before, and nothing is posted" "$rigRc $( rigLines "$rigTmp/bodies" )" "1 0"
 rigRun --client-comms-slack-read --team-member client-acme CACME00001 --oldest 1 ; rigRc=$?
@@ -400,7 +400,7 @@ rigToolAs client-acme SendMessage '{"to":"magic-team","message":"RIG-TOOL-TEAM"}
 rigAssert "SendMessage as a client to magic-team: our team's bot, our team's conversation, its member name" "$( rigTokens chat.postMessage )$( rigChannel ) $( rigText ) $( rigTheirs )" 'rig-bot-token-HERE CHERE0001 👥 *_client-acme_* → @here.\nRIG-BODY 0'
 rigToolAs client-acme SendMessage '{"to":"client:CACME00001","message":"RIG-BODY"}'
 rigAssert "SendMessage as a client to a client: address: the client's token, that conversation, its presentation there" "$( rigTokens chat.postMessage )$( rigChannel ) $( rigText ) $( rigOurs )" 'rig-user-token-ACME CACME00001 🐭 *_Magic Vane_* @dispatchr → this conversation.\nRIG-BODY 0'
-rigAssert "and the post is recorded on the same side, for the plain Wait that follows" "$( LC_ALL=C sed -n '1p' "$rigWork/ws-here/.local/agents/sessions/rig-session-client/last-own-post" 2> /dev/null | LC_ALL=C cut -d' ' -f1 ):$( rigN "$rigTmp/out" 'NEXT: call Wait' )" "client:CACME00001:1700000001.000101:1"
+rigAssert "and the post is recorded on the same side, for the plain Wait that follows" "$( LC_ALL=C awk 'NR == 1 { print $1 ; }' "$rigWork/ws-here/.local/agents/sessions/rig-session-client/last-own-post" 2> /dev/null ):$( rigN "$rigTmp/out" 'NEXT: call Wait' )" "client:CACME00001:1700000001.000101:1"
 rigToolAs client-acme SendMessage '{"to":"client:magic-team","message":"RIG-BODY"}'
 rigAssert "SendMessage to one of our own names under the marker: not sent, and the hint reaches the tool's result" "$( rigLines "$rigTmp/bodies" ) $( rigN "$rigTmp/out" "'client:magic-team' is refused: for 'magic-team', $rigHintMarked." )" "0 1"
 rigToolAs keeper-here SendMessage '{"to":"client:CACME00001","message":"RIG-BODY"}'
@@ -408,7 +408,7 @@ rigAssert "SendMessage to a client: address as a member that is no client: not s
 ## The floor of a Wait reads the posts of the rows above; these rows are about the source they name alone.
 rm -f "$rigWork/ws-here/.local/agents/sessions/rig-session-client/last-own-post"
 rigToolAs client-acme Wait '{"sources":"slack:client:CACME00001","timeout":0}'
-rigAssert "Wait as a client on a conversation of the other organisation: read under the client's token, as a whole conversation" "$( LC_ALL=C sed -n '1p' "$rigTmp/out" | LC_ALL=C cut -c1-20 ) $( rigTokens conversations.history )$( rigOurs )" "WAIT-RESULT: TIMEOUT rig-user-token-ACME 0"
+rigAssert "Wait as a client on a conversation of the other organisation: read under the client's token, as a whole conversation" "$( LC_ALL=C awk 'NR == 1 { print substr( $0, 1, 20 ) ; }' "$rigTmp/out" ) $( rigTokens conversations.history )$( rigOurs )" "WAIT-RESULT: TIMEOUT rig-user-token-ACME 0"
 ## A token that cannot see it never falls back to ours; the kept answers and the wait's own record are dropped first.
 rm -rf "$rigWork/ws-here/.local/cache/comms/slack" "$rigWork/ws-here/.local/agents/sessions/rig-session-client/wait"
 printf '{"ok":false,"error":"channel_not_found"}\n' > "$rigTmp/thread.rig-user-token-ACME.json"
@@ -429,7 +429,7 @@ rigAssert "with nothing in its thread yet, the wait on it reads that thread unde
 ## the answer exists in the other organisation's Slack only: the thread as the client's token reads it
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGACME","text":"question"},{"ts":"1700000002.000200","user":"UACMEPERSON","text":"yes, go on"}],"has_more":false}\n' > "$rigTmp/thread.rig-user-token-ACME.json"
 rigToolAs client-acme Wait "{\"sources\":\"ask:$rigAsked\",\"timeout\":0}"
-rigAssert "once the person answers there, the wait returns that answer, read under the client's token" "$( LC_ALL=C sed -n '1p' "$rigTmp/out" ) $( rigN "$rigTmp/out" 'yes, go on' | LC_ALL=C awk '{ print ( $1 > 0 ) ? "answer" : "none" ; }' ) $( rigTokens conversations.replies )" "WAIT-RESULT: RECEIVED answer rig-user-token-ACME "
+rigAssert "once the person answers there, the wait returns that answer, read under the client's token" "$( LC_ALL=C sed -n '1p' "$rigTmp/out" ) $( [ "$( rigN "$rigTmp/out" 'yes, go on' )" -gt 0 ] && printf answer || printf none ) $( rigTokens conversations.replies )" "WAIT-RESULT: RECEIVED answer rig-user-token-ACME "
 rigAssert "and its record is closed as answered, by that person" "$( rigPendingField "$rigAsked" status ) $( rigPendingField "$rigAsked" answered-by )" "reply-received UACMEPERSON"
 rm -f "$rigTmp/thread.rig-user-token-ACME.json"
 rigPendingDrop
@@ -439,7 +439,7 @@ rigAssert "AskQuestion as a client to the human-owner: posted in our own Slack, 
 printf '{"ok":true,"messages":[{"ts":"1700000001.000101","user":"URIGCOORD","text":"question"},{"ts":"1700000002.000200","user":"UHEREOWNER","text":"yes, here too"}],"has_more":false}\n' > "$rigTmp/thread.rig-bot-token-HERE.json"
 cp "$rigTmp/thread.rig-bot-token-HERE.json" "$rigTmp/thread.rig-user-token-COORD.json"
 rigToolAs client-acme Wait "{\"sources\":\"ask:$rigAsked\",\"timeout\":0}"
-rigAssert "its answer is read in our own Slack, and no token the client holds is used" "$( LC_ALL=C sed -n '1p' "$rigTmp/out" ) $( rigN "$rigTmp/out" 'yes, here too' | LC_ALL=C awk '{ print ( $1 > 0 ) ? "answer" : "none" ; }' ) $( rigTheirs )" "WAIT-RESULT: RECEIVED answer 0"
+rigAssert "its answer is read in our own Slack, and no token the client holds is used" "$( LC_ALL=C sed -n '1p' "$rigTmp/out" ) $( [ "$( rigN "$rigTmp/out" 'yes, here too' )" -gt 0 ] && printf answer || printf none ) $( rigTheirs )" "WAIT-RESULT: RECEIVED answer 0"
 rm -f "$rigTmp"/thread.*.json
 ## RequestPermission shares this send and record; who may grant is held by the permission store's own checks.
 for rigAskTool in ConfirmReadback EscalateDecision ; do
@@ -454,7 +454,7 @@ for rigAskTool in ConfirmReadback EscalateDecision ; do
 done
 rigPendingDrop
 rigToolAs client-acme AskQuestion '{"to":"client:magic-team","question":"May the rig go on there?","wait":false}'
-rigAssert "a question to one of our own names under the marker is not posted, nothing is recorded, and the hint reaches the tool's result" "$( LC_ALL=C sed -n '1p' "$rigTmp/out" | LC_ALL=C cut -c1-6 ) $( rigLines "$rigTmp/bodies" ) [$( rigPendingId )] $( rigN "$rigTmp/out" "'client:magic-team' is refused: for 'magic-team', $rigHintMarked." )" "ERROR: 0 [] 1"
+rigAssert "a question to one of our own names under the marker is not posted, nothing is recorded, and the hint reaches the tool's result" "$( LC_ALL=C awk 'NR == 1 { print substr( $0, 1, 6 ) ; }' "$rigTmp/out" ) $( rigLines "$rigTmp/bodies" ) [$( rigPendingId )] $( rigN "$rigTmp/out" "'client:magic-team' is refused: for 'magic-team', $rigHintMarked." )" "ERROR: 0 [] 1"
 
 echo "-- 8. a client's session is started here, like any invited member's --"
 rigClean
@@ -464,16 +464,16 @@ rigRc=0
 ## The launch carries no member set root (AgentsToolsSpawnConsoleLaunch -u MDAT_SKILLSET_ROOT): the session resolves its folder from the member registries.
 rigAssert "its session is launched by the console of the workspace it was called from, handed no member set root" "$rigRc $( LC_ALL=C sed "s|$rigWork/||" "$rigTmp/launched.HERE" 2> /dev/null ) $( LC_ALL=C sed "s|$rigWork/||" "$rigTmp/roots.HERE" 2> /dev/null ) [$( cat "$rigTmp/launched.THERE" 2> /dev/null )]" "0 ws-here client-acme=unset []"
 rigAssert "its session thread is opened in our own Slack by our team's bot, though the client holds a token of its own" "$( rigTokens chat.postMessage )$( rigChannel ) $( rigTheirs ) $( rigElsewhere )" "rig-bot-token-HERE CHERE0001 0 0"
-rigAssert "its record is kept here and says the three workspaces of the run as any invited member's does: executed and paid here, its member's the one it is set up in" "$( LC_ALL=C awk -F': ' '$1 == "executing-workspace" { execWs = $2 ; } $1 == "paying-workspace" { payWs = $2 ; } $1 == "member-workspace" { memberWs = $2 ; } END { printf "%s/%s/%s", execWs, payWs, memberWs ; }' "$( LC_ALL=C grep -l -x 'owner: client-acme' "$rigWork/ws-here"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | LC_ALL=C grep -v '/rig-session-client/' | LC_ALL=C sed -n 1p )" 2> /dev/null ) $( ls "$rigWork/ws-there/.local/agents/spawned" 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" "ws-here/ws-here/ws-there 0"
+rigAssert "its record is kept here and says the three workspaces of the run as any invited member's does: executed and paid here, its member's the one it is set up in" "$( LC_ALL=C awk -F': ' '$1 == "executing-workspace" { execWs = $2 ; } $1 == "paying-workspace" { payWs = $2 ; } $1 == "member-workspace" { memberWs = $2 ; } END { printf "%s/%s/%s", execWs, payWs, memberWs ; }' "$( LC_ALL=C grep -l -x 'owner: client-acme' "$rigWork/ws-here"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | LC_ALL=C awk '! /\/rig-session-client\// && ! recordSeen++' )" 2> /dev/null ) $( ls "$rigWork/ws-there/.local/agents/spawned" 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" "ws-here/ws-here/ws-there 0"
 
 echo "-- 9. static: the side is said in one place, and the settings are read by it --"
 rigAssert "the side is set where a --client-* operation is dispatched, once" "$( LC_ALL=C grep -c -F -e '--client-*) local -x MDAT_COMMS_SIDE=client MDAT_COMMS_OP="$1" ;;' "$rigTool" || : )" 1
 rigAssert "a --member- Slack operation says our own side itself, once, whatever it was called under" "$( LC_ALL=C grep -c -F -e 'local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP=""' "$rigHere"/*/AgentsTools.MemberCommsSlack.include || : )" 1
-rigAssert "the two questions every reader of a member's own settings asks are defined once, in the include of the side" "$( LC_ALL=C grep -l -E '^AgentsToolsComms(OwnSettingsApply|ClientSide)\(\)\{' "$rigHere"/*/*.include | LC_ALL=C sed 's|.*/||' | LC_ALL=C tr '\n' ' ' ) $( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh | LC_ALL=C grep -c -E '^AgentsToolsComms(OwnSettingsApply|ClientSide)\(\)\{' || : )" "AgentsTools.CommsSide.include  2"
+rigAssert "the two questions every reader of a member's own settings asks are defined once, in the include of the side" "$( LC_ALL=C grep -l -E '^AgentsToolsComms(OwnSettingsApply|ClientSide)\(\)\{' "$rigHere"/*/*.include | LC_ALL=C sed 's|.*/||' | LC_ALL=C tr '\n' ' ' ) $( LC_ALL=C awk '/^AgentsToolsComms(OwnSettingsApply|ClientSide)\(\)\{/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigHere"/*/*.include "$rigHere"/*/*.sh )" "AgentsTools.CommsSide.include  2"
 rigAssert "every file of the package that reads a member's own Slack user token by the member's name asks the first of them" "$( LC_ALL=C awk '/AgentsToolsConfigOption "\$[A-Za-z]*" --select SLACK_USER_TOKEN/ { readsToken[FILENAME] = 1 ; } /AgentsToolsCommsOwnSettingsApply/ { asksSide[FILENAME] = 1 ; } END { for ( fileName in readsToken ) { if ( ! ( fileName in asksSide ) ) { shortName = fileName ; sub( /.*\//, "", shortName ) ; printf "%s ", shortName ; } ; } ; }' "$rigHere"/*/*.include )" ""
 rigAssert "control: the same search does find files that read it" "$( LC_ALL=C grep -l -E -e 'AgentsToolsConfigOption "\$[A-Za-z]*" --select SLACK_USER_TOKEN' "$rigHere"/*/*.include | LC_ALL=C awk 'END { print ( NR >= 5 ) ? "found" : "blind" ; }' )" found
 [ -f "$( printf '%s' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.include )" ] || rigRefuse "no one spawn proxy include to read"
-rigAssert "the spawn proxy has no arm of its own for a client-* member" "$( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.include | LC_ALL=C grep -c -F -e 'client-*)' || : )" 0
+rigAssert "the spawn proxy has no arm of its own for a client-* member" "$( LC_ALL=C awk '! /^[[:space:]]*#/ && index( $0, "client-*)" ) { hitCount++ ; } END { print hitCount + 0 ; }' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.include )" 0
 if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ CLIENT SIDES CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1
 fi

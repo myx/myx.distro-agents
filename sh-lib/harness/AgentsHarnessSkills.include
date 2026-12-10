@@ -132,7 +132,7 @@ AgentsHarnessPrefetchBuild(){
 	type AgentsToolsPrefetchMarkerWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsTools.PrefetchRoutine.include"
 	type AgentsHarnessArmNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessRun.include"
 	local pfRoot="${MDAT_SKILLSET_ROOT:-}" pfStamp pfHow pfBody="$harnessScratch/prefetch.body" pfRoutineBody="$harnessScratch/prefetch.routine"
-	local pfPlus pfRecord pfPolicy="" pfRoutine="" pfKindFile pfText="" pfReads="" pfWhat pfHits=0 pfBuilt=0 pfCount=0 pfArmed="" pfName pfFile pfSections pfWanted pfPath pfTask=0
+	local pfPlus pfRecord pfPolicy="" pfRoutine="" pfKindFile pfText="" pfReads="" pfHits=0 pfBuilt=0 pfCount=0 pfArmed="" pfName pfFile pfSections pfWanted pfPath pfTask=0
 	local pfMemberText="" pfSessionReads="" pfRead pfRoutineText=""
 	local pfRefReads="" pfRefPath=""
 	[ "${MDAT_HARNESS_PREFETCH:-on}" != "off" ] || return 0
@@ -186,8 +186,6 @@ AgentsHarnessPrefetchBuild(){
 	done <<< "$( printf '%s' "$pfWanted" | LC_ALL=C awk '! isSeen[$0]++' )"
 	[ "$pfCount" -gt 0 ] || return 0
 	pfText="## Your role's armed content -- the same for every session of $harnessAgent"$'\n\n'"$pfMemberText"
-	pfWhat="your own $harnessAgent.armed.md"
-	[ "$pfCount" -le 1 ] || pfWhat="$pfWhat, the sections of the team's files that your task tells you to read"
 	## the routine text where the prefix is the routine`s; a work-duty (extended) has it in its dispatch
 	if [ "$pfPolicy" = extended ] ; then
 		pfPlus="$( AgentsHarnessMemberPlusText "$pfRoot" "$harnessAgent" )" || :
@@ -208,7 +206,6 @@ AgentsHarnessPrefetchBuild(){
 				case "$pfHow" in cache) pfHits=$(( pfHits + 1 )) ;; *) pfBuilt=$(( pfBuilt + 1 )) ;; esac
 				## the routine is the session layer's first item, so sessions of one member and routine share it
 				printf -v pfRoutineText '%s\n\n%s\n\n%s' "## This session -- the routine" "DistroAgentsSession.fn.sh --get-routine-text $pfRoutine, read for you before your task:" "$( < "$pfRoutineBody" )"
-				pfWhat="$pfWhat, the text of your routine mixed with the routine of its kind"
 				## What a read of the routine is compared with: the checksum of the mixed text as read, and of the two files it is mixed of.
 				harnessPrefetchRoutineSum="$( LC_ALL=C cksum < "$pfRoutineBody" )" || :
 				harnessPrefetchRoutineFiles="$( LC_ALL=C cksum "$harnessPrefetchRoutineFile" ${pfKindFile:+"$pfKindFile"} | LC_ALL=C awk '{ fileName = $3 ; sub( /^.*\//, "", fileName ) ; print $1 " " $2 " " fileName ; }' )" || :
@@ -226,7 +223,7 @@ AgentsHarnessPrefetchBuild(){
 		AgentsToolsPrefetchMarkerRemove
 		return 0
 	fi
-	harnessPrefetch="$pfText" ; harnessPrefetchReads="$pfReads" ; harnessPrefetchWhat="$pfWhat"
+	harnessPrefetch="$pfText" ; harnessPrefetchReads="$pfReads"
 	printf '%s\n' "${harnessDim}📥 prefetched the reads of the $harnessAgent skill into the first message -- ${#pfText} bytes, $pfHits from the cache, $pfBuilt built${harnessOff}" >&2
 	return 0
 }

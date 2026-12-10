@@ -276,8 +276,7 @@ rigOld="$rigTmp/oldorigin"
 mkdir -p "$rigOld/myx"
 for rigEntry in "$MDLT_ORIGIN"/* ; do [ "${rigEntry##*/}" = myx ] || rigCopyTree "$rigEntry" "$rigOld/${rigEntry##*/}" ; done
 for rigEntry in "$MDLT_ORIGIN"/myx/* ; do [ "${rigEntry##*/}" = myx.distro-agents ] || rigCopyTree "$rigEntry" "$rigOld/myx/${rigEntry##*/}" ; done
-mkdir "$rigOld/myx/myx.distro-agents"
-( cd "$MDLT_ORIGIN/myx/myx.distro-agents" && tar cf - --exclude=.git . ) | ( cd "$rigOld/myx/myx.distro-agents" && tar xf - )
+rigCopyTree "$MDLT_ORIGIN/myx/myx.distro-agents" "$rigOld/myx/myx.distro-agents" || rigRefuse "the rig origin could not copy myx.distro-agents"
 rigOldInc="$rigOld/myx/myx.distro-agents/sh-lib/harness/AgentsTools.InternRootHarness.include"
 LC_ALL=C grep -v -F "$rigRoutineLabel \${rootHarnessRoutineFile##*/}" "$rigOldInc" > "$rigOldInc.new" && mv "$rigOldInc.new" "$rigOldInc"
 rigAssert "control: the copy really lacks the edit"       "$( LC_ALL=C grep -c -F "$rigRoutineLabel \${rootHarnessRoutineFile##*/}" "$rigOldInc" || : )" 0

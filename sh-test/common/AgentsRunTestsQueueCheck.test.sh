@@ -15,8 +15,8 @@ rigRefuse(){
 rigTmp="$( rigTempDir AgentsRunTestsQueueCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
 rigStarted=""
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 trap 'rigProcSignal TERM $rigStarted || : ; rm -rf -- "$rigTmp"' EXIT
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigHome="$rigTmp/home" ; rigWs="$rigTmp/ws"
 rigQueue="$rigHome/.agents/magic-team/suite-queue"
 rigWorkers="$rigHome/.agents/magic-team/suite-workers"
@@ -95,7 +95,7 @@ rigTickets(){ ## -- how many tickets stand in the line
 	ls "$rigQueue" 2> /dev/null | LC_ALL=C grep -c '\.ticket$' || :
 }
 rigOrder(){ ## -- the shared log's begins and ends, in the order they were written, on one line
-	LC_ALL=C grep -e '^BEGIN ' -e '^END ' "$rigTmp/log" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//'
+	LC_ALL=C awk '/^(BEGIN|END) / { printf "%s%s", lineGap, $0 ; lineGap = " " ; }' "$rigTmp/log"
 }
 rigHeld(){ ## session -- what its test found while it ran: the lock's runner, then the sessions standing in the line
 	LC_ALL=C sed -n "/^HELD $1 /{s///p;q;}" "$rigTmp/log"
@@ -200,7 +200,7 @@ rigRun b ; rigPidB=$!
 rigUntil 'waits its turn behind' "$rigTmp/b.out" || rigRefuse "the ordinary suite never said it waits, so the order below would be nobody's"
 rigTier=urgent ; rigRun c ; rigPidC=$! ; rigTier=""
 rigUntil 'waits its turn behind' "$rigTmp/c.out" || rigRefuse "the urgent suite never said it waits, so the order below would be nobody's"
-rigAssert "the urgent ticket names its tier, and sorts first" "$( LC_ALL=C grep -h '^tier=' "$rigQueue"/*.ticket 2> /dev/null ) $( ls "$rigQueue" | LC_ALL=C grep '\.ticket$' | LC_ALL=C sed -n '1s/^\(0b-\).*/\1/p' )" "tier=urgent 0b-"
+rigAssert "the urgent ticket names its tier, and sorts first" "$( LC_ALL=C grep -h '^tier=' "$rigQueue"/*.ticket 2> /dev/null ) $( ls "$rigQueue" | LC_ALL=C awk '/\.ticket$/ && ! ticketSeen++ && /^0b-/ { print "0b-" ; }' )" "tier=urgent 0b-"
 rigLet a ; wait "$rigPidA" 2> /dev/null
 rigUntil 'BEGIN c' "$rigTmp/log" || :
 rigLet c ; wait "$rigPidC" 2> /dev/null
@@ -429,7 +429,7 @@ done
 wait "$rigPidP" 2> /dev/null ; rigRcP=$?
 wait "$rigPidN" 2> /dev/null ; rigRc=$?
 ## The suite gives its lane up between two of its checks once the one in flight has ended (section 10), so the named run goes third.
-rigAssert "the tests run one at a time, and the named run goes once the suite's check in flight has ended" "$rigRcP $rigRc $( LC_ALL=C sed -n 's/^BEGIN \([a-z]\).*/\1/p' "$rigTmp/log" | LC_ALL=C tr '\n' ' ' | LC_ALL=C sed 's/ $//' ) $( rigMostAtOnce )" "0 0 p p n p 1"
+rigAssert "the tests run one at a time, and the named run goes once the suite's check in flight has ended" "$rigRcP $rigRc $( LC_ALL=C awk '/^BEGIN [a-z]/ { printf "%s%s", wordGap, substr( $2, 1, 1 ) ; wordGap = " " ; }' "$rigTmp/log" ) $( rigMostAtOnce )" "0 0 p p n p 1"
 ## The budget where none is set: half the machine's cores. That many slots held by live processes leave none.
 rigFresh
 rigHalf=$(( $( sysctl -n hw.ncpu 2> /dev/null || getconf _NPROCESSORS_ONLN 2> /dev/null || echo 2 ) / 2 )) ; [ "$rigHalf" -ge 1 ] || rigHalf=1
@@ -446,7 +446,7 @@ rigAssert "and it runs once a holder is gone" "$rigRc $( rigOrder )" "0 BEGIN n 
 
 echo "-- 8. the hand rule for any test run is honoured for as long as a session still holds its lock --"
 rigTestLockHeld(){ ## -- whether the hand lock stands, and what its owner file says
-	if [ -d "$rigTestLock" ] ; then printf 'held:%s' "$( LC_ALL=C tr '\n' ' ' < "$rigTestLock/owner" 2> /dev/null | LC_ALL=C sed 's/ $//' )" ; else printf free ; fi
+	if [ -d "$rigTestLock" ] ; then printf 'held:%s' "$( LC_ALL=C awk '{ printf "%s%s", lineGap, $0 ; lineGap = " " ; }' "$rigTestLock/owner" 2> /dev/null )" ; else printf free ; fi
 }
 rigFresh
 mkdir -p "$rigTestLock" ; printf 'rig-scratch-other\n' > "$rigTestLock/owner"
@@ -618,7 +618,7 @@ rigTicketOf(){ ## pid, session -- a ticket in the line for that live process, be
 rigFresh ; rigLanes 2 ; rigHold=1
 rigRun p ; rigPidP=$!
 rigUntil 'BEGIN p.1' "$rigTmp/log" || rigRefuse "the run of three checks never began, so nothing below would be measured"
-sleep 300 & rigPidWait=$! ; rigProcNote "$rigPidWait"
+sleep 300 & rigPidWait=$! ; rigProcNote "$rigPidWait" ; rigStarted="$rigStarted $rigPidWait"
 rigTicketOf "$rigPidWait" rig-session-waiter
 rigLet p.1
 rigBegan=0 ; rigUntilBegun 2 || rigBegan=$?
@@ -631,12 +631,12 @@ rigRun p ; rigPidP=$!
 rigUntil 'BEGIN p.1' "$rigTmp/log" || rigRefuse "the run of three checks never began, so nothing below would be measured"
 rigRun b ; rigPidB=$!
 rigUntil 'BEGIN b' "$rigTmp/log" || rigRefuse "the run that holds lane 2 never began, so nothing below would be measured"
-sleep 300 & rigPidWait=$! ; rigProcNote "$rigPidWait"
+sleep 300 & rigPidWait=$! ; rigProcNote "$rigPidWait" ; rigStarted="$rigStarted $rigPidWait"
 rigTicketOf "$rigPidWait" rig-session-waiter
 rigLet p.1
 rigUntil 'gave its lane(s)' "$rigTmp/p.out" || rigRefuse "the run never yielded to the ticket behind it"
 ## Lane 1 goes to a live run first: its stand-in names the runner on its command line, as AgentsRunRunnerAlive reads a live run.
-bash -c 'sleep 300 ; :' rig-stand-in-AgentsRunTests.sh & rigPidOne=$! ; rigProcNote "$rigPidOne"
+bash -c 'sleep 300 ; :' rig-stand-in-AgentsRunTests.sh & rigPidOne=$! ; rigProcNote "$rigPidOne" ; rigStarted="$rigStarted $rigPidOne"
 rigTicketOf "$rigPidOne" rig-session-one
 mkdir "$rigLock" && printf 'runner-pid: %s\nsession=rig-session-one\n' "$rigPidOne" > "$rigLock/holder.txt"
 rigLet b ; wait "$rigPidB" 2> /dev/null
@@ -671,11 +671,11 @@ rigRun p -w 2 ; rigPidP=$!
 rigUntil 'BEGIN p.2' "$rigTmp/log" || rigRefuse "the run of two workers never began its two checks, so nothing below would be measured"
 rigRun b ; rigPidB=$!
 rigUntil 'BEGIN b' "$rigTmp/log" || rigRefuse "the run that holds lane 2 never began, so nothing below would be measured"
-sleep 300 & rigPidWait=$! ; rigProcNote "$rigPidWait"
+sleep 300 & rigPidWait=$! ; rigProcNote "$rigPidWait" ; rigStarted="$rigStarted $rigPidWait"
 rigTicketOf "$rigPidWait" rig-session-waiter
 rigLet p.1 ; rigLet p.2
 rigUntil 'gave its lane(s)' "$rigTmp/p.out" || rigRefuse "the run never yielded to the ticket behind it"
-bash -c 'sleep 300 ; :' rig-stand-in-AgentsRunTests.sh & rigPidOne=$! ; rigProcNote "$rigPidOne"
+bash -c 'sleep 300 ; :' rig-stand-in-AgentsRunTests.sh & rigPidOne=$! ; rigProcNote "$rigPidOne" ; rigStarted="$rigStarted $rigPidOne"
 rigTicketOf "$rigPidOne" rig-session-one
 mkdir "$rigLock" && printf 'runner-pid: %s\nsession=rig-session-one\n' "$rigPidOne" > "$rigLock/holder.txt"
 rigLet b ; wait "$rigPidB" 2> /dev/null
@@ -774,7 +774,7 @@ rigRun a ; rigPidA=$!
 rigUntil 'BEGIN a' "$rigTmp/log" || rigRefuse "the run holding the one lane never began, so nothing below would be measured"
 rigAhead=""
 for rigOne in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 ; do
-	sleep 300 & rigAheadPid=$! ; rigProcNote "$rigAheadPid" ; rigAhead="$rigAhead $rigAheadPid"
+	sleep 300 & rigAheadPid=$! ; rigProcNote "$rigAheadPid" ; rigStarted="$rigStarted $rigAheadPid" ; rigAhead="$rigAhead $rigAheadPid"
 	rigTicketOf "$rigAheadPid" "rig-session-ahead-$rigOne"
 done
 mkdir -p "$rigTmp/shim"
@@ -785,7 +785,7 @@ PATH="$rigTmp/shim:$PATH" rigRun b ; rigPidB=$!
 rigLeft=600 ; while [ "$rigLeft" -gt 0 ] && [ "$( LC_ALL=C grep -c -E '^SLEEP ([5-9]|[1-9][0-9]+)$' "$rigTmp/shim.log" )" -lt 3 ] ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done
 ## Seds of one pass, between two pauses: its own reads take a few, a pair for each ticket ahead would take the threshold and more.
 rigAssert "one pass twenty tickets back starts no sed for each ticket ahead: fewer than 40 in all" "$( LC_ALL=C awk '/^SLEEP ([5-9]|[1-9][0-9]+)$/ { pauseCount++ ; next ; } pauseCount == 1 && $0 == "SED" { sedCount++ ; } END { print ( sedCount < 40 ) ? "fewer" : sedCount + 0 ; }' "$rigTmp/shim.log" )" fewer
-rigAssert "and it pauses longer than the 30 s a run near the front pauses: 5 s and 3 s a ticket ahead, up to 90 s" "$( LC_ALL=C sed -n 's/^SLEEP \([5-9]\)$/\1/p;s/^SLEEP \([1-9][0-9]*\)$/\1/p' "$rigTmp/shim.log" | LC_ALL=C sed -n 1p )" 65
+rigAssert "and it pauses longer than the 30 s a run near the front pauses: 5 s and 3 s a ticket ahead, up to 90 s" "$( LC_ALL=C sed -n '/^SLEEP \([1-9][0-9]*\)$/ { s//\1/p ; q ; }' "$rigTmp/shim.log" )" 65
 rigProcSignal TERM "$rigPidB" || : ; wait "$rigPidB" 2> /dev/null
 rigLet a ; wait "$rigPidA" 2> /dev/null
 rigProcSignal TERM $rigAhead || : ; rm -f "$rigQueue"/*.ticket "$rigQueue"/*.ticket.beat
@@ -795,12 +795,12 @@ echo "-- 13. a lane is its run's own: another ticket of the holder's session is 
 rigFresh ; rigLanes 1 ; rigHold=1 ; rigStallLimit=60
 rigRun a ; rigPidA=$!
 rigUntil 'BEGIN a' "$rigTmp/log" || rigRefuse "the run holding the one lane never began, so nothing below would be measured"
-sleep 300 & rigPidSib=$! ; rigProcNote "$rigPidSib"
+sleep 300 & rigPidSib=$! ; rigProcNote "$rigPidSib" ; rigStarted="$rigStarted $rigPidSib"
 rigSibling="$rigQueue/$(( $( date +%s ) - 600 )).000000.$rigPidSib.ticket"
 printf 'session=rig-session-a\norigin=%s\nkind=run\nsince=%s\npid=%s\npstart=%s\n' "$( rigRoot c )" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$rigPidSib" \
 	"$( ps -o lstart= -p "$rigPidSib" 2> /dev/null | LC_ALL=C awk '{ $1 = $1 ; print ; }' )" > "$rigSibling"
 date +%s > "$rigSibling.beat" ; date +%s > "$rigSibling.yield"
-sleep 300 & rigPidStale=$! ; rigProcNote "$rigPidStale"
+sleep 300 & rigPidStale=$! ; rigProcNote "$rigPidStale" ; rigStarted="$rigStarted $rigPidStale"
 rigStale="$rigQueue/$(( $( date +%s ) - 500 )).000000.$rigPidStale.ticket"
 printf 'session=rig-session-a\norigin=%s\nkind=run\nsince=%s\npid=%s\npstart=%s\n' "$( rigRoot n )" "$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$rigPidStale" \
 	"$( ps -o lstart= -p "$rigPidStale" 2> /dev/null | LC_ALL=C awk '{ $1 = $1 ; print ; }' )" > "$rigStale"
@@ -809,7 +809,7 @@ rigRun b ; rigPidB=$!
 rigUntil 'waits its turn behind' "$rigTmp/b.out" || rigRefuse "the run behind the one lane never said it waits"
 rigAwait 'a place given up in the line' "$rigTmp/b.out" 100 || :
 rigAssert "the waiter names the run that holds the lane, never another ticket of its session" \
-	"$( LC_ALL=C grep 'waits its turn behind' "$rigTmp/b.out" | LC_ALL=C grep -c -F "from $( rigRoot a )," || : ):$( LC_ALL=C grep -c -F "from $( rigRoot c )," "$rigTmp/b.out" || : )" "1:0"
+	"$( LC_ALL=C awk -v wantFrom="from $( rigRoot a )," '/waits its turn behind/ && index( $0, wantFrom ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigTmp/b.out" ):$( LC_ALL=C grep -c -F "from $( rigRoot c )," "$rigTmp/b.out" || : )" "1:0"
 rigAssert "a ticket of the holder's session whose own beat stopped is a place given up, and leaves the line" \
 	"$( [ -f "$rigStale" ] && printf kept || printf gone ):$( LC_ALL=C grep -c -F 'a place given up in the line' "$rigTmp/b.out" || : )" "gone:1"
 rigLet a ; wait "$rigPidA" 2> /dev/null
@@ -829,7 +829,7 @@ rigStandIn(){ ## -- starts a process that reads as a live runner, its command li
 rigOldTicket(){ ## session, seconds ago -- a ticket in the line for that session, naming the live stand-in, joined that long ago
 	local oldSince oldFile
 	mkdir -p "$rigQueue" || return 1
-	oldSince="$( date -u -v-"$2"S '+%Y-%m-%dT%H:%M:%SZ' 2> /dev/null || date -u -r "$(( $( date +%s ) - $2 ))" '+%Y-%m-%dT%H:%M:%SZ' )"
+	oldSince="$( date -u -v-"$2"S '+%Y-%m-%dT%H:%M:%SZ' 2> /dev/null || date -u -d "$2 seconds ago" '+%Y-%m-%dT%H:%M:%SZ' )"
 	oldFile="$rigQueue/$( printf '%017d' "$(( $( date +%s ) - $2 ))" ).000000.$rigStandInPid.ticket"
 	printf 'session=%s\norigin=%s\nkind=run\nsince=%s\npid=%s\npstart=%s\n' "$1" "$( rigRoot b )" "$oldSince" "$rigStandInPid" \
 		"$( ps -o lstart= -p "$rigStandInPid" 2> /dev/null | LC_ALL=C awk '{ $1 = $1 ; print ; }' )" > "$oldFile"
@@ -899,16 +899,17 @@ rigLockLeft 3 "$rigTmp/left-run" 3
 rigLanes 2
 ## the ticket names the very process the lock names, as a run's lock and its ticket do
 rigLeftLocked="$( LC_ALL=C sed -n '/^runner-pid: /{s///p;q;}' "$rigLock/holder.txt" 2>/dev/null )"
+rigLeftTicket="$rigQueue/$( printf '%017d' "$(( $( date +%s ) - 3000 ))" ).000000.$rigLeftLocked.ticket"
 printf 'session=rig-finished-run\norigin=%s\nkind=run\nsince=%s\npid=%s\npstart=%s\nrundir=%s\n' \
-	"$( rigRoot a )" "$( date -u -v-50M '+%Y-%m-%dT%H:%M:%SZ' )" "$rigLeftLocked" \
+	"$( rigRoot a )" "$( date -u -v-50M '+%Y-%m-%dT%H:%M:%SZ' 2> /dev/null || date -u -d '50 minutes ago' '+%Y-%m-%dT%H:%M:%SZ' )" "$rigLeftLocked" \
 	"$( ps -o lstart= -p "$rigLeftLocked" 2> /dev/null | LC_ALL=C awk '{ $1 = $1 ; print ; }' )" "$rigTmp/left-run" \
-	> "$rigQueue/$( printf '%017d' "$(( $( date +%s ) - 3000 ))" ).000000.$rigLeftLocked.ticket"
-date +%s > "$rigQueue/$( printf '%017d' "$(( $( date +%s ) - 3000 ))" ).000000.$rigLeftLocked.ticket.beat"
+	> "$rigLeftTicket"
+date +%s > "$rigLeftTicket.beat"
 rigRun a RigTiny ; wait "$!" 2> /dev/null ; rigRc=$?
 rigAssert "a finished run's lock freed while its own ticket stands at the head, with a lane free: it says it gave the lane back, the waiter takes that lane and runs, and it does not wait behind the ticket" \
 	"$rigRc $( LC_ALL=C grep -c -F -- 'gave lane 1 back' "$rigTmp/a.out" || : ) $( rigWaits a ) $( rigOrder )" "0 1 0 BEGIN a END a"
 rigAssert "and that run's ticket goes with its lane, so nothing behind it waits for a turn that never comes" \
-	"$( ls "$rigQueue" 2> /dev/null | LC_ALL=C grep -F "$rigLeftLocked" | LC_ALL=C grep -c '\.ticket$' || : )" 0
+	"$( ls "$rigQueue" 2> /dev/null | LC_ALL=C awk -v wantPid="$rigLeftLocked" 'index( $0, wantPid ) && /\.ticket$/ { hitCount++ ; } END { printf "%d", hitCount ; }' )" 0
 rigHoldLimit="" ; rigStallLimit="" ; rigQueueLimit=""
 
 if [ "$rigFails" -ne 0 ] ; then

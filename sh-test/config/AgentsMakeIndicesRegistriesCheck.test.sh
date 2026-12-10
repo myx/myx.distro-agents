@@ -139,7 +139,7 @@ rigErrN(){ ## fixed text -- how many lines of the last run's stderr hold it
 ## A rig is no distro workspace, which the context says in its own line (SystemContext.SetInputSpec): not counted.
 rigTroubles(){ ## files... (the last run's stderr where none is given) -- how many of their lines are an error or a warning
 	[ $# -gt 0 ] || set -- "$rigTmp/err"
-	cat "$@" | LC_ALL=C grep -E -- 'ERROR|WARNING' | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || :
+	LC_ALL=C grep -h -E -- 'ERROR|WARNING' "$@" | LC_ALL=C grep -c -v -F -- 'SystemContext.SetInputSpec' || :
 }
 rigOutBytes(){ ## -- the bytes of the last run's stdout
 	wc -c < "$rigTmp/out" | LC_ALL=C tr -d ' '
@@ -264,11 +264,11 @@ rigAssert "in this order: the places, the console command, the install's first p
 	"--intern-directory-register --make-console-command --install-workspace-integrations --intern-member-home-register $rigOne --install-workspace-integrations --install-workspace-restrictions "
 ## The syntax lines the help include prints (sh-lib/help/, in this glob since the folder move) are no caller.
 rigAssert "no caller inside the package names a list where it means the build: no call of either name is followed by two names" \
-	"$( cat "$rigHere"/*/*.include "$rigHere"/*/*.sh "$rigPackage"/sh-scripts/*.sh "$rigBuilders"/*.sh | LC_ALL=C grep -v -e '^[[:space:]]*#' -e '^echo "📘 syntax: ' | LC_ALL=C grep -c -E -- 'DistroAgentsTools(\.fn\.sh)? --make-(harness|agents)-indices[[:space:]]+[^|&;[:space:]]+[[:space:]]+[^|&;[:space:]]' || : )" "0"
+	"$( LC_ALL=C grep -h -v -e '^[[:space:]]*#' -e '^echo "📘 syntax: ' "$rigHere"/*/*.include "$rigHere"/*/*.sh "$rigPackage"/sh-scripts/*.sh "$rigBuilders"/*.sh | LC_ALL=C grep -c -E -- 'DistroAgentsTools(\.fn\.sh)? --make-(harness|agents)-indices[[:space:]]+[^|&;[:space:]]+[[:space:]]+[^|&;[:space:]]' || : )" "0"
 rigAssert "the install step that makes the roots asks for the one index that holds them, by its one name: in the copilot access step of the install include, once, after it has made a root" "$( LC_ALL=C awk '/^\t--install-copilot-access-fragment\)/ { inArm = 1 ; } inArm { print ; } inArm && /^\t;;/ { exit ; }' "$rigHere"/*/AgentsTools.Install.include | LC_ALL=C grep -c -F -- 'DistroAgentsTools --make-harness-indices harness.roots' || : ) $( LC_ALL=C grep -c -F -- 'DistroAgentsTools --make-harness-indices harness.roots' "$rigHere"/*/AgentsTools.Install.include || : ) $( LC_ALL=C grep -c -F -- 'if [ "$createdCount" -gt 0 ] && [ "$workspace" = "$( cd "$MMDAPP" && pwd )" ] ; then' "$rigHere"/*/AgentsTools.Install.include || : )" "1 1 1"
 rigAssert "control: the same reader does find a call that names a list, and takes one name for no list" "$( printf '\t\tDistroAgentsTools --make-harness-indices grants members || x\nDistroAgentsTools.fn.sh --make-agents-indices team-members\n\t\tDistroAgentsTools --make-harness-indices harness.roots || x\n\t\tDistroAgentsTools --make-harness-indices || x\n' | LC_ALL=C grep -c -E -- 'DistroAgentsTools(\.fn\.sh)? --make-(harness|agents)-indices[[:space:]]+[^|&;[:space:]]+[[:space:]]+[^|&;[:space:]]' || : )" "1"
 rigAssert "the source-prepare build has one builder that makes the indices: its call is the bare script name and the operation, with no name" \
-	"$( ls "$rigBuilders" | LC_ALL=C tr '\n' ' ' )$( LC_ALL=C grep -c -x -F -- "DistroAgentsTools.fn.sh $rigOne" "$rigBuilders/1201-agents-indices.sh" || : ) $( cat "$rigBuilders"/*.sh | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -F -- 'DistroAgentsTools' || : )" "1201-agents-indices.sh 1202-harness-indices.sh 1 1"
+	"$( ls "$rigBuilders" | LC_ALL=C tr '\n' ' ' )$( LC_ALL=C grep -c -x -F -- "DistroAgentsTools.fn.sh $rigOne" "$rigBuilders/1201-agents-indices.sh" || : ) $( LC_ALL=C grep -h -v '^[[:space:]]*#' "$rigBuilders"/*.sh | LC_ALL=C grep -c -F -- 'DistroAgentsTools' || : )" "1201-agents-indices.sh 1202-harness-indices.sh 1 1"
 rigBuilder(){ ## builder file name -- run as the source-prepare build runs it; its status
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$rigPackage/sh-scripts:$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
 		sh "$rigBuilders/$1" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null

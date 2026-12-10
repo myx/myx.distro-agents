@@ -80,10 +80,6 @@ rigTextMax(){ ## blocks or payload file, section|context|subtitle
 		}
 		END { print mostLength + 0 ; }'
 }
-rigPostCount(){ find "$1" -maxdepth 1 -name '*.blocks' | LC_ALL=C grep -c . || : ; }
-rigBlockCount(){ rigFlat "$1" | LC_ALL=C grep -c -E '^blocks\.[0-9]+(\.child_blocks\.[0-9]+)?\.type=' || : ; }
-rigHeaders(){ LC_ALL=C grep -e '^BOX ' "$@" ; }
-rigPlainHeaders(){ LC_ALL=C grep -e '^👤 ' -e '^🧵 session ' -e '^⚙️ system' "$@" ; }
 
 mkdir -p "$rigTmp/skills/magic-tester" "$rigTmp/skills/magic-coordinator"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigTmp/skills/magic-tester/magic-tester.basic.md"
@@ -106,7 +102,7 @@ rigRender(){ ## kind, out dir, lines file, name=value... -- each post's files, a
 	return "$renderRc"
 }
 rigTitle(){ ## blocks or payload file, box number from 0
-	rigFlat "$1" | LC_ALL=C grep -v -E '=[{[][0-9]+$' | LC_ALL=C sed -n "s/^blocks\\.$2\\.rich_text_title\\.elements\\.0\\.elements\\.//p" | LC_ALL=C tr '\n' '|'
+	rigFlat "$1" | LC_ALL=C awk -v boxStem="blocks.$2.rich_text_title.elements.0.elements." 'index( $0, boxStem ) == 1 && $0 !~ /=[{[][0-9]+$/ { printf "%s|", substr( $0, length( boxStem ) + 1 ) ; }'
 }
 rigKindsFrom="$( date +%s )"
 for rigKindLabel in "start;run;▶️ run start — rig-what" "end;run;🏁 run end · succeeded" "handback;run;📦 handback: none posted" \
@@ -117,7 +113,7 @@ for rigKindLabel in "start;run;▶️ run start — rig-what" "end;run;🏁 run 
 	rigRender "$rigKind" "$rigTmp/k-$rigKind" /dev/null what=rig-what cli=rig-cli outcome=succeeded handback='none posted' \
 		tokens='in=1100 cache-read=200 cache-write=300 out=1400 (incl. 1 sub-session)'
 	rigAssert "$rigKind: one post, one box of its subject, its subtitle one date of that subject's form, then its own label" \
-		"$( rigPostCount "$rigTmp/k-$rigKind" ):$( LC_ALL=C grep -c '^BOX ' "$rigTmp/k-$rigKind/000001" ):$( LC_ALL=C sed -n 1p "$rigTmp/k-$rigKind/000001" | rigMask ):$( LC_ALL=C sed -n 2p "$rigTmp/k-$rigKind/000001" )" "1:1:$rigHeader:$rigLabel"
+		"$( find "$rigTmp/k-$rigKind" -maxdepth 1 -name '*.blocks' | LC_ALL=C grep -c . ):$( LC_ALL=C grep -c '^BOX ' "$rigTmp/k-$rigKind/000001" ):$( LC_ALL=C sed -n 1p "$rigTmp/k-$rigKind/000001" | rigMask ):$( LC_ALL=C sed -n 2p "$rigTmp/k-$rigKind/000001" )" "1:1:$rigHeader:$rigLabel"
 	rigAssert "$rigKind: nothing but the box: no block outside one, no odd child, no divider, no quote bar, no empty line" "$( rigShape "$rigTmp/k-$rigKind/000001.blocks" )" 0:0:0:0:0
 	rigAssert "$rigKind: its plain-text rendering keeps its subject's header line, then the label" \
 		"$( LC_ALL=C sed -n 1p "$rigTmp/k-$rigKind/000001.plain.001" ):$( LC_ALL=C sed -n 2p "$rigTmp/k-$rigKind/000001.plain.001" )" "$rigPlainHeader:$rigLabel"
@@ -127,11 +123,11 @@ done
 rigKindsTo="$( date +%s )"
 rigAssert "the fields the caller gave fill their slots" "$( rigCount "$rigTmp/k-end/000001" '🤖 rig-cli' )" 1
 rigAssert "a given tokens field reads as in, cache and out" "$( rigCount "$rigTmp/k-end/000001" '🪙 in 1.1K · cache 500 · out 1.4K (incl. 1 sub-session)' )" 1
-rigAssert "a line whose slots are all empty is left out" "$( cat "$rigTmp/k-error/000001" "$rigTmp/k-end/000001" | LC_ALL=C grep -c -e ' — ' -e 'ended:' -e 'timed out' )" 0
+rigAssert "a line whose slots are all empty is left out" "$( LC_ALL=C awk '/ — |ended:|timed out/ { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-error/000001" "$rigTmp/k-end/000001" )" 0
 rigAssert "an empty field on a kept line is left out, its label with it" "$( rigCount "$rigTmp/k-end/000001" '🏁 run end · succeeded' )" 1
-rigAssert "no field anywhere reads as a placeholder" "$( cat "$rigTmp"/k-*/000001 | LC_ALL=C grep -c -e ': -$' -e ': - ' -e ' -$' )" 0
+rigAssert "no field anywhere reads as a placeholder" "$( LC_ALL=C awk '/: -$|: - | -$/ { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp"/k-*/000001 )" 0
 rigAssert "a line whose first field is empty opens with the next one, not its separator" \
-	"$( rigRender start "$rigTmp/k-sep" /dev/null runs=native wait=true dispatch=none ; sed -n '3,4p' "$rigTmp/k-sep/000001" | LC_ALL=C tr '\n' '|' )" 'runs: native · wait: true · dispatch: `none`|'
+	"$( rigRender start "$rigTmp/k-sep" /dev/null runs=native wait=true dispatch=none ; LC_ALL=C awk 'NR == 3 || NR == 4 { printf "%s|", $0 ; }' "$rigTmp/k-sep/000001" )" 'runs: native · wait: true · dispatch: `none`|'
 rigAssert "a value given as - is no value" "$( rigRender end "$rigTmp/k-dash" /dev/null outcome=- exit-code=0 ; sed -n 2p "$rigTmp/k-dash/000001" )" '🏁 run end · exit 0'
 rigRender start "$rigTmp/k-root" /dev/null cli=claude-native runs=native tier=max started-by=magic-tester session-id=154edb9e joined-session=- parent-spawn-id=- tracking-name=- \
 	session-thread=CRIG:1.2 host=rig-host workspace=rig-ws started-at='2030-01-01 00:00 +0000' output-file=rig-ws/session.log receipt=spawn-proxy-rig context=rig-context
@@ -149,16 +145,16 @@ rigAssert "a root whose session thread is given as a link shows the link, and no
 	"$( rigRender start "$rigTmp/k-link" /dev/null started-by=magic-tester session-id=154edb9e session-thread=- session-thread-link=https://rig.slack.com/archives/CRIG/p12 ; sed -n 2p "$rigTmp/k-link/000001" )" \
 	'🚀 session start — by *magic-tester* · <https://rig.slack.com/archives/CRIG/p12|🧵 thread>'
 rigAssert "a start whose member is set up elsewhere and which is paid from elsewhere says both workspaces, after where it runs" \
-	"$( rigRender start "$rigTmp/k-ws-both" /dev/null cli=rig-cli host=rig-host workspace=rig-ws member-workspace=rig-ws-member paying-workspace=rig-ws-paying ; LC_ALL=C grep '^~ ' "$rigTmp/k-ws-both/000001" | LC_ALL=C tr '\n' '|' )" \
+	"$( rigRender start "$rigTmp/k-ws-both" /dev/null cli=rig-cli host=rig-host workspace=rig-ws member-workspace=rig-ws-member paying-workspace=rig-ws-paying ; LC_ALL=C awk '/^~ / { printf "%s|", $0 ; }' "$rigTmp/k-ws-both/000001" )" \
 	"~ 🖥 rig-host / rig-ws · member's: rig-ws-member · paying: rig-ws-paying|"
 rigAssert "the same as plain text: one line" \
-	"$( LC_ALL=C grep -e '^🖥 ' "$rigTmp/k-ws-both/000001.plain.001" | LC_ALL=C tr '\n' '|' )" \
+	"$( LC_ALL=C awk '/^🖥 / { printf "%s|", $0 ; }' "$rigTmp/k-ws-both/000001.plain.001" )" \
 	"🖥 rig-host / rig-ws · member's: rig-ws-member · paying: rig-ws-paying|"
 rigAssert "one given as - is not shown, its label with it" \
-	"$( rigRender start "$rigTmp/k-ws-paying" /dev/null cli=rig-cli host=rig-host workspace=rig-ws member-workspace=- paying-workspace=rig-ws-paying ; LC_ALL=C grep -e '^🖥 ' "$rigTmp/k-ws-paying/000001.plain.001" | LC_ALL=C tr '\n' '|' )" \
+	"$( rigRender start "$rigTmp/k-ws-paying" /dev/null cli=rig-cli host=rig-host workspace=rig-ws member-workspace=- paying-workspace=rig-ws-paying ; LC_ALL=C awk '/^🖥 / { printf "%s|", $0 ; }' "$rigTmp/k-ws-paying/000001.plain.001" )" \
 	"🖥 rig-host / rig-ws · paying: rig-ws-paying|"
 rigAssert "both given as -, the three being one: the run says its workspace once, and no line of theirs is left" \
-	"$( rigRender start "$rigTmp/k-ws-one" /dev/null cli=rig-cli host=rig-host workspace=rig-ws member-workspace=- paying-workspace=- ; LC_ALL=C grep -e '^🖥 ' "$rigTmp/k-ws-one/000001.plain.001" | LC_ALL=C tr '\n' '|' )" \
+	"$( rigRender start "$rigTmp/k-ws-one" /dev/null cli=rig-cli host=rig-host workspace=rig-ws member-workspace=- paying-workspace=- ; LC_ALL=C awk '/^🖥 / { printf "%s|", $0 ; }' "$rigTmp/k-ws-one/000001.plain.001" )" \
 	"🖥 rig-host / rig-ws|"
 rigRender start "$rigTmp/k-join" /dev/null cli=grok runs=harness tier=fast started-by=- session-id=- session-thread=- joined-session=154edb9e parent-spawn-id=3f2488f9 tracking-name=rig-track
 rigAssert "one that joins posts its run block alone: no session block, the session it joined, its own cli and tier" \
@@ -172,7 +168,7 @@ rigAssert "no box without a line in it: the activity block, its line left out, h
 	"$( LC_ALL=C tr '\n' '|' < "$rigTmp/k-nowhat/000001" )" 'BOX [bust_in_silhouette] magic-tester | <!date^1893456540^{date_short_pretty} at {time}|2030-01-01 00:09 UTC>|📖 Read `x/only.md` → 10 B|'
 for rigGone in state review dismissed nonesuch ; do
 	rigNoneRc=0 ; rigRender "$rigGone" "$rigTmp/k-$rigGone" /dev/null || rigNoneRc=$?
-	rigAssert "a kind the template has no block for renders nothing: $rigGone" "$rigNoneRc:$( rigPostCount "$rigTmp/k-$rigGone" )" 3:0
+	rigAssert "a kind the template has no block for renders nothing: $rigGone" "$rigNoneRc:$( find "$rigTmp/k-$rigGone" -maxdepth 1 -name '*.blocks' | LC_ALL=C grep -c . )" 3:0
 done
 mkdir -p "$rigTmp/k-nosession"
 AgentsEventTrackPostRender error magic-tester "" "$rigTmp/k-nosession" /dev/null what=x
@@ -194,24 +190,23 @@ rigAssert "a system box's title: the gear emoji as an emoji element, then ' syst
 rigAssert "a member box's title: the bust emoji as an emoji element, then the member's name" \
 	"$( rigTitle "$rigTmp/k-nowhat/000001.blocks" 0 )" '0.type=emoji|0.name=bust_in_silhouette|1.type=text|1.text= magic-tester|'
 rigAssert "no title's text holds a Unicode emoji: it would show as its name" \
-	"$( cat "$rigTmp/flat.start" "$rigTmp/flat.root" "$rigTmp/flat.error" "$rigTmp/flat.member" | LC_ALL=C grep -e '\.rich_text_title\..*\.text=' | LC_ALL=C grep -c '[^ -~]' )" 0
-rigSubtitle(){ LC_ALL=C sed -n 's/^blocks\.0\.subtitle\.text=//p' "$1" ; }
+	"$( LC_ALL=C awk '/\.rich_text_title\..*\.text=/ && /[^ -~]/ { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/flat.start" "$rigTmp/flat.root" "$rigTmp/flat.error" "$rigTmp/flat.member" )" 0
 rigAssert "a session box's subtitle: when, one date as {ago}, its fallback the UTC date and time, and no member" \
-	"$( rigSubtitle "$rigTmp/flat.root" | LC_ALL=C grep -c -E '^<!date\^[0-9]+\^\{ago\}\|[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC>$' )" 1
+	"$( LC_ALL=C grep -c -E '^blocks\.0\.subtitle\.text=<!date\^[0-9]+\^\{ago\}\|[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC>$' "$rigTmp/flat.root" )" 1
 rigAssert "a run box's subtitle: one date as {date_short_pretty} at {time}" \
-	"$( rigSubtitle "$rigTmp/flat.start" | LC_ALL=C grep -c -E '^<!date\^[0-9]+\^\{date_short_pretty\} at \{time\}\|[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC>$' )" 1
+	"$( LC_ALL=C grep -c -E '^blocks\.0\.subtitle\.text=<!date\^[0-9]+\^\{date_short_pretty\} at \{time\}\|[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC>$' "$rigTmp/flat.start" )" 1
 rigAssert "a system box's subtitle: the run it is about beside it, then one date as {date_short_pretty} at {time}" \
-	"$( rigSubtitle "$rigTmp/flat.error" | LC_ALL=C grep -c -E '^run `abcdef01` · <!date\^[0-9]+\^\{date_short_pretty\} at \{time\}\|[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC>$' )" 1
+	"$( LC_ALL=C grep -c -E '^blocks\.0\.subtitle\.text=run `abcdef01` · <!date\^[0-9]+\^\{date_short_pretty\} at \{time\}\|[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC>$' "$rigTmp/flat.error" )" 1
 rigAssert "a member box's subtitle: one date as {date_short_pretty} at {time}, the time of its first line" \
-	"$( rigSubtitle "$rigTmp/flat.member" )" '<!date^1893456540^{date_short_pretty} at {time}|2030-01-01 00:09 UTC>'
+	"$( LC_ALL=C sed -n 's/^blocks\.0\.subtitle\.text=//p' "$rigTmp/flat.member" )" '<!date^1893456540^{date_short_pretty} at {time}|2030-01-01 00:09 UTC>'
 rigAssert "one date in a subtitle, never a range" \
 	"$( LC_ALL=C awk '/^blocks\.0\.subtitle\.text=/ { printf "%d ", gsub( /<!date/, "&" ) ; }' "$rigTmp/flat.start" "$rigTmp/flat.error" "$rigTmp/flat.member" )" '1 1 1 '
-rigKindAt="$( rigSubtitle "$rigTmp/flat.start" | LC_ALL=C sed -n 's/.*<!date^\([0-9]*\)^.*/\1/p' )"
+rigKindAt="$( LC_ALL=C sed -n 's/^blocks\.0\.subtitle\.text=.*<!date^\([0-9]*\)^.*/\1/p' "$rigTmp/flat.start" )"
 rigAssert "a kind's own line is of the moment the post is made: that is its box's date" \
 	"$( [ -n "$rigKindAt" ] && [ "$rigKindAt" -ge "$rigKindsFrom" ] && [ "$rigKindAt" -le "$rigKindsTo" ] && printf now || printf 'not now: %s' "$rigKindAt" )" now
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SlackDate.include || rigRefuse "the Slack date helper does not load"
 rigAssert "the date is the shared helper's: its moment and its UTC fallback, in the subject's own format" \
-	"$( rigSubtitle "$rigTmp/flat.member" | LC_ALL=C sed 's/\^{[^|]*|/^|/' )" "$( AgentsToolsSlackDateToken 1893456540 date-time | LC_ALL=C sed 's/\^{[^|]*|/^|/' )"
+	"$( LC_ALL=C sed -n '/^blocks\.0\.subtitle\.text=/ { s/// ; s/\^{[^|]*|/^|/ ; p ; }' "$rigTmp/flat.member" )" "$( AgentsToolsSlackDateToken 1893456540 date-time | LC_ALL=C sed 's/\^{[^|]*|/^|/' )"
 rigAssert "both date formats are the template's own lines, to change there" \
 	"$( LC_ALL=C grep -c -x -F -e '{{date-format}}{date_short_pretty} at {time}' -e '{{date-format}}{ago}' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/event-track.post.format.md )" 4
 printf '%s\n' 'housekeeping: a line with no time' > "$rigTmp/lines.notime"
@@ -262,10 +257,10 @@ rigAssert "a denial: the same fields, and never a scope" \
 	'BOX [gear] system | run `abcdef01` · <date {date_short_pretty} at {time}>|❌ permission denied · `Write` → `/x/README.md`|denied by: magic-coordinator · 👤 magic-tester|~ refusal-id: `refusal-rig-1` · 🖥 rig-host / rig-ws|'
 rigRender end "$rigTmp/k-ctx-end" /dev/null outcome=succeeded cli=rig-cli armed=no ended-at='<!date^1893456000^{date_num} {time}|2030-01-01 00:00 UTC>'
 rigAssert "an end: when it ended is its context, and a date token a caller gives stays one there, unescaped" \
-	"$( LC_ALL=C sed -n '2,$p' "$rigTmp/k-ctx-end/000001" | LC_ALL=C tr '\n' '|' ):$( LC_ALL=C grep -c -e '&lt;!date' "$rigTmp/k-ctx-end/000001" )" \
+	"$( LC_ALL=C awk 'NR >= 2 { printf "%s|", $0 ; }' "$rigTmp/k-ctx-end/000001" ):$( LC_ALL=C grep -c -e '&lt;!date' "$rigTmp/k-ctx-end/000001" )" \
 	'🏁 run end · succeeded|🤖 rig-cli · armed: no|~ ended: <!date^1893456000^{date_num} {time}|2030-01-01 00:00 UTC>|:0'
 rigRender error "$rigTmp/k-ctx-error" /dev/null what=rig-what detail=rig-detail host=rig-host at=rig-at
-rigAssert "an error: where and when are its context" "$( LC_ALL=C sed -n '2,$p' "$rigTmp/k-ctx-error/000001" | LC_ALL=C tr '\n' '|' )" '⛔ error: rig-what — rig-detail|~ 🖥 rig-host · at: rig-at|'
+rigAssert "an error: where and when are its context" "$( LC_ALL=C awk 'NR >= 2 { printf "%s|", $0 ; }' "$rigTmp/k-ctx-error/000001" )" '⛔ error: rig-what — rig-detail|~ 🖥 rig-host · at: rig-at|'
 rigAssert "a kind with no secondary detail given has no context child" "$( rigFlat "$rigTmp/k-handback/000001.blocks" | LC_ALL=C grep -c -e '=context$' )" 0
 
 echo "-- every post carries a short text beside its boxes --"
@@ -356,7 +351,7 @@ housekeeping: dispatch-x.md review-by -> magic-coordinator
 2030-01-01T00:02:11Z END outcome=succeeded exit=0 tokens="in=1100 cache-read=200 cache-write=300 out=1400"
 RIG_OPS_EOF
 rigRender feed "$rigTmp/k-ops" "$rigTmp/ops"
-rigAssert "the operations make one post" "$( rigPostCount "$rigTmp/k-ops" )" 1
+rigAssert "the operations make one post" "$( find "$rigTmp/k-ops" -maxdepth 1 -name '*.blocks' | LC_ALL=C grep -c . )" 1
 ## Each wanted line and how often the post holds it, from one pass: the post first, then the list.
 LC_ALL=C awk 'FILENAME != "-" { seenCount[$0]++ ; next ; } $0 != "" { print seenCount[$0] + 0 "\t" $0 ; }' "$rigTmp/k-ops/000001" - > "$rigTmp/want.ops" <<'RIG_WANT_EOF' || rigRefuse "the ops post could not be read"
 📖 Read `magic-team.armed.md` · lines 1–200 → 20 KB
@@ -406,10 +401,10 @@ rigAssert "one line per operation, a call and its message events one line, nothi
 	"$( LC_ALL=C grep -c -v -e '^BOX ' "$rigTmp/k-ops/000001" )" "$rigOpsCount"
 rigAssert "a comment shows once, not again on the next line that has the same" "$( LC_ALL=C grep -c -F 'Syntax check' "$rigTmp/k-ops/000001" )" 1
 rigAssert "one box per run of a subject: a new one each time the subject changes, a run of the same subject in one, the immediate operations too" \
-	"$( rigHeaders "$rigTmp/k-ops/000001" | LC_ALL=C awk '{ print $2 ; }' | LC_ALL=C tr '\n' ' ' ):$( rigFlat "$rigTmp/k-ops/000001.blocks" | LC_ALL=C grep -c -x -E 'blocks\.[0-9]+\.type=container' )" \
+	"$( LC_ALL=C awk '/^BOX / { printf "%s ", $2 ; }' "$rigTmp/k-ops/000001" ):$( rigFlat "$rigTmp/k-ops/000001.blocks" | LC_ALL=C grep -c -x -E 'blocks\.[0-9]+\.type=container' )" \
 	"[bust_in_silhouette] [bust_in_silhouette] [bust_in_silhouette] [gear] [bust_in_silhouette] [bust_in_silhouette] [bust_in_silhouette] [bust_in_silhouette] :8"
 rigAssert "the boxes about the member's run and the boxes of its own lines alternate: run boxes are the 2nd, 6th and 8th" \
-	"$( rigHeaders "$rigTmp/k-ops/000001" | LC_ALL=C awk '{ printf "%s", ( index( $0, "(run " ) > 0 ? "R" : ( $2 == "[gear]" ? "S" : "M" ) ) ; } END { print "" ; }' )" "MRMSMRMR"
+	"$( LC_ALL=C awk '/^BOX / { printf "%s", ( index( $0, "(run " ) > 0 ? "R" : ( $2 == "[gear]" ? "S" : "M" ) ) ; } END { print "" ; }' "$rigTmp/k-ops/000001" )" "MRMSMRMR"
 rigAssert "a member box names the member; its subtitle is one date, the time of its first line, never a span" \
 	"$( LC_ALL=C sed -n 1p "$rigTmp/k-ops/000001" )" 'BOX [bust_in_silhouette] magic-tester | <!date^1893456060^{date_short_pretty} at {time}|2030-01-01 00:01 UTC>'
 rigAssert "a run box names the member and its run; its subtitle is one date" \
@@ -418,11 +413,11 @@ rigAssert "the handback, both dismissals, the model, the restart and the start, 
 	"$( rigCount "$rigTmp/k-ops/000001" 'BOX [bust_in_silhouette] magic-tester (run `abcdef01`) | <!date^1893456123^{date_short_pretty} at {time}|2030-01-01 00:02 UTC>' ):$( LC_ALL=C awk '/^BOX / { boxOn = ( index( $0, "^1893456123^" ) > 0 ) ; next ; } boxOn { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-ops/000001" )" 1:6
 rigAssert "the box sets a block apart: no block outside one, no odd child, no divider, no quote bar, no empty line" "$( rigShape "$rigTmp/k-ops/000001.blocks" )" 0:0:0:0:0
 rigAssert "each box's lines are one section, a line break between them" \
-	"$( rigFlat "$rigTmp/k-ops/000001.blocks" | LC_ALL=C grep -c -E '^blocks\.[0-9]+\.child_blocks=\[1$' ):$( rigFlat "$rigTmp/k-ops/000001.blocks" | LC_ALL=C grep -c -F 'blocks.0.child_blocks.0.text.text=📖 Read `magic-team.armed.md` · lines 1–200 → 20 KB\n🔍 Grep `review-by` in `myx.distro-agents/sh-lib` → 31 lines\n' )" 8:1
+	"$( rigFlat "$rigTmp/k-ops/000001.blocks" | rigNeedle='blocks.0.child_blocks.0.text.text=📖 Read `magic-team.armed.md` · lines 1–200 → 20 KB\n🔍 Grep `review-by` in `myx.distro-agents/sh-lib` → 31 lines\n' LC_ALL=C awk '/^blocks\.[0-9]+\.child_blocks=\[1$/ { sectionCount++ ; } index( $0, ENVIRON["rigNeedle"] ) { needleCount++ ; } END { print sectionCount + 0 ":" needleCount + 0 ; }' )" 8:1
 ## A post's plain-text rendering. Empty lines, then misplaced lines: a header after a non-empty line, or anything but a header after an empty one.
 rigBlankCheck(){ LC_ALL=C awk '{ headerLine = ( $0 ~ /^(👤 |🧵 session |⚙️ system)/ ) ; } NR == 1 && ! headerLine { badCount++ ; } NR > 1 && headerLine != ( previousLine == "" ) { badCount++ ; } $0 == "" { blankCount++ ; } { previousLine = $0 ; } END { print blankCount + 0 ":" badCount + 0 ; }' "$1" ; }
 rigAssert "as plain text: an empty line before every header but the first, and nowhere else" \
-	"$( rigBlankCheck "$rigTmp/k-ops/000001.plain.001" ):$( rigPlainHeaders "$rigTmp/k-ops/000001.plain.001" | LC_ALL=C awk 'END { print NR - 1 ; }' )" "7:0:7"
+	"$( rigBlankCheck "$rigTmp/k-ops/000001.plain.001" ):$( LC_ALL=C awk '/^(👤 |🧵 session |⚙️ system)/ { headerCount++ ; } END { print headerCount - 1 ; }' "$rigTmp/k-ops/000001.plain.001" )" "7:0:7"
 rigAssert "as plain text: a header keeps its block's span, the first and the last time" \
 	"$( LC_ALL=C sed -n 1p "$rigTmp/k-ops/000001.plain.001" )" '👤 *magic-tester* · <!date^1893456060^{time_secs}|00:01:00 UTC>–<!date^1893456074^{time_secs}|00:01:14 UTC>'
 
@@ -453,7 +448,7 @@ rigAssert "a backtick in a value inside a code span of the template is U+02CB th
 rigAssert "the plain-text rendering holds the same two lines, escaped the same once" \
 	"$( rigCount "$rigTmp/k-redact/000001.plain.001" '✉️ SendMessage → *magic-coordinator*: "token [redacted] &lt;!here&gt; &lt;@U123&gt; &amp; `code` here"' ):$( rigCount "$rigTmp/k-redact/000001.plain.001" '📖 Read `weˋird&lt;name&gt;.md` → 3 B' )" 1:1
 rigAssert "nothing is sent as %60, and nothing is escaped twice: in the boxes, the notification text and the plain text" \
-	"$( cat "$rigTmp/k-redact/000001.blocks" "$rigTmp/k-redact/000001.text" "$rigTmp/k-redact/000001".plain.* | LC_ALL=C grep -c -e '%60' -e '&amp;amp;' -e '&amp;lt;' -e '&amp;gt;' )" 0
+	"$( LC_ALL=C awk '/%60|&amp;amp;|&amp;lt;|&amp;gt;/ { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-redact/000001.blocks" "$rigTmp/k-redact/000001.text" "$rigTmp/k-redact/000001".plain.* )" 0
 : > "$rigTmp/lines.ticks"
 rigRender start "$rigTmp/k-ticks" "$rigTmp/lines.ticks" started-by=magic-tester 'session-id=ab`c&d' 'what=rig & <what> `w`' 'task-text=No operation lists open `warning-*` items & <none>' 'routine=ro`ut&ine'
 rigAssert "a task text with backticks in a start post reads as written, its control characters escaped once" "$( rigCount "$rigTmp/k-ticks/000001" 'No operation lists open `warning-*` items &amp; &lt;none&gt;' )" 1
@@ -463,8 +458,8 @@ rigAssert "a title is rich text: a value in its code span is sent as it is, back
 rigAssert "the plain-text rendering escapes for its own form: its header's code span whole, the same lines under it" \
 	"$( rigCount "$rigTmp/k-ticks/000001.plain.001" '🧵 session `abˋc&amp;d`' ):$( rigCount "$rigTmp/k-ticks/000001.plain.001" 'No operation lists open `warning-*` items &amp; &lt;none&gt;' ):$( rigCount "$rigTmp/k-ticks/000001.plain.001" 'routine: `roˋut&amp;ine`' )" 1:1:1
 rigAssert "the notification text names the boxes by their titles, a backtick as it is and a control character escaped once" "$(< "$rigTmp/k-ticks/000001.text" )" 'session ab`c&amp;d, magic-tester (run abcdef01) · 4 lines'
-rigAssert "nothing of the start post is sent as %60, and nothing is escaped twice" "$( cat "$rigTmp/k-ticks/000001.blocks" "$rigTmp/k-ticks/000001.text" "$rigTmp/k-ticks/000001".plain.* | LC_ALL=C grep -c -e '%60' -e '&amp;amp;' -e '&amp;lt;' -e '&amp;gt;' )" 0
-rigAssert "the operations given to a kind follow its own box" "$( rigHeaders "$rigTmp/k-redact/000001" | LC_ALL=C awk '{ print $2 ; }' | LC_ALL=C tr '\n' ' ' )" "[gear] [bust_in_silhouette] "
+rigAssert "nothing of the start post is sent as %60, and nothing is escaped twice" "$( LC_ALL=C awk '/%60|&amp;amp;|&amp;lt;|&amp;gt;/ { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-ticks/000001.blocks" "$rigTmp/k-ticks/000001.text" "$rigTmp/k-ticks/000001".plain.* )" 0
+rigAssert "the operations given to a kind follow its own box" "$( LC_ALL=C awk '/^BOX / { printf "%s ", $2 ; }' "$rigTmp/k-redact/000001" )" "[gear] [bust_in_silhouette] "
 rigAssert "what is sent is JSON all the same: a quote and a backslash in a value are escaped in it" \
 	"$( printf '%s\n' '2030-01-01T00:03:05Z NOTE by=magic-tester' '> say "hi" and c:\dir\new' > "$rigTmp/lines.json" ; rigRender feed "$rigTmp/k-json" "$rigTmp/lines.json" ; sed -n 2p "$rigTmp/k-json/000001" ):$( LC_ALL=C grep -c -F 'say \"hi\" and c:\\dir\\new' "$rigTmp/k-json/000001.blocks" )" \
 	'🗒️ note by *magic-tester*: "say "hi" and c:\dir\new":1'
@@ -484,9 +479,9 @@ housekeeping: one line of the tooling
 2030-01-01T00:04:06Z TOOL Edit path=/x/two-of-them.md -> error "ERROR: old_string not found" 30B/1L 1ms
 RIG_BLOCKS_EOF
 MDAT_SKILLSET_ROOT="$rigTmp/skills" rigRender feed "$rigTmp/k-blocks" "$rigTmp/lines.blocks"
-rigAssert "one post: no split on a change of member or subject" "$( rigPostCount "$rigTmp/k-blocks" )" 1
+rigAssert "one post: no split on a change of member or subject" "$( find "$rigTmp/k-blocks" -maxdepth 1 -name '*.blocks' | LC_ALL=C grep -c . )" 1
 rigAssert "one container per run of a subject, in order: the same member again after another member, the member's run and the system" \
-	"$( rigFlat "$rigTmp/k-blocks/000001.blocks" | LC_ALL=C grep -c -x -E 'blocks\.[0-9]+\.type=container' ):$( rigHeaders "$rigTmp/k-blocks/000001" )" "7:$( printf '%s\n' \
+	"$( rigFlat "$rigTmp/k-blocks/000001.blocks" | LC_ALL=C grep -c -x -E 'blocks\.[0-9]+\.type=container' ):$( LC_ALL=C grep -e '^BOX ' "$rigTmp/k-blocks/000001" )" "7:$( printf '%s\n' \
 		'BOX [bust_in_silhouette] magic-tester | <!date^1893456240^{date_short_pretty} at {time}|2030-01-01 00:04 UTC>' \
 		'BOX [bust_in_silhouette] magic-coordinator | <!date^1893456241^{date_short_pretty} at {time}|2030-01-01 00:04 UTC>' \
 		'BOX [bust_in_silhouette] magic-tester | <!date^1893456242^{date_short_pretty} at {time}|2030-01-01 00:04 UTC>' \
@@ -563,15 +558,15 @@ for rigName in $rigFloorNames ; do
 done
 rigRender feed "$rigTmp/k-every" "$rigTmp/lines.every"
 rigAssert "every tool's line leads with its own description (read from the floor, so never vacuous)" \
-	"$( cat "$rigTmp/k-every"/?????? | RIG_NAMES="$rigFloorNames" LC_ALL=C awk '
+	"$( RIG_NAMES="$rigFloorNames" LC_ALL=C awk '
 		BEGIN { nameCount = split( ENVIRON["RIG_NAMES"], toolName ) ; }
 		{ for ( nameNo = 1 ; nameNo <= nameCount ; nameNo++ ) { if ( index( $0, "Intent for " toolName[nameNo] " — " ) > 0 ) { lineCount[nameNo]++ ; } ; } ; }
 		END {
 			for ( nameNo = 1 ; nameNo <= nameCount ; nameNo++ ) { if ( lineCount[nameNo] == 1 ) { ledCount++ ; } else { print "        not led: " toolName[nameNo] > "/dev/stderr" ; } ; }
 			print ledCount + 0 ;
-		}' ):$( [ "$rigEveryTotal" -gt 20 ] && echo floor-read )" "$rigEveryTotal:floor-read"
-rigAssert "and the model's text before the call is on none of them" "$( cat "$rigTmp/k-every"/?????? | LC_ALL=C grep -c -F 'RIG model text' )" 0
-rigAssert "a read line, exactly: the description, then the tool" "$( cat "$rigTmp/k-every"/?????? | LC_ALL=C grep -c -x -F '📖 Intent for Read — Read → 10 B' )" 1
+		}' "$rigTmp/k-every"/?????? ):$( [ "$rigEveryTotal" -gt 20 ] && echo floor-read )" "$rigEveryTotal:floor-read"
+rigAssert "and the model's text before the call is on none of them" "$( LC_ALL=C awk '/RIG model text/ { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-every"/?????? )" 0
+rigAssert "a read line, exactly: the description, then the tool" "$( LC_ALL=C awk '$0 == "📖 Intent for Read — Read → 10 B" { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-every"/?????? )" 1
 : > "$rigTmp/lines.todo"
 for rigName in TodoWrite mcp__myx_distro__CheckList ; do
 	printf '%s' '{"todos":[{"content":"Run it","status":"pending","activeForm":"Running it"},{"content":"Check '"$rigName"'","status":"in_progress","activeForm":"Checking '"$rigName"'"}]}' \
@@ -579,9 +574,9 @@ for rigName in TodoWrite mcp__myx_distro__CheckList ; do
 		LC_ALL=C awk -v stlStandalone=tool -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsSessionTranscriptFormat.awk >> "$rigTmp/lines.todo"
 done
 rigRender feed "$rigTmp/k-todo" "$rigTmp/lines.todo"
-rigAssert "a TodoWrite line leads with its item in progress" "$( cat "$rigTmp/k-todo"/?????? | LC_ALL=C grep -c -F -- 'Checking TodoWrite — ' )" 1
-rigAssert "a CheckList line leads with its item in progress" "$( cat "$rigTmp/k-todo"/?????? | LC_ALL=C grep -c -F -- 'Checking mcp__myx_distro__CheckList — ' )" 1
-rigAssert "and the model's text before the call is on neither" "$( cat "$rigTmp/k-todo"/?????? | LC_ALL=C grep -c -F 'RIG model text' )" 0
+rigAssert "a TodoWrite line leads with its item in progress" "$( LC_ALL=C awk 'index( $0, "Checking TodoWrite — " ) { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-todo"/?????? )" 1
+rigAssert "a CheckList line leads with its item in progress" "$( LC_ALL=C awk 'index( $0, "Checking mcp__myx_distro__CheckList — " ) { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-todo"/?????? )" 1
+rigAssert "and the model's text before the call is on neither" "$( LC_ALL=C awk '/RIG model text/ { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-todo"/?????? )" 0
 
 echo "-- a Wait says how it resolved, from whom, and what it waited on where that changed --"
 
@@ -629,7 +624,7 @@ RIG_WAIT_WANT_EOF
 while IFS=$'\t' read -r rigSeen rigWant ; do
 	rigAssert "renders: $rigWant" "$rigSeen" 1
 done < "$rigTmp/want.wait"
-rigAssert "no member-send author line and no raw Slack link reach a post" "$( cat "$rigTmp/k-wait"/* | LC_ALL=C grep -c -e '\[sender:' -e '\*_' -e 'https://example' )" 0
+rigAssert "no member-send author line and no raw Slack link reach a post" "$( LC_ALL=C awk '/\[sender:|\*_|https:\/\/example/ { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-wait"/* )" 0
 ## A feed post's session keeps its last set, so the next post shows a Wait's set only where it changed.
 type AgentsEventTrackFeedOpen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.include
 AgentsEventTrackFeedOpen "$rigRenderSid" "CRIG:1.2" "$rigTmp/render-ws"
@@ -639,7 +634,7 @@ printf '%s\n' '2030-01-01T00:09:00Z TOOL Wait sources="slack:CRIG:1791524999.000
 	'2030-01-01T00:09:01Z TOOL Wait sources="slack:CRIG:1791524999.000001:conversation inbox:magic-tester" -> ok 60B/1L 2.0s' > "$rigTmp/lines.wait2"
 rigRender feed "$rigTmp/k-wait2" "$rigTmp/lines.wait2"
 rigAssert "the next post: the same set says nothing, a changed one only the change" \
-	"$( LC_ALL=C grep '^⏳' "$rigTmp/k-wait2/000001" | LC_ALL=C tr '\n' '|' )" '⏳ Wait · 2.0 s|⏳ Wait · on: +inbox −DM reply · 2.0 s|'
+	"$( LC_ALL=C awk '/^⏳/ { printf "%s|", $0 ; }' "$rigTmp/k-wait2/000001" )" '⏳ Wait · 2.0 s|⏳ Wait · on: +inbox −DM reply · 2.0 s|'
 rigRender activity "$rigTmp/k-wait3" "$rigTmp/lines.wait2" what=x
 rigAssert "only a feed post reads or keeps it: any other shows its first Wait's set whole" \
 	"$( LC_ALL=C grep -c -F '⏳ Wait · on: thread, DM reply · 2.0 s' "$rigTmp/k-wait3/000001" ):$(< "$rigTmp/render-ws/.local/agents/sessions/$rigRenderSid/event-track.wait-on" )" '1:thread|inbox'
@@ -658,30 +653,30 @@ echo "-- Slack's limits hold, fixed in code, and nothing is cut inside a line or
 
 ## A file's characters as Slack counts them (UTF-16), its last newline not part of the text.
 rigChars(){ LC_ALL=C awk '{ lineText = $0 ; gsub( /[\200-\277]/, "", lineText ) ; astralCount = gsub( /[\360-\367]/, "", lineText ) ; charCount += length( lineText ) + 2 * astralCount + 1 ; } END { print charCount - 1 ; }' "$1" ; }
-rigOpsOf(){ LC_ALL=C awk 1 "$@" | LC_ALL=C grep -o -e 'file-number-[0-9]*' -e 'rig-item-[0-9]*' | LC_ALL=C sed -e 's/^file-number-0*//' -e 's/^rig-item-0*/v/' | LC_ALL=C tr '\n' ' ' ; }
+rigOpsOf(){ LC_ALL=C awk '{ restText = $0 ; while ( match( restText, /(file-number|rig-item)-[0-9]+/ ) ) { markName = substr( restText, RSTART, RLENGTH ) ; restText = substr( restText, RSTART + RLENGTH ) ; markPrefix = ( index( markName, "rig-item-" ) == 1 ? "v" : "" ) ; sub( /^.*-0*/, "", markName ) ; printf "%s%s ", markPrefix, markName ; } ; }' "$@" ; }
 rigLongCount=300
 ## Long file names: a line shows a path by its file name alone, and the plain text must need more than two posts of 8192 characters.
 LC_ALL=C awk -v lineTotal="$rigLongCount" 'BEGIN { for ( lineNo = 1 ; lineNo <= lineTotal ; lineNo++ ) { printf "2030-01-01T00:%02d:%02dZ TOOL Read path=/a/long/enough/path/file-number-%03d-named-long-enough-for-three-plain-text-posts.md -> ok 10B/1L 1ms\n", 5 + int( lineNo / 60 ), lineNo % 60, lineNo ; if ( lineNo % 25 == 0 ) { printf "2030-01-01T00:%02d:%02dZ VERDICT item=rig-item-%03d by=magic-tester text=\"accepted\"\n", 5 + int( lineNo / 60 ), lineNo % 60, lineNo ; } ; } ; }' > "$rigTmp/lines.long"
 rigLongOps="$( LC_ALL=C awk -v lineTotal="$rigLongCount" 'BEGIN { for ( lineNo = 1 ; lineNo <= lineTotal ; lineNo++ ) { printf "%d ", lineNo ; if ( lineNo % 25 == 0 ) { printf "v%d ", lineNo ; } ; } ; }' )"
 rigRender feed "$rigTmp/k-long" "$rigTmp/lines.long"
 rigAssert "300 operations in 24 runs of a subject are one post: 24 boxes, 48 blocks with their sections, within the 50" \
-	"$( rigPostCount "$rigTmp/k-long" ):$( rigFlat "$rigTmp/k-long/000001.blocks" | LC_ALL=C grep -c -x -E 'blocks\.[0-9]+\.type=container' ):$( rigBlockCount "$rigTmp/k-long/000001.blocks" )" 1:24:48
+	"$( find "$rigTmp/k-long" -maxdepth 1 -name '*.blocks' | LC_ALL=C grep -c . ):$( rigFlat "$rigTmp/k-long/000001.blocks" | LC_ALL=C grep -c -x -E 'blocks\.[0-9]+\.type=container' ):$( rigFlat "$rigTmp/k-long/000001.blocks" | LC_ALL=C grep -c -E '^blocks\.[0-9]+(\.child_blocks\.[0-9]+)?\.type=' )" 1:24:48
 rigAssert "the operations in its boxes are every one given, in order, once" "$( rigOpsOf "$rigTmp/k-long"/?????? )" "$rigLongOps"
 rigAssert "and nothing else: one line per operation, besides the box titles" \
-	"$( cat "$rigTmp/k-long"/?????? | LC_ALL=C grep -c -v -e '^BOX ' )" "$(( rigLongCount + rigLongCount / 25 ))"
+	"$( LC_ALL=C awk '! /^BOX / { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-long"/?????? )" "$(( rigLongCount + rigLongCount / 25 ))"
 
 echo "-- a section's text is at most 3000 characters: a long block has further sections, cut between lines --"
 LC_ALL=C awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 200 ; lineNo++ ) { printf "2030-01-01T01:%02d:%02dZ TOOL Read path=/a/long/enough/path/file-number-%03d.md -> ok 10B/1L 1ms\n", int( lineNo / 60 ), lineNo % 60, lineNo ; } ; }' > "$rigTmp/lines.sect"
 rigRender feed "$rigTmp/k-sect" "$rigTmp/lines.sect"
 rigSectMax="$( rigTextMax "$rigTmp/k-sect/000001.blocks" section )"
 rigAssert "200 lines of one member, about 7400 characters: one post, one box, three sections" \
-	"$( rigPostCount "$rigTmp/k-sect" ):$( rigFlat "$rigTmp/k-sect/000001.blocks" | LC_ALL=C grep -c -x -E 'blocks\.[0-9]+\.type=container' ):$( rigFlat "$rigTmp/k-sect/000001.blocks" | LC_ALL=C sed -n 's/^blocks\.0\.child_blocks=\[//p' )" 1:1:3
+	"$( find "$rigTmp/k-sect" -maxdepth 1 -name '*.blocks' | LC_ALL=C grep -c . ):$( rigFlat "$rigTmp/k-sect/000001.blocks" | LC_ALL=C grep -c -x -E 'blocks\.[0-9]+\.type=container' ):$( rigFlat "$rigTmp/k-sect/000001.blocks" | LC_ALL=C sed -n 's/^blocks\.0\.child_blocks=\[//p' )" 1:1:3
 rigAssert "no section over 3000 characters, and each filled to its last whole line" \
 	"$( [ "$rigSectMax" -le 3000 ] && printf within || printf 'over: %s' "$rigSectMax" ):$( [ "$rigSectMax" -gt 2900 ] && printf filled || printf 'short: %s' "$rigSectMax" )" within:filled
 rigAssert "never cut inside a line: every line of every section is whole, in order, once" \
 	"$( LC_ALL=C grep -c -x -E '📖 Read `file-number-[0-9]{3}\.md` → 10 B' "$rigTmp/k-sect/000001" ):$( rigOpsOf "$rigTmp/k-sect/000001" )" "200:$( printf '%s ' {1..200} )"
 rigAssert "the box's one date is its first line's" "$( LC_ALL=C sed -n 1p "$rigTmp/k-sect/000001" )" 'BOX [bust_in_silhouette] magic-tester | <!date^1893459601^{date_short_pretty} at {time}|2030-01-01 01:00 UTC>'
-## Characters, not bytes: 30 lines of two-byte letters are about 2300 characters and 4100 bytes.
+## Characters, not bytes: lines of two-byte letters, under Slack's section limit in characters and over it in bytes.
 rigWideLine="housekeeping: $( LC_ALL=C awk 'BEGIN { for ( charNo = 1 ; charNo <= 60 ; charNo++ ) { printf "\321\217" ; } ; }' )"
 for rigLineNo in {1..30} ; do printf '%s\n' "$rigWideLine" ; done > "$rigTmp/lines.wide"
 rigRender feed "$rigTmp/k-wide" "$rigTmp/lines.wide"
@@ -716,7 +711,7 @@ echo "-- a box has at most 10 children: a longer block goes on in a further box 
 LC_ALL=C awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 1000 ; lineNo++ ) { printf "2030-01-01T%02d:%02d:%02dZ TOOL Read path=/a/long/enough/path/file-number-%04d.md -> ok 10B/1L 1ms\n", 2 + int( lineNo / 3600 ), int( lineNo / 60 ) % 60, lineNo % 60, lineNo ; } ; }' > "$rigTmp/lines.kids"
 rigRender feed "$rigTmp/k-kids" "$rigTmp/lines.kids"
 rigAssert "1000 lines of one member, 13 sections: one post, two boxes, 10 children in the first and the rest in the second" \
-	"$( rigPostCount "$rigTmp/k-kids" ):$( rigFlat "$rigTmp/k-kids/000001.blocks" | LC_ALL=C sed -n 's/^blocks\.[0-9]*\.child_blocks=\[//p' | LC_ALL=C tr '\n' ' ' ):$( rigBlockCount "$rigTmp/k-kids/000001.blocks" )" "1:10 3 :15"
+	"$( find "$rigTmp/k-kids" -maxdepth 1 -name '*.blocks' | LC_ALL=C grep -c . ):$( rigFlat "$rigTmp/k-kids/000001.blocks" | LC_ALL=C awk 'sub( /^blocks\.[0-9]*\.child_blocks=\[/, "" ) { printf "%s ", $0 ; }' ):$( rigFlat "$rigTmp/k-kids/000001.blocks" | LC_ALL=C grep -c -E '^blocks\.[0-9]+(\.child_blocks\.[0-9]+)?\.type=' )" "1:10 3 :15"
 rigAssert "the further box has the same title" "$( rigTitle "$rigTmp/k-kids/000001.blocks" 1 )" "$( rigTitle "$rigTmp/k-kids/000001.blocks" 0 )"
 rigAssert "and its subtitle is one date, the time of its own first line" \
 	"$( LC_ALL=C awk '/^BOX / { boxCount++ ; if ( boxCount == 2 ) { dateAt = $0 ; sub( /.*<!date\^/, "", dateAt ) ; sub( /\^.*/, "", dateAt ) ; wantLine = 1 ; } ; next ; } wantLine { lineNo = $0 ; sub( /.*file-number-0*/, "", lineNo ) ; sub( /\.md.*/, "", lineNo ) ; print ( dateAt == 1893463200 + lineNo ? "its own first line" : "not: " dateAt " for line " lineNo ) ; wantLine = 0 ; }' "$rigTmp/k-kids/000001" )" 'its own first line'
@@ -728,7 +723,7 @@ rigManyCount=60
 LC_ALL=C awk -v lineTotal="$rigManyCount" 'BEGIN { for ( lineNo = 1 ; lineNo <= lineTotal ; lineNo++ ) { printf "2030-01-01T03:%02d:%02dZ TOOL Read path=/a/long/enough/path/file-number-%03d.md -> ok 10B/1L 1ms\n", int( lineNo / 60 ), lineNo % 60, lineNo ; printf "2030-01-01T03:%02d:%02dZ VERDICT item=rig-item-%03d by=magic-tester text=\"accepted\"\n", int( lineNo / 60 ), lineNo % 60, lineNo ; } ; }' > "$rigTmp/lines.many"
 rigRender feed "$rigTmp/k-many" "$rigTmp/lines.many"
 rigAssert "120 runs of a subject, 240 blocks: five posts, none over 50 blocks, each full but the last" \
-	"$( rigPostCount "$rigTmp/k-many" ):$( for rigCheckPost in "$rigTmp/k-many"/*.blocks ; do printf '%s ' "$( rigBlockCount "$rigCheckPost" )" ; done )" "5:50 50 50 50 40 "
+	"$( find "$rigTmp/k-many" -maxdepth 1 -name '*.blocks' | LC_ALL=C grep -c . ):$( for rigCheckPost in "$rigTmp/k-many"/*.blocks ; do printf '%s ' "$( rigFlat "$rigCheckPost" | LC_ALL=C grep -c -E '^blocks\.[0-9]+(\.child_blocks\.[0-9]+)?\.type=' )" ; done )" "5:50 50 50 50 40 "
 rigAssert "children are counted: 25 boxes and their 25 sections fill a post" \
 	"$( rigFlat "$rigTmp/k-many/000001.blocks" | LC_ALL=C grep -c -x -E 'blocks\.[0-9]+\.type=container' ):$( rigFlat "$rigTmp/k-many/000001.blocks" | LC_ALL=C grep -c -E '^blocks\.[0-9]+\.child_blocks\.[0-9]+\.type=' )" 25:25
 rigAssert "a post is cut between boxes: each opens with a box, and none is anything but boxes" \
@@ -742,7 +737,7 @@ echo "-- the same post as plain text, for a Slack that refuses its blocks: posts
 rigCheckOver=0 ; rigCheckHead=0 ; rigCheckFence=0
 for rigCheckPost in "$rigTmp/k-long"/000001.plain.* ; do
 	[ "$( rigChars "$rigCheckPost" )" -le 8192 ] || rigCheckOver=$(( rigCheckOver + 1 ))
-	[ -n "$( LC_ALL=C head -1 "$rigCheckPost" | rigPlainHeaders )" ] || rigCheckHead=$(( rigCheckHead + 1 ))
+	[ -n "$( LC_ALL=C head -1 "$rigCheckPost" | LC_ALL=C grep -e '^👤 ' -e '^🧵 session ' -e '^⚙️ system' )" ] || rigCheckHead=$(( rigCheckHead + 1 ))
 	[ "$( LC_ALL=C grep -c -F '```' "$rigCheckPost" )" = 0 ] || rigCheckFence=$(( rigCheckFence + 1 ))
 done
 rigAssert "the long post is several plain-text posts" "$( [ "$( find "$rigTmp/k-long" -maxdepth 1 -name '*.plain.*' | LC_ALL=C grep -c . )" -gt 2 ] && printf yes || printf no )" yes
@@ -751,7 +746,7 @@ rigAssert "the operations, joined again, are every one given, in order, once" "$
 rigAssert "and nothing else: one line per operation, besides the headers and the empty line before each" \
 	"$( LC_ALL=C awk 1 "$rigTmp/k-long"/000001.plain.* | LC_ALL=C grep -c -v -e '^👤 ' -e '^🧵 session ' -e '^⚙️ system' -e '^$' )" "$(( rigLongCount + rigLongCount / 25 ))"
 rigCheckBad=0
-for rigCheckPost in "$rigTmp/k-long"/000001.plain.* ; do [ "$( rigBlankCheck "$rigCheckPost" | LC_ALL=C cut -d: -f2 )" = 0 ] || rigCheckBad=$(( rigCheckBad + 1 )) ; done
+for rigCheckPost in "$rigTmp/k-long"/000001.plain.* ; do case "$( rigBlankCheck "$rigCheckPost" )" in *:0) ;; *) rigCheckBad=$(( rigCheckBad + 1 )) ;; esac ; done
 rigAssert "cut into posts, each still opens with its header, an empty line only before its later ones" "$rigCheckBad" 0
 rigAssert "each post's plain text holds that post's own lines, no other's: the same operations as its boxes" \
 	"$( for rigCheckPost in "$rigTmp/k-many"/?????? ; do [ "$( rigOpsOf "$rigCheckPost".plain.* )" = "$( rigOpsOf "$rigCheckPost" )" ] && printf same || printf differs ; printf ' ' ; done )" 'same same same same same '
@@ -759,7 +754,7 @@ echo "-- the knobs are gone: the chunk size and the poll interval are fixed in c
 LC_ALL=C head -40 "$rigTmp/lines.wide" > "$rigTmp/lines.wide40"
 MDAT_EVENT_TRACK_CHUNK_BYTES=300 rigRender feed "$rigTmp/k-wide" "$rigTmp/lines.wide40"
 rigAssert "MDAT_EVENT_TRACK_CHUNK_BYTES changes nothing: still one post, and one plain-text post beside it" \
-	"$( rigPostCount "$rigTmp/k-wide" ):$( find "$rigTmp/k-wide" -maxdepth 1 -name '*.plain.*' | LC_ALL=C grep -c . )" 1:1
+	"$( find "$rigTmp/k-wide" -maxdepth 1 -name '*.blocks' | LC_ALL=C grep -c . ):$( find "$rigTmp/k-wide" -maxdepth 1 -name '*.plain.*' | LC_ALL=C grep -c . )" 1:1
 rigAssert "neither knob is read anywhere in sh-lib" \
 	"$( LC_ALL=C grep -r -l -e 'MDAT_EVENT_TRACK_CHUNK_BYTES' -e 'MDAT_EVENT_TRACK_POLL_SECONDS' -e 'ETP_CAP' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib" | LC_ALL=C awk 'END { print NR ; }' )" 0
 rigAssert "the feed polls every 4 s: with the 7 s window, under 12 s from a line to its send" \
@@ -773,7 +768,7 @@ rigPlan(){ ## all (1|0), lines... -- the planner's posts and open post, marks as
 	local planAll="$1"
 	shift
 	printf '2030-01-01T00:00:00Z %s\n' "$@" | ETF_ALL="$planAll" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsEventTrackFeedPlan.awk \
-		| LC_ALL=C tr '\001' '#' | LC_ALL=C awk '/^#/ { printf "%s ", $0 ; next ; } { printf "%s ", $2 ; }'
+		| LC_ALL=C awk '{ gsub( /\001/, "#" ) ; } /^#/ { printf "%s ", $0 ; next ; } { printf "%s ", $2 ; }'
 }
 rigAssert "ordinary lines stay in the open post" "$( rigPlan 0 'TOOL Read path=/x -> ok' 'ROUND n=1' 'VERDICT item=x' )" '#OPEN TOOL ROUND VERDICT '
 rigAssert "an error or a refusal does not end the post: every line stays open, in order" \
@@ -815,7 +810,7 @@ printf '%s\n' '2030-01-01T00:07:06Z TOOL Read path=/run/2 -> ok' | AgentsEventTr
 sleep 12
 rigRunSends="$( LC_ALL=C grep -c '^BEGIN ' "$rigTmp/sends" )"
 rigProcSignal TERM "$rigRunPid" || : ; wait "$rigRunPid" 2> /dev/null || :
-rigRunSentAt="$( LC_ALL=C sed -n 's/^BEGIN //p' "$rigTmp/sends" | LC_ALL=C sed -n 1p )"
+rigRunSentAt="$( LC_ALL=C sed -n '/^BEGIN / { s///p ; q ; }' "$rigTmp/sends" )"
 rigAssert "the poster holds its first line through the window: one post, both lines, in order" \
 	"$rigRunSends:$( LC_ALL=C grep -o '/run/[12]' "$rigTmp/sends" | LC_ALL=C tr '\n' ' ' )" "1:/run/1 /run/2 "
 rigAssert "and that post goes no sooner than 7 s after the first line" "$( [ -n "$rigRunSentAt" ] && [ $(( rigRunSentAt - rigRunAt )) -ge 7 ] && printf yes || printf no )" yes
@@ -969,7 +964,7 @@ rigAssert "its blocks are the box: the member's title, one date under it, then o
 	"$( rigBoxes "$rigTmp/scenario/post.1" | LC_ALL=C tr '\n' '|' )" \
 	'BOX [bust_in_silhouette] magic-tester | <!date^1893456060^{date_short_pretty} at {time}|2030-01-01 00:01 UTC>|📖 Read `the-file.md` → 3 B|🧠 round 4 · in 1 · cache 2 · out 3|'
 rigAssert "the box sent is the approved structure, leaf by leaf" \
-	"$( LC_ALL=C grep -e '^blocks\.' "$rigTmp/flat.body" | LC_ALL=C grep -v -E '=[{[][0-9]+$' | LC_ALL=C tr '\n' '|' )" \
+	"$( LC_ALL=C awk '/^blocks\./ && $0 !~ /=[{[][0-9]+$/ { printf "%s|", $0 ; }' "$rigTmp/flat.body" )" \
 	'blocks.0.type=container|blocks.0.width=full|blocks.0.rich_text_title.type=rich_text|blocks.0.rich_text_title.elements.0.type=rich_text_section|blocks.0.rich_text_title.elements.0.elements.0.type=emoji|blocks.0.rich_text_title.elements.0.elements.0.name=bust_in_silhouette|blocks.0.rich_text_title.elements.0.elements.1.type=text|blocks.0.rich_text_title.elements.0.elements.1.text= magic-tester|blocks.0.subtitle.type=mrkdwn|blocks.0.subtitle.text=<!date^1893456060^{date_short_pretty} at {time}|2030-01-01 00:01 UTC>|blocks.0.child_blocks.0.type=section|blocks.0.child_blocks.0.text.type=mrkdwn|blocks.0.child_blocks.0.text.text=📖 Read `the-file.md` → 3 B\n🧠 round 4 · in 1 · cache 2 · out 3|'
 rigAssert "nothing but the box: no block outside one, no odd child, no divider, no quote bar, no empty line" "$( rigShape "$rigTmp/scenario/post.1" )" 0:0:0:0:0
 rigAssert "one post, and it carried blocks" "$( LC_ALL=C tr '\n' ' ' < "$rigTmp/scenario/kinds" )" 'blocks '
@@ -985,10 +980,10 @@ rigOp "$rigTmp/lines.many" --intern-op-event-track-post magic-tester event-track
 rigPosts="$( rigPostNo )"
 rigAssert "several posts, each with its blocks, no edit" "$rigOpRc:$rigPosts:$( LC_ALL=C tr '\n' ' ' < "$rigTmp/scenario/kinds" ):$( rigCalls chat.update )" '0:5:blocks blocks blocks blocks blocks :0'
 rigAssert "none over Slack's 50 blocks, a box's children counted too" \
-	"$( for rigPartNo in $( [ "$rigPosts" -le 0 ] || seq 1 "$rigPosts" ) ; do printf '%s ' "$( rigBlockCount "$rigTmp/scenario/post.$rigPartNo" )" ; done )" '50 50 50 50 40 '
+	"$( for rigPartNo in $( [ "$rigPosts" -le 0 ] || seq 1 "$rigPosts" ) ; do printf '%s ' "$( rigFlat "$rigTmp/scenario/post.$rigPartNo" | LC_ALL=C grep -c -E '^blocks\.[0-9]+(\.child_blocks\.[0-9]+)?\.type=' )" ; done )" '50 50 50 50 40 '
 rigAssert "the first opens the thread, every later one is in it" \
 	"$( LC_ALL=C rigYes grep -q -F 'thread_ts' "$rigTmp/scenario/post.1" ):$( LC_ALL=C grep -l -F '"thread_ts":"1700000001.000101"' "$rigTmp/scenario"/post.[0-9]* | LC_ALL=C awk 'END { print NR ; }' )" "no:$(( rigPosts - 1 ))"
-rigOrder(){ for rigPartNo in $( [ "$1" -le 0 ] || seq 1 "$1" ) ; do LC_ALL=C grep -o 'file-number-[0-9]*' "$rigTmp/scenario/post.$rigPartNo" ; done | LC_ALL=C sed 's/^file-number-0*//' | LC_ALL=C tr '\n' ' ' ; }
+rigOrder(){ for rigPartNo in $( [ "$1" -le 0 ] || seq 1 "$1" ) ; do LC_ALL=C grep -o 'file-number-[0-9]*' "$rigTmp/scenario/post.$rigPartNo" ; done | LC_ALL=C awk '{ sub( /^file-number-0*/, "" ) ; printf "%s ", $0 ; }' ; }
 rigAssert "every operation posted once, in order"        "$( rigOrder "$rigPosts" )" "$( seq 1 "$rigManyCount" | LC_ALL=C tr '\n' ' ' )"
 rigAssert "only the first post is reported as the one sent, the thread's root" \
 	"$( LC_ALL=C grep -c -e '^SENT_MESSAGE_TS=' "$rigTmp/op.err" ):$( LC_ALL=C grep -c -x -e 'SENT_MESSAGE_TS=1700000001.000101' "$rigTmp/op.err" ):$( LC_ALL=C grep -c -e '^EVENT_TRACK_POST=CRIGTRACK:' "$rigTmp/op.out" )" 1:1:5
@@ -1015,7 +1010,7 @@ rigOp /dev/null --intern-op-event-track-post magic-tester CRIGTRACK:1699999999.0
 rigAssert "--update is refused as an unknown option, and no Slack call is made" \
 	"$rigOpRc:$( LC_ALL=C grep -c -F 'invalid option: --update' "$rigTmp/op.err" ):$( [ -s "$rigTmp/scenario/calls" ] && printf called || printf none )" 1:1:none
 rigAssert "no tracking-post path in sh-lib calls chat.update or passes --update" \
-	"$( LC_ALL=C grep -l -e 'chat\.update' -e 'event-track-post.*--update' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InternOpEventTrackPost.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackPost.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InternOpAgentSpawnProxy.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.include | LC_ALL=C awk 'END { print NR ; }' )" 0
+	"$( LC_ALL=C grep -l -e 'chat\.update' -e 'event-track-post.*--update' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InternOpEventTrackPost.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackPost.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InternOpAgentSpawnProxy.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.include | LC_ALL=C awk 'END { print NR ; }' ):$( LC_ALL=C grep -l -e . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InternOpEventTrackPost.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackPost.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.InternOpAgentSpawnProxy.include "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.include | LC_ALL=C awk 'END { print NR ; }' )" 0:4
 
 echo "-- a refused post fails, said and logged --"
 rigReset
@@ -1071,14 +1066,14 @@ rigOutBox(){ ## channel
 	MMDAPP="$rigTmp/ws" AgentsToolsEventTrackSendDir "$1"
 }
 rigOutRecord(){ ## channel, member, kind, lines file, fields line (may be empty) -- the record's name
-	local outCh="$1" outMember="$2" outKind="$3" outLines="$4" outField="${5:-}" outBox="" outFields="" outRec=""
+	local outCh="$1" outField="${5:-}" outBox="" outFields="" outRec=""
 	outBox="$( rigOutBox "$outCh" )" || return 1
 	mkdir -p "$rigTmp/outbox.src"
 	outFields="$rigTmp/outbox.src/fields"
 	: > "$outFields"
 	## As the post op writes them: name=value, each ended by a NUL.
 	[ -z "$outField" ] || printf '%s\0' "$outField" > "$outFields"
-	outRec="$( MMDAPP="$rigTmp/ws" AgentsToolsEventTrackSendAppend "$outBox" "$outMember" "$outKind" "abcdef01-2345" event-track "$outCh" "" "$outFields" "$outLines" )" || :
+	outRec="$( MMDAPP="$rigTmp/ws" AgentsToolsEventTrackSendAppend "$outBox" "$2" "$3" "abcdef01-2345" event-track "$outCh" "" "$outFields" "$4" )" || :
 	printf '%s' "${outRec##*/}"
 }
 ## This check's sender records each send's moment, line count and lines.
@@ -1092,9 +1087,6 @@ rigOutSender(){ ## record dir
 	done
 	return 0
 }
-rigOutSendsList(){ LC_ALL=C awk '/^SEND / { printf "%s ", $2 ; }' "$rigTmp/outbox.sends" ; }
-rigOutStamps(){ LC_ALL=C awk '/^SEND / { printf "%s ", $3 ; }' "$rigTmp/outbox.sends" ; }
-rigOutLines(){ LC_ALL=C awk '/^  \| / { sub( /^  \| /, "" ) ; printf "%s ", $0 ; }' "$rigTmp/outbox.sends" ; }
 ## Runs a command on this check's own clock: date reads it, sleep moves it on.
 rigOutOnClock()( ## command, arguments...
 	date(){ cat "$rigTmp/outbox.clock" ; }
@@ -1116,12 +1108,12 @@ rigOutRec4="$( rigOutOnClock rigOutRecord C0RIGOUT magic-tester feed "$rigTmp/ou
 MMDAPP="$rigTmp/ws" rigOutOnClock AgentsToolsEventTrackSendDrain "$( rigOutBox C0RIGOUT )" rigOutSender
 rigAssert "four posts queued, numbered in the order they were made" "$rigOutRec1:$rigOutRec2:$rigOutRec3:$rigOutRec4" '0000001:0000002:0000003:0000004'
 rigAssert "everything queued for the thread is collected into one post behind its lead, immediate posts included: the two feed lines joined in the lead" \
-	"$( rigOutSendsList ):$( LC_ALL=C awk '/^SEND / { printf "%s ", $4 ; }' "$rigTmp/outbox.sends" )" '0000001 :2 '
+	"$( LC_ALL=C awk '/^SEND / { printf "%s ", $2 ; }' "$rigTmp/outbox.sends" ):$( LC_ALL=C awk '/^SEND / { printf "%s ", $4 ; }' "$rigTmp/outbox.sends" )" '0000001 :2 '
 rigAssert "nothing jumps the queue: the notice queued third travels third, the feed line queued after it last" \
 	"$(< "$( rigOutBox C0RIGOUT )/done/0000001/group" )" '0000001 0000002 0000003 0000004'
 rigAssert "every line queued is posted once, in the order it was queued, nothing lost or reordered" \
-	"$( rigOutLines )" 'line one line two line three line four '
-rigAssert "one message, the first, goes at once -- a feed post pulls nothing in behind it" "$( rigOutStamps )" '1000 '
+	"$( LC_ALL=C awk '/^  \| / { sub( /^  \| /, "" ) ; printf "%s ", $0 ; }' "$rigTmp/outbox.sends" )" 'line one line two line three line four '
+rigAssert "one message, the first, goes at once -- a feed post pulls nothing in behind it" "$( LC_ALL=C awk '/^SEND / { printf "%s ", $3 ; }' "$rigTmp/outbox.sends" )" '1000 '
 rigAssert "the records collected into one post share its outcome: later arrival, same post" \
 	"$(< "$( rigOutBox C0RIGOUT )/done/0000001/group" ):$(< "$( rigOutBox C0RIGOUT )/done/0000002/group" ):$( [ "$(< "$( rigOutBox C0RIGOUT )/done/0000001/out" )" = "$(< "$( rigOutBox C0RIGOUT )/done/0000002/out" )" ] && printf same || printf other )" \
 	"0000001 0000002 0000003 0000004:0000001 0000002 0000003 0000004:same"
@@ -1131,7 +1123,7 @@ rigOutRecord C0RIGOUT magic-tester feed "$rigTmp/outbox.src/a" 'what=one' > /dev
 rigOutRecord C0RIGOUT magic-tester feed "$rigTmp/outbox.src/b" 'what=two' > /dev/null
 MMDAPP="$rigTmp/ws" rigOutOnClock AgentsToolsEventTrackSendDrain "$( rigOutBox C0RIGOUT )" rigOutSender
 rigAssert "posts with fields of their own are collected into one message too: the lead and the one behind it, in order, at the pace of the window before" \
-	"$( rigOutSendsList ):$( rigOutLines ):$( rigOutStamps ):$(< "$( rigOutBox C0RIGOUT )/done/0000006/group" )" '0000005 :line one line two :2000 :0000005 0000006'
+	"$( LC_ALL=C awk '/^SEND / { printf "%s ", $2 ; }' "$rigTmp/outbox.sends" ):$( LC_ALL=C awk '/^  \| / { sub( /^  \| /, "" ) ; printf "%s ", $0 ; }' "$rigTmp/outbox.sends" ):$( LC_ALL=C awk '/^SEND / { printf "%s ", $3 ; }' "$rigTmp/outbox.sends" ):$(< "$( rigOutBox C0RIGOUT )/done/0000006/group" )" '0000005 :line one line two :2000 :0000005 0000006'
 ## A drain always ends. Run in the background with a bound: ended, or still running (then stopped here, every process of it).
 rigOutDrainBounded(){ ## channel, sender, seconds -- ended or running
 	local boundPid boundLeft="$3"
@@ -1151,7 +1143,7 @@ printf '3000\n' > "$rigTmp/outbox.clock" ; : > "$rigTmp/outbox.sends"
 rm -rf "$( rigOutBox C0RIGSELF )"
 ln -s "$( rigOutBox C0RIGSELF )/$( rigOutRecord C0RIGSELF magic-tester feed "$rigTmp/outbox.src/a" )" "$( rigOutBox C0RIGSELF )/0000002"
 rigAssert "a drain with the same record twice ends, sends it once, and the record's lines stay as queued" \
-	"$( rigOutDrainBounded C0RIGSELF rigOutSender 10 ):$( rigOutSendsList ):$( LC_ALL=C grep -c '^SEND ' "$rigTmp/outbox.sends" ):$( pgrep -f 'event-track-send/C0RIGSELF/' > /dev/null && printf left || printf none )" \
+	"$( rigOutDrainBounded C0RIGSELF rigOutSender 10 ):$( LC_ALL=C awk '/^SEND / { printf "%s ", $2 ; }' "$rigTmp/outbox.sends" ):$( LC_ALL=C grep -c '^SEND ' "$rigTmp/outbox.sends" ):$( pgrep -f 'event-track-send/C0RIGSELF/' > /dev/null && printf left || printf none )" \
 	"ended:0000001 :1:none"
 printf '4000\n' > "$rigTmp/outbox.clock" ; : > "$rigTmp/outbox.sends"
 rm -rf "$( rigOutBox C0RIGGONE )"
@@ -1159,7 +1151,7 @@ rigOutRecord C0RIGGONE magic-tester feed "$rigTmp/outbox.src/a" > /dev/null
 rigOutRecord C0RIGGONE magic-tester notice "$rigTmp/outbox.src/b" > /dev/null
 rigOutGoneSender(){ rigOutSender "$1" ; rm -rf "$( rigOutBox C0RIGGONE )" ; return 0 ; }
 rigAssert "an outbox removed mid-drain ends its drain, and leaves no process running" \
-	"$( rigOutDrainBounded C0RIGGONE rigOutGoneSender 10 ):$( rigOutSendsList ):$( pgrep -f 'event-track-send/C0RIGGONE/' > /dev/null && printf left || printf none )" \
+	"$( rigOutDrainBounded C0RIGGONE rigOutGoneSender 10 ):$( LC_ALL=C awk '/^SEND / { printf "%s ", $2 ; }' "$rigTmp/outbox.sends" ):$( pgrep -f 'event-track-send/C0RIGGONE/' > /dev/null && printf left || printf none )" \
 	"ended:0000001 :none"
 
 ## A thread post goes through the outboxes; only a root post goes direct, since its ts opens the thread.
@@ -1201,7 +1193,6 @@ rigAssert "two immediate posts queued half a second apart on a quiet channel: on
 rigAssert "and it carries both, having waited the window from the first one's arrival" \
 	"$( [ $(( $( date +%s ) - rigQuietAt )) -ge 7 ] && printf yes || printf no ):$( LC_ALL=C rigYes grep -q -F 'quiet/one.md' "$rigTmp/scenario/post.1" ):$( LC_ALL=C rigYes grep -q -F 'quiet/two.md' "$rigTmp/scenario/post.1" )" yes:yes:yes
 rigReset
-rigQuietAt="$( date +%s )"
 rigQuietReal "$rigTmp/quiet.one" --intern-op-event-track-post magic-tester event-track --kind feed --session-id abcdef01-2345 --from-stdin &
 sleep 0.5
 rigQuietReal "$rigTmp/quiet.two" --intern-op-event-track-post magic-tester event-track --kind feed --session-id abcdef01-2345 --from-stdin &
@@ -1232,7 +1223,7 @@ rigAssert "nothing is lost or reordered: the queued burst's lines first, then th
 	"$( for rigCollectNo in $( [ "$rigOutPosts" -le 0 ] || seq 1 "$rigOutPosts" ) ; do LC_ALL=C grep -o -E '(part|rev)-[AB]-[0-9]+' "$rigTmp/scenario/post.$rigCollectNo" | LC_ALL=C awk '! markerSeen[$0]++' ; done | LC_ALL=C tr '\n' ' ' )" \
 	"$( LC_ALL=C awk 'BEGIN { for ( partNo = 1 ; partNo <= 2 ; partNo++ ) { partName = ( partNo == 1 ? "A" : "B" ) ; for ( lineNo = 1 ; lineNo <= 20 ; lineNo++ ) { printf "part-%s-%03d rev-%s-%03d ", partName, lineNo, partName, lineNo ; } ; } ; }' )"
 rigAssert "every post of the collected stream still names the member it is about in its text and boxes" \
-	"$( LC_ALL=C grep -h -c -F '"sender":"magic-tester"' "$rigTmp/scenario"/post.[0-9]* | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' ):$( LC_ALL=C grep -h -c -F 'magic-tester' "$rigTmp/scenario"/post.[0-9]* | LC_ALL=C awk '{ print ( $1 >= 1 ? "named" : "missing" ) ; }' | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" "1 :named "
+	"$( LC_ALL=C grep -h -c -F '"sender":"magic-tester"' "$rigTmp/scenario"/post.[0-9]* | LC_ALL=C awk '! countSeen[$0]++ { printf "%s ", $0 ; }' ):$( LC_ALL=C grep -h -c -F 'magic-tester' "$rigTmp/scenario"/post.[0-9]* | LC_ALL=C awk '{ namedWord = ( $1 >= 1 ? "named" : "missing" ) ; if ( ! wordSeen[namedWord]++ ) { printf "%s ", namedWord ; } ; }' )" "1 :named "
 rigAssert "and the sender is the bot, as every tracking post's is" \
 	"$( rigLog | LC_ALL=C awk -F'\t' -v logFrom="$rigLogBefore" 'NR > logFrom && $6 == "ok" { if ( $5 == "bot" ) { botCount++ ; } else { otherCount++ ; } ; } END { print botCount + 0 ":" otherCount + 0 ; }' )" "$rigOutPosts:0"
 rigReset
@@ -1243,7 +1234,7 @@ rigOp "$rigTmp/outbox.small" --intern-op-event-track-post magic-tester event-tra
 rigAssert "a notice with fields queued by one member and a feed line posted by another go as one message" \
 	"$rigOpRc:$( rigPostNo )" "0:1"
 rigAssert "both members are named in it, the one queued first before the other" \
-	"$( LC_ALL=C grep -c -F 'magic-developer' "$rigTmp/scenario/post.1" ):$( LC_ALL=C grep -c -F 'magic-tester' "$rigTmp/scenario/post.1" ):$( LC_ALL=C awk '{ developerAt = index( $0, "magic-developer" ) ; testerAt = index( $0, "magic-tester" ) ; print ( developerAt > 0 && testerAt > developerAt ? "in-order" : "out-of-order" ) ; }' "$rigTmp/scenario/post.1" )" "1:1:in-order"
+	"$( LC_ALL=C awk '{ developerAt = index( $0, "magic-developer" ) ; testerAt = index( $0, "magic-tester" ) ; if ( developerAt ) { developerLines++ ; } ; if ( testerAt ) { testerLines++ ; } ; orderWord = ( developerAt > 0 && testerAt > developerAt ? "in-order" : "out-of-order" ) ; } END { print developerLines + 0 ":" testerLines + 0 ":" orderWord ; }' "$rigTmp/scenario/post.1" )" "1:1:in-order"
 rigAssert "the sender is the bot, and the post is logged once as sent" \
 	"$( rigLog | LC_ALL=C awk -F'\t' -v logFrom="$rigLogBefore" 'NR > logFrom && $6 == "ok" && $5 == "bot" { matchCount++ ; } END { print matchCount + 0 ; }' )" "1"
 echo "-- a spawn announces itself once, resolved first; what comes later is a reply --"
@@ -1280,9 +1271,9 @@ rigPostsMade(){
 	local madeNo=1 madeTotal madeThread
 	madeTotal="$( rigPostNo )"
 	while [ "$madeNo" -le "$madeTotal" ] ; do
-		madeThread="$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigTmp/scenario/post.$madeNo" | LC_ALL=C sed -n 1p )"
+		madeThread="$( LC_ALL=C sed -n '/.*"thread_ts":"\([0-9.]*\)".*/ { s//\1/p ; q ; }' "$rigTmp/scenario/post.$madeNo" )"
 		printf '%s %s %s\n' "$madeNo" "${madeThread:-root}" \
-			"$( LC_ALL=C grep -o -e '🚀 session start' -e '▶️ run start' -e '⚠️ notice' -e '🏁 run end' -e '📦 handback' -e '🚫 refusal' -e '✅ permission granted' -e '📋 board housekeeping' "$rigTmp/scenario/post.$madeNo" | LC_ALL=C sed -n 1p | LC_ALL=C tr ' ' '_' )"
+			"$( LC_ALL=C grep -o -e '🚀 session start' -e '▶️ run start' -e '⚠️ notice' -e '🏁 run end' -e '📦 handback' -e '🚫 refusal' -e '✅ permission granted' -e '📋 board housekeeping' "$rigTmp/scenario/post.$madeNo" | LC_ALL=C awk 'NR == 1 { gsub( / /, "_" ) ; print ; }' )"
 		madeNo=$(( madeNo + 1 ))
 	done
 }
@@ -1342,11 +1333,11 @@ printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigTmp/skills/magic-c
 rigReset
 { cat "$rigTmp/agent.env.base" ; printf 'SPAWN_TIER_NORMAL=rig-cli\n' ; } > "$rigTmp/ws/.local/.agents/magic-team.agent.env" ; printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigTmp/ws/.local/.agents/preset-rig-cli.agent.env"
 rigSpawnMember=magic-coordinator rigSpawn rig-cli
-rigCow="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigTmp/op.out" | LC_ALL=C sed -n 1p )"
+rigCow="$( LC_ALL=C sed -n '/^SESSION_ID=/ { s///p ; q ; }' "$rigTmp/op.out" )"
 [ -n "$rigCow" ] && [ -f "$rigTmp/ws/.local/agents/spawned/$rigCow/$rigCow.spawn.md" ] || rigRefuse "the rig did not start a coworking session: $( LC_ALL=C grep -m1 ERROR "$rigTmp/op.err" )"
 { cat "$rigTmp/agent.env.base" ; printf 'SPAWN_TIER_NORMAL=scaleway\nSPAWN_HARNESS_TIER=light\n' ; } > "$rigTmp/ws/.local/.agents/magic-team.agent.env" ; printf 'PRESET_CLI_SERVICE=scaleway\n' > "$rigTmp/ws/.local/.agents/preset-scaleway.agent.env"
 rigSpawnMember=magic-tester rigSpawn rig-other "$rigCow" "$rigCow"
-rigJoiner="$( find "$rigTmp/ws/.local/agents/spawned/$rigCow" -maxdepth 1 -name '*.spawn.md' 2> /dev/null | LC_ALL=C sed -e 's:.*/::' -e 's:\.spawn\.md$::' | LC_ALL=C grep -v -x -F "$rigCow" | LC_ALL=C sed -n 1p )"
+rigJoiner="$( find "$rigTmp/ws/.local/agents/spawned/$rigCow" -maxdepth 1 -name '*.spawn.md' 2> /dev/null | LC_ALL=C awk -v cowId="$rigCow" '{ sub( /.*\//, "" ) ; sub( /\.spawn\.md$/, "" ) ; } $0 != cowId && ! joinerFound { print ; joinerFound = 1 ; }' )"
 [ -n "$rigJoiner" ] || rigRefuse "the rig's second spawn did not join the session's sandbox: $( LC_ALL=C grep -m1 ERROR "$rigTmp/op.err" )"
 rigCowThread="1700000001.000101"
 rigAssert "two spawns in one session share one thread: the starter's start is its first post, and everything after is a reply in it, the joiner's start too" \
@@ -1414,7 +1405,7 @@ rigFeedPosts(){ ## -> the numbers of the posts the feed made
 rigFeedOrder(){ ## file name stem -> the numbers of its lines over the feed's posts, in the order posted
 	local orderNo
 	for orderNo in $( rigFeedPosts ) ; do
-		LC_ALL=C grep -o -E "$1-[0-9]+\\.md" "$rigTmp/scenario/post.$orderNo" | LC_ALL=C sed -e "s/^$1-//" -e 's/\.md$//' | LC_ALL=C awk '! markerSeen[$0]++'
+		LC_ALL=C grep -o -E "$1-[0-9]+\\.md" "$rigTmp/scenario/post.$orderNo" | LC_ALL=C awk -v nameStem="$1-" '{ $0 = substr( $0, length( nameStem ) + 1 ) ; sub( /\.md$/, "" ) ; } ! markerSeen[$0]++'
 	done | LC_ALL=C tr '\n' ' '
 }
 rigAssert "the feed made posts, every one a reply in the session's thread" \
@@ -1429,16 +1420,16 @@ rigAssert "the joiner's model line and its restart are shown as the joiner's run
 	"$( for rigFeedNo in $( rigFeedPosts ) ; do rigBoxes "$rigTmp/scenario/post.$rigFeedNo" | rigMask | LC_ALL=C awk '/^BOX / { boxLine = $0 ; next ; } /^🤖 model/ || /^♻️ restart/ { print boxLine "|" $0 ; }' ; done | LC_ALL=C tr '\n' ';' )" \
 	"BOX [bust_in_silhouette] magic-tester (run \`${rigJoiner:0:8}\`) | <date {date_short_pretty} at {time}>|🤖 model \`rig-model-b\` · scaleway on api.rig.example;BOX [bust_in_silhouette] magic-tester (run \`${rigJoiner:0:8}\`) | <date {date_short_pretty} at {time}>|♻️ restart 1 · summary 10 B;"
 rigAssert "neither buffer keeps a line once its poster stopped" \
-	"$( cat "$rigTmp/ws/.local/agents/sessions/$rigCow/feed" "$rigTmp/ws/.local/agents/sessions/$rigCow/feed.posting" "$rigTmp/ws/.local/agents/sessions/$rigJoiner/feed" "$rigTmp/ws/.local/agents/sessions/$rigJoiner/feed.posting" 2> /dev/null | LC_ALL=C grep -c . )" 0
+	"$( cat "$rigTmp/ws/.local/agents/sessions/$rigCow/feed" "$rigTmp/ws/.local/agents/sessions/$rigCow/feed.posting" "$rigTmp/ws/.local/agents/sessions/$rigJoiner/feed" "$rigTmp/ws/.local/agents/sessions/$rigJoiner/feed.posting" 2> /dev/null | LC_ALL=C grep -c . ):$( [ -d "$rigTmp/ws/.local/agents/sessions/$rigCow" ] && [ -d "$rigTmp/ws/.local/agents/sessions/$rigJoiner" ] && printf present || printf absent )" 0:present
 
 echo "   the second participant's refusal, grant and housekeeping, and a session on a per-spawn record"
 rigPostThread(){ ## post number -> its thread, or root
 	local threadOf
-	threadOf="$( LC_ALL=C sed -n 's/.*"thread_ts":"\([0-9.]*\)".*/\1/p' "$rigTmp/scenario/post.$1" 2> /dev/null | LC_ALL=C sed -n 1p )"
+	threadOf="$( LC_ALL=C sed -n '/.*"thread_ts":"\([0-9.]*\)".*/ { s//\1/p ; q ; }' "$rigTmp/scenario/post.$1" 2> /dev/null )"
 	printf '%s' "${threadOf:-root}"
 }
 rigOp /dev/null --intern-op-permission-refusal-log magic-tester --session-id "$rigJoiner" --tool Write --target /x/rig-cow.txt --reason rig
-rigCowRefusal="$( LC_ALL=C sed -n 's/^\(refusal-[0-9a-f-]*\)$/\1/p' "$rigTmp/op.out" | LC_ALL=C sed -n 1p )"
+rigCowRefusal="$( LC_ALL=C sed -n '/^\(refusal-[0-9a-f-]*\)$/ { p ; q ; }' "$rigTmp/op.out" )"
 [ -n "$rigCowRefusal" ] || rigRefuse "the rig logged no refusal for the joiner: $( LC_ALL=C grep -m1 ERROR "$rigTmp/op.err" )"
 rigAssert "the joiner's refusal is a reply in the session's thread, naming its member and its run" \
 	"$( rigPostThread "$( rigPostNo )" ):$( rigBoxes "$rigTmp/scenario/post.$( rigPostNo )" | LC_ALL=C grep -e '^BOX ' -e '^🚫' -e '^member: ' | rigMask | LC_ALL=C tr '\n' '|' )" \
@@ -1468,7 +1459,7 @@ rigOwnBefore="$( rigPostNo )"
 { cat "$rigTmp/agent.env.base" ; printf 'SPAWN_TIER_NORMAL=rig-cli\n' ; } > "$rigTmp/ws/.local/.agents/magic-team.agent.env" ; printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigTmp/ws/.local/.agents/preset-rig-cli.agent.env"
 rigSpawn rig-cli
 cp "$rigTmp/agent.env.base" "$rigTmp/ws/.local/.agents/magic-team.agent.env"
-rigOwn="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigTmp/op.out" | LC_ALL=C sed -n 1p )"
+rigOwn="$( LC_ALL=C sed -n '/^SESSION_ID=/ { s///p ; q ; }' "$rigTmp/op.out" )"
 rigAssert "a spawn starting its own session opens its own thread: its start post is a first post, with its own session box, recorded under its own id" \
 	"$( [ -n "$rigOwn" ] && [ "$rigOwn" != "$rigCow" ] && printf other || printf same ):$( rigPostThread "$(( rigOwnBefore + 1 ))" ):$( LC_ALL=C grep -c -F '"name":"thread"' "$rigTmp/scenario/post.$(( rigOwnBefore + 1 ))" ):$(< "$rigTmp/ws/.local/agents/sessions/$rigOwn/event-track.thread" )" \
 	"other:root:1:CRIGTRACK:1700000001.$( printf '%06d' "$(( 100 + rigOwnBefore + 1 ))" )"
@@ -1480,7 +1471,7 @@ rigRender start "$rigTmp/k-task" /dev/null what='fix the loader' task-title='Fix
 rigAssert "the description on the first line, the task's title with both names, the longer text as a line of the box, then the run's facts" \
 	"$( rigMask < "$rigTmp/k-task/000001" | LC_ALL=C tr '\n' '|' )" \
 	'BOX [bust_in_silhouette] magic-tester (run `abcdef01`) | <date {date_short_pretty} at {time}>|▶️ run start — fix the loader|📋 Fix the vars loader · `task-rig` · `dispatch-1-spawn-proxy-1`|The loader drops a variable. It must keep the whole value.|🤖 rig-cli|'
-rigAssert "the same as plain text" "$( LC_ALL=C sed -n '2,4p' "$rigTmp/k-task/000001.plain.001" | LC_ALL=C tr '\n' '|' )" \
+rigAssert "the same as plain text" "$( LC_ALL=C awk 'NR >= 2 && NR <= 4 { printf "%s|", $0 ; }' "$rigTmp/k-task/000001.plain.001" )" \
 	'▶️ run start — fix the loader|📋 Fix the vars loader · `task-rig` · `dispatch-1-spawn-proxy-1`|The loader drops a variable. It must keep the whole value.|'
 rigRender start "$rigTmp/k-task-none" /dev/null cli=rig-cli
 rigAssert "with no description and no task text there is no such line, and no empty one" \
@@ -1502,27 +1493,27 @@ rigAssert "a dispatch that tracks none: its own heading, and the first paragraph
 rigAssert "no task text: no text line, and no name with nothing beside it" \
 	"$( AgentsToolsTaskText "$rigTmp/data/board/running/dispatch-rig-empty.md" | LC_ALL=C tr '\t\n' '=|' )" 'title=Spawn-proxy dispatch: magic-tester|dispatch=dispatch-rig-empty|'
 rigAssert "a first sentence longer than the limit is cut at 480 bytes, with an ellipsis" \
-	"$( printf -- '---\n---\n\n# T\n\n%0600d no sentence end\n' 0 | rigStoreItem "$rigTmp/data" board backlog task-rig-long.md ; AgentsToolsTaskText "$rigTmp/data/board/backlog/task-rig-long.md" | LC_ALL=C sed -n 's/^text\t//p' | LC_ALL=C awk '{ print length( $0 ) ":" ( substr( $0, length( $0 ) - 2 ) == "\342\200\246" ? "ellipsis" : "none" ) ; }' )" "483:ellipsis"
+	"$( printf -- '---\n---\n\n# T\n\n%0600d no sentence end\n' 0 | rigStoreItem "$rigTmp/data" board backlog task-rig-long.md ; AgentsToolsTaskText "$rigTmp/data/board/backlog/task-rig-long.md" | LC_ALL=C awk 'sub( /^text\t/, "" ) { print length( $0 ) ":" ( substr( $0, length( $0 ) - 2 ) == "\342\200\246" ? "ellipsis" : "none" ) ; }' )" "483:ellipsis"
 rigAssert "a description somebody gave is one line, redacted, cut as a message is" \
 	"$( AgentsToolsTaskTextLine "$( printf 'first line\nsecond line %0130d' 0 )" | LC_ALL=C awk '{ print substr( $0, 1, 22 ) ":" length( $0 ) ; }' )" "first line second line:123"
 rigReset
 { cat "$rigTmp/agent.env.base" ; printf 'SPAWN_TIER_NORMAL=rig-cli\n' ; } > "$rigTmp/ws/.local/.agents/magic-team.agent.env" ; printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigTmp/ws/.local/.agents/preset-rig-cli.agent.env"
 rigSpawnArgs=( --from-board task-rig-start.md --dispatch-doc:create --description 'fix the loader for the vars file' )
 rigSpawn rig-cli
-rigTaskDispatch="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigTmp/op.out" | LC_ALL=C sed -n 1p )"
-rigTaskSession="$( LC_ALL=C sed -n 's/^SESSION_ID=//p' "$rigTmp/op.out" | LC_ALL=C sed -n 1p )"
+rigTaskDispatch="$( LC_ALL=C sed -n '/^DISPATCH_ITEM=/ { s///p ; q ; }' "$rigTmp/op.out" )"
+rigTaskSession="$( LC_ALL=C sed -n '/^SESSION_ID=/ { s///p ; q ; }' "$rigTmp/op.out" )"
 [ -n "$rigTaskDispatch" ] || rigRefuse "the rig's spawn made no dispatch item: $( LC_ALL=C grep -m1 ERROR "$rigTmp/op.err" )"
 rigAssert "its start entry: the description on the first line, the task's title with both names, and the task's own text below" \
-	"$( rigBoxes "$rigTmp/scenario/post.1" | LC_ALL=C awk '/^BOX / { boxNo++ ; } boxNo == 2' | LC_ALL=C sed -n '2,4p' | LC_ALL=C tr '\n' '|' )" \
+	"$( rigBoxes "$rigTmp/scenario/post.1" | LC_ALL=C awk '/^BOX / { boxNo++ ; } boxNo == 2 && ++lineNo >= 2 && lineNo <= 4 { printf "%s|", $0 ; }' )" \
 	"▶️ run start — fix the loader for the vars file|📋 Fix the vars loader · \`task-rig-start\` · \`${rigTaskDispatch%.md}\`|The loader drops a variable whose value holds an equals sign. It must keep the whole value! Add a check for it. Then run the suite?|"
 rigAssert "the description is kept on the dispatch record and on the spawn's record, and the session is titled by the document it was given" \
 	"$( cat "$rigTmp/data/board"/*/"$rigTaskDispatch" 2> /dev/null | LC_ALL=C grep -c -x -F 'description: fix the loader for the vars file' ):$( LC_ALL=C grep -c -x -F 'description: fix the loader for the vars file' "$rigTmp/ws/.local/agents/spawned/$rigTaskSession/$rigTaskSession.spawn.md" ):$( LC_ALL=C grep -c -x -F "session-comment: Fix the vars loader (${rigTaskSession:0:8})" "$rigTmp/ws/.local/agents/spawned/$rigTaskSession/$rigTaskSession.spawn.md" )" "1:1:1"
 printf 'Check the loader against the three sample files. Report what differs.\n' > "$rigTmp/spawn.brief"
 rigSpawnArgs=( --from-stdin --dispatch-doc:create )
 rigSpawnMember=magic-coordinator rigSpawn rig-cli "$rigTaskSession" "$rigTaskSession"
-rigJoinDispatch="$( LC_ALL=C sed -n 's/^DISPATCH_ITEM=//p' "$rigTmp/op.out" | LC_ALL=C sed -n 1p )"
+rigJoinDispatch="$( LC_ALL=C sed -n '/^DISPATCH_ITEM=/ { s///p ; q ; }' "$rigTmp/op.out" )"
 rigAssert "a joiner's start entry shows its own: no description on its first line, its own dispatch and its own brief's text" \
-	"$( rigBoxes "$( { LC_ALL=C grep -l -F 'joined `' "$rigTmp/scenario"/post.[0-9]* 2> /dev/null ; echo /dev/null ; } | LC_ALL=C sed -n 1p )" | LC_ALL=C sed -n '2,4p' | LC_ALL=C tr '\n' '|' )" \
+	"$( rigBoxes "$( { LC_ALL=C grep -l -F 'joined `' "$rigTmp/scenario"/post.[0-9]* 2> /dev/null ; echo /dev/null ; } | LC_ALL=C sed -n 1p )" | LC_ALL=C awk 'NR >= 2 && NR <= 4 { printf "%s|", $0 ; }' )" \
 	"▶️ run start · joined \`${rigTaskSession:0:8}\`|📋 Spawn-proxy dispatch: magic-coordinator · \`${rigJoinDispatch%.md}\`|Check the loader against the three sample files. Report what differs.|"
 rigAssert "and no description field is written for it: its dispatch has none, and of the session's two spawn records only the starter's has one" \
 	"$( cat "$rigTmp/data/board"/*/"$rigJoinDispatch" 2> /dev/null | LC_ALL=C grep -c '^description: ' ):$( find "$rigTmp/ws/.local/agents/spawned/$rigTaskSession" -maxdepth 1 -name '*.spawn.md' 2> /dev/null | LC_ALL=C awk 'END { print NR ; }' ):$( cat "$rigTmp/ws/.local/agents/spawned/$rigTaskSession"/*.spawn.md 2> /dev/null | LC_ALL=C grep -c '^description: ' )" "0:2:1"
@@ -1537,7 +1528,7 @@ rigAssert "every call was a Slack method the fake answered" "$( LC_ALL=C grep -c
 echo "-- a tracking post names the routine of the run it reports on, beside that run's member and in its metadata --"
 MDAT_SKILLSET_ROOT="$rigTmp/skills" rigRender feed "$rigTmp/k-origin" "$rigTmp/lines.blocks" origin=work-duty
 rigAssert "the member's own boxes carry its run's routine, another member's and the system's do not" \
-	"$( rigHeaders "$rigTmp/k-origin/000001" | LC_ALL=C sed -E 's/ \| <!date.*//' | LC_ALL=C tr '\n' '|' )" \
+	"$( LC_ALL=C awk '/^BOX / { sub( / \| <!date.*/, "" ) ; printf "%s|", $0 ; }' "$rigTmp/k-origin/000001" )" \
 	'BOX [bust_in_silhouette] magic-tester/work-duty|BOX [bust_in_silhouette] magic-coordinator|BOX [bust_in_silhouette] magic-tester/work-duty|BOX [bust_in_silhouette] magic-tester/work-duty (run `abcdef01`)|BOX [bust_in_silhouette] magic-tester/work-duty|BOX [gear] system|BOX [bust_in_silhouette] magic-tester/work-duty|'
 rigAssert "and so do the plain-text headers" \
 	"$( LC_ALL=C rigYes grep -q '^👤 \*magic-tester\*/work-duty' "$rigTmp/k-origin/000001.plain.001" ):$( LC_ALL=C rigYes grep -q '^👤 \*magic-coordinator\*/' "$rigTmp/k-origin/000001.plain.001" )" "yes:no"

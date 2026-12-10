@@ -89,10 +89,10 @@ rigAssert "with the line in its shape"            "$( rigSection "$rigBoard/bloc
 rigAssert "the blockers are left"                 "$( rigField "$rigBoard/blocked/$rigTask.md" blocked-on )" "the vendor contract"
 rigConfirmed rb-rec2 "$rigTask" "Second line."
 rigOp rec2 --record-decision --team-member "$rigMember" "$rigTask" --kind resolved --text "Second line." --readback rb-rec2
-rigAssert "a second line is appended"             "$( rigSection "$rigBoard/blocked/$rigTask.md" | wc -l | tr -d ' ' )" 2
+rigAssert "a second line is appended"             "$( rigSection "$rigBoard/blocked/$rigTask.md" | LC_ALL=C awk 'END { print NR + 0 ; }' )" 2
 rigAssert "after the first"                       "$( rigSection "$rigBoard/blocked/$rigTask.md" | tail -1 | LC_ALL=C sed -E 's/.* resolved: //; s/ \(readback .*$//' )" "Second line."
 rigAssert "one section only"                      "$( LC_ALL=C grep -c '^## Decisions' "$rigBoard/blocked/$rigTask.md" )" 1
-rigAssert "the read shows newest first"           "$( AgentsToolsDecisionsLines "$rigBoard/blocked/$rigTask.md" 30 | head -1 | LC_ALL=C sed -E 's/.* resolved: //; s/ \(readback .*$//' )" "Second line."
+rigAssert "the read shows newest first"           "$( AgentsToolsDecisionsLines "$rigBoard/blocked/$rigTask.md" 30 | LC_ALL=C sed -n 1p | LC_ALL=C sed -E 's/.* resolved: //; s/ \(readback .*$//' )" "Second line."
 rigOp rec3 --record-decision --team-member "$rigMember" "$rigTask" --kind answer --text "not a member kind"
 rigAssert "a member may not record an answer"     "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken )" refused
 rigOp rec4 --record-decision --team-member "$rigMember" task-20261008T1300Z-missing --kind clarification --text "x"
@@ -140,18 +140,18 @@ rigAssert "it reads received"                     "$( head -1 "$rigTmp/ask1" )" 
 rigAssert "it says not asked again"               "$( rigHolds "$rigTmp/ask1" 'NOT ASKED AGAIN' )" yes
 rigAssert "with the earlier answer"               "$( rigHolds "$rigTmp/ask1" 'keep it, signed off' )" yes
 rigAssert "nothing was posted"                    "$( LC_ALL=C grep -c 'chat.postMessage' "$RIG_CURL_LOG" )" 0
-rigAssert "no new record"                         "$( ls "$rigStore"/*.md "$rigStore"/closed/*.md 2> /dev/null | wc -l | tr -d ' ' )" 3
+rigAssert "no new record"                         "$( ls "$rigStore"/*.md "$rigStore"/closed/*.md 2> /dev/null | LC_ALL=C awk 'END { print NR + 0 ; }' )" 3
 
 echo "-- collect closes a question its Decisions answer --"
 printf '# ❓ Question Q2\n\nShould the rig keep the vendor contract clause?\n' | rigOp open4 --intern-op-pending-reply-open "$rigMember" --to human-owner \
 	--session-id rig-session-b --kind question --channel CRIG00001 --question-ts 1700000002.000102 --thread-ts 1700000002.000101 --addressees URIGOWNER --item "$rigTask"
 rigId4="$( head -1 "$rigTmp/open4" )"
-rigLinesBefore="$( rigSection "$rigBoard/blocked/$rigTask.md" | wc -l | tr -d ' ' )"
+rigLinesBefore="$( rigSection "$rigBoard/blocked/$rigTask.md" | LC_ALL=C awk 'END { print NR + 0 ; }' )"
 rigOp collect1 --intern-op-pending-reply-collect --id "$rigId4"
-rigAssert "it is answered"                        "$( cut -d' ' -f1-2 "$rigTmp/collect1" | head -1 )" "ANSWERED $rigId4"
+rigAssert "it is answered"                        "$( cut -d' ' -f1-2 "$rigTmp/collect1" | LC_ALL=C sed -n 1p )" "ANSWERED $rigId4"
 rigAssert "closed from the Decisions"             "$( rigField "$rigStore/$rigId4.md" answered-by )" decisions
 rigAssert "with the answer read there"            "$( rigField "$rigStore/$rigId4.md" verdict )" "keep it, signed off (from the Decisions of $rigTask)"
-rigAssert "and not written there twice"           "$( rigSection "$rigBoard/blocked/$rigTask.md" | wc -l | tr -d ' ' )" "$rigLinesBefore"
+rigAssert "and not written there twice"           "$( rigSection "$rigBoard/blocked/$rigTask.md" | LC_ALL=C awk 'END { print NR + 0 ; }' )" "$rigLinesBefore"
 
 echo "-- shown first: conversation.md and a named-item scan --"
 ( cd "$rigTmp/ws" && env MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" bash -c '
@@ -222,12 +222,12 @@ echo "-- only the item's own section: never a quoted copy --"
 rigAssert "the brief's quotes are untouched"      "$( diff <( LC_ALL=C sed -n '/^## Brief/,/^## Result/p' "$rigTmp/dispA.before" ) <( LC_ALL=C sed -n '/^## Brief/,/^## Result/p' "$rigBoard/running/$rigDispA.md" ) > /dev/null && echo same || echo changed )" same
 rigAssert "its own section is new, at the end"    "$( LC_ALL=C awk -v markLine="<!-- decisions-of: $rigDispA -->" '$0 == markLine { markAt = NR ; } END { print ( markAt > 0 ) ? "marked" : "none" ; }' "$rigBoard/running/$rigDispA.md" )" marked
 rigAssert "the read takes no quoted line"         "$( AgentsToolsDecisionsLines "$rigBoard/running/$rigDispA.md" 30 | LC_ALL=C grep -c QUOTED )" 0
-rigAssert "and both own lines"                    "$( AgentsToolsDecisionsLines "$rigBoard/running/$rigDispA.md" 30 | wc -l | tr -d ' ' )" 2
+rigAssert "and both own lines"                    "$( AgentsToolsDecisionsLines "$rigBoard/running/$rigDispA.md" 30 | LC_ALL=C awk 'END { print NR + 0 ; }' )" 2
 rigLegacy="task-20261008T1404Z-rig-legacy"
 printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig legacy\n\n## Decisions\n\n- 2026-10-01T00:00Z someone answer: LEGACY-LINE\n\n## Notes\n\nlater\n' > "$rigBoard/running/$rigLegacy.md"
 rigConfirmed rb-rec6 "$rigLegacy" "Appended to the legacy section."
 rigOp rec6 --record-decision --team-member "$rigMember" "$rigLegacy" --kind clarification --text "Appended to the legacy section." --readback rb-rec6
-rigAssert "an unmarked section from before is still its own" "$( LC_ALL=C grep -c '^## Decisions' "$rigBoard/running/$rigLegacy.md" )/$( rigSection "$rigBoard/running/$rigLegacy.md" | wc -l | tr -d ' ' )" 1/2
+rigAssert "an unmarked section from before is still its own" "$( LC_ALL=C grep -c '^## Decisions' "$rigBoard/running/$rigLegacy.md" )/$( rigSection "$rigBoard/running/$rigLegacy.md" | LC_ALL=C awk 'END { print NR + 0 ; }' )" 1/2
 
 echo "-- the coordinator's forward refuses an escalation already answered --"
 rigEsc(){ ## id, status, session, item, extra header lines
@@ -251,7 +251,7 @@ rigEsc 33333333-0000-0000-0000-000000000003 reply-pending rig-session-g "" ""
 rigOp fwd2 --forward-escalation --team-member magic-coordinator 33333333-0000-0000-0000-000000000003
 rigAssert "answered in a closed record: not forwarded" "$( head -1 "$rigTmp/fwd2" )" "ESCALATION: 33333333-0000-0000-0000-000000000003 answered-earlier"
 rigAssert "it prints that record's answer"        "$( sed -n 2p "$rigTmp/fwd2" )" "EARLIER-RECORD 33333333-0000-0000-0000-000000000002 | option-a | URIGOWNER | 2026-10-08 12:05 +0300"
-rigAssert "nothing was posted, nothing recorded"  "$( LC_ALL=C grep -c 'chat.postMessage' "$RIG_CURL_LOG" )/$( LC_ALL=C grep -c '^forward-ts: ' "$rigStore/33333333-0000-0000-0000-000000000001.md" "$rigStore/33333333-0000-0000-0000-000000000003.md" | LC_ALL=C awk -F: '{ lineTotal += $NF ; } END { print lineTotal ; }' )" "$rigCurlBefore/0"
+rigAssert "nothing was posted, nothing recorded"  "$( LC_ALL=C grep -c 'chat.postMessage' "$RIG_CURL_LOG" )/$( LC_ALL=C awk '/^forward-ts: / { lineTotal++ ; } END { print lineTotal + 0 ; }' "$rigStore/33333333-0000-0000-0000-000000000001.md" "$rigStore/33333333-0000-0000-0000-000000000003.md" )" "$rigCurlBefore/0"
 rigAssert "both stay open"                        "$( rigField "$rigStore/33333333-0000-0000-0000-000000000001.md" status )/$( rigField "$rigStore/33333333-0000-0000-0000-000000000003.md" status )" reply-pending/reply-pending
 
 echo "-- who records: the item's own parties, as themselves --"
@@ -262,7 +262,7 @@ printf -- '---\nsession-id: rig-spawn-p\nowner: keeper-exec\nstatus: spawn-start
 printf -- '---\nsession-id: rig-spawn-q\nowner: keeper-link\nstatus: spawn-started\nspawned-by: %s\n---\n' "$rigParty" > "$rigTmp/ws/.local/agents/spawned/rig-spawn-q/rig-spawn-q.spawn.md"
 ## These two records are the rig's own, so the index never saw them: drop it here and the store is read instead.
 rm -f "$rigTmp/ws/.local/agents/spawned-sessions.registry"
-rigPartyLines(){ rigSection "$rigBoard/running/$1.md" | wc -l | tr -d ' ' ; }
+rigPartyLines(){ rigSection "$rigBoard/running/$1.md" | LC_ALL=C awk 'END { print NR + 0 ; }' ; }
 rigOp par1 --record-decision --team-member keeper-other "$rigParty" --kind clarification --text "not a party"
 rigAssert "a member that is no party is refused"   "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( rigPartyLines "$rigParty" ):$( LC_ALL=C grep -c 'is not the owner, executor or reviewer' "$rigTmp/par1.err" )" refused:0:1
 rigOp par2 --record-decision --team-member keeper-other "$rigParty" --kind resolved --text "clearing it" --clears-blocker
@@ -285,7 +285,7 @@ rigAssert "the owner's own session records"        "$rigRc:$( rigPartyLines "$ri
 echo "-- a decision lands only through its confirmed readback --"
 rigGate="task-20261008T1600Z-rig-readback-gate"
 printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig readback gate\n' > "$rigBoard/running/$rigGate.md"
-rigGateLines(){ rigSection "$rigBoard/running/$rigGate.md" | wc -l | tr -d ' ' ; }
+rigGateLines(){ rigSection "$rigBoard/running/$rigGate.md" | LC_ALL=C awk 'END { print NR + 0 ; }' ; }
 rigOp gate1 --record-decision --team-member "$rigMember" "$rigGate" --kind resolved --text "The rig ships on the next train."
 rigAssert "no readback: refused, nothing recorded" "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( rigGateLines ):$( LC_ALL=C grep -c 'by --with <party>, or through a readback they already confirmed' "$rigTmp/gate1.err" )" refused:0:1
 rigConfirmed rb-other "$rigParty" "The rig ships on the next train."
@@ -351,13 +351,13 @@ printf -- '---\ntype: task\nowner: magic-tester\ncondition: the pace allows\n---
 rigOp close7 --intern-op-pending-reply-close "$rigId7" --if-open --status reply-received --verdict "yes, read it" --answered-by URIGOWNER
 rigAssert "the waiting item has the answer"       "$( rigSection "$rigBoard/pending/$rigWaiter.md" | tail -1 | LC_ALL=C sed -E 's/^- [^ ]+ //' )" "URIGOWNER answer: Q7 May the rig read the vendor tree? -> yes, read it ($rigId7, asked on $rigTask)"
 rigAssert "its condition naming the ask is gone"  "$( rigField "$rigBoard/pending/$rigWaiter.md" condition )" ""
-rigAssert "an item naming it in its body only stays" "$( rigSection "$rigBoard/pending/$rigBystander.md" | wc -l | tr -d ' ' ):$( rigField "$rigBoard/pending/$rigBystander.md" condition )" "0:the pace allows"
+rigAssert "an item naming it in its body only stays" "$( rigSection "$rigBoard/pending/$rigBystander.md" | LC_ALL=C awk 'END { print NR + 0 ; }' ):$( rigField "$rigBoard/pending/$rigBystander.md" condition )" "0:the pace allows"
 
 echo "-- a decision asked: its readback goes to the party, and its answer lands it --"
 rigAsked="task-20261008T1700Z-rig-decision-asked"
 printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig decision asked\n' > "$rigBoard/running/$rigAsked.md"
-rigAskedLines(){ rigSection "$rigBoard/running/$rigAsked.md" | wc -l | tr -d ' ' ; }
-rigAskedId(){ LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$rigTmp/$1" | head -1 ; }
+rigAskedLines(){ rigSection "$rigBoard/running/$rigAsked.md" | LC_ALL=C awk 'END { print NR + 0 ; }' ; }
+rigAskedId(){ LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$rigTmp/$1" | LC_ALL=C sed -n 1p ; }
 ## Answers the newest open decision readback as a person does, in the thread its record names; rc 1 where none came in time.
 rigReplyCount=0
 rigAnswerAsked(){ ## reply text, replying account (default URIGOWNER), seconds to wait (default 120)
@@ -435,7 +435,7 @@ rigAssert "--with and --readback together: refused"  "$( [ "$rigRc" -ne 0 ] && e
 unset MDAT_DECISIONS_ASK_FIRST
 
 echo "-- a strike asked: its readback goes to the party, and its answer strikes the line --"
-rigAskedLine(){ rigSection "$rigBoard/running/$rigAsked.md" | LC_ALL=C grep -F -- "$1" | head -1 ; }
+rigAskedLine(){ rigSection "$rigBoard/running/$rigAsked.md" | LC_ALL=C grep -F -- "$1" | LC_ALL=C sed -n 1p ; }
 rigDecWaited "no" dstr1 --record-decision --team-member "$rigMember" "$rigAsked" --strike "$( rigAskedLine 'resolved: The rig asks before it records.' )" --reason "The rig records it a better way now." --with human-owner --wait
 rigAssert "a no keeps the line, and says so"       "$rigRc:$( tail -1 "$rigTmp/dstr1" | cut -d' ' -f1 ):$( rigAskedLine 'resolved: The rig asks before it records.' | LC_ALL=C grep -c 'struck by' )" 0:DECISION-NOT-RECORDED:0
 rigPostsBefore="$( cat "$RIG_SCENARIO/posts" 2> /dev/null )"
@@ -443,7 +443,7 @@ rigAnswerWait=5 rigDecWaited "yes" dstr1again --record-decision --team-member "$
 rigAssert "the identical strike asked again is not posted again, and returns the earlier no" "$rigRc:$( tail -1 "$rigTmp/dstr1again" | cut -d' ' -f1 ):$( [ "$( cat "$RIG_SCENARIO/posts" 2> /dev/null )" = "$rigPostsBefore" ] && printf unposted || printf posted )" 0:DECISION-NOT-RECORDED:unposted
 ## Asked again with another reason, it is another readback: the earlier no answers only the reason it was given for.
 rigDecWaited "yes" dstr2 --record-decision --team-member "$rigMember" "$rigAsked" --strike "$( rigAskedLine 'resolved: The rig asks before it records.' )" --reason "The rig records it after its readback now." --with human-owner --wait
-rigDid4="$( LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$rigTmp/dstr2" | head -1 )"
+rigDid4="$( LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$rigTmp/dstr2" | LC_ALL=C sed -n 1p )"
 rigAssert "a yes strikes it, naming the readback"   "$rigRc:$( tail -1 "$rigTmp/dstr2" | cut -d' ' -f1 ):$( rigAskedLine 'resolved: The rig asks before it records.' | LC_ALL=C awk '/struck by magic-tester: The rig records it after its readback now./ { struckCount++ ; } END { print struckCount + 0 ; }' ):$( rigSection "$rigBoard/running/$rigAsked.md" | LC_ALL=C awk -v readbackId="$rigDid4" '$0 ~ ("dismissed: the line struck: .* \\(readback " readbackId ", confirmed by ") { dismissedCount++ ; } END { print dismissedCount + 0 ; }' )" 0:DECISION-RECORDED:1:1
 rigAssert "a strike's will_do names neither the asker nor the time" "$( cat "$RIG_SCENARIO"/post.* 2> /dev/null | LC_ALL=C grep -c -F 'naming you' || : ):$( [ "$( cat "$RIG_SCENARIO"/post.* 2> /dev/null | LC_ALL=C grep -c -F 'Mark that decision struck on the task with this reason. Nothing is deleted. A no keeps it.' )" -gt 0 ] && printf yes || printf no )" 0:yes
 ## The record branch of the readback has no caller left in the operation (a line made with --with lands at once), so the function is called itself.
@@ -515,7 +515,7 @@ rigDecOp celsewhere1 --record-decision --team-member "$rigMember" "$rigContactEl
 rigContactElsewhereId="$( rigAskedId celsewhere1 )"
 rigAnswerAsked "yes" URIGPROJA 8 || :
 rigDecOp celseread1 --intern-op-escalation-read magic-coordinator "$rigContactElsewhereId" || :
-rigContactUpId="$( rigReadbackSlots "$rigContactElsewhereId" | LC_ALL=C awk -F'\t' '$1 == "escalated" { print $2 ; exit }' )"
+rigContactUpId="$( rigReadbackSlots "$rigContactElsewhereId" | LC_ALL=C awk -F'\t' '$1 == "escalated" && ! escalatedSeen++ { print $2 ; }' )"
 rigAssert "the same contact outside that scope lands nothing, and goes up to the human-owner" "$( rigPartyLines "$rigContactElsewhere" ):$( [ -n "$rigContactUpId" ] && echo up ):$( rigReadbackField "$rigContactUpId" address-to )" "0:up:human-owner"
 rigAnswerAccount="" ; rigAnswerWait=""
 echo "-- confirmed by one who cannot decide it: it goes up to the human-owner, and his answer lands it --"
@@ -528,8 +528,8 @@ printf '# 🔁 Readback\n\nConfirm my reading.\n\n**📥 What I understood**\nTh
 rigEscId="$( head -1 "$rigTmp/esc1" )"
 [ -f "$rigStore/$rigEscId.md" ] || rigRefuse "the escalating readback was not opened: $( cat "$rigTmp/esc1.err" )"
 rigDecOp esc2 --intern-op-pending-reply-close "$rigEscId" --if-open --status reply-received --verdict yes --answered-by URIGCONTACT
-rigEscNew="$( cat "$rigStore/$rigEscId.fields" "$rigStore/closed/$rigEscId.fields" 2> /dev/null | LC_ALL=C awk -F'\t' '$1 == "escalated" { print $2 ; exit ; }' )"
-rigAssert "confirmed, it goes up and records nothing" "$( rigSection "$rigBoard/running/$rigEsc.md" | wc -l | tr -d ' ' ):$( [ -n "$rigEscNew" ] && rigField "$rigStore/$rigEscNew.md" status ):$( rigField "$rigStore/$rigEscNew.md" item ):$( LC_ALL=C grep -c '^decision-escalate' "$rigStore/$rigEscNew.fields" 2> /dev/null )" "0:reply-pending:$rigEsc:0"
+rigEscNew="$( cat "$rigStore/$rigEscId.fields" "$rigStore/closed/$rigEscId.fields" 2> /dev/null | LC_ALL=C awk -F'\t' '$1 == "escalated" && ! escalatedSeen++ { print $2 ; }' )"
+rigAssert "confirmed, it goes up and records nothing" "$( rigSection "$rigBoard/running/$rigEsc.md" | LC_ALL=C awk 'END { print NR + 0 ; }' ):$( [ -n "$rigEscNew" ] && rigField "$rigStore/$rigEscNew.md" status ):$( rigField "$rigStore/$rigEscNew.md" item ):$( LC_ALL=C grep -c '^decision-escalate' "$rigStore/$rigEscNew.fields" 2> /dev/null )" "0:reply-pending:$rigEsc:0"
 rigAnswerAsked "yes"
 rigDecOp esc3 --intern-op-escalation-read magic-coordinator "$rigEscNew"
 rigAssert "his yes lands it, naming both confirmations" "$( rigSection "$rigBoard/running/$rigEsc.md" | LC_ALL=C grep -c -F "magic-tester resolved: The rig vendor is the blue one. (readback $rigEscNew, confirmed by URIGOWNER at " ):$( rigSection "$rigBoard/running/$rigEsc.md" | LC_ALL=C grep -c -F "confirmed by URIGCONTACT in readback $rigEscId)" )" 1:1
@@ -544,7 +544,7 @@ rigRev="task-20261008T1900Z-rig-review"
 	printf -- '- 2026-11-01T10:03Z magic-tester resolved: The rig is confirmed already. (readback rig-c, confirmed by URIGOWNER at 2026-11-01T10:03Z)\n'
 	printf -- '- 2026-11-01T10:04Z magic-tester clarification: The rig long line keeps every word: word01 word02 word03 word04 word05 word06 word07 word08 word09 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59. (no source)\n'
 } > "$rigBoard/running/$rigRev.md"
-rigRevLine(){ rigSection "$rigBoard/running/$rigRev.md" | LC_ALL=C grep -F -- "$1" | head -1 ; }
+rigRevLine(){ rigSection "$rigBoard/running/$rigRev.md" | LC_ALL=C grep -F -- "$1" | LC_ALL=C sed -n 1p ; }
 rigDecOp drev0 --record-decision --team-member "$rigMember" "$rigRev" --review --kind resolved --with human-owner
 rigAssert "a review with --kind: refused"            "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken )" refused
 rigDecOp drev1 --record-decision --team-member "$rigMember" "$rigRev" --review --with human-owner
@@ -569,7 +569,7 @@ rigRev2="task-20261008T1901Z-rig-review-up"
 rigDecOp drev4 --record-decision --team-member "$rigMember" "$rigRev2" --review --with human-owner
 rigRevUp="$( rigAskedId drev4 )"
 rigDecOp drev5 --intern-op-pending-reply-close "$rigRevUp" --if-open --status reply-received --verdict yes --answered-by URIGCONTACT
-rigRevNew="$( cat "$rigStore/$rigRevUp.fields" "$rigStore/closed/$rigRevUp.fields" 2> /dev/null | LC_ALL=C awk -F'\t' '$1 == "escalated" { print $2 ; exit ; }' )"
+rigRevNew="$( cat "$rigStore/$rigRevUp.fields" "$rigStore/closed/$rigRevUp.fields" 2> /dev/null | LC_ALL=C awk -F'\t' '$1 == "escalated" && ! escalatedSeen++ { print $2 ; }' )"
 rigAssert "answered by one without rights: nothing changes, and the list goes up" "$( rigSection "$rigBoard/running/$rigRev2.md" | LC_ALL=C grep -c -F '[' ):$( [ -n "$rigRevNew" ] && rigField "$rigStore/$rigRevNew.md" item ):$( LC_ALL=C grep -c -F "$( printf 'understood\t1. prune: magic-tester, clarification, 2026-11-01' )" "$rigStore/$rigRevNew.fields" 2> /dev/null )" "0:$rigRev2:1"
 
 echo

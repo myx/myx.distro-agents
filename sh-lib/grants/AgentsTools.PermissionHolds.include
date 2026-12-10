@@ -915,7 +915,7 @@ AgentsToolsPermissionHolds(){ ## member, tool, natural target, session id (optio
 
 ## Members of a session and a task, a line each: spawn records of the chain, the item's own, its dispatches' owners.
 AgentsToolsPermissionParticipants(){ ## session id (may be empty), task item (may be empty)
-	local partSession="$1" partTask="${2:-}" partCow="" partParent="" partRecord partItem partState partOwner partParticipants partOwnRecord partParentRecord partFiles=()
+	local partSession="$1" partTask="${2:-}" partCow="" partParent="" partRecord partItem partState partOwner partParticipants partOwnRecord partParentRecord partFiles=() partNames=()
 	{
 		if [ -n "$partSession" ] && [ -n "${MMDAPP:-}" ] ; then
 			case "$partSession" in */*|.|..) partSession="" ;; esac
@@ -962,7 +962,7 @@ AgentsToolsPermissionParticipants(){ ## session id (may be empty), task item (ma
 			AgentsToolsBoardItemHeadersInto "$partItem" partState partOwner=owner partParticipants=participants || partOwner=""
 			if [ -n "$partOwner" ] ; then
 				printf '%s\n' "$partOwner"
-				printf '%s\n' "$partParticipants" | LC_ALL=C tr ', ' '\n\n' ; printf '\n'
+				IFS=', ' read -r -a partNames <<< "$partParticipants" ; printf '%s\n' ${partNames[@]+"${partNames[@]}"}
 			fi
 			## By the board's own reader: it runs on each ask, so never a process per item.
 			type AgentsToolsDecisionsTrackingOwners > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"

@@ -163,7 +163,12 @@ AgentsToolsBatchRun(){ ## runner, served test, raw arguments, the function that 
 			## What came in place of the list, read from the arguments as they were sent.
 			batchGot="$( AgentsToolsBatchArg "$3" calls raw )"
 			case "$batchGot" in
-				'') batchGot='no "calls" key, or arguments that are not one JSON object' ;;
+				'')
+					## What was sent is shown, both ends of it: with no word of it a broken argument cannot be told from a broken read.
+					batchGot="${3//$'\n'/ }"
+					[ "${#batchGot}" -le 240 ] || batchGot="${batchGot:0:120} ... ${batchGot:${#batchGot}-120}"
+					batchGot="no \"calls\" key, or arguments that are not one JSON object (${#3} characters: $batchGot)"
+				;;
 				null) batchGot='calls as null' ;;
 				true|false) batchGot="calls as the boolean $batchGot" ;;
 				'"'*)

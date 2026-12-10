@@ -248,8 +248,7 @@
 						*" --service-key SPAWN_CLI_SERVICE "*)
 							## A stale or unreadable console regenerates quietly, whatever the domain's own verdict.
 							if [ ! -x "$MMDAPP/DistroAgentsConsole.sh" ] \
-								|| ! grep -q 'cli-configured' "$MMDAPP/DistroAgentsConsole.sh" 2>/dev/null \
-								|| ! grep -q 'MDAT_SPAWN_LAUNCH_MARKER' "$MMDAPP/DistroAgentsConsole.sh" 2>/dev/null \
+								|| ! LC_ALL=C awk '/cli-configured/ { hasCli = 1 ; } /MDAT_SPAWN_LAUNCH_MARKER/ { hasMarker = 1 ; } END { exit ! ( hasCli && hasMarker ) ; }' "$MMDAPP/DistroAgentsConsole.sh" 2>/dev/null \
 								|| ! ( DistroAgentsTools "--owner-setup-$setupDomain" ) >/dev/null 2>&1 ; then
 								( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Make.include" --make-workspace-integrations --quiet ) || {
 									echo "⛔ ERROR: $MDSC_CMD --owner-setup-$setupDomain --apply: stopped at the workspace integrations step -- the settings above are stored, the console and the access grants are not" >&2
@@ -685,7 +684,10 @@
 				local setupBlockers="" setupSetupSteps="" setupNeedsApply="" setupApplyDefault=""
 				local setupAuthLine
 
+				## Asked of claude with nothing of ours in scope: this domain's whole point is the sign-in already on this machine.
+				setupAuthLine=""
 				if command -v claude >/dev/null 2>&1 ; then
+					setupAuthLine="$( claude auth status --json </dev/null 2>/dev/null || : )"
 					[ "$setupOperation" != "--check" ] || echo "CLAUDE_CLI_INSTALLED: OK"
 					AgentsToolsOwnerSetupRow "Claude CLI" "installed"
 				else
@@ -701,11 +703,6 @@
 					setupRc=1
 				fi
 
-				## Asked of claude with nothing of ours in scope: this domain's whole point is the sign-in already on this machine.
-				setupAuthLine=""
-				if command -v claude >/dev/null 2>&1 ; then
-					setupAuthLine="$( claude auth status --json </dev/null 2>/dev/null || : )"
-				fi
 				case "$setupAuthLine" in
 					*'"loggedIn": true'*)
 						[ "$setupOperation" != "--check" ] || echo "SPAWN_CLI_AUTHENTICATED: OK"
@@ -1026,8 +1023,7 @@
 					if [ -z "$setupClaudeMissing" ] ; then
 						setupAuthLine="$(
 							MMDAPP="$setupRoot"
-							for setupAuthKey in ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN ; do
-								AgentsSettingsScopeHas "$setupRoot" "preset-claude" || continue
+							! AgentsSettingsScopeHas "$setupRoot" "preset-claude" || for setupAuthKey in ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN ; do
 								type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
 								setupAuthValue="$( AgentsToolsConfigOption preset-claude --select "$setupAuthKey" 2>/dev/null || : )"
 								[ -n "$setupAuthValue" ] || continue
@@ -1094,7 +1090,7 @@
 						setupNeedsApply="yes"
 						setupBlockers="$setupBlockers CLIENT_ACCESS_ROOTS"
 						setupRc=1
-					elif [ ! -s "$setupRoot/.claude/copilot-add-dir.fragment" ] && { [ -f "${setupRoot%/}/.local/agents/grants.index" ] || ( type AgentsToolsGrantsIndexText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include" && AgentsToolsGrantsIndexText "$setupRoot" ) > /dev/null 2>&1 ; } ; then
+					elif [ ! -s "$setupRoot/.claude/copilot-add-dir.fragment" ] && { [ -f "${setupRoot%/}/.local/agents/grants.index" ] || ( type AgentsToolsGrantsIndexText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.Grants.include" && AgentsToolsGrantsIndexText "$setupRoot" > /dev/null 2>&1 ) ; } ; then
 						[ "$setupOperation" != "--check" ] || {
 							echo "CLIENT_ACCESS_ROOTS: WARN"
 							echo "  warn: no access fragment: a spawn gets its member roots off grants.index,"

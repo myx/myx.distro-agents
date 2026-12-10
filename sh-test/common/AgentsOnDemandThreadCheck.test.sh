@@ -147,7 +147,7 @@ rigServe "$rigDir5" 20 rigSilentHandler rigTickCount
 rigAssert "a caller served by a silent handler reads rc 0, its answer empty" "$( rigAsk "$rigDir5" 5 quiet )" 0
 rigAssert "and its answer is empty" "$( cat "$rigTmp/ask.out" 2> /dev/null )" ""
 rigAssert "and the caller left no reply fifo behind" \
-	"$( LC_ALL=C find "$rigDir5" -maxdepth 1 -name 'reply.*' 2> /dev/null | LC_ALL=C wc -l | LC_ALL=C tr -d ' ' )" 0
+	"$( LC_ALL=C find "$rigDir5" -maxdepth 1 -name 'reply.*' 2> /dev/null )" ""
 rigThreadsStop
 ## The other direction: a folder with no thread at all is still no answer, and is rc 1.
 rigDir5b="$rigTmp/thread5b"
@@ -170,14 +170,8 @@ echo "-- TERM ends the thread, and it gives its lock back --"
 rigDir7="$rigTmp/thread7"
 mkdir -p "$rigDir7"
 export RIG_TICK_FILE="$rigTmp/ticks7"
-(
-	cd "$rigTmp" || exit 1
-	. "$rigInc" || exit 1
-	. "$rigOwner" || exit 1
-	AgentsToolsOnDemandThreadServe "$rigDir7" 300 rigAnswerHandler rigTickCount no
-) >> "$rigDir7.log" 2>&1 &
-rigSeven="$!" ; rigProcNote "$rigSeven"
-rigWaitForFifo "$rigDir7"
+rigServe "$rigDir7" 300 rigAnswerHandler rigTickCount
+rigSeven="${rigThreadPids##* }"
 rigProcSignal TERM "$rigSeven"
 rigWaited=0
 while [ "$rigWaited" -lt 10 ] && kill -0 "$rigSeven" 2> /dev/null ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
@@ -196,13 +190,7 @@ rigWaitForFifo "$rigDir8"
 rigPid8="$( printf '%s\n' "$rigSaid8" | LC_ALL=C sed -n '1s/^started //p' )"
 rigWaited=0
 while [ -n "$rigPid8" ] && [ "$rigWaited" -lt 20 ] && kill -0 "$rigPid8" 2> /dev/null ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
-(
-	cd "$rigTmp" || exit 1
-	. "$rigInc" || exit 1
-	. "$rigOwner" || exit 1
-	AgentsToolsOnDemandThreadServe "$rigDir8" 30 rigAnswerHandler rigTickCount no
-) >> "$rigDir8.log" 2>&1 &
-rigThreadPids="$rigThreadPids $!" ; rigProcNote "${rigThreadPids##* }"
+rigServe "$rigDir8" 30 rigAnswerHandler rigTickCount
 rigWaited=0
 while [ "$rigWaited" -lt 20 ] && [ ! -e "$rigDir8/thread.lock" ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 rigAssert "a start over a living thread says alive" \
@@ -246,7 +234,7 @@ rigAssert "and the item's own path is committed" \
 	"$( LC_ALL=C git -C "$rigData" log --format=%s -1 -- board/running/note-rig-s12.md 2> /dev/null | LC_ALL=C grep -c . )" 1
 ## The store's thread is this rig's, and it is ended here rather than left behind.
 if [ -f "$rigThreadFolder/thread.lock" ] ; then
-	rigProcNoteFrom "$rigThreadFolder/thread.lock" ; { IFS=' ' read -r rigLockPid rigLockStart ; } < "$rigThreadFolder/thread.lock" || : ; rigProcSignal TERM "$rigLockPid"
+	rigProcNoteFrom "$rigThreadFolder/thread.lock" ; { IFS=' ' read -r rigLockPid _ ; } < "$rigThreadFolder/thread.lock" || : ; rigProcSignal TERM "$rigLockPid"
 	rigWaited=0
 	while [ "$rigWaited" -lt 15 ] && [ -f "$rigThreadFolder/thread.lock" ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
 fi
@@ -283,7 +271,7 @@ while [ "$rigRound" -le 3 ] ; do
 	rm -f "$rigTmp/ask10.ok"
 	if [ -f "$rigData10/.git/team-data-commit/thread.lock" ] ; then
 		rigProcNoteFrom "$rigData10/.git/team-data-commit/thread.lock"
-		{ IFS=' ' read -r rigLockPid rigLockStart ; } < "$rigData10/.git/team-data-commit/thread.lock" || :
+		{ IFS=' ' read -r rigLockPid _ ; } < "$rigData10/.git/team-data-commit/thread.lock" || :
 		rigProcSignal TERM "$rigLockPid"
 		rigWaited=0
 		while [ "$rigWaited" -lt 10 ] && [ -f "$rigData10/.git/team-data-commit/thread.lock" ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done
@@ -354,7 +342,7 @@ rigAssert "one thread runs there" "$( LC_ALL=C grep -c 'the thread runs as pid' 
 rigAssert "and no second process was started only to be refused" "$( LC_ALL=C grep -c 'a second one is not started' "$rigFolder14/thread.log" 2> /dev/null )" 0
 if [ -f "$rigFolder14/thread.lock" ] ; then
 	rigProcNoteFrom "$rigFolder14/thread.lock"
-	{ IFS=' ' read -r rigLockPid rigLockStart ; } < "$rigFolder14/thread.lock" || :
+	{ IFS=' ' read -r rigLockPid _ ; } < "$rigFolder14/thread.lock" || :
 	rigProcSignal TERM "$rigLockPid"
 	rigWaited=0
 	while [ "$rigWaited" -lt 10 ] && [ -f "$rigFolder14/thread.lock" ] ; do sleep 1 ; rigWaited=$(( rigWaited + 1 )) ; done

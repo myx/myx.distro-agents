@@ -76,7 +76,7 @@ AgentsToolsStatsEnsure(){
 	local ensureRows ensureRecords
 	type AgentsSpawnedRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	ensureRows="$(( $( LC_ALL=C wc -l < "$MMDAPP/.local/agents/stats/runs.index" 2> /dev/null || echo 1 ) - 1 ))"
-	ensureRecords="$( AgentsSpawnedRecords | LC_ALL=C awk 'END { print NR + 0 }' )"
+	ensureRecords="$( AgentsSpawnedRecords | LC_ALL=C awk 'END { print NR + 0 ; }' )"
 	if [ "$ensureRows" -lt "$ensureRecords" ] ; then
 		echo "# $MDSC_CMD: the stats index held $ensureRows run(s) of $ensureRecords run record(s), so it is derived whole" >&2
 		AgentsToolsStatsDerive "$MMDAPP/.local/agents/stats" full || { echo "$MDSC_CMD: ⛔ ERROR: the stats store could not be derived whole" >&2 ; return 1 ; }
@@ -177,17 +177,68 @@ AgentsToolsStatsRoutines(){ ## the operation, [routine]
 ## --token-stats --by day|weekday|hour|member|routine|preset|credential|session [--since <date>] [--until <date>] [--member <m>] [--routine <r>] [--preset <p>] [--credential <c>] [--average] [--share] [--cache]: the tokens summed by the key asked for, a row `tokens <key> <runs> <in> <cache-read> <cache-write> <out>`, by key.
 ## --average: the average of a run in whole tokens. --share: two more fields, the share of the `in` tokens in the total of all keys and in the largest, in whole percent. --cache: one field before the shares, the cache-hit in whole percent of the sums. --by session: one row for each session of the runs.
 AgentsToolsStatsTokens(){ ## the operation, its arguments...
-	local tokensOp="$1" tokensArgs=() tokensAverage="" tokensShare="" tokensCache="" tokensRows
+	local tokensOp="$1" tokensBy="" tokensSince="" tokensUntil="" tokensMember="" tokensRoutine="" tokensPreset="" tokensCredential="" tokensColumn tokensAverage="" tokensShare="" tokensCache="" tokensRows
 	shift
 	while [ $# -gt 0 ] ; do
 		case "$1" in
 			--average) tokensAverage="yes" ; shift ;;
 			--share) tokensShare="yes" ; shift ;;
 			--cache) tokensCache="yes" ; shift ;;
-			*) tokensArgs+=( "$1" ) ; shift ;;
+			--by|--since|--until|--member|--routine|--preset|--credential)
+				[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $tokensOp: $1 takes a value" >&2 ; return 1 ; }
+				case "$1" in --by) tokensBy="$2" ;; --since) tokensSince="$2" ;; --until) tokensUntil="$2" ;; --member) tokensMember="$2" ;; --routine) tokensRoutine="$2" ;; --preset) tokensPreset="$2" ;; --credential) tokensCredential="$2" ;; esac
+				shift 2
+			;;
+			*) echo "$MDSC_CMD: ⛔ ERROR: $tokensOp: unknown option: $1 -- syntax is --by day|weekday|hour|member|routine|preset|credential|session [--since <date>] [--until <date>] [--member <m>] [--routine <r>] [--preset <p>] [--credential <c>] [--average] [--share] [--cache]" >&2 ; return 1 ;;
 		esac
 	done
-	tokensRows="$( AgentsToolsStatsTokensRows "$tokensOp" ${tokensArgs[@]+"${tokensArgs[@]}"} )" || return
+	## `--by weekday` is a distribution over seven bins, all printed: a Sunday with no runs is a fact, not an absence.
+	local tokensWeekday=""
+	case "$tokensBy" in day) tokensColumn=1 ;; member) tokensColumn=2 ;; routine) tokensColumn=3 ;; preset) tokensColumn=4 ;; credential) tokensColumn=5 ;;
+		weekday|hour|session) tokensColumn=1 ; tokensWeekday="$tokensBy" ;;
+		*) echo "$MDSC_CMD: ⛔ ERROR: $tokensOp: --by is day, weekday, hour, member, routine, preset, credential or session: ${tokensBy:-<nothing>}" >&2 ; return 1 ;;
+	esac
+	AgentsToolsStatsDatesCheck "$tokensOp" "$tokensSince" "$tokensUntil" || return 1
+	AgentsToolsStatsEnsure || return 1
+	## A time grouping is rolled from the runs store, which carries the moment each run started; every bin is printed, the empty ones too.
+	tokensRows="$(
+		if [ -n "$tokensWeekday" ] ; then
+			LC_ALL=C tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C awk -F'\t' -v groupBy="$tokensWeekday" -v wantSince="$tokensSince" -v wantUntil="$tokensUntil" -v wantMember="$tokensMember" -v wantRoutine="$tokensRoutine" -v wantPreset="$tokensPreset" -v wantCredential="$tokensCredential" '
+				function weekdayOf( dayText,   dayYear, dayMonth, dayDate, dayCentury, dayShort, dayHeld ) {
+					dayYear = substr( dayText, 1, 4 ) + 0 ; dayMonth = substr( dayText, 6, 2 ) + 0 ; dayDate = substr( dayText, 9, 2 ) + 0
+					if ( dayMonth < 3 ) { dayMonth += 12 ; dayYear -= 1 ; }
+					dayShort = dayYear % 100 ; dayCentury = int( dayYear / 100 )
+					dayHeld = ( dayDate + int( 13 * ( dayMonth + 1 ) / 5 ) + dayShort + int( dayShort / 4 ) + int( dayCentury / 4 ) + 5 * dayCentury ) % 7
+					split( "Sat Sun Mon Tue Wed Thu Fri", dayNames, " " )
+					return dayNames[dayHeld + 1]
+				}
+				{
+					runDay = $8 ; runStarted = $6
+					if ( !( ( wantSince == "" || runDay >= wantSince ) && ( wantUntil == "" || runDay <= wantUntil ) && ( wantMember == "" || $3 == wantMember ) && ( wantRoutine == "" || $4 == wantRoutine ) && ( wantPreset == "" || $12 == wantPreset ) && ( wantCredential == "" || $13 == wantCredential ) ) ) { next ; }
+					binKey = groupBy == "weekday" ? weekdayOf( runDay ) : ( groupBy == "session" ? $2 : substr( runStarted, 12, 2 ) )
+					binRuns[binKey] += 1 ; binIn[binKey] += $14 + 0 ; binCacheRead[binKey] += $15 + 0 ; binCacheWrite[binKey] += $16 + 0 ; binOut[binKey] += $17 + 0
+				}
+				END {
+					if ( groupBy == "weekday" ) {
+						split( "Mon Tue Wed Thu Fri Sat Sun", dayOrder, " " )
+						for ( binNo = 1 ; binNo <= 7 ; binNo++ ) { binKey = dayOrder[binNo] ; printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", binKey, binRuns[binKey], binIn[binKey], binCacheRead[binKey], binCacheWrite[binKey], binOut[binKey] ; }
+					} else if ( groupBy == "session" ) {
+						for ( binKey in binRuns ) { printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", binKey, binRuns[binKey], binIn[binKey], binCacheRead[binKey], binCacheWrite[binKey], binOut[binKey] ; }
+					} else {
+						for ( binNo = 0 ; binNo <= 23 ; binNo++ ) { binKey = sprintf( "%02d", binNo ) ; printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", binKey, binRuns[binKey], binIn[binKey], binCacheRead[binKey], binCacheWrite[binKey], binOut[binKey] ; }
+					}
+				}' | { if [ "$tokensWeekday" = session ] ; then LC_ALL=C sort -t $'\t' -k2,2 ; else cat ; fi }
+		else
+			LC_ALL=C tail -n +2 "$MMDAPP/.local/agents/stats/tokens.index" | LC_ALL=C awk -F'\t' -v keyColumn="$tokensColumn" -v wantSince="$tokensSince" -v wantUntil="$tokensUntil" -v wantMember="$tokensMember" -v wantRoutine="$tokensRoutine" -v wantPreset="$tokensPreset" -v wantCredential="$tokensCredential" '
+				( wantSince == "" || $1 >= wantSince ) && ( wantUntil == "" || ( $1 != "-" && $1 <= wantUntil ) ) && ( wantMember == "" || $2 == wantMember ) && ( wantRoutine == "" || $3 == wantRoutine ) && ( wantPreset == "" || $4 == wantPreset ) && ( wantCredential == "" || $5 == wantCredential ) {
+					binKey = $keyColumn
+					binRuns[binKey] += $6 ; binIn[binKey] += $7 ; binCacheRead[binKey] += $8 ; binCacheWrite[binKey] += $9 ; binOut[binKey] += $10
+				}
+				END {
+					for ( binKey in binRuns ) { printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", binKey, binRuns[binKey], binIn[binKey], binCacheRead[binKey], binCacheWrite[binKey], binOut[binKey] ; }
+				}' | LC_ALL=C sort -t $'\t' -k2,2
+		fi
+	)" || return
 	[ -n "$tokensRows" ] || return 0
 	if [ -z "$tokensAverage" ] && [ -z "$tokensShare" ] && [ -z "$tokensCache" ] ; then
 		printf '%s\n' "$tokensRows"
@@ -208,63 +259,3 @@ AgentsToolsStatsTokens(){ ## the operation, its arguments...
 		}'
 }
 
-## The rows of --token-stats before --average and --share: the options of the store's own filters.
-AgentsToolsStatsTokensRows(){ ## the operation, its arguments...
-	local tokensOp="$1" tokensBy="" tokensSince="" tokensUntil="" tokensMember="" tokensRoutine="" tokensPreset="" tokensCredential="" tokensColumn
-	shift
-	while [ $# -gt 0 ] ; do
-		case "$1" in
-			--by|--since|--until|--member|--routine|--preset|--credential)
-				[ -n "${2:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $tokensOp: $1 takes a value" >&2 ; return 1 ; }
-				case "$1" in --by) tokensBy="$2" ;; --since) tokensSince="$2" ;; --until) tokensUntil="$2" ;; --member) tokensMember="$2" ;; --routine) tokensRoutine="$2" ;; --preset) tokensPreset="$2" ;; --credential) tokensCredential="$2" ;; esac
-				shift 2
-			;;
-			*) echo "$MDSC_CMD: ⛔ ERROR: $tokensOp: unknown option: $1 -- syntax is --by day|weekday|hour|member|routine|preset|credential|session [--since <date>] [--until <date>] [--member <m>] [--routine <r>] [--preset <p>] [--credential <c>] [--average] [--share] [--cache]" >&2 ; return 1 ;;
-		esac
-	done
-	## `--by weekday` is a distribution over seven bins, all printed: a Sunday with no runs is a fact, not an absence.
-	local tokensWeekday=""
-	case "$tokensBy" in day) tokensColumn=1 ;; member) tokensColumn=2 ;; routine) tokensColumn=3 ;; preset) tokensColumn=4 ;; credential) tokensColumn=5 ;;
-		weekday|hour|session) tokensColumn=1 ; tokensWeekday="$tokensBy" ;;
-		*) echo "$MDSC_CMD: ⛔ ERROR: $tokensOp: --by is day, weekday, hour, member, routine, preset, credential or session: ${tokensBy:-<nothing>}" >&2 ; return 1 ;;
-	esac
-	AgentsToolsStatsDatesCheck "$tokensOp" "$tokensSince" "$tokensUntil" || return 1
-	AgentsToolsStatsEnsure || return 1
-	## A time grouping is rolled from the runs store, which carries the moment each run started; every bin is printed, the empty ones too.
-	if [ -n "$tokensWeekday" ] ; then
-		LC_ALL=C tail -n +2 "$MMDAPP/.local/agents/stats/runs.index" | LC_ALL=C awk -F'\t' -v groupBy="$tokensWeekday" -v wantSince="$tokensSince" -v wantUntil="$tokensUntil" -v wantMember="$tokensMember" -v wantRoutine="$tokensRoutine" -v wantPreset="$tokensPreset" -v wantCredential="$tokensCredential" '
-			function weekdayOf( dayText,   dayYear, dayMonth, dayDate, dayCentury, dayShort, dayHeld ) {
-				dayYear = substr( dayText, 1, 4 ) + 0 ; dayMonth = substr( dayText, 6, 2 ) + 0 ; dayDate = substr( dayText, 9, 2 ) + 0
-				if ( dayMonth < 3 ) { dayMonth += 12 ; dayYear -= 1 ; }
-				dayShort = dayYear % 100 ; dayCentury = int( dayYear / 100 )
-				dayHeld = ( dayDate + int( 13 * ( dayMonth + 1 ) / 5 ) + dayShort + int( dayShort / 4 ) + int( dayCentury / 4 ) + 5 * dayCentury ) % 7
-				split( "Sat Sun Mon Tue Wed Thu Fri", dayNames, " " )
-				return dayNames[dayHeld + 1]
-			}
-			{
-				runDay = $8 ; runStarted = $6
-				if ( !( ( wantSince == "" || runDay >= wantSince ) && ( wantUntil == "" || runDay <= wantUntil ) && ( wantMember == "" || $3 == wantMember ) && ( wantRoutine == "" || $4 == wantRoutine ) && ( wantPreset == "" || $12 == wantPreset ) && ( wantCredential == "" || $13 == wantCredential ) ) ) { next ; }
-				binKey = groupBy == "weekday" ? weekdayOf( runDay ) : ( groupBy == "session" ? $2 : substr( runStarted, 12, 2 ) )
-				binRuns[binKey] += 1 ; binIn[binKey] += $14 + 0 ; binCacheRead[binKey] += $15 + 0 ; binCacheWrite[binKey] += $16 + 0 ; binOut[binKey] += $17 + 0
-			}
-			END {
-				if ( groupBy == "weekday" ) {
-					split( "Mon Tue Wed Thu Fri Sat Sun", dayOrder, " " )
-					for ( binNo = 1 ; binNo <= 7 ; binNo++ ) { binKey = dayOrder[binNo] ; printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", binKey, binRuns[binKey], binIn[binKey], binCacheRead[binKey], binCacheWrite[binKey], binOut[binKey] ; }
-				} else if ( groupBy == "session" ) {
-					for ( binKey in binRuns ) { printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", binKey, binRuns[binKey], binIn[binKey], binCacheRead[binKey], binCacheWrite[binKey], binOut[binKey] ; }
-				} else {
-					for ( binNo = 0 ; binNo <= 23 ; binNo++ ) { binKey = sprintf( "%02d", binNo ) ; printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", binKey, binRuns[binKey], binIn[binKey], binCacheRead[binKey], binCacheWrite[binKey], binOut[binKey] ; }
-				}
-			}' | { if [ "$tokensWeekday" = session ] ; then LC_ALL=C sort -t $'\t' -k2,2 ; else cat ; fi }
-		return 0
-	fi
-	LC_ALL=C tail -n +2 "$MMDAPP/.local/agents/stats/tokens.index" | LC_ALL=C awk -F'\t' -v keyColumn="$tokensColumn" -v wantSince="$tokensSince" -v wantUntil="$tokensUntil" -v wantMember="$tokensMember" -v wantRoutine="$tokensRoutine" -v wantPreset="$tokensPreset" -v wantCredential="$tokensCredential" '
-		( wantSince == "" || $1 >= wantSince ) && ( wantUntil == "" || ( $1 != "-" && $1 <= wantUntil ) ) && ( wantMember == "" || $2 == wantMember ) && ( wantRoutine == "" || $3 == wantRoutine ) && ( wantPreset == "" || $4 == wantPreset ) && ( wantCredential == "" || $5 == wantCredential ) {
-			binKey = $keyColumn
-			binRuns[binKey] += $6 ; binIn[binKey] += $7 ; binCacheRead[binKey] += $8 ; binCacheWrite[binKey] += $9 ; binOut[binKey] += $10
-		}
-		END {
-			for ( binKey in binRuns ) { printf "tokens\t%s\t%d\t%d\t%d\t%d\t%d\n", binKey, binRuns[binKey], binIn[binKey], binCacheRead[binKey], binCacheWrite[binKey], binOut[binKey] ; }
-		}' | LC_ALL=C sort -t $'\t' -k2,2
-}

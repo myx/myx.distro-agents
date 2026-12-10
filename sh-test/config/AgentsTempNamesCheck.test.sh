@@ -175,7 +175,7 @@ rigGuard(){ ## list file, shell files...
 ( cd "$rigPackage" && find sh-lib sh-scripts builders ../myx.distro-.local/sh-lib/markdown ../myx.distro-.local/sh-lib/output ../myx.distro-.local/sh-lib/places -type f \( -name '*.sh' -o -name '*.include' -o -name '*.rc' \) | LC_ALL=C sort ) > "$rigTmp/shell-files"
 rigAssert "control: the shell files of the package are read, the console template and the builders among them" \
 	"$( [ "$( wc -l < "$rigTmp/shell-files" | LC_ALL=C tr -d ' ' )" -ge 100 ] && echo many ) $( LC_ALL=C grep -c -x -F -e 'sh-lib/manager/AgentsConsoleShellScript.template.sh' -e 'sh-scripts/DistroAgentsTools.fn.sh' -e 'builders/source-prepare/1201-agents-indices.sh' "$rigTmp/shell-files" || : )" "many 3"
-rigGuardOut="$( cd "$rigPackage" && rigGuard "$rigTmp/list" $( cat "$rigTmp/shell-files" ) )"
+rigGuardOut="$( cd "$rigPackage" && rigGuard "$rigTmp/list" $( < "$rigTmp/shell-files" ) )"
 rigAssert "every \$\$ of the shell files is on the list, and every line of the list stands in the code as often as it says (a new temp name is made by mktemp, or listed with the reason two writers of one shell cannot share it)" "${rigGuardOut:-none}" "none"
 rigAssert "every line of the list gives its reason" "$( LC_ALL=C awk -F'|' 'length( $4 ) < 20 { shortCount++ ; } END { print NR " lines, " shortCount + 0 " without a reason" ; }' "$rigTmp/list" )" "$( wc -l < "$rigTmp/list" | LC_ALL=C tr -d ' ' ) lines, 0 without a reason"
 ## control: the reader does find a new name, takes a listed one, and reads no comment and no escaped dollar
@@ -376,10 +376,10 @@ for rigNoTmpPkg in "$rigNoTmpOrigin"/myx.distro-* ; do
 		esac
 	done
 done > "$rigTmp/notmp-files"
-( cd "$rigNoTmpOrigin" && LC_ALL=C tr '\n' '\0' < "$rigTmp/notmp-files" | xargs -0 grep -n -H -E -- "$rigNoTmpPattern" 2> /dev/null ) > "$rigTmp/notmp-root"
+( cd "$rigNoTmpOrigin" && LC_ALL=C tr '\n' '\0' < "$rigTmp/notmp-files" | LC_ALL=C xargs -0 grep -n -H -E -- "$rigNoTmpPattern" 2> /dev/null ) > "$rigTmp/notmp-root"
 ( cd "$rigNoTmpOrigin" && LC_ALL=C tr '\n' '\0' < "$rigTmp/notmp-files" | xargs -0 python3 -I -B "$rigNoTmpMkReader" "$rigNoTmpMk" 2> /dev/null ) > "$rigTmp/notmp-mktemp"
 ## Rule 3: a python tempfile call with no `dir=` on its line.
-( cd "$rigNoTmpOrigin" && LC_ALL=C tr '\n' '\0' < "$rigTmp/notmp-files" | xargs -0 grep -n -H -E -- "tempfile\.(gettempdir|mkstemp|mkdtemp|$rigNoTmpMk|NamedTemporaryFile|TemporaryFile|TemporaryDirectory|SpooledTemporaryFile)\(" 2> /dev/null | LC_ALL=C grep -v -F 'dir=' ) > "$rigTmp/notmp-python"
+( cd "$rigNoTmpOrigin" && LC_ALL=C tr '\n' '\0' < "$rigTmp/notmp-files" | LC_ALL=C xargs -0 grep -n -H -E -- "tempfile\.(gettempdir|mkstemp|mkdtemp|$rigNoTmpMk|NamedTemporaryFile|TemporaryFile|TemporaryDirectory|SpooledTemporaryFile)\(" 2> /dev/null | LC_ALL=C grep -v -F 'dir=' ) > "$rigTmp/notmp-python"
 ## A site a line of the second list takes is no site; a line that takes another number than it says is said.
 rigNoTmpGuard(){ ## list file, sites file
 	LC_ALL=C awk -F'|' '
@@ -399,10 +399,10 @@ LC_ALL=C cat "$rigTmp/notmp-root" "$rigTmp/notmp-mktemp" "$rigTmp/notmp-python" 
 rigNoTmpGuard "$rigTmp/notmp-list" "$rigTmp/notmp-sites" > "$rigTmp/notmp-left"
 rigNoTmpSiteLeft="$( LC_ALL=C grep -c '^SITE: ' "$rigTmp/notmp-left" )"
 rigNoTmpListLeft="$( LC_ALL=C grep -c '^LIST: ' "$rigTmp/notmp-left" )"
-rigNoTmpMissing=""
+rigNoTmpMissing="" rigNoTmpRead=$'\n'"$( < "$rigTmp/notmp-files" )"
 for rigNoTmpPkg in "$rigNoTmpOrigin"/myx.distro-* ; do
 	rigNoTmpPkg="${rigNoTmpPkg##*/}"
-	[ "$( LC_ALL=C grep -c "^$rigNoTmpPkg/" "$rigTmp/notmp-files" )" -gt 0 ] || rigNoTmpMissing="$rigNoTmpMissing $rigNoTmpPkg"
+	case "$rigNoTmpRead" in *$'\n'"$rigNoTmpPkg/"*) ;; *) rigNoTmpMissing="$rigNoTmpMissing $rigNoTmpPkg" ;; esac
 done
 rigAssert "control: the code of every myx.distro-* package is read, myx.distro-.local among them" \
 	"$( [ "$( LC_ALL=C grep -c . "$rigTmp/notmp-files" )" -ge 400 ] && echo many ) [${rigNoTmpMissing# }] $( LC_ALL=C grep -c -x -F -e 'myx.distro-.local/sh-scripts/DistroLocalTools.fn.sh' -e 'myx.distro-agents/sh-test/config/AgentsTempNamesCheck.test.sh' -e 'myx.distro-deploy/sh-scripts/InstallPrepareFiles.fn.sh' -e 'myx.distro-source/sh-scripts/RebuildActions.fn.sh' -e 'myx.distro-system/sh-lib/DistroImage.SyncScriptMaker.include' "$rigTmp/notmp-files" )" "many [] 5"
@@ -428,14 +428,13 @@ while IFS='|' read -r rigScratchFile rigScratchText ; do
 	[ -n "$rigScratchFile" ] || continue
 	bash -n "$rigPackage/$rigScratchFile" 2> /dev/null || rigScratchSaid="$rigScratchSaid $rigScratchFile:no-parse"
 	LC_ALL=C grep -q -F -- "$rigScratchText" "$rigPackage/$rigScratchFile" || rigScratchSaid="$rigScratchSaid $rigScratchFile"
-done <<< "$( printf '%s\n' \
-		'sh-lib/member/AgentsTools.Testbed.include|$MDAT_SPAWN_SANDBOX_ROOT/output/mdat-tests' \
-		'sh-lib/knowledge/AgentsTools.KnowledgeStore.include|spreadBase="$MDAT_SPAWN_SANDBOX_ROOT/output"' \
-		'sh-lib/config/AgentsTools.Install.include|patchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"' \
-		'sh-lib/magic/AgentsTools.MagicEpic.include|epicBase="$MDAT_SPAWN_SANDBOX_ROOT/output"' \
-		'sh-lib/mcp/AgentsTools.InternMcpServer.include|mcpScratchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"' \
-		'sh-lib/mcp/AgentsTools.InternMcpRequest.include|mcpScratchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"' \
-		'sh-test/runner/AgentsRunExecute.sh|folderRoot="$MDAT_SPAWN_SANDBOX_ROOT/output/mdat-tests"' )"
+done <<< 'sh-lib/member/AgentsTools.Testbed.include|$MDAT_SPAWN_SANDBOX_ROOT/output/mdat-tests
+sh-lib/knowledge/AgentsTools.KnowledgeStore.include|spreadBase="$MDAT_SPAWN_SANDBOX_ROOT/output"
+sh-lib/config/AgentsTools.Install.include|patchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"
+sh-lib/magic/AgentsTools.MagicEpic.include|epicBase="$MDAT_SPAWN_SANDBOX_ROOT/output"
+sh-lib/mcp/AgentsTools.InternMcpServer.include|mcpScratchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"
+sh-lib/mcp/AgentsTools.InternMcpRequest.include|mcpScratchBase="$MDAT_SPAWN_SANDBOX_ROOT/output"
+sh-test/runner/AgentsRunExecute.sh|folderRoot="$MDAT_SPAWN_SANDBOX_ROOT/output/mdat-tests"'
 rigAssert "each site of tool scratch parses and asks the calling session's folder first" "${rigScratchSaid:-none}" "none"
 
 if [ "$rigFails" -ne 0 ] ; then

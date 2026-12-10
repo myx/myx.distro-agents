@@ -8,30 +8,28 @@
 
 agentsRootsIndexHeader="myx.distro harness.roots.index 4"
 
-agentsRootsEnc=""
-agentsRootsDec=""
-AgentsHarnessRootsEnc(){ ## text
-	agentsRootsEnc="${1//\\/\\\\}"
-	agentsRootsEnc="${agentsRootsEnc//$'\n'/\\n}"
-	agentsRootsEnc="${agentsRootsEnc//$'\t'/\\t}"
+AgentsHarnessRootsEnc(){ ## text, variable name
+	local encText="${1//\\/\\\\}"
+	encText="${encText//$'\n'/\\n}"
+	encText="${encText//$'\t'/\\t}"
+	eval "$2=\$encText"
 }
-AgentsHarnessRootsDec(){ ## encoded -- never `printf -v` an empty result: bash 3.2 keeps the last buffer
-	agentsRootsDec=""
-	[ -z "$1" ] || case "$1" in
+AgentsHarnessRootsDec(){ ## encoded, variable name -- never `printf -v` an empty result: bash 3.2 keeps the last buffer
+	case "$1" in
+		'') eval "$2=''" ;;
 		## Text with no backslash is its own decoding, so only an escaped one pays for the conversion.
-		*\\*) printf -v agentsRootsDec '%b' "$1" ;;
-		*) agentsRootsDec="$1" ;;
+		*\\*) printf -v "$2" '%b' "$1" ;;
+		*) eval "$2=\$1" ;;
 	esac
 }
 
 ## Everything the producer's answer depends on as one string: names and settings by builtins, file contents by one cksum; non-zero when a file is there but cannot be summed, so the caller computes.
-agentsRootsPrint=""
-AgentsHarnessRootsFingerprint(){ ## workspace
-	local printWorkspace="$1" printEntry printFiles=() printSums printLine printRest printCount=0
-	agentsRootsPrint="v4"$'\n'"MMDAPP=$printWorkspace"$'\n'"HOME=${HOME:-}"$'\n'"MDAT_SKILLSET_ROOT=${MDAT_SKILLSET_ROOT:-}"$'\n'
+AgentsHarnessRootsFingerprint(){ ## workspace, variable name
+	local printWorkspace="$1" printText printEntry printFiles=() printSums printLine printRest printCount=0
+	printText="v4"$'\n'"MMDAPP=$printWorkspace"$'\n'"HOME=${HOME:-}"$'\n'"MDAT_SKILLSET_ROOT=${MDAT_SKILLSET_ROOT:-}"$'\n'
 	## The names in the member set root -- the member index's own members/ view.
 	if [ -n "${MDAT_SKILLSET_ROOT:-}" ] && [ -d "$MDAT_SKILLSET_ROOT" ] ; then
-		for printEntry in "$MDAT_SKILLSET_ROOT"/*/ ; do agentsRootsPrint="${agentsRootsPrint}skillset:$printEntry"$'\n' ; done
+		for printEntry in "$MDAT_SKILLSET_ROOT"/*/ ; do printText="${printText}skillset:$printEntry"$'\n' ; done
 	fi
 	## Our own data only (AgentsTools.TeamRegistry.include), named by role not path: the member index, the shared grant pointers and each grant file they name, never a vendor link folder; each short list is taken a line at a time by parameter expansion, so no here-string and no file per call.
 	local printGrantRoot printGrantList printGrants=()
@@ -56,29 +54,29 @@ AgentsHarnessRootsFingerprint(){ ## workspace
 	; do
 		if [ -f "${printEntry#*:}" ] ; then
 			printFiles+=( "${printEntry#*:}" )
-			agentsRootsPrint="${agentsRootsPrint}file:${printEntry%%:*}"$'\n'
+			printText="${printText}file:${printEntry%%:*}"$'\n'
 		else
-			agentsRootsPrint="${agentsRootsPrint}file:${printEntry%%:*}:<absent>"$'\n'
+			printText="${printText}file:${printEntry%%:*}:<absent>"$'\n'
 		fi
 	done
-	[ "${#printFiles[@]}" -gt 0 ] || return 0
+	[ "${#printFiles[@]}" -gt 0 ] || { eval "$2=\$printText" ; return 0 ; }
 	printSums="$( LC_ALL=C cksum ${printFiles[@]+"${printFiles[@]}"} 2> /dev/null )" || return 1
 	while [ -n "$printSums" ] ; do
 		printLine="${printSums%%$'\n'*}"
 		case "$printSums" in *$'\n'*) printSums="${printSums#*$'\n'}" ;; *) printSums="" ;; esac
 		printRest="${printLine#* }"
-		agentsRootsPrint="${agentsRootsPrint}sum:${printLine%% *} ${printRest%% *}"$'\n'
+		printText="${printText}sum:${printLine%% *} ${printRest%% *}"$'\n'
 		printCount=$(( printCount + 1 ))
 	done
 	[ "$printCount" = "${#printFiles[@]}" ] || return 1
+	eval "$2=\$printText"
 }
 
 ## The whole index on stdout, from the producer sourced here with DistroAgentsTools callable, run with MDLT_ORIGIN empty so the set is the one every origin shares; non-zero, printing nothing, when the producer fails or anything it depends on changed while this ran; the file is the caller's to write atomically.
 AgentsHarnessRootsIndexText(){ ## workspace
 	type AgentsToolsClientAccessRoots > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/client/AgentsTools.ClientAccessRoots.include"
-	local writeWorkspace="$1" writeRead writeWref writeGrant writePrint writeOut
-	AgentsHarnessRootsFingerprint "$writeWorkspace" || return 1
-	writePrint="$agentsRootsPrint"
+	local writeWorkspace="$1" writeRead writeWref writeGrant writePrint writeAfter writeOut
+	AgentsHarnessRootsFingerprint "$writeWorkspace" writePrint || return 1
 	writeRead="$(
 		writeOrigin="${MDLT_ORIGIN:-}"
 		if [ -n "$writeOrigin" ] ; then
@@ -117,8 +115,8 @@ AgentsHarnessRootsIndexText(){ ## workspace
 				## cd then pwd -P as the harness resolves, by builtins: PWD after cd -P . is what pwd -P prints.
 				cd "$writeStart" 2> /dev/null
 				cd "$writeRoot" 2> /dev/null && cd -P . 2> /dev/null && writeReal="$PWD" || writeReal=""
-				AgentsHarnessRootsEnc "$writeRoot" ; writeRows="$writeRows$writeKind"$'\t'"$agentsRootsEnc"
-				AgentsHarnessRootsEnc "$writeReal" ; writeRows="$writeRows"$'\t'"$agentsRootsEnc"$'\n'
+				AgentsHarnessRootsEnc "$writeRoot" writeEnc ; writeRows="$writeRows$writeKind"$'\t'"$writeEnc"
+				AgentsHarnessRootsEnc "$writeReal" writeEnc ; writeRows="$writeRows"$'\t'"$writeEnc"$'\n'
 				case "$writeRoot" in (/*) ;; (*) writeReady="" ;; esac
 				case "$writeRoot$writeReal" in (*"$writeSep"*|*$'\t'*|*\\*) writeReady="" ;; esac
 				writeAtName="writeAt_$writeKind" ; writeListName="writeList_$writeKind" ; writeRealsName="writeReals_$writeKind"
@@ -131,7 +129,7 @@ AgentsHarnessRootsIndexText(){ ## workspace
 				printf -v "$writeAtName" '%s' "$(( writeAt + 1 ))"
 			done <<< "$writeLines"
 		done
-		AgentsHarnessRootsEnc "$writePrint" ; printf 'print\t%s\n' "$agentsRootsEnc"
+		AgentsHarnessRootsEnc "$writePrint" writeEnc ; printf 'print\t%s\n' "$writeEnc"
 		if [ -n "$writeReady" ] ; then
 			for writeKind in read wref grant ; do
 				writeListName="writeList_$writeKind" ; writeRealsName="writeReals_$writeKind"
@@ -142,7 +140,7 @@ AgentsHarnessRootsIndexText(){ ## workspace
 		printf '%send' "$writeRows"
 	)" || return 1
 	## Whatever changed while this ran makes the index describe a set nobody computed.
-	AgentsHarnessRootsFingerprint "$writeWorkspace" && [ "$agentsRootsPrint" = "$writePrint" ] || return 1
+	AgentsHarnessRootsFingerprint "$writeWorkspace" writeAfter && [ "$writeAfter" = "$writePrint" ] || return 1
 	printf '%s\n%s\n' "$agentsRootsIndexHeader" "$writeOut"
 }
 
@@ -151,7 +149,7 @@ harnessAccessRootsReal=()
 harnessWriteAccessRootsReal=()
 AgentsHarnessRootsIndexUse(){ ## workspace, member name, write roots already given
 	local useWorkspace="$1" useMember="$2" useWriteGiven="$3" useIndex="$1/.local/agents/harness.roots.index"
-	local useRaw="" useBody useLine useTag useRest useRoot useReal useEnded="" useIdx useMerged useMergedLine
+	local useRaw="" useBody useLine useTag useRest useRoot useReal useEnded="" useIdx useMerged useMergedLine usePrint useStored
 	local useReadRoots=() useReadReals=() useWrefRoots=() useWrefReals=() useGrantRoots=() useGrantReals=() useExtra=()
 	[ -n "$useWorkspace" ] && [ -f "$useIndex" ] || return 1
 	## Member links re-pointed in a second already gone leave their directory newer than the index.
@@ -161,9 +159,9 @@ AgentsHarnessRootsIndexUse(){ ## workspace, member name, write roots already giv
 	case "$useRaw" in "$agentsRootsIndexHeader"$'\n'"print"$'\t'*) ;; *) return 1 ;; esac
 	useBody="${useRaw#*$'\n'}"
 	useLine="${useBody%%$'\n'*}"
-	AgentsHarnessRootsFingerprint "$useWorkspace" || return 1
-	AgentsHarnessRootsDec "${useLine#*$'\t'}"
-	[ "$agentsRootsDec" = "$agentsRootsPrint" ] || return 1
+	AgentsHarnessRootsFingerprint "$useWorkspace" usePrint || return 1
+	AgentsHarnessRootsDec "${useLine#*$'\t'}" useStored
+	[ "$useStored" = "$usePrint" ] || return 1
 	## The ready answer (the writer's ready lines, first after the print line): split by builtins, the writer's named rows tested against the disk, the member's extras put in their sorted place, so this call starts no process per root.
 	case "$useBody" in *$'\n'"readyroots"$'\t'*)
 		case "$useRaw" in *$'\n'end|*$'\n'end$'\n') ;; *) return 1 ;; esac
@@ -271,8 +269,8 @@ AgentsHarnessRootsIndexUse(){ ## workspace, member name, write roots already giv
 		useRest="${useLine#*$'\t'}"
 		case "$useTag" in
 			read|wref|grant)
-				AgentsHarnessRootsDec "${useRest%%$'\t'*}" ; useRoot="$agentsRootsDec"
-				AgentsHarnessRootsDec "${useRest#*$'\t'}" ; useReal="$agentsRootsDec"
+				AgentsHarnessRootsDec "${useRest%%$'\t'*}" useRoot
+				AgentsHarnessRootsDec "${useRest#*$'\t'}" useReal
 				## A stored resolution holds only while its root is still a directory; a root that is none resolves to itself, as AgentsHarnessResolveDir answers it.
 				[ -d "$useRoot" ] || useReal="$useRoot"
 				case "$useTag" in

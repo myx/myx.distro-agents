@@ -153,7 +153,7 @@ The live-side-effect module carries the detail. Carry these into the run:
 
 `reference/code-review.md` carries the checks. A review of changed code runs them, one finding each, against every changed line.
 
-- The rules they check are `magic-developer/reference/code-craft.md` and, for shell and awk, `shell.md`. The reasoning and the worked cases stay there.
+- The rules they check are `magic-developer/reference/code-craft.md` and, for shell and awk, `shell.md`. Each rule there has a name to cite and says what breaks without it.
 - A shape that already stood before the change is not the review's finding.
 
 ## Test design: the short form

@@ -151,6 +151,7 @@ rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-child-1 )
 rigTool "$rigTmp/h1" SubagentHandback '{"outcome":"rig work done","task":"rig"}'
 rigEnv=()
 rigAssert "the handback is posted"                         "$( LC_ALL=C grep -c '^SENT_MESSAGE_TS=' "$rigTmp/h1" )" 1
+rigAssert "control: a post is seen in the rig's call log"    "$( [ "$( rigPosts )" -gt 0 ] && printf seen || printf none )" seen
 rigAssert "into the parent session thread"                 "$( LC_ALL=C grep -c '"channel": *"CPAR00001"' "$rigTmp/bodies" )" 1
 rigAssert "the item moved running -> review"               "$( rigLoc dispatch-20261008T1200Z-hb )" review
 rigAssert "its review-reason is handback"                  "$( LC_ALL=C grep -c -x 'review-reason: handback' "$rigData/board/review/dispatch-20261008T1200Z-hb.md" )" 1
@@ -188,7 +189,7 @@ rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-child-sf )
 rigTool "$rigTmp/h1d" SubagentHandback '{"outcome":"never posted"}'
 rigEnv=()
 rm -f "$rigTmp/post-exits"
-rigAssert "a failed Slack send moves nothing"              "$( LC_ALL=C grep -c '^The send failed (rc=[0-9]*) and nothing was posted\.' "$rigTmp/h1d" ):$( LC_ALL=C grep -B 1 '^The send failed (rc=' "$rigTmp/h1d" | LC_ALL=C awk 'NR == 1 { print substr( $0, 1, 6 ) ; }' ):$( rigLoc dispatch-20261008T1200Z-sf ):$( rigDecisions "$rigData/board/running/dispatch-20261008T1200Z-sf.md" 'handback:' )" 1:ERROR::running:0
+rigAssert "a failed Slack send moves nothing"              "$( LC_ALL=C grep -c '^The send failed (rc=[0-9]*) and nothing was posted\.' "$rigTmp/h1d" ):$( LC_ALL=C awk '/^The send failed \(rc=/ { print substr( lineBefore, 1, 6 ) ; exit ; } { lineBefore = $0 ; }' "$rigTmp/h1d" ):$( rigLoc dispatch-20261008T1200Z-sf ):$( rigDecisions "$rigData/board/running/dispatch-20261008T1200Z-sf.md" 'handback:' )" 1:ERROR::running:0
 
 printf '%s ' "$( date +%s )" ; echo "-- 1c. a rejected verify is re-armed to its build routine --"
 rigItem review dispatch-20261008T1200Z-rejv "" 'handler-routine: magic-coordinator.verify.routine.md
@@ -297,11 +298,13 @@ printf 'REVIEW_WAIT_LIMIT=1\n' >> "$rigWs/.local/.agents/magic-team.agent.env"
 LC_ALL=C sed 's/^review-since-epoch: .*/review-since-epoch: 1000/' "$rigData/board/review/dispatch-20261008T1200Z-hb.md" | rigOwnerBoardPut review dispatch-20261008T1200Z-hb.md
 rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-child-1 )
 rigTool "$rigTmp/w1" Wait '{}'
+## Each rig call empties the call log, so the dismissing Wait is counted before the next one.
+rigPostsFirst="$( rigPosts )"
 rigTool "$rigTmp/w2" Wait '{}'
 rigEnv=()
 rigAssert "the Wait returns DISMISSED"                     "$( LC_ALL=C grep -c -x 'WAIT-RESULT: DISMISSED' "$rigTmp/w1" )" 1
 rigAssert "naming review-wait-expired"                     "$( LC_ALL=C grep -c 'WAIT-DISMISSED-BY: tooling (review-wait-expired' "$rigTmp/w1" )" 1
-rigAssert "no Slack call was made"                         "$( rigPosts )" 0
+rigAssert "no Slack post was made by either Wait"          "$rigPostsFirst:$( rigPosts )" 0:0
 rigAssert "the item stays in review"                       "$( rigLoc dispatch-20261008T1200Z-hb )" review
 rigAssert "one Decisions line, for two Waits"              "$( rigDecisions "$rigData/board/review/dispatch-20261008T1200Z-hb.md" 'dismissed: review-wait-expired' )" 1
 rigAssert "a transcript ENDING line"                       "$( LC_ALL=C grep -c ' ENDING item=dispatch-20261008T1200Z-hb kind=dismissed ' "$rigData/tr-rig-child-1.log" )" 1
@@ -373,7 +376,7 @@ rigTool "$rigTmp/v3h" SubagentHandback '{"outcome":"redone"}'
 rigEnv=()
 ## Only the handback is counted: the replaced run's end notice may land in the same thread.
 rigAssert "its handback reaches the thread of the session that started the run it replaces" \
-	"$( LC_ALL=C grep -c 'no recorded parent session' "$rigTmp/v3h" ):$( LC_ALL=C grep '"channel": *"CPRS00001"' "$rigTmp/bodies" | LC_ALL=C grep -c -F 'redone' )" 0:1
+	"$( LC_ALL=C grep -c 'no recorded parent session' "$rigTmp/v3h" ):$( LC_ALL=C awk '/"channel": *"CPRS00001"/ && index( $0, "redone" ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigTmp/bodies" )" 0:1
 
 printf '%s ' "$( date +%s )" ; echo "-- 9a. a run whose own record names no thread is restarted into the thread its session records --"
 ## The run founded its session alone, so the thread is on the session's record; a restart joins it under the same session id.
@@ -421,7 +424,7 @@ rigTool "$rigTmp/q9c" AskQuestion '{"question":"Which way first?","wait":false}'
 rigEnv=()
 ## Only the question is counted: the end notice of the restarted run before may land here too.
 rigAssert "a member's question with no target goes to the session's live magic-coordinator, in the session thread" \
-	"$( LC_ALL=C grep -c '^ASK-RESULT: POSTED' "$rigTmp/q9c" ):$( LC_ALL=C grep '"channel": *"CSES9C001"' "$rigTmp/bodies" | LC_ALL=C grep -c -F 'Which way first?' ):$( LC_ALL=C grep '"channel": *"URIGOWNER"' "$rigTmp/bodies" | LC_ALL=C grep -c -F 'Which way first?' )" "1:1:0"
+	"$( LC_ALL=C grep -c '^ASK-RESULT: POSTED' "$rigTmp/q9c" ):$( LC_ALL=C awk '/"channel": *"CSES9C001"/ && index( $0, "Which way first?" ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigTmp/bodies" ):$( LC_ALL=C awk '/"channel": *"URIGOWNER"/ && index( $0, "Which way first?" ) { hitCount++ ; } END { printf "%d", hitCount ; }' "$rigTmp/bodies" )" "1:1:0"
 rigEnv=( MDAT_SPAWN_AGENT=magic-coordinator MDAT_SPAWN_SESSION_ID=rig-coord-9c-$$ MDAT_SESSION_ID=rig-sess-9c-$$ MDAT_SESSION_THREAD=CSES9C001:1700000000.000900 )
 rigTool "$rigTmp/q9c2" AskQuestion '{"level":"scope","question":"Which way first?","wait":false}'
 rigEnv=()
@@ -565,10 +568,10 @@ rigAdvanceLock(){ ## result file -- the advance routine takes its lock, and the 
 	[ "$( < "$1.release.rc" )" = 0 ] || rigRefuse "the advance lock was not given back in the rig: $( tail -2 "$1.release" | LC_ALL=C tr '\n' ' ' )"
 }
 rigAdvanceLock "$rigTmp/s2l"
-rigSection(){ LC_ALL=C awk -v wantHead="$2" '$0 == wantHead { inSection = 1 ; next ; } inSection && /^## / { exit ; } inSection' "$1" ; }
-rigAssert "grooming lists both of its items"               "$( rigSection "$rigTmp/s1" '## review items addressed to grooming.routine' | LC_ALL=C grep -c -E '^- dispatch-20261008T1200Z-gr[12] ' )" 2
-rigAssert "and not advance's"                              "$( rigSection "$rigTmp/s1" '## review items addressed to grooming.routine' | LC_ALL=C grep -c 'dispatch-20261008T1200Z-adv' )" 0
-rigAssert "advance lists its own"                          "$( rigSection "$rigTmp/s2" '## review items addressed to advance.routine' | LC_ALL=C grep -c '^- dispatch-20261008T1200Z-adv ' )" 1
+rigSectionCount(){ LC_ALL=C awk -v wantHead="$2" -v wantLine="$3" '$0 == wantHead { inSection = 1 ; next ; } inSection && /^## / { exit ; } inSection && $0 ~ wantLine { hitCount++ ; } END { printf "%d", hitCount ; }' "$1" ; }
+rigAssert "grooming lists both of its items"               "$( rigSectionCount "$rigTmp/s1" '## review items addressed to grooming.routine' '^- dispatch-20261008T1200Z-gr[12] ' )" 2
+rigAssert "and not advance's"                              "$( rigSectionCount "$rigTmp/s1" '## review items addressed to grooming.routine' 'dispatch-20261008T1200Z-adv' )" 0
+rigAssert "advance lists its own"                          "$( rigSectionCount "$rigTmp/s2" '## review items addressed to advance.routine' '^- dispatch-20261008T1200Z-adv ' )" 1
 rigAssert "housekeeping keeps a routine reviewer, however old" "$( LC_ALL=C grep -c -x 'review-by: grooming.routine' "$rigData/board/review/dispatch-20261008T1200Z-gr1.md" )" 1
 
 printf '%s ' "$( date +%s )" ; echo "-- 12b. a root session as review-by: ended only when its store says so, never by the age of the item --"
@@ -896,7 +899,7 @@ rigAssert "a kept pid that another process has taken since is none of what is le
 rigProcSignal TERM "$rigStandChild" "$rigStandPid" || :
 
 ## From here the console is the real template on a stub claude that logs its argv and fails --fork-session while asked to.
-rigTemplate="$( echo "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsConsoleShellScript.template.sh )"
+set -- "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsConsoleShellScript.template.sh ; rigTemplate="$1"
 [ -f "$rigTemplate" ] || rigRefuse "console template not found: $rigTemplate"
 printf 'MDLT_CONSOLE_ORIGIN=%s\n' "$MDLT_ORIGIN" > "$rigWs/.local/MDLT.settings.env"
 printf 'SPAWN_TIER_NORMAL=claude-native\n' >> "$rigWs/.local/.agents/magic-team.agent.env" ; printf 'PRESET_CLI_SERVICE=claude-native\n' > "$rigWs/.local/.agents/preset-claude-native.agent.env"

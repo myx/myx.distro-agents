@@ -3,7 +3,7 @@
 
 ##
 ## AgentsTools.OpAdvanceToState.include -- the --advance-to-running and --advance-to-parked operations, one body with
-## the state as its table (code-craft L195: a copy-paste family is one branch, never N copies). Sourced from their
+## the state as its table (code-craft family-is-one-branch: a copy-paste family is one branch, never N copies). Sourced from their
 ## shared arm of AgentsTools.BoardAdvance.include, with the operation word in $1.
 ##
 

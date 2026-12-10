@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 ## Behavioural check on the schedule's supervision rule (S13.1; AgentsToolsScheduleSupervision in
-## AgentsTools.DispatcherSchedule.include). While the `supervised` flag is off, the rule told ANY live supervision run
-## to go, including a run started by hand; the dismissal's hard kill then recorded the console owner as the killer
-## although no person acted. The flag's own run is the one whose session id stands in
+## AgentsTools.DispatcherSchedule.include). While the `supervised` flag is off, the rule tells the flag's own run to go,
+## and never a run started by hand. The flag's own run is the one whose session id stands in
 ## `.local/agents/schedule/supervision-session/magic-coordinator`, the file the start writes. Held, run rather than read:
 ##   1. A RUN STARTED BY HAND IS LEFT ALONE, and the rule says why.
 ##   2. THE FLAG'S OWN RUN IS TOLD TO GO, as before.
 ##   3. THE HARD KILL AFTER THAT DISMISSAL IS RECORDED UNDER `schedule`, never an empty name the console fills with the owner.
 ## A rig of its own, a stand-in spawner and stand-in store reads: no session, no git, no network.
-## RED RECIPE, measured on the live package 2026-11-25: with a guard that reads a record field instead of the kept session,
+## RED RECIPE: with a guard that reads a record field instead of the kept session,
 ## section 2 records no dismissal for the flag's run, because the record carries no such field.
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -84,7 +83,7 @@ rigAssert "one dismissal of the flag's run" "$( rigLog '^dismiss ' )" 1
 echo "-- 3. the hard kill is recorded under the schedule --"
 : > "$rigTmp/calls"
 printf 'rig-flag\n' > "$rigKept/magic-coordinator" || exit 1
-touch -t "$( date -v-20M +%Y%m%d%H%M )" "$rigDismissed/rig-flag" || exit 1
+touch -t "$( date -v-20M +%Y%m%d%H%M 2> /dev/null || date -d '20 minutes ago' +%Y%m%d%H%M )" "$rigDismissed/rig-flag" || exit 1
 RIG_CALLS="$rigTmp/calls" RIG_INCLUDE="$rigInclude" MMDAPP="$rigWs" \
 	bash -c '. "$1" ; AgentsToolsScheduleDismiss "$2" "the reason"' rig-kill "$rigTmp/prelude-kill.sh" "$rigFlag" > "$rigTmp/kill.out" 2>&1
 rigAssert "the kill names the schedule as its actor" "$( rigLog '^kill .*rig-flag run schedule$' )" 1

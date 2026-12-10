@@ -79,119 +79,39 @@ Read the ones the task needs:
 
 ## Code-craft hints
 
-`reference/code-craft.md` carries the reasoning and the worked cases. These are the rules to apply while writing, in any language.
+`reference/code-craft.md` states every rule once, under a name to cite, sorted by the damage a breach does. Read it whole before writing code. These are the rules broken most often, worst first.
 
-**The style**
+**The call path.** A breach passes every test, and the system then runs thousands of times slower.
 
-- Code is straight-line, top-to-bottom prose. The reader starts at the top of a block and reaches its end without leaving.
-- Structure enters only where the code genuinely has it: real reuse, or a name that carries meaning the body cannot. Never to organise, tidy, decorate or signal effort.
-- Fewer names is better: fewer functions, variables, layers and files. Each is something the next reader must hold, and a place a defect can hide.
-- In doubt, write it where it is used.
-- Write a path or other location literally at the site that uses it. Never assemble it through a chain of names the reader must walk backwards.
-- Write a number only where its reader needs it to act. Where it is needed, compute it where it is printed, never type it in.
-- A value that fits in a variable goes in a variable. A scratch file is the costliest kind of name: a path to construct, a cleanup, and a failure branch for each.
-- A declaration and its assignment are one line. The split form earns its place only where a status is captured: in shell, a declaring keyword reports its own status.
-- Banned outright:
-  - a function called from one place.
-  - a function that wraps a couple of lines.
-  - a variable holding a value used once.
-  - a variable trivially derived from another.
-  - a global used as an out-parameter.
-  - a wrapper that only renames an existing call.
-- A name that earns its place is at least two words in camelCase: `doClose`, `needsClose`, `openChar`, `nestDepth`, `fieldCount`. Never a bare `close`, `depth`, `key`, `value`, `data`, `i`, `n`. A bare word collides with a language's own vocabulary, and the diagnostic rarely says so.
-- A failing step ends the run. Write as though abort-on-first-failure is in force, whether or not the file switches it on. Work owed on the failing run belongs to the scope's own exit, a trap or a `finally`.
-- Work the result does not need is a defect, not an optimisation for later. Two operations doing what one does is the needless-name fault with the name removed.
-- A requirement is a property of the result, not a structure in the code. Check constraints against the finished result, never mirror them inside it.
-- A long list of caveats invites a mechanism per caveat: its own variable, file, trap or branch. That builds the shape of the briefing instead of the shape of the problem.
+- The algorithm does one lookup where one lookup answers. Never a loop of loads and scans: `one-lookup-not-a-scan`, `cost-follows-the-answer`, `no-nested-scans`.
+- For every loop, say how many turns it takes and what one turn costs: `loop-body-holds-only-its-own-work`.
+- Small code is inlined, never called: `inline-trivial-everywhere`, `no-single-caller-function`, `no-single-use-variable`.
+- A file is loaded only on the path that calls into it, once, right before the use: `guarded-load`, `load-right-before-use`, `load-after-early-exits`.
+- Nothing is parsed and nothing is run that the path does not use: `own-path-only`, `no-needless-parse-or-process`.
+- Files are cut so that a call reads its own operation and no other: `one-operation-one-file`, `path-gain-not-text`.
 
-**Simplicity**
+**The rest, by name.**
 
-- A straightforward task gets straightforward code. Complication is a defect before any question of whether the code works.
-- No extra variables, functions or files beyond what the requirements and efficiency need.
-- The bash 3.2 and POSIX `sh` rules are in "Shell and awk hints", "The standard".
-
-**Checks and comments**
-
-- A check is code, proven by its red. An instrument is finished once it has been watched to fail against a case that violates the very assertion it makes.
-- A stage that cannot reach its subject fails loudly, and never passes. A rig that fails to extract the thing under test and then prints PASS reports on nothing.
-- A control is a control only once its two directions return different values: one case that must pass, one that must fail.
-- A tool that prints a hard error and still exits 0 makes every caller's status check dead code. Whatever prints the error exits non-zero on that same path, and every layer passes the status on.
-- An axiom that keeps being violated is unenforced, not under-stated. Where the wording is sound, the fix is an executable check wired into a pass that already runs.
-- An internal comment is one line, a header comment a few at most. Anything longer belongs in the package's `MAGIC.md`.
-- A header is the leading comment run before the first executable line, never the comments above the first function: a dot-sourced body defines no functions, so that count runs over the whole file.
-- A comment states a durable fact or convention. It never narrates a past action or explains what changed.
-- Comment volume is a runtime cost too: a file the shell reads often is lexed in full on every pass, comments included.
-- A rename that makes a comment false, not merely stale, rewords it in the same change.
-
-**What already works is not rewritten**
-
-- Working code is never rewritten for consistency alone. A difference in style, ordering or phrasing between two correct pieces is not a defect.
-- Only a behaviour-changing defect, or an explicit human-owner ask, justifies touching code that works.
-- A mass cosmetic pass buries real defects in a diff nobody can review. Behavioural fixes and cosmetic passes stay separate, separately approvable pieces of work.
-- A genuinely reused block stays a function, and so does one whose name carries meaning its body does not. The test is reuse or comprehension, never tidiness.
-- A convention the sibling packages already follow outranks both: where they source a dedicated include, that is the structure the code genuinely has.
+- Loads and stores: `loud-load`, `no-optional-call`, `store-owner-only`.
+- Shape: `straight-line`, `structure-only-where-real`, `function-keep-reasons`, `reuse-or-meaning-stays`.
+- Names and locations: `two-word-names`, `shared-prefix`, `literal-location`, `variable-not-file`.
+- Failure and work: `failure-ends-run`, `no-needless-work`, `requirement-not-structure`.
+- Checks: `red-before-green`, `control-both-ways`, `unreachable-subject-fails`, `error-exits-nonzero`.
+- Existing code: `breach-is-defect`, `no-consistency-rewrite`, `no-cosmetic-sweep`.
+- Comments: `comment-is-short`, `comment-durable-fact`.
 
 ## Shell and awk hints
 
-`reference/shell.md` is canonical for the mechanics and the measurements. These are the rules to carry into a script or a review.
+`reference/shell.md` gives the shell and awk forms of those rules and the shell's own pitfalls, each under a name. Read it whole before writing shell or awk.
 
-**The standard**
-
-- A `bash` script is written to bash 3.2, the cross-platform baseline of Darwin, FreeBSD and Linux. An `sh` script has no bash-ism at all, even one that works on Linux, because all three platforms' own `sh` must run it. Test such a file under `dash`, never `bash --posix`.
-- What executes a file settles its standard, not the shebang. A body embedded into a larger script or passed to an interpreter is held to whatever actually runs it.
-- Bash 3.2 has process substitution, herestrings, indexed arrays, `[[ ]]`, `${var//x/y}`, `local` and `$'...'`. It lacks `mapfile`/`readarray`, associative arrays, case conversion and `declare -g`. No bash 4 feature goes into a bash 3.2 file.
-- Availability is no reason to use a construct. It must improve execution speed on both CPU and elapsed time, readability, and simplicity, all at once. A bash 3.2 construct must do so on all three platforms. Any one failing is a reject, and the plain form stands.
-- Shell features and external tools are different constraints. The version floor grants the shell's own syntax only. No `grep -P`, no in-place `sed -i`, no assumption that GNU tools are present.
-- The language order is bash 3.2+, then awk, then Python only where awk will not do, and never Perl by default. No choice adds a dependency. Choose the tool for the file it will grow into, not its first version.
-
-**Scratch files and state**
-
-- `<<<` carries data with no file.
-- Two things earn a file: a real file another process must open, and a whole document buffered before any of it is emitted.
-- Create a temp beside its target with `mktemp "$target.XXXXXX"`, or under the workspace with `mktemp "$MMDAPP/.local/temp/<name>.XXXXXX"` (`mktemp -d` for a directory), written where it is used. Never `/tmp`, `TMPDIR` or a template-less `mktemp`: the system temp folder is shared with every user of the machine.
-- Inside a function, an EXIT trap is not the safety net it looks like: it is the process's trap. Inside a `( … )` subshell it is sound, provided the trap names no function local.
-- A file feeding a loop disappears under `while … done < <( … )`: no path, no trap, no cleanup, no exit status. A producer status that must be tested needs a real pipeline.
-- One dataset is materialised once.
-
-**Portability and quiet failure**
-
-- No GNU coreutils-isms: `sed -i` without a backup suffix, `ls --color`, `readlink -f` on Darwin.
-- BSD `sed` reads `\|` as a literal `|` instead of rejecting it. Use `sed -E` or awk for alternation.
-- BSD `grep` reads `\t` inside a bracket expression as backslash and `t`. Use `[[:space:]]`.
-- A `VAR=value` prefix on `find -exec` is not an assignment. Export the variable, or use an explicit `sh -c`.
-- Exactly one layer parses the text inside a quoting construct. Name the layer before escaping anything.
-- Write prose that must live inside a shell literal so that it needs no escape.
-- A structural check that matches text never parses. Put `sh -n`/`bash -n` in front of any text-level check.
-- A "nothing found" result is evidence of absence only after a positive control ran. For a tree with symlinks, use `find -L <root> -type f -exec grep … {} +`.
-- Inline builtins beat scattered variables and subprocesses. Parameter expansion and `$'...'` are smaller, faster and more readable.
-- A heredoc takes one of two shapes: its body at column one, or a `printf` simple enough to do the same job. Nothing in between.
-- AWK: always put `;` before a closing `}` when a statement precedes it on the same line. The fleet's awk is the floor, as bash 3.2 is for shell.
-- Where stdout carries a protocol, every diagnostic goes to stderr, and every emitted string stays one physical line.
-- A guard script decides from shell builtins alone and fails closed. Any external binary in the decision path turns that binary's absence into a permit.
-- `exit` in a sourced include kills the caller's process. A sourced file reports failure with `return`.
-- A sourcer that follows `.` with an unconditional `return 0` discards the sourced file's verdict.
-- `cmd ; rc=$?` under `set -e` never reaches the assignment. `cmd || rc=$?` captures it.
-- `grep` exits 1 when it finds nothing, which ends the script under `set -e`. Guard it with `|| :`.
-- A carve-out suspends `set -e` for a whole function body, so the same function cleans up or not depending on its call site.
-- Command substitution resets `$?`. Capture the status on a line of its own, before any substitution runs.
-- `$1` inside a function is the function's own first argument, never the caller's.
-- `[ A -o B ]` becomes a 6-argument test once `$1` can be `!`, `(`, `=` or `!=`. Write `[ A ] || [ B ]`.
-- A trailing `[ … ] && cmd` hands the test's own failure back as the exit status. Write the guard with `||`.
-- A bracket range depends on collation. Enumerate the accepted characters, or pin `LC_ALL=C`.
-- A tool's human-readable output is translated. Compare machine-readable state, not a message.
-- `awk -v` decodes backslashes, and `ENVIRON` does not. Pass a path that can contain a backslash through the environment.
-- `RS='\0'` selects paragraph mode, and does not slurp. Rejoin records under the default `RS` to read a whole file.
-- Pin `LC_ALL=C` for any awk that classifies or emits bytes.
-- An undefined function is a fatal exit 2 at call time, not at load time. An awk library shared through `-f` cannot be layered onto an older consumer.
-- Never build shell quoting with `gsub`. Split on `'` and join by plain concatenation.
-
-**Reusable patterns**
-
-- Dynamic argv without `eval`: lean on `env`'s own parsing, append `NAME=value` pairs, then the binary's absolute path and its args.
-- A portable short mutex: `mkdir "$lockDir"` retry, `rmdir` to release. No `flock` assumption.
-- A hand-rolled wall-clock timeout: background the target directly, watch `kill -0`, TERM then KILL, and `wait` on the real pid.
-- Under `set -m`, `kill -- -$!` reaches the whole job while the leader is still the kept process. Never signal a kept pid by its bare number alone.
-- Verify a `%`/`#`/`sed` filename trim against real names before trusting it.
+- The standard: `bash-file-is-bash-32`, `sh-file-has-no-bashism`, `runner-settles-standard`, `three-part-test`, `tooling-language-order`.
+- The call path: `guarded-load-form`, `call-path-no-process`, `builtin-over-fork`, `one-awk-pass`, `no-rescan-in-loop`.
+- A status that is lost: `local-masks-status`, `capture-status-with-or`, `carve-out-covers-the-body`, `pipeline-status-is-last-stage`, `grep-empty-exits-one`.
+- Sourcing: `sourced-file-returns`, `sourcer-tests-the-status`.
+- Quoting: `capture-waits-on-the-pipe`, `one-layer-parses`, `no-apostrophe-in-single-quotes`, `heredoc-two-shapes`.
+- Scratch files: `variable-not-file-form`, `no-system-temp`, `temp-beside-target`, `trap-in-subshell`.
+- Portability: `base-install-only`, `sed-alternation-is-e`, `no-bracket-range-whitelist`, `no-match-on-human-output`.
+- awk: `awk-semicolon-before-brace`, `awk-no-builtin-names`, `awk-environ-not-v`, `awk-pin-locale`.
 
 ## The language modules at a glance
 
