@@ -49,7 +49,7 @@ rigPackage(){ ## session -- that copy: the runner under test, its keepers and on
 	mkdir -p "$packageTests/check-fixtures" || rigRefuse "the copy could not be made: $1"
 	cp "$rigRunner" "$packageTests/AgentsRunTests.sh" && cp "$( dirname "$rigRunner" )/check-fixtures"/runner-*.py "$packageTests/check-fixtures"/ || rigRefuse "the runner could not be copied: $1"
 	## The runner is a router: its parts travel with it, or the rig copy finds none and runs nothing.
-	mkdir -p "$packageTests/runner" && cp "$( dirname "$rigRunner" )"/runner/*.sh "$packageTests/runner"/ || rigRefuse "the runner parts could not be copied into the rig"
+	mkdir -p "$packageTests/runner" && cp "$( dirname "$rigRunner" )"/runner/* "$packageTests/runner"/ || rigRefuse "the runner parts could not be copied into the rig"
 	cat > "$packageTests/RigTiny.test.sh" <<'RIGTINY'
 #!/usr/bin/env bash
 printf 'BEGIN %s\n' "$RIG_SUITE" >> "$RIG_SHARED/log"

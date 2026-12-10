@@ -1,0 +1,16 @@
+## Transcript lines whose calls carry the agent’s own description, for the description-leads rows.
+2030-01-01T00:07:00Z TOOL execute cmd="DistroSystemContext --distro-from-source ; Require DistroAgentsTools ; Distro DistroAgentsItems --get-board-item magic-tester task-x.md" -> ok 30B/2L 64ms | "Reading the task item"
+2030-01-01T00:07:01Z TOOL execute cmd="DistroSystemContext --distro-from-source ; Require DistroAgentsTools ; Distro DistroAgentsKnowledge --member-help magic-tester" -> ok 30B/2L 60ms
+2030-01-01T00:07:02Z TOOL mcp__myx_distro__Skill name=magic-team file=magic-team.armed.md -> ok 5701B/66L 49ms | "Checking the board rules"
+2030-01-01T00:07:03Z TOOL Agent agent=keeper-myx -> ok 200B/5L 3.0s | "Spawn the README keeper"
+2030-01-01T00:07:03Z SPAWN agent=keeper-myx
+> SESSION_ID=7f12abcd-0000-4000-8000-000000000009
+> STATUS=started
+2030-01-01T00:07:04Z TOOL SendMessage to=human-owner message="Blocked on the registry, need your call." -> error "ERROR: the send failed (rc=1) and nothing was posted." 60B/1L 66ms | "Ask the owner"
+2030-01-01T00:07:05Z TOOL SendMessage to=human-owner message="from the line" -> ok 10B/1L 1.2s
+2030-01-01T00:07:05Z MSG-OUT to=human-owner
+>
+> First real line of the body.
+> second line
+2030-01-01T00:07:06Z TOOL TodoWrite args=120B -> ok 10B/1L 2ms | "Writing the tests"
+2030-01-01T00:07:07Z TOOL execute cmd="DistroSystemContext --distro-from-source" -> ok 1B/1L 5ms

@@ -20,3 +20,14 @@ AgentsToolsFrontmatterKey(){ ## file, key
 	done < "$1" ; } 2> /dev/null || :
 }
 
+## The same value into a variable, with no subshell: for a caller that reads in a loop over records.
+AgentsToolsFrontmatterKeyInto(){ ## variable, file, key
+	local fmIntoLine fmIntoFirst="" fmIntoValue=""
+	{ while IFS= read -r fmIntoLine || [ -n "$fmIntoLine" ] ; do
+		if [ -z "$fmIntoFirst" ] ; then [ "$fmIntoLine" = "---" ] || break ; fmIntoFirst=1 ; continue ; fi
+		[ "$fmIntoLine" != "---" ] || break
+		case "$fmIntoLine" in "$3: "*) fmIntoValue="${fmIntoLine#"$3: "}" ; break ;; esac
+	done < "$2" ; } 2> /dev/null || :
+	## eval, not printf -v: bash 3.2 leaves the old value in place for an empty one.
+	eval "$1=\"\$fmIntoValue\""
+}

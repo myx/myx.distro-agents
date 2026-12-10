@@ -62,21 +62,21 @@ rigAssert "the same call without it is answered" "$( rigCount "$rigOut" 'is not 
 echo "-- 4. the cache --"
 rigCache="$rigWs/.local/temp/mdat-harness-tool-args"
 rigCacheFrom="" ; [ ! -f "$rigCache" ] || { IFS= read -r rigCacheFrom < "$rigCache" ; } || :
-rigAssert "the cache names the wire it was read from, first" "$rigCacheFrom" "$rigHere/harness/AgentsOpenAiChatWire.sh"
+rigAssert "the cache names the wire it was read from, first" "$rigCacheFrom" "$rigHere/harness/AgentsHarnessTools.json"
 rigAssert "and holds the CheckList row" "$( [ -f "$rigCache" ] && awk -F '\t' '$1 == "CheckList" { print $2 ; }' "$rigCache" )" "background timeout timeout_action sync async todos member item status activeForm append session description"
 
 echo "-- 5. a fresh cache is read; an old one, or another origin's, is built again --"
-printf '%s\n%s\t%s\n' "$rigHere/harness/AgentsOpenAiChatWire.sh" ListAgents "view bogus" > "$rigCache"
+printf '%s\n%s\t%s\n' "$rigHere/harness/AgentsHarnessTools.json" ListAgents "view bogus" > "$rigCache"
 rigOut="$( rigCall ListAgents '{"view":"agents","bogus":"1"}' )"
 rigAssert "a fresh cache that names bogus lets bogus through" "$( rigCount "$rigOut" 'is not a parameter of' )" 0
-printf '%s\n%s\t%s\n' "$rigHere/harness/AgentsOpenAiChatWire.sh" ListAgents "view bogus" > "$rigCache"
+printf '%s\n%s\t%s\n' "$rigHere/harness/AgentsHarnessTools.json" ListAgents "view bogus" > "$rigCache"
 touch -t 200001010000 "$rigCache"
 rigOut="$( rigCall ListAgents '{"view":"agents","bogus":"1"}' )"
 rigAssert "the same cache, older than the wire, is built again and bogus refused" "$( rigCount "$rigOut" 'ERROR: ListAgents: bogus is not a parameter of ListAgents.' )" 1
-printf '%s\n%s\t%s\n' "/elsewhere/AgentsOpenAiChatWire.sh" ListAgents "view bogus" > "$rigCache"
+printf '%s\n%s\t%s\n' "/elsewhere/AgentsHarnessTools.json" ListAgents "view bogus" > "$rigCache"
 rigOut="$( rigCall ListAgents '{"view":"agents","bogus":"1"}' )"
 rigAssert "a fresh cache of another origin is built again and bogus refused" "$( rigCount "$rigOut" 'ERROR: ListAgents: bogus is not a parameter of ListAgents.' )" 1
-rigAssert "and the cache it wrote is this origin's" "$( IFS= read -r rigCacheFrom < "$rigCache" ; printf '%s' "$rigCacheFrom" )" "$rigHere/harness/AgentsOpenAiChatWire.sh"
+rigAssert "and the cache it wrote is this origin's" "$( IFS= read -r rigCacheFrom < "$rigCache" ; printf '%s' "$rigCacheFrom" )" "$rigHere/harness/AgentsHarnessTools.json"
 
 printf 'RESULT: %s passed, %s failed\n' "$rigPassCount" "$rigFailCount"
 [ "$rigFailCount" = 0 ]

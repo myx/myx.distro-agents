@@ -23,7 +23,7 @@ mkdir -p "$rigHome" "$rigWs/.local/temp" "$rigMembers/rig-member" "$rigPkg/sh-te
 printf 'rig member\n' > "$rigMembers/rig-member/rig-member.basic.md"
 cp "$rigRunner" "$rigPkg/sh-test/AgentsRunTests.sh"
 cp "$( dirname "$rigRunner" )/check-fixtures"/runner-*.py "$rigPkg/sh-test/check-fixtures"/
-cp "$( dirname "$rigRunner" )/runner"/*.sh "$rigPkg/sh-test/runner"/
+cp "$( dirname "$rigRunner" )/runner"/* "$rigPkg/sh-test/runner"/
 printf '#!/usr/bin/env bash\necho "RIG_TINY: OK"\n' > "$rigPkg/sh-test/RigOne.test.sh"
 printf 'Name: rig\n' > "$rigPkg/project.inf"
 

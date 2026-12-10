@@ -31,55 +31,17 @@ rigCount(){ ## file, fixed line -- how many lines are exactly it
 	grep -c -x -F -- "$2" "$1" 2> /dev/null || :
 }
 ## rigFlat reads a payload as path=value lines, rigBoxes as `BOX <title> | <subtitle>` and its lines.
-cat > "$rigTmp/view.awk" <<'RIG_VIEW_EOF'
-BEGIN { jfLibrary = 1 ; }
-{ docText = docText ( NR > 1 ? "\n" : "" ) $0 ; }
-function printBoxHead() { if ( inBox && ! boxHeaded ) { print "BOX " boxTitle ( boxSubtitle != "" ? " | " boxSubtitle : "" ) ; boxHeaded = 1 ; } ; }
-END {
-	if ( jfWalkText( docText ) != 0 ) { print "NOT-JSON" ; exit 1 ; }
-	rootPrefix = ( jfRootChar == "[" ) ? "blocks" : ""
-	for ( nodeNo = 1 ; nodeNo <= jfNodeN ; nodeNo++ ) {
-		nodePath = rootPrefix jfNodePath[nodeNo] ; nodeType = jfNodeType[nodeNo] ; nodeValue = jfNodeValue[nodeNo]
-		if ( viewMode == "flat" ) { gsub( /\n/, "\\n", nodeValue ) ; print nodePath "=" ( nodeType == "{" || nodeType == "[" ? nodeType : "" ) nodeValue ; continue ; }
-		if ( nodePath ~ /^blocks\.[0-9]+\.type$/ ) { inBox = ( nodeValue == "container" ) ; boxHeaded = 0 ; boxTitle = "" ; boxSubtitle = "" ; pendingText = "" ; codeStyle = 0 ; }
-		else if ( nodePath ~ /^blocks\.[0-9]+\.rich_text_title\.elements\.0\.elements\.[0-9]+\.name$/ ) { boxTitle = boxTitle "[" nodeValue "]" ; }
-		else if ( nodePath ~ /^blocks\.[0-9]+\.rich_text_title\.elements\.0\.elements\.[0-9]+\.text$/ ) { pendingText = nodeValue ; }
-		else if ( nodePath ~ /^blocks\.[0-9]+\.rich_text_title\.elements\.0\.elements\.[0-9]+\.style\.code$/ ) { codeStyle = 1 ; }
-		else if ( nodePath ~ /^blocks\.[0-9]+\.rich_text_title\.elements\.0\.elements\.[0-9]+$/ ) { boxTitle = boxTitle ( codeStyle ? "`" pendingText "`" : pendingText ) ; pendingText = "" ; codeStyle = 0 ; }
-		else if ( nodePath ~ /^blocks\.[0-9]+\.subtitle\.text$/ ) { boxSubtitle = nodeValue ; }
-		else if ( nodePath ~ /^blocks\.[0-9]+\.child_blocks\.[0-9]+\.text\.text$/ ) { printBoxHead() ; print nodeValue ; }
-		else if ( nodePath ~ /^blocks\.[0-9]+\.child_blocks\.[0-9]+\.elements\.[0-9]+\.text$/ ) { printBoxHead() ; print "~ " nodeValue ; }
-		else if ( nodePath ~ /^blocks\.[0-9]+\.text\.text$/ ) { print nodeValue ; }
-		else if ( nodePath ~ /^blocks\.[0-9]+\.elements\.[0-9]+\.text$/ ) { print "~ " nodeValue ; }
-	}
-}
-RIG_VIEW_EOF
-rigFlat(){ LC_ALL=C awk -v viewMode=flat -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsHarnessJsonField.awk -f "$rigTmp/view.awk" < "$1" ; }
-rigBoxes(){ LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsHarnessJsonField.awk -f "$rigTmp/view.awk" < "$1" ; }
+rigFlat(){ LC_ALL=C awk -v viewMode=flat -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsHarnessJsonField.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostView.awk" < "$1" ; }
+rigBoxes(){ LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsHarnessJsonField.awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostView.awk" < "$1" ; }
 ## A date token as its form alone, <date FORMAT>: the moment of a kind's own line is now.
 rigMask(){ LC_ALL=C sed -E 's/<!date\^[0-9]+\^([^|]*)\|[^>]*>/<date \1>/g' ; }
 ## Counts what the box replaces: loose block, odd child, divider, quote bar, empty line.
 rigShape(){
-	rigFlat "$1" | LC_ALL=C awk '
-		/^blocks\.[0-9]+\.type=/ && $0 !~ /=container$/ { looseCount++ ; }
-		/^blocks\.[0-9]+\.child_blocks\.[0-9]+\.type=/ && $0 !~ /=(section|context)$/ { oddCount++ ; }
-		/\.type=divider$/ { dividerCount++ ; }
-		/\.text=/ {
-			nodeText = substr( $0, index( $0, "=" ) + 1 ) ;
-			if ( nodeText ~ /^(>|&gt;)/ || nodeText ~ /\\n(>|&gt;)/ ) { quoteCount++ ; } ;
-			if ( nodeText == "" || nodeText ~ /^\\n/ || nodeText ~ /\\n\\n/ || nodeText ~ /\\n$/ ) { spacerCount++ ; } ;
-		}
-		END { print looseCount + 0 ":" oddCount + 0 ":" dividerCount + 0 ":" quoteCount + 0 ":" spacerCount + 0 ; }'
+	rigFlat "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostShape.awk"
 }
 ## The longest section, context or subtitle text, in UTF-16 characters as Slack counts.
 rigTextMax(){ ## blocks or payload file, section|context|subtitle
-	rigFlat "$1" | LC_ALL=C awk -v wantKind="$2" '
-		( wantKind == "section" && /^blocks\.[0-9]+\.(child_blocks\.[0-9]+\.)?text\.text=/ ) || ( wantKind == "context" && /^blocks\.[0-9]+\.(child_blocks\.[0-9]+\.)?elements\.[0-9]+\.text=/ ) || ( wantKind == "subtitle" && /^blocks\.[0-9]+\.subtitle\.text=/ ) {
-			nodeText = substr( $0, index( $0, "=" ) + 1 ) ;
-			gsub( /\\n/, "\n", nodeText ) ; gsub( /[\200-\277]/, "", nodeText ) ; astralCount = gsub( /[\360-\367]/, "", nodeText ) ;
-			if ( length( nodeText ) + 2 * astralCount > mostLength ) { mostLength = length( nodeText ) + 2 * astralCount ; } ;
-		}
-		END { print mostLength + 0 ; }'
+	rigFlat "$1" | LC_ALL=C awk -v wantKind="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostTextMax.awk"
 }
 
 mkdir -p "$rigTmp/skills/magic-tester" "$rigTmp/skills/magic-coordinator"
@@ -214,7 +176,7 @@ printf '%s\n' 'housekeeping: a line with no time' > "$rigTmp/lines.notime"
 rigRender feed "$rigTmp/k-notime" "$rigTmp/lines.notime"
 rigAssert "no date, no subtitle: a box whose first line has no time has none" \
 	"$( LC_ALL=C tr '\n' '|' < "$rigTmp/k-notime/000001" ):$( rigFlat "$rigTmp/k-notime/000001.blocks" | grep -c 'subtitle' )" 'BOX [gear] system|• housekeeping: a line with no time|:0'
-rigLongName="$( awk 'BEGIN { for ( partNo = 1 ; partNo <= 14 ; partNo++ ) { printf "long-name-" ; } ; }' )"
+rigLongName="$( printf 'long-name-%.0s' {1..14} )"
 mkdir -p "$rigTmp/k-longname"
 AgentsEventTrackPostRender notice "$rigLongName" "$rigRenderSid" "$rigTmp/k-longname" /dev/null what=x
 rigAssert "a subtitle is at most 150 characters, never cut inside its date: a name however long is its box's title, its subtitle the date" \
@@ -271,128 +233,11 @@ rigAssert "the boxes' titles as plain text, then how many lines" \
 rigAssert "the template's own line, to change there" "$( LC_ALL=C grep -c -x -F -e '[[{{subjects}}]][[ · {{line-count}}]]' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/event-track.post.format.md )" 1
 
 echo "-- every operation renders as one line by its own template --"
-cat > "$rigTmp/ops" <<'RIG_OPS_EOF'
-2030-01-01T00:01:00Z TOOL Read path=/w/source/myx/magic-team.armed.md offset=1 limit=200 -> ok 20480B/202L 12ms
-2030-01-01T00:01:01Z TOOL Grep pattern=review-by path=/w/myx.distro-agents/sh-lib mode=content -> ok 2100B/31L 40ms
-2030-01-01T00:01:02Z TOOL Glob pattern=**/*.routine.md -> ok 3000B/42L 8ms
-2030-01-01T00:01:03Z TOOL Edit path=/w/sh-lib/member/AgentsTools.Member.include -> ok 40B/1L 10ms
-2030-01-01T00:01:04Z TOOL mcp__myx_distro__Write path=/w/lib.tukaani-xz-java/README.md -> ok 86B/1L 551ms
-2030-01-01T00:01:05Z TOOL execute cmd="bash -n sh-lib/member/AgentsTools.Member.include" -> ok 3B/1L 1.2s | "Syntax check"
-2030-01-01T00:01:05Z TOOL Bash cmd="ls -la" -> ok 300B/9L 40ms | "Syntax check"
-2030-01-01T00:01:06Z TOOL Skill name=magic-team file=magic-team.armed.md section="Nothing stops" -> ok 1965B/19L 725ms
-2030-01-01T00:01:07Z TOOL SendMessage to=magic-coordinator -> ok 120B/2L 300ms
-2030-01-01T00:01:07Z MSG-OUT to=magic-coordinator
-> Done with the README pass, 2 files changed.
-> Details follow.
-2030-01-01T00:01:07Z MSG-OUT tool=ReportFindings to=magic-coordinator
-> {"to":"magic-coordinator","subject":"Two READMEs","findings":"secret-ish body text"}
-2030-01-01T00:01:07Z TOOL ReportFindings to=magic-coordinator subject="Two READMEs" -> ok 50B/1L 200ms
-2030-01-01T00:01:08Z TOOL Wait sources=slack:C1:1.2 -> ok 1298B/18L 1m05s
-2030-01-01T00:01:08Z WAIT-RESULT
-> WAIT-RESULT: RECEIVED
-> # arrived on: slack:C1:1.2
-> 1791464258.897149 | U0RIGUSER | yes, go ahead
-2030-01-01T00:01:09Z TOOL Wait mode=continue -> ok 60B/1L 28m20s
-2030-01-01T00:01:09Z WAIT-RESULT
-> WAIT-RESULT: TIMEOUT (1700s) NEXT: Wait mode=continue
-2030-01-01T00:01:10Z SPAWN agent=keeper-myx
-> RECEIPT_ID=r1
-> SESSION_ID=7f12abcd-0000-4000-8000-000000000009
-> STATUS=started
-2030-01-01T00:01:10Z TOOL Agent agent=keeper-myx -> ok 200B/5L 3.0s
-2030-01-01T00:01:11Z TOOL AskUserQuestion to=human-owner kind=permission -> ok 805B/14L 1m35s
-2030-01-01T00:01:11Z ASK to=human-owner kind=permission
-> May I write MAGIC.md in lib.tukaani-xz-java?
-2030-01-01T00:01:11Z ANSWER
-> VERDICT: YES
-2030-01-01T00:01:11Z TOOL mcp__myx_distro__EscalateDecision to=human-owner -> ok 640B/12L 2m10s
-2030-01-01T00:01:11Z ASK to=human-owner kind=decision
-> Which README goes first?
-2030-01-01T00:01:11Z ANSWER
-> VERDICT: alpha
-2030-01-01T00:01:11Z TOOL mcp__myx_distro__ProposeApprove to=human-owner -> ok 700B/12L 3m05s
-2030-01-01T00:01:11Z ASK to=human-owner kind=proposal
-> Do we retire the old sync?
-2030-01-01T00:01:11Z ANSWER
-> VERDICT: approved
-2030-01-01T00:01:12Z ROUND n=12 in=48000 cache-read=300000 cache-write=10000 out=1200
-> Checking the template next.
-2030-01-01T00:01:13Z TOOL WebFetch url=https://example.invalid/page -> ok 10B/1L 1.0s
-2030-01-01T00:01:14Z NOTE by=magic-tester at=00:01
-> a note to the transcript
-2030-01-01T00:01:15Z REVIEW item=dispatch-20301001T0000Z-rig kind=handback by=magic-tester text="handback: done (item in running)"
-2030-01-01T00:01:16Z VERDICT item=dispatch-20301001T0000Z-rig kind=verdict by=magic-coordinator text="accepted: fine"
-2030-01-01T00:01:17Z FINAL
-> All done here.
-2030-01-01T00:01:18Z RESULT outcome=ok turns=7 in=1100 cache-read=200 cache-write=300 out=1400
-> the result text
-2030-01-01T00:01:19Z WIDGET colour=blue text="something new"
-housekeeping: dispatch-x.md review-by -> magic-coordinator
-2030-01-01T00:02:00Z TOOL Read path=/x/a.txt -> error "ERROR: no such file: /x/a.txt" 30B/1L 2ms
-> ERROR: no such file: /x/a.txt
-2030-01-01T00:02:01Z TOOL execute cmd="false" -> error "[exit code: 1]" 14B/1L 20ms
-2030-01-01T00:02:02Z TOOL Write path=/x/README.md -> refused "ERROR: path not in the allowed write-root set" 548B/3L 6.8s
-2030-01-01T00:02:03Z TOOL SubagentHandback to=magic-coordinator -> ok 9958B/19L 2.4s
-2030-01-01T00:02:03Z HANDBACK to=magic-coordinator
-> task: the README pass
-> outcome: two files written, one refused
-> findings: none
-2030-01-01T00:02:04Z TOOL Wait -> ok 887B/13L 12.8s
-2030-01-01T00:02:04Z DISMISSED
-> WAIT-RESULT: DISMISSED
-> WAIT-DISMISSED-BY: C1:1791464999.000100
-2030-01-01T00:02:05Z ENDING item=dispatch-x kind=dismissed by=magic-coordinator text="shutdown: done"
-2030-01-01T00:02:06Z MODEL model=claude-opus-5-5 service=claude-native cli_session=cli-1
-2030-01-01T00:02:07Z RESTART n=1 summary=10240B
-2030-01-01T00:02:08Z START session=abcdef01-2345 member=magic-tester item=dispatch-x.md
-2030-01-01T00:02:09Z ERROR source=provider kind=overloaded_error
-> Overloaded, try again
-2030-01-01T00:02:10Z RESULT outcome=error turns=3 in=1 cache-read=0 cache-write=0 out=0
-> The run ended on an error
-2030-01-01T00:02:11Z END outcome=succeeded exit=0 tokens="in=1100 cache-read=200 cache-write=300 out=1400"
-RIG_OPS_EOF
+LC_ALL=C grep -v '^## ' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/event-track-post.ops.lines" > "$rigTmp/ops" || rigRefuse "a fixture is missing from the package: sh-test/check-fixtures/event-track-post.ops.lines"
 rigRender feed "$rigTmp/k-ops" "$rigTmp/ops"
 rigAssert "the operations make one post" "$( find "$rigTmp/k-ops" -maxdepth 1 -name '*.blocks' | grep -c . )" 1
 ## Each wanted line and how often the post holds it, from one pass: the post first, then the list.
-awk 'FILENAME != "-" { seenCount[$0]++ ; next ; } $0 != "" { print seenCount[$0] + 0 "\t" $0 ; }' "$rigTmp/k-ops/000001" - > "$rigTmp/want.ops" <<'RIG_WANT_EOF' || rigRefuse "the ops post could not be read"
-📖 Read `magic-team.armed.md` · lines 1–200 → 20 KB
-🔍 Grep `review-by` in `myx.distro-agents/sh-lib` → 31 lines
-📁 Glob `**/*.routine.md` → 42 entries
-✏️ Edit `AgentsTools.Member.include` → ok
-📝 Write `lib.tukaani-xz-java/README.md` → ok
-💻 Syntax check — execute `bash -n sh-lib/member/AgentsTools.Member.include` → exit 0 · 1.2 s
-💻 Bash `ls -la` → exit 0 · 40 ms
-📚 Skill `magic-team` · `magic-team.armed.md` § Nothing stops → 1.9 KB
-✉️ SendMessage → *magic-coordinator*: "Done with the README pass, 2 files changed."
-📊 ReportFindings → *magic-coordinator*: "Two READMEs"
-⏳ Wait → RECEIVED from *U0RIGUSER*: "yes, go ahead" · on: reply · 1 m 5 s
-⏳ Wait → TIMEOUT 1700 s · 28 m 20 s
-🚀 Agent spawn → *keeper-myx* (session 7f12abcd…) · started
-❓ RequestPermission → *human-owner* · permission: "May I write MAGIC.md in lib.tukaani-xz-java?"
-❓ EscalateDecision → *human-owner* · decision: "Which README goes first?"
-❓ ProposeApprove → *human-owner* · proposal: "Do we retire the old sync?"
-🧠 round 12 · in 48K · cache 310K · out 1.2K
-🌐 WebFetch `https://example.invalid/page` → 10 B
-🗒️ note by *magic-tester*: "a note to the transcript"
-🧾 review `dispatch-20301001T0000Z-rig` · handback by *magic-tester*: handback: done (item in running)
-⚖️ verdict on `dispatch-20301001T0000Z-rig` by *magic-coordinator*: accepted: fine
-💬 final answer: "All done here."
-🧠 run ok · 7 turns · in 1.1K · cache 500 · out 1.4K
-🔹 widget: something new
-• housekeeping: dispatch-x.md review-by -&gt; magic-coordinator
-⛔ Read `x/a.txt` → error: ERROR: no such file: /x/a.txt
-⛔ execute `false` → error: [exit code: 1]
-🚫 Write `x/README.md` → refused: ERROR: path not in the allowed write-root set
-📦 handback → *magic-coordinator*: "two files written, one refused"
-⏳ Wait → DISMISSED by *C1:1791464999.000100* · 12.8 s
-🛑 dismissed `dispatch-x` by *magic-coordinator*: shutdown: done
-🤖 model `claude-opus-5-5` · claude-native
-♻️ restart 1 · summary 10 KB
-▶️ run start · `dispatch-x.md`
-⛔ error · provider · overloaded_error: Overloaded, try again
-⛔ error · result: The run ended on an error
-🏁 run end · succeeded · exit 0 · in 1.1K · cache 500 · out 1.4K
-RIG_WANT_EOF
+awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostWantCount.awk" "$rigTmp/k-ops/000001" - > "$rigTmp/want.ops" < "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/event-track-post.ops.want" || rigRefuse "the ops post could not be read"
 rigOpsCount=0
 while IFS=$'\t' read -r rigSeen rigWant ; do
 	rigOpsCount=$(( rigOpsCount + 1 ))
@@ -411,12 +256,12 @@ rigAssert "a member box names the member; its subtitle is one date, the time of 
 rigAssert "a run box names the member and its run; its subtitle is one date" \
 	"$( rigCount "$rigTmp/k-ops/000001" 'BOX [bust_in_silhouette] magic-tester (run `abcdef01`) | <!date^1893456075^{date_short_pretty} at {time}|2030-01-01 00:01 UTC>' )" 1
 rigAssert "the handback, both dismissals, the model, the restart and the start, in a row, share one run box, its date their first's" \
-	"$( rigCount "$rigTmp/k-ops/000001" 'BOX [bust_in_silhouette] magic-tester (run `abcdef01`) | <!date^1893456123^{date_short_pretty} at {time}|2030-01-01 00:02 UTC>' ):$( awk '/^BOX / { boxOn = ( index( $0, "^1893456123^" ) > 0 ) ; next ; } boxOn { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-ops/000001" )" 1:6
+	"$( rigCount "$rigTmp/k-ops/000001" 'BOX [bust_in_silhouette] magic-tester (run `abcdef01`) | <!date^1893456123^{date_short_pretty} at {time}|2030-01-01 00:02 UTC>' ):$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostRunBoxLines.awk" "$rigTmp/k-ops/000001" )" 1:6
 rigAssert "the box sets a block apart: no block outside one, no odd child, no divider, no quote bar, no empty line" "$( rigShape "$rigTmp/k-ops/000001.blocks" )" 0:0:0:0:0
 rigAssert "each box's lines are one section, a line break between them" \
-	"$( rigFlat "$rigTmp/k-ops/000001.blocks" | rigNeedle='blocks.0.child_blocks.0.text.text=📖 Read `magic-team.armed.md` · lines 1–200 → 20 KB\n🔍 Grep `review-by` in `myx.distro-agents/sh-lib` → 31 lines\n' LC_ALL=C awk '/^blocks\.[0-9]+\.child_blocks=\[1$/ { sectionCount++ ; } index( $0, ENVIRON["rigNeedle"] ) { needleCount++ ; } END { print sectionCount + 0 ":" needleCount + 0 ; }' )" 8:1
+	"$( rigFlat "$rigTmp/k-ops/000001.blocks" | rigNeedle='blocks.0.child_blocks.0.text.text=📖 Read `magic-team.armed.md` · lines 1–200 → 20 KB\n🔍 Grep `review-by` in `myx.distro-agents/sh-lib` → 31 lines\n' LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostSectionNeedle.awk" )" 8:1
 ## A post's plain-text rendering. Empty lines, then misplaced lines: a header after a non-empty line, or anything but a header after an empty one.
-rigBlankCheck(){ awk '{ headerLine = ( $0 ~ /^(👤 |🧵 session |⚙️ system)/ ) ; } NR == 1 && ! headerLine { badCount++ ; } NR > 1 && headerLine != ( previousLine == "" ) { badCount++ ; } $0 == "" { blankCount++ ; } { previousLine = $0 ; } END { print blankCount + 0 ":" badCount + 0 ; }' "$1" ; }
+rigBlankCheck(){ awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostBlankCheck.awk" "$1" ; }
 rigAssert "as plain text: an empty line before every header but the first, and nowhere else" \
 	"$( rigBlankCheck "$rigTmp/k-ops/000001.plain.001" ):$( awk '/^(👤 |🧵 session |⚙️ system)/ { headerCount++ ; } END { print headerCount - 1 ; }' "$rigTmp/k-ops/000001.plain.001" )" "7:0:7"
 rigAssert "as plain text: a header keeps its block's span, the first and the last time" \
@@ -466,19 +311,7 @@ rigAssert "what is sent is JSON all the same: a quote and a backslash in a value
 	'🗒️ note by *magic-tester*: "say "hi" and c:\dir\new":1'
 
 echo "-- one post holds several subjects' blocks, a header each time the subject changes --"
-cat > "$rigTmp/lines.blocks" <<'RIG_BLOCKS_EOF'
-2030-01-01T00:04:00Z TOOL Read path=/x/one-of-them.md -> ok 10B/1L 1ms
-2030-01-01T00:04:01Z NOTE by=magic-coordinator
-> the coordinator notes
-2030-01-01T00:04:02Z NOTE by=tooling
-> no member wrote this one
-2030-01-01T00:04:03Z VERDICT item=rig-item kind=verdict by=magic-coordinator text="accepted: ok"
-2030-01-01T00:04:04Z TOOL Glob pattern=*.md -> ok 10B/2L 1ms
-housekeeping: one line of the tooling
-2030-01-01T00:04:05Z TOOL Read path=/x/two-of-them.md -> ok 10B/1L 1ms
-2030-01-01T00:04:05Z TOOL Read path=/x/three-of-them.md -> ok 10B/1L 1ms
-2030-01-01T00:04:06Z TOOL Edit path=/x/two-of-them.md -> error "ERROR: old_string not found" 30B/1L 1ms
-RIG_BLOCKS_EOF
+LC_ALL=C grep -v '^## ' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/event-track-post.blocks.lines" > "$rigTmp/lines.blocks" || rigRefuse "a fixture is missing from the package: sh-test/check-fixtures/event-track-post.blocks.lines"
 MDAT_SKILLSET_ROOT="$rigTmp/skills" rigRender feed "$rigTmp/k-blocks" "$rigTmp/lines.blocks"
 rigAssert "one post: no split on a change of member or subject" "$( find "$rigTmp/k-blocks" -maxdepth 1 -name '*.blocks' | grep -c . )" 1
 rigAssert "one container per run of a subject, in order: the same member again after another member, the member's run and the system" \
@@ -497,7 +330,7 @@ rigAssert "each box stands for its block: no block outside one, no odd child, no
 rigAssert "the post's short text names its boxes, each once, and counts its lines" "$(< "$rigTmp/k-blocks/000001.text" )" 'magic-tester, magic-coordinator, magic-tester (run abcdef01), system · 9 lines'
 rigAssert "as plain text each block stands apart: an empty line before every header but the first, and nowhere else" "$( rigBlankCheck "$rigTmp/k-blocks/000001.plain.001" )" "6:0"
 rigAssert "a by= naming no member of the team stays in the post's member's box" \
-	"$( awk '/^BOX / { boxHeader = $0 ; next ; } index( $0, "by *tooling*" ) > 0 { print boxHeader ; }' "$rigTmp/k-blocks/000001" )" 'BOX [bust_in_silhouette] magic-tester | <!date^1893456242^{date_short_pretty} at {time}|2030-01-01 00:04 UTC>'
+	"$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostNamedByBox.awk" "$rigTmp/k-blocks/000001" )" 'BOX [bust_in_silhouette] magic-tester | <!date^1893456242^{date_short_pretty} at {time}|2030-01-01 00:04 UTC>'
 ## A session's close as a real transcript has it: the dismissal, the Wait it ended, then the end, in a row.
 printf '%s\n' '2030-01-01T00:04:10Z TOOL Wait mode=continue -> ok 52B/1L 7m34s' '2030-01-01T00:04:10Z WAIT-RESULT' '> WAIT-RESULT: TIMEOUT (455s) NEXT: Wait mode=continue' \
 	'2030-01-01T00:04:11Z ENDING item=rig-item kind=dismissed by=magic-coordinator text="review-wait-expired"' \
@@ -514,26 +347,10 @@ rigAssert "the same as plain text: headers with their spans, an empty line betwe
 	'⚙️ system · run `abcdef01`|📋 rig-close||👤 *magic-tester* · <date {time_secs}>|⏳ Wait → TIMEOUT 455 s · 7 m 34 s||👤 *magic-tester* (run `abcdef01`) · <date {time_secs}>–<date {time_secs}>|🛑 dismissed `rig-item` by *magic-coordinator*: review-wait-expired|⏳ Wait → DISMISSED by *tooling*: "review-wait-expired" · 424 ms|🏁 run end · succeeded · exit 0'
 
 echo "-- the agent's own description leads the line, and a command reads without its boilerplate --"
-cat > "$rigTmp/lines.intent" <<'RIG_INTENT_EOF'
-2030-01-01T00:07:00Z TOOL execute cmd="DistroSystemContext --distro-from-source ; Require DistroAgentsTools ; Distro DistroAgentsItems --get-board-item magic-tester task-x.md" -> ok 30B/2L 64ms | "Reading the task item"
-2030-01-01T00:07:01Z TOOL execute cmd="DistroSystemContext --distro-from-source ; Require DistroAgentsTools ; Distro DistroAgentsKnowledge --member-help magic-tester" -> ok 30B/2L 60ms
-2030-01-01T00:07:02Z TOOL mcp__myx_distro__Skill name=magic-team file=magic-team.armed.md -> ok 5701B/66L 49ms | "Checking the board rules"
-2030-01-01T00:07:03Z TOOL Agent agent=keeper-myx -> ok 200B/5L 3.0s | "Spawn the README keeper"
-2030-01-01T00:07:03Z SPAWN agent=keeper-myx
-> SESSION_ID=7f12abcd-0000-4000-8000-000000000009
-> STATUS=started
-2030-01-01T00:07:04Z TOOL SendMessage to=human-owner message="Blocked on the registry, need your call." -> error "ERROR: the send failed (rc=1) and nothing was posted." 60B/1L 66ms | "Ask the owner"
-2030-01-01T00:07:05Z TOOL SendMessage to=human-owner message="from the line" -> ok 10B/1L 1.2s
-2030-01-01T00:07:05Z MSG-OUT to=human-owner
->
-> First real line of the body.
-> second line
-2030-01-01T00:07:06Z TOOL TodoWrite args=120B -> ok 10B/1L 2ms | "Writing the tests"
-2030-01-01T00:07:07Z TOOL execute cmd="DistroSystemContext --distro-from-source" -> ok 1B/1L 5ms
-RIG_INTENT_EOF
+LC_ALL=C grep -v '^## ' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/event-track-post.intent.lines" > "$rigTmp/lines.intent" || rigRefuse "a fixture is missing from the package: sh-test/check-fixtures/event-track-post.intent.lines"
 rigRender feed "$rigTmp/k-intent" "$rigTmp/lines.intent"
 ## Each wanted line and how often the post holds it, from one pass: the post first, then the list.
-awk 'FILENAME != "-" { seenCount[$0]++ ; next ; } $0 != "" { print seenCount[$0] + 0 "\t" $0 ; }' "$rigTmp/k-intent"/?????? - > "$rigTmp/want.intent" <<'RIG_INTENT_WANT_EOF' || rigRefuse "the intent post could not be read"
+awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostWantCount.awk" "$rigTmp/k-intent"/?????? - > "$rigTmp/want.intent" <<'RIG_INTENT_WANT_EOF' || rigRefuse "the intent post could not be read"
 💻 Reading the task item — execute `DistroAgentsItems --get-board-item magic-tester task-x.md` → exit 0 · 64 ms
 💻 execute `DistroAgentsKnowledge --member-help magic-tester` → exit 0 · 60 ms
 📚 Checking the board rules — Skill `magic-team` · `magic-team.armed.md` → 5.6 KB
@@ -559,13 +376,7 @@ for rigName in $rigFloorNames ; do
 done
 rigRender feed "$rigTmp/k-every" "$rigTmp/lines.every"
 rigAssert "every tool's line leads with its own description (read from the floor, so never vacuous)" \
-	"$( RIG_NAMES="$rigFloorNames" awk '
-		BEGIN { nameCount = split( ENVIRON["RIG_NAMES"], toolName ) ; }
-		{ for ( nameNo = 1 ; nameNo <= nameCount ; nameNo++ ) { if ( index( $0, "Intent for " toolName[nameNo] " — " ) > 0 ) { lineCount[nameNo]++ ; } ; } ; }
-		END {
-			for ( nameNo = 1 ; nameNo <= nameCount ; nameNo++ ) { if ( lineCount[nameNo] == 1 ) { ledCount++ ; } else { print "        not led: " toolName[nameNo] > "/dev/stderr" ; } ; }
-			print ledCount + 0 ;
-		}' "$rigTmp/k-every"/?????? ):$( [ "$rigEveryTotal" -gt 20 ] && echo floor-read )" "$rigEveryTotal:floor-read"
+	"$( RIG_NAMES="$rigFloorNames" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostToolLed.awk" "$rigTmp/k-every"/?????? ):$( [ "$rigEveryTotal" -gt 20 ] && echo floor-read )" "$rigEveryTotal:floor-read"
 rigAssert "and the model's text before the call is on none of them" "$( awk '/RIG model text/ { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-every"/?????? )" 0
 rigAssert "a read line, exactly: the description, then the tool" "$( awk '$0 == "📖 Intent for Read — Read → 10 B" { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-every"/?????? )" 1
 : > "$rigTmp/lines.todo"
@@ -581,41 +392,10 @@ rigAssert "and the model's text before the call is on neither" "$( awk '/RIG mod
 
 echo "-- a Wait says how it resolved, from whom, and what it waited on where that changed --"
 
-cat > "$rigTmp/lines.wait" <<'RIG_WAIT_EOF'
-2030-01-01T00:08:00Z TOOL Wait sources="slack:magic-team ask:2dc1d732-8ee1-4438-94e7-9d8148c8e71b" -> ok 900B/12L 30.0s
-2030-01-01T00:08:00Z WAIT-RESULT
-> WAIT-RESULT: RECEIVED
-> # sources: slack:magic-team ask:2dc1d732-8ee1-4438-94e7-9d8148c8e71b
-> # --- what that source holds now follows ---
-> 1791523076.323569 | U0BOT | [sender: magic-devops] :wrench: *_magic-devops_* → @here. Handback  the &lt;b&gt; check, see <https://example.invalid/x|the board>
-> more text of it
-> 1791523076.325939 | U0BOT | [sender: magic-architect] *_magic-architect_* @magic-architect → @here. armed
-> # --- end ---
-2030-01-01T00:08:01Z TOOL Wait mode=continue -> ok 900B/12L 10.0s
-2030-01-01T00:08:01Z WAIT-RESULT
-> WAIT-RESULT: RECEIVED
-> # sources: slack:magic-team ask:2dc1d732-8ee1-4438-94e7-9d8148c8e71b
-> 1791523580.607129 | U0RIGOWNER | 
-> 1. recheck
-> # --- pending reply 2dc1d732, as the asking call would take it ---
-> ASK-RESULT: RECEIVED
-> VERDICT: YES
-2030-01-01T00:08:02Z TOOL Wait sources="slack:CRIG:1791524417.723279:conversation slack:DRIG:1791524417.723279" -> ok 60B/1L 5.0s
-2030-01-01T00:08:02Z WAIT-RESULT
-> WAIT-RESULT: TIMEOUT (5s) NEXT: Wait mode=continue
-2030-01-01T00:08:03Z TOOL Wait -> ok 200B/3L 1.0s
-2030-01-01T00:08:03Z DISMISSED
-> WAIT-RESULT: DISMISSED
-> WAIT-DISMISSED-BY: CRIG:1791525000.000100
-> 1791525000.000100 | U0BOT | [sender: magic-coordinator] DISMISSED
-2030-01-01T00:08:04Z TOOL Wait -> ok 200B/3L 1.0s
-2030-01-01T00:08:04Z DISMISSED
-> WAIT-RESULT: DISMISSED
-> WAIT-DISMISSED-BY: tooling (review-wait-expired: no verdict within 3600s)
-RIG_WAIT_EOF
+LC_ALL=C grep -v '^## ' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/event-track-post.wait.lines" > "$rigTmp/lines.wait" || rigRefuse "a fixture is missing from the package: sh-test/check-fixtures/event-track-post.wait.lines"
 rigRender feed "$rigTmp/k-wait" "$rigTmp/lines.wait"
 ## Each wanted line and how often the post holds it, from one pass: the post first, then the list.
-awk 'FILENAME != "-" { seenCount[$0]++ ; next ; } $0 != "" { print seenCount[$0] + 0 "\t" $0 ; }' "$rigTmp/k-wait"/?????? - > "$rigTmp/want.wait" <<'RIG_WAIT_WANT_EOF' || rigRefuse "the wait post could not be read"
+awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostWantCount.awk" "$rigTmp/k-wait"/?????? - > "$rigTmp/want.wait" <<'RIG_WAIT_WANT_EOF' || rigRefuse "the wait post could not be read"
 ⏳ Wait → RECEIVED from *magic-devops*: "Handback  the &lt;b&gt; check, see the board" (+1 more) · on: magic-team, ask:2dc1d732 · 30.0 s
 ⏳ Wait → answered YES from *human-owner*: "1. recheck" · 10.0 s
 ⏳ Wait → TIMEOUT 5 s · on: +thread +DM reply −magic-team −ask:2dc1d732 · 5.0 s
@@ -653,12 +433,12 @@ done
 echo "-- Slack's limits hold, fixed in code, and nothing is cut inside a line or a date token --"
 
 ## A file's characters as Slack counts them (UTF-16), its last newline not part of the text.
-rigChars(){ LC_ALL=C awk '{ lineText = $0 ; gsub( /[\200-\277]/, "", lineText ) ; astralCount = gsub( /[\360-\367]/, "", lineText ) ; charCount += length( lineText ) + 2 * astralCount + 1 ; } END { print charCount - 1 ; }' "$1" ; }
-rigOpsOf(){ LC_ALL=C awk '{ restText = $0 ; while ( match( restText, /(file-number|rig-item)-[0-9]+/ ) ) { markName = substr( restText, RSTART, RLENGTH ) ; restText = substr( restText, RSTART + RLENGTH ) ; markPrefix = ( index( markName, "rig-item-" ) == 1 ? "v" : "" ) ; sub( /^.*-0*/, "", markName ) ; printf "%s%s ", markPrefix, markName ; } ; }' "$@" ; }
+rigChars(){ LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostChars.awk" "$1" ; }
+rigOpsOf(){ LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostOpsOf.awk" "$@" ; }
 rigLongCount=300
 ## Long file names: a line shows a path by its file name alone, and the plain text must need more than two posts of 8192 characters.
-awk -v lineTotal="$rigLongCount" 'BEGIN { for ( lineNo = 1 ; lineNo <= lineTotal ; lineNo++ ) { printf "2030-01-01T00:%02d:%02dZ TOOL Read path=/a/long/enough/path/file-number-%03d-named-long-enough-for-three-plain-text-posts.md -> ok 10B/1L 1ms\n", 5 + int( lineNo / 60 ), lineNo % 60, lineNo ; if ( lineNo % 25 == 0 ) { printf "2030-01-01T00:%02d:%02dZ VERDICT item=rig-item-%03d by=magic-tester text=\"accepted\"\n", 5 + int( lineNo / 60 ), lineNo % 60, lineNo ; } ; } ; }' > "$rigTmp/lines.long"
-rigLongOps="$( awk -v lineTotal="$rigLongCount" 'BEGIN { for ( lineNo = 1 ; lineNo <= lineTotal ; lineNo++ ) { printf "%d ", lineNo ; if ( lineNo % 25 == 0 ) { printf "v%d ", lineNo ; } ; } ; }' )"
+awk -v lineTotal="$rigLongCount" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostLinesLong.awk" > "$rigTmp/lines.long"
+rigLongOps="$( awk -v lineTotal="$rigLongCount" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostLongOps.awk" )"
 rigRender feed "$rigTmp/k-long" "$rigTmp/lines.long"
 rigAssert "300 operations in 24 runs of a subject are one post: 24 boxes, 48 blocks with their sections, within the 50" \
 	"$( find "$rigTmp/k-long" -maxdepth 1 -name '*.blocks' | grep -c . ):$( rigFlat "$rigTmp/k-long/000001.blocks" | LC_ALL=C grep -c -x -E 'blocks\.[0-9]+\.type=container' ):$( rigFlat "$rigTmp/k-long/000001.blocks" | LC_ALL=C grep -c -E '^blocks\.[0-9]+(\.child_blocks\.[0-9]+)?\.type=' )" 1:24:48
@@ -667,7 +447,7 @@ rigAssert "and nothing else: one line per operation, besides the box titles" \
 	"$( awk '! /^BOX / { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/k-long"/?????? )" "$(( rigLongCount + rigLongCount / 25 ))"
 
 echo "-- a section's text is at most 3000 characters: a long block has further sections, cut between lines --"
-awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 200 ; lineNo++ ) { printf "2030-01-01T01:%02d:%02dZ TOOL Read path=/a/long/enough/path/file-number-%03d.md -> ok 10B/1L 1ms\n", int( lineNo / 60 ), lineNo % 60, lineNo ; } ; }' > "$rigTmp/lines.sect"
+awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostLinesSect.awk" > "$rigTmp/lines.sect"
 rigRender feed "$rigTmp/k-sect" "$rigTmp/lines.sect"
 rigSectMax="$( rigTextMax "$rigTmp/k-sect/000001.blocks" section )"
 rigAssert "200 lines of one member, about 7400 characters: one post, one box, three sections" \
@@ -678,7 +458,7 @@ rigAssert "never cut inside a line: every line of every section is whole, in ord
 	"$( LC_ALL=C grep -c -x -E '📖 Read `file-number-[0-9]{3}\.md` → 10 B' "$rigTmp/k-sect/000001" ):$( rigOpsOf "$rigTmp/k-sect/000001" )" "200:$( printf '%s ' {1..200} )"
 rigAssert "the box's one date is its first line's" "$( LC_ALL=C sed -n 1p "$rigTmp/k-sect/000001" )" 'BOX [bust_in_silhouette] magic-tester | <!date^1893459601^{date_short_pretty} at {time}|2030-01-01 01:00 UTC>'
 ## Characters, not bytes: lines of two-byte letters, under Slack's section limit in characters and over it in bytes.
-rigWideLine="housekeeping: $( LC_ALL=C awk 'BEGIN { for ( charNo = 1 ; charNo <= 60 ; charNo++ ) { printf "\321\217" ; } ; }' )"
+rigWideLine="housekeeping: $( printf '\321\217%.0s' {1..60} )"
 for rigLineNo in {1..30} ; do printf '%s\n' "$rigWideLine" ; done > "$rigTmp/lines.wide"
 rigRender feed "$rigTmp/k-wide" "$rigTmp/lines.wide"
 rigAssert "counted in characters: over 3000 bytes and under 3000 characters is one section" \
@@ -700,7 +480,7 @@ rigAssert "control: 160 such lines, over 8192 characters, are two plain-text pos
 
 echo "-- a date token is never cut in two: it goes whole, or not at all --"
 rigToken='<!date^1893456000^{date_num} {time}|2030-01-01 00:00 UTC>'
-rigPad="$( awk 'BEGIN { for ( charNo = 1 ; charNo <= 2950 ; charNo++ ) { printf "x" ; } ; }' )"
+printf -v rigPad '%2950s' '' ; rigPad="${rigPad// /x}"
 rigRender notice "$rigTmp/k-cut" /dev/null what="$rigPad $rigToken and a tail"
 rigAssert "a line over 3000 characters is cut, with its ellipsis, before a token the cut would fall inside" \
 	"$( [ "$( rigTextMax "$rigTmp/k-cut/000001.blocks" section )" -le 3000 ] && printf within || printf over ):$( LC_ALL=C sed -n 2p "$rigTmp/k-cut/000001" | grep -c -e '<!date' -e '!date' -e 'UTC' ):$( LC_ALL=C sed -n 2p "$rigTmp/k-cut/000001" | grep -c 'x …$' )" within:0:1
@@ -709,19 +489,19 @@ rigAssert "control: a token that ends before the cut stays whole, and the cut co
 	"$( [ "$( rigTextMax "$rigTmp/k-cut/000001.blocks" section )" -le 3000 ] && printf within || printf over ):$( LC_ALL=C sed -n 2p "$rigTmp/k-cut/000001" | grep -c -F "$rigToken and a tail x" ):$( LC_ALL=C sed -n 2p "$rigTmp/k-cut/000001" | grep -c '…$' )" within:1:1
 
 echo "-- a box has at most 10 children: a longer block goes on in a further box with the same title --"
-awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 1000 ; lineNo++ ) { printf "2030-01-01T%02d:%02d:%02dZ TOOL Read path=/a/long/enough/path/file-number-%04d.md -> ok 10B/1L 1ms\n", 2 + int( lineNo / 3600 ), int( lineNo / 60 ) % 60, lineNo % 60, lineNo ; } ; }' > "$rigTmp/lines.kids"
+awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostLinesKids.awk" > "$rigTmp/lines.kids"
 rigRender feed "$rigTmp/k-kids" "$rigTmp/lines.kids"
 rigAssert "1000 lines of one member, 13 sections: one post, two boxes, 10 children in the first and the rest in the second" \
 	"$( find "$rigTmp/k-kids" -maxdepth 1 -name '*.blocks' | grep -c . ):$( rigFlat "$rigTmp/k-kids/000001.blocks" | LC_ALL=C awk 'sub( /^blocks\.[0-9]*\.child_blocks=\[/, "" ) { printf "%s ", $0 ; }' ):$( rigFlat "$rigTmp/k-kids/000001.blocks" | LC_ALL=C grep -c -E '^blocks\.[0-9]+(\.child_blocks\.[0-9]+)?\.type=' )" "1:10 3 :15"
 rigAssert "the further box has the same title" "$( rigTitle "$rigTmp/k-kids/000001.blocks" 1 )" "$( rigTitle "$rigTmp/k-kids/000001.blocks" 0 )"
 rigAssert "and its subtitle is one date, the time of its own first line" \
-	"$( awk '/^BOX / { boxCount++ ; if ( boxCount == 2 ) { dateAt = $0 ; sub( /.*<!date\^/, "", dateAt ) ; sub( /\^.*/, "", dateAt ) ; wantLine = 1 ; } ; next ; } wantLine { lineNo = $0 ; sub( /.*file-number-0*/, "", lineNo ) ; sub( /\.md.*/, "", lineNo ) ; print ( dateAt == 1893463200 + lineNo ? "its own first line" : "not: " dateAt " for line " lineNo ) ; wantLine = 0 ; }' "$rigTmp/k-kids/000001" )" 'its own first line'
+	"$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostKidsDate.awk" "$rigTmp/k-kids/000001" )" 'its own first line'
 rigAssert "no section over 3000 characters, every line whole, in order, once" \
 	"$( [ "$( rigTextMax "$rigTmp/k-kids/000001.blocks" section )" -le 3000 ] && printf within || printf over ):$( rigOpsOf "$rigTmp/k-kids/000001" | cksum )" "within:$( printf '%s ' {1..1000} | cksum )"
 
 echo "-- a post has at most 50 blocks, a box's children counted too: what is beyond goes in the next post --"
 rigManyCount=60
-awk -v lineTotal="$rigManyCount" 'BEGIN { for ( lineNo = 1 ; lineNo <= lineTotal ; lineNo++ ) { printf "2030-01-01T03:%02d:%02dZ TOOL Read path=/a/long/enough/path/file-number-%03d.md -> ok 10B/1L 1ms\n", int( lineNo / 60 ), lineNo % 60, lineNo ; printf "2030-01-01T03:%02d:%02dZ VERDICT item=rig-item-%03d by=magic-tester text=\"accepted\"\n", int( lineNo / 60 ), lineNo % 60, lineNo ; } ; }' > "$rigTmp/lines.many"
+awk -v lineTotal="$rigManyCount" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostLinesMany.awk" > "$rigTmp/lines.many"
 rigRender feed "$rigTmp/k-many" "$rigTmp/lines.many"
 rigAssert "120 runs of a subject, 240 blocks: five posts, none over 50 blocks, each full but the last" \
 	"$( find "$rigTmp/k-many" -maxdepth 1 -name '*.blocks' | grep -c . ):$( for rigCheckPost in "$rigTmp/k-many"/*.blocks ; do printf '%s ' "$( rigFlat "$rigCheckPost" | LC_ALL=C grep -c -E '^blocks\.[0-9]+(\.child_blocks\.[0-9]+)?\.type=' )" ; done )" "5:50 50 50 50 40 "
@@ -729,7 +509,7 @@ rigAssert "children are counted: 25 boxes and their 25 sections fill a post" \
 	"$( rigFlat "$rigTmp/k-many/000001.blocks" | LC_ALL=C grep -c -x -E 'blocks\.[0-9]+\.type=container' ):$( rigFlat "$rigTmp/k-many/000001.blocks" | LC_ALL=C grep -c -E '^blocks\.[0-9]+\.child_blocks\.[0-9]+\.type=' )" 25:25
 rigAssert "a post is cut between boxes: each opens with a box, and none is anything but boxes" \
 	"$( for rigCheckPost in "$rigTmp/k-many"/?????? ; do IFS= read -r rigFirstLine < "$rigCheckPost" ; printf '%s ' "${rigFirstLine:0:3}" ; rigShape "$rigCheckPost.blocks" | LC_ALL=C tr '\n' ' ' ; done )" 'BOX 0:0:0:0:0 BOX 0:0:0:0:0 BOX 0:0:0:0:0 BOX 0:0:0:0:0 BOX 0:0:0:0:0 '
-rigAssert "the operations over the posts are every one given, in order, once" "$( rigOpsOf "$rigTmp/k-many"/?????? )" "$( awk -v lineTotal="$rigManyCount" 'BEGIN { for ( lineNo = 1 ; lineNo <= lineTotal ; lineNo++ ) { printf "%d v%d ", lineNo, lineNo ; } ; }' )"
+rigAssert "the operations over the posts are every one given, in order, once" "$( rigOpsOf "$rigTmp/k-many"/?????? )" "$( awk -v lineTotal="$rigManyCount" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostManyOps.awk" )"
 rigAssert "each post carries its own short text, none empty" \
 	"$(< "$rigTmp/k-many/000001.text" ):$(< "$rigTmp/k-many/000005.text" ):$( for rigCheckPost in "$rigTmp/k-many"/*.text ; do [ -s "$rigCheckPost" ] || printf 'empty ' ; done )" \
 	'magic-tester, magic-tester (run abcdef01) · 25 lines:magic-tester, magic-tester (run abcdef01) · 20 lines:'
@@ -848,51 +628,7 @@ echo "-- the op posts through the shared Slack call, offline --"
 mkdir -p "$rigTmp/bin" "$rigTmp/ws/.local/.agents" "$rigTmp/data" "$rigTmp/home" "$rigTmp/scenario"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\nSLACK_BOT_TOKEN=rig-not-a-token\n' > "$rigTmp/ws/.local/.agents/magic-team.agent.env"
 ## A Slack-shaped curl: logs calls and bodies; scenario files make it rate-limit or refuse.
-cat > "$rigTmp/bin/curl" <<'RIGEOF'
-#!/usr/bin/env bash
-set -u
-cat > /dev/null
-rigMethod="no-method" rigBody="" rigHeaders="" rigPrev=""
-for rigArg in "$@" ; do
-	case "$rigPrev" in -D) rigHeaders="$rigArg" ;; esac
-	case "$rigArg" in
-		https://slack.com/api/*) rigMethod="${rigArg#https://slack.com/api/}" ;;
-		http://*|https://*) rigMethod="url:$rigArg" ;;
-		@-) ;;
-		@*) rigBody="${rigArg#@}" ;;
-	esac
-	rigPrev="$rigArg"
-done
-printf '%s\n' "$rigMethod" >> "$RIG_SCENARIO/calls"
-if [ -f "$RIG_SCENARIO/ratelimit-once" ] || { [ -f "$RIG_SCENARIO/ratelimit-call" ] && [ "$(< "$RIG_SCENARIO/ratelimit-call" )" = "$( awk 'END { print NR ; }' "$RIG_SCENARIO/calls" )" ] ; } ; then
-	rm -f "$RIG_SCENARIO/ratelimit-once"
-	[ -z "$rigHeaders" ] || printf 'HTTP/2 429\r\nretry-after: 1\r\n\r\n' > "$rigHeaders"
-	printf '{"ok":false,"error":"ratelimited"}\n'
-	exit 0
-fi
-[ -z "$rigHeaders" ] || printf 'HTTP/2 200\r\n\r\n' > "$rigHeaders"
-case "$rigMethod" in
-	chat.postMessage|chat.update)
-		rigKind="text"
-		[ -z "$rigBody" ] || ! grep -q -F '"blocks":[' "$rigBody" || rigKind="blocks"
-		printf '%s\n' "$rigKind" >> "$RIG_SCENARIO/kinds"
-		if [ -f "$RIG_SCENARIO/refuse" ] ; then printf '{"ok":false,"error":"channel_not_found"}\n' ; exit 0 ; fi
-		if [ "$rigKind" = "blocks" ] && [ -f "$RIG_SCENARIO/refuse-blocks" ] ; then printf '{"ok":false,"error":"invalid_blocks"}\n' ; exit 0 ; fi
-		if [ "$rigKind" = "blocks" ] && [ -f "$RIG_SCENARIO/refuse-blocks-pointer" ] ; then
-			printf '{"ok":false,"error":"invalid_arguments","response_metadata":{"messages":["[ERROR] unsupported type: container [json-pointer:/blocks/0/type]"]}}\n' ; exit 0
-		fi
-		if [ "$rigKind" = "text" ] && [ -f "$RIG_SCENARIO/refuse-text" ] ; then printf '{"ok":false,"error":"channel_not_found"}\n' ; exit 0 ; fi
-		rigPostNo=0
-		[ ! -f "$RIG_SCENARIO/posts" ] || IFS= read -r rigPostNo < "$RIG_SCENARIO/posts" || :
-		rigPostNo=$(( rigPostNo + 1 ))
-		printf '%s' "$rigPostNo" > "$RIG_SCENARIO/posts"
-		[ -z "$rigBody" ] || cp "$rigBody" "$RIG_SCENARIO/post.$rigPostNo"
-		printf '{"ok":true,"channel":"CRIGTRACK","ts":"1700000001.%06d","message":{"ts":"1700000001.%06d"}}\n' "$(( 100 + rigPostNo ))" "$(( 100 + rigPostNo ))"
-	;;
-	*) printf '{"ok":false,"error":"rig_unhandled"}\n' ;;
-esac
-RIGEOF
-chmod +x "$rigTmp/bin/curl"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/event-track-post.curl.stub.sh" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse "could not install the fake curl"
 ## The op's sleep is short, not none, so locks still yield; pacing is asserted below with its own clock.
 mkdir -p "$rigTmp/opsleep"
 printf '%s\n' '#!/usr/bin/env bash' '/bin/sleep 0.05' > "$rigTmp/opsleep/sleep"
@@ -924,24 +660,7 @@ rigPush(){
 	env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:$rigTmp/opsleep:/usr/bin:/bin:/usr/sbin:/sbin" \
 		MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigTmp/data" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigTmp/skills" RIG_SCENARIO="$rigTmp/scenario" RIG_TMP="$rigTmp" \
-		bash -c '
-			case "$MMDAPP" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: MMDAPP outside the rig tree" >&2 ; exit 99 ;; esac
-			case "$( command -v curl )" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: curl is not the rig fake" >&2 ; exit 99 ;; esac
-			cd "$MMDAPP" || exit 99
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SessionComms.include || exit 99
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.CommsCache.include || exit 99
-			## A post the writer holds back goes in a later pass, so passes repeat until no outbox holds one.
-			pushRound=0
-			while [ "$pushRound" -lt 60 ] ; do
-				AgentsToolsCommsCachePushAll "$( date +%s )"
-				pushLeft=""
-				for pushOut in "$MMDAPP/.local/cache/comms"/*/*/outbox.pushing.txt "$MMDAPP/.local/cache/comms"/*/*/outbox.messages.txt ; do
-					[ ! -s "$pushOut" ] || pushLeft=yes
-				done
-				[ -n "$pushLeft" ] || break
-				/bin/sleep 1 ; pushRound=$(( pushRound + 1 ))
-			done
-		' >> "$rigTmp/push.out" 2>> "$rigTmp/push.err"
+		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/event-track-post.push.sh" >> "$rigTmp/push.out" 2>> "$rigTmp/push.err"
 }
 rigReset(){ rm -f "$rigTmp/scenario"/* ; rm -rf "$rigTmp/ws/.local/agents/event-track-send" ; }
 rigCalls(){ [ -f "$rigTmp/scenario/calls" ] || { printf 0 ; return 0 ; } ; grep -c -x -F "$1" "$rigTmp/scenario/calls" || : ; }
@@ -1036,7 +755,7 @@ rigAssert "the text sent is the plain-text rendering: the member's header with i
 rigAssert "a warning says so, naming the post and Slack's error" \
 	"$( grep -c '^⚠️ WARNING: .*--intern-op-event-track-post: Slack refused the blocks of the feed post, part 1 of 1 (invalid_blocks), so it goes as plain text instead' "$rigTmp/op.err" ):$( grep -c '⛔ ERROR: .*--intern-op-event-track-post' "$rigTmp/op.err" )" 1:0
 rigAssert "the post is reported and logged as sent, as text" \
-	"$( grep -c -x -e 'SENT_MESSAGE_TS=1700000001.000101' "$rigTmp/op.err" ):$( rigLog | awk -F'\t' -v logFrom="$rigLogBefore" 'NR > logFrom && $6 == "ok" && index( $7, "posted as text" ) > 0 { matchCount++ ; } NR > logFrom && $6 == "failed" { failedCount++ ; } END { print matchCount + 0 ":" failedCount + 0 ; }' )" 1:1:0
+	"$( grep -c -x -e 'SENT_MESSAGE_TS=1700000001.000101' "$rigTmp/op.err" ):$( rigLog | awk -F'\t' -v logFrom="$rigLogBefore" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostTextOutcomes.awk" )" 1:1:0
 rigAssert "the log row says which part of how many it was, and how many lines the window held" \
 	"$( rigLog | awk -F'\t' -v logFrom="$rigLogBefore" 'NR > logFrom && $6 == "ok" && index( $7, " part 1 of 1 lines=2 ts=" ) > 0 { matchCount++ ; } END { print matchCount + 0 ; }' )" 1
 rigReset
@@ -1207,10 +926,7 @@ rigAssert "an op's post lands in its channel's outbox and notes the window it ma
 
 rigReset
 rigOutBurst(){ ## marker letter -> its lines: a member's box, then the run's, so a post reaches Slack's block limit
-	awk -v partName="$1" 'BEGIN { for ( lineNo = 1 ; lineNo <= 20 ; lineNo++ ) {
-		printf "2030-01-01T04:%02d:%02dZ TOOL Read path=/a/collect/part-%s-%03d.md -> ok 10B/1L 1ms\n", int( lineNo / 60 ), lineNo % 60, partName, lineNo ;
-		printf "2030-01-01T04:%02d:%02dZ VERDICT item=rev-%s-%03d by=magic-tester text=\"accepted\"\n", int( lineNo / 60 ), lineNo % 60, partName, lineNo ;
-	} ; }'
+	awk -v partName="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostLinesBurst.awk"
 }
 rigOutBurst A > "$rigTmp/outbox.big-a"
 rigOutBurst B > "$rigTmp/outbox.big-b"
@@ -1222,7 +938,7 @@ rigAssert "the queued burst and the op's own are collected into one stream, cut 
 	"$rigOpRc:$( [ "$rigOutPosts" -gt 1 ] && printf several || printf one ):$( grep -c -x 'blocks' "$rigTmp/scenario/kinds" )" "0:several:$rigOutPosts"
 rigAssert "nothing is lost or reordered: the queued burst's lines first, then the op's, each once, in order" \
 	"$( for rigCollectNo in $( [ "$rigOutPosts" -le 0 ] || seq 1 "$rigOutPosts" ) ; do LC_ALL=C grep -o -E '(part|rev)-[AB]-[0-9]+' "$rigTmp/scenario/post.$rigCollectNo" | awk '! markerSeen[$0]++' ; done | LC_ALL=C tr '\n' ' ' )" \
-	"$( awk 'BEGIN { for ( partNo = 1 ; partNo <= 2 ; partNo++ ) { partName = ( partNo == 1 ? "A" : "B" ) ; for ( lineNo = 1 ; lineNo <= 20 ; lineNo++ ) { printf "part-%s-%03d rev-%s-%03d ", partName, lineNo, partName, lineNo ; } ; } ; }' )"
+	"$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostBurstOps.awk" )"
 rigAssert "every post of the collected stream still names the member it is about in its text and boxes" \
 	"$( LC_ALL=C grep -h -c -F '"sender":"magic-tester"' "$rigTmp/scenario"/post.[0-9]* | awk '! countSeen[$0]++ { printf "%s ", $0 ; }' ):$( LC_ALL=C grep -h -c -F 'magic-tester' "$rigTmp/scenario"/post.[0-9]* | awk '{ namedWord = ( $1 >= 1 ? "named" : "missing" ) ; if ( ! wordSeen[namedWord]++ ) { printf "%s ", namedWord ; } ; }' )" "1 :named "
 rigAssert "and the sender is the bot, as every tracking post's is" \
@@ -1235,7 +951,7 @@ rigOp "$rigTmp/outbox.small" --intern-op-event-track-post magic-tester event-tra
 rigAssert "a notice with fields queued by one member and a feed line posted by another go as one message" \
 	"$rigOpRc:$( rigPostNo )" "0:1"
 rigAssert "both members are named in it, the one queued first before the other" \
-	"$( awk '{ developerAt = index( $0, "magic-developer" ) ; testerAt = index( $0, "magic-tester" ) ; if ( developerAt ) { developerLines++ ; } ; if ( testerAt ) { testerLines++ ; } ; orderWord = ( developerAt > 0 && testerAt > developerAt ? "in-order" : "out-of-order" ) ; } END { print developerLines + 0 ":" testerLines + 0 ":" orderWord ; }' "$rigTmp/scenario/post.1" )" "1:1:in-order"
+	"$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostMemberOrder.awk" "$rigTmp/scenario/post.1" )" "1:1:in-order"
 rigAssert "the sender is the bot, and the post is logged once as sent" \
 	"$( rigLog | awk -F'\t' -v logFrom="$rigLogBefore" 'NR > logFrom && $6 == "ok" && $5 == "bot" { matchCount++ ; } END { print matchCount + 0 ; }' )" "1"
 echo "-- a spawn announces itself once, resolved first; what comes later is a reply --"
@@ -1350,10 +1066,10 @@ rigAssert "the thread has one record, keyed by the session's id: the joiner has 
 rigAssert "both spawn records name that one thread" \
 	"$( LC_ALL=C grep -h '^agent-log-thread: ' "$rigTmp/ws/.local/agents/spawned/$rigCow/$rigCow.spawn.md" "$rigTmp/ws/.local/agents/spawned/$rigCow/$rigJoiner.spawn.md" | LC_ALL=C sort -u )" "agent-log-thread: CRIGTRACK:$rigCowThread"
 rigAssert "the first post: the session's box holds its id and who started it, and nothing of a run -- no CLI, tier or host is the session's" \
-	"$( rigBoxes "$rigTmp/scenario/post.1" | awk 'NR > 1 && /^BOX / { pastFirst = 1 ; } ! pastFirst { print ; }' | rigMask | LC_ALL=C tr '\n' '|' )" \
+	"$( rigBoxes "$rigTmp/scenario/post.1" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostFirstBox.awk" | rigMask | LC_ALL=C tr '\n' '|' )" \
 	"BOX [thread] session \`${rigCow:0:8}\` | <date {ago}>|🚀 session start — by *magic-coordinator*|"
 rigAssert "the starter's own start entry is the second box of that post: its member, its run, its CLI and how it runs" \
-	"$( rigBoxes "$rigTmp/scenario/post.1" | awk '/^BOX / { boxNo++ ; } boxNo == 2 && ! /^~ / { print ; }' | rigMask | LC_ALL=C tr '\n' '|' )" \
+	"$( rigBoxes "$rigTmp/scenario/post.1" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostSecondBoxRun.awk" | rigMask | LC_ALL=C tr '\n' '|' )" \
 	"BOX [bust_in_silhouette] magic-coordinator (run \`${rigCow:0:8}\`) | <date {date_short_pretty} at {time}>|▶️ run start|🤖 rig-cli · runs: native · wait: true · dispatch: \`none\`|"
 rigAssert "the joiner's start entry, a reply: its own member, run, CLI and tier, the session it joined, and no session box" \
 	"$( rigBoxes "$rigTmp/scenario/post.3" | LC_ALL=C grep -v '^~ ' | rigMask | LC_ALL=C tr '\n' '|' )" \
@@ -1374,28 +1090,7 @@ rigFeedBefore="$( rigPostNo )"
 env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
 	MMDAPP="$rigTmp/ws" MDAT_DATA_ROOT="$rigTmp/data" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 	MDAT_SKILLSET_ROOT="$rigTmp/skills" RIG_SCENARIO="$rigTmp/scenario" RIG_TMP="$rigTmp" RIG_STARTER="$rigCow" RIG_JOINER="$rigJoiner" RIG_THREAD="CRIGTRACK:$rigCowThread" MDAT_SPAWN_PROXY_OWN_FEED=yes \
-	bash -c '
-		case "$MMDAPP" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: MMDAPP outside the rig tree" >&2 ; exit 99 ;; esac
-		case "$( command -v curl )" in "$RIG_TMP"/*) ;; *) echo "RIG-GUARD: curl is not the rig fake" >&2 ; exit 99 ;; esac
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || { echo "RIG-GUARD: the process helper of the rig is missing from the package" >&2 ; exit 99 ; }
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.EventTrackFeed.include || { echo "RIG-GUARD: the feed library does not load" >&2 ; exit 99 ; }
-		AgentsEventTrackFeedOpen "$RIG_STARTER" "$RIG_THREAD" ; AgentsEventTrackFeedOpen "$RIG_JOINER" "$RIG_THREAD"
-		AgentsEventTrackFeedRun "$RIG_STARTER" magic-coordinator "$RIG_THREAD" & feedStarter=$!
-		AgentsEventTrackFeedRun "$RIG_JOINER" magic-tester "$RIG_THREAD" & feedJoiner=$!
-		rigProcNote "$feedStarter" "$feedJoiner"
-		for lineNo in 1 2 3 4 ; do
-			printf "2030-01-01T00:20:0%sZ TOOL Read path=/a/starter-%s.md -> ok 10B/1L 1ms\n" "$lineNo" "$lineNo" | AgentsEventTrackFeedAppend "$RIG_STARTER"
-			printf "2030-01-01T00:20:0%sZ TOOL Read path=/b/joiner-%s.md -> ok 10B/1L 1ms\n" "$lineNo" "$lineNo" | AgentsEventTrackFeedAppend "$RIG_JOINER"
-			sleep 1
-		done
-		printf "2030-01-01T00:20:05Z MODEL model=rig-model-b service=scaleway host=api.rig.example\n" | AgentsEventTrackFeedAppend "$RIG_JOINER"
-		sleep 5
-		printf "2030-01-01T00:20:06Z RESTART n=1 summary=10B\n" | AgentsEventTrackFeedAppend "$RIG_JOINER"
-		printf "2030-01-01T00:20:07Z TOOL Read path=/a/starter-5.md -> ok 10B/1L 1ms\n" | AgentsEventTrackFeedAppend "$RIG_STARTER"
-		printf "2030-01-01T00:20:07Z TOOL Read path=/b/joiner-5.md -> ok 10B/1L 1ms\n" | AgentsEventTrackFeedAppend "$RIG_JOINER"
-		sleep 12
-		rigProcSignal TERM "$feedStarter" "$feedJoiner" || : ; wait "$feedStarter" "$feedJoiner" 2> /dev/null || :
-	' > "$rigTmp/feed.out" 2> "$rigTmp/feed.err"
+	bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/event-track-post.feed.sh" > "$rigTmp/feed.out" 2> "$rigTmp/feed.err"
 rigPush
 rigFeedPosts(){ ## -> the numbers of the posts the feed made
 	local feedNo feedTotal
@@ -1415,10 +1110,10 @@ rigAssert "each participant's own lines are all there, once, in its own order" "
 rigAssert "two participants' lines never share a post, so never a box" \
 	"$( for rigFeedNo in $( rigFeedPosts ) ; do grep -q -F 'starter-' "$rigTmp/scenario/post.$rigFeedNo" || continue ; grep -q -F 'joiner-' "$rigTmp/scenario/post.$rigFeedNo" || continue ; printf 'mixed:%s ' "$rigFeedNo" ; done )" ""
 rigAssert "each one's lines are in its own member's box" \
-	"$( for rigFeedNo in $( rigFeedPosts ) ; do rigBoxes "$rigTmp/scenario/post.$rigFeedNo" | awk '/^BOX / { boxName = $3 ; next ; } /starter-/ { print "starter:" boxName ; } /joiner-/ { print "joiner:" boxName ; }' ; done | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" \
+	"$( for rigFeedNo in $( rigFeedPosts ) ; do rigBoxes "$rigTmp/scenario/post.$rigFeedNo" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostFeedNames.awk" ; done | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' ' )" \
 	"joiner:magic-tester starter:magic-coordinator "
 rigAssert "the joiner's model line and its restart are shown as the joiner's run: a box naming its member and its own id" \
-	"$( for rigFeedNo in $( rigFeedPosts ) ; do rigBoxes "$rigTmp/scenario/post.$rigFeedNo" | rigMask | awk '/^BOX / { boxLine = $0 ; next ; } /^🤖 model/ || /^♻️ restart/ { print boxLine "|" $0 ; }' ; done | LC_ALL=C tr '\n' ';' )" \
+	"$( for rigFeedNo in $( rigFeedPosts ) ; do rigBoxes "$rigTmp/scenario/post.$rigFeedNo" | rigMask | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostFeedModelBox.awk" ; done | LC_ALL=C tr '\n' ';' )" \
 	"BOX [bust_in_silhouette] magic-tester (run \`${rigJoiner:0:8}\`) | <date {date_short_pretty} at {time}>|🤖 model \`rig-model-b\` · scaleway on api.rig.example;BOX [bust_in_silhouette] magic-tester (run \`${rigJoiner:0:8}\`) | <date {date_short_pretty} at {time}>|♻️ restart 1 · summary 10 B;"
 rigAssert "neither buffer keeps a line once its poster stopped" \
 	"$( cat "$rigTmp/ws/.local/agents/sessions/$rigCow/feed" "$rigTmp/ws/.local/agents/sessions/$rigCow/feed.posting" "$rigTmp/ws/.local/agents/sessions/$rigJoiner/feed" "$rigTmp/ws/.local/agents/sessions/$rigJoiner/feed.posting" 2> /dev/null | grep -c . ):$( [ -d "$rigTmp/ws/.local/agents/sessions/$rigCow" ] && [ -d "$rigTmp/ws/.local/agents/sessions/$rigJoiner" ] && printf present || printf absent )" 0:present
@@ -1505,7 +1200,7 @@ rigTaskDispatch="$( sed -n '/^DISPATCH_ITEM=/ { s///p ; q ; }' "$rigTmp/op.out" 
 rigTaskSession="$( sed -n '/^SESSION_ID=/ { s///p ; q ; }' "$rigTmp/op.out" )"
 [ -n "$rigTaskDispatch" ] || rigRefuse "the rig's spawn made no dispatch item: $( LC_ALL=C grep -m1 ERROR "$rigTmp/op.err" )"
 rigAssert "its start entry: the description on the first line, the task's title with both names, and the task's own text below" \
-	"$( rigBoxes "$rigTmp/scenario/post.1" | awk '/^BOX / { boxNo++ ; } boxNo == 2 && ++lineNo >= 2 && lineNo <= 4 { printf "%s|", $0 ; }' )" \
+	"$( rigBoxes "$rigTmp/scenario/post.1" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsEventTrackPostSecondBox.awk" )" \
 	"▶️ run start — fix the loader for the vars file|📋 Fix the vars loader · \`task-rig-start\` · \`${rigTaskDispatch%.md}\`|The loader drops a variable whose value holds an equals sign. It must keep the whole value! Add a check for it. Then run the suite?|"
 rigAssert "the description is kept on the dispatch record and on the spawn's record, and the session is titled by the document it was given" \
 	"$( cat "$rigTmp/data/board"/*/"$rigTaskDispatch" 2> /dev/null | grep -c -x -F 'description: fix the loader for the vars file' ):$( grep -c -x -F 'description: fix the loader for the vars file' "$rigTmp/ws/.local/agents/spawned/$rigTaskSession/$rigTaskSession.spawn.md" ):$( grep -c -x -F "session-comment: Fix the vars loader (${rigTaskSession:0:8})" "$rigTmp/ws/.local/agents/spawned/$rigTaskSession/$rigTaskSession.spawn.md" )" "1:1:1"

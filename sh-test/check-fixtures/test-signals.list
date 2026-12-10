@@ -37,7 +37,7 @@ questions/AgentsHarnessAskThreadCheck.test.sh|1|kill -TERM -- "-$askPid"|@probed
 questions/AgentsHarnessAskThreadCheck.test.sh|1|kill -KILL -- "-$askPid"|@probed
 questions/AgentsHarnessAskVerdictWordsCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
 questions/AgentsHarnessAskVerdictWordsCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
-harness/AgentsHarnessEscalationEdgeCheck.test.sh|2|kill "$rigGonePid"|@at-once
+harness/AgentsHarnessEscalationEdgeCheck.test.sh|1|kill "$gonePid"|@at-once
 harness/AgentsHarnessHookWatchdogCheck.test.sh|1|kill -TERM "$hookRunPid"|@text
 harness/AgentsHarnessPermissionCheck.test.sh|1|kill -TERM -- "-$rigAskPid"|@probed
 harness/AgentsHarnessPermissionCheck.test.sh|1|kill -KILL -- "-$rigAskPid"|@probed

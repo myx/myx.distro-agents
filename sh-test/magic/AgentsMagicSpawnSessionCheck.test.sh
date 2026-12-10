@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 ## --spawn-session: roster, routine selector, partitioned runs, their agent-less parent and the limit. Offline (MAGIC.md).
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigTest="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test"
@@ -387,7 +388,7 @@ rigRealDate="$( command -v date )" || rigRefuse "no date on PATH"
 mkdir -p "$rigTmp/held"
 printf '%s\n' '#!/usr/bin/env bash' \
 	'case "$*" in "-u +%Y%m%dT%H%M%SZ") echo 20300101T000000Z ; exit 0 ;; esac' \
-	"exec \"$rigRealDate\" \"\$@\"" > "$rigTmp/held/date"
+	"exec '$rigRealDate' "'"$@"' > "$rigTmp/held/date"
 chmod +x "$rigTmp/held/date"
 chmod -R u+w -- "$rigWs/.local/agents/spawned" 2>/dev/null ; rm -rf "$rigWs/.local/agents/spawned" "$rigData/board"
 mkdir -p "$rigData/board"

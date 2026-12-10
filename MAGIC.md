@@ -428,7 +428,7 @@ Maintainer notes for this package: what matters when you change the code, and th
 
 ## 15. Harness tools
 
-- `harness-tool-four-sites`: Each tool has four sites: the declaration in `harnessToolsJson` (`AgentsOpenAiChatWire.sh`), and in the core the announce arm, the dispatch arm and the function. `AgentsHarnessRunTool` refuses any top-level key the declaration does not name.
+- `harness-tool-four-sites`: Each tool has four sites: the declaration in `AgentsHarnessTools.json` (loaded into `harnessToolsJson`), and in the core the announce arm, the dispatch arm and the function. `AgentsHarnessRunTool` refuses any top-level key the declaration does not name.
 - `harness-tools-literal-gotchas`: The tools literal is one single-quoted bash string: an English possessive closes it (`HARNESS_PARSES`). A missing comma passes `bash -n` and fails only at the endpoint as a 400 (`HARNESS_TOOLS_JSON`).
 - `harness-bash-tool-watchdog`: The `Bash` watchdog `sleep` must redirect `>/dev/null`, or it holds the capture pipe for the whole timeout. Darwin has no `timeout` binary, so the shell watchdog is the live path.
 - `harness-to-resolver`: The sending and ask tools share one `to` resolver: named conversations, an id, `<channel>:<ts>`, `session-parent`, `session-current`, `client:<…>` (`client-*` members only) or a member name. An empty `to` is the session thread, resolved inside `--slack-send-message`. `ProposeApprove` never takes a thread.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the ThisSession tool (F7.2 of the refactorings epic): the one harness tool
 ## through which a running session asks of its own session, declared on the tool floor
-## (sh-lib/harness/AgentsOpenAiChatWire.sh) and dispatched by the harness to
+## (sh-lib/harness/AgentsHarnessTools.json) and dispatched by the harness to
 ## DistroAgentsSession.fn.sh. ONE tool, the operation as its argument, like the other subsystem
 ## tools: never a tool per operation, and no read, since every Wait already brings the thread's
 ## replies. Held, run and not read:
@@ -25,7 +25,7 @@ rigPackage="$rigOrigin/myx/myx.distro-agents"
 rigHere="$rigPackage/sh-lib"
 rigFixtures="$rigPackage/sh-test/check-fixtures"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigWire="$rigHere/harness/AgentsOpenAiChatWire.sh"
+rigWire="$rigHere/harness/AgentsHarnessTools.json"
 unset MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID MDAT_SESSION_THREAD MDAT_SPAWN_AGENT MDAT_SPAWN_SANDBOX_ROOT CLAUDE_CODE_SESSION_ID harnessSessionId harnessAgent
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1

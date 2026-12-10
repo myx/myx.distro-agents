@@ -2,6 +2,7 @@
 ## Behavioural check on `--manager-session-list [--active]`, run against a rig workspace built here: the rows byte for byte, the
 ## states and counters, the control thread's state, tokens, flags, the host name, the caller rule and the help pair.
 ## Offline: the rig's own `ps`, `uptime`, `hostname` and `curl` are first on PATH, and only the rig's tree is read or written.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -31,48 +32,11 @@ rigHost="$( hostname -s 2>/dev/null )" ; [ -n "$rigHost" ] || rigHost="unknown"
 ## The rig's `ps` answers the whole-host listing from the rig's own list; its `uptime` prints the rig's own load.
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
-cat > "$rigTmp/bin/ps" <<'RIGPS'
-#!/bin/sh
-case " $* " in
-	*" -A "*)
-		case "$*" in
-			*pid=*) cat "${0%/*}/../ps.list" 2> /dev/null ;;
-			*) sed 's/^[^ ]* //' "${0%/*}/../ps.list" 2> /dev/null ;;
-		esac
-		exit 0
-	;;
-esac
-exec "${0%/*}/ps.real" "$@"
-RIGPS
+cp "$rigPackage/sh-test/check-fixtures/manager-session-list.ps.stub.sh" "$rigTmp/bin/ps" || rigRefuse "the stand-in ps is missing from the package: sh-test/check-fixtures/manager-session-list.ps.stub.sh"
 printf '#!/bin/sh\ncat "${0%%/*}/../uptime.line" 2> /dev/null\n' > "$rigTmp/bin/uptime"
 ## The rig's `hostname`: `-f` is unresolved, localhost or slow as hostname.mode says, and counted in hostname.asked.
 rigRealTool hostname "$rigTmp/bin/hostname.real" || rigRefuse "no hostname on PATH to hand the short name to"
-cat > "$rigTmp/bin/hostname" <<'RIGHOSTNAME'
-#!/bin/sh
-rigHostnameDir="${0%/*}/.."
-case "$*" in
-	-s) exec "${0%/*}/hostname.real" -s ;;
-	-f)
-		echo asked >> "$rigHostnameDir/hostname.asked"
-		case "$( cat "$rigHostnameDir/hostname.mode" 2> /dev/null )" in
-			unresolved) echo "hostname: nodename nor servname provided, or not known" >&2 ; exit 1 ;;
-			localhost) echo localhost ; exit 0 ;;
-			slow)
-				trap 'echo ended >> "$rigHostnameDir/hostname.ended" ; exit 143' TERM
-				rigHostnameTurns=0
-				while [ ! -e "$rigHostnameDir/hostname.release" ] && [ "$rigHostnameTurns" -lt 300 ] ; do sleep 0.1 ; rigHostnameTurns=$(( rigHostnameTurns + 1 )) ; done
-				echo slow.rig.invalid ; exit 0
-			;;
-		esac
-		echo "$( "${0%/*}/hostname.real" -s ).rig.invalid" ; exit 0
-	;;
-	'')
-		[ ! -f "$rigHostnameDir/hostname.plain" ] || { cat "$rigHostnameDir/hostname.plain" ; exit 0 ; }
-		exec "${0%/*}/hostname.real" -s
-	;;
-esac
-exit 1
-RIGHOSTNAME
+cp "$rigPackage/sh-test/check-fixtures/manager-session-list.hostname.stub.sh" "$rigTmp/bin/hostname" || rigRefuse "the stand-in hostname is missing from the package: sh-test/check-fixtures/manager-session-list.hostname.stub.sh"
 printf ' 2:54  up 4 days,  6:19, 12 users, load averages: 3.25 2.00 1.00\n' > "$rigTmp/uptime.line"
 printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/curl.calls"\nexit 7\n' "$rigTmp" > "$rigTmp/bin/curl"
 chmod +x "$rigTmp/bin/ps" "$rigTmp/bin/uptime" "$rigTmp/bin/hostname" "$rigTmp/bin/curl"
@@ -353,13 +317,13 @@ rigPre=()
 rigAssert "control: the same index does make the dispatcher resolve that word as a member, in an operation that acts as one, and refuse it as a member of no tracked workspace" "$rigRc $( grep -c -F -- "member 'keeper-far' is in the team members index but is present in no tracked workspace" "$rigTmp/err" || : )" "1 1"
 rm -rf "$rigHome/.agents"
 rigAssert "the dispatcher has one arm for the family, which sources the family's include, and that one sources the include of the sessions" \
-	"$( grep -c -x -e '		--manager-\*)' "$rigTool" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.include"' "$rigTool" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSession.include"' "$rigHere/manager/AgentsTools.Manager.include" || : )" "1 1 1"
+	"$( grep -c -x -e '		--manager-\*)' "$rigTool" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.Manager.include"' "$rigTool" || : ) $( grep -c -F -e '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSession.include"' "$rigHere"/*/AgentsTools.Manager.include || : )" "1 1 1"
 rigAssert "the list reads its rows from the one place a row's live and state are derived, and lists no run a second way" \
-	"$( awk '/^AgentsToolsManagerSessionRows\(\)\{/ { on = 1 ; } on { print ; } on && /^\}/ { exit ; }' "$rigHere/manager/AgentsTools.ManagerSessionRows.include" | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -e '^[[:space:]]*AgentsSessionRowsInto [A-Za-z]' || : ) $( cat "$rigHere"/*/AgentsTools.Manager*.include "$rigHere/manager/AgentsManagerSessionRows.awk" | LC_ALL=C grep -v -e '^[[:space:]]*#' -e 'checklist' | grep -c -e 'ps -' -e 'spawned"/\*' -e 'RunWords' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere/team-data/AgentsTools.Registries.include" | grep -c -E -e 'rowLive[[:space:]]*=[[:space:]]*"remote"' || : )" "1 0 1"
+	"$( awk '/^AgentsToolsManagerSessionRows\(\)\{/, /^\}/' "$rigHere"/*/AgentsTools.ManagerSessionRows.include | LC_ALL=C grep -v '^[[:space:]]*#' | LC_ALL=C grep -c -e '^[[:space:]]*AgentsSessionRowsInto [A-Za-z]' || : ) $( cat "$rigHere"/*/AgentsTools.Manager*.include "$rigHere"/*/AgentsManagerSessionRows.awk | LC_ALL=C grep -v -e '^[[:space:]]*#' -e 'checklist' | grep -c -e 'ps -' -e 'spawned"/\*' -e 'RunWords' || : ) $( LC_ALL=C grep -v '^[[:space:]]*#' "$rigHere"/*/AgentsTools.Registries.include | grep -c -E -e 'rowLive[[:space:]]*=[[:space:]]*"remote"' || : )" "1 0 1"
 
 echo "-- 8. the help pair --"
-rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"
-rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
+for rigHelpInclude in "$rigHere"/*/Help.DistroAgentsTools.include ; do break ; done
+for rigHelpMd in "$rigHere"/*/Help.DistroAgentsTools.help.md ; do break ; done
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp [--active]"
 rigEntry(){ ## -- the operation's entry in the help.md, from under its heading to the next operation's
 	awk -v head="$( printf '\t\t%s [--active]' "$rigOp" )" '$0 == head { on = 1 ; next ; } on && /^\t\t--/ { exit ; } on { print ; }' "$rigHelpMd"
@@ -377,7 +341,7 @@ rigAssert "control: the entry was cut up to the next operation's heading" "$( ri
 rigAssert "the notes of the help say whose the family is, once" "$( grep -c -F -- 'The `--manager-*` operations are the console'"'"'s own' "$rigHelpMd" || : )" "1"
 rigRun --help-syntax
 rigAssert "--help-syntax prints its line, once" "$rigRc $( grep -c -x -F -- "$rigSyntax" "$rigTmp/err" || : )" "0 1"
-rigAssert "no member's help lists the family: the member help names no --manager prefix" "$( grep -c -e '--manager' "$rigHere/member/AgentsTools.MemberHelp.include" || : )" "0"
+rigAssert "no member's help lists the family: the member help names no --manager prefix" "$( grep -c -e '--manager' "$rigHere"/*/AgentsTools.MemberHelp.include || : )" "0"
 
 echo "-- 9. the state a control thread stored for a session, and whether that thread lives --"
 ## A stand-in of a control thread; sets rigStandPid and rigStandNamed (`<pid> <start>`, as pid file and lock name it).
@@ -431,7 +395,7 @@ rigAssert "a session that ended in order reads finished twice and none: the deri
 rigAssert "a thread that holds its lock and has no pid file yet reads alive by its lock" "$( rigRowOf session ctl-lock | awk '{ print $4, $9, $11 ; }' )" "running running alive"
 rigAssert "where the stored state and the derived one differ, each is shown as it is: a session with no live run and an open record reads unclosed, its stored state running, and its thread gone by the lock it left" "$( rigRowOf session ctl-stale )" "session ctl-stale - unclosed 2026-10-06_10:08_+0300 - 1 unclosed=1 running 2026-10-13_10:28_+0300 gone - - - -"
 rigAssert "the fields of step one stand where they stood here too: of every session row the first eight are those of a row with no state, and every row has the fields of its kind" "$( rigStepOne | awk -F'\t' '$1 == "session" && $2 == "ctl-alive" { print $3, $4, $5, $6, $7, $8 ; }' ) $( awk -F'\t' '{ want = ( $1 == "session" ) ? 15 : ( $1 == "run" ) ? 12 : ( $1 == "counters" ) ? 8 : -1 ; if ( NF != want ) bad++ ; } END { print bad + 0 ; }' "$rigTmp/out" )" "- running 2026-10-06_10:01_+0300 - 1 thinking=1 0"
-rigAssert "the registry stores the state and its date, in the two before its last of its seventeen columns, and never whether a thread lives" "$( awk '$2 == "ctl-alive" { print NF, $15, $16 ; }' "$rigAgents/spawned-sessions.registry" ) $( awk '{ for ( wordAt = 1 ; wordAt <= NF ; wordAt++ ) { if ( $wordAt == "alive" || $wordAt == "gone" || $wordAt == "none" ) said++ ; } ; } END { print said + 0 ; }' "$rigAgents/spawned-sessions.registry" )" "17 running 2026-10-13_10:21_+0300 0"
+rigAssert "the registry stores the state and its date, in the two before its last of its seventeen columns, and never whether a thread lives" "$( awk '$2 == "ctl-alive" { print NF, $15, $16 ; }' "$rigAgents/spawned-sessions.registry" ) $( LC_ALL=C tr -s ' \t' '\n' < "$rigAgents/spawned-sessions.registry" | grep -c -x -e alive -e gone -e none || : )" "17 running 2026-10-13_10:21_+0300 0"
 rigAssert "the list wrote nothing but the two registries: the folders control/ are as they were" "$( rigOthers )" "$rigOthersBefore"
 ## Liveness is measured at each call: the thread ends between two calls, and nothing of the store changes.
 rigAssert "control: the stand-in of the live thread is ended" "$( rigGone "$rigLivePid" )" "gone"
@@ -439,7 +403,7 @@ rigRun "$rigOp"
 rigAssert "a thread that ended since the last call reads gone at the next, by its pid file and by its lock alone, with the stored state as it was" "$( rigRowOf session ctl-alive | awk '{ print $9, $10, $11 ; }' ) / $( rigRowOf session ctl-lock | awk '{ print $9, $11 ; }' )" "running 2026-10-13_10:21_+0300 gone / running gone"
 rigRun "$rigOp" --active
 rigAssert "--active keeps the sessions it keeps with the same three fields at the end of each row: the five that run, and those that wait or were left unclosed, the one with a stale state among them" "$rigRc $( rigRowOf session ctl-killed | awk '{ print $9, $10, $11 ; }' ) $( rigRowOf session ctl-stale | awk '{ print $4, $9, $11 ; }' ) $( rigRows session | awk '$4 == "running" { running++ ; } $4 != "running" && $4 != "waiting" && $4 != "unclosed" { bad++ ; } NF != 15 { bad++ ; } END { print running + 0 ":" bad + 0 ; }' ) $( rigRows session | awk '$2 == "ctl-never" || $2 == "ctl-ended" { n++ ; } END { print n + 0 ; }' )" "0 running 2026-10-13_10:22_+0300 gone unclosed running gone 5:0 0"
-rigAssert "the one function that says whether a control thread lives reads the process list through the registry's own reading of when a process began, and no process list of its own" "$( awk '/^AgentsToolsManagerSessionControls\(\)\{/ { on = 1 ; } on { print ; } on && /^\}/ { exit ; }' "$rigHere/manager/AgentsTools.ManagerSessionRows.include" | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e 'AgentsToolsRunProcessesBegan' || : ) $( awk '/^AgentsToolsManagerSessionControls\(\)\{/ { on = 1 ; } on { print ; } on && /^\}/ { exit ; }' "$rigHere/manager/AgentsTools.ManagerSessionRows.include" | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e 'ps -' -e 'pgrep' || : )" "1 0"
+rigAssert "the one function that says whether a control thread lives reads the process list through the registry's own reading of when a process began, and no process list of its own" "$( awk '/^AgentsToolsManagerSessionControls\(\)\{/, /^\}/' "$rigHere"/*/AgentsTools.ManagerSessionRows.include | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e 'AgentsToolsRunProcessesBegan' || : ) $( awk '/^AgentsToolsManagerSessionControls\(\)\{/, /^\}/' "$rigHere"/*/AgentsTools.ManagerSessionRows.include | LC_ALL=C grep -v '^[[:space:]]*#' | grep -c -e 'ps -' -e 'pgrep' || : )" "1 0"
 rigLive sess-run sess-run2 run-c run-d run-e
 
 echo "-- 10. the tokens of a session, as one number at the end of its row --"
@@ -484,7 +448,7 @@ echo "-- 10b. the usage-limit flag of a session: the provider's own message, and
 rigLimitFixture="$rigPackage/sh-test/check-fixtures/provider-usage-limit.refused.txt"
 rigLimitText="stopped on the provider usage limit: reopens 2026-11-01 00:00 UTC"
 [ -f "$rigLimitFixture" ] || rigRefuse "the usage-limit fixture is missing: $rigLimitFixture"
-( MMDAPP="$rigWs" ; . "$rigPackage/sh-lib/session/AgentsTools.UsageLimit.include" ; AgentsToolsUsageLimitMark tok-two "$( cat "$rigLimitFixture" )" ) \
+( MMDAPP="$rigWs" ; . "$rigPackage"/sh-lib/*/AgentsTools.UsageLimit.include ; AgentsToolsUsageLimitMark tok-two "$( cat "$rigLimitFixture" )" ) \
 	|| rigRefuse "the usage-limit flag could not be kept in the store of tok-two"
 rigFlagOf(){ ## session id -- the usage-limit flag of its row in the last output, one field: the third-last, a refused count and the chapter stand after it
 	awk -F'\t' -v wantId="$1" '$1 == "session" && $2 == wantId { print $(NF-2) ; }' "$rigTmp/out"

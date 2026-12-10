@@ -10,7 +10,7 @@
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigHere="${MDLT_ORIGIN}/myx/myx.distro-agents/sh-lib"
-rigWire="$rigHere/harness/AgentsOpenAiChatWire.sh"
+rigWire="$rigHere/harness/AgentsHarnessTools.json"
 rigTemplate="$rigHere/templates/report.post.format.md"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1

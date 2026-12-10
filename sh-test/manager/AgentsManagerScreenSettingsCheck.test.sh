@@ -2,6 +2,7 @@
 ## Behavioural check on the manager screen roots `Settings` and `Configuration`, run rather than read: the screen runs in the
 ## stand-in terminal of check-fixtures/manager-screen.driver.py and calls a stand-in dispatcher instead of the real one.
 ## Offline: no operation of the real tooling is called, and no setting of this machine is read.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
@@ -9,12 +10,16 @@ set -u
 rigScreen=( "$MDLT_ORIGIN"/myx/myx.distro-.local/sh-lib/*/LocalManagerScreen.py )
 rigDriver="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.driver.py"
 rigTools="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.tools.stub.sh"
+rigPrograms="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-screen.settings"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
 [ -f "$rigScreen" ] || rigRefuse "the screen is not at the origin: $rigScreen"
 [ -f "$rigDriver" ] || rigRefuse "the driver of the screen tests is missing: $rigDriver"
 [ -f "$rigTools" ] || rigRefuse "the stand-in for the dispatcher is missing: $rigTools"
+for rigName in place shades colours shadow ; do
+	[ -f "$rigPrograms-$rigName.py" ] || rigRefuse "a program of this test is missing: $rigPrograms-$rigName.py"
+done
 rigPython="$( command -v python3 )" || rigRefuse "no python3 on PATH"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerScreenSettingsCheck )" || exit 1
@@ -444,27 +449,7 @@ rigAssert "read back: the table of the subject shows the saved raw value, and th
 
 echo "-- the raw value, and the place form of a path, in the table and in the detail of a setting --"
 ## the functions of the screen over a line of the digest that offers a path as its choices, with a location registered for it
-IFS= read -r -d '' rigProgram <<'RIGPY' || :
-import importlib.util, sys
-screenSpec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
-screenModule = importlib.util.module_from_spec(screenSpec) ; screenSpec.loader.exec_module(screenModule)
-screenState = screenModule.ManagerState("")
-screenState.rows["places"] = [{"place": {"path": "/rig/ws-myx-devops", "key": "ws-myx-devops"}}]
-screenState.placed = None
-placeText = lambda pathText: screenModule.placedLine(screenState, pathText)[0]
-originChoices = [("", "<default> (own .local)"), ("/rig/ws-myx-devops/source", "ws-myx-devops (source)"), ("/rig/elsewhere/source", "elsewhere (source)")]
-originLine = {"subject": "console", "group": "origin", "key": "MDLT_CONSOLE_ORIGIN", "state": "set", "value": "/rig/ws-myx-devops/source", "label": "Console Tooling Origin",
-              "description": "", "change": "yes", "kind": "choice", "scope": "workspace", "source": "workspace", "where": "", "choices": originChoices, "range": None}
-unsetLine = dict(originLine, key="MDLT_CONSOLE_DETAIL", label="Console Verbosity", value="", choices=[("", "<default> (none)"), ("true", "true (track)")])
-tableHeads, tableRows, tableKinds, tableLooks = screenModule.digestTable("console", [originLine, unsetLine], False, placeText)
-print("cells=%s" % "|".join(tableRow[1] for tableRow in tableRows))
-print("title=%s" % screenModule.settingLines(originLine, 100, placeText)[0])
-print("titleUnset=%s" % screenModule.settingLines(unsetLine, 100, placeText)[0])
-takesLines = [paneText for paneText in screenModule.settingLines(originLine, 200, placeText) if "takes" in paneText]
-print("takes=%s" % " ".join(takesLines[0].split()))
-print("formChoices=%s" % ",".join(choiceLabel for choiceValue, choiceLabel in originLine["choices"]))
-RIGPY
-rigOut="$( cd "$rigTmp" && "$rigPython" -I -B -c "$rigProgram" "$rigScreen" 2>&1 )"
+rigOut="$( cd "$rigTmp" && "$rigPython" -I -B "$rigPrograms-place.py" "$rigScreen" 2>&1 )"
 rigAssert "a path in the VALUE column is in its place form, and a setting that holds nothing shows nothing there but the dash" "$( rigVal cells )" "ws-myx-devops:source|-"
 rigAssert "the detail writes it value first, its description after it in brackets, in its title line" "[$( rigVal title )] [$( rigVal titleUnset )]" "[Console Tooling Origin = ws-myx-devops:source (ws-myx-devops (source))] [Console Verbosity = <default> (none)]"
 rigAssert "and in its list of the values it takes, each value first; a choice with no value stands by its description" "$( rigVal takes )" "takes <default> (own .local), ws-myx-devops:source (ws-myx-devops (source)), /rig/elsewhere/source (elsewhere (source))"
@@ -648,73 +633,7 @@ rigAssert "the button with the keys changes its colour and has ► ◄ inside it
 rigAssert "closed, the dialog leaves nothing either, and nothing was drawn past a line or the screen" "$( [ "$( printf '%s\n' "$rigOut" | sed -n 's/^mclosed|//p' )" = "$( printf '%s\n' "$rigOut" | sed -n 's/^mclosedfresh|//p' )" ] && echo same || echo differs ) $( rigScreenHolds mclosed '█' ) $( rigVal mend.spills )" "same 0 0"
 rigAssert "what the screen refuses or what failed stands in the looks of its level: its body, its outline and its title in yellow set into its top line; the rig's dialog, of no level, in none of them" "$( rigScreenHolds abox '▁ Refused ▁' ) $( rigSome "$( rigCount aboxr r )" ) $( rigSome "$( rigCount aboxr q )" ) $( rigCount aboxr Y ) $( rigCount mboxr rqY )" "1 some some 9 0"
 rigAssert "on a terminal that is not UTF-8 Magic draws in the marks of one byte, with no mark it cannot show, as Basic B/W draws there" "$( rigScreenHolds mp '#=' ) $( printf '%s\n' "$rigOut" | LC_ALL=C grep '^mp|' | sed -n '1,39p' | grep -c '[^ -~]' ) $( [ "$( printf '%s\n' "$rigOut" | sed -n 's/^mp|//p' | sed -n '1,39p' )" = "$( printf '%s\n' "$rigOut" | sed -n 's/^bp|//p' | sed -n '1,39p' )" ] && echo as-basic-bw || echo differs )" "2 0 as-basic-bw"
-IFS= read -r -d '' rigProgram <<'RIGPY' || :
-import importlib.util, sys
-screenSpec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
-screenModule = importlib.util.module_from_spec(screenSpec)
-screenSpec.loader.exec_module(screenModule)
-class CursesStub:
-    A_NORMAL, A_BOLD, A_REVERSE, A_DIM = 0, 1 << 21, 1 << 18, 1 << 20
-    COLOR_BLACK, COLOR_RED, COLOR_GREEN, COLOR_YELLOW, COLOR_BLUE, COLOR_MAGENTA, COLOR_CYAN, COLOR_WHITE = range(8)
-    error = Exception
-    def __init__(self, colourCount):
-        self.COLORS, self.COLOR_PAIRS, self.pairs, self.changed = colourCount, 256, {}, 0
-    def has_colors(self):
-        return self.COLORS > 0
-    def use_default_colors(self):
-        pass
-    def init_pair(self, pairNumber, textColour, groundColour):
-        self.pairs[pairNumber] = (textColour, groundColour)
-    def init_color(self, *colourWords):
-        self.changed += 1
-    def color_pair(self, pairNumber):
-        return pairNumber << 8
-def shadesOf(colourCount, styleName, shownLooks=("PLAIN", "REVERSE", "FRAME_ON", "BOX_BUTTON")):
-    screenModule.curses = CursesStub(colourCount)
-    screenSurface = screenModule.CursesSurface.__new__(screenModule.CursesSurface)
-    plainLooks, colouredLooks = screenSurface.looksOf()
-    screenModule.setStyle(styleName)
-    screenSurface.plain, screenSurface.coloured = plainLooks, colouredLooks
-    drawnLooks = screenSurface.looks()
-    saidList = []
-    for lookCode in [getattr(screenModule, lookName) for lookName in shownLooks]:
-        colourPair = screenModule.curses.pairs.get((drawnLooks[lookCode] >> 8) & 0xff)
-        saidList.append("%s/%s%s" % (colourPair[0], colourPair[1], "b" if drawnLooks[lookCode] & CursesStub.A_BOLD else "") if colourPair else "none")
-    return "%s:%s:%s" % (styleName, " ".join(saidList), screenModule.curses.changed)
-magicLooks = ("PLAIN", "REVERSE", "FRAME_ON", "BOX_BUTTON", "EDGE_ON", "EDGE_ON_SHADE", "TITLE_ON", "KEY_CHIP", "ALERT_HEAD")
-print("256 " + shadesOf(256, "magic", magicLooks))
-print("256 " + shadesOf(256, "tv"))
-print("8 " + shadesOf(8, "magic", magicLooks))
-# a terminal of eight colours may have no more than 64 pairs (TERM=screen): every style keeps its colours there
-print("pairs 8 %s" % (len(screenModule.curses.pairs) <= 63))
-print("8 " + shadesOf(8, "tv"))
-print("0 " + shadesOf(0, "magic", magicLooks))
-print("order %s first %s" % (" ".join(styleName for styleName, styleEntry in screenModule.STYLES), screenModule.STYLE_FIRST))
-for colourCount in (256, 8):
-    for styleName in ("tv-system", "tv-blue", "tv-gray", "bw-system", "bw-dark", "bw-light"):
-        print("%d %s" % (colourCount, shadesOf(colourCount, styleName)))
-colourNames = ("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white")
-def exactlyDeclared(styleName):
-    return all(textName in colourNames and groundName in colourNames and 16 <= fineText <= 255 and 16 <= fineGround <= 255
-               for textName, groundName, brightFlag, fineText, fineGround, boldFlag in screenModule.STYLE_LOOKS[styleName].values())
-for styleName in ("tv-blue", "tv-gray", "bw-dark", "bw-light"):
-    print("exact %s %d of %d %s" % (styleName, len(screenModule.STYLE_LOOKS[styleName]), len(screenModule.LOOKS), exactlyDeclared(styleName)))
-for styleName in ("nu-blue", "nu-gray"):
-    print("declared %s %d of %d %s" % (styleName, len(screenModule.STYLE_LOOKS[styleName]), len(screenModule.LOOKS), exactlyDeclared(styleName)))
-# the terminal's own colours: the eight of the light set, and no shade of the palette
-print("declared nu-system %d of %d %s" % (len(screenModule.STYLE_LOOKS["nu-system"]), len(screenModule.LOOKS), all(
-    ownEntry[:3] == screenModule.STYLE_LOOKS["nu-blue"][lookCode][:3] and ownEntry[3:] == (None, None, False)
-    for lookCode, ownEntry in screenModule.STYLE_LOOKS["nu-system"].items())))
-print("256 system " + shadesOf(256, "nu-system", magicLooks))
-# the desktop and its shadow apart from a window, and the menu bar apart from the active window's title tab, in each of Magic's colours
-for styleName in ("nu-system", "nu-blue", "nu-gray"):
-    groundsOf = lambda shownLooks: " ".join(saidText.split("/")[1].rstrip("b") for saidText in shadesOf(256, styleName, shownLooks).split(":")[1].split())
-    desktopGrounds, windowGrounds = groundsOf(("DESKTOP", "EDGE_ON_SHADE", "EDGE_SHADE")), groundsOf(("PLAIN", "EDGE_ON", "EDGE"))
-    print("apart %s %s / %s / %s %s" % (styleName, desktopGrounds, windowGrounds, groundsOf(("SHADOW",)), not set(desktopGrounds.split()) & set(windowGrounds.split())))
-    barLooks = shadesOf(256, styleName, ("BAR", "BAR_HOT", "BAR_AT", "BAR_OFF", "TITLE_ON")).split(":")[1].split()
-    print("bar %s %s %s" % (styleName, " ".join(barLooks), barLooks[-1].split("/")[1].rstrip("b") not in [saidText.split("/")[1].rstrip("b") for saidText in barLooks[:-1]]))
-RIGPY
-rigColours="$( "$rigPython" -I -B -c "$rigProgram" "$rigScreen" 2>&1 )"
+rigColours="$( "$rigPython" -I -B "$rigPrograms-shades.py" "$rigScreen" 2>&1 )"
 rigAssert "Magic on a terminal of 256 colours, in its grey colours unless told another: its own shades of the palette, white on deep blue windows, a white bar with blue text for the selection, a white line on the deep blue of the active window and on the dark grey desktop over it, the title strip white, red chips, a yellow title for what failed; the palette itself is never changed" "$( printf '%s\n' "$rigColours" | sed -n 's/^256 magic://p' )" "231/19 19/231b 231/19b 16/250 231/19 231/238 19/231b 231/124b 226/124b:0"
 rigAssert "Turbo Vision keeps its eight colours there, its buttons a green bar" "$( printf '%s\n' "$rigColours" | sed -n 's/^256 tv://p' )" "7/4 0/6 7/4b 0/2:0"
 rigAssert "Magic on a terminal of eight colours: the basic colours of the same plan" "$( printf '%s\n' "$rigColours" | sed -n 's/^8 magic://p' ) $( printf '%s\n' "$rigColours" | sed -n 's/^8 tv://p' ) $( printf '%s\n' "$rigColours" | sed -n 's/^pairs 8 //p' )" "7/4b 4/7 7/4b 0/7 7/4 7/0 4/7 7/1b 3/1b:0 7/4 0/6 7/4b 0/2:0 True"
@@ -725,23 +644,7 @@ rigAssert "the menu bar and the title tab of the active window under it apart in
 rigAssert "Magic is the first of the styles wherever they are offered, and Turbo Vision stays the one the screen starts in" "$( printf '%s\n' "$rigColours" | sed -n 's/^order //p' )" "nu tv bw first tv-system"
 
 echo "-- the colours of a style: its value is <style>-<colours>; a style alone is the value it was before; each scheme draws and leaves nothing --"
-IFS= read -r -d '' rigProgram <<'RIGPY' || :
-import importlib.util, sys
-screenSpec = importlib.util.spec_from_file_location("LocalManagerScreen", sys.argv[1])
-screenModule = importlib.util.module_from_spec(screenSpec)
-screenSpec.loader.exec_module(screenModule)
-print("first %s %s" % (screenModule.STYLE_FIRST, screenModule.STYLE["value"]))
-print("styles %s" % ",".join("%s=%s" % (styleName, styleEntry["label"]) for styleName, styleEntry in screenModule.STYLES))
-print("colours %s" % ",".join("%s=%s" % colourPair for colourPair in screenModule.COLOURS))
-takenList = []
-for styleName in ("tv-system", "tv-blue", "tv-gray", "tv-dark", "tv-light", "bw-system", "bw-dark", "bw-light", "bw-blue",
-                  "nu-system", "nu-blue", "nu-gray", "nu-dark", "nu-light", "tv", "bw", "magic", "nu", "magic-light", "magic-dark",
-                  "magic-system", "mc", "zz", "tv-", "tv-green", "-dark", "tv-dark-x", "TV-blue", ""):
-    screenModule.setStyle("tv-gray")
-    takenList.append(screenModule.STYLE["value"] if screenModule.setStyle(styleName) else "refused:" + screenModule.STYLE["value"])
-print("taken %s" % " ".join(takenList))
-RIGPY
-rigNames="$( "$rigPython" -I -B -c "$rigProgram" "$rigScreen" 2>&1 )"
+rigNames="$( "$rigPython" -I -B "$rigPrograms-colours.py" "$rigScreen" 2>&1 )"
 rigAssert "the styles in their order, Magic first, and the colours each is drawn in" "$( printf '%s\n' "$rigNames" | sed -n 's/^styles //p' ) $( printf '%s\n' "$rigNames" | sed -n 's/^colours //p' )" "nu=Magic,tv=Turbo Vision,bw=Basic B/W system=System,dark=Dark/Blue,light=Light/Gray"
 rigAssert "the screen starts in Turbo Vision in the terminal's own colours, as it did" "$( printf '%s\n' "$rigNames" | sed -n 's/^first //p' )" "tv-system tv-system"
 rigAssert "a style with its colours is taken by its own names of them, dark for blue and light for gray where it has those; a style alone, as one was saved before, in the colours it was drawn in then, Magic also by its name of then; anything else is refused and leaves the style" "$( printf '%s\n' "$rigNames" | sed -n 's/^taken //p' )" "tv-system tv-blue tv-gray tv-blue tv-gray bw-system bw-dark bw-light refused:tv-gray nu-system nu-blue nu-gray nu-blue nu-gray tv-system bw-system nu-gray nu-gray nu-gray nu-blue nu-system refused:tv-gray refused:tv-gray refused:tv-gray refused:tv-gray refused:tv-gray refused:tv-gray refused:tv-gray refused:tv-gray"
@@ -751,21 +654,7 @@ rigAssert "Turbo Vision in the system's colours: the terminal's own eight on any
 rigAssert "Basic B/W: in the system's colours none, dark white on black, light black on white, in greys and on eight colours" "$( printf '%s\n' "$rigColours" | sed -n 's/^256 bw-system://p' ) | $( printf '%s\n' "$rigColours" | sed -n 's/^256 bw-dark://p' ) $( printf '%s\n' "$rigColours" | sed -n 's/^8 bw-dark://p' ) | $( printf '%s\n' "$rigColours" | sed -n 's/^256 bw-light://p' ) $( printf '%s\n' "$rigColours" | sed -n 's/^8 bw-light://p' )" "none none none none:0 | 252/16 16/252 231/16b 16/252:0 7/0 0/7 7/0b 0/7:0 | 16/231 231/16 16/231b 231/16:0 0/7 7/0b 0/7b 7/0b:0"
 rigAssert "each scheme of exact shades has its colours, of the eight and of the palette, for every look Turbo Vision and Basic B/W draw, and Basic B/W for every look" "$( printf '%s\n' "$rigColours" | LC_ALL=C sed -n 's/^exact \([a-z-]*\) /\1:/p' | LC_ALL=C tr '\n' ' ' )" "tv-blue:102 of 141 True tv-gray:102 of 141 True bw-dark:141 of 141 True bw-light:141 of 141 True "
 rigKept(){ ## tag of the screen before, tag of it with the dialog, tag of the roles of that, the box of the dialog -- the cells its shadow falls on: how many keep what stood there before, of how many, whether any of them holds a character, and whether each is in the look of a shadow
-	printf '%s\n' "$rigOut" | "$rigPython" -I -B -c '
-import sys
-beforeTag, duringTag, rolesTag, boxWords = sys.argv[1:5]
-boxLeft, boxTop, boxWidth, boxHeight = (int(boxWord) for boxWord in boxWords.split(","))
-heldLines = {}
-for screenLine in sys.stdin.read().splitlines():
-    lineTag, barMark, lineRest = screenLine.partition("|")
-    if barMark:
-        heldLines.setdefault(lineTag, []).append(lineRest[:-1])
-shadowCells = [(lineNo, columnNo) for lineNo in range(boxTop + 1, boxTop + boxHeight) for columnNo in (boxLeft + boxWidth, boxLeft + boxWidth + 1)]
-shadowCells += [(boxTop + boxHeight, columnNo) for columnNo in range(boxLeft + 2, boxLeft + boxWidth + 2)]
-keptCells = [heldLines[duringTag][lineNo][columnNo] for lineNo, columnNo in shadowCells if heldLines[duringTag][lineNo][columnNo] == heldLines[beforeTag][lineNo][columnNo]]
-print("kept %d of %d %s %s" % (len(keptCells), len(shadowCells), "drawn" if "".join(keptCells).strip() else "blank",
-                               "shadow" if all(heldLines[rolesTag][lineNo][columnNo] == "w" for lineNo, columnNo in shadowCells) else "not-shadow"))
-' "$1" "$2" "$3" "$4"
+	printf '%s\n' "$rigOut" | "$rigPython" -I -B "$rigPrograms-shadow.py" "$1" "$2" "$3" "$4"
 }
 rigCase schemes
 rigScript <<'RIGSCRIPT'

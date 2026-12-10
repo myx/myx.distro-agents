@@ -20,6 +20,8 @@ rigRefuse(){
 ## A spawn not waited for starts a control thread that outlives this check, so the rig ends it before removing its tree.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+## Sourced before the rig puts its own ps first on PATH.
+. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsManagerSessionKillCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -87,12 +89,11 @@ rigWaitFor(){ ## seconds, test command...
 ## The runs report to the console's user, so its kills hold the authority to end them.
 rigConsoleUser="user-$( printf '%s' "$( id -un 2>/dev/null )" | LC_ALL=C tr -s ' \t\r\n' '_' )"
 rigRec(){ ## sandbox folder, spawn id, session id, host, owner, status, started-at minute, more header lines (may be empty)
-	mkdir -p "$rigSp/$1"
 	{
 		printf -- '---\nsession-id: %s\nspawn-id: %s\ntracking-name: %s\nhost: %s\nworkspace: rigws\nowner: %s\nstatus: %s\nstarted-at: 2026-10-13 09:%s +0300\nreports-to: %s\n' "$3" "$2" "$1" "$4" "$5" "$6" "$7" "$rigConsoleUser"
 		[ -z "${8:-}" ] || printf '%s\n' "$8"
 		printf -- '---\n\n# Spawn session: %s\n' "$3"
-	} > "$rigSp/$1/$2.spawn.md"
+	} | rigOwnerStore AgentsSpawnRecordWrite "$2" "$1" || rigRefuse "the session store did not write the record of $2"
 }
 rigItem(){ ## item stem, spawn id, session id -- the run's own dispatch item, in running
 	rigOwnerBoardWrite running "$1.md" -- '---\ntype: dispatch\nowner: keeper-rig\nstatus: dispatch-started\nsession-id: %s\nspawn-id: %s\n---\n\n# rig dispatch\n' "$3" "$2"
@@ -279,11 +280,11 @@ rigAssert "a process of this host that runs as the id of such a run is not signa
 echo "-- 7. a run that ignores TERM is ended by KILL, after the polite time --"
 rm -f "$rigTmp/hard.ready"
 python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-hold.py" ignore-term-ready "$rigTmp/hard.ready" 300 > /dev/null 2>&1 < /dev/null &
-printf '%s\n' "$!" > "$rigTmp/pids/run-hard" ; rigKeep "$!" ; disown "$!" 2> /dev/null || :
+printf '%s\n' "$!" > "$rigTmp/pids/run-hard" ; rigKeep "$!" ; rigProcNote "$!" ; disown "$!" 2> /dev/null || :
 rigWaitFor 20 test -e "$rigTmp/hard.ready" || rigRefuse "the stand-in that ignores TERM did not start"
 rigList "$( rigPid run-hard )" "claude --verbose --session-id run-hard --agent rig-member the brief"
 rigRec sess-hard run-hard sess-hard "$rigHost" keeper-rig spawn-started 50 ""
-kill -TERM "$( rigPid run-hard )" 2> /dev/null || : ; sleep 1
+rigProcSignal TERM "$( rigPid run-hard )" || : ; sleep 1
 rigAssert "control: the stand-in is still there after a TERM of the rig's own" "$( rigAlive run-hard )" "1"
 rigHardFrom="$SECONDS"
 rigRun "$rigOp" --session-id sess-hard ; rigRc=$?
@@ -517,7 +518,7 @@ rigFormOf(){ ## row kind -- the form line of that row in the entry
 }
 rigAssert "and the forms of the rows that say what the kill of a session finished" "$( rigFormOf dismiss ) | $( rigFormOf close ) | $( rigFormOf finish )" \
 	"dismiss <session-id> <pending-id> <asker> <outcome> | close <session-id> <spawn-id> <member> <outcome> <item> | finish <session-id> <ended> <dismissed> <closed> <state>"
-rigAssert "and every row this check was given has exactly the fields its form names, each kind its own, and is of a known kind" "$( for rigKind in kill close finish ; do awk -F'\t' -v wantKind="$rigKind" -v wantFields="$( rigFormOf "$rigKind" | awk '{ print NF ; }' )" '$1 == wantKind { rowCount++ ; if ( NF != wantFields ) badCount++ ; } END { printf "%s:%s ", ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp"/out.kept.* ; done ) $( awk -F'\t' '$1 != "kill" && $1 != "dismiss" && $1 != "close" && $1 != "finish" { otherCount++ ; } END { print otherCount + 0 ; }' "$rigTmp"/out.kept.* )" "rows:0 rows:0 rows:0  0"
+rigAssert "and every row this check was given has exactly the fields its form names, each kind its own, and is of a known kind" "$( for rigKind in kill close finish ; do awk -F'\t' -v wantKind="$rigKind" -v wantFields="$( rigFormOf "$rigKind" | awk '{ print NF ; }' )" -f "$rigPackage/sh-test/manager/AgentsManagerSessionKillRowShape.awk" "$rigTmp"/out.kept.* ; printf ' ' ; done ) $( awk -F'\t' '$1 != "kill" && $1 != "dismiss" && $1 != "close" && $1 != "finish" { otherCount++ ; } END { print otherCount + 0 ; }' "$rigTmp"/out.kept.* )" "rows:0 rows:0 rows:0  0"
 rigAssert "the entry names each outcome, the marks of the record, the reason of the ending and the signals" "$( for rigWord in ended killed not-ended closed no-process other-host no-spawn-id host-unrecorded killed-by killed-at manager-kill ; do rigEntry | grep -c -F -- "\`$rigWord\`" | awk '{ printf "%s", ( $1 > 0 ) ? "y" : "n" ; }' ; done ) $( rigEntry | LC_ALL=C grep -c -w -e 'TERM' -e 'KILL' | awk '{ print ( $1 > 0 ) ? "y" : "n" ; }' )" "yyyyyyyyyyy y"
 rigRun --help-syntax ; rigRc=$?
 rigAssert "--help-syntax prints its line, once" "$rigRc $( grep -c -x -F -- "$rigSyntaxLine" "$rigTmp/err" || : )" "0 1"
@@ -567,8 +568,7 @@ rigPosted(){ ## text -- how many bodies posted so far hold it
 	grep -c -F -- "$1" "$rigTmp/bodies" 2> /dev/null || :
 }
 ## An open record with no process, its death told, and two questions still waiting.
-mkdir -p "$rigSp/fin-wait"
-printf -- '---\nsession-id: fin-wait\nspawn-id: fin-wait\ntracking-name: fin-wait\nhost: %s\nworkspace: rigws\nowner: magic-coordinator\nstatus: spawn-started\nstarted-at: 2026-10-13 09:40 +0300\nreports-to: %s\ndeath-told: 2026-10-13 09:41 +0300\n---\n\n# Spawn session: fin-wait\n' "$rigHost" "$rigConsoleUser" > "$rigSp/fin-wait/fin-wait.spawn.md"
+printf -- '---\nsession-id: fin-wait\nspawn-id: fin-wait\ntracking-name: fin-wait\nhost: %s\nworkspace: rigws\nowner: magic-coordinator\nstatus: spawn-started\nstarted-at: 2026-10-13 09:40 +0300\nreports-to: %s\ndeath-told: 2026-10-13 09:41 +0300\n---\n\n# Spawn session: fin-wait\n' "$rigHost" "$rigConsoleUser" | rigOwnerStore AgentsSpawnRecordWrite fin-wait fin-wait || rigRefuse "the session store did not write the record of fin-wait"
 rigQuestion rigAskOne fin-wait
 rigQuestion rigAskTwo fin-wait
 ## Any ask still waiting makes the session read waiting, whatever its open record says.
@@ -582,8 +582,7 @@ rigAssert "each question is withdrawn through the one dismissal of the console: 
 	"withdrawn withdrawn console:rig [the session was killed from the console by rig] 2"
 rigAssert "the session reads finished, and has left the active ones" "$( rigStateOf fin-wait ) $( rigStateOf fin-wait --active )" "finished not-listed"
 ## A QUESTION WAITING ON THE HUMAN-OWNER IS NOT THE RUN'S TO TAKE WITH IT: the kill keeps it, so his answer still reaches a coordinator.
-mkdir -p "$rigSp/fin-own"
-printf -- '---\nsession-id: fin-own\nspawn-id: fin-own\ntracking-name: fin-own\nhost: %s\nworkspace: rigws\nowner: magic-coordinator\nstatus: spawn-started\nstarted-at: 2026-10-13 09:40 +0300\nreports-to: %s\ndeath-told: 2026-10-13 09:41 +0300\n---\n\n# Spawn session: fin-own\n' "$rigHost" "$rigConsoleUser" > "$rigSp/fin-own/fin-own.spawn.md"
+printf -- '---\nsession-id: fin-own\nspawn-id: fin-own\ntracking-name: fin-own\nhost: %s\nworkspace: rigws\nowner: magic-coordinator\nstatus: spawn-started\nstarted-at: 2026-10-13 09:40 +0300\nreports-to: %s\ndeath-told: 2026-10-13 09:41 +0300\n---\n\n# Spawn session: fin-own\n' "$rigHost" "$rigConsoleUser" | rigOwnerStore AgentsSpawnRecordWrite fin-own fin-own || rigRefuse "the session store did not write the record of fin-own"
 rigQuestion rigAskOwn fin-own
 sed -e 's/^blocked-on: .*/blocked-on: reply from human-owner/' "$rigAgents/pending/$rigAskOwn.md" > "$rigTmp/own.md" && mv -f "$rigTmp/own.md" "$rigAgents/pending/$rigAskOwn.md"
 awk -v wantName="$rigAskOwn.md" 'BEGIN { OFS = " " ; } $1 == wantName { $6 = "reply_from_human-owner" ; } { print ; }' "$rigAgents/pending-replies.registry" > "$rigTmp/own.reg" && mv -f "$rigTmp/own.reg" "$rigAgents/pending-replies.registry"
@@ -652,12 +651,11 @@ rigAssert "the other runs of its session and their questions are as they were: t
 rigRun "$rigOp" --session-id fin-plan ; rigRc=$?
 rigAssert "and the kill of that whole session then ends its founder, dismisses the questions that are left, closes its records and leaves it finished" \
 	"$rigRc $( rigRowsOf finish ) $( rigAsked "$rigAskFounder" status ) $( rigAsked "$rigAskPlan" status ) $( rigStateOf fin-plan ) $( rigStateOf fin-plan --active )" "0 finish fin-plan 1 2 3 finished withdrawn withdrawn finished not-listed"
-rigAssert "every row of what a kill finished has the fields its form names: the rows of the questions it dismissed too" "$( awk -F'\t' -v wantFields="$( rigFormOf dismiss | awk '{ print NF ; }' )" '$1 == "dismiss" { rowCount++ ; if ( NF != wantFields ) badCount++ ; } END { printf "%s:%s", ( rowCount > 0 ? "rows" : "none" ), badCount + 0 ; }' "$rigTmp"/out.kept.* )" "rows:0"
+rigAssert "every row of what a kill finished has the fields its form names: the rows of the questions it dismissed too" "$( awk -F'\t' -v wantFields="$( rigFormOf dismiss | awk '{ print NF ; }' )" -v wantKind=dismiss -f "$rigPackage/sh-test/manager/AgentsManagerSessionKillRowShape.awk" "$rigTmp"/out.kept.* )" "rows:0"
 
 echo "-- 18. a run with no spawn-id in its record is finished like any other: closed, or the call says it could not --"
 rigRecBare(){ ## sandbox folder, file stem, session id, owner, started-at (a date and a time) -- the record of a run written with no spawn-id: it is found by its session
-	mkdir -p "$rigSp/$1"
-	printf -- '---\nsession-id: %s\ntracking-name: %s\nhost: %s\nowner: %s\nstatus: spawn-started\nstarted-at: %s +0300\nreports-to: %s\n---\n\n# Spawn session: %s\n' "$3" "$1" "$rigHost" "$4" "$5" "$rigConsoleUser" "$3" > "$rigSp/$1/$2.spawn.md"
+	printf -- '---\nsession-id: %s\ntracking-name: %s\nhost: %s\nowner: %s\nstatus: spawn-started\nstarted-at: %s +0300\nreports-to: %s\n---\n\n# Spawn session: %s\n' "$3" "$1" "$rigHost" "$4" "$5" "$rigConsoleUser" "$3" | rigOwnerStore AgentsSpawnRecordWrite "$2" "$1" || rigRefuse "the session store did not write the record of $2"
 }
 ## A LONE RUN, FOUNDERLESS, OLD: one record named by its session, no spawn-id, nothing runs as it.
 rigRecBare lone-ns lone-ns lone-ns magic-coordinator "2026-09-30 10:28"
@@ -678,8 +676,7 @@ rigAssert "a session whose founder has no spawn-id and that a member joined: bot
 	"$rigRc $( rigRowsOf finish ) $( rigAsked "$rigAskJoin" status ) $( rigHeader "$rigSp/join-ns/join-ns.spawn.md" status ) $( rigHeader "$rigSp/join-ns/join-b.spawn.md" status ) $( rigStateOf join-ns )" \
 	"0 finish join-ns 0 1 2 finished withdrawn spawn-ended-without-close spawn-ended-without-close finished"
 ## A RECORD THE KILL CANNOT FIND: its file is not named by its session. The call does not report success: it says which, and fails.
-mkdir -p "$rigSp/odd-ns"
-printf -- '---\nsession-id: odd-ns\ntracking-name: odd-ns\nhost: %s\nowner: magic-coordinator\nstatus: spawn-started\nstarted-at: 2026-09-29 09:00 +0300\nreports-to: %s\n---\n\n# Spawn session: odd-ns\n' "$rigHost" "$rigConsoleUser" > "$rigSp/odd-ns/some-other-name.spawn.md"
+printf -- '---\nsession-id: odd-ns\ntracking-name: odd-ns\nhost: %s\nowner: magic-coordinator\nstatus: spawn-started\nstarted-at: 2026-09-29 09:00 +0300\nreports-to: %s\n---\n\n# Spawn session: odd-ns\n' "$rigHost" "$rigConsoleUser" | rigOwnerStore AgentsSpawnRecordWrite some-other-name odd-ns || rigRefuse "the session store did not write the record of odd-ns"
 rigRun "$rigOp" --session-id odd-ns ; rigRc=$?
 rigAssert "a run whose record it cannot find to close: status 1, a close row that says not-closed, the state it still reads, and an error that names the session; nothing is reported as done" \
 	"$rigRc | $( rigRowsOf close ) | $( rigRowsOf finish ) | $( grep -c -F -- 'session odd-ns still reads unclosed after it' "$rigTmp/err" || : ) $( rigStateOf odd-ns )" \
@@ -709,7 +706,7 @@ printf -- '- [x] an item done\n' > "$rigSp/old-ns/magic-coordinator.checklist.md
 rigStateOf old-ns > /dev/null
 printf 'old-ns - - - - - - - - - - - - - - -\n' >> "$rigAgents/spawned-sessions.registry"
 rigAssert "control: the registry holds the old row of the checklist, a run with no session-id" "$( awk '$1 == "old-ns" && $2 == "-" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigAgents/spawned-sessions.registry" )" "1"
-rigAssert "the session reads finished at once, and the rebuilt registry is that of a store that gained a record" "$( rigStateOf old-ns ) $( mkdir -p "$rigSp/old-nc" && printf -- '---\nsession-id: old-nc\nspawn-id: old-nc\ntracking-name: old-nc\nhost: %s\nworkspace: rigws\nowner: magic-coordinator\nstatus: spawn-succeeded\nstarted-at: 2026-10-13 09:25 +0300\nreports-to: %s\n---\n\n# Spawn session: old-nc\n' "$rigHost" "$rigConsoleUser" > "$rigSp/old-nc/old-nc.spawn.md" ; rigStateOf old-ns > /dev/null ; awk '$1 == "old-ns" && $2 == "-" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigAgents/spawned-sessions.registry" )" "finished 0"
+rigAssert "the session reads finished at once, and the rebuilt registry is that of a store that gained a record" "$( rigStateOf old-ns ) $( printf -- '---\nsession-id: old-nc\nspawn-id: old-nc\ntracking-name: old-nc\nhost: %s\nworkspace: rigws\nowner: magic-coordinator\nstatus: spawn-succeeded\nstarted-at: 2026-10-13 09:25 +0300\nreports-to: %s\n---\n\n# Spawn session: old-nc\n' "$rigHost" "$rigConsoleUser" | rigOwnerStore AgentsSpawnRecordWrite old-nc old-nc ; rigStateOf old-ns > /dev/null ; awk '$1 == "old-ns" && $2 == "-" { rowCount++ ; } END { print rowCount + 0 ; }' "$rigAgents/spawned-sessions.registry" )" "finished 0"
 printf 'old-ns - - - - - - - - - - - - - - -\n' >> "$rigAgents/spawned-sessions.registry"
 rigRun "$rigOp" --session-id old-ns ; rigRc=$?
 rigAssert "its kill, on the registry as the earlier build left it: status 0 and nothing else said, the sum of zeros, finished" \
@@ -718,7 +715,7 @@ rigAssert "its kill, on the registry as the earlier build left it: status 0 and 
 echo "-- 19. any console ends a session at the first try, though the session does not report to its operator (sketch 5.4) --"
 ## An operator at a console kills without being the one the run reports to.
 rigRec own-ns own-run own-ns "$rigHost" magic-coordinator spawn-started 50 ""
-LC_ALL=C sed -i.bak "s/^reports-to: .*/reports-to: keeper-other/" "$rigSp/own-ns/own-run.spawn.md" && rm -f "$rigSp/own-ns/own-run.spawn.md.bak"
+LC_ALL=C sed "s/^reports-to: .*/reports-to: keeper-other/" "$rigSp/own-ns/own-run.spawn.md" | rigOwnerStore AgentsSpawnRecordWrite own-run own-ns || rigRefuse "the record of own-run was not rewritten"
 rigLive own-run
 rigCallsBefore="$(( $( wc -l < "$rigTmp/calls" ) ))"
 rigRun "$rigOp" --session-id own-ns ; rigRc=$?
@@ -746,8 +743,8 @@ echo "-- 21. a start that died before its record is closed by its session's id o
 ## Two record-less failed runs differing only in host: a run this host cannot measure is not touched.
 rigRecBare home-ns home-ns home-ns magic-coordinator "2026-10-13 09:46"
 rigRecBare far-ns far-ns far-ns magic-coordinator "2026-10-13 09:47"
-LC_ALL=C sed -i.bak 's/^status: spawn-started$/status: spawn-failed/' "$rigSp/home-ns/home-ns.spawn.md" "$rigSp/far-ns/far-ns.spawn.md" && rm -f "$rigSp/home-ns/home-ns.spawn.md.bak" "$rigSp/far-ns/far-ns.spawn.md.bak"
-LC_ALL=C sed -i.bak 's/^host: .*/host: anotherhost/' "$rigSp/far-ns/far-ns.spawn.md" && rm -f "$rigSp/far-ns/far-ns.spawn.md.bak"
+LC_ALL=C sed 's/^status: spawn-started$/status: spawn-failed/' "$rigSp/home-ns/home-ns.spawn.md" | rigOwnerStore AgentsSpawnRecordWrite home-ns home-ns || rigRefuse "the record of home-ns was not rewritten"
+LC_ALL=C sed -e 's/^status: spawn-started$/status: spawn-failed/' -e 's/^host: .*/host: anotherhost/' "$rigSp/far-ns/far-ns.spawn.md" | rigOwnerStore AgentsSpawnRecordWrite far-ns far-ns || rigRefuse "the record of far-ns was not rewritten"
 rigRun "$rigOp" --session-id home-ns ; rigRc=$?
 rigAssert "a record-less spawn-failed run of this host is closed by its session's id: no row, and named in control/closed of its session" \
 	"$rigRc $( rigTroubles ) $( rigRowsOf kill | awk 'END { print NR ; }' ) $( rigRowsOf close | awk 'END { print NR ; }' ) $( [ -s "$rigStores/home-ns/control/closed" ] && echo named || echo unnamed )" "0 0 0 0 named"

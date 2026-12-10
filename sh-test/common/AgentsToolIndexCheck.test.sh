@@ -91,7 +91,7 @@ for rigFile in "$rigPackage"/sh-scripts/DistroAgents*.fn.sh "$rigPackage"/sh-scr
 	[ -f "$rigFile" ] || continue
 	grep -q -F -- "${rigFile##*/}" "$rigTmp/index.1" || rigMissing="$rigMissing ${rigFile##*/}"
 done
-for rigName in $( LC_ALL=C grep -o '"name":"[A-Za-z]*"' "$rigHere/harness/AgentsOpenAiChatWire.sh" | sed 's/"name":"\(.*\)"/\1/' | LC_ALL=C sort -u ) execute ; do
+for rigName in $( LC_ALL=C grep -o '"name":"[A-Za-z]*"' "$rigHere/harness/AgentsHarnessTools.json" | sed 's/"name":"\(.*\)"/\1/' | LC_ALL=C sort -u ) execute ; do
 	LC_ALL=C grep -q -w -- "$rigName" "$rigTmp/index.1" || rigMissing="$rigMissing $rigName"
 done
 rigAssert "every tool file and every harness and MCP tool is named" "[${rigMissing# }]" "[]"

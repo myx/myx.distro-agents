@@ -6,11 +6,13 @@
 ## as they were, so the position the pusher keeps points at the same record; a reason a post kept stays on the joined one; a line of the wrong shape passes
 ## through; the pusher joins a file once, posts every box of it exactly once, and cleans its files; a post that fails in the middle of a joined file is tried again,
 ## and the rest goes after it, with no box posted twice and none lost. Offline: nothing is posted to any service.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigRefuse(){ echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1 ; }
-[ -f "$rigHere/comms/AgentsCommsOutboxCoalesce.awk" ] || rigRefuse "the joining awk is not at the origin this workspace resolves: $rigHere"
+for rigAwk in "$rigHere"/*/AgentsCommsOutboxCoalesce.awk ; do break ; done
+[ -f "$rigAwk" ] || rigRefuse "the joining awk is not at the origin this workspace resolves: $rigHere"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsCommsOutboxCoalesceCheck )" || exit 1
 rigTmp="$( cd "$rigTmp" && pwd -P )" || exit 1
@@ -20,7 +22,6 @@ rigAssert(){ ## what is asserted, got, want
 	if [ "$2" = "$3" ] ; then printf '  PASS  %s\n' "$1" ; rigPasses=$(( rigPasses + 1 ))
 	else printf '  FAIL  %s\n        got:  %s\n        want: %s\n' "$1" "$2" "$3" ; rigFails=$(( rigFails + 1 )) ; fi
 }
-rigAwk="$rigHere/comms/AgentsCommsOutboxCoalesce.awk"
 rigTab=$'\t' rigSep=$'\037'
 
 ## A record as the outbox keeps it: session, block, member, identity, method, payload; a tracking post is one box of three blocks (a container and two sections).
@@ -41,7 +42,7 @@ rigField6(){ ## file, line -- the payload
 echo "-- the awk --"
 rigIn="$rigTmp/in.txt"
 {
-	for n in $( seq 1 20 ) ; do rigPost sA "17900000$n" magic-tester activity "$n" ; done
+	for boxNo in $( seq 1 20 ) ; do rigPost sA "17900000$boxNo" magic-tester activity "$boxNo" ; done
 	rigPost sA 1790000021 magic-tester notice 21
 	rigPost sA 1790000022 magic-developer activity 22
 	rigPost sA 1790000023 magic-developer activity 23
@@ -49,7 +50,7 @@ rigIn="$rigTmp/in.txt"
 	rigPost sB 1790000025 magic-developer activity 25 chat.update
 	printf 'not six columns\n'
 } > "$rigIn"
-LC_ALL=C awk -v sent=0 -f "$rigAwk" "$rigIn" > "$rigTmp/out0.txt"
+LC_ALL=C awk -v pushSent=0 -f "$rigAwk" "$rigIn" > "$rigTmp/out0.txt"
 rigAssert "26 records become 7: the notice, the other method's one and the stray line first, as they came, then the first 16 boxes of a tester, its next 4, the developer's two, the other session's one" \
 	"$(( $( wc -l < "$rigTmp/out0.txt" ) ))" "7"
 rigAssert "a notice, a post of another method and a line of the wrong shape are written first, in the order they came" "$( sed -n 1p "$rigTmp/out0.txt" | cut -f6 | grep -c '"tracking":"notice"' ):$( sed -n 2p "$rigTmp/out0.txt" | cut -f5 ):$( sed -n 3p "$rigTmp/out0.txt" )" "1:chat.update:not six columns"
@@ -61,20 +62,20 @@ rigAssert "another member's posts do not join the tester's, and join each other:
 rigAssert "another session's post is not joined to the developer's of the first: one box" "$( rigBoxes "$( rigField6 "$rigTmp/out0.txt" 7 )" )" "1"
 
 {
-	for n in 1 2 3 ; do rigPost sF "17910000$n" magic-librarian feed "$n" ; done
+	for boxNo in 1 2 3 ; do rigPost sF "17910000$boxNo" magic-librarian feed "$boxNo" ; done
 	rigPost sF 1791000004 magic-librarian activity 4
-	for n in 5 6 ; do rigPost sF "17910000$n" magic-librarian feed "$n" ; done
+	for boxNo in 5 6 ; do rigPost sF "17910000$boxNo" magic-librarian feed "$boxNo" ; done
 	rigPost sF 1791000007 magic-librarian refusal 7
 } > "$rigTmp/feed.txt"
-LC_ALL=C awk -v sent=0 -f "$rigAwk" "$rigTmp/feed.txt" > "$rigTmp/feed.out"
+LC_ALL=C awk -v pushSent=0 -f "$rigAwk" "$rigTmp/feed.txt" > "$rigTmp/feed.out"
 rigAssert "feed posts join as activity posts do, and the two kinds never share a message, nor a refusal one: 3 feed, 1 activity, 2 feed, 1 refusal" \
-	"$(( $( wc -l < "$rigTmp/feed.out" ) )):$( for n in 1 2 3 4 ; do rigBoxes "$( rigField6 "$rigTmp/feed.out" "$n" )" ; done | tr '\n' ' ' )" "4:1 3 1 2 "
+	"$(( $( wc -l < "$rigTmp/feed.out" ) )):$( for lineNo in 1 2 3 4 ; do rigBoxes "$( rigField6 "$rigTmp/feed.out" "$lineNo" )" ; done | tr '\n' ' ' )" "4:1 3 1 2 "
 
-LC_ALL=C awk -v sent=5 -f "$rigAwk" "$rigIn" > "$rigTmp/out5.txt"
+LC_ALL=C awk -v pushSent=5 -f "$rigAwk" "$rigIn" > "$rigTmp/out5.txt"
 rigAssert "the first 5 records, already sent, are written as they were" "$( head -5 "$rigTmp/out5.txt" | cksum ):$( head -5 "$rigIn" | cksum )" "$( head -5 "$rigIn" | cksum ):$( head -5 "$rigIn" | cksum )"
 rigAssert "the rest is joined: 15 boxes of the tester in one message after them" "$( rigBoxes "$( rigField6 "$rigTmp/out5.txt" 9 )" )" "15"
 { rigPost sA 1 magic-tester activity 1 chat.postMessage "queued for the comms reader" ; rigPost sA 2 magic-tester activity 2 chat.postMessage "queued for the comms reader" ; } > "$rigTmp/why.txt"
-LC_ALL=C awk -v sent=0 -f "$rigAwk" "$rigTmp/why.txt" > "$rigTmp/why.out"
+LC_ALL=C awk -v pushSent=0 -f "$rigAwk" "$rigTmp/why.txt" > "$rigTmp/why.out"
 rigAssert "a reason a post kept stays on the joined one, once, with both boxes after it" "$(( $( wc -l < "$rigTmp/why.out" ) )):$( rigField6 "$rigTmp/why.out" 1 | head -c 31 ):$( rigField6 "$rigTmp/why.out" 1 | tr "$rigSep" '\n' | tail -1 | grep -o '"type":"container"' | awk 'END { print NR ; }' )" "1:why=queued for the comms reader:2"
 
 echo "-- the pusher --"
@@ -82,7 +83,7 @@ rigWs="$rigTmp/ws"
 mkdir -p "$rigWs/.local" "$rigWs/cache"
 export MMDAPP="$rigWs" MDSC_CMD=check
 set +u
-. "$rigHere/comms/AgentsTools.CommsCache.include" > /dev/null 2>&1
+. "$rigHere"/*/AgentsTools.CommsCache.include > /dev/null 2>&1
 set -u
 type AgentsToolsCommsCachePush > /dev/null 2>&1 || rigRefuse "the pusher is not defined by sourcing the comms cache"
 rigPostLog="$rigTmp/posts.log" rigFailAt=0 rigCalls=0
@@ -95,17 +96,17 @@ AgentsToolsSessionCommsPost(){ ## session, the retry file -- the stub post: coun
 }
 rigBoxDir="$rigTmp/box"
 rigReset(){ rm -rf "$rigBoxDir" "$rigPostLog" ; mkdir -p "$rigBoxDir" ; rigCalls=0 rigFailAt=0 ; }
-rigBoxesPosted(){ [ -f "$rigPostLog" ] && awk '{ n += $1 ; } END { print n + 0 ; }' "$rigPostLog" || printf '0' ; }
+rigBoxesPosted(){ [ -f "$rigPostLog" ] && awk '{ boxSum += $1 ; } END { print boxSum + 0 ; }' "$rigPostLog" || printf '0' ; }
 rigMessages(){ [ -f "$rigPostLog" ] && printf '%d\n' "$(( $( wc -l < "$rigPostLog" ) ))" || printf '0' ; }
 
 rigReset
-for n in $( seq 1 40 ) ; do rigPost sA "$n" magic-tester activity "$n" ; done > "$rigBoxDir/outbox.messages.txt"
+for boxNo in $( seq 1 40 ) ; do rigPost sA "$boxNo" magic-tester activity "$boxNo" ; done > "$rigBoxDir/outbox.messages.txt"
 AgentsToolsCommsCachePush "$rigBoxDir" 1000 0
 rigAssert "40 one-box posts go as 3 messages (16, 16, 8) and every box is posted once" "$( rigMessages ):$( rigBoxesPosted )" "3:40"
 rigAssert "the pusher cleans its files when all is sent" "$( ls -A "$rigBoxDir" | tr '\n' ' ' | sed 's/ $//' )" ""
 
 rigReset
-for n in $( seq 1 40 ) ; do rigPost sA "$n" magic-tester activity "$n" ; done > "$rigBoxDir/outbox.messages.txt"
+for boxNo in $( seq 1 40 ) ; do rigPost sA "$boxNo" magic-tester activity "$boxNo" ; done > "$rigBoxDir/outbox.messages.txt"
 rigFailAt=2
 AgentsToolsCommsCachePush "$rigBoxDir" 1000 0
 rigAssert "the second message fails: the first (16 boxes) went, and the file waits, joined once, with its retry time set" "$( rigMessages ):$( rigBoxesPosted ):$( [ -f "$rigBoxDir/.merged.txt" ] && echo merged ):$( [ -f "$rigBoxDir/outbox.pushing.txt" ] && echo waits )" "1:16:merged:waits"
@@ -115,6 +116,5 @@ rigAssert "before its retry time nothing is posted" "$( rigBoxesPosted )" "16"
 AgentsToolsCommsCachePush "$rigBoxDir" 9999999999 0
 rigAssert "after it the rest goes, with no box twice and none lost: 40 in all, and the files are gone" "$( rigBoxesPosted ):$( ls -A "$rigBoxDir" | tr '\n' ' ' | sed 's/ $//' )" "40:"
 
-export MMDAPP="$MMDAPP"
 if [ "$rigFails" -ne 0 ] ; then echo "⛔ COMMS OUTBOX COALESCE CHECK FAILED: $rigFails of $(( rigPasses + rigFails )) assertion(s)" >&2 ; exit 1 ; fi
 echo "COMMS_OUTBOX_COALESCE: OK ($rigPasses assertions, offline)"

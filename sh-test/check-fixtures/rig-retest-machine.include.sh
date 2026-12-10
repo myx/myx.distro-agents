@@ -57,7 +57,7 @@ rigTests(){ ## copy, test... -- that copy's tests: the runner under test and the
 	rm -rf "$testsDir" ; mkdir -p "$testsDir"
 	rsync -t "$rigPackage/sh-test/AgentsRunTests.sh" "$testsDir/AgentsRunTests.sh"
 	mkdir -p "$testsDir/check-fixtures" && rsync -t "$rigPackage/sh-test/check-fixtures"/runner-*.py "$testsDir/check-fixtures"/
-	mkdir -p "$testsDir/runner" && rsync -t "$rigPackage/sh-test/runner"/*.sh "$testsDir/runner"/
+	mkdir -p "$testsDir/runner" && rsync -t "$rigPackage/sh-test/runner"/* "$testsDir/runner"/
 	for testsName in "$@" ; do
 		cat > "$testsDir/$testsName.test.sh" <<'RIGTINY'
 #!/usr/bin/env bash

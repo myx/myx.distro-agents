@@ -38,8 +38,8 @@ for rigFile in sh-lib/harness/AgentsHarnessRun.include sh-lib/harness/AgentsHarn
 done
 
 echo "-- 3. the tool descriptions --"
-rigAssert "the CheckList description names no vendor tool and no vendor" "$( LC_ALL=C grep -F '"name":"CheckList"' "$rigPack/sh-lib/harness/AgentsOpenAiChatWire.sh" | grep -c -E 'TodoWrite|Claude Code|AskUserQuestion' || : )" "0"
-rigAssert "no description of a served tool names AskUserQuestion" "$( grep -c 'AskUserQuestion' "$rigPack/sh-lib/harness/AgentsOpenAiChatWire.sh" || : )" "0"
+rigAssert "the CheckList description names no vendor tool and no vendor" "$( LC_ALL=C grep -F '"name":"CheckList"' "$rigPack/sh-lib/harness/AgentsHarnessTools.json" | grep -c -E 'TodoWrite|Claude Code|AskUserQuestion' || : )" "0"
+rigAssert "no description of a served tool names AskUserQuestion" "$( grep -c 'AskUserQuestion' "$rigPack/sh-lib/harness/AgentsHarnessTools.json" || : )" "0"
 
 echo "-- 4. the tools that ask --"
 rigAssert "the table of them holds no row of the vendor's name" "$( rigCode "$rigPack/sh-lib/questions/AgentsTools.AskPost.include" | grep -c -E '^AskUserQuestion\|' || : )" "0"

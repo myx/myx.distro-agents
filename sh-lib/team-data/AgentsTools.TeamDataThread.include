@@ -82,19 +82,20 @@ AgentsToolsTeamDataResyncRun(){ ## store root, origin url, branch
 		return 0
 	fi
 	resyncRc=0
-	resyncOut="$( "$MYXROOT/bin/git/cloneSync.Common" --no-push "$resyncStore" "$resyncOrigin" "$resyncBranch" 2>&1 )" || resyncRc=$?
+	type AgentsToolsTeamDataBoundRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.include"
+	resyncOut="$( AgentsToolsTeamDataBoundRun "the resync with origin" "$MYXROOT/bin/git/cloneSync.Common" --no-push "$resyncStore" "$resyncOrigin" "$resyncBranch" 2>&1 )" || resyncRc=$?
 	## A head that moved under the pull is a writer's transient: the pull runs again, up to five times two seconds apart.
 	while [ "$resyncRc" -ne 0 ] && [ "$resyncTries" -lt 5 ] ; do
 		case "$resyncOut" in *"fetch updated the current branch head"*) ;; *) break ;; esac
 		resyncTries=$(( resyncTries + 1 ))
 		sleep 2
 		resyncRc=0
-		resyncOut="$( "$MYXROOT/bin/git/cloneSync.Common" --no-push "$resyncStore" "$resyncOrigin" "$resyncBranch" 2>&1 )" || resyncRc=$?
+		resyncOut="$( AgentsToolsTeamDataBoundRun "the resync with origin, taken again" "$MYXROOT/bin/git/cloneSync.Common" --no-push "$resyncStore" "$resyncOrigin" "$resyncBranch" 2>&1 )" || resyncRc=$?
 	done
 	## A merge the pull could not settle, origin and this store both having moved one file, is settled here and the pull run again.
 	if [ "$resyncRc" -ne 0 ] ; then
 		resyncGitDir="$( git -C "$resyncStore" rev-parse --absolute-git-dir 2> /dev/null )" || :
-		git -C "$resyncStore" fetch -q origin "+refs/heads/$resyncBranch:refs/remotes/origin/$resyncBranch" > /dev/null 2>&1 || :
+		AgentsToolsTeamDataBoundRun "the fetch of origin's branch after a failed resync" git -C "$resyncStore" fetch -q origin "+refs/heads/$resyncBranch:refs/remotes/origin/$resyncBranch" > /dev/null 2>&1 || :
 		git -C "$resyncStore" merge --no-commit --no-ff "refs/remotes/origin/$resyncBranch" > /dev/null 2>&1 || :
 		AgentsToolsTeamDataMergeSettle "the store's resync" > /dev/null 2>&1 || :
 		if [ -e "$resyncGitDir/MERGE_HEAD" ] && [ -z "$( git -C "$resyncStore" diff --name-only --diff-filter=U 2> /dev/null )" ] ; then
@@ -106,7 +107,7 @@ AgentsToolsTeamDataResyncRun(){ ## store root, origin url, branch
 			## The pull that settled a merge is the answer, so its status is the resync's: a second pull that lands clears the
 			## first one's failure, which the merge has just turned into a commit.
 			resyncRc=0
-			resyncOut="$( "$MYXROOT/bin/git/cloneSync.Common" --no-push "$resyncStore" "$resyncOrigin" "$resyncBranch" 2>&1 )" || resyncRc=$?
+			resyncOut="$( AgentsToolsTeamDataBoundRun "the resync with origin, after its merge was settled" "$MYXROOT/bin/git/cloneSync.Common" --no-push "$resyncStore" "$resyncOrigin" "$resyncBranch" 2>&1 )" || resyncRc=$?
 		fi
 	fi
 	if [ "$resyncRc" -ne 0 ] ; then
@@ -129,7 +130,8 @@ AgentsToolsTeamDataHeadRun(){ ## the lock's path relative to the store, branch, 
 		printf 'failed\nthe head check needs the lock path and the branch\n'
 		return 0
 	fi
-	headOut="$( git -C "$MDAT_DATA_ROOT" fetch origin "$headBranch" 2>&1 )" || headRc=$?
+	type AgentsToolsTeamDataBoundRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.include"
+	headOut="$( AgentsToolsTeamDataBoundRun "the fetch of the head check" git -C "$MDAT_DATA_ROOT" fetch origin "$headBranch" 2>&1 )" || headRc=$?
 	if [ "$headRc" -ne 0 ] ; then
 		printf 'failed\n%s\n' "${headOut:-the fetch failed and said nothing}"
 		return 0
@@ -176,7 +178,7 @@ AgentsToolsTeamDataRequestAsk(){ ## the request's fields...
 ## The whole pass runs under the store's one lock (AgentsTools.TeamDataStoreLock.include): the thread is the store's normal holder, so no
 ## writer commits or pushes between its steps, and each step inside is re-entrant and costs no second take.
 AgentsToolsTeamDataThreadPass(){
-	local passLockRc=0 passLockTries=1
+	local passLockRc=0 passLockTries=1 passBound="${MDAT_TEAM_DATA_PASS_BOUND_SECONDS:-600}" passWatchPid="" passEntry="" passWork=""
 	type AgentsToolsTeamDataStoreLockTake > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataStoreLock.include"
 	## The tick never waits: it runs once a second inside the serving loop, so a tick that waited on a writer would hold up the requests
 	## behind it. It takes the lock or leaves the work for its next second. A request is a caller waiting for its own answer, and a commit
@@ -192,7 +194,41 @@ AgentsToolsTeamDataThreadPass(){
 		printf 'failed\nthe store lock stayed held, so this request was not served\n' >&3
 		return 0
 	fi
+	## THE PASS BOUND. The store lock is held for the whole pass, so a pass that never returns holds it for ever. At the bound
+	## the thread is ended, and the lock it leaves names a process that is gone, which the next taker reclaims
+	## (AgentsTools.TeamDataStoreLock.include). An idle tick runs no git and forks no watcher: the bound is started only where
+	## the pass has work. The clock is the watcher's own, since a trap is deferred while a foreground call hangs.
+	case "$passBound" in ''|*[!0-9]*|0) passBound=600 ;; esac
+	if [ -n "${1:-}" ] ; then
+		passWork="yes"
+	elif [ -z "$teamPassDir" ] ; then
+		## The folder is read on the first pass, so that one carries the bound whatever it finds.
+		passWork="yes"
+	else
+		for passEntry in "$teamPassDir"/*.entry ; do
+			[ -f "$passEntry" ] || continue
+			passWork="yes"
+			break
+		done
+		[ -z "$passWork" ] && [ -n "$teamPassPushOwed" ] && [ -e "$teamPassPushOwed" ] && passWork="yes"
+	fi
+	if [ -n "$passWork" ] ; then
+		(
+			passWaited=0
+			while [ "$passWaited" -lt "$passBound" ] ; do
+				sleep 1
+				passWaited=$(( passWaited + 1 ))
+			done
+			printf '%s the team-data thread, pid %s, held the store lock past %ss and is ended: the next taker reclaims the lock\n' \
+				"$( date -u +%Y-%m-%dT%H:%M:%SZ )" "$$" "$passBound" >&2
+			kill -TERM "$$" 2> /dev/null || :
+			sleep 5
+			kill -KILL "$$" 2> /dev/null || :
+		) &
+		passWatchPid=$!
+	fi
 	AgentsToolsTeamDataThreadPassLocked "$@" || passLockRc=$?
+	[ -z "$passWatchPid" ] || { kill -TERM "$passWatchPid" 2> /dev/null || : ; wait "$passWatchPid" 2> /dev/null || : ; }
 	AgentsToolsTeamDataStoreLockGive
 	return "$passLockRc"
 }

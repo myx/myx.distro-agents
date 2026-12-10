@@ -37,7 +37,7 @@ printf '1\n' > "$rigLanes/max" || exit 1
 rigCopy="$rigWs/.local/temp/rig-copy/source"
 mkdir -p "$rigCopy/myx/myx.distro-agents/sh-test/runner" "$rigCopy/myx/myx.distro-agents/sh-test/check-fixtures" || exit 1
 cp "$rigRunner" "$rigCopy/myx/myx.distro-agents/sh-test/AgentsRunTests.sh" || exit 1
-cp "$rigPackage/sh-test/runner"/*.sh "$rigCopy/myx/myx.distro-agents/sh-test/runner/" || exit 1
+cp "$rigPackage/sh-test/runner"/* "$rigCopy/myx/myx.distro-agents/sh-test/runner/" || exit 1
 cp "$rigPackage/sh-test/check-fixtures"/runner-*.py "$rigCopy/myx/myx.distro-agents/sh-test/check-fixtures/" || exit 1
 cat > "$rigCopy/myx/myx.distro-agents/sh-test/RigHeld.test.sh" <<'RIGHELD'
 #!/usr/bin/env bash

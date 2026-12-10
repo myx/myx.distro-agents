@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the communications reader and writer (--intern-session-comms), offline against
 ## a Slack-shaped fake curl.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -68,7 +69,7 @@ rigScene(){ ## scenario name -- a workspace with one session: its folder, thread
 	printf 'SLACK_USER_TOKEN=rig-user-token-ADDR\n' > "$rigDir/ws/.local/.agents/keeper-addr.agent.env"
 	rigRoot="$(( rigNow - 400 )).000001"
 	rigThread="CRIGSES01:$rigRoot"
-	printf '%s\n' "$rigThread" > "$rigSessDir/session.thread"
+	( rigOwnerWs="$rigDir/ws" ; rigOwnerSessionThreadSet "$rigSession" "$rigThread" ) || rigRefuse "the thread of $rigSession could not be written"
 	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: rig\nworkspace: rigws\nowner: keeper-rig\nstatus: spawn-started\nstarted-at: 2026-10-19 09:00 +0300\n---\n\n# Spawn session: %s\n' "$rigSession" "$rigSession" "$rigSession" \
 		| rigOwnerWs="$rigDir/ws" rigOwnerSpawnPut "$rigDir/ws/.local/agents/spawned/trk/$rigSession.spawn.md" || rigRefuse "the record of $rigSession could not be written"
 	: > "$rigSessDir/launch"
@@ -100,7 +101,7 @@ rigOp(){ ## output basename, then the arguments of --intern-session-comms
 rigPush(){ ## output basename
 	( cd "$rigDir/ws" && env -u MDAT_DATA_ROOT -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID \
 		"PATH=$rigPath" "RIG_SCENARIO=$rigDir" "MMDAPP=$rigDir/ws" "MDAT_DATA_ROOT=$rigDir/data" "MDLT_ORIGIN=$MDLT_ORIGIN" "MDAT_SKILLSET_ROOT=$rigTmp/skills" \
-		bash -c ". \"$rigHere\"/*/AgentsTools.SessionComms.include || exit 9 ; . \"$rigHere\"/*/AgentsTools.CommsCache.include || exit 9 ; AgentsToolsCommsCachePushAll \"\$( date +%s )\"" ) > "$rigDir/$1.out" 2> "$rigDir/$1.err"
+		bash -c '. "$1"/*/AgentsTools.SessionComms.include || exit 9 ; . "$1"/*/AgentsTools.CommsCache.include || exit 9 ; AgentsToolsCommsCachePushAll "$( date +%s )"' rig "$rigHere" ) > "$rigDir/$1.out" 2> "$rigDir/$1.err"
 }
 rigPass(){ ## output basename -- one pass over the scene's session
 	rigOp "$1" --one --session-id "$rigSession" < /dev/null
@@ -142,7 +143,7 @@ rigLastCall(){ ## method, field number -- that field of the last call of it
 	awk -v wantMethod="$1" -v wantField="$2" '$2 == wantMethod { lastValue = $wantField ; } END { print lastValue ; }' "$rigDir/api.log"
 }
 rigFloor(){ ## member -- the blocks of its floor from its pointer, then the number the pointer would move to
-	MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" env -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID bash -c ". '$rigHere'/*/AgentsTools.SessionChat.include ; AgentsToolsSessionChatFloor '$rigSession' '$1' > '$rigDir/floor.out' ; LC_ALL=C grep -c -E '^[0-9T:Z-]+ .* -> .*:\$' '$rigDir/floor.out' ; printf 'newest=%s\n' \"\${agentsSessionChatNewest:-}\""
+	MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" env -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID bash -c '. "$1"/*/AgentsTools.SessionChat.include ; AgentsToolsSessionChatFloor "$2" "$3" > "$4" ; LC_ALL=C grep -c -E "^[0-9T:Z-]+ .* -> .*:\$" "$4" ; printf "newest=%s\n" "${agentsSessionChatNewest:-}"' rig "$rigHere" "$rigSession" "$1" "$rigDir/floor.out"
 }
 rigFloorHolds(){ ## member, text -- whether the floor of the member holds the text
 	MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" env -u MDAT_SESSION_THREAD -u MDAT_SPAWN_SESSION_ID bash -c ". '$rigHere'/*/AgentsTools.SessionChat.include ; AgentsToolsSessionChatFloor '$rigSession' '$1' | grep -c -F -e '$2'"
@@ -419,13 +420,7 @@ done
 rigCounted(){ ## body of shell code, run with the comms functions defined and the instrument on -- its answer, then the lines the instrument wrote
 	local rigCountedSaid
 	: > "$rigTmp/forks"
-	rigCountedSaid="$( cd "$rigDir/ws" && env -i HOME="$rigTmp" PATH="$rigShims:/usr/bin:/bin" MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FORKS="$rigTmp/forks" bash -c '
-		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SessionComms.include || exit 9
-		type AgentsToolsSessionChatDir > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"/*/AgentsTools.SessionStore.Paths.include || exit 9
-		agentsCommsBeat15="$MMDAPP/.local/agents/comms/beat/b15" ; agentsCommsBeat60="$MMDAPP/.local/agents/comms/beat/b60"
-		set -T ; trap "[ \"\$BASH_SUBSHELL\" = 0 ] || printf \"S\n\" >> \"\$RIG_FORKS\"" DEBUG
-		'"$1"'
-		trap - DEBUG' 2> /dev/null )"
+	rigCountedSaid="$( cd "$rigDir/ws" && env -i HOME="$rigTmp" PATH="$rigShims:/usr/bin:/bin" MMDAPP="$rigDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_FORKS="$rigTmp/forks" bash "$rigFixtures/session-comms-counted.stub.sh" "$1" 2> /dev/null )"
 	printf '%s %s' "$rigCountedSaid" "$( LC_ALL=C grep -c . "$rigTmp/forks" )"
 }
 rigScene pass
@@ -535,8 +530,7 @@ rigLive
 rigCommsLock
 rigOtherThread="CRIGSES01:$(( rigNow - 300 )).000009"
 rigOtherDir="$rigDir/ws/.local/agents/sessions/rig-other"
-mkdir -p "$rigOtherDir"
-printf '%s\n' "$rigOtherThread" > "$rigOtherDir/session.thread"
+( rigOwnerWs="$rigDir/ws" ; rigOwnerSessionThreadSet rig-other "$rigOtherThread" ) || rigRefuse "the thread of rig-other could not be written"
 ## A thread's session is found in the spawned-sessions registry (AgentsToolsSessionChatThreadSessions): its record through the store's writer, the registry by its own rebuild.
 printf -- '---\nsession-id: rig-other\nspawn-id: rig-other\nhost: rig\nworkspace: rigws\nowner: keeper-addr\nstatus: spawn-started\nsession-thread: %s\nstarted-at: 2026-10-19 09:00 +0300\n---\n\n# Spawn session: rig-other\n' "$rigOtherThread" \
 	| rigOwnerWs="$rigDir/ws" rigOwnerSpawnPut rig-other || rigRefuse "the record of rig-other could not be written"

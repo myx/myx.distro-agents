@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 ## --read-pending-reply and --settle-pending-reply, with amend, withdraw and answer: a temp workspace, no Slack (MAGIC.md).
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigTool="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -28,27 +29,7 @@ export PATH RIG_SCENARIO RIG_CURL_LOG
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
 : > "$rigTmp/ps.started"
-cat > "$rigTmp/bin/ps" <<'RIGPS'
-#!/bin/sh
-case " $* " in
-	*" -A "*)
-		case "$*" in
-			*pid=*) cat "${0%/*}/../ps.list" 2> /dev/null ;;
-			*) sed 's/^[^ ]* //' "${0%/*}/../ps.list" 2> /dev/null ;;
-		esac
-		exit 0
-	;;
-	*" lstart= "*)
-		rigPsPid=""
-		for rigPsWord in "$@" ; do
-			case "$rigPsWord" in ''|*[!0-9]*) ;; *) rigPsPid="$rigPsWord" ;; esac
-		done
-		rigPsLine="$( grep "^$rigPsPid " "${0%/*}/../ps.started" 2> /dev/null )"
-		[ -z "$rigPsLine" ] || { printf '%s\n' "${rigPsLine#* }" ; exit 0 ; }
-	;;
-esac
-exec "${0%/*}/ps.real" "$@"
-RIGPS
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/member-pending-reply.ps.stub.sh" "$rigTmp/bin/ps" || rigRefuse "the stand-in ps is missing from the package: sh-test/check-fixtures/member-pending-reply.ps.stub.sh"
 chmod +x "$rigTmp/bin/ps"
 [ "$( command -v ps )" = "$rigTmp/bin/ps" ] || rigRefuse "the rig's own ps is not first on PATH, so this check would read the host's process list"
 mkdir -p "$rigTmp/ws/.local/.agents"
@@ -297,7 +278,7 @@ rigAssert "the file is, byte for byte, what the one rebuild writes: every row of
 rigRowsInclude="$( grep -l '^AgentsToolsRegistryPendingRepliesCurrent()' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/*.include 2> /dev/null )"
 [ -f "$rigRowsInclude" ] || rigRefuse "no include of the package defines AgentsToolsRegistryPendingRepliesCurrent"
 rigAssert "the read rebuilds through the one rebuild function and writes no registry itself" \
-	"$( grep -q 'AgentsToolsRegistryPendingRepliesCurrent' "$rigReadInclude" && awk '/^AgentsToolsRegistryPendingRepliesCurrent\(\)/ { inFn = 1 ; } inFn && /AgentsToolsRegistryPendingRepliesRebuild/ { callFound = 1 ; } inFn && /^}/ { exit ; } END { exit ! callFound ; }' "$rigRowsInclude" && echo calls-it || echo never ):$( grep -c 'AgentsToolsRegistryWrite' "$rigReadInclude" )" "calls-it:0"
+	"$( grep -q 'AgentsToolsRegistryPendingRepliesCurrent' "$rigReadInclude" && awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/questions/AgentsMemberPendingReplyCallsRebuild.awk" "$rigRowsInclude" && echo calls-it || echo never ):$( grep -c 'AgentsToolsRegistryWrite' "$rigReadInclude" )" "calls-it:0"
 rigAssert "no temp file of the rebuild is left"       "$( ls "$rigAgents2" | grep -c '^pending-replies\.registry\.' )" 0
 ## The two open ones, each field in its place, and their count.
 {
@@ -354,12 +335,11 @@ rigClosedPid="rig-closed-pid-$$" ; rigQuoted="rig-quoted-$$" ; rigRoot="rig-root
 } > "$rigTmp/ps.list"
 printf '9100001 Mon Oct 12 07:00:00 2026\n9100003 Mon Oct 12 09:30:00 2026\n' > "$rigTmp/ps.started"
 rigRun2(){ ## sandbox, session-id, spawn-id, status, the process its launch started ("" for none) -- a record named for its spawn, as the launcher names it
-	mkdir -p "$rigAgents2/spawned/$1"
 	{
 		printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: %s\nstatus: %s\nowner: magic-tester\n' "$2" "$3" "$rigHost" "$4"
 		[ -z "$5" ] || printf 'run-process: %s\n' "$5"
 		printf -- '---\n'
-	} > "$rigAgents2/spawned/$1/$3.spawn.md"
+	} | ( rigOwnerWs="$rigWs2" ; rigOwnerStore AgentsSpawnRecordWrite "$3" "$1" ) || rigRefuse "the spawn record of $3 could not be written by the session store"
 }
 rigRun2 "$rigLone" "$rigLone" "$rigLone" spawn-started ""
 rigRun2 "$rigEnded" "$rigEnded" "$rigEnded" spawn-succeeded ""
@@ -398,12 +378,7 @@ rigAsk2 "$( rigAskerId 16 )" reply-pending "" "$rigLone" "Rig decision with no h
 rigAsk2 "$( rigAskerId 17 )" reply-pending "$rigHost" "" "Rig decision with no asking session"
 rigAsk2 "$( rigAskerId 18 )" reply-received "$rigHost" "$rigLone" "Rig decision already answered"
 rigAskerOf(){ ## output name, ask number -- the asker-live value of that ask's block, `absent` where it has none
-	LC_ALL=C awk -v wantHead="PENDING-REPLY: $( rigAskerId "$2" )" '
-		$0 == wantHead { inBlock = 1 ; next ; }
-		inBlock && index( $0, "PENDING-REPLY: " ) == 1 { exit ; }
-		inBlock && index( $0, "asker-live: " ) == 1 { print substr( $0, 13 ) ; lineFound = 1 ; exit ; }
-		END { if ( ! lineFound ) { print "absent" ; } ; }
-	' "$rigTmp/$1"
+	LC_ALL=C awk -v wantHead="PENDING-REPLY: $( rigAskerId "$2" )" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/questions/AgentsMemberPendingReplyAsker.awk" "$rigTmp/$1"
 }
 rigOp2 askers --read-pending-reply --team-member magic-tester
 rigAssert "every open record is listed, each with its asker line" "$( sed -n 's/^PENDING-REPLIES: //p' "$rigTmp/askers" ):$( grep -c '^asker-live: ' "$rigTmp/askers" )" "17:17"
@@ -456,10 +431,10 @@ rigWholeId(){ ## number -- the id of that ask
 	printf '55555555-0000-0000-0000-0000000000%02d' "$1"
 }
 rigWholeOf(){ ## output name, field name -- the lines of that field in the stored part, its name taken off
-	LC_ALL=C awk -v wantField="$2: " 'storedPart && index( $0, wantField ) == 1 { print substr( $0, length( wantField ) + 1 ) ; } index( $0, "PENDING-REPLY-STORED: " ) == 1 { storedPart = 1 ; }' "$rigTmp/$1"
+	LC_ALL=C awk -v wantField="$2: " -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/questions/AgentsMemberPendingReplyStoredField.awk" "$rigTmp/$1"
 }
 rigListBlockOf(){ ## output name, ask number -- that ask's block of a list, its blank line included
-	awk -v wantHead="PENDING-REPLY: $( rigWholeId "$2" )" '$0 == wantHead { inBlock = 1 ; } inBlock { print ; } inBlock && $0 == "" { exit ; }' "$rigTmp/$1"
+	awk -v wantHead="PENDING-REPLY: $( rigWholeId "$2" )" '$0 == wantHead, $0 == ""' "$rigTmp/$1"
 }
 ## A decision with options, asked with the slots kept: a question of two lines, a context that holds a backslash.
 {
@@ -524,7 +499,7 @@ for rigWholeNo in 1 2 3 4 5 ; do
 done
 rigAssert "one record by its id starts with the lines a list prints for it, byte for byte, the blank line too" "$rigWholeHead" 12345
 rigAssert "then the stored part, under its own head, right after that blank line" "$( LC_ALL=C grep -n -x -F "PENDING-REPLY-STORED: $( rigWholeId 1 )" "$rigTmp/whole1" | cut -d: -f1 ):$( grep -c '^PENDING-REPLY-STORED: ' "$rigTmp/whole1" )" "$(( $( rigListBlockOf wlist 1 | awk 'END { print NR + 0 ; }' ) + 1 )):1"
-rigAssert "every line of the stored part is a name, a colon, a space and its text, to the closing blank line" "$( LC_ALL=C awk 'storedPart && $0 != "" && $0 !~ /^[a-z][a-z0-9_.-]*: / { badLines++ ; } index( $0, "PENDING-REPLY-STORED: " ) == 1 { storedPart = 1 ; } END { print badLines + 0 ; }' "$rigTmp/whole1" ):$( tail -n 1 "$rigTmp/whole1" | grep -c '^$' )" "0:1"
+rigAssert "every line of the stored part is a name, a colon, a space and its text, to the closing blank line" "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/questions/AgentsMemberPendingReplyStoredShape.awk" "$rigTmp/whole1" ):$( tail -n 1 "$rigTmp/whole1" | grep -c '^$' )" "0:1"
 rigAssert "a decision: its options, each with its words" "$( rigWholeOf whole1 option )" "Keep - the layout stays as it is.
 Hold - nothing moves until the review."
 rigAssert "the question it was asked with, whole, its lines kept under the one name" "$( rigWholeOf whole1 field-question )" "Which of the two layouts does the rig keep?

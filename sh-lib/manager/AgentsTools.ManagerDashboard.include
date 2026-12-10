@@ -85,24 +85,8 @@ AgentsToolsManagerDashboardSessionMeasured(){
 	type AgentsToolsManagerSessionControls > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsTools.ManagerSessionRows.include"
 	rowsControl="$( AgentsToolsManagerSessionControls )" || :
 	if mkdir -p "${MMDAPP%/}/.local/temp" 2> /dev/null && rowsNarrow="$( mktemp "${MMDAPP%/}/.local/temp/mdat-manager-dashboard.sessions.XXXXXX" 2> /dev/null )" ; then
-		if MDAT_DASHBOARD_CONTROL="$rowsControl" MDAT_DASHBOARD_PENDING="$rowsPending" LC_ALL=C awk -v todayDate="$dashboardToday" '
-			BEGIN {
-				controlTotal = split(ENVIRON["MDAT_DASHBOARD_CONTROL"], controlLines, "\n") ;
-				for (controlAt = 1 ; controlAt <= controlTotal ; controlAt++) if (split(controlLines[controlAt], controlWords, " ") >= 2) controlOf[controlWords[1]] = 1 ;
-				pendingFile = ENVIRON["MDAT_DASHBOARD_PENDING"] ;
-				while (pendingFile != "" && ( getline pendingLine < pendingFile ) > 0) {
-					if (split(pendingLine, pendingWords, " ") < 3) continue ;
-					if (( pendingWords[2] == "ask" && pendingWords[5] == "reply-pending" ) || pendingWords[2] == "board-item") askedOf[pendingWords[3]] = 1 ;
-				}
-			}
-			FNR == 1 { narrowPass++ ; }
-			{ sessionKey = ( $2 == "-" ? $1 : $2 ) ; }
-			narrowPass == 1 {
-				if (!( $6 == "spawn-succeeded" || $6 == "spawn-failed" || $6 == "spawn-ended-without-close" ) || ( sessionKey in controlOf ) || ( $1 in askedOf ) || ( $2 in askedOf ) || ( $8 in askedOf ) || ( todayDate != "" && substr($13, 1, 10) == todayDate )) keptOf[sessionKey] = 1 ;
-				next ;
-			}
-			( sessionKey in keptOf ) { print ; }
-		' "$rowsFile" "$rowsFile" > "$rowsNarrow" 2> /dev/null ; then
+		if MDAT_DASHBOARD_CONTROL="$rowsControl" MDAT_DASHBOARD_PENDING="$rowsPending" LC_ALL=C awk -v todayDate="$dashboardToday" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDashboardNarrow.awk" \
+			"$rowsFile" "$rowsFile" > "$rowsNarrow" 2> /dev/null ; then
 			rowsMeasure="$rowsNarrow"
 		fi
 	fi
@@ -134,35 +118,7 @@ AgentsToolsManagerDashboardSessionCounts(){
 	## dashboardUsageLimit stands last of the read: the one value here with spaces of its
 	## own, so it is read last and takes every word the summary line has left, as it always
 	## did. The refused figures are plain numbers and stand safely ahead of it.
-	read -r dashboardSessions sessionsRunning sessionsWaiting sessionsUnclosed sessionsPaused agentsWorking agentsWaiting controlAlive controlGone tokensRunning tokensToday tokensPartial membersLive tokensRunningSessions tokensTodaySessions dashboardUsageLimited dashboardRefusedSessions dashboardRefusedTotal dashboardUsageLimit <<< "$( printf '%s\n' "$countsRows" | LC_ALL=C awk -F'\t' -v todayDate="$dashboardToday" '
-		$1 == "session" {
-			sessionStates[$4]++ ;
-			if ($11 == "alive") controlAlive++ ; else if ($11 == "gone") controlGone++ ;
-			## The usage-limit flag of its runs, with the date the provider said it reopens: the
-			## last of its refused runs wins, as the session row itself says.
-			if ($13 != "-") { usageLimited++ ; if (usageLimit == "" || $13 > usageLimit) usageLimit = $13 ; }
-			## EVERY REFUSAL IS FLAGGED, NOT ONLY THE USAGE LIMIT: the refused count
-			## a session row carries, its last field, added into the total of every session that has one.
-			if ($14 != "-" && $14 ~ /^[0-9]+$/ && $14 + 0 > 0) { refusedSessions++ ; refusedTotal += $14 ; }
-			## The tokens of a session that runs now, and of one whose last run closed today, finished or
-			## failed: a run the control thread of its session recorded dead reads failed, and spent its tokens today all the same.
-			if ($4 == "running" || ( ( $4 == "finished" || $4 == "failed" ) && substr($6, 1, 10) == todayDate )) {
-				tokenFigure = $12 ; tokenWhole = 1 ;
-				if (sub(/\+$/, "", tokenFigure)) tokenWhole = 0 ;
-				if (tokenFigure !~ /^[0-9]+$/) { tokenWhole = 0 ; tokenFigure = 0 ; }
-				if ($4 == "running") tokensRunning += tokenFigure ; else tokensToday += tokenFigure ;
-				if ($12 ~ /^[0-9]+[+]?$/) { if ($4 == "running") runningSessions++ ; else todaySessions++ ; }
-				if (!tokenWhole) tokensPartial++ ;
-			}
-			next ;
-		}
-		$1 == "run" && $6 == "running" { if (!( $4 in memberLive )) { memberLive[$4] = 1 ; membersLive++ ; } next ; }
-		$1 == "counters" { countersSeen = 1 ; sessionsPaused = $3 ; agentsWorking = $4 ; agentsWaiting = $5 ; next ; }
-		END {
-			if (!countersSeen) { print "none" ; exit ; }
-			printf "read %d %d %d %d %d %d %d %d %.0f %.0f %d %d %d %d %d %d %d %s\n", sessionStates["running"], sessionStates["waiting"], sessionStates["unclosed"], sessionsPaused, agentsWorking, agentsWaiting, controlAlive, controlGone, tokensRunning, tokensToday, tokensPartial, membersLive, runningSessions, todaySessions, usageLimited, refusedSessions + 0, refusedTotal + 0, ( usageLimit == "" ? "-" : usageLimit ) ;
-		}
-	' )" || dashboardSessions="none"
+	read -r dashboardSessions sessionsRunning sessionsWaiting sessionsUnclosed sessionsPaused agentsWorking agentsWaiting controlAlive controlGone tokensRunning tokensToday tokensPartial membersLive tokensRunningSessions tokensTodaySessions dashboardUsageLimited dashboardRefusedSessions dashboardRefusedTotal dashboardUsageLimit <<< "$( printf '%s\n' "$countsRows" | LC_ALL=C awk -F'\t' -v todayDate="$dashboardToday" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDashboardCounts.awk" )" || dashboardSessions="none"
 	return 0
 }
 
@@ -250,21 +206,8 @@ AgentsToolsManagerDashboardPending(){
 	done <<< "$( awk '$2 == "ask" && $5 == "reply-pending" { print $1, $3 ; }' "$pendingFile" 2> /dev/null )"
 	if [ $# -gt 0 ] ; then
 		## One line a record, from its header: host, address-to, session-id, and asked-at as the ISO reader takes it.
-		pendingFacts="$( LC_ALL=C awk '
-			function factsOut() {
-				if (factsAt ~ /^[0-9][0-9][0-9][0-9]-[01][0-9]-[0-3][0-9] [0-2][0-9]:[0-5][0-9] [-+][0-9][0-9][0-9][0-9]$/) factsAt = substr(factsAt, 1, 10) "T" substr(factsAt, 12, 5) ":00" substr(factsAt, 18) ;
-				else factsAt = "-" ;
-				printf "%s\t%s\t%s\t%s\n", factsHost, factsTo, factsAsker, factsAt ;
-			}
-			FNR == 1 { if (NR > 1) factsOut() ; factsDashes = 0 ; factsHost = "-" ; factsTo = "-" ; factsAsker = "-" ; factsAt = "-" ; }
-			$0 == "---" { factsDashes++ ; next ; }
-			factsDashes != 1 { next ; }
-			index($0, "host: ") == 1 { factsHost = substr($0, 7) ; gsub(/[ \t]/, "_", factsHost) ; next ; }
-			index($0, "address-to: ") == 1 { factsTo = substr($0, 13) ; gsub(/[ \t]/, "_", factsTo) ; next ; }
-			index($0, "session-id: ") == 1 { factsAsker = substr($0, 13) ; gsub(/[ \t]/, "_", factsAsker) ; next ; }
-			index($0, "asked-at: ") == 1 { factsAt = substr($0, 11) ; next ; }
-			END { if (NR > 0) factsOut() ; }
-		' "$@" 2> /dev/null )" || pendingFacts=""
+		pendingFacts="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDashboardAskFacts.awk" \
+			"$@" 2> /dev/null )" || pendingFacts=""
 	fi
 	while IFS=$'\t' read -r pendingOn pendingTo pendingAsker pendingAt ; do
 		[ -n "$pendingOn" ] || continue
@@ -276,12 +219,7 @@ AgentsToolsManagerDashboardPending(){
 		type AgentsToolsPendingReplyAskers > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRecords.include"
 		pendingLive="$( printf '%s' "$pendingAskers" | LC_ALL=C sort -u | AgentsToolsPendingReplyAskers 2> /dev/null )" || :
 		## An asker is gone by the two words the list of the questions marks it by.
-		pendingGone="$( { printf '%s\n=\n' "$pendingLive" ; printf '%s' "$pendingAskers" ; } | awk '
-			$0 == "=" { goneRead = 1 ; next ; }
-			! goneRead { if ($2 == "no-process" || $2 == "session-ended") goneOf[$1] = 1 ; next ; }
-			( $1 in goneOf ) { goneCount++ ; }
-			END { print goneCount + 0 ; }
-		' )" || pendingGone=0
+		pendingGone="$( { printf '%s\n=\n' "$pendingLive" ; printf '%s' "$pendingAskers" ; } | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDashboardGoneAskers.awk" )" || pendingGone=0
 	fi
 	if [ -n "$pendingDates" ] ; then
 		pendingOldest="$( printf '%s' "$pendingDates" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null | LC_ALL=C sort -n | LC_ALL=C awk 'NR == 1 && $1 ~ /^[0-9]+$/ { print $1 ; }' )" || :
@@ -477,11 +415,7 @@ AgentsToolsManagerDashboardTeamData(){
 	while read -r dataState dataCount dataLabel ; do
 		[ -n "$dataState" ] || continue
 		LocalToolsManagerDashboardFigure team-data "board-$dataState" "Board Items $dataLabel" "$dataCount" count - ""
-	done <<< "$( printf '%s\n' "$dataCounts" | LC_ALL=C awk '{
-		stateWords = split($1, stateWord, "-") ; stateLabel = "" ;
-		for (stateAt = 1 ; stateAt <= stateWords ; stateAt++) stateLabel = stateLabel ( stateAt > 1 ? "_" : "" ) toupper(substr(stateWord[stateAt], 1, 1)) substr(stateWord[stateAt], 2) ;
-		print $1, $2, stateLabel ;
-	}' )"
+	done <<< "$( printf '%s\n' "$dataCounts" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDashboardStateLabels.awk" )"
 	return 0
 }
 
@@ -501,12 +435,7 @@ AgentsToolsManagerDashboardStores(){ ## team data root
 		storesWords="$dashboardKept"
 	else
 		if [ -d "$storesRoot/audit" ] ; then
-			storesAudit="$( cd "$storesRoot/audit" 2> /dev/null && for storesItems in * */* ; do [ -f "$storesItems" ] && printf '%s\n' "$storesItems" ; done | LC_ALL=C awk -v month="$storesMonth" '
-				{ items++ ; name = $0 ; folder = "" ; if ( index( name, "/" ) ) { folder = substr( name, 1, index( name, "/" ) - 1 ) ; sub( /^[^\/]*\//, "", name ) ; }
-				  stamp = "" ; if ( match( name, /[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9]/ ) ) stamp = substr( name, RSTART, RLENGTH )
-				  if ( stamp > newest ) newest = stamp
-				  if ( folder == month || ( folder == "" && stamp != "" && substr( stamp, 1, 4 ) "-" substr( stamp, 5, 2 ) == month ) ) inMonth++ ; }
-				END { printf "%d %d %s\n", items, inMonth, ( newest == "" ? "-" : newest ) ; }' )" || storesAudit="- - -"
+			storesAudit="$( cd "$storesRoot/audit" 2> /dev/null && for storesItems in * */* ; do [ -f "$storesItems" ] && printf '%s\n' "$storesItems" ; done | LC_ALL=C awk -v month="$storesMonth" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/manager/AgentsManagerDashboardAuditItems.awk" )" || storesAudit="- - -"
 		fi
 		type AgentsToolsVaultFilesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/vault/AgentsTools.VaultPlace.include"
 		AgentsToolsVaultFilesInto storesVaultFiles "" storesNewest

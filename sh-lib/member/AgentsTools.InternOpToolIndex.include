@@ -54,7 +54,7 @@ AgentsToolsToolIndexMay(){ ## family, member
 AgentsToolsToolIndexSources(){ ## workspace
 	local sourcesPackage="$MDLT_ORIGIN/myx/myx.distro-agents" sourcesFile sourcesStem
 	printf '%s\n' "${1%/}/.local/agents/grants.index" "$sourcesPackage/sh-scripts" \
-		"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpRequest.include" \
+		"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpRequest.include" \
 		"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.UseAgentsTools.include" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsContext.FrontTable.include" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.InternOpToolIndex.include" \
 		"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsToolIndexFill.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsToolingTemplateFill.awk" \
 		"$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/templates/tool-index.document.format.md"
@@ -91,7 +91,7 @@ AgentsToolsToolIndexData(){ ## workspace
 		printf 'shell\t%s\t%s\t%s\t%s\n' "${dataFile##*/}" "$dataStem" "$dataHelp" "$( AgentsToolsFrontSummary "$dataStem" )"
 	done | LC_ALL=C sort -u
 	AgentsToolsFrontNamesOf coordinator | LC_ALL=C sort -u | awk '{ print "coordop\t" $0 ; }'
-	printf 'calls\t%s\t%s\n' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpRequest.include"
+	printf 'calls\t%s\t%s\n' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/mcp/AgentsTools.InternMcpRequest.include"
 	for dataFamily in coordinator --client- --manager- ; do
 		while IFS= read -r dataMember ; do
 			dataVerdict=no ; AgentsToolsToolIndexMay "$dataFamily" "$dataMember" && dataVerdict=yes

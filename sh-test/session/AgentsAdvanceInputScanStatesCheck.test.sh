@@ -21,6 +21,8 @@ rigRefuse(){
 ## A take of the advance lock or an iteration of the main loop starts the control thread of a session of its rig that is not finished: what was started is ended before the tree is removed.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends control threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
+## Sourced before the rig puts its own ps first on PATH.
+. "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-processes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsAdvanceInputScanStatesCheck )" || exit 1
 trap 'rigControlThreadsEnd "$rigTmp" || : ; rm -rf -- "$rigTmp"' EXIT
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || rigRefuse "the rig's fixture of the stores' own writers is missing from the package: sh-test/check-fixtures/rig-owner-writes.include.sh"
@@ -494,15 +496,10 @@ rigCheck "control, order reversed: the outer stderr is empty"             "$( aw
 
 echo "   a spawned child never inherits fd 4"
 set -- "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.InternOpAgentSpawnProxy.include ; rigSpawnInc="$1"
-rigCheck "the 4 console launch sites that redirect their own output each close fd 4 with 4>&-" "$( awk '
-	index($0, "AgentsToolsSpawnConsoleLaunch MDAT_SKILLSET_ROOT=") && index($0, "\"${spawnCliArgs[@]}\"") && index($0, "\"$spawnContext\" >") > 0 { siteCount++ ; if ( index($0, "4>&-") > 0 ) { closedCount++ ; } ; }
-	END { printf "%d %d", siteCount, closedCount ; }' "$rigSpawnInc" )" "4 4"
+rigCheck "the 4 console launch sites that redirect their own output each close fd 4 with 4>&-" "$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsAdvanceScanLaunchCloses.awk" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.*SpawnProxy*.include )" "4 4"
 rigCheck "the fifth, the detached subshell's console, sits in a subshell whose closing line closes fd 4" "$( grep -c -F ') >> "$outputFile" 2>&1 4>&- &' "$rigSpawnInc" || : )" 1
 ## Close steps and the handback retry share the session log, so every writer appends.
-rigCheck "every writer of the session log appends: three appending, none truncating" "$( awk '
-	index($0, ">> \"$outputFile\"") > 0 { appendCount++ ; }
-	index($0, "> \"$outputFile\"") > 0 && index($0, ">> \"$outputFile\"") == 0 { truncateCount++ ; }
-	END { printf "%d %d", appendCount, truncateCount ; }' "$rigSpawnInc" )" "3 0"
+rigCheck "every writer of the session log appends: three appending, none truncating" "$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsAdvanceScanLogWriters.awk" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.*SpawnProxy*.include )" "3 0"
 rigNew b10 ; rigSp="$rigW/.local/agents/spawned"
 mkdir -p "$rigW/.local/.agents" "$rigTmp/b10/skills/rig-member" "$rigTmp/b10/home" "$rigW/source/rigrepo/rigpkg"
 printf 'SPAWN_TIER_NORMAL=rig-cli\n' > "$rigW/.local/.agents/magic-team.agent.env" ; printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigW/.local/.agents/preset-rig-cli.agent.env"
@@ -586,10 +583,11 @@ rigAsync rigAsyncRecord term "echo \"\$\$\" > '$rigTmp/b10/console.pid' ; exec s
 rigWaitLoop=0
 while [ "$rigWaitLoop" -lt 60 ] && [ ! -s "$rigTmp/b10/console.pid" ] ; do sleep 0.5 ; rigWaitLoop=$(( rigWaitLoop + 1 )) ; done
 [ -s "$rigTmp/b10/console.pid" ] || rigRefuse "the stand-in console never ran: $( tail -3 "$rigTmp/b10/async-term.err" )"
+rigProcNote "$( < "$rigTmp/b10/console.pid" )"
 rigCheck "the process the record names is the console the launcher started" "$( rigHeader "$rigAsyncRecord" run-process | awk '{ print $1 ; }' )" "$( < "$rigTmp/b10/console.pid" )"
 rigCheck "a live run with no session word on its command line, and in no process list of the rig, is running by that process" \
 	"$( grep -c -F -- "$( < "$rigTmp/b10/console.pid" ) " "$rigTmp/ps.list" ):$( rigAsyncRuns )" "0:running"
-kill -TERM "$( < "$rigTmp/b10/console.pid" )" 2> /dev/null || :
+rigProcSignal TERM "$( < "$rigTmp/b10/console.pid" )" || :
 rigAsyncEnded
 rigCheck "a TERM sent to that process ends the run, and its exit status is the signal's" "$( rigHeader "$rigAsyncRecord" exit-code )" 143
 rigCheck "and it is no longer running"                                    "$( rigAsyncRuns )" not-running
@@ -688,14 +686,14 @@ rigArmLine='		--rig-daemon) . "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/Agen
 rigCheck "control: the throwaway op is in the rig copy's dispatcher"      "$( grep -c -e '--rig-daemon)' "$rigTool2" || : )" 1
 rigNew s2
 rigS2(){ ## result prefix, fd4 (open|closed), arguments... -- one call; <prefix>.out .err .fd4 .rc
-	local s2p="$1" s2fd4="$2" s2rc=0 ; shift 2
-	: > "$s2p.fd4"
-	if [ "$s2fd4" = open ] ; then
-		( cd "$rigW" && env -u MDAT_SKILLSET_ROOT HOME="$rigH" MMDAPP="$rigW" MDLT_ORIGIN="$rigO2" MDAT_DATA_ROOT="$rigD" bash "$rigTool2" "$@" ) > "$s2p.out" 2> "$s2p.err" 4>> "$s2p.fd4" || s2rc=$?
+	local s2Prefix="$1" s2Fd4="$2" s2Rc=0 ; shift 2
+	: > "$s2Prefix.fd4"
+	if [ "$s2Fd4" = open ] ; then
+		( cd "$rigW" && env -u MDAT_SKILLSET_ROOT HOME="$rigH" MMDAPP="$rigW" MDLT_ORIGIN="$rigO2" MDAT_DATA_ROOT="$rigD" bash "$rigTool2" "$@" ) > "$s2Prefix.out" 2> "$s2Prefix.err" 4>> "$s2Prefix.fd4" || s2Rc=$?
 	else
-		( cd "$rigW" && env -u MDAT_SKILLSET_ROOT HOME="$rigH" MMDAPP="$rigW" MDLT_ORIGIN="$rigO2" MDAT_DATA_ROOT="$rigD" bash "$rigTool2" "$@" ) > "$s2p.out" 2> "$s2p.err" 4>&- || s2rc=$?
+		( cd "$rigW" && env -u MDAT_SKILLSET_ROOT HOME="$rigH" MMDAPP="$rigW" MDLT_ORIGIN="$rigO2" MDAT_DATA_ROOT="$rigD" bash "$rigTool2" "$@" ) > "$s2Prefix.out" 2> "$s2Prefix.err" 4>&- || s2Rc=$?
 	fi
-	printf '%s' "$s2rc" > "$s2p.rc"
+	printf '%s' "$s2Rc" > "$s2Prefix.rc"
 }
 rigCountOf(){ ## file, fixed text -- how many lines of the file contain it
 	grep -c -F -- "$2" "$1" 2> /dev/null || :

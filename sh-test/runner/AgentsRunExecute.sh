@@ -2,11 +2,11 @@
 ## AgentsRunExecute.sh -- the run operation of the test runner: the machine's line, the lanes, the worker slots,
 ## the pass record and the stall watch, and one test after another until the list is done. Reached only through
 ## AgentsRunTests.sh, which sets MDAT_SUITE_TESTDIR: a part of that runner, not a program of its own.
+## RANGES ARE EXACT: under C collation [A-Z] holds capitals only; the text keeps the caller's character set.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
-## RANGES ARE EXACT: under C collation [A-Z] holds capitals only; the text keeps the caller's character set.
-[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 
 runTestDir="${MDAT_SUITE_TESTDIR:?⛔ ERROR: AgentsRunTests.sh: MDAT_SUITE_TESTDIR is not set -- run this through AgentsRunTests.sh}"
 runWorkers="" runTimeout=900 runStallMargin=120 runYieldBound=120 runWait=""
@@ -157,7 +157,8 @@ AgentsRunSessionEnded(){ ## session -- rc 0 where this workspace's records say t
 	[ -z "$endSeen" ] || return 1
 	[ -e "$MMDAPP/.local/agents/sessions/$endSession/ended" ]
 }
-AgentsRunTicketState(){ ## ticket file, the lane holders now on one line (AgentsRunLaneHolders) -- `alive`, `own`, `gone`, `ended`, `held` or `stalled`
+AgentsRunTicketState(){ ## variable, ticket file, the lane holders on one line -- sets it to `alive`, `own`, `gone`, `ended`, `held` or `stalled`
+	local ticketInto="$1" ; shift
 	local ticketSession="" ticketSince="" ticketStamp ticketClock ticketAge ticketBeat="" ticketPid="" ticketPstart="" ticketKind="" ticketKey ticketValue ticketLine
 	local ticketHold=${MDAT_SUITE_QUEUE_HOLD_SECONDS:-21600} ticketStall=${MDAT_SUITE_QUEUE_STALL_SECONDS:-3600}
 	case "$ticketHold" in ''|*[!0-9]*) ticketHold=21600 ;; esac
@@ -173,19 +174,22 @@ AgentsRunTicketState(){ ## ticket file, the lane holders now on one line (Agents
 		esac
 	done 2> /dev/null < "$1"
 	## A ticket with no session line was never written whole, and holds nobody's place.
-	[ -n "$ticketSession" ] || { printf 'gone' ; return 0 ; }
-	case "$ticketSession" in *[!A-Za-z0-9._-]*) printf 'gone' ; return 0 ;; esac
+	[ -n "$ticketSession" ] || { printf -v "$ticketInto" gone ; return 0 ; }
+	case "$ticketSession" in *[!A-Za-z0-9._-]*) printf -v "$ticketInto" gone ; return 0 ;; esac
 	## This session's own ticket is no place ahead, unless its process died.
 	if [ "$ticketSession" = "${MDAT_SPAWN_SESSION_ID:-${CLAUDE_CODE_SESSION_ID:-none}}" ] ; then
-		if [ -n "$ticketPid" ] && [ -n "$ticketPstart" ] && [ "$( ps -o lstart= -p "$ticketPid" 2> /dev/null | awk '{ $1 = $1 ; print ; }' )" != "$ticketPstart" ] ; then printf 'gone' ; else printf 'own' ; fi
+		## `ps` alone, its words joined by the shell, as the ticket holds them.
+		local ticketBegan=()
+		[ -z "$ticketPid" ] || ticketBegan=( $( ps -o lstart= -p "$ticketPid" 2> /dev/null ) )
+		if [ -n "$ticketPid" ] && [ -n "$ticketPstart" ] && [ "${ticketBegan[*]-}" != "$ticketPstart" ] ; then printf -v "$ticketInto" gone ; else printf -v "$ticketInto" own ; fi
 		return 0
 	fi
 	## The round's clock, set once per pass by the waiting loop; a reader called alone takes its own.
 	ticketClock="${runQueueClock:-}"
-	case "$ticketClock" in ''|*[!0-9]*) ticketClock="$( date +%s )" || { printf 'alive' ; return 0 ; } ;; esac
+	case "$ticketClock" in ''|*[!0-9]*) ticketClock="$( date +%s )" || { printf -v "$ticketInto" alive ; return 0 ; } ;; esac
 	## A ticket naming `none` has no record, and is judged by its age and beat.
 	if [ "$ticketSession" != none ] ; then
-		AgentsRunSessionEnded "$ticketSession" && { printf 'ended' ; return 0 ; }
+		AgentsRunSessionEnded "$ticketSession" && { printf -v "$ticketInto" ended ; return 0 ; }
 	fi
 	## The hold limit, from the epoch in the ticket's name, else its `since`; zero-padded, so base ten.
 	ticketStamp="${1##*/}" ; ticketStamp="${ticketStamp#0[abc]-}" ; ticketStamp="${ticketStamp%%.*}"
@@ -193,21 +197,22 @@ AgentsRunTicketState(){ ## ticket file, the lane holders now on one line (Agents
 	[ -n "$ticketStamp" ] || [ -z "$ticketSince" ] || ticketStamp="$( date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$ticketSince" '+%s' 2> /dev/null || date -u -d "$ticketSince" '+%s' 2> /dev/null )" || :
 	case "$ticketStamp" in
 		''|*[!0-9]*) ticketStamp="" ;;
-		*) ticketAge=$(( ticketClock - ticketStamp )) ; [ "$ticketAge" -le "$ticketHold" ] || { printf 'held' ; return 0 ; } ;;
+		*) ticketAge=$(( ticketClock - ticketStamp )) ; [ "$ticketAge" -le "$ticketHold" ] || { printf -v "$ticketInto" held ; return 0 ; } ;;
 	esac
 	## A beat under two minutes old is a live waiter, and costs nothing more.
 	[ ! -f "$1.beat" ] || while read -r ticketLine ; do ticketBeat="$ticketLine" ; done 2> /dev/null < "$1.beat"
-	case "$ticketBeat" in ''|*[!0-9]*) ticketBeat="" ;; *) [ "$(( ticketClock - ticketBeat ))" -gt 120 ] || { printf 'alive' ; return 0 ; } ;; esac
+	case "$ticketBeat" in ''|*[!0-9]*) ticketBeat="" ;; *) [ "$(( ticketClock - ticketBeat ))" -gt 120 ] || { printf -v "$ticketInto" alive ; return 0 ; } ;; esac
 	## A named process that is gone, or whose number was reused, frees the line.
 	if [ -n "$ticketPid" ] && [ -n "$ticketPstart" ] ; then
-		[ "$( ps -o lstart= -p "$ticketPid" 2> /dev/null | awk '{ $1 = $1 ; print ; }' )" = "$ticketPstart" ] || { printf 'gone' ; return 0 ; }
+		local ticketNow=( $( ps -o lstart= -p "$ticketPid" 2> /dev/null ) )
+		[ "${ticketNow[*]-}" = "$ticketPstart" ] || { printf -v "$ticketInto" gone ; return 0 ; }
 	fi
 	## A run holding one of the machine's lanes is running and not waiting: its lane's own holder record says it is there.
 	[ "$ticketKind" != check ] || ticketPid=""
-	! AgentsRunTicketHoldsLane "$ticketPid" "$ticketSession" "${2:-}" || { printf 'alive' ; return 0 ; }
+	! AgentsRunTicketHoldsLane "$ticketPid" "$ticketSession" "${2:-}" || { printf -v "$ticketInto" alive ; return 0 ; }
 	## A ticket with no beat is judged by the hold limit alone.
-	[ -n "$ticketBeat" ] || { printf 'alive' ; return 0 ; }
-	[ "$(( ticketClock - ticketBeat ))" -le "$ticketStall" ] && printf 'alive' || printf 'stalled'
+	[ -n "$ticketBeat" ] || { printf -v "$ticketInto" alive ; return 0 ; }
+	[ "$(( ticketClock - ticketBeat ))" -le "$ticketStall" ] && printf -v "$ticketInto" alive || printf -v "$ticketInto" stalled
 }
 
 AgentsRunDescribeTicket(){ ## ticket file -- that place named as its own ticket names it: its session, the copy it runs from and how long it has held
@@ -475,7 +480,7 @@ AgentsRunFolderMake(){ ## -- makes this run's folder, runDir, points latest at i
 	runDir="$folderRoot/$( date -u +%Y%m%dT%H%M%SZ )"
 	## Two runs started in one second must not share a folder.
 	mkdir -p "$folderRoot" 2>/dev/null || :
-	mkdir "$runDir" 2>/dev/null || { runDir="$runDir-$$" ; mkdir -p "$runDir" ; } || { echo "⛔ ERROR: AgentsRunTests.sh: cannot create $runDir" >&2 ; exit 1 ; }
+	mkdir "$runDir" 2>/dev/null || runDir="$( mktemp -d "$runDir-XXXXXX" )" || { echo "⛔ ERROR: AgentsRunTests.sh: cannot create $runDir" >&2 ; exit 1 ; }
 	ln -sfn "$runDir" "$folderRoot/latest" 2>/dev/null || :
 	## the pid of the run that holds this folder: the prune at a run's end leaves a folder whose pid is alive
 	printf '%s\n' "$$" > "$runDir/runner.pid" 2>/dev/null || :
@@ -557,7 +562,7 @@ AgentsRunQueueTurn(){ ## -- stands in the line, takes a lane at this run's turn,
 			done 2> /dev/null < "$turnFile"
 			[ "$turnKind" != check ] || turnPid=""
 			## A ticket of this session is the turn this run is inside.
-			turnState="$( AgentsRunTicketState "$turnFile" "$turnHolders" )"
+			AgentsRunTicketState turnState "$turnFile" "$turnHolders"
 			case "$turnState" in
 				own) continue ;;
 				alive) ;;
@@ -803,7 +808,7 @@ AgentsRunOneTest(){ ## test name, timeout seconds -- one task line of the run li
 
 ## Tickets behind this run waiting for its lanes, a line each.
 AgentsRunYieldWaitersInto(){ ## variable
-	local yieldFile yieldKey yieldValue yieldSession yieldPid yieldKind yieldWon yieldHolders="" yieldFree="" yieldTier yieldOwnTier="" yieldList=""
+	local yieldFile yieldKey yieldValue yieldSession yieldPid yieldKind yieldWon yieldHolders="" yieldFree="" yieldState yieldTier yieldOwnTier="" yieldList=""
 	printf -v "$1" '%s' ""
 	[ -n "$runTicket" ] && [ -n "$runLaneMine" ] || return 0
 	## A run yields at a boundary only to a ticket of its own tier: a ticket of a lower tier waits until the run has ended.
@@ -826,7 +831,8 @@ AgentsRunYieldWaitersInto(){ ## variable
 		## a check that has won its turn is at work, and waits for nothing
 		[ -z "$yieldWon" ] || continue
 		[ -n "$yieldHolders" ] || yieldHolders="$( AgentsRunLaneHolders ) "
-		[ "$( AgentsRunTicketState "$yieldFile" "$yieldHolders" )" = alive ] || continue
+		AgentsRunTicketState yieldState "$yieldFile" "$yieldHolders"
+		[ "$yieldState" = alive ] || continue
 		if [ "$yieldKind" != check ] ; then
 			! AgentsRunTicketHoldsLane "$yieldPid" "$yieldSession" "$yieldHolders" || continue
 			[ -n "$yieldFree" ] || yieldFree="$( AgentsRunLaneFreeOne "$runLaneCountNow" || printf 'none' )"
@@ -839,7 +845,7 @@ AgentsRunYieldWaitersInto(){ ## variable
 }
 ## Ends checks in flight, gives the lanes, waits for each waiter, retakes; every wait is bounded.
 AgentsRunYieldGive(){ ## the waiting tickets, a line each
-	local giveName giveRest giveBusy giveLane giveWaiter giveLanes="$runLaneMine" giveWant=0 giveHave=0 giveTry giveUntil giveHolders giveKey giveValue givePid giveSession giveKind giveWon
+	local giveName giveRest giveBusy giveLane giveWaiter giveLanes="$runLaneMine" giveWant=0 giveHave=0 giveTry giveUntil giveHolders giveKey giveValue givePid giveSession giveKind giveWon giveState
 	giveUntil=$(( SECONDS + runYieldBound ))
 	while [ "$SECONDS" -lt "$giveUntil" ] ; do
 		giveBusy=""
@@ -856,7 +862,8 @@ AgentsRunYieldGive(){ ## the waiting tickets, a line each
 		[ -n "$giveWaiter" ] || continue
 		while [ "$SECONDS" -lt "$giveUntil" ] && [ -f "$giveWaiter" ] ; do
 			giveHolders="$( AgentsRunLaneHolders ) "
-			[ "$( AgentsRunTicketState "$giveWaiter" "$giveHolders" )" = alive ] || break
+			AgentsRunTicketState giveState "$giveWaiter" "$giveHolders"
+			[ "$giveState" = alive ] || break
 			givePid="" giveSession="" giveKind="" giveWon=""
 			while IFS='=' read -r giveKey giveValue ; do
 				case "$giveKey" in
@@ -982,18 +989,7 @@ AgentsRunStallEnd(){ ## seconds stood still, `finished` where every test has its
 	fi
 	## Pids are read and signalled in one go, none kept: the driver gets TERM, all under it KILL.
 	endSelf="$( exec sh -c 'echo "$PPID"' )"
-	ps -A -o pid= -o ppid= -o comm= 2>/dev/null | awk -v rootPid="$$" -v selfPid="$endSelf" '
-		{ parentOf[ $1 ] = $2 ; commandOf[ $1 ] = $3 ; }
-		END {
-			for ( processId in parentOf ) {
-				if ( processId == selfPid || processId == rootPid ) continue ;
-				topId = processId ; hopCount = 0 ;
-				while ( ( topId in parentOf ) && parentOf[ topId ] != rootPid && topId != selfPid && hopCount++ < 64 ) topId = parentOf[ topId ] ;
-				if ( ! ( topId in parentOf ) || parentOf[ topId ] != rootPid || topId == selfPid || commandOf[ topId ] ~ /(^|\/)tee$/ ) continue ;
-				if ( topId == processId ) firstRows = firstRows "TERM " processId "\n" ; else restRows = restRows "KILL " processId "\n" ;
-			}
-			printf "%s%s", firstRows, restRows ;
-		}' | while read -r endSignal endPid ; do kill "-$endSignal" "$endPid" 2>/dev/null || : ; done
+	ps -A -o pid= -o ppid= -o comm= 2>/dev/null | awk -v rootPid="$$" -v selfPid="$endSelf" -f "$runTestDir/runner/AgentsRunStallTree.awk" | while read -r endSignal endPid ; do kill "-$endSignal" "$endPid" 2>/dev/null || : ; done
 	return 0
 }
 ## THE WINDOW OUTWAITS THE WHOLE YIELD: its three runYieldBound phases leave the run folder unchanged, so the watch cannot tell them from a stall.
@@ -1069,7 +1065,7 @@ runDriverPid=$!
 while kill -0 "$runDriverPid" 2> /dev/null ; do
 	## A watch that has already ended the run has written its own note: the run it ended is winding down, not unwatched.
 	if [ -z "$runStallPid" ] || [ -f "$runDir/stalled.txt" ] || [ -f "$runDir/driver-ended.txt" ] ; then sleep 1 ; continue ; fi
-	case " $( jobs -pr | LC_ALL=C tr '\n' ' ' )" in *" $runStallPid "*) sleep 1 ; continue ;; esac
+	case $'\n'"$( jobs -pr )"$'\n' in *$'\n'"$runStallPid"$'\n'*) sleep 1 ; continue ;; esac
 	AgentsRunStallEnd 0 gone || :
 	break
 done
@@ -1077,7 +1073,7 @@ wait "$runDriverPid" 2> /dev/null || :
 ## The watch is signalled only while it is a job of this shell, never by a kept pid.
 runStalled="" runNever="" runNeverCount=0 runOpen="" runOpenCount=0 runNoWatch=""
 if [ -n "$runStallPid" ] ; then
-	case " $( jobs -pr | LC_ALL=C tr '\n' ' ' )" in *" $runStallPid "*) kill "$runStallPid" 2>/dev/null || : ;; esac
+	case $'\n'"$( jobs -pr )"$'\n' in *$'\n'"$runStallPid"$'\n'*) kill "$runStallPid" 2>/dev/null || : ;; esac
 	wait "$runStallPid" 2>/dev/null || :
 fi
 if [ -f "$runDir/stalled.txt" ] ; then
@@ -1185,7 +1181,7 @@ env -u MDAT_SUITE_QUEUE_ADOPT MDAT_SUITE_TESTDIR="$runTestDir" "$BASH" "$runTest
 echo "---" >&2
 grep '^FAIL' "$runDir/summary.txt" || :
 ## Unowned reds are named on the console too.
-awk '/^UNOWNED-TESTS/ { print ; namedSection = 1 ; next ; } namedSection && /^  / { print ; next ; } namedSection { exit ; }' "$runDir/summary.txt" 2> /dev/null || :
+awk -f "$runTestDir/runner/AgentsRunUnownedSection.awk" "$runDir/summary.txt" 2> /dev/null || :
 tail -n 1 "$runDir/summary.txt"
 if [ -n "$runNoWatch" ] ; then
 	echo "⛔ ERROR: AgentsRunTests.sh: this run was ended because no stall watch was left beside it: nothing was watching it for a run that stood still, so it was ended with the checks it had. Never ran, $runNeverCount of $runCount test(s):${runNever:- none}. Started and never ended, $runOpenCount:${runOpen:- none}. What did end is in $runDir/summary.txt, and the note of this in $runDir/stalled.txt" >&2

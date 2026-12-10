@@ -134,7 +134,7 @@ AgentsToolsThisSessionThread(){ ## the operation's arguments
 	type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 	[ "$threadOwn" != "yes" ] || threadMemberId="$( AgentsSlackIdentityId "$MDAT_SPAWN_AGENT" )"
 	AgentsToolsSessionChatReadPath "$threadKey" || return 0
-	LC_ALL=C awk -v thread="$threadId" -v own="$threadOwn" -v member="${MDAT_SPAWN_AGENT:-}" -v memberId="$threadMemberId" \
+	LC_ALL=C awk -v threadWanted="$threadId" -v ownOnly="$threadOwn" -v memberName="${MDAT_SPAWN_AGENT:-}" -v memberId="$threadMemberId" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionThreadRead.awk" \
 		"$agentsSessionChatReadPath" "$threadFile/$agentsSessionChatName"
 }
@@ -727,14 +727,6 @@ AgentsToolsThisSessionRuns(){ ## the operation's arguments (none)
 		AgentsToolsDispatcherKinds "$runsRows" | awk -F'\t' '$2 == "coworking" { print $1 ; }'
 		printf '%s\n' "$runsRows" | awk -F'\t' -v ownerName="$MDAT_SPAWN_AGENT" '$1 == "run" && $4 == ownerName { print $2 ; }'
 	} | LC_ALL=C sort -u )"
-	printf '%s\n' "$runsRows" | DISPATCH_KEPT="$runsKept" awk -F'\t' '
-		BEGIN {
-			keptCount = split( ENVIRON["DISPATCH_KEPT"], keptList, "\n" ) ;
-			for (keptAt = 1 ; keptAt <= keptCount ; keptAt++) if (keptList[keptAt] != "") keptOf[keptList[keptAt]] = 1 ;
-		}
-		$1 == "session" { if ($2 in keptOf) { keptSession[$2] = 1 ; print ; } next ; }
-		$1 == "run" { if ($2 in keptSession) print ; next ; }
-		{ print ; }
-	'
+	printf '%s\n' "$runsRows" | DISPATCH_KEPT="$runsKept" awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionRunsKept.awk"
 	return 0
 }

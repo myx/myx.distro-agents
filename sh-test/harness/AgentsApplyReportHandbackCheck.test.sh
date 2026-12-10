@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 ## Behavioural check on the apply-report gate at the handback (task-20261117T2241Z): a handback whose own words say a
-## file was applied is refused unless it gives that file's place path and its read-back, and nothing is posted.
+## file was applied is refused unless it gives that file's path and its read-back, and nothing is posted.
 ## Through the real SubagentHandback tool, with a Slack-shaped fake curl that opens no socket. Held:
 ##   1. control: a handback claiming no apply is posted
 ##   2. a handback naming a bare file and a line number is refused, names both faults, and posts nothing
 ##   3. a handback naming the place path with no read-back is refused, and names only that fault
 ##   4. a handback naming the path and its read-back is posted
+##   5. a handback naming an absolute path and its read-back is posted, which is the item's own form
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -49,6 +50,8 @@ rigScene(){ ## scenario directory name
 	rigScenarioDir="$rigTmp/$1"
 	mkdir -p "$rigScenarioDir/ws/.local/.agents" "$rigScenarioDir/ws/.local/agents/spawned/child-folder" "$rigScenarioDir/data" "$rigScenarioDir/scenario"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigScenarioDir/ws/.local/.agents/magic-team.agent.env"
+	## The members registry the send reads: a handback addressed to a member it does not hold is refused, so a row expecting a post would measure that refusal and not the gate.
+	printf '%s\n' 'magic-coordinator 🐭 Magic Vane dispatchr' "$rigMember 🔬 Vera Sharpe bugsniff" > "$rigScenarioDir/ws/.local/agents/team-members-names.registry"
 	RIG_CURL_LOG="$rigScenarioDir/curl.log"
 	export RIG_CURL_LOG
 	: > "$RIG_CURL_LOG"
@@ -75,17 +78,22 @@ rigScene bare-name
 rigCall "Applied the Show Detail fix in style.css.tpl:1314 and the checks pass."
 rigAssert "refused and nothing posted" "$( sed -n '1s/:.*//p' "$rigScenarioDir/tool.out" ):$( rigPosts )" "REFUSED:0"
 rigAssert "and it names both faults" \
-	"$( grep -c -e '^applied-without-place-path: ' -e '^applied-without-read-back: ' "$rigScenarioDir/tool.out" )" "2"
+	"$( grep -c -e '^applied-without-file-path: ' -e '^applied-without-read-back: ' "$rigScenarioDir/tool.out" )" "2"
 
 echo "-- 3. the place path with no read-back is refused, and only that fault is named --"
 rigScene no-readback
 rigCall "Applied ws-sample:source/myx/style.css.tpl and the checks pass."
 rigAssert "refused, one read-back fault, nothing posted" \
-	"$( sed -n '1s/:.*//p' "$rigScenarioDir/tool.out" ):$( grep -c '^applied-without-place-path: ' "$rigScenarioDir/tool.out" ):$( grep -c '^applied-without-read-back: ' "$rigScenarioDir/tool.out" ):$( rigPosts )" "REFUSED:0:1:0"
+	"$( sed -n '1s/:.*//p' "$rigScenarioDir/tool.out" ):$( grep -c '^applied-without-file-path: ' "$rigScenarioDir/tool.out" ):$( grep -c '^applied-without-read-back: ' "$rigScenarioDir/tool.out" ):$( rigPosts )" "REFUSED:0:1:0"
 
 echo "-- 4. the path and its read-back are posted --"
 rigScene named
 rigCall "Applied ws-sample:source/myx/style.css.tpl, cmp clean against the staged file."
+rigAssert "not refused, and posted" "$( grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" ):$( rigPosts )" "0:1"
+
+echo "-- 5. an absolute path and its read-back are posted --"
+rigScene absolute
+rigCall "Applied /Users/myx/Workspaces/ws-sample/source/myx/style.css.tpl in ws-sample, read-back: cmp clean against the staged file."
 rigAssert "not refused, and posted" "$( grep -c '^REFUSED: ' "$rigScenarioDir/tool.out" ):$( rigPosts )" "0:1"
 
 if [ "$rigFailCount" -ne 0 ] ; then

@@ -254,7 +254,7 @@ rigAssert "a refused list renders as an error naming the edit" "$( grep -c -x -F
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ EDIT LIST CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
 	echo "  fix:  the list form in AgentsHarnessToolEdit, sh-lib/harness/AgentsUniversalHarness.sh, its declaration in" >&2
-	echo "        sh-lib/harness/AgentsOpenAiChatWire.sh, or the Edit line of the two formatters -- never the assertion" >&2
+	echo "        sh-lib/harness/AgentsHarnessTools.json, or the Edit line of the two formatters -- never the assertion" >&2
 	exit 1
 fi
 printf 'HARNESS_EDIT_LIST: OK (%d assertions, served, offline)\n' "$rigPassCount"

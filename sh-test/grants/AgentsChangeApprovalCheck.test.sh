@@ -3,6 +3,7 @@
 ## human-owner and applied when he approves, exactly as shown. Subjects: AgentsTools.InternOpChange.include, the harness write
 ## tools, the approve rows of AgentsTools.Grants.include. Offline: a fake curl and ps, a rig tree a scenario, never live data.
 ## Red recipe: leave the `approve)` row out of AgentsToolsGrantsSessionCheckRows, and section 1 fails on its first call.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
@@ -28,22 +29,7 @@ cp "$rigFixture" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse 
 ## The rig's own ps answers the whole-host listing from ps.list, so no other process of this host passes for a run of the rig.
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
-cat > "$rigTmp/bin/ps" <<'RIGPS'
-#!/bin/sh
-case " $* " in
-	*" -A "*)
-		while read -r rigPsPid rigPsLine ; do
-			kill -0 "$rigPsPid" 2> /dev/null || continue
-			case "$*" in
-				*pid=*) printf '%s %s\n' "$rigPsPid" "$rigPsLine" ;;
-				*) printf '%s\n' "$rigPsLine" ;;
-			esac
-		done < "${0%/*}/../ps.list"
-		exit 0
-	;;
-esac
-exec "${0%/*}/ps.real" "$@"
-RIGPS
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/change-approval.ps.stub.sh" "$rigTmp/bin/ps" || rigRefuse "the ps fixture is missing from the package"
 chmod +x "$rigTmp/bin/ps"
 rigHost="$( hostname -s 2> /dev/null )" || rigHost="unknown"
 
@@ -143,11 +129,7 @@ rigRecords(){
 	for recordFile in "$rigWs/.local/agents/pending"/*.md "$rigWs/.local/agents/pending/closed"/*.md ; do
 		[ ! -f "$recordFile" ] || recordList+=( "$recordFile" )
 	done
-	[ "${#recordList[@]}" -eq 0 ] || LC_ALL=C awk '
-		FNR == 1 { fileList[ ++fileCount ] = FILENAME ; }
-		index( $0, "question-ts: " ) == 1 && ! ( FILENAME in questionTs ) { questionTs[ FILENAME ] = substr( $0, 14 ) ; }
-		END { for ( fileNo = 1 ; fileNo <= fileCount ; fileNo++ ) { print questionTs[ fileList[ fileNo ] ] "\t" fileList[ fileNo ] ; } ; }
-	' "${recordList[@]}" | LC_ALL=C sort | LC_ALL=C cut -f2-
+	[ "${#recordList[@]}" -eq 0 ] || LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsChangeApprovalRecordOrder.awk" "${recordList[@]}" | LC_ALL=C sort | LC_ALL=C cut -f2-
 }
 rigRecordCount(){ rigRecords | awk 'END { print NR + 0 ; }' ; }
 rigRecord(){ ## n (default: the newest)
@@ -155,10 +137,10 @@ rigRecord(){ ## n (default: the newest)
 }
 rigId(){ local idFile ; idFile="$( rigRecord "${1:-}" )" ; idFile="${idFile##*/}" ; printf '%s' "${idFile%.md}" ; }
 rigField(){ ## field, record n (default: the newest)
-	LC_ALL=C awk -v fieldName="$1" '$0 == "---" { if ( ++fenceCount == 2 ) { exit ; } next ; } fenceCount == 1 && index( $0, fieldName ": " ) == 1 { print substr( $0, length( fieldName ) + 3 ) ; fieldFound = 1 ; exit ; } END { if ( ! fieldFound ) { print "none" ; } ; }' "$( rigRecord "${2:-}" )" 2> /dev/null || printf 'no-record'
+	LC_ALL=C awk -v fieldName="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsChangeApprovalRecordField.awk" "$( rigRecord "${2:-}" )" 2> /dev/null || printf 'no-record'
 }
 ## The prompt as it was posted: the body its record keeps.
-rigPromptBody(){ awk 'seenBody { print ; next ; } $0 == "# Question asked" { seenBody = 1 ; getline ; }' "$( rigRecord "${1:-}" )" 2> /dev/null ; }
+rigPromptBody(){ awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsChangeApprovalPromptBody.awk" "$( rigRecord "${1:-}" )" 2> /dev/null ; }
 ## The folder of the kept change a record's prompt shows.
 rigKeptDir(){ ## record n (default: the newest)
 	local keptMeta
@@ -200,7 +182,7 @@ rigRemindQuote(){ ## record n (default: the newest)
 	cat "$rigDir/remind-quote"
 }
 rigFill(){ ## want -- the template filled straight, the slots from the caller's environment
-	ASKP_WANT="$1" ASKP_FORM=approve LC_ALL=C awk -f "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsToolingTemplateFill.awk -f "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsAskPostFill.awk "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/templates/change-approve.post.format.md" 2>&1
+	ASKP_WANT="$1" ASKP_FORM=approve LC_ALL=C awk -f "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsToolingTemplateFill.awk -f "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsAskPostFill.awk "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/change-approve.post.format.md 2>&1
 }
 rigWaitSet(){ ## record n -- 1 while that prompt is in the Wait set of the session
 	awk -v wantedAsk="ask:$( rigId "${1:-}" )" 'sub( /^sources: /, "" ) && index( $0, wantedAsk ) { lineCount++ ; } END { print lineCount + 0 ; }' "$rigWs/.local/agents/sessions/$rigSpawn/wait/state" 2> /dev/null || printf '0'
@@ -326,7 +308,7 @@ rigAssert "its post is edited to the same text without How to answer" \
 	"$( grep -c -F 'wants to change' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null ):$( grep -c -F 'How to answer' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null )" "1:0"
 rigAssert "the reply under it, the change, is left as it is: the first post alone is edited, and nothing is deleted" \
 	"$( LC_ALL=C sort -u "$rigDir/edited" | LC_ALL=C tr '\n' ' ' ):$( [ -f "$rigDir/deleted" ] && printf deleted || printf none )" "$( rigField question-ts ) :none"
-rigAssert "and its thread is told what was read" "$( LC_ALL=C awk -v wantedText='Read: `reject` by human-owner. The change is dropped: nothing is applied to `rig-ws:held/notes.md`.' 'index( $0, wantedText ) && ! seenFile[ FILENAME ]++ { fileCount++ ; } END { print fileCount + 0 ; }' "$rigDir"/post.[0-9] 2> /dev/null )" 1
+rigAssert "and its thread is told what was read" "$( LC_ALL=C awk -v wantedText='Read: `reject` by human-owner. The change is dropped: nothing is applied to `rig-ws:held/notes.md`.' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsChangeApprovalPostsHolding.awk" "$rigDir"/post.[0-9] 2> /dev/null )" 1
 rigThread "$( rigClick +1 URIGOWNER )" ""
 rigRead
 rigAssert "an approve under it afterwards applies nothing" "$( rigReadLine 'VERDICT: ' ):$( rigBytes "$rigWs/held/notes.md" )" 'VERDICT: reject:alpha\nbeta\ngamma\ndelta\n'
@@ -364,7 +346,7 @@ rigAssert "the kept edit no longer fits exactly: nothing is applied, and the mem
 	"VERDICT: approve:CHANGE: not-applied -- $rigWs/held/notes.md has changed since this change was shown: its old_string matched 1 place(s) then and matches 2 now, so nothing was written. Make the change again: it is held and shown to him anew."
 rigAssert "the file is as the other change left it" "$( rigBytes "$rigWs/held/notes.md" )" 'alpha\nbetatwo\ngamma\nbeta\n'
 rigAssert "the change is dropped: its record closed, its prompt closed and marked" "$( rigField status ):$( rigReacted reactions.removed ):$( rigReacted reactions | awk '{ print $NF ; }' )" "reply-received:+1 x +1 x:no_entry_sign"
-rigAssert "and he is told his approve was not applied, why, and that the member makes the change again" "$( LC_ALL=C awk -v wantedText="Read: \`approve\` by human-owner, and the change is not applied to \`rig-ws:held/notes.md\`: $rigWs/held/notes.md has changed since this change was shown: its old_string matched 1 place(s) then and matches 2 now, so nothing was written. It is dropped, and keeper-myx is told to make it again: it is then shown to you anew." 'index( $0, wantedText ) && ! seenFile[ FILENAME ]++ { fileCount++ ; } END { print fileCount + 0 ; }' "$rigDir"/post.[0-9] 2> /dev/null )" 1
+rigAssert "and he is told his approve was not applied, why, and that the member makes the change again" "$( LC_ALL=C awk -v wantedText="Read: \`approve\` by human-owner, and the change is not applied to \`rig-ws:held/notes.md\`: $rigWs/held/notes.md has changed since this change was shown: its old_string matched 1 place(s) then and matches 2 now, so nothing was written. It is dropped, and keeper-myx is told to make it again: it is then shown to you anew." -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsChangeApprovalPostsHolding.awk" "$rigDir"/post.[0-9] 2> /dev/null )" 1
 rigStart later
 rigEdit edit "$rigWs/held/notes.md" beta BETA
 chmod a-w "$rigWs/held"
@@ -373,7 +355,7 @@ rigRead
 chmod u+w "$rigWs/held"
 rigAssert "an approve that cannot be applied this time is not applied, and is not lost: the change stays held" "$( rigReadLine 'ESCALATION: ' ):$( rigReadLine 'VERDICT: ' ):$( rigField status ):$( rigBytes "$rigWs/held/notes.md" )" \
 	"ESCALATION: $( rigId ) open:VERDICT: RETURNED:reply-pending:alpha\\nbeta\\ngamma\\ndelta\\n"
-rigAssert "the member is told why, and so is he, once" "$( rigReadLine 'VERDICT-REASON: ' | sed 's/ time: ERROR: .*, so nothing/ time: ERROR, so nothing/' ):$( LC_ALL=C awk -v wantedText='Read: `approve` by human-owner, and nothing is done with it yet: the approved change could not be applied this time: ERROR: ' 'index( $0, wantedText ) && ! seenFile[ FILENAME ]++ { fileCount++ ; } END { print fileCount + 0 ; }' "$rigDir"/post.[0-9] 2> /dev/null ):$( LC_ALL=C awk -v wantedText='The change to `rig-ws:held/notes.md` stays held.' 'index( $0, wantedText ) { lineTotal++ ; } END { print lineTotal + 0 ; }' "$rigDir"/post.[0-9] 2> /dev/null )" \
+rigAssert "the member is told why, and so is he, once" "$( rigReadLine 'VERDICT-REASON: ' | sed 's/ time: ERROR: .*, so nothing/ time: ERROR, so nothing/' ):$( LC_ALL=C awk -v wantedText='Read: `approve` by human-owner, and nothing is done with it yet: the approved change could not be applied this time: ERROR: ' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsChangeApprovalPostsHolding.awk" "$rigDir"/post.[0-9] 2> /dev/null ):$( LC_ALL=C awk -v wantedText='The change to `rig-ws:held/notes.md` stays held.' 'index( $0, wantedText ) { lineTotal++ ; } END { print lineTotal + 0 ; }' "$rigDir"/post.[0-9] 2> /dev/null )" \
 	"VERDICT-REASON: the approved change could not be applied this time: ERROR, so nothing is done with that answer yet and the change stays held:1:1"
 rigRead
 rigAssert "the next read applies it: his approve still stands under the prompt" "$( rigReadLine 'CHANGE: ' ):$( rigBytes "$rigWs/held/notes.md" ):$( rigField status )" \
@@ -387,13 +369,13 @@ rigAssert "the text it changes is gone: nothing is applied" "$( rigReadLine 'CHA
 
 echo "-- 7. a long change: shown cut, with how much is not shown and where the whole diff is kept --"
 rigStart long
-awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 200 ; lineNo++ ) { printf "line %d\n", lineNo ; } ; }' > "$rigWs/held/long.md"
-rigTool "$rigDir/write" Write '{"file_path":"'"$rigWs/held/long.md"'","content":"'"$( awk 'BEGIN { for ( lineNo = 1 ; lineNo <= 200 ; lineNo++ ) { printf "LINE %d\\n", lineNo ; } ; }' )"'"}'
+printf 'line %d\n' {1..200} > "$rigWs/held/long.md"
+rigTool "$rigDir/write" Write '{"file_path":"'"$rigWs/held/long.md"'","content":"'"$( printf 'LINE %d\\n' {1..200} )"'"}'
 rigKept="$( rigKeptDir )"
 rigAssert "the Write is held, and its result says how much of the diff is shown" "$( rigFirst write )" \
 	"HELD: this change to $rigWs/held/long.md is held for the approval of the human-owner, and nothing is written yet. It is shown to him as a diff, the first 60 of its 401 lines, and is applied exactly as shown when he approves."
 rigAssert "the prompt says it rewrites the file, and shows the first 60 lines of the diff" \
-	"$( rigPromptBody | grep -c -x -F 'keeper-myx wants to rewrite the whole of `rig-ws:held/long.md`.' ):$( rigPromptBody | awk '$0 == "```" { inDiff = ! inDiff ; next ; } inDiff { lineCount++ ; } END { print lineCount + 0 ; }' )" "1:60"
+	"$( rigPromptBody | grep -c -x -F 'keeper-myx wants to rewrite the whole of `rig-ws:held/long.md`.' ):$( rigPromptBody | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsChangeApprovalDiffLines.awk" )" "1:60"
 rigAssert "then the plain line: how much is not shown, and where the whole diff is kept, by its place name" "$( rigPromptBody | grep -c -x -F "✂️ The diff is cut here: 341 more of its 401 lines are not shown. The whole diff is kept in \`rig-ws:.local/agents/sessions/$rigSpawn/changes/${rigKept##*/}/change.diff\`." )" 1
 rigAssert "that line stands in the reply under the prompt, with the diff, and not in the first post" \
 	"$( rigHas "$rigDir/post.2" 'The diff is cut here: 341 more of its 401 lines are not shown.' ):$( rigHas "$rigDir/post.1" 'The diff is cut here' )" "yes:no"
@@ -409,7 +391,7 @@ rigOp "$rigDir/collect" --intern-op-pending-reply-collect --session-id "$rigSpaw
 rigAssert "at the session's own end its held change is dropped, by the tooling, and said why" "$( LC_ALL=C grep -c "^DROPPED $( rigId ) " "$rigDir/collect" ):$( rigField status ):$( rigField withdrawn-by ):$( rigField withdraw-reason )" \
 	"1:withdrawn:tooling:the session that made it has ended"
 rigAssert "its prompt is closed and marked, and its thread told" \
-	"$( rigReacted reactions.removed ):$( rigReacted reactions | awk '{ print $NF ; }' ):$( grep -c -F 'How to answer' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null ):$( LC_ALL=C awk -v wantedText='This change is dropped: the session that made it has ended. Nothing is applied, and the prompt above takes no answer any more.' 'index( $0, wantedText ) && ! seenFile[ FILENAME ]++ { fileCount++ ; } END { print fileCount + 0 ; }' "$rigDir"/post.[0-9] 2> /dev/null )" "+1 x:no_entry_sign:0:1"
+	"$( rigReacted reactions.removed ):$( rigReacted reactions | awk '{ print $NF ; }' ):$( grep -c -F 'How to answer' "$rigDir/edit.$( rigField question-ts )" 2> /dev/null ):$( LC_ALL=C awk -v wantedText='This change is dropped: the session that made it has ended. Nothing is applied, and the prompt above takes no answer any more.' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsChangeApprovalPostsHolding.awk" "$rigDir"/post.[0-9] 2> /dev/null )" "+1 x:no_entry_sign:0:1"
 rigThread "$( rigClick +1 URIGOWNER )" ""
 rigRead
 rigAssert "his approve afterwards applies nothing" "$( rigReadLine 'ESCALATION: ' ):$( rigBytes "$rigWs/held/notes.md" )" "ESCALATION: $( rigId ) closed withdrawn:alpha\\nbeta\\ngamma\\ndelta\\n"
@@ -666,7 +648,7 @@ rigAssert "rejected: dropped, nothing applied, its click answers taken off, and 
 rigBeforeEdit="$rigDir/edit.$( rigField question-ts )"
 rigAssert "its post is edited to the one post it was, without How to answer: the change, the task, the session and who asked stay in it" \
 	"$( rigHas "$rigBeforeEdit" 'wants to change' ):$( rigHas "$rigBeforeEdit" 'How to answer' ):$( rigHas "$rigBeforeEdit" '@@ -1,4 +1,4 @@' ):$( rigHas "$rigBeforeEdit" '+BETA' ):$( rigHas "$rigBeforeEdit" 'Rework the rig widget' ):$( rigHas "$rigBeforeEdit" '5e55104a' ):$( rigHas "$rigBeforeEdit" 'Asked by' )" "yes:no:yes:yes:yes:yes:yes"
-rigAssert "and its thread is told what was read" "$( LC_ALL=C awk -v wantedText='Read: `reject` by human-owner. The change is dropped: nothing is applied to `rig-ws:held/notes.md`.' 'index( $0, wantedText ) && ! seenFile[ FILENAME ]++ { fileCount++ ; } END { print fileCount + 0 ; }' "$rigDir"/post.[0-9] 2> /dev/null )" 1
+rigAssert "and its thread is told what was read" "$( LC_ALL=C awk -v wantedText='Read: `reject` by human-owner. The change is dropped: nothing is applied to `rig-ws:held/notes.md`.' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsChangeApprovalPostsHolding.awk" "$rigDir"/post.[0-9] 2> /dev/null )" 1
 rigStart before-withdrawn
 rigEdit edit "$rigWs/held/notes.md" beta BETA "Raise the second word"
 rigBefore
@@ -682,7 +664,7 @@ rigBefore
 rigOp "$rigDir/collect" --intern-op-pending-reply-collect --session-id "$rigSpawn" --mark-ended --context rig
 rigBeforeEdit="$rigDir/edit.$( rigField question-ts )"
 rigAssert "its session ended: dropped by the tooling, its thread told, its post the one post it was without How to answer" \
-	"$( LC_ALL=C grep -c "^DROPPED $( rigId ) " "$rigDir/collect" ):$( rigField status ):$( LC_ALL=C awk -v wantedText='This change is dropped: the session that made it has ended. Nothing is applied, and the prompt above takes no answer any more.' 'index( $0, wantedText ) && ! seenFile[ FILENAME ]++ { fileCount++ ; } END { print fileCount + 0 ; }' "$rigDir"/post.[0-9] 2> /dev/null ):$( rigHas "$rigBeforeEdit" '@@ -1,4 +1,4 @@' ):$( rigHas "$rigBeforeEdit" 'How to answer' )" "1:withdrawn:1:yes:no"
+	"$( LC_ALL=C grep -c "^DROPPED $( rigId ) " "$rigDir/collect" ):$( rigField status ):$( LC_ALL=C awk -v wantedText='This change is dropped: the session that made it has ended. Nothing is applied, and the prompt above takes no answer any more.' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/grants/AgentsChangeApprovalPostsHolding.awk" "$rigDir"/post.[0-9] 2> /dev/null ):$( rigHas "$rigBeforeEdit" '@@ -1,4 +1,4 @@' ):$( rigHas "$rigBeforeEdit" 'How to answer' )" "1:withdrawn:1:yes:no"
 rigThreadOwn=1
 
 echo "-- 19. the Wait after an answer by click: the tooling's own emoji leaving the prompt is no arrival --"

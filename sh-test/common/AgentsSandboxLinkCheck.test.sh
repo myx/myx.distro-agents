@@ -156,7 +156,7 @@ echo "-- the runner puts the guard ln first on the PATH of every test it runs --
 rigRunPkg="$rigTmp/rws/.local/temp/rig-origin/source/myx/myx.distro-agents"
 mkdir -p "$rigRunPkg/sh-test/check-fixtures" "$rigRunPkg/sh-test/runner" "$rigRunPkg/sh-lib/session" "$rigRunPkg/sh-lib/spawn" "$rigRunPkg/sh-lib/common" "$rigTmp/rhome" "$rigTmp/rmembers" "$rigTmp/rdata"
 cp "$rigHere/sh-test/AgentsRunTests.sh" "$rigRunPkg/sh-test/AgentsRunTests.sh"
-cp "$rigHere/sh-test/runner"/*.sh "$rigRunPkg/sh-test/runner/"
+cp "$rigHere/sh-test/runner"/* "$rigRunPkg/sh-test/runner/"
 cp "$rigHere/sh-test/check-fixtures"/runner-*.py "$rigRunPkg/sh-test/check-fixtures/"
 cp "$rigHere/sh-lib/spawn/AgentsTools.SandboxLinks.include" "$rigRunPkg/sh-lib/spawn/"
 cp "$rigHere/sh-lib/session/AgentsTools.SessionStore.include" "$rigHere/sh-lib/session/AgentsTools.SessionStore.Paths.include" "$rigRunPkg/sh-lib/session/"

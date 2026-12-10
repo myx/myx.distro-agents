@@ -1,0 +1,2 @@
+## A Decisions line as a person reads it: from its kind on, with no closing tags or provenance brackets. Takes the lines; prints each.
+{ plainLine = $0 ; if ( match( plainLine, / (clarification|resolved|dismissed): / ) ) { plainLine = substr( plainLine, RSTART + 1 ) ; } ; while ( sub( / \[[^]]*\]$/, "", plainLine ) ) { } ; sub( / \([^)]*(readback|slack:|confirmed by|his message|with [^ ]+ at )[^)]*\)$/, "", plainLine ) ; print plainLine ; }

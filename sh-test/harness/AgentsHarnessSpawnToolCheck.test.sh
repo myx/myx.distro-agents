@@ -6,7 +6,7 @@
 set -u
 : "${MMDAPP:?MMDAPP is not set}"
 rigOrigin="${MDLT_ORIGIN:-$MMDAPP/.local}"
-rigWire="$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh"
+rigWire="$rigOrigin/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json"
 rigDispatcher="$rigOrigin/myx/myx.distro-agents/sh-scripts/AgentDispatcherTools.fn.sh"
 rigFails=0 rigPasses=0
 rigAssert(){ ## what is asserted, got, want

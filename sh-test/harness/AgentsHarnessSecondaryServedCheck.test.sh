@@ -24,7 +24,7 @@ set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 
 rigHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-rigWire="$rigHere/harness/AgentsOpenAiChatWire.sh"
+rigWire="$rigHere/harness/AgentsHarnessTools.json"
 rigRun="$rigHere/harness/AgentsHarnessRun.include"
 rigSlice="$rigHere/harness/AgentsHarnessJsonField.awk"
 rigMirror="$rigHere/mcp/AgentsMcpSecondaryMirror.sh"
@@ -56,20 +56,11 @@ rigAssert(){ ## what is asserted, got, want
 rigNames="$( ( . "$rigFront" ; printf '%s\n' "$agentsFrontSecondary" ) )"
 [ -n "$rigNames" ] || rigRefuse "agentsFrontSecondary declares no tool file, so this check would exercise nothing"
 
-## The literal, lifted out between its own opening and closing quote, exactly as the mirror lifts it.
-rigToolsJson="$( LC_ALL=C awk -v q="'" '
-	index($0, "harnessToolsJson=" q) == 1 {
-		inLiteral = 1
-		print substr($0, length("harnessToolsJson=" q) + 1)
-		next ;
-	}
-	inLiteral && $0 == "]" q { print "]" ; exit ; }
-	inLiteral { print ; }
-' "$rigWire" )"
-[ -n "$rigToolsJson" ] || rigRefuse "no harnessToolsJson literal was extracted from ${rigWire##*/} -- an extraction that matched nothing must never read as a clean run"
+rigToolsJson="$( < "$rigWire" )"
+[ -n "$rigToolsJson" ] || rigRefuse "${rigWire##*/} is empty -- an empty read must never read as a clean run"
 printf '{"tools":%s}' "$rigToolsJson" > "$rigTmp/doc"
 
-## Every name the parser reaches, one a line. A literal the parser refuses stops the run as a fault of
+## Every name the parser reaches, one a line. A list the parser refuses stops the run as a fault of
 ## its own, never as an empty population.
 rigDeclared=""
 rigAt=0
@@ -79,13 +70,13 @@ while : ; do
 	case "$rigReadRc" in
 		0) ;;
 		3) break ;;
-		*) rigRefuse "the harnessToolsJson literal in ${rigWire##*/} is not valid JSON: the parser refused it at element $rigAt (rc=$rigReadRc)" ;;
+		*) rigRefuse "${rigWire##*/} is not valid JSON: the parser refused it at element $rigAt (rc=$rigReadRc)" ;;
 	esac
 	rigName="${rigName//\"/}"
 	[ -z "$rigName" ] || rigDeclared="$rigDeclared $rigName"
 	rigAt=$(( rigAt + 1 ))
 done
-[ "$rigAt" -gt 0 ] || rigRefuse "the literal parsed and declared no tool at all, so there is nothing to check against"
+[ "$rigAt" -gt 0 ] || rigRefuse "the file parsed and declared no tool at all, so there is nothing to check against"
 
 ## Every name served over MCP, from the mirror the server renders its own catalogue with.
 rigMcpNames="$( bash "$rigMirror" 2>/dev/null | LC_ALL=C awk '

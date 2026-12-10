@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the line, lanes, worker budget and yields of sh-test/AgentsRunTests.sh, run on a fixture machine built here.
 ## What it holds: MAGIC.md, "AgentsRunTestsQueueCheck: what it holds".
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigRunner="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-test/AgentsRunTests.sh"
@@ -44,22 +45,9 @@ rigPackage(){ ## session, how many tests (default 1) -- that copy: the runner un
 	mkdir -p "$packageTests"
 	cp "$rigRunner" "$packageTests/AgentsRunTests.sh"
 	## THE RUNNER IS A ROUTER: its parts travel with it, or the rig copy finds none and runs nothing.
-	mkdir -p "$packageTests/runner" && cp "${rigRunner%/*}"/runner/*.sh "$packageTests/runner"/ || rigRefuse "the runner parts could not be copied into the rig"
+	mkdir -p "$packageTests/runner" && cp "${rigRunner%/*}"/runner/* "$packageTests/runner"/ || rigRefuse "the runner parts could not be copied into the rig"
 	mkdir -p "$packageTests/check-fixtures" && cp "${rigRunner%/*}/check-fixtures"/runner-*.py "$packageTests/check-fixtures"/
-	cat > "$packageTests/RigTiny.test.sh" <<'RIGTINY'
-#!/usr/bin/env bash
-rigTinyId="${0##*/RigTiny}" ; rigTinyId="${rigTinyId%.test.sh}"
-RIG_SUITE="$RIG_SUITE${rigTinyId:+.$rigTinyId}"
-printf 'BEGIN %s\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
-printf 'NICE %s %s\n' "$RIG_SUITE" "$( ps -o nice= -p $$ 2> /dev/null | LC_ALL=C tr -d ' ' )" >> "$RIG_SHARED/log"
-printf 'HELD %s lock=%s line=%s\n' "$RIG_SUITE" \
-	"$( sed -n '/^runner-pid: /{s///p;q;}' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null )" \
-	"$( sed -n 's/^session=//p' "$HOME/.agents/magic-team/suite-queue"/*.ticket 2> /dev/null | LC_ALL=C tr '\n' ' ' )" >> "$RIG_SHARED/log"
-rigHeldFor=600
-while [ -n "${RIG_HOLD:-}" ] && [ ! -e "$RIG_SHARED/let.$RIG_SUITE" ] && [ "$rigHeldFor" -gt 0 ] ; do sleep 0.2 ; rigHeldFor=$(( rigHeldFor - 1 )) ; done
-printf 'END %s\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
-echo "RIG_TINY: OK"
-RIGTINY
+	cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/runner-queue.tiny.stub.sh" "$packageTests/RigTiny.test.sh" || rigRefuse "the rig test fixture is missing from the package"
 	[ "${2:-1}" != 1 ] || return 0
 	for (( packageIndex = 1 ; packageIndex <= $2 ; packageIndex++ )) ; do cp "$packageTests/RigTiny.test.sh" "$packageTests/RigTiny$packageIndex.test.sh" ; done
 	rm -f "$packageTests/RigTiny.test.sh"
@@ -138,10 +126,10 @@ rigSlots(){ ## kind (H: held, W: asked for) -- how many the slot state lists
 	LC_ALL=C grep -c "^$1 " "$rigWorkers/state" 2> /dev/null || :
 }
 rigBegun(){ ## -- the tests that have begun and not ended, by the shared log, space separated
-	awk '$1 == "BEGIN" { stillOn[$2] = 1 ; beginOrder[++beginCount] = $2 ; } $1 == "END" { delete stillOn[$2] ; } END { for ( orderAt = 1 ; orderAt <= beginCount ; orderAt++ ) if ( beginOrder[orderAt] in stillOn ) printf "%s ", beginOrder[orderAt] ; }' "$rigTmp/log"
+	awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/common/AgentsRunTestsQueueBegun.awk" "$rigTmp/log"
 }
 rigMostAtOnce(){ ## -- the most tests that were running at one time, by the shared log
-	awk '$1 == "BEGIN" { atOnce++ ; if ( atOnce > mostAtOnce ) mostAtOnce = atOnce ; } $1 == "END" { atOnce-- ; } END { print mostAtOnce + 0 ; }' "$rigTmp/log"
+	awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/common/AgentsRunTestsQueueMostAtOnce.awk" "$rigTmp/log"
 }
 rigUntilBegun(){ ## how many -- waits a bounded time until that many tests have begun in all; rc 1 when they never do
 	local begunLeft=1200
@@ -389,7 +377,7 @@ rigRun q -w 3 RigTiny ; wait "$!" 2> /dev/null ; rigRc=$?
 rigAssert "started in the same second or not, each run has a folder of its own for its list and its logs" "$( sed -n 's/.*run folder: //p' "$rigTmp/p.out" "$rigTmp/q.out" | LC_ALL=C sort -u | grep -c . || : )" 2
 rigAssert "all ran, and at no time were more than the budget running at once" "$rigRcP $rigRc $( grep -c '^END ' "$rigTmp/log" ) $( rigMostAtOnce )" "0 0 6 2"
 rigAssert "every slot was given back" "$( rigSlots H ) $( rigSlots W )" "0 0"
-rigAssert "every test ran at a lowered priority, nice 10 or lower still" "$( awk '$1 == "NICE" { niceCount++ ; if ( $3 + 0 < 10 ) badCount++ ; } END { printf "%d %d", niceCount, badCount ; }' "$rigTmp/log" )" "6 0"
+rigAssert "every test ran at a lowered priority, nice 10 or lower still" "$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/common/AgentsRunTestsQueueNiceCount.awk" "$rigTmp/log" )" "6 0"
 ## A slot whose process is gone comes back by itself: a holder that never ran here, then one that was killed with its runner.
 rigFresh ; rigBudget 1
 rigDead="$( rigDeadPid )"
@@ -517,21 +505,7 @@ rm -rf "$rigLock" ; wait "$rigPidN" 2> /dev/null ; rigRc=$?
 rigAssert "accepted sibling: once it is removed the run takes a lane and runs" "$rigRc $( rigOrder )" "0 BEGIN n END n"
 ## `## lane: alone` takes every lane: the hand lock is lane 1 and every `lane.<n>` folder another, counted by the test itself.
 rigFresh ; rigLanes 3 ; rigHold=1
-cat > "$( rigRoot a )/myx/myx.distro-agents/sh-test/RigTinyAlone.test.sh" <<'RIGALONE'
-#!/usr/bin/env bash
-## lane: alone
-RIG_SUITE="$RIG_SUITE.alone"
-printf 'BEGIN %s\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
-rigLaneFirst=0
-grep -q '^runner-pid: ' "$MMDAPP/.local/temp/suite-run.lock/holder.txt" 2> /dev/null && rigLaneFirst=1
-rigLaneRest="$( ls "$HOME/.agents/magic-team/suite-lanes" 2> /dev/null | grep -c '^lane\.' )"
-case "$rigLaneRest" in ''|*[!0-9]*) rigLaneRest=0 ;; esac
-printf 'LANES %s\n' "$(( rigLaneFirst + rigLaneRest ))" >> "$RIG_SHARED/log"
-rigHeldFor=600
-while [ -n "${RIG_HOLD:-}" ] && [ ! -e "$RIG_SHARED/let.$RIG_SUITE" ] && [ "$rigHeldFor" -gt 0 ] ; do sleep 0.2 ; rigHeldFor=$(( rigHeldFor - 1 )) ; done
-printf 'END %s\n' "$RIG_SUITE" >> "$RIG_SHARED/log"
-echo "RIG_ALONE: OK"
-RIGALONE
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/runner-queue.alone.stub.sh" "$( rigRoot a )/myx/myx.distro-agents/sh-test/RigTinyAlone.test.sh" || rigRefuse "the rig test fixture is missing from the package"
 rigRun a RigTinyAlone ; rigPidA=$!
 rigUntil 'BEGIN a.alone' "$rigTmp/log" || rigRefuse "the run of the alone test never began, so its lanes below would be nobody's"
 rigUntil 'LANES ' "$rigTmp/log" || rigRefuse "the alone test never said how many lanes it found held for it"
@@ -784,7 +758,7 @@ chmod +x "$rigTmp/shim/sed" "$rigTmp/shim/sleep" ; : > "$rigTmp/shim.log"
 PATH="$rigTmp/shim:$PATH" rigRun b ; rigPidB=$!
 rigLeft=600 ; while [ "$rigLeft" -gt 0 ] && [ "$( LC_ALL=C grep -c -E '^SLEEP ([5-9]|[1-9][0-9]+)$' "$rigTmp/shim.log" )" -lt 3 ] ; do sleep 0.2 ; rigLeft=$(( rigLeft - 1 )) ; done
 ## Seds of one pass, between two pauses: its own reads take a few, a pair for each ticket ahead would take the threshold and more.
-rigAssert "one pass twenty tickets back starts no sed for each ticket ahead: fewer than 40 in all" "$( LC_ALL=C awk '/^SLEEP ([5-9]|[1-9][0-9]+)$/ { pauseCount++ ; next ; } pauseCount == 1 && $0 == "SED" { sedCount++ ; } END { print ( sedCount < 40 ) ? "fewer" : sedCount + 0 ; }' "$rigTmp/shim.log" )" fewer
+rigAssert "one pass twenty tickets back starts no sed for each ticket ahead: fewer than 40 in all" "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/common/AgentsRunTestsQueuePassSeds.awk" "$rigTmp/shim.log" )" fewer
 rigAssert "and it pauses longer than the 30 s a run near the front pauses: 5 s and 3 s a ticket ahead, up to 90 s" "$( LC_ALL=C sed -n '/^SLEEP \([1-9][0-9]*\)$/ { s//\1/p ; q ; }' "$rigTmp/shim.log" )" 65
 rigProcSignal TERM "$rigPidB" || : ; wait "$rigPidB" 2> /dev/null
 rigLet a ; wait "$rigPidA" 2> /dev/null

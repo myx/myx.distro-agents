@@ -206,7 +206,7 @@ AgentsToolsEscalationForwardPost(){ ## record file, request id, forwarded by, wh
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	fpOut="$( {
 		printf '%s\n\n' "$fpLead"
-		awk 'seenBody { print ; next ; } /^# Question asked$/ { seenBody = 1 ; }' "$fpFile"
+		awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationAskedBody.awk" "$fpFile"
 	} | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$fpBy" human-owner --identity-bot --address-to human-owner --from-stdin 2>&1 )" || {
 		echo "$MDSC_CMD: ⛔ ERROR: the forward could not be posted, so $fpId is still answered only where it was asked: $( LC_ALL=C grep -m1 '⛔' <<< "$fpOut" )" >&2
 		return 1
@@ -412,9 +412,7 @@ AgentsToolsEscalationNoteSet(){ ## note file, key, value, ...
 		shift 2
 	done
 	{
-		[ ! -f "$noteFile" ] || NOTE_KEYS="$noteKeys" awk '
-			BEGIN { keyTotal = split( ENVIRON["NOTE_KEYS"], keyList, "\n" ) ; for ( keyIndex = 1 ; keyIndex <= keyTotal ; keyIndex++ ) { if ( keyList[keyIndex] != "" ) { dropKey[keyList[keyIndex]] = 1 ; } ; } ; }
-			{ lineKey = $0 ; sub( /: .*$/, "", lineKey ) ; if ( ! ( lineKey in dropKey ) ) { print ; } ; }' "$noteFile" &&
+		[ ! -f "$noteFile" ] || NOTE_KEYS="$noteKeys" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationNoteKeep.awk" "$noteFile" &&
 		printf '%s' "$noteNew"
 	} > "$noteFile.$$.tmp" 2>/dev/null && mv -f "$noteFile.$$.tmp" "$noteFile" 2>/dev/null || { rm -f "$noteFile.$$.tmp" 2>/dev/null ; return 1 ; }
 }
@@ -894,14 +892,7 @@ AgentsToolsEscalationThreadVerdict(){ ## member, record file, pending id, channe
 
 ## The newest message a thread verdict read, or empty.
 AgentsToolsEscalationFloor(){ ## thread verdict output
-	printf '%s\n' "$1" | LC_ALL=C awk -F'\t' '
-		function isNewer( leftTs, rightTs,    leftSecond, rightSecond, leftFraction, rightFraction ) {
-			leftSecond = leftTs ; sub( /\..*$/, "", leftSecond ) ; rightSecond = rightTs ; sub( /\..*$/, "", rightSecond ) ;
-			leftFraction = leftTs ; sub( /^[^.]*\.?/, "", leftFraction ) ; rightFraction = rightTs ; sub( /^[^.]*\.?/, "", rightFraction ) ;
-			return ( leftSecond + 0 > rightSecond + 0 || ( leftSecond + 0 == rightSecond + 0 && substr( leftFraction "000000", 1, 6 ) > substr( rightFraction "000000", 1, 6 ) ) ) ;
-		}
-		$1 == "ANSWER-TS" || $1 == "CLARIFY" { if ( topTs == "" || isNewer( $2, topTs ) ) { topTs = $2 ; } ; }
-		END { print topTs ; }'
+	printf '%s\n' "$1" | LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsEscalationNewestTs.awk"
 }
 
 ## The CLARIFY lines as `CLARIFICATION:` lines for the asker.
@@ -923,7 +914,6 @@ AgentsToolsEscalationClarify(){ ## request id, thread verdict output, optional f
 AgentsToolsEscalationSetEntry(){ ## session id, refusal id
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	type AgentsToolsPermissionRecordDecode > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
-	type AgentsToolsPermissionCeilingRefuse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 	type AgentsSessionRefusalHeadersInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	local entryTool entryTarget
 	AgentsSessionRefusalHeadersInto "$1" "$2" entryTool=tool entryTarget=target || :
@@ -932,6 +922,7 @@ AgentsToolsEscalationSetEntry(){ ## session id, refusal id
 	case "$entryTarget" in
 		''|'*'|'**'|*/'**'|*://*'*'|*/../*|*/..|*$'\n'*|*$'\r'*|*$'\t'*) return 1 ;;
 	esac
+	type AgentsToolsPermissionCeilingRefuse > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionPlaces.include"
 	AgentsToolsPermissionCeilingRefuse "$entryTool" "$entryTarget" "$1" "$entryTool:$entryTarget" 2> /dev/null || return 1
 	printf '%s:%s' "$entryTool" "$entryTarget"
 }

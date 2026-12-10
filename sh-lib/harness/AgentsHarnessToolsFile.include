@@ -70,7 +70,7 @@ AgentsHarnessToolRead(){ ## path, offset, limit, pages, file_path, max_bytes
 			fi
 			## Pages each ended by a form feed, from PDFKit on macOS or pdftotext elsewhere.
 			if command -v osascript >/dev/null 2>&1 ; then
-				pdfText="$( osascript -l JavaScript -e 'ObjC.import("PDFKit"); function run(argv) { var pdfDoc = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(argv[0])); if (pdfDoc.isNil()) return "ERROR: not a readable PDF: " + argv[0]; var pageTotal = pdfDoc.pageCount, pageTexts = []; if (Number(argv[1]) > pageTotal) return "ERROR: pages start past the end of this PDF, which has " + pageTotal + " pages: " + argv[0]; for (var pageNo = Number(argv[1]); pageNo <= Math.min(Number(argv[2]), pageTotal); pageNo++) pageTexts.push(ObjC.unwrap(pdfDoc.pageAtIndex(pageNo - 1).string) || ""); return pageTexts.join("\f") + "\f"; }' "$toolPath" "$pdfFirst" "$pdfLast" 2>/dev/null )" || pdfText="ERROR: PDFKit could not read this PDF: $toolPath"
+				pdfText="$( osascript -l JavaScript "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessPdfText.js" "$toolPath" "$pdfFirst" "$pdfLast" 2>/dev/null )" || pdfText="ERROR: PDFKit could not read this PDF: $toolPath"
 			elif command -v pdftotext >/dev/null 2>&1 ; then
 				pdfText="$( pdftotext -f "$pdfFirst" -l "$pdfLast" "$toolPath" - 2>/dev/null )" || pdfText="ERROR: pdftotext could not read pages $pdfFirst-$pdfLast of this PDF -- past its last page, or not a readable PDF: $toolPath"
 			else
@@ -85,8 +85,8 @@ AgentsHarnessToolRead(){ ## path, offset, limit, pages, file_path, max_bytes
 		;;
 		*.[iI][pP][yY][nN][bB])
 			## jq, not python3: nested JSON, and jq ships in the macOS base where python3 is a stub.
-			notebookText="$( jq -r 'def flat: if type == "array" then join("") else . end ; .cells | to_entries[] | "--- cell \(.key + 1): \(.value.cell_type // "unknown") ---", (.value.source // "" | flat), (.value.outputs // [] | .[] | "--- output: \(.output_type // "unknown") ---", (if .text then (.text | flat) elif .data["text/plain"] then (.data["text/plain"] | flat) else (.traceback // [] | join("\n")) end), (.data // {} | keys[] | select(startswith("image/")) | "[image output: \(.), not shown]"))' "$toolPath" 2>/dev/null )" || { printf 'ERROR: could not render this notebook -- not notebook JSON, or no jq on this host: %s\n' "$toolPath" ; return 0 ; }
-			printf '%s\n' "$notebookText" | LC_ALL=C awk -v byteCap="$toolCap" 'cutSaid { next ; } { shownBytes = shownBytes + length($0) + 1 ; if ( shownBytes > byteCap ) { print "... TRUNCATED: the rest of this notebook is over the " byteCap "-byte cap of this reader ..." ; cutSaid = 1 ; next ; } print ; }'
+			notebookText="$( jq -r -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessNotebookRender.jq" "$toolPath" 2>/dev/null )" || { printf 'ERROR: could not render this notebook -- not notebook JSON, or no jq on this host: %s\n' "$toolPath" ; return 0 ; }
+			printf '%s\n' "$notebookText" | LC_ALL=C awk -v byteCap="$toolCap" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessNotebookCap.awk"
 			return 0
 		;;
 	esac
@@ -401,17 +401,7 @@ AgentsHarnessToolEditRun(){
 	while [ "$editsIndex" -lt "$editsCount" ] ; do
 		[ -z "$editsListed" ] || editsWhere="edit $(( editsIndex + 1 )) of $editsCount failed, none was applied: "
 		## index() counts and substitutes in one call so the two cannot drift; ENVIRON, never -v.
-		toolCount="$( EDIT_OLD="${editsOld[$editsIndex]}" LC_ALL=C awk -v RS=$'\001' '
-			BEGIN { editOld = ENVIRON["EDIT_OLD"] ; matchCount = 0 ; }
-			{
-				scanRest = $0
-				while ( ( matchPos = index(scanRest, editOld) ) > 0 ) {
-					matchCount = matchCount + 1
-					scanRest = substr(scanRest, matchPos + length(editOld))
-				}
-			}
-			END { print matchCount + 0 ; }
-		' "$editsSource" 2>/dev/null || : )"
+		toolCount="$( EDIT_OLD="${editsOld[$editsIndex]}" LC_ALL=C awk -v RS=$'\001' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessEditCount.awk" "$editsSource" 2>/dev/null || : )"
 		[ -n "$toolCount" ] || toolCount=0
 		## A kept change is applied only where each edit matches what it matched when it was shown.
 		if [ -n "$harnessChangeApply" ] && [ "$toolCount" != "$( AgentsHarnessChangeMatched "$editsIndex" )" ] ; then
@@ -432,20 +422,7 @@ AgentsHarnessToolEditRun(){
 			printf 'ERROR: %sold_string occurs %s times in %s -- it must identify exactly one place. Nothing was written; extend old_string until it is unique, or pass replace_all to change every occurrence.\n' "$editsWhere" "$toolCount" "$toolPath" ; return 0
 		fi
 		## Never `print`: its ORS would give a file that ended without a newline one.
-		if ! EDIT_OLD="${editsOld[$editsIndex]}" EDIT_NEW="${editsNew[$editsIndex]}" EDIT_ALL="${editsAll[$editsIndex]}" LC_ALL=C awk -v RS=$'\001' '
-			BEGIN { editOld = ENVIRON["EDIT_OLD"] ; editNew = ENVIRON["EDIT_NEW"] ; editAll = ENVIRON["EDIT_ALL"] ; editDone = 0 ; }
-			{
-				outText = ""
-				scanRest = $0
-				while ( ( editAll != "" || !editDone ) && ( matchPos = index(scanRest, editOld) ) > 0 ) {
-					outText = outText substr(scanRest, 1, matchPos - 1) editNew
-					scanRest = substr(scanRest, matchPos + length(editOld))
-					editDone = 1
-				}
-				if (NR > 1) printf "%s", RS
-				printf "%s%s", outText, scanRest
-			}
-		' "$editsSource" > "$editsOut" 2>/dev/null ; then
+		if ! EDIT_OLD="${editsOld[$editsIndex]}" EDIT_NEW="${editsNew[$editsIndex]}" EDIT_ALL="${editsAll[$editsIndex]}" LC_ALL=C awk -v RS=$'\001' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessEditReplace.awk" "$editsSource" > "$editsOut" 2>/dev/null ; then
 			type AgentsToolsLocalLockGive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.LocalLock.include"
 			AgentsToolsLocalLockGive "$toolLock"
 			printf 'ERROR: %scould not rewrite: %s -- nothing was written\n' "$editsWhere" "$toolPath" ; return 0

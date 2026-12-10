@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+##
+## AgentsTools.TeamDataBound.include -- the one bound on a network git call of the team-data store. Sourced, never run.
+## One function, called at every site that reaches the store's remote: fetch, push, ls-remote, cloneSync, clonePull.
+##
+## The bound sits on the call, never on the lock: the lock names its holder, and a waiter's bound frees nothing while
+## that holder lives. A git call that never answers holds the lock as long as it runs, so each such call is bounded and
+## the locked span ends.
+##
+## The bound is MDAT_TEAM_DATA_GIT_BOUND_SECONDS, else 120. An empty, non-numeric or 0 value reads as 120: no site runs
+## a network call unbounded. The call's output goes to a scratch file of the workspace's own temp folder, because a
+## command substitution returns only when the pipe has no writer left and a stuck git holds its pipe.
+## The function prints the call's output, then, where the bound fired, one line on stderr naming the call and the bound,
+## and returns 124. A helper the call forked may outlive the kill: a credentials prompt, a lock or a pipe ends with it.
+##
+## It changes no shell option of its caller and takes none: each non-zero status is captured where it is read.
+##
+
+AgentsToolsTeamDataBoundRun(){ ## the call's own name, then the command and its arguments
+	local boundName="${1:-a network git call}" boundSeconds="${MDAT_TEAM_DATA_GIT_BOUND_SECONDS:-120}"
+	local boundFile="" boundPid="" boundWatchPid="" boundRc=0 boundWaited=0 boundStart=0
+	shift
+	case "$boundSeconds" in ''|*[!0-9]*|0) boundSeconds=120 ;; esac
+	if [ -z "${MMDAPP:-}" ] ; then
+		echo "⛔ ERROR: ${MDSC_CMD:-the tooling}: $boundName is not run: no workspace is set, so its scratch file has no place, and an unbounded network call is never made" >&2
+		return 1
+	fi
+	mkdir -p "${MMDAPP%/}/.local/temp" 2> /dev/null || :
+	boundFile="$( mktemp "${MMDAPP%/}/.local/temp/team-data-bound.XXXXXX" 2> /dev/null )" || {
+		echo "⛔ ERROR: ${MDSC_CMD:-the tooling}: $boundName is not run: no scratch file could be made in ${MMDAPP%/}/.local/temp, and an unbounded network call is never made" >&2
+		return 1
+	}
+	"$@" > "$boundFile" 2>&1 < /dev/null &
+	boundPid=$!
+	boundStart="$SECONDS"
+	(
+		while [ "$boundWaited" -lt "$boundSeconds" ] ; do
+			kill -0 "$boundPid" 2> /dev/null || exit 0
+			sleep 1
+			boundWaited=$(( boundWaited + 1 ))
+		done
+		kill -TERM "$boundPid" 2> /dev/null || :
+		sleep 2
+		kill -KILL "$boundPid" 2> /dev/null || :
+		exit 1
+	) > /dev/null 2>&1 &
+	boundWatchPid=$!
+	wait "$boundPid" 2> /dev/null || boundRc=$?
+	kill -TERM "$boundWatchPid" 2> /dev/null || :
+	wait "$boundWatchPid" 2> /dev/null || :
+	cat "$boundFile" 2> /dev/null || :
+	rm -f "$boundFile" 2> /dev/null || :
+	## A call that ended at or after its bound is the one the watcher ended, so the two are told apart by the clock and no
+	## second signal is needed.
+	if [ "$(( SECONDS - boundStart ))" -ge "$boundSeconds" ] ; then
+		echo "⚠️ WARNING: ${MDSC_CMD:-the tooling}: $boundName was still running after ${boundSeconds}s, so it was ended and its caller reads a failure" >&2
+		return 124
+	fi
+	return "$boundRc"
+}

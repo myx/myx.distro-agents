@@ -367,7 +367,7 @@ rigVerdict "a floor ahead of the present -- ERROR at second zero, rc 1, and the 
 
 ## 6. The listing offers exactly the kinds the build names, each with a probe in the source.
 rigOp list-sources "$rigMember" --wait-list-sources
-rigKindsNamed="$( awk '/^agentsWaitSourceKinds="/ { kindsLine = $0 ; sub(/^[^"]*"/, "", kindsLine) ; sub(/".*/, "", kindsLine) ; kindCount = split(kindsLine, kindWord, " ") ; for ( kindAt = 1 ; kindAt <= kindCount ; kindAt++ ) { print kindWord[kindAt] ; } ; }' "$rigInclude" | LC_ALL=C sort | tr '\n' ' ' )"
+rigKindsNamed="$( awk -f "$rigTest/harness/AgentsHarnessWaitKinds.awk" "$rigInclude" | LC_ALL=C sort | tr '\n' ' ' )"
 rigKindsCount="$( printf '%s' "$rigKindsNamed" | awk '{ print NF + 0 ; }' )"
 rigAssert "the marker line opens stdout"                "$( rigMarker "$rigOpOut" )" "WAIT-RESULT: RECEIVED"
 rigAssert "it returns 0"                                "$rigOpStatus" 0
@@ -375,7 +375,7 @@ rigAssert "it waited on nothing"                        "$( rigHolds "$rigOpOut"
 rigAssert "one listed kind per kind the build names"    "$( awk -F'\t' 'NF == 2 { listedCount++ ; } END { print listedCount + 0 ; }' "$rigOpOut" )" "$rigKindsCount"
 rigAssert "the listing offers exactly the kinds the build names" "$( awk -F'\t' 'NF == 2 { print $1 ; }' "$rigOpOut" | LC_ALL=C sort | tr '\n' ' ' )" "$rigKindsNamed"
 rigAssert "at least one kind is named at all"           "$( rigAtLeast "$rigKindsCount" 1 )" "at-least-1"
-cat "$rigHere"/wait/AgentsTools.MemberWait*.include > "$rigTmp/wait-family.include" || rigRefuse "the wait includes could not be read together"
+cat "$rigHere"/*/AgentsTools.MemberWait*.include > "$rigTmp/wait-family.include" || rigRefuse "the wait includes could not be read together"
 for rigKind in $rigKindsNamed ; do
 	rigNamedProbe="$( awk -F'\t' -v wantKind="$rigKind" '$1 == wantKind { print $2 ; }' "$rigOpOut" )"
 	rigAssert "the build names $rigKind and the listing's probe is defined in the source" \
@@ -587,7 +587,7 @@ rigNew(){ ## output basename, then the operation's own arguments
 	opStart="$( date +%s )"
 	env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u MDAT_WAIT_POLL_SECONDS \
 		"PATH=$rigSlackPath" "RIG_CURL_LOG=$rigNewDir/curl.log" "RIG_SCENARIO=$rigNewDir" "MMDAPP=$rigNewDir/ws" "MDAT_DATA_ROOT=$rigNewDir/data" \
-		${rigNewOrigin:+MDLT_ORIGIN=$rigNewOrigin} \
+		${rigNewOrigin:+"MDLT_ORIGIN=$rigNewOrigin"} \
 		${rigNewPoll:+MDAT_WAIT_POLL_SECONDS=$rigNewPoll} \
 		"$opTool" --wait-for-input --team-member "$rigMember" "$@" > "$rigNewOut" 2> "$rigNewErr" &
 	opPid=$!
@@ -831,9 +831,11 @@ rigVerdict "the poll backs off from 5s by default, MDAT_WAIT_POLL_SECONDS sets i
 rigNewStart activity
 rigActNow="$( date +%s )"
 rigActStart=$(( rigActNow - 3600 ))
-mkdir -p "$rigNewDir/ws/.local/agents/pending"
-printf -- '---\nstatus: reply-pending\nchannel: CRIG00001\nquestion-ts: %s.000100\nthread-ts: %s.000100\n---\n\n# Question asked\n' "$(( rigActNow - 2 ))" "$(( rigActNow - 2 ))" > "$rigNewDir/ws/.local/agents/pending/rig-fresh.md"
-printf -- '---\nstatus: reply-pending\nchannel: CRIG00001\nquestion-ts: %s.000100\nthread-ts: %s.000100\n---\n\n# Question asked\n' "$rigActStart" "$rigActStart" > "$rigNewDir/ws/.local/agents/pending/rig-old.md"
+## Each record is written by the store's own opener, which prints its id.
+rigActAsk(){ ## question's epoch seconds -- prints the ask id
+	printf 'A rig question?\n' | MMDAPP="$rigNewDir/ws" "$rigTool" --intern-op-pending-reply-open "$rigMember" --to CRIG00001 --channel CRIG00001 --question-ts "$1.000100" --thread-ts "$1.000100"
+}
+rigActFresh="$( rigActAsk "$(( rigActNow - 2 ))" )" && rigActOld="$( rigActAsk "$rigActStart" )" || rigRefuse "the two pending questions could not be recorded"
 ## The two functions are the core library's, sourced as one.
 rigActNap(){ ## sources, floors -- prints "<what> <nap>"
 	( set +u ; MMDAPP="$rigNewDir/ws" ; . "${rigInclude%.include}Core.include"
@@ -847,8 +849,8 @@ rigActBare(){ ## seconds since the activity -- prints the nap
 rigAssert "an hour into a quiet call: 5 + 3600/20"              "$( rigActNap "slack:human-owner" "slack:human-owner=$rigActStart" )" "start 185"
 rigAssert "the 300s cap is unchanged"                           "$( rigActBare 7200 )" 300
 rigAssert "the formula is unchanged: 10 minutes is 35s"         "$( rigActBare 600 )" 35
-rigAssert "a fresh question inside a long call is back at 5s"   "$( rigActNap "slack:human-owner ask:rig-fresh" "" )" "question 5"
-rigAssert "control: an old question leaves it backed off"       "$( rigActNap "slack:human-owner ask:rig-old" "" )" "start 185"
+rigAssert "a fresh question inside a long call is back at 5s"   "$( rigActNap "slack:human-owner ask:$rigActFresh" "" )" "question 5"
+rigAssert "control: an old question leaves it backed off"       "$( rigActNap "slack:human-owner ask:$rigActOld" "" )" "start 185"
 ( rigOwnerWs="$rigNewDir/ws" ; rigOwnerStore AgentsOwnPostsAdd rig-act "CRIG00001:1700000001.000101 $(( rigActNow - 1 )).000300" ) || rigRefuse "the own post could not be recorded"
 rigAssert "an own post on a watched thread is back at 5s"       "$( rigActNap "slack:CRIG00001:1700000001.000101:conversation" "" )" "own-post 5"
 rigAssert "control: an own post on an unwatched thread is not"  "$( rigActNap "slack:CRIG00001:1700000009.000999 file:$rigNewDir/x" "" )" "start 185"
@@ -888,7 +890,7 @@ for rigReactEntry in $rigReactTable ; do
 	rigReactSet="${rigReactEntry%%:*}"
 	rigReactRest="${rigReactEntry#*:}"
 	rigReactTs="${rigReactRest#*:}"
-	rigReactArgs=( "${rigReactArgs[@]+"${rigReactArgs[@]}"}" "--wait-react-$rigReactSet" "$rigReactChannel:$rigReactTs" )
+	rigReactArgs=( ${rigReactArgs[@]+"${rigReactArgs[@]}"} "--wait-react-$rigReactSet" "$rigReactChannel:$rigReactTs" )
 done
 rigNewIn react-all --wait-default --wait-source "$rigReactSource" --wait-since-utime 1700000001.000300 --wait-timeout 30 "${rigReactArgs[@]}"
 rigAssert "the marker line opens stdout"                       "$( rigNth "$rigNewOut" 1 )" "WAIT-RESULT: RECEIVED"
@@ -1315,17 +1317,7 @@ rigRun --agent "$rigMember"
 rigToolResult "$rigScenarioDir/req.2" "$rigScenarioDir/result"
 rigAssert "the run ends normally"                              "$rigRunStatus" 0
 rigAssert "two rounds were requested"                          "$rigRoundCount" 2
-## Only the Wait declaration is searched, as AskQuestion declares a wait of its own.
-LC_ALL=C awk 'BEGIN { RS = "\001" ; }
-	{
-		declText = $0
-		declAt = index(declText, "\"name\":\"Wait\"")
-		if ( declAt == 0 ) { print "no-wait-declaration" ; exit ; }
-		declText = substr(declText, declAt)
-		nextAt = index(substr(declText, 20), "{\"type\":\"function\"")
-		if ( nextAt > 0 ) { declText = substr(declText, 1, nextAt + 18) ; }
-		print declText
-	}' "$rigScenarioDir/req.1" > "$rigScenarioDir/wait-declaration"
+LC_ALL=C awk -f "$rigTest/harness/AgentsHarnessWaitDeclaration.awk" "$rigScenarioDir/req.1" > "$rigScenarioDir/wait-declaration"
 rigAssert "the Wait declaration was found in the request"      "$( rigHolds "$rigScenarioDir/wait-declaration" 'no-wait-declaration' )" no
 rigAssert "the declaration carries mode"                       "$( rigHolds "$rigScenarioDir/wait-declaration" '"mode":{' )" yes
 rigAssert "the declaration carries seen"                       "$( rigHolds "$rigScenarioDir/wait-declaration" '"seen":{' )" yes

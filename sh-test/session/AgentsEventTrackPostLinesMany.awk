@@ -1,0 +1,2 @@
+## For AgentsEventTrackPostCheck: a read and a verdict, turn about. Takes: lineTotal.
+BEGIN { for ( lineNo = 1 ; lineNo <= lineTotal ; lineNo++ ) { printf "2030-01-01T03:%02d:%02dZ TOOL Read path=/a/long/enough/path/file-number-%03d.md -> ok 10B/1L 1ms\n", int( lineNo / 60 ), lineNo % 60, lineNo ; printf "2030-01-01T03:%02d:%02dZ VERDICT item=rig-item-%03d by=magic-tester text=\"accepted\"\n", int( lineNo / 60 ), lineNo % 60, lineNo ; } ; }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on --make-harness-indices, run against a rig workspace built here: what it builds with no name and with
 ## names, what it refuses, its callers inside the package, its writers' temp names and its help pair. Offline; rig tree only.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -49,8 +50,8 @@ rigAssert(){ ## what is asserted, got, want
 
 ## The rig's stores. Every record of one round carries that round's word, so a file that holds it was built after it.
 rigSpawn(){ ## sandbox, spawn id -- one spawn record in a sandbox of its own
-	mkdir -p "$rigAgents/spawned/$1"
-	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: righost\nowner: keeper-rig\nstatus: spawn-started\n---\nbody\n' "$2" "$2" > "$rigAgents/spawned/$1/$2.spawn.md"
+	printf -- '---\nsession-id: %s\nspawn-id: %s\nhost: righost\nowner: keeper-rig\nstatus: spawn-started\n---\nbody\n' "$2" "$2" \
+		| ( rigOwnerWs="$rigWs" ; rigOwnerStore AgentsSpawnRecordWrite "$2" "$1" ) || rigRefuse "the spawn record $2 was not written"
 }
 rigAsk(){ ## record name -- one open ask
 	mkdir -p "$rigAgents/pending"
@@ -352,8 +353,9 @@ rigAssert "at the end of the first install the two member registries hold every 
 rigAssert "every one of the eleven files is current at the end of the first install: a build run right after changes no byte of any" "$( rigIntCurrent )" "current"
 rigAssert "control: the files compared are the files of the build, all eleven there (the installed packages under .local/myx declare the grant floor, so the permissions registry is written)" "$( rigIntBytes | grep -c -v ' absent$' || : ) $( rigIntBytes | LC_ALL=C grep ' absent$' )" "11 "
 ## Between the install and the update a session ran and asked: the stores hold records the files do not.
-mkdir -p "$rigIntAgents/spawned/s-int" "$rigIntAgents/pending"
-printf -- '---\nsession-id: spawn-int\nspawn-id: spawn-int\nhost: righost\nowner: magic-coordinator\nstatus: spawn-started\n---\nbody\n' > "$rigIntAgents/spawned/s-int/spawn-int.spawn.md"
+mkdir -p "$rigIntAgents/pending"
+printf -- '---\nsession-id: spawn-int\nspawn-id: spawn-int\nhost: righost\nowner: magic-coordinator\nstatus: spawn-started\n---\nbody\n' \
+	| ( rigOwnerWs="$rigIntWs" ; rigOwnerStore AgentsSpawnRecordWrite spawn-int s-int ) || rigRefuse "the spawn record spawn-int was not written"
 printf -- '---\nstatus: reply-pending\nsession-id: spawn-int\nowner: magic-coordinator\ncommunication-channel-id: CRIG00001\n---\nq\n' > "$rigIntAgents/pending/ask-int.md"
 rigInt --make-workspace-integrations --quiet ; rigRc=$?
 rigAssert "a later update ends 0, with no error, makes the indices in one step, in the same order, and with no root to make writes the roots index once" "$rigRc $( rigIntCount '⛔ ERROR' ) $( rigIntCount "# DistroAgentsTools $rigOne: wrote $rigIntAgents/team-members.registry (" ) $( rigIntCount '✅ workspace integrations installed' ) $( rigIntOrder ) $( rigIntCount 'harness roots index written: .local/agents/harness.roots.index' )" "0 0 1 1 ordered 1"

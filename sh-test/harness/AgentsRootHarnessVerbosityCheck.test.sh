@@ -77,6 +77,7 @@
 ## once its kind-record assertion is left out, and so does the `none` channel itself: they are the guard
 ## that the feature did not regress what F2.2 and F2.3 already held, never a red driver. Recorded run:
 ## 27 of 60 assertions fail, in that order.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 
@@ -254,18 +255,15 @@ rigThreadOf(){ ## workspace, session, record name -- the recorded thread, `none`
 }
 rigHeaders(){ ## chat file -- how many header lines it holds, `no-file` when there is none
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }
-	LC_ALL=C awk '/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { count++ ; } END { print count + 0 ; }' "$1"
+	LC_ALL=C awk -f "$rigPackage/sh-test/harness/AgentsRootHarnessChatBlock.awk" "$1"
 }
 rigHeader(){ ## chat file, N -- the Nth header line without its time
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }
-	LC_ALL=C awk -v want="$2" '/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { count++ ; if ( count == want ) { sub(/^[^ ]* /, "") ; print ; exit ; } ; }' "$1"
+	LC_ALL=C awk -v wantBlock="$2" -v wantPart=header -f "$rigPackage/sh-test/harness/AgentsRootHarnessChatBlock.awk" "$1"
 }
 rigBody(){ ## chat file, N -- the body of the Nth block, blank lines trimmed at its end
 	[ -f "$1" ] || { printf 'no-file' ; return 0 ; }
-	LC_ALL=C awk -v want="$2" '
-		/^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z .* -> .*:$/ { count++ ; inBlock = ( count == want ) ; if ( inBlock ) { next ; } ; }
-		inBlock { lines[++n] = $0 ; }
-		END { while ( n > 0 && lines[n] == "" ) { n-- ; } for ( i = 1 ; i <= n ; i++ ) { print lines[i] ; } ; }' "$1"
+	LC_ALL=C awk -v wantBlock="$2" -v wantPart=body -f "$rigPackage/sh-test/harness/AgentsRootHarnessChatBlock.awk" "$1"
 }
 rigIndex(){ ## chat file, N -- its index line, fields 1..6 tab-separated, space-joined
 	[ -f "$1.index" ] || { printf 'no-index' ; return 0 ; }

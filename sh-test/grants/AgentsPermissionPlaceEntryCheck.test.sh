@@ -41,8 +41,8 @@ rigAssert(){ ## what is asserted, got, want
 }
 rigTeaches(){ ## what the declaration must carry, and what it must not
 	local teachesHave teachesHaveNot
-	teachesHave="$( grep -c -F -- "$1" "$rigAgents/sh-lib/harness/AgentsOpenAiChatWire.sh" 2> /dev/null )" || teachesHave=0
-	teachesHaveNot="$( grep -c -F -- "$2" "$rigAgents/sh-lib/harness/AgentsOpenAiChatWire.sh" 2> /dev/null )" || teachesHaveNot=0
+	teachesHave="$( grep -c -F -- "$1" "$rigAgents/sh-lib/harness/AgentsHarnessTools.json" 2> /dev/null )" || teachesHave=0
+	teachesHaveNot="$( grep -c -F -- "$2" "$rigAgents/sh-lib/harness/AgentsHarnessTools.json" 2> /dev/null )" || teachesHaveNot=0
 	printf '%s:%s' "$teachesHave" "$teachesHaveNot"
 }
 rigPractice(){ ## the practice every refusal repeats, one line
@@ -76,7 +76,7 @@ rigAssert "an absolute entry is taken as it is, naming no place" \
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ PERMISSION PLACE ENTRY CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2
-	echo "  fix:  AgentsOpenAiChatWire.sh and sh-lib/grants/AgentsTools.InternOpPermission.include -- never the assertion" >&2
+	echo "  fix:  AgentsHarnessTools.json and sh-lib/grants/AgentsTools.InternOpPermission.include -- never the assertion" >&2
 	exit 1
 fi
 printf 'PERMISSION_PLACE_ENTRY: OK (%d assertions, offline)\n' "$rigPassCount"

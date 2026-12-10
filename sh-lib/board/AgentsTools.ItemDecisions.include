@@ -31,7 +31,7 @@ AgentsToolsDecisionsItemFromRef(){ ## task ref text, session id
 
 ## Text as one line: whitespace runs to one space, trimmed, cut at <max> bytes (default 300) on a UTF-8 boundary.
 AgentsToolsDecisionsOneLine(){ ## text, max
-	printf '%s' "$1" | LC_ALL=C tr -s ' \t\r\n' '    ' | LC_ALL=C awk -v max="${2:-300}" \
+	printf '%s' "$1" | LC_ALL=C tr -s ' \t\r\n' '    ' | LC_ALL=C awk -v maxBytes="${2:-300}" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsProgressLineSafe.awk" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsOneLine.awk"
 }
@@ -41,131 +41,7 @@ AgentsToolsDecisionsNorm(){ ## text
 	printf '%s\n' "$1" | LC_ALL=C awk '{ normLine = tolower( $0 ) ; gsub( /[^a-z0-9]+/, " ", normLine ) ; sub( /^ /, "", normLine ) ; sub( / $/, "", normLine ) ; printf "%s", normLine ; }'
 }
 
-## awk over line[1..n], shared by reader and board edit so both take the same section: decisionsOwn(), decisionsEnd().
-agentsDecisionsOwnAwk='
-	function struckBase( s ) {
-		while ( sub( / \[(struck by|confirmed by|backfilled)( [^]]*)?\]$/, "", s ) ) { }
-		return s ;
-	}
-	## A named strike or confirmation is handled, a backfill settled; a mark naming nobody settles nothing.
-	function decisionsMarkState( s,    markText, markParty ) {
-		if ( s !~ /\]$/ ) { return "" ; }
-		markText = s ; sub( /^.*\[/, "", markText ) ;
-		if ( match( markText, /^(struck|confirmed) by [A-Za-z0-9_@.-]+/ ) ) {
-			markParty = substr( markText, RSTART, RLENGTH ) ;
-			return ( markParty ~ / by unknown$/ ? "" : "handled" ) ;
-		}
-		if ( markText ~ /^backfilled [^]]*: message [A-Za-z0-9:._-]+/ ) { return "settled" ; }
-		return ( markText ~ /^backfilled [^]]*: ask [A-Za-z0-9:._-]+, (answered|settled) by [A-Za-z0-9_@.-]+/ ? "settled" : "" ) ;
-	}
-	function decisionsOwn( n, marker,    i, inFm, inFence, sawBrief, marked, legacy ) {
-		inFm = 0 ; inFence = 0 ; sawBrief = 0 ; marked = 0 ; legacy = 0 ;
-		for ( i = 1 ; i <= n ; i++ ) {
-			if ( i == 1 && line[i] == "---" ) { inFm = 1 ; continue ; }
-			if ( inFm ) { if ( line[i] == "---" ) { inFm = 0 ; } continue ; }
-			if ( line[i] ~ /^[ \t]*(```|~~~)/ ) { inFence = ! inFence ; continue ; }
-			if ( inFence ) { continue ; }
-			if ( line[i] ~ /^## Brief[ \t]*$/ ) { sawBrief = 1 ; continue ; }
-			if ( line[i] !~ /^## Decisions[ \t]*$/ ) { continue ; }
-			if ( i < n && line[i + 1] == marker ) { marked = i ; }
-			else if ( ! sawBrief ) { legacy = i ; }
-		}
-		return ( marked ? marked : legacy ) ;
-	}
-	function decisionsEnd( n, start,    i, last ) {
-		last = start ;
-		for ( i = start + 1 ; i <= n ; i++ ) {
-			if ( line[i] ~ /^##? / ) { break ; }
-			if ( line[i] !~ /^[ \t]*$/ ) { last = i ; }
-		}
-		return last ;
-	}
-'
 
-## Stored item first, new body second, read by the reader functions; a refusal exits before any stdout.
-agentsDecisionsKeepAwk="$agentsDecisionsOwnAwk"'
-	{ if ( FILENAME == ENVIRON["MDAT_KEEP_STORED"] ) { storedLine[++storedCount] = $0 ; } else { bodyLine[++bodyCount] = $0 ; } ; }
-	END {
-		bodyEnd = bodyCount ;
-		while ( bodyEnd > 0 && bodyLine[bodyEnd] ~ /^[ \t]*$/ ) { bodyEnd-- ; }
-		if ( bodyEnd == 0 ) { exit 0 ; }
-		if ( storedCount > 0 ) {
-			for ( i = 1 ; i <= storedCount ; i++ ) { line[i] = storedLine[i] ; }
-			storedStart = decisionsOwn( storedCount, marker ) ;
-		}
-		if ( storedStart > 0 ) {
-			storedLast = decisionsEnd( storedCount, storedStart ) ;
-			for ( i = storedStart ; i <= storedLast ; i++ ) { keptLine[++keptCount] = line[i] ; }
-			for ( i = storedStart + 1 ; i <= storedLast ; i++ ) { if ( line[i] ~ /^- / ) { recorded[++recordedCount] = struckBase( line[i] ) ; recordedTimes[ recorded[recordedCount] ]++ ; } ; }
-		}
-		if ( bodyCount > 0 ) {
-			for ( i = 1 ; i <= bodyCount ; i++ ) { line[i] = bodyLine[i] ; }
-			bodyStart = decisionsOwn( bodyCount, marker ) ;
-		}
-		if ( bodyStart > 0 ) {
-			bodyLast = decisionsEnd( bodyCount, bodyStart ) ;
-			for ( i = bodyStart + 1 ; i <= bodyLast ; i++ ) { if ( line[i] ~ /^- / ) { carried[++carriedCount] = struckBase( line[i] ) ; carriedTimes[ carried[carriedCount] ]++ ; } ; }
-		}
-		## A body brings no unrecorded decision line and changes no recorded one; only the writer and the mark of a strike do.
-		allowLine = ENVIRON["MDAT_DECISIONS_LINE"] ; allowMark = ENVIRON["MDAT_DECISIONS_MARK"] ;
-		for ( j = 1 ; j <= carriedCount ; j++ ) {
-			if ( ( carried[j] in recordedTimes ) || ( allowLine != "" && ( carried[j] == allowLine || carried[j] == "- " allowLine ) ) ) { continue ; }
-			printf "⛔ ERROR: %s: %s: this write brings a decision line that was never recorded, so nothing was written. A decision lands only through its confirmed readback: --record-decision <item> --kind <kind> --text <its text> --with <the one it was made with>. The line: %s\n", cmdName, keepLabel, carried[j] > "/dev/stderr" ;
-			forgedCount++ ;
-		}
-		if ( bodyStart > 0 ) {
-			for ( i = 1 ; i <= keptCount ; i++ ) {
-				if ( keptLine[i] !~ /^- / ) { continue ; }
-				keptBase = struckBase( keptLine[i] ) ;
-				for ( j = bodyStart + 1 ; j <= bodyLast ; j++ ) {
-					if ( bodyLine[j] !~ /^- / || bodyLine[j] == keptLine[i] || struckBase( bodyLine[j] ) != keptBase ) { continue ; }
-					if ( allowMark != "" && substr( bodyLine[j], length( bodyLine[j] ) - length( allowMark ) + 1 ) == allowMark ) { continue ; }
-					printf "⛔ ERROR: %s: %s: this write changes a recorded decision, so nothing was written. A decision is struck only through --record-decision <item> --strike <line> --reason <why> --with <party>. The line: %s\n", cmdName, keepLabel, keptLine[i] > "/dev/stderr" ;
-					forgedCount++ ;
-				}
-			}
-		}
-		if ( keepMode == "edit" ) {
-			for ( i = 1 ; i <= recordedCount ; i++ ) {
-				if ( carriedTimes[ recorded[i] ] + 0 >= recordedTimes[ recorded[i] ] ) { continue ; }
-				printf "⛔ ERROR: %s: %s: this write would drop a recorded decision, so nothing was written: %s\n", cmdName, keepLabel, recorded[i] > "/dev/stderr" ;
-				dropped++ ;
-			}
-		}
-		if ( forgedCount > 0 || dropped > 0 ) { exit 1 ; }
-		if ( recordedCount == 0 ) {
-			for ( i = 1 ; i <= bodyCount ; i++ ) { print bodyLine[i] ; }
-			exit 0 ;
-		}
-		for ( j = 1 ; j <= carriedCount ; j++ ) {
-			if ( ! ( carried[j] in recordedTimes ) ) { extra[++extraCount] = carried[j] ; }
-		}
-		if ( bodyStart > 0 ) {
-			for ( i = 1 ; i < bodyStart ; i++ ) { print bodyLine[i] ; }
-			## A carried struck line wins over the stored copy it strikes: the mark is the newer truth.
-			for ( i = 1 ; i <= keptCount ; i++ ) {
-				keptOut = keptLine[i] ;
-				if ( keptLine[i] ~ /^- / ) {
-					keptBase = struckBase( keptLine[i] ) ;
-					for ( j = bodyStart + 1 ; j <= bodyLast ; j++ ) {
-						if ( bodyLine[j] !~ /^- / ) { continue ; }
-						if ( struckBase( bodyLine[j] ) == keptBase && bodyLine[j] != keptLine[i] ) { keptOut = bodyLine[j] ; }
-					}
-				}
-				print keptOut ;
-			}
-			for ( i = 1 ; i <= extraCount ; i++ ) { print extra[i] ; }
-			for ( i = bodyLast + 1 ; i <= bodyCount ; i++ ) { print bodyLine[i] ; }
-			exit 0 ;
-		}
-		bodyEnd = bodyCount ;
-		while ( bodyEnd > 0 && bodyLine[bodyEnd] ~ /^[ \t]*$/ ) { bodyEnd-- ; }
-		for ( i = 1 ; i <= bodyEnd ; i++ ) { print bodyLine[i] ; }
-		print "" ;
-		for ( i = 1 ; i <= keptCount ; i++ ) { print keptLine[i] ; }
-		for ( i = 1 ; i <= extraCount ; i++ ) { print extra[i] ; }
-	}
-'
 
 ## New body on stdin, kept one on stdout. keep: the block is put back; edit: refuses a dropped line. Unrecorded or changed lines are refused.
 AgentsToolsDecisionsKeep(){ ## stored item path, mode (keep|edit), label
@@ -174,24 +50,15 @@ AgentsToolsDecisionsKeep(){ ## stored item path, mode (keep|edit), label
 	[ -f "$keepPath" ] || keepPath=/dev/null
 	keepMarker="${3:-${keepPath##*/}}"
 	LC_ALL=C MDAT_KEEP_STORED="$keepPath" awk -v keepMode="$keepMode" -v keepLabel="$keepLabel" \
-		-v cmdName="${MDSC_CMD:-board-upsert-move-edit}" -v marker="<!-- decisions-of: ${keepMarker%.md} -->" \
-		"$agentsDecisionsKeepAwk" "$keepPath" -
+		-v cmdName="${MDSC_CMD:-board-upsert-move-edit}" -v ownMarker="<!-- decisions-of: ${keepMarker%.md} -->" \
+		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsOwn.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsKeep.awk" "$keepPath" -
 }
 
 ## The section's lines, newest first, at most <cap> (default 30).
 AgentsToolsDecisionsLines(){ ## item path, cap
 	[ -f "$1" ] || return 0
 	local linesName="${1##*/}"
-	awk -v cap="${2:-30}" -v marker="<!-- decisions-of: ${linesName%.md} -->" "$agentsDecisionsOwnAwk"'
-		{ line[NR] = $0 ; }
-		END {
-			start = decisionsOwn( NR, marker ) ;
-			if ( ! start ) { exit ; }
-			last = decisionsEnd( NR, start ) ;
-			for ( i = start + 1 ; i <= last ; i++ ) { if ( line[i] ~ /^- / ) { found[++n] = line[i] ; } ; }
-			for ( i = n ; i >= 1 && shown < cap + 0 ; i-- ) { print found[i] ; shown++ ; }
-		}
-	' "$1" 2> /dev/null
+	awk -v shownCap="${2:-30}" -v ownMarker="<!-- decisions-of: ${linesName%.md} -->" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsOwn.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsLines.awk" "$1" 2> /dev/null
 }
 
 ## The section as a block headed `(from <item>)`, never taken for the own section where quoted; nothing when empty.
@@ -216,14 +83,7 @@ AgentsToolsDecisionsRelatedPaths(){ ## board item path (may be empty), sandbox r
 	{
 		[ -z "$1" ] || printf '%s\n' "$1"
 		[ -z "$1" ] || [ ! -f "$1" ] || AgentsToolsDecisionsField "$1" tracks
-		[ "${#relRecords[@]}" -eq 0 ] || LC_ALL=C awk '
-			FNR == 1 { dashCount = 0 ; spawnsSeen = 0 ; }
-			$0 == "---" { dashCount++ ; next ; }
-			dashCount == 1 && ! spawnsSeen && index( $0, "spawns: " ) == 1 {
-				spawnsSeen = 1 ; nameCount = split( substr( $0, 9 ), nameList, "," ) ;
-				for ( nameAt = 1 ; nameAt <= nameCount ; nameAt++ ) { oneName = nameList[nameAt] ; gsub( /^ +| +$/, "", oneName ) ; print oneName ; }
-			}
-		' "${relRecords[@]}" 2> /dev/null
+		[ "${#relRecords[@]}" -eq 0 ] || LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsRelatedSpawns.awk" "${relRecords[@]}" 2> /dev/null
 	} | while IFS= read -r relName ; do
 		[ -n "$relName" ] || continue
 		case "$relName" in
@@ -255,12 +115,7 @@ AgentsToolsDecisionsTrackingOwners(){ ## item name (with or without .md)
 	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemsInto trackItems "dispatch-" || return 0
 	[ "${#trackItems[@]}" -gt 0 ] || return 0
-	LC_ALL=C awk -v item="$trackName" '
-		FNR == 1 { fence = 0 ; owner = "" ; tracks = "" ; }
-		$0 == "---" { fence++ ; if ( fence > 1 ) { if ( tracks == item || tracks == item ".md" ) print owner ; nextfile ; } ; next ; }
-		fence == 1 && index( $0, "owner: " ) == 1 && owner == "" { owner = substr( $0, 8 ) ; }
-		fence == 1 && index( $0, "tracks: " ) == 1 && tracks == "" { tracks = substr( $0, 9 ) ; }
-	' ${trackItems[@]+"${trackItems[@]}"} 2> /dev/null || :
+	LC_ALL=C awk -v trackItem="$trackName" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsTrackingOwners.awk" ${trackItems[@]+"${trackItems[@]}"} 2> /dev/null || :
 }
 
 ## The newest answer holding the question first line, on the item then the tracked one; under 12 characters never matches.
@@ -271,13 +126,7 @@ AgentsToolsDecisionsEarlierTracked(){ ## item path, question text
 	for etPath in "$1" "$( AgentsToolsDecisionsTracked "$1" )" ; do
 		[ -n "$etPath" ] || continue
 		## One pass, no process a line; a struck line decides nothing.
-		etLine="$( AgentsToolsDecisionsLines "$etPath" 100000 | LC_ALL=C awk -v wantText=" $etQuestion " '
-			! lineFound && / (answer|verdict|resolved|clarification): / && ! index( $0, "[struck by " ) {
-				normLine = tolower( $0 ) ; gsub( /[^a-z0-9]+/, " ", normLine ) ; sub( /^ /, "", normLine ) ; sub( / $/, "", normLine ) ;
-				if ( index( " " normLine " ", wantText ) ) { print ; lineFound = 1 ; }
-			}
-			END { exit ( lineFound ? 0 : 1 ) ; }
-		' )" || continue
+		etLine="$( AgentsToolsDecisionsLines "$etPath" 100000 | LC_ALL=C awk -v wantText=" $etQuestion " -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsEarlier.awk" )" || continue
 		etPath="${etPath##*/}"
 		printf '%s | %s\n' "${etPath%.md}" "$etLine"
 		return 0
@@ -337,8 +186,6 @@ AgentsToolsItemIsReviewer(){ ## item path, member
 	local irBy irSession="" irMember="" irDir irActing=""
 	type AgentsToolsItemReviewer > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemReviewer.include"
 	irBy="$( AgentsToolsItemReviewer "$1" )"
-	## A member or routine of any workspace (AgentsTools.TeamRegistry.include), not this one's own index alone.
-	type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 	case "$irBy" in
 		''|magic-coordinator)
 			[ "$2" = magic-coordinator ] && return 0
@@ -358,6 +205,8 @@ AgentsToolsItemIsReviewer(){ ## item path, member
 		*:*) irSession="${irBy%%:*}" ; irMember="${irBy#*:}" ;;
 		magic-*|keeper-*|warden-*|partner-*|client-*|oncall-*|expert-*) irMember="$irBy" ;;
 		*)
+			## A member or routine of any workspace (AgentsTools.TeamRegistry.include), not this one's own index alone.
+			type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 			if irDir="$( AgentsToolsTeamMemberDirectory "$irBy" )" && [ -f "$irDir/SKILL.md" ] ; then
 				irMember="$irBy"
 			else
@@ -406,17 +255,7 @@ AgentsToolsItemIsParty(){ ## item path, member
 	local ipRecords=()
 	type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	AgentsToolsSpawnedAllRecordsInto ipRecords
-	LC_ALL=C awk -v who="$2" -v item="$ipName" '
-		FNR == 1 { fm = 0 ; owner = "" ; linked = 0 ; }
-		$0 == "---" { if ( ++fm == 2 && owner == who && linked ) { found = 1 ; exit ; } next ; }
-		fm == 1 && index( $0, "owner: " ) == 1 { owner = substr( $0, 8 ) ; }
-		fm == 1 && ( index( $0, "spawns: " ) == 1 || index( $0, "spawned-by: " ) == 1 ) {
-			links = $0 ; sub( /^[a-z-]+: /, "", links ) ; gsub( / /, "", links ) ;
-			n = split( links, part, "," ) ;
-			for ( i = 1 ; i <= n ; i++ ) { one = part[i] ; sub( /\.md$/, "", one ) ; if ( one == item ) { linked = 1 ; } ; }
-		}
-		END { exit ( found ? 0 : 1 ) ; }
-	' ${ipRecords[@]+"${ipRecords[@]}"} /dev/null 2> /dev/null && return 0
+	LC_ALL=C awk -v wantOwner="$2" -v wantItem="$ipName" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsSpawnLinks.awk" ${ipRecords[@]+"${ipRecords[@]}"} /dev/null 2> /dev/null && return 0
 	return 1
 }
 
@@ -444,14 +283,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 			closed-by) decClosedBy="$decValue" ;;
 			first) decFirst="$decValue" ;;
 		esac
-	done < <( LC_ALL=C awk '
-		$0 == "---" { dashes++ ; next ; }
-		dashes == 1 { colon = index($0, ": ") ; if ( colon > 1 ) { printf "%s\t%s\n", substr($0, 1, colon - 1), substr($0, colon + 2) ; } next ; }
-		## The About group of an ask to the human-owner opens its body: the question is the first line after it.
-		dashes >= 2 && aboutGroup { if ( $0 ~ /^[ \t]*$/ ) { aboutGroup = 0 ; } next ; }
-		dashes >= 2 && $0 == "**📌 About**" { aboutGroup = 1 ; next ; }
-		dashes >= 2 && $0 !~ /^#/ && $0 !~ /^[ \t]*$/ { printf "first\t%s\n", $0 ; exit ; }
-	' "$decFile" 2>/dev/null )
+	done < <( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsAskRecord.awk" "$decFile" 2>/dev/null )
 	## A decision's own readback lands that decision, or goes up where its party cannot decide, and writes nothing else.
 	local decAskKind decStruck
 	decAskKind="$( AgentsToolsDecisionReadbackSlot "$decFile" decision-kind )"
@@ -465,40 +297,15 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 		if [ "$decAskKind" = review ] ; then
 			[ -n "$decDocument" ] && ! grep -q -F -- "readback $decId," "$decDocument" 2> /dev/null || return 0
 			[ -z "$( AgentsToolsDecisionReadbackSlot "$decFile" escalated )" ] || return 0
-			local revOwner revRows revNumber revAction revLine revKind revText revAt revSent
+			local revOwner revRows revNumber revAction revLine revKind revText revAt revSent revSession
 			revOwner="$( AgentsToolsDecisionsField "$decFile" owner )" ; revAt="$( date -u +%Y-%m-%dT%H:%MZ )"
+			revSession="$( AgentsToolsDecisionsField "$decFile" session-id )"
 			## The plan is the readback's decision-strike slot, kept escaped on one line; an edit's numbered words change its actions.
-			revRows="$( MDAT_REVIEW_EDIT="$( [ "$decVerdict" != edit ] || printf '%s' "$decVerdictText" )" LC_ALL=C awk '
-				index( $0, "decision-strike\t" ) == 1 {
-					rawValue = substr( $0, 17 ) ; plainText = "" ;
-					for ( charAt = 1 ; charAt <= length( rawValue ) ; charAt++ ) {
-						oneChar = substr( rawValue, charAt, 1 ) ;
-						if ( oneChar == "\\" && charAt < length( rawValue ) ) { charAt++ ; oneChar = substr( rawValue, charAt, 1 ) ; if ( oneChar == "n" ) { oneChar = "\n" ; } ; }
-						plainText = plainText oneChar ;
-					}
-					rowCount = split( plainText, planRow, "\n" ) ;
-				}
-				END {
-					editText = ENVIRON["MDAT_REVIEW_EDIT"] ;
-					while ( match( editText, /[0-9]+[ .:)-]*(prune|confirm|re-ask)/ ) ) {
-						editPair = substr( editText, RSTART, RLENGTH ) ; editText = substr( editText, RSTART + RLENGTH ) ;
-						editNumber = editPair ; sub( /[^0-9].*$/, "", editNumber ) ;
-						editAction = editPair ; sub( /^[0-9]+[ .:)-]*/, "", editAction ) ;
-						wantAction[ editNumber + 0 ] = editAction ;
-					}
-					for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) {
-						if ( split( planRow[rowAt], rowField, "\t" ) < 3 || rowField[2] !~ /^(prune|confirm|re-ask)$/ ) { continue ; }
-						rowNumber = rowField[1] ; rowAction = rowField[2] ;
-						rowLine = substr( planRow[rowAt], length( rowField[1] ) + length( rowField[2] ) + 3 ) ;
-						if ( ( rowNumber + 0 ) in wantAction ) { rowAction = wantAction[ rowNumber + 0 ] ; }
-						printf "%s\t%s\t%s\n", rowNumber, rowAction, rowLine ;
-					}
-				}
-			' "${decFile%.md}.fields" 2> /dev/null )"
+			revRows="$( MDAT_REVIEW_EDIT="$( [ "$decVerdict" != edit ] || printf '%s' "$decVerdictText" )" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsReviewRows.awk" "${decFile%.md}.fields" 2> /dev/null )"
 			[ -n "$revRows" ] || { echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: review readback $decId holds no list, so nothing changed on $decItem" >&2 ; return 0 ; }
 			type AgentsToolsPermissionIsHumanOwner > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsTools.PermissionHolds.include"
 			if ! AgentsToolsPermissionIsHumanOwner "${decBy:-}" && ! AgentsToolsDecisionAccountDecides "${decBy:-}" "$decDocument" ; then
-				decOut="$( unset CLAUDE_CODE_SESSION_ID MDAT_SESSION_ID ; MDAT_SPAWN_SESSION_ID="$( AgentsToolsDecisionsField "$decFile" session-id )" MDAT_SPAWN_AGENT="$revOwner" \
+				decOut="$( unset CLAUDE_CODE_SESSION_ID MDAT_SESSION_ID ; MDAT_SPAWN_SESSION_ID="$revSession" MDAT_SPAWN_AGENT="$revOwner" \
 					MDAT_DECISIONS_REVIEW_PLAN="$revRows" \
 					. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --record-decision "$revOwner" "$decItem" --review --with human-owner \
 					--source "confirmed by ${decBy:-unknown} in readback $decId" 2>&1 < /dev/null )" \
@@ -519,7 +326,7 @@ AgentsToolsDecisionsFromPending(){ ## pending id, record file, status, amend (1 
 						[ "$revAction" = re-ask ] || continue
 						revKind="$( printf '%s\n' "$revLine" | awk '{ sub( /:$/, "", $4 ) ; print $4 ; }' )"
 						revText="${revLine#- * * * }" ; revText="${revText%% (*}"
-						( unset CLAUDE_CODE_SESSION_ID MDAT_SESSION_ID ; MDAT_SPAWN_SESSION_ID="$( AgentsToolsDecisionsField "$decFile" session-id )" MDAT_SPAWN_AGENT="$revOwner" MDAT_DECISIONS_ASK_FIRST=1 \
+						( unset CLAUDE_CODE_SESSION_ID MDAT_SESSION_ID ; MDAT_SPAWN_SESSION_ID="$revSession" MDAT_SPAWN_AGENT="$revOwner" MDAT_DECISIONS_ASK_FIRST=1 \
 							. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpDecisions.include" --record-decision "$revOwner" "$decItem" --kind "$revKind" --text "$revText" \
 							--with "${decTo:-human-owner}" --source "asked again from review readback $decId" > /dev/null < /dev/null ) \
 							|| echo "${MDSC_CMD:-pending-reply-close}: ⚠️ WARNING: review readback $decId: line $revNumber of $decItem is struck, but its text was not asked again" >&2
@@ -621,7 +428,7 @@ AgentsToolsDecisionPartyDecides(){ ## party, written contact:<id> for a contact,
 	AgentsToolsContactsSlug "${1#contact:}" 2> /dev/null || return 1
 	AgentsToolsContactsStore decision-readback 2> /dev/null || return 1
 	AgentsToolsContactsPersonRead "$contactsPersons/${1#contact:}.md" || return 1
-	for pdScope in "" $( [ ! -f "${2:-}" ] || LC_ALL=C awk 'NR == 1 && $0 == "---" { inFm = 1 ; next ; } inFm && $0 == "---" { exit ; } inFm && /^(projects|products): / { sub( /^[a-z]+: /, "" ) ; gsub( /,/, " " ) ; print ; }' "$2" ) ; do
+	for pdScope in "" $( [ ! -f "${2:-}" ] || LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsScopeWords.awk" "$2" ) ; do
 		case "$( AgentsToolsContactsTierFor "$pdScope" )" in tier-admin|tier-owner) return 0 ;; esac
 	done
 	return 1
@@ -636,21 +443,7 @@ AgentsToolsDecisionAccountDecides(){ ## account, item path (its projects and pro
 	for adFile in "$contactsPersons"/*.md ; do
 		[ -f "$adFile" ] || continue
 		## A coordinate is bare or `<team>:<id>`, and a record may hold several.
-		LC_ALL=C awk -v want="$1" '
-			$0 == "---" { fence++ ; if ( fence > 1 ) { exit ; } ; next ; }
-			fence == 1 && /^(slack-id|slack-conversation): / {
-				coordinate = $0 ;
-				sub( /^[a-z-]+: /, "", coordinate ) ;
-				held = split( coordinate, oneValue, "," ) ;
-				for ( valueAt = 1 ; valueAt <= held ; valueAt++ ) {
-					value = oneValue[valueAt] ;
-					gsub( /^[[:space:]]+|[[:space:]]+$/, "", value ) ;
-					sub( /^[^:]+:/, "", value ) ;
-					if ( value == want ) { found = 1 ; exit ; }
-				}
-			}
-			END { exit found ? 0 : 1 ; }
-		' "$adFile" 2> /dev/null || continue
+		LC_ALL=C awk -v wantAccount="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsAccountHeld.awk" "$adFile" 2> /dev/null || continue
 		adFile="${adFile##*/}"
 		! AgentsToolsDecisionPartyDecides "contact:${adFile%.md}" "${2:-}" || return 0
 	done
@@ -677,7 +470,7 @@ AgentsToolsDecisionReadbackOpen(){ ## member, item, kind, text, source (may be e
 	case "$6" in contact:?*) roRef="" ;; *) ! AgentsToolsPermissionIsHumanOwner "$6" || roRef="" ;; esac
 	if [ -z "$roRef" ] ; then
 		type AgentsToolsAskWordsPlain > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.AskAbout.include"
-		roLine="$( printf '%s\n' "${8:-}" | LC_ALL=C awk '{ plainLine = $0 ; if ( match( plainLine, / (clarification|resolved|dismissed): / ) ) { plainLine = substr( plainLine, RSTART + 1 ) ; } ; while ( sub( / \[[^]]*\]$/, "", plainLine ) ) { } ; sub( / \([^)]*(readback|slack:|confirmed by|his message|with [^ ]+ at )[^)]*\)$/, "", plainLine ) ; print plainLine ; }' )"
+		roLine="$( printf '%s\n' "${8:-}" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsPlainLine.awk" )"
 		roLine="$( AgentsToolsAskWordsPlain "$roLine" )"
 	fi
 	## A readback, review or strike of a decision confirms, applies or drops an earlier ruling of the human-owner, so its level is ruling. The ask tool ignores it for any other party.
@@ -739,11 +532,7 @@ AgentsToolsDecisionsWaitersOf(){ ## ask id, item name the ask is filed on (may b
 	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemsInto waitItems "" backlog $agentsBoardActiveStates || return 0
 	[ "${#waitItems[@]}" -gt 0 ] || return 0
-	awk -v id="$1" -v own="${2%.md}" -v tracked="${3%.md}" '
-		FNR == 1 { fence = 0 ; name = FILENAME ; sub( /^.*\//, "", name ) ; sub( /\.md$/, "", name ) ; }
-		$0 == "---" { fence++ ; if ( fence > 1 ) nextfile ; next ; }
-		fence == 1 && ( index( $0, "condition: " ) == 1 || index( $0, "blocked-on: " ) == 1 ) && index( $0, id ) && name != own && name != tracked { print name ; nextfile ; }
-	' "${waitItems[@]}" 2> /dev/null || :
+	awk -v askId="$1" -v ownName="${2%.md}" -v trackedName="${3%.md}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsWaiters.awk" "${waitItems[@]}" 2> /dev/null || :
 }
 
 ## `<id> answered <verdict> by <who> at <time>`; rc 1 for a record with no verdict.
@@ -758,7 +547,7 @@ AgentsToolsDecisionsStatusLine(){ ## pending id, record file
 			amended-by) lineAmendBy="$lineValue" ;;
 			amended-at) lineAmendAt="$lineValue" ;;
 		esac
-	done < <( LC_ALL=C awk '$0 == "---" { if ( ++dashes == 2 ) { exit ; } next ; } dashes == 1 { colon = index( $0, ": " ) ; if ( colon > 1 ) { printf "%s\t%s\n", substr( $0, 1, colon - 1 ), substr( $0, colon + 2 ) ; } ; }' "$2" 2> /dev/null )
+	done < <( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsHeaderRows.awk" "$2" 2> /dev/null )
 	[ "$lineStatus" = reply-received ] && [ -n "$lineVerdict" ] || return 1
 	printf '%s answered %s by %s at %s' "$1" "$( AgentsToolsDecisionsOneLine "$lineVerdict" 160 )" "${lineAmendBy:-${lineBy:-unknown}}" "${lineAmendAt:-${lineAt:-unknown}}"
 }
@@ -769,19 +558,7 @@ AgentsToolsDecisionsStatusNamers(){ ## ask id (empty for every one)
 	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 	AgentsToolsBoardItemsInto namerItems "" backlog $agentsBoardActiveStates || return 0
 	[ "${#namerItems[@]}" -gt 0 ] || return 0
-	LC_ALL=C awk -v wantHead="${1:0:8}" '
-		FNR == 1 { fence = 0 ; }
-		$0 == "---" { fence++ ; if ( fence > 1 ) { nextfile ; } next ; }
-		fence == 1 && ( index( $0, "status: " ) == 1 || index( $0, "condition: " ) == 1 ) {
-			restText = " " substr( $0, index( $0, ": " ) + 2 ) " " ;
-			while ( match( restText, /[^A-Za-z0-9][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][^A-Za-z0-9]/ ) ) {
-				idHead = substr( restText, RSTART + 1, 8 ) ;
-				restText = substr( restText, RSTART + 9 ) ;
-				if ( wantHead != "" && idHead != wantHead ) { continue ; }
-				if ( ! ( ( FILENAME SUBSEP idHead ) in seenPair ) ) { seenPair[ FILENAME SUBSEP idHead ] = 1 ; printf "%s\t%s\n", FILENAME, idHead ; }
-			}
-		}
-	' "${namerItems[@]}" 2> /dev/null || :
+	LC_ALL=C awk -v wantHead="${1:0:8}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsAskNamers.awk" "${namerItems[@]}" 2> /dev/null || :
 }
 
 ## One line appended to an open item `status:` by the board writer, once; <dry> only reports it stale.
@@ -847,25 +624,6 @@ AgentsToolsDecisionsClarification(){ ## pending id, record file, author, text, m
 	return 0
 }
 
-## Adds one line to the own section, or a new marked section; line and marker come from the environment.
-agentsDecisionsAppendAwk="$agentsDecisionsOwnAwk"'
-	{ line[NR] = $0 ; }
-	END {
-		add = ENVIRON["MDAT_DECISIONS_LINE"] ; marker = ENVIRON["MDAT_DECISIONS_MARKER"] ;
-		start = ( marker == "" ? 0 : decisionsOwn( NR, marker ) ) ;
-		if ( start ) {
-			last = decisionsEnd( NR, start ) ;
-			for ( i = 1 ; i <= NR ; i++ ) {
-				print line[i] ;
-				if ( i == last ) { if ( last == start || line[last] == marker ) { print "" ; } print add ; }
-			}
-		} else {
-			n = NR ; while ( n > 0 && line[n] ~ /^[ \t]*$/ ) { n-- ; }
-			for ( i = 1 ; i <= n ; i++ ) { print line[i] ; }
-			print "" ; print "## Decisions" ; print marker ; print "" ; print add ;
-		}
-	}
-'
 
 ## Appends under a per item lock; clear `all` or a named mention drops blocked-on and condition. rc 1 where not on the board or the edit failed.
 AgentsToolsDecisionsAppend(){ ## who, item, kind, text, source, clear (all|empty), mentions
@@ -899,7 +657,7 @@ AgentsToolsDecisionsAppend(){ ## who, item, kind, text, source, clear (all|empty
 			esac
 		done
 	done
-	printf '%s' "$agentsDecisionsAppendAwk" | MDAT_DECISIONS_LINE="$appLine" MDAT_DECISIONS_MARKER="<!-- decisions-of: ${appName%.md} -->" . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$appState" "$appName" \
+	cat "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsOwn.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsAppend.awk" | MDAT_DECISIONS_LINE="$appLine" MDAT_DECISIONS_MARKER="<!-- decisions-of: ${appName%.md} -->" . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$appState" "$appName" \
 		--from-state:"$appState" --edit-script-from-stdin:awk "${appHeaders[@]+"${appHeaders[@]}"}" \
 		--context "${MDSC_CMD:-decisions-append}" --log-verb:updated || appRc=$?
 	[ -z "$appLock" ] || AgentsToolsLocalLockGive "$appLock"
@@ -912,27 +670,6 @@ AgentsToolsDecisionsAppend(){ ## who, item, kind, text, source, clear (all|empty
 	return 0
 }
 
-## Marks one stored line; line and mark come from the environment, never part of the program.
-agentsDecisionsStrikeAwk="$agentsDecisionsOwnAwk"'
-	{ line[NR] = $0 ; }
-	END {
-		base = ENVIRON["MDAT_DECISIONS_BASE"] ; mark = ENVIRON["MDAT_DECISIONS_MARK"] ; marker = ENVIRON["MDAT_DECISIONS_MARKER"] ;
-		## A line named with its backfill suffix is the same line.
-		base = struckBase( base ) ;
-		start = ( marker == "" ? 0 : decisionsOwn( NR, marker ) ) ;
-		if ( ! start ) { printf "⛔ ERROR: %s: no Decisions section, so no line was struck\n", ENVIRON["MDAT_DECISIONS_CMD"] > "/dev/stderr" ; exit 1 ; }
-		last = decisionsEnd( NR, start ) ;
-		for ( i = start + 1 ; i <= last ; i++ ) {
-			if ( line[i] !~ /^- / ) { continue ; }
-			if ( struckBase( line[i] ) != base ) { continue ; }
-			if ( line[i] ~ / \[struck by [^]]*\]$/ ) { printf "⛔ ERROR: %s: that line is already struck\n", ENVIRON["MDAT_DECISIONS_CMD"] > "/dev/stderr" ; exit 1 ; }
-			if ( index( mark, " [confirmed by " ) == 1 && line[i] ~ / \[confirmed by [^]]*\]$/ ) { printf "⛔ ERROR: %s: that line is already confirmed\n", ENVIRON["MDAT_DECISIONS_CMD"] > "/dev/stderr" ; exit 1 ; }
-			line[i] = line[i] mark ; found = 1 ;
-		}
-		if ( ! found ) { printf "⛔ ERROR: %s: no line of its Decisions is exactly that text, so nothing was struck\n", ENVIRON["MDAT_DECISIONS_CMD"] > "/dev/stderr" ; exit 1 ; }
-		for ( i = 1 ; i <= NR ; i++ ) { print line[i] ; }
-	}
-'
 
 ## A strike keeps the line, marked, and adds a dismissed line naming its source, so one readback strikes once.
 AgentsToolsDecisionsStrike(){ ## who, item, the exact line, the reason, source (the confirming readback), the confirmation mark to set instead of a strike
@@ -951,7 +688,7 @@ AgentsToolsDecisionsStrike(){ ## who, item, the exact line, the reason, source (
 		|| echo "⚠️ WARNING: $MDSC_CMD: the Decisions lock on $strikeName could not be taken; striking without it" >&2
 	strikePath="$( AgentsToolsDecisionsItemPath "$strikeItem" )" || { [ -z "$strikeLock" ] || AgentsToolsLocalLockGive "$strikeLock" ; return 1 ; }
 	strikeState="${strikePath%/*}" ; strikeState="${strikeState##*/}"
-	printf '%s' "$agentsDecisionsStrikeAwk" | MDAT_DECISIONS_BASE="$strikeLine" MDAT_DECISIONS_MARK="$strikeMark" MDAT_DECISIONS_CMD="$MDSC_CMD" \
+	cat "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsOwn.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsStrike.awk" | MDAT_DECISIONS_BASE="$strikeLine" MDAT_DECISIONS_MARK="$strikeMark" MDAT_DECISIONS_CMD="$MDSC_CMD" \
 		MDAT_DECISIONS_MARKER="<!-- decisions-of: ${strikeName%.md} -->" \
 		. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.InternOpBoardUpsertMoveEdit.include" --intern-op-board-upsert-move-edit "$strikeState" "$strikeName" \
 		--from-state:"$strikeState" --edit-script-from-stdin:awk \
@@ -1054,17 +791,7 @@ AgentsToolsDecisionsRewrite(){ ## item, options given (empty when none), exact t
 	AgentsToolsLocalLockTakeInto rewLock "decisions-${rewName%.md}" 30 "the text of ${rewPath##*/}" \
 		|| { echo "$MDSC_CMD: ⛔ ERROR: the lock on ${rewPath##*/} could not be taken, so nothing was rewritten or recorded" >&2 ; return 1 ; }
 	rewTemp="$( mktemp "$rewPath.XXXXXX" )" || { AgentsToolsLocalLockGive "$rewLock" ; return 1 ; }
-	REW_OLD="$3" REW_NEW="$4" LC_ALL=C awk '
-		{ doc = doc $0 "\n" ; }
-		END {
-			oldText = ENVIRON["REW_OLD"] ; newText = ENVIRON["REW_NEW"] ;
-			oldAt = index(doc, oldText) ;
-			if ( oldAt == 0 ) { exit 3 ; }
-			if ( index(substr(doc, oldAt + length(oldText)), oldText) > 0 ) { exit 4 ; }
-			decisionsAt = index(doc, "\n## Decisions\n") ;
-			if ( decisionsAt > 0 && oldAt > decisionsAt ) { exit 5 ; }
-			printf "%s%s%s", substr(doc, 1, oldAt - 1), newText, substr(doc, oldAt + length(oldText)) ;
-		}' "$rewPath" > "$rewTemp" || rewRc=$?
+	REW_OLD="$3" REW_NEW="$4" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsRewrite.awk" "$rewPath" > "$rewTemp" || rewRc=$?
 	case "$rewRc" in
 		0) cat -- "$rewTemp" > "$rewPath" || rewRc=1 ;;
 		3) echo "$MDSC_CMD: ⛔ ERROR: the text given in --rewrite-from is not in ${rewPath##*/}: copy it exactly as the item holds it. Nothing was rewritten or recorded." >&2 ;;

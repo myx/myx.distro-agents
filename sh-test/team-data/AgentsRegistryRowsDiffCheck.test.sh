@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 ## Differential check on the spawned-sessions and pending-replies row builders against the rows they replaced,
 ## over crafted edge stores and, with --live-copy-from, a copy. What it holds: MAGIC.md, this file's section.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigTest="$MDLT_ORIGIN/myx/myx.distro-agents/sh-test"
@@ -26,27 +27,7 @@ mkdir -p "$rigTmp/bin"
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
 : > "$rigTmp/ps.started"
-cat > "$rigTmp/bin/ps" <<'RIGPS'
-#!/bin/sh
-case " $* " in
-	*" -A "*)
-		case "$*" in
-			*pid=*) cat "${0%/*}/../ps.list" 2> /dev/null ;;
-			*) sed 's/^[^ ]* //' "${0%/*}/../ps.list" 2> /dev/null ;;
-		esac
-		exit 0
-	;;
-	*" lstart= "*)
-		rigPsPid=""
-		for rigPsWord in "$@" ; do
-			case "$rigPsWord" in ''|*[!0-9]*) ;; *) rigPsPid="$rigPsWord" ;; esac
-		done
-		rigPsLine="$( grep "^$rigPsPid " "${0%/*}/../ps.started" 2> /dev/null )"
-		[ -z "$rigPsLine" ] || { printf '%s\n' "${rigPsLine#* }" ; exit 0 ; }
-	;;
-esac
-exec "${0%/*}/ps.real" "$@"
-RIGPS
+cp "$rigTest/check-fixtures/registry-rows-diff.ps.stub.sh" "$rigTmp/bin/ps" || rigRefuse "the stand-in ps is missing from the package"
 chmod +x "$rigTmp/bin/ps"
 PATH="$rigTmp/bin:$PATH"
 export PATH

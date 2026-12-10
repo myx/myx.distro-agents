@@ -54,7 +54,6 @@ AgentsToolsAdvanceLockSync(){ ## variable, repository root, origin url, branch
 AgentsToolsAdvanceLockStateCheck(){
 	local repoRoot="$1" lockRelPath="$2" opName="$3" checkPhase="$4"
 	local checkOut="" checkRc=0
-	checkRc=0
 	checkOut="$( git -C "$repoRoot" ls-files -u -- "$lockRelPath" 2>&1 )" || checkRc=$?
 	if [ "$checkRc" -ne 0 ] ; then
 		echo "⛔ ERROR: $MDSC_CMD $opName: LOCK_UNCHECKABLE -- could not read the index state of $lockRelPath $checkPhase: $checkOut" >&2
@@ -333,7 +332,7 @@ AgentsToolsRoutineLockUnlock(){ ## the routine-lock-document value (a list), the
 
 ## At a record's close: unlocks once the last run of the session has ended; nothing to do is rc 0.
 AgentsToolsRoutineLockRelease(){ ## spawn record, outcome, exit code
-	local releaseRecord="$1" releaseOutcome="${2:-unknown}" releaseExit="${3:-unknown}" releaseValue releaseSession releaseThis releaseOther
+	local releaseRecord="$1" releaseOutcome="${2:-unknown}" releaseExit="${3:-unknown}" releaseValue releaseSession releaseThis releaseOther releaseOtherLock
 	[ -f "$releaseRecord" ] || return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	releaseValue="$( AgentsToolsFrontmatterKey "$releaseRecord" routine-lock )"
@@ -344,7 +343,8 @@ AgentsToolsRoutineLockRelease(){ ## spawn record, outcome, exit code
 	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	for releaseOther in $( AgentsToolsSpawnedSessionRecords "$releaseSession" own 2> /dev/null ) ; do
 		[ -f "$releaseOther" ] && [ "${releaseOther##*/}" != "$releaseThis" ] || continue
-		[ "$( AgentsToolsFrontmatterKey "$releaseOther" routine-lock )" = "$releaseValue" ] || continue
+		AgentsToolsFrontmatterKeyInto releaseOtherLock "$releaseOther" routine-lock
+		[ "$releaseOtherLock" = "$releaseValue" ] || continue
 		type AgentsToolsSessionRecordLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 		! AgentsToolsSessionRecordLive "$releaseOther" || return 0
 	done
@@ -354,7 +354,7 @@ AgentsToolsRoutineLockRelease(){ ## spawn record, outcome, exit code
 
 ## The console's release of a held lock whose holder has no open record; every other case is refused.
 AgentsToolsRoutineLockReleaseConsole(){ ## the routine-lock-document value, the reason (words, optional)
-	local relValue="$1" relReason="${2:-}" relPath relState relSession relOther relHeld="" relEnded
+	local relValue="$1" relReason="${2:-}" relPath relState relSession relOther relHeld="" relEnded relOtherStatus relOtherLock
 	relPath="$( AgentsToolsRoutineLockPath "$relValue" )" || {
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools} --intern-op-routine-lock-release: $relValue is not inbox:<member>:<note>.md" >&2
 		return 1
@@ -379,8 +379,10 @@ AgentsToolsRoutineLockReleaseConsole(){ ## the routine-lock-document value, the 
 	for relOther in $( AgentsToolsSpawnedSessionRecords "$relSession" own 2> /dev/null ) ; do
 		[ -f "$relOther" ] || continue
 		## A closed record holds nothing: its run has ended, so only a record still started keeps the lock.
-		[ "$( AgentsToolsFrontmatterKey "$relOther" status )" = spawn-started ] || continue
-		case ",$( AgentsToolsFrontmatterKey "$relOther" routine-lock )," in
+		AgentsToolsFrontmatterKeyInto relOtherStatus "$relOther" status
+		[ "$relOtherStatus" = spawn-started ] || continue
+		AgentsToolsFrontmatterKeyInto relOtherLock "$relOther" routine-lock
+		case ",$relOtherLock," in
 			*",$relValue,"*) relHeld="$relOther" ; break ;;
 		esac
 	done
@@ -409,7 +411,7 @@ AgentsToolsRoutineSessionLockValue(){ ## the calling run's spawn id
 	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	for sessionOther in $( AgentsToolsSpawnedSessionRecords "$sessionId" own 2> /dev/null ) ; do
 		[ -f "$sessionOther" ] || continue
-		sessionValue="$( AgentsToolsFrontmatterKey "$sessionOther" routine-lock )"
+		AgentsToolsFrontmatterKeyInto sessionValue "$sessionOther" routine-lock
 		[ -z "$sessionValue" ] || { printf '%s\t%s\n' "$sessionId" "$sessionValue" ; return 0 ; }
 	done
 	return 1
@@ -417,17 +419,18 @@ AgentsToolsRoutineSessionLockValue(){ ## the calling run's spawn id
 
 ## Called each wait round: a lock this session holds, unwritten for half its 120 minutes, is put ahead. Never fails.
 AgentsToolsRoutineLockRefreshOwn(){ ## the calling run's spawn id
-	local refreshRow refreshSession refreshValue refreshOne refreshPath refreshParsed refreshState refreshRecheck refreshEpoch
+	local refreshRow refreshSession refreshValue refreshOne refreshPath refreshParsed refreshState refreshRecheck refreshEpoch refreshHeld
 	refreshRow="$( AgentsToolsRoutineSessionLockValue "$1" )" || return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	refreshSession="${refreshRow%%$'\t'*}" ; refreshValue="${refreshRow#*$'\t'}"
 	for refreshOne in ${refreshValue//,/ } ; do
 		refreshPath="$( AgentsToolsRoutineLockPath "$refreshOne" )" || continue
 		[ -f "$refreshPath" ] || continue
-		refreshState="$( AgentsToolsFrontmatterKey "$refreshPath" state )"
+		AgentsToolsFrontmatterKeyInto refreshState "$refreshPath" state
 		case "$refreshState" in *-running) ;; *) continue ;; esac
-		[ "$( AgentsToolsFrontmatterKey "$refreshPath" session-id )" = "$refreshSession" ] || continue
-		refreshRecheck="$( AgentsToolsFrontmatterKey "$refreshPath" recheck-date )"
+		AgentsToolsFrontmatterKeyInto refreshHeld "$refreshPath" session-id
+		[ "$refreshHeld" = "$refreshSession" ] || continue
+		AgentsToolsFrontmatterKeyInto refreshRecheck "$refreshPath" recheck-date
 		refreshEpoch="$( printf '%s\n' "$refreshRecheck" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-.local/sh-lib/output/LocalIsoToEpoch.awk" 2> /dev/null )" || :
 		[ -n "$refreshEpoch" ] || continue
 		[ "$(( refreshEpoch - $( date +%s ) ))" -lt $(( 120 * 30 )) ] || continue
@@ -457,13 +460,7 @@ AgentsToolsRoutineStateWrite(){ ## the inbox member, the note, the operation (fo
 	fi
 	## No Windows line endings in front of the frontmatter and body split below.
 	stateContent="$( printf '%s\n' "$stateContent" | awk '{ sub(/\r$/, "") ; print ; }' )"
-	lockFields="$( awk '
-		NR==1 { if ($0=="---") { inFM=1 ; } ; next ; }
-		inFM {
-			if ($0=="---") exit
-			if ($0 ~ /^(type|from|date|owner|state|recheck-date|session-id|processed-at): /) print
-		}
-	' "$writeTarget" )"
+	lockFields="$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineStateLockFields.awk" "$writeTarget" )"
 	if [ -z "$lockFields" ] ; then
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools} $writeOp: $writeTarget has no readable frontmatter -- refusing to overwrite a document in an unexpected shape" >&2
 		return 1
@@ -478,29 +475,11 @@ AgentsToolsRoutineStateWrite(){ ## the inbox member, the note, the operation (fo
 		local refreshDate
 		type AgentsToolsRecheckDate > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.RecheckDate.include"
 		refreshDate="$( AgentsToolsRecheckDate 120 )"
-		lockFields="$( printf '%s\n' "$lockFields" | awk -v recheckLine="recheck-date: $refreshDate" '
-			/^recheck-date: / { print recheckLine ; recheckDone = 1 ; next ; }
-			{ print ; }
-			END { if (!recheckDone) print recheckLine ; }
-		' )"
+		lockFields="$( printf '%s\n' "$lockFields" | awk -v recheckLine="recheck-date: $refreshDate" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineStateRecheckLine.awk" )"
 	fi
 	## Read to the end, never left at the closing line: an awk that leaves breaks the pipe of a large note under its writer.
-	callerFields="$( printf '%s\n' "$stateContent" | awk '
-		NR==1 { if ($0=="---") { inFM=1 ; } ; next ; }
-		inFM {
-			if ($0=="---") { inFM = 0 ; next ; }
-			if ($0 !~ /^(type|from|date|owner|state|recheck-date|session-id|processed-at): /) print
-		}
-	' )"
-	callerBody="$( printf '%s\n' "$stateContent" | awk '
-		NR==1 { if ($0=="---") { hasFm=1 ; } ; }
-		hasFm {
-			if ($0=="---") { fenceCount++ ; next ; }
-			if (fenceCount >= 2) print
-			next
-		}
-		{ print ; }
-	' )"
+	callerFields="$( printf '%s\n' "$stateContent" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineStateCallerFields.awk" )"
+	callerBody="$( printf '%s\n' "$stateContent" | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineStateCallerBody.awk" )"
 	## One blank line between frontmatter and body, however many the input carried.
 	callerBody="${callerBody#"${callerBody%%[!$'\n']*}"}"
 	if [ -z "$callerFields" ] && [ -z "$callerBody" ] ; then
@@ -609,21 +588,7 @@ AgentsToolsRoutineSessionStateUpdate(){ ## the operation's arguments
 	## The record to write: header edits of the stored one, a patch of it, a file, or standard input.
 	local updContent
 	if [ -n "$updHeaders" ] ; then
-		updContent="$( HDR_OPS="$updHeaders" awk '
-			BEGIN { opCount = split( ENVIRON["HDR_OPS"], opRows, "\n" ) ; for ( opAt = 1 ; opAt <= opCount ; opAt++ ) { if ( opRows[opAt] == "" ) { continue ; } split( opRows[opAt], opField, "\t" ) ; if ( opField[1] == "upsert" ) { upsertValue[opField[2]] = opField[3] ; upsertOrder[++upsertCount] = opField[2] ; } else { removeSet[opField[2]] = 1 ; } ; } ; }
-			NR == 1 { if ( $0 != "---" ) { noFront = 1 ; exit ; } inFm = 1 ; print ; next ; }
-			inFm && $0 == "---" {
-				for ( opAt = 1 ; opAt <= upsertCount ; opAt++ ) { if ( ! ( upsertOrder[opAt] in seenKey ) && ! ( upsertOrder[opAt] in removeSet ) ) { print upsertOrder[opAt] ": " upsertValue[upsertOrder[opAt]] ; seenKey[upsertOrder[opAt]] = 1 ; } ; }
-				inFm = 0 ; print ; next ;
-			}
-			inFm {
-				headerKey = $0 ; sub( /:.*$/, "", headerKey ) ;
-				if ( headerKey in removeSet ) { next ; }
-				if ( headerKey in upsertValue ) { if ( headerKey in seenKey ) { next ; } print headerKey ": " upsertValue[headerKey] ; seenKey[headerKey] = 1 ; next ; }
-			}
-			{ print ; }
-			END { if ( noFront ) { exit 1 ; } ; }
-		' "$updPath" )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools} $updOp: $updNote has no frontmatter block to edit" >&2 ; return 1 ; }
+		updContent="$( HDR_OPS="$updHeaders" awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineStateHeaderEdit.awk" "$updPath" )" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools} $updOp: $updNote has no frontmatter block to edit" >&2 ; return 1 ; }
 	elif [ "$updMode" = "patch" ] ; then
 		updContent="$( printf '%s%s' "$( cat )" "$( < "$updPath" )" | python3 "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemPatchApply.py" "$updOp" )" || return 1
 	elif [ "$updMode" = "file" ] ; then
@@ -729,11 +694,7 @@ AgentsToolsRoutineLockTakeOwn(){ ## routine word, member, owner label
 		local takeNotePath=""
 		[ -z "${MDAT_DATA_ROOT:-}" ] || takeNotePath="$( AgentsToolsInboxNotePath magic-coordinator "$takeNote" )"
 		if [ -n "$takeNotePath" ] && [ -f "$takeNotePath" ] ; then
-			takeLastClose="$( LC_ALL=C awk '
-				{ sub(/\r$/, "") ; }
-				$0 == "---" { fmDepth++ ; if (fmDepth >= 2) exit ; next ; }
-				fmDepth == 1 && /^last-close-date: / { print substr($0, 18) ; exit ; }
-			' "$takeNotePath" )"
+			takeLastClose="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/routine/AgentsRoutineLockLastCloseDate.awk" "$takeNotePath" )"
 		fi
 		[ "$takeLastClose" != "$( date +%Y-%m-%d )" ] || takeFirst="no"
 	fi

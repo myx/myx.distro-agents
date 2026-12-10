@@ -11,6 +11,7 @@
 ## Offline and self-contained: MMDAPP, the team-data store (a temp git repository), HOME and
 ## the sandbox are fixtures; the model rounds come from a fake curl first on PATH; every live
 ## session id, data root and calls log is unset, so nothing reaches the real team data.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -229,7 +230,7 @@ rigSysOf(){ ## request file -- the system field as sent
 	sed -e 's/.*"system"://' -e 's/,"tools":\[.*//' "$1"
 }
 rigAssert "the system field of the resumed request is the original's, byte for byte"  "$( [ "$( rigSysOf "$rigS4/req.1" )" = "$( rigSysOf "$rigS5/req.1" )" ] && echo same || echo differ )" same
-rigMarkEnd=$(( $( LC_ALL=C awk 'BEGIN { RS = "\001" ; mark = "\"cache_control\":{\"type\":\"ephemeral\"" ; } { m = index( $0, "\"role\":\"user\"" ) ; k = index( substr( $0, m ), mark ) ; print m + k - 1 + length( mark ) - 1 ; }' "$rigS4/req.1" ) ))
+rigMarkEnd=$(( $( LC_ALL=C awk 'BEGIN { RS = "\001" ; mark = "\"cache_control\":{\"type\":\"ephemeral\"" ; } { userAt = index( $0, "\"role\":\"user\"" ) ; markAt = index( substr( $0, userAt ), mark ) ; print userAt + markAt - 1 + length( mark ) - 1 ; }' "$rigS4/req.1" ) ))
 head -c "$rigMarkEnd" "$rigS4/req.1" > "$rigTmp/orig.head" ; head -c "$rigMarkEnd" "$rigS5/req.1" > "$rigTmp/resumed.head"
 rigAssert "the resumed request is the original through the member block's marker, byte for byte (the body's opening, system, tools and member)"  "$( cmp -s "$rigTmp/orig.head" "$rigTmp/resumed.head" && [ "$rigMarkEnd" -gt 150 ] && echo same || echo differ )" same
 rigToolsOf(){ ## request file -- the tools field as sent
@@ -457,7 +458,7 @@ sleep 5
 rigAssert "a refusal does not send the open post: nothing new went 5 s on" "$( rigPosts )" 1
 sleep 8
 rigAssert "the window ended: one post, the Read first and the refusal last" \
-	"$( rigPosts ):$( awk '/^POST /{ n++ ; next ; } n == 2 && /^2030/ { printf "%s ", $3 ; }' "$rigSlack" )" "2:Read Edit "
+	"$( rigPosts ):$( awk '/^POST /{ postCount++ ; next ; } postCount == 2 && /^2030/ { printf "%s ", $3 ; }' "$rigSlack" )" "2:Read Edit "
 rigAssert "the posted lines are gone from the buffer" "$( cat "$rigFeed" "$rigFeed.posting" 2>/dev/null | grep -c 'path=/x' )" 0
 printf '2030-01-01T00:01:02Z ROUND n=4 in=1 cache-read=2 cache-write=0 out=3\n' >> "$rigFeed"
 printf '2030-01-01T00:01:03Z RESTART n=1 summary=10B\n' >> "$rigFeed"
@@ -465,7 +466,7 @@ sleep 5
 rigAssert "a ROUND line and a session event (a restart) wait in the open post, as ordinary lines do" "$( rigPosts )" 2
 sleep 8
 rigAssert "the window ended: the ROUND and the RESTART go in one post" \
-	"$( rigPosts ):$( awk '/^POST /{ n++ ; next ; } n == 3 && /^2030/ { printf "%s ", $2 ; }' "$rigSlack" )" "3:ROUND RESTART "
+	"$( rigPosts ):$( awk '/^POST /{ postCount++ ; next ; } postCount == 3 && /^2030/ { printf "%s ", $2 ; }' "$rigSlack" )" "3:ROUND RESTART "
 printf '2030-01-01T00:01:04Z TOOL Glob pattern=* -> ok 1B/1L 1ms\n' >> "$rigFeed"
 sleep 5
 rigProcSignal TERM "$rigFeedPid" ; wait "$rigFeedPid" 2>/dev/null

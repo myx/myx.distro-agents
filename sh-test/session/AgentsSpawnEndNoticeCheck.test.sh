@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 ## Behavioural check on how the end of a run is told to whoever requested it: the real spawn proxy on a stand-in console, the
 ## real kill, TaskStop, advance lock and review return, with fake curl, ps and id. What each section holds is in MAGIC.md. Offline.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
 rigLib="$rigPackage/sh-lib"
 rigTool="$rigPackage/sh-scripts/DistroAgentsTools.fn.sh"
-rigHarness="$rigLib/harness/AgentsUniversalHarness.sh"
+for rigHarness in "$rigLib"/*/AgentsUniversalHarness.sh ; do break ; done
 rigFixture="$rigPackage/sh-test/check-fixtures/slack-send-identity-check.curl.stub.sh"
 rigHelper="$rigPackage/sh-test/check-fixtures/rig-processes.include.sh"
 
@@ -43,20 +44,7 @@ trap 'rigLetAllGo ; rigControlThreadsEnd "$rigTmp" ; chmod -R u+rwX -- "$rigTmp"
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 rigRealTool id "$rigTmp/bin/id.real" || rigRefuse "no id on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
-cat > "$rigTmp/bin/ps" <<'RIGPS'
-#!/bin/sh
-case " $* " in
-	*" -A "*)
-		case "$*" in *ppid=*) exec "${0%/*}/ps.real" "$@" ;; esac
-		case "$*" in
-			*pid=*) cat "${0%/*}/../ps.list" 2> /dev/null ;;
-			*) sed 's/^[^ ]* //' "${0%/*}/../ps.list" 2> /dev/null ;;
-		esac
-		exit 0
-	;;
-esac
-exec "${0%/*}/ps.real" "$@"
-RIGPS
+cp "$rigPackage/sh-test/check-fixtures/spawn-end-notice.ps.stub.sh" "$rigTmp/bin/ps" || rigRefuse "the stand-in ps is missing from the package: sh-test/check-fixtures/spawn-end-notice.ps.stub.sh"
 ## The console's user, as the operating system names it: `rig` here, whoever runs this check.
 printf '#!/bin/sh\n[ "$*" != "-un" ] || { echo rig ; exit 0 ; }\nexec "${0%%/*}/id.real" "$@"\n' > "$rigTmp/bin/id"
 ## Each post gets a ts of its own, so every thread of the rig is another.
@@ -83,22 +71,7 @@ for rigMember in rig-member-a rig-member-b magic-coordinator human-owner ; do
 done
 
 ## The stand-in console notes each launch, waits for release-<launch>, and hands back first where handback-<launch> says so.
-printf '%s\n' '#!/usr/bin/env bash' \
-	'## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli) -- the stand-in of a console and its CLI' \
-	'cat > /dev/null' \
-	'rigLaunch=first ; [ -z "${MDAT_SPAWN_RESUME:-}" ] || rigLaunch=retry' \
-	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
-	'printf "%s\n" "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.spawn.md" > "$RIG_SCENARIO/record"' \
-	'printf "%s %s\n" "$rigLaunch" "$MDAT_SPAWN_SESSION_ID" >> "$RIG_SCENARIO/launches"' \
-	". '$rigHelper' 2> /dev/null && rigProcNoteFile \"\$RIG_SCENARIO/\$rigLaunch.began\" \$\$" \
-	'rigLeft=120' \
-	'while [ "$rigLeft" -gt 0 ] && [ ! -e "$RIG_SCENARIO/release-$rigLaunch" ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done' \
-	'if [ -s "$RIG_SCENARIO/handback-$rigLaunch" ] ; then' \
-	'	if [ -e "$RIG_SCENARIO/handback-as-native" ] ; then printf "  -> tool: Report the rig step back to whoever asked for it —\n       mcp__myx_distro__SubagentHandback\n" ; else printf "📦 SubagentHandback\n" ; fi' \
-	"	MDAT_SPAWN_AGENT=rig-member-a bash '$rigHarness' --intern-tool SubagentHandback < \"\$RIG_SCENARIO/handback-\$rigLaunch\" > \"\$RIG_SCENARIO/handback-\$rigLaunch.out\" 2>&1" \
-	'fi' \
-	'echo finished > "$RIG_SCENARIO/$rigLaunch.done"' \
-	'exit 0' > "$rigWs/DistroAgentsConsole.sh"
+cp "$rigPackage/sh-test/check-fixtures/spawn-end-notice.console.stub.sh" "$rigWs/DistroAgentsConsole.sh" || rigRefuse "the stand-in console is missing from the package: sh-test/check-fixtures/spawn-end-notice.console.stub.sh"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 
 rigFails=0 rigPasses=0
@@ -149,34 +122,14 @@ rigItemIn(){ ## item stem -- the board state that holds it
 }
 ## Posts holding a text, tracking boxes aside: `<conversation> <thread or -> <whom the author line names>`.
 rigNotes(){ ## scenario folder, fixed text
-	LC_ALL=C awk -v wantText="$2" '
-		index( $0, wantText ) == 0 || index( $0, "\"channel\":\"CRIGTRACK\"" ) > 0 { next ; }
-		{
-			noteChannel = "-" ; noteThread = "-" ; noteWhom = "-" ;
-			if ( match( $0, /"channel":"[^"]*"/ ) ) { noteChannel = substr( $0, RSTART + 11, RLENGTH - 12 ) ; }
-			if ( match( $0, /"thread_ts":"[^"]*"/ ) ) { noteThread = substr( $0, RSTART + 13, RLENGTH - 14 ) ; }
-			arrowAt = index( $0, "→ " ) ;
-			if ( arrowAt > 0 ) { noteRest = substr( $0, arrowAt + length( "→ " ) ) ; noteEnd = index( noteRest, ".\\n" ) ; if ( noteEnd > 0 ) { noteWhom = substr( noteRest, 1, noteEnd - 1 ) ; } ; }
-			print noteChannel, noteThread, noteWhom ;
-		}
-	' "$1/bodies" 2> /dev/null
+	LC_ALL=C awk -v wantText="$2" -f "$rigPackage/sh-test/session/AgentsSpawnEndNoticeNotes.awk" "$1/bodies" 2> /dev/null
 }
 rigNoteCount(){ ## scenario folder, fixed text -- how many such posts
 	rigNotes "$1" "$2" | awk 'END { print NR + 0 ; }'
 }
 ## The whole text of the one such post, after its author line, as it was sent.
 rigNoteText(){ ## scenario folder, fixed text
-	LC_ALL=C awk -v wantText="$2" '
-		index( $0, wantText ) == 0 || index( $0, "\"channel\":\"CRIGTRACK\"" ) > 0 { next ; }
-		{
-			textAt = index( $0, "\"text\":\"" ) ; if ( ! textAt ) { next ; }
-			textRest = substr( $0, textAt + 8 ) ; textEnd = 0 ;
-			textMarks[1] = "\",\"thread_ts\":" ; textMarks[2] = "\",\"blocks\":" ; textMarks[3] = "\",\"metadata\":" ;
-			for ( markNo = 1 ; markNo <= 3 ; markNo++ ) { markAt = index( textRest, textMarks[markNo] ) ; if ( markAt > 0 && ( textEnd == 0 || markAt < textEnd ) ) { textEnd = markAt ; } ; }
-			if ( textEnd > 0 ) { textRest = substr( textRest, 1, textEnd - 1 ) ; }
-			headEnd = index( textRest, "\\n" ) ; print ( headEnd ? substr( textRest, headEnd + 2 ) : textRest ) ; exit ;
-		}
-	' "$1/bodies" 2> /dev/null
+	LC_ALL=C awk -v wantText="$2" -f "$rigPackage/sh-test/session/AgentsSpawnEndNoticeNoteText.awk" "$1/bodies" 2> /dev/null
 }
 rigRunId(){ local runName="${rigRecord##*/}" ; printf '%s' "${runName%.spawn.md}" ; }
 rigShort(){ local shortName="${rigRecord##*/}" ; shortName="${shortName%.spawn.md}" ; printf '%s' "${shortName:0:8}" ; }

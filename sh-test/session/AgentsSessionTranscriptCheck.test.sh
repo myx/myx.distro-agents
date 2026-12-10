@@ -9,6 +9,7 @@
 ## Offline, and self-contained in its scratch: MMDAPP, the team-data store (a temp git
 ## repository) and HOME are fixtures; the model rounds come from a fake curl first on
 ## PATH; nothing is posted and the real store is never reached.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 ## These rigs keep a tracking item and a transcript, which only a team rig keeps (AgentsTools.TeamDataGate.include); the runner gives every
 ## test that mode, and a run by hand takes the same default, so the result is the same either way.

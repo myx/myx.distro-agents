@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the temp files of the package's writers: the guard over `$$` names, writers of one
 ## shell made to meet, no system temp folder, tool scratch. Offline. Each part: MAGIC.md, this file's section.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -24,15 +25,7 @@ mkdir -p "$rigWs/.local" "$rigHome" "$rigSkills/rig-member" "$rigSkills/rig-othe
 
 ## awk and cat hold a call that names RIG_HOLD_NAME until two stand there, never on a clock; curl is never run.
 for rigTool in awk cat ; do
-	printf '%s\n' '#!/usr/bin/env bash' \
-		'if [ -n "${RIG_HOLD_NAME:-}" ] ; then' \
-		'	case " $* " in *"$RIG_HOLD_NAME"*)' \
-		'		: > "$RIG_HOLD_DIR/arrived.$$"' \
-		'		holdNo=0' \
-		'		while [ "$( ls "$RIG_HOLD_DIR" 2> /dev/null | grep -c "^arrived\." )" -lt 2 ] && [ "$holdNo" -lt 150 ] ; do holdNo=$(( holdNo + 1 )) ; sleep 0.2 ; done' \
-		'	;; esac' \
-		'fi' \
-		"exec \"\$RIG_REAL_$( printf '%s' "$rigTool" | LC_ALL=C tr 'a-z' 'A-Z' )\" \"\$@\"" > "$rigTmp/held/$rigTool"
+	cp "$rigPackage/sh-test/check-fixtures/temp-names.held.stub.sh" "$rigTmp/held/$rigTool" || rigRefuse "the holding stand-in is missing from the package: sh-test/check-fixtures/temp-names.held.stub.sh"
 done
 printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$*" >> "$RIG_CURL_LOG"' 'exit 7' > "$rigTmp/held/curl"
 chmod +x "$rigTmp/held/awk" "$rigTmp/held/cat" "$rigTmp/held/curl"
@@ -140,37 +133,7 @@ printf '%s\n' \
 ## Prints a line for every $$ the list does not hold, and for every line of the list that stands
 ## another number of times than it says.
 rigGuard(){ ## list file, shell files...
-	LC_ALL=C awk -F'|' '
-		FILENAME == ARGV[1] {
-			if ( $0 == "" ) { next ; }
-			if ( NF != 4 || $2 !~ /^[0-9]+$/ || $3 == "" || $4 == "" ) { print "LIST: not `file|times|text|reason`: " $0 ; next ; }
-			listTotal++ ; listFile[listTotal] = $1 ; listWant[listTotal] = $2 + 0 ; listText[listTotal] = $3 ; listGot[listTotal] = 0 ;
-			next ;
-		}
-		{
-			lineText = $0 ; sub( /^[ \t]+/, "", lineText ) ;
-			if ( substr( lineText, 1, 1 ) == "#" ) { next ; }
-			gsub( /\\\$/, "", lineText ) ;
-			if ( ! index( lineText, "$$" ) ) { next ; }
-			## the longest text of the list first, so no name is taken for the start of a longer one
-			do {
-				bestAt = 0 ; bestLen = 0 ;
-				for ( listAt = 1 ; listAt <= listTotal ; listAt++ ) {
-					if ( listFile[listAt] == FILENAME && length( listText[listAt] ) > bestLen && index( lineText, listText[listAt] ) ) { bestAt = listAt ; bestLen = length( listText[listAt] ) ; }
-				}
-				if ( bestAt ) {
-					textAt = index( lineText, listText[bestAt] ) ; listGot[bestAt]++ ;
-					lineText = substr( lineText, 1, textAt - 1 ) " " substr( lineText, textAt + bestLen ) ;
-				}
-			} while ( bestAt ) ;
-			if ( index( lineText, "$$" ) ) { print "NOT ON THE LIST: " FILENAME ":" FNR ": " $0 ; }
-		}
-		END {
-			for ( listAt = 1 ; listAt <= listTotal ; listAt++ ) {
-				if ( listGot[listAt] != listWant[listAt] ) { print "LIST: " listFile[listAt] " holds `" listText[listAt] "` " listGot[listAt] " time(s), the list says " listWant[listAt] ; }
-			}
-		}
-	' "$@"
+	LC_ALL=C awk -F'|' -f "$rigPackage/sh-test/config/AgentsTempNamesGuard.awk" "$@"
 }
 ( cd "$rigPackage" && find sh-lib sh-scripts builders ../myx.distro-.local/sh-lib/markdown ../myx.distro-.local/sh-lib/output ../myx.distro-.local/sh-lib/places -type f \( -name '*.sh' -o -name '*.include' -o -name '*.rc' \) | LC_ALL=C sort ) > "$rigTmp/shell-files"
 rigAssert "control: the shell files of the package are read, the console template and the builders among them" \
@@ -382,18 +345,7 @@ done > "$rigTmp/notmp-files"
 ( cd "$rigNoTmpOrigin" && LC_ALL=C tr '\n' '\0' < "$rigTmp/notmp-files" | LC_ALL=C xargs -0 grep -n -H -E -- "tempfile\.(gettempdir|mkstemp|mkdtemp|$rigNoTmpMk|NamedTemporaryFile|TemporaryFile|TemporaryDirectory|SpooledTemporaryFile)\(" 2> /dev/null | LC_ALL=C grep -v -F 'dir=' ) > "$rigTmp/notmp-python"
 ## A site a line of the second list takes is no site; a line that takes another number than it says is said.
 rigNoTmpGuard(){ ## list file, sites file
-	LC_ALL=C awk -F'|' '
-		FILENAME == ARGV[1] {
-			if ( NF != 4 || $2 !~ /^[0-9]+$/ || $3 == "" || length( $4 ) < 20 ) { print "LIST: not `file|lines|text|reason`: " $0 ; next ; }
-			listTotal++ ; listFile[listTotal] = $1 ; listWant[listTotal] = $2 + 0 ; listText[listTotal] = $3 ; listGot[listTotal] = 0 ; next ;
-		}
-		{
-			siteFile = substr( $0, 1, index( $0, ":" ) - 1 ) ; siteTaken = 0 ;
-			for ( listAt = 1 ; listAt <= listTotal && !siteTaken ; listAt++ ) if ( listFile[listAt] == siteFile && index( $0, listText[listAt] ) ) { listGot[listAt]++ ; siteTaken = 1 ; }
-			if ( !siteTaken ) print "SITE: " $0 ;
-		}
-		END { for ( listAt = 1 ; listAt <= listTotal ; listAt++ ) if ( listGot[listAt] != listWant[listAt] ) print "LIST: " listFile[listAt] " holds `" listText[listAt] "` on " listGot[listAt] " line(s), the list says " listWant[listAt] ; }
-	' "$1" "$2"
+	LC_ALL=C awk -F'|' -f "$rigPackage/sh-test/config/AgentsTempNamesTmpGuard.awk" "$1" "$2"
 }
 cat "$rigTmp/notmp-root" "$rigTmp/notmp-mktemp" "$rigTmp/notmp-python" > "$rigTmp/notmp-sites"
 rigNoTmpGuard "$rigTmp/notmp-list" "$rigTmp/notmp-sites" > "$rigTmp/notmp-left"

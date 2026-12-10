@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 ## session-current, session-parent and <alias>:<ts>: the resolver, every operation and tool, and the help. Offline (MAGIC.md).
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
+for rigHarness in "$rigHere"/*/AgentsUniversalHarness.sh ; do break ; done
 . "${MDLT_ORIGIN:-$MMDAPP/.local}/myx/myx.distro-agents/sh-test/check-fixtures/rig-harness-text.include.sh" || exit 1
 ## The name of the address field, read where it is held, so a rename is one line there.
 rigReportsTo="$( sed -n 's/^agentsRunRouteField="\(.*\)"$/\1/p' "$rigHere"/*/*.include )"
@@ -344,7 +345,7 @@ rigAssert "RequestPermission with no parent: the one line, nothing posted" "$( r
 
 ## A wait's sources are compared sorted: their order is the Wait's own business.
 rigSorted(){ ## words...
-	printf '%s\n' "$*" | awk '{ for ( wordAt = 1 ; wordAt <= NF ; wordAt++ ) print $wordAt ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
+	printf '%s\n' "$*" | LC_ALL=C tr -s ' \t' '\n' | sed '/^$/d' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' | sed 's/ $//'
 }
 rigWaited(){ ## session id (default: the spawn's)
 	rigSorted "$( sed -n 's/^sources: //p' "$rigScenarioDir/ws/.local/agents/sessions/${1:-rig-child-id}/wait/state" 2>/dev/null )"
@@ -593,7 +594,7 @@ rigAssert "and it asks the one resolver"                          "$( rigHarness
 rigAssert "it reads no parent thread from a spawn record"         "$( rigHarnessCat | grep -c -e '\^parent-thread: ' -e 'AgentsHarnessParentThread' )" 0
 
 echo "-- the help of each operation and tool that takes an address lists both names --"
-rigWire="$( printf '%s' "$rigHere"/*/AgentsOpenAiChatWire.sh )"
+rigWire="$( printf '%s' "$rigHere"/*/AgentsHarnessTools.json )"
 ## SubagentHandback takes no address: where it goes is the tooling's.
 for rigHelpTool in SendMessage ReportFindings PushNotification Artifact AskQuestion ConfirmReadback EscalateDecision RequestPermission Wait ; do
 	rigAssert "the tool $rigHelpTool" "$( LC_ALL=C grep -F -- "{\"type\":\"function\",\"function\":{\"name\":\"$rigHelpTool\"," "$rigWire" | awk '{ print ( index( $0, "session-current" ) > 0 ) ( index( $0, "session-parent" ) > 0 ) ; }' )" 11
@@ -603,30 +604,19 @@ rigSyntax="$( printf '%s' "$rigHere"/*/Help.DistroAgentsTools.include )"
 [ -f "$rigWire" ] && [ -f "$rigManual" ] && [ -f "$rigSyntax" ] || rigRefuse "the wire or the help pair is not one file of the package"
 for rigHelpOp in send-message read react ; do
 	rigAssert "the syntax line of --slack-$rigHelpOp" "$( LC_ALL=C grep -- "^echo \"📘 syntax: DistroAgentsSlack.fn.sh --slack-$rigHelpOp \\[--team-member <team-member>\\] " "$rigSyntax" | grep -c -e 'session-current|session-parent' )" 1
-	rigAssert "the manual entry of --slack-$rigHelpOp" "$( awk -v wantEntry="--slack-$rigHelpOp" '
-		/^\t\t--/ { split( $0, headWords, " " ) ; inEntry = ( headWords[1] == wantEntry ) ; }
-		inEntry && /session-current/ { hasCurrent = 1 ; }
-		inEntry && /session-parent/ { hasParent = 1 ; }
-		END { print hasCurrent + 0 "" hasParent + 0 ; }' "$rigManual" )" 11
+	rigAssert "the manual entry of --slack-$rigHelpOp" "$( awk -v wantEntry="--slack-$rigHelpOp" -v wantFirst='session-current' -v wantSecond='session-parent' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/comms/AgentsSessionAddressManualEntry.awk" "$rigManual" )" 11
 done
 for rigHelpOp in delete-message edit-message ; do
 	rigAssert "the syntax lines of --slack-$rigHelpOp, each" "$( LC_ALL=C grep -- "^echo \"📘 syntax: DistroAgentsSlack.fn.sh --slack-$rigHelpOp \\[--team-member <team-member>\\] " "$rigSyntax" | grep -c -v -e '<channel>:<ts>|<alias>:<ts>|session-current|session-parent ' )" 0
 done
 for rigHelpOp in send-message read react delete-message edit-message ; do
-	rigAssert "<alias>:<ts> in the syntax line and the manual entry of --slack-$rigHelpOp" "$( LC_ALL=C grep -- "^echo \"📘 syntax: DistroAgentsSlack.fn.sh --slack-$rigHelpOp \\[--team-member <team-member>\\] " "$rigSyntax" | grep -c -F -e '<alias>:<ts>' | LC_ALL=C sed 's/^[1-9][0-9]*$/yes/' ):$( awk -v wantEntry="--slack-$rigHelpOp" '
-		/^\t\t--/ { split( $0, headWords, " " ) ; inEntry = ( headWords[1] == wantEntry ) ; }
-		inEntry && /<alias>:<ts>/ { hasAlias = 1 ; }
-		END { print hasAlias + 0 ; }' "$rigManual" )" "yes:1"
+	rigAssert "<alias>:<ts> in the syntax line and the manual entry of --slack-$rigHelpOp" "$( LC_ALL=C grep -- "^echo \"📘 syntax: DistroAgentsSlack.fn.sh --slack-$rigHelpOp \\[--team-member <team-member>\\] " "$rigSyntax" | grep -c -F -e '<alias>:<ts>' | LC_ALL=C sed 's/^[1-9][0-9]*$/yes/' ):$( awk -v wantEntry="--slack-$rigHelpOp" -v wantFirst='<alias>:<ts>' -v wantSecond='' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/comms/AgentsSessionAddressManualEntry.awk" "$rigManual" )" "yes:1"
 done
 for rigHelpTool in SendMessage AskQuestion Wait ; do
 	rigAssert "a name with :<ts> in the tool $rigHelpTool" "$( LC_ALL=C grep -F -- "{\"type\":\"function\",\"function\":{\"name\":\"$rigHelpTool\"," "$rigWire" | grep -c -F -e 'session-current:<ts>' -e 'slack:<name>:<ts>' )" 1
 done
 for rigHelpOp in --slack-delete-message --slack-edit-message --slack-search-messages --slack-file-share --wait-for-input ; do
-	rigAssert "the manual entry of $rigHelpOp" "$( awk -v wantEntry="$rigHelpOp" '
-		/^\t\t--/ { split( $0, headWords, " " ) ; inEntry = ( headWords[1] == wantEntry ) ; }
-		inEntry && /session-current/ { hasCurrent = 1 ; }
-		inEntry && /session-parent/ { hasParent = 1 ; }
-		END { print hasCurrent + 0 "" hasParent + 0 ; }' "$rigManual" )" 11
+	rigAssert "the manual entry of $rigHelpOp" "$( awk -v wantEntry="$rigHelpOp" -v wantFirst='session-current' -v wantSecond='session-parent' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/comms/AgentsSessionAddressManualEntry.awk" "$rigManual" )" 11
 done
 
 echo "-- no model was called anywhere --"

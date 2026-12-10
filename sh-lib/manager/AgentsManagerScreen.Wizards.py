@@ -6,13 +6,7 @@
 
 ## ---- the wizards ----
 
-## A wizard is what separates `Configuration` from a setting changed: it asks a few questions, and then performs the extra actions that apply the state change,
-## the big output dialog following what the tooling writes. THE FORM OF EACH IS DECLARED BY THE FEATURE THAT HAS IT, in the registry `wizards` of the plugin
-## `configuration`, as a plugin puts anything in a registry of another (Plugins.py): its name, its title, "read" the operation that gives the form what it cannot
-## know (the choices, what stands now) and "parse" the function that sets that out, "steps" the functions that each give one step (title, controls, what fills them,
-## and the check of its answers), and "apply" the function that makes the operation of what was answered. The screen asks the tooling for every choice and every
-## rule of a value, and keeps none of its own: the operation refuses what it refuses.
-## A step is a dialog of its own, declared when it is opened (DIALOGS), with Next, Back and Finish by where it stands among the steps that are not skipped.
+## A wizard asks in dialog steps and has the tooling apply the answers; its form is declared in the registry `wizards` of `configuration`.
 
 ## The read that gives a wizard its form, and what the dialog that waits for it says.
 WIZARD_READ = "full:wizard"
@@ -221,10 +215,7 @@ def cliNameControl():
             "required": "nothing is done: a preset needs a name"}
 
 
-## The endpoint of the service, which the universal form and a service's own form both ask for: a service states no endpoint of its own
-## where its leg reads one from the environment (the standard v1 service does not, and refuses to run without it), so a preset that names
-## such a service is only ever pointed at one by this field, and Configuration has no other input for it. Asked in its one place, so that
-## the two forms cannot come to ask it differently.
+## Asked for by the universal form too: a service states no endpoint of its own, and Configuration has no other input for it.
 def cliEndpointControl():
     return {"name": "endpoint", "kind": "input", "label": "The endpoint URL: https, or http for a loopback host, ending /v1 or /anthropic"}
 
@@ -668,15 +659,7 @@ def harnessApplyProtocol(state, held):
 
 ## ---- the folder `Configure Harness` of the configuration ----
 
-## The settings of the harness form two subjects, `Retries` and `Protocol`, each a row of this
-## folder by what its read gives (parseHarnessForms): it is one folder and not two, since the
-## read is the one read of the three settings and no form owns a setting alone. Enter enters
-## the folder and shows what each form holds now; `c` on the folder starts the retries form,
-## and Enter on a form, like `c`, starts that form's wizard, which this file declares in the
-## wizards registry of the configuration (wizardOfRow, and the `configure` command below,
-## which names this folder's rows so that its key reaches them). Mounted after `Git Settings`
-## and registered here, so that its folder stands after it and ahead of the folders of
-## `.local` (Plugins.py).
+## One folder, since one read gives all three settings; mounted after `Git Settings`, ahead of the folders of `.local` (Plugins.py).
 registerPlugin({
     "name": "harness",
     "apps": ("agents",),

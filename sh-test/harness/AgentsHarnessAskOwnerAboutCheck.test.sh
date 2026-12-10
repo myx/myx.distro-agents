@@ -539,7 +539,7 @@ rigAssert "declarations that do not name the tool at all say nothing of its leve
 echo "-- the tools that can address him declare the level with its closed list, and a permission request does not --"
 for rigLevelTool in AskQuestion ConfirmReadback EscalateDecision ProposeApprove RequestPermission ; do
 	rigAssert "$rigLevelTool: the level and its list are declared once, or not at all for a permission request" \
-		"$( LC_ALL=C grep -F "{\"type\":\"function\",\"function\":{\"name\":\"$rigLevelTool\"," "$rigHere"/*/AgentsOpenAiChatWire.sh | grep -c -F '"level":{"type":"string","enum":["irreversible","commitment","money","scope","priority","ruling","access"]' )" \
+		"$( LC_ALL=C grep -F "{\"type\":\"function\",\"function\":{\"name\":\"$rigLevelTool\"," "$rigHere"/*/AgentsHarnessTools.json | grep -c -F '"level":{"type":"string","enum":["irreversible","commitment","money","scope","priority","ruling","access"]' )" \
 		"$( [ "$rigLevelTool" = RequestPermission ] && echo 0 || echo 1 )"
 done
 

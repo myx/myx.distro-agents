@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 ## Which organisation an operation of a client-* member reaches: run against a two-workspace fixture, offline (MAGIC.md).
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
+for rigHarness in "$rigHere"/*/AgentsUniversalHarness.sh ; do break ; done
 rigSlackInclude="$( grep -l '^AgentsToolsSlackSideNote()' "$rigHere"/*/*.include )"
 rigTargetInclude="$( grep -l '^DistroAgentsToolsResolveTarget()' "$rigHere"/*/*.include )"
 ## The one-way hint: a --client- operation names its --member- twin, a client: marker says it goes.
@@ -71,13 +72,9 @@ rigScopeOf(){ ## workspace, member, lines... -- that member's scope file in that
 	printf '%s\n' "$@" > "$rigWork/$scopeWs/.local/.agents/$scopeMember.agent.env"
 }
 rigConsole(){ ## workspace, label -- a console that records where it was started and the member set root it was given
-	printf '%s\n' '#!/usr/bin/env bash' \
-		'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records where it was started.' \
-		"printf '%s\\n' \"\$MMDAPP\" > \"\$RIG_SCENARIO/launched.$2\"" \
-		"printf '%s=%s\\n' \"\${MDAT_SPAWN_AGENT:-none}\" \"\${MDAT_SKILLSET_ROOT:-unset}\" >> \"\$RIG_SCENARIO/roots.$2\"" \
-		'cat > /dev/null' \
-		'printf "📦 SubagentHandback\n"' \
-		'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' > "$rigWork/$1/DistroAgentsConsole.sh"
+	cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/client-sides-check.console.stub.sh" "$rigWork/$1/DistroAgentsConsole.sh" \
+		|| rigRefuse "the stand-in console is missing from the package: sh-test/check-fixtures/client-sides-check.console.stub.sh"
+	printf '%s\n' "$2" > "$rigWork/$1/console.label"
 	chmod +x "$rigWork/$1/DistroAgentsConsole.sh"
 }
 rigClean(){ ## -- the logs of the calls made so far, emptied
@@ -463,13 +460,13 @@ rigRc=0
 ## The launch carries no member set root (AgentsToolsSpawnConsoleLaunch -u MDAT_SKILLSET_ROOT): the session resolves its folder from the member registries.
 rigAssert "its session is launched by the console of the workspace it was called from, handed no member set root" "$rigRc $( LC_ALL=C sed "s|$rigWork/||" "$rigTmp/launched.HERE" 2> /dev/null ) $( LC_ALL=C sed "s|$rigWork/||" "$rigTmp/roots.HERE" 2> /dev/null ) [$( cat "$rigTmp/launched.THERE" 2> /dev/null )]" "0 ws-here client-acme=unset []"
 rigAssert "its session thread is opened in our own Slack by our team's bot, though the client holds a token of its own" "$( rigTokens chat.postMessage )$( rigChannel ) $( rigTheirs ) $( rigElsewhere )" "rig-bot-token-HERE CHERE0001 0 0"
-rigAssert "its record is kept here and says the three workspaces of the run as any invited member's does: executed and paid here, its member's the one it is set up in" "$( awk -F': ' '$1 == "executing-workspace" { execWs = $2 ; } $1 == "paying-workspace" { payWs = $2 ; } $1 == "member-workspace" { memberWs = $2 ; } END { printf "%s/%s/%s", execWs, payWs, memberWs ; }' "$( grep -l -x 'owner: client-acme' "$rigWork/ws-here"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | awk '! /\/rig-session-client\// && ! recordSeen++' )" 2> /dev/null ) $( ls "$rigWork/ws-there/.local/agents/spawned" 2> /dev/null | awk 'END { print NR + 0 ; }' )" "ws-here/ws-here/ws-there 0"
+rigAssert "its record is kept here and says the three workspaces of the run as any invited member's does: executed and paid here, its member's the one it is set up in" "$( awk -F': ' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/client/AgentsClientSidesRunWorkspaces.awk" "$( grep -l -x 'owner: client-acme' "$rigWork/ws-here"/.local/agents/spawned/*/*.spawn.md 2> /dev/null | awk '! /\/rig-session-client\// && ! recordSeen++' )" 2> /dev/null ) $( ls "$rigWork/ws-there/.local/agents/spawned" 2> /dev/null | awk 'END { print NR + 0 ; }' )" "ws-here/ws-here/ws-there 0"
 
 echo "-- 9. static: the side is said in one place, and the settings are read by it --"
 rigAssert "the side is set where a --client-* operation is dispatched, once" "$( grep -c -F -e '--client-*) local -x MDAT_COMMS_SIDE=client MDAT_COMMS_OP="$1" ;;' "$rigTool" || : )" 1
 rigAssert "a --member- Slack operation says our own side itself, once, whatever it was called under" "$( grep -c -F -e 'local -x MDAT_COMMS_SIDE=own MDAT_COMMS_OP=""' "$rigHere"/*/AgentsTools.MemberCommsSlack.include || : )" 1
 rigAssert "the two questions every reader of a member's own settings asks are defined once, in the include of the side" "$( grep -l -E '^AgentsToolsComms(OwnSettingsApply|ClientSide)\(\)\{' "$rigHere"/*/*.include | sed 's|.*/||' | LC_ALL=C tr '\n' ' ' ) $( awk '/^AgentsToolsComms(OwnSettingsApply|ClientSide)\(\)\{/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigHere"/*/*.include "$rigHere"/*/*.sh )" "AgentsTools.CommsSide.include  2"
-rigAssert "every file of the package that reads a member's own Slack user token by the member's name asks the first of them" "$( LC_ALL=C awk '/AgentsToolsConfigOption "\$[A-Za-z]*" --select SLACK_USER_TOKEN/ { readsToken[FILENAME] = 1 ; } /AgentsToolsCommsOwnSettingsApply/ { asksSide[FILENAME] = 1 ; } END { for ( fileName in readsToken ) { if ( ! ( fileName in asksSide ) ) { shortName = fileName ; sub( /.*\//, "", shortName ) ; printf "%s ", shortName ; } ; } ; }' "$rigHere"/*/*.include )" ""
+rigAssert "every file of the package that reads a member's own Slack user token by the member's name asks the first of them" "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/client/AgentsClientSidesTokenReaders.awk" "$rigHere"/*/*.include )" ""
 rigAssert "control: the same search does find files that read it" "$( LC_ALL=C grep -l -E -e 'AgentsToolsConfigOption "\$[A-Za-z]*" --select SLACK_USER_TOKEN' "$rigHere"/*/*.include | awk 'END { print ( NR >= 5 ) ? "found" : "blind" ; }' )" found
 [ -f "$( printf '%s' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.include )" ] || rigRefuse "no one spawn proxy include to read"
 rigAssert "the spawn proxy has no arm of its own for a client-* member" "$( awk '! /^[[:space:]]*#/ && index( $0, "client-*)" ) { hitCount++ ; } END { print hitCount + 0 ; }' "$rigHere"/*/AgentsTools.InternOpAgentSpawnProxy.include )" 0

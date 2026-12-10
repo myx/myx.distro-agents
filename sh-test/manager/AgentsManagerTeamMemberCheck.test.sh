@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 ## --manager-team-member-list and --manager-team-member-read, run against a rig machine of two workspaces. Offline (MAGIC.md).
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -30,19 +31,7 @@ rigTab=$'\t'
 ## The rig's own ps answers the host listing from the rig's list, and hands every other call to the real ps.
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
-cat > "$rigTmp/bin/ps" <<'RIGPS'
-#!/bin/sh
-case " $* " in
-	*" -A "*)
-		case "$*" in
-			*pid=*) cat "${0%/*}/../ps.list" 2> /dev/null ;;
-			*) sed 's/^[^ ]* //' "${0%/*}/../ps.list" 2> /dev/null ;;
-		esac
-		exit 0
-	;;
-esac
-exec "${0%/*}/ps.real" "$@"
-RIGPS
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-session-list.ps.stub.sh" "$rigTmp/bin/ps" || rigRefuse "the stand-in ps is missing from the package: sh-test/check-fixtures/manager-session-list.ps.stub.sh"
 printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/curl.calls"\nexit 7\n' "$rigTmp" > "$rigTmp/bin/curl"
 chmod +x "$rigTmp/bin/ps" "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"

@@ -34,6 +34,7 @@
 ##      handed that session.
 ## Red before the operation existed: every assertion but the controls. Offline: only the rig's own tree is read or
 ## written, and every thread and stand-in this check starts is ended by it, through the rig's process helper.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigPackage="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents"
@@ -70,25 +71,7 @@ printf 'SESSION_CONTROL_TICK_SECONDS=1\n' > "$rigWs/.local/.agents/magic-team.ag
 ## while the file ps.fails stands: a process list that cannot be read.
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
-cat > "$rigTmp/bin/ps" <<'RIGPS'
-#!/bin/sh
-[ ! -e "${0%/*}/../ps.fails" ] || exit 1
-env > "${0%/*}/../ps.env" 2> /dev/null
-case " $* " in
-	*" -A "*)
-		case "$*" in *ppid=*) exec "${0%/*}/ps.real" "$@" ;; esac
-		while read -r rigPsPid rigPsLine ; do
-			kill -0 "$rigPsPid" 2> /dev/null || continue
-			case "$*" in
-				*pid=*) printf '%s %s\n' "$rigPsPid" "$rigPsLine" ;;
-				*) printf '%s\n' "$rigPsLine" ;;
-			esac
-		done < "${0%/*}/../ps.list"
-		exit 0
-	;;
-esac
-exec "${0%/*}/ps.real" "$@"
-RIGPS
+cp "$rigPackage/sh-test/check-fixtures/session-control-thread.ps.stub.sh" "$rigTmp/bin/ps" || rigRefuse "the stand-in ps is missing from the package"
 printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/curl.calls"\nexit 7\n' "$rigTmp" > "$rigTmp/bin/curl"
 chmod +x "$rigTmp/bin/ps" "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
@@ -121,7 +104,7 @@ rigStand(){ ## spawn id (may be empty)
 }
 rigUnlist(){ ## spawn id -- its run ends: the stand-in that ran as it, and its line of the rig's process list
 	local unlistPids
-	unlistPids="$( awk -v wantId="$1" '$2 == "claude" { for ( wordAt = 3 ; wordAt < NF ; wordAt++ ) { if ( $wordAt == "--session-id" && $( wordAt + 1 ) == wantId ) { print $1 ; } ; } ; }' "$rigTmp/ps.list" )"
+	unlistPids="$( awk -v wantId="$1" -f "$rigPackage/sh-test/session/AgentsSessionControlRunPids.awk" "$rigTmp/ps.list" )"
 	[ -z "$unlistPids" ] || rigProcSignal TERM $unlistPids
 	LC_ALL=C grep -v -F -- " --session-id $1 " "$rigTmp/ps.list" > "$rigTmp/ps.list.new" ; mv -f "$rigTmp/ps.list.new" "$rigTmp/ps.list"
 }
@@ -332,19 +315,7 @@ rigAssert "and none of them moved its pid file or its lock" "$( rigPrint "$rigSt
 
 ## A STARTER THAT IS CLOSED. The thread is a plain background job of its starter: not detached, the starter's own
 ## pipe on its descriptors 1, 2 and 5, the starter's folder as its working folder.
-cat > "$rigTmp/starter.sh" <<'RIGSTARTER'
-#!/usr/bin/env bash
-cd "$RIG_STARTER_DIR" || exit 97
-exec 5>&1
-if [ "$RIG_STARTS" = "thread" ] ; then
-	python3 -I -B "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-exec.py" --default-signals HUP,INT,QUIT,PIPE,TERM,USR1,USR2 -- bash "$RIG_TOOL" --intern-session-control --run --session-id "$RIG_SESSION" &
-else
-	sleep 600 &
-fi
-echo "$!" > "$RIG_TMP/starter.$RIG_STARTS"
-while [ ! -e "$RIG_TMP/starter.$RIG_STARTS.release" ] ; do sleep 0.2 ; done
-echo "the starter ends"
-RIGSTARTER
+cp "$rigPackage/sh-test/check-fixtures/session-control-thread.starter.stub.sh" "$rigTmp/starter.sh" || rigRefuse "the stand-in starter is missing from the package"
 rigStarter(){ ## thread or bare -- starts it through a pipe this rig reads; the reader's pid in rigReader, the started pid in rigStartedPid
 	mkdir -p "$rigTmp/starter-dir.$1"
 	env -i HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" \
@@ -448,7 +419,7 @@ fi
 rigRec sess-e sess-e sess-e sess-e "$rigHost" spawn-started ''
 rigStand sess-e
 mkdir -p "$rigStores/sess-e/control"
-awk 'BEGIN { for ( lineAt = 1 ; lineAt <= 4000 ; lineAt++ ) { printf "2026-10-13T00:00:00Z old line %05d of a log that grew and grew and grew\n", lineAt ; } ; }' > "$rigStores/sess-e/control/log"
+awk -f "$rigPackage/sh-test/session/AgentsSessionControlOldLog.awk" > "$rigStores/sess-e/control/log"
 rigLogBefore="$( wc -c < "$rigStores/sess-e/control/log" | LC_ALL=C tr -d ' ' )"
 rigThread e sess-e ; rigE="$rigThreadPid"
 rigWaitFor 20 rigHolds sess-e "$rigE" || rigRefuse "the thread of sess-e did not start: $( LC_ALL=C tr '\n' ' ' < "$rigTmp/e.err" | cut -c1-600 )"

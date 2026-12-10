@@ -1,15 +1,6 @@
 #!/usr/bin/env bash
 # ^^^ for syntax checking in the editor only
-type AgentsToolsBoardReady > /dev/null 2>&1 || { . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include" ; }
-type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 ## Prose: MAGIC.md, "sh-lib/spawn/AgentsTools.InternOpAgentSpawnProxy.include".
-
-type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.include"
-
-type AgentsToolsSpawnProxySawSentinel > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyLaunch.include"
-type AgentsToolsSpawnProxyPostLink > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyEventTrack.include"
-type AgentsToolsSpawnProxyHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyHelpers.include"
-type AgentsToolsSpawnProxyWorkDutyContinue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.include"
 
 agentsSpawnTrackedItemOption="--tracked-item"
 
@@ -23,12 +14,12 @@ case "$1" in
 		local opContext="<no --context given>"
 		local callerName="$1"
 		shift || :
-		type AgentsToolsMemberSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
 		local spawnMemberWorkspace="$MMDAPP" spawnPayingWorkspace="$MMDAPP"
 		case "$callerName" in
 			'') ;;
 			*)
 				local spawnBrought
+				type AgentsToolsMemberSkillsetBring > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.MemberWorkspace.include"
 				spawnBrought="$( AgentsToolsMemberSkillsetBring "$callerName" "--intern-op-agent-spawn-proxy" )" || { set +e ; return 1 ; }
 				[ -z "$spawnBrought" ] || local -x MDAT_SKILLSET_ROOT="${spawnBrought%%$'\t'*}"
 				type AgentsToolsTeamMemberStartCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
@@ -106,6 +97,7 @@ case "$1" in
 					shift 2
 				;;
 				--board-state)
+					type AgentsToolsBoardReady > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
 					case " $agentsBoardStates " in
 						*" $2 "*)
 							boardStates+=( "$2" )
@@ -460,6 +452,7 @@ case "$1" in
 		fi
 		local -x MDAT_SPAWN_PRESET="" HARNESS_MODEL_LIGHT="" HARNESS_MODEL_MAIN="" HARNESS_EFFORT=""
 		type AgentsToolsPresetChosen > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Preset.include"
+		type AgentsSettingsScopeHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.Settings.include"
 		if [ -n "$spawnCliService" ] && AgentsSettingsScopeHas "${MDAT_SPAWN_SETTINGS_WORKSPACE:-${MMDAPP%/}}" "preset-${spawnCliService%%:*}" ; then
 			MDAT_SPAWN_PRESET="$spawnCliService"
 			spawnCliService=""
@@ -524,7 +517,6 @@ case "$1" in
 		fi
 		local joinSessionThread=""
 		if [ -n "$joinSessionId" ] ; then
-			type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 			type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 			joinSessionThread="$(
 				AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || exit 1
@@ -547,13 +539,7 @@ case "$1" in
 			stdin)
 				spawnContext="$( cat )"
 				type AgentsToolsOutputStyleRefusal > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsTools.OutputStyle.include"
-				printf '%s' "$spawnContext" | awk '
-					! inBlock && index( $0, "SPAWN-PREPARE-BRIEF: " ) == 1 { inBlock = 1 ; heldText = "" ; }
-					inBlock { heldText = heldText $0 "\n" ; if ( $0 == "When done, hand back and Wait until dismissed." ) { inBlock = 0 ; heldText = "" ; } next ; }
-					{ print ; }
-					## A block that never closed was no block of the tooling: it is measured after all.
-					END { if ( inBlock ) { printf "%s", heldText ; } ; }
-				' | AgentsToolsOutputStyleRefusal "$callerName" "" "spawn brief" "" none || :
+				printf '%s' "$spawnContext" | awk -v textMode=print -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnBriefOwnText.awk" | AgentsToolsOutputStyleRefusal "$callerName" "" "spawn brief" "" none || :
 			;;
 			board)
 				trackedMode="true"
@@ -615,17 +601,7 @@ case "$1" in
 				AgentsToolsBoardItemInto untrackedPath "${untrackedName%.md}" || continue
 				echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: this brief names the board item ${untrackedName%.md} and this spawn tracks no item -- pass $agentsSpawnTrackedItemOption ${untrackedName%.md} to say which item the run works on" >&2
 				break
-			done <<< "$( printf '%s' "$spawnContext" | LC_ALL=C awk '
-				! inBlock && index( $0, "SPAWN-PREPARE-BRIEF: " ) == 1 { inBlock = 1 ; heldText = "" ; }
-				inBlock { heldText = heldText $0 "\n" ; if ( $0 == "When done, hand back and Wait until dismissed." ) { inBlock = 0 ; heldText = "" ; } next ; }
-				{ itemWords( $0 ) ; }
-				## A block that never closed was no block of the tooling: its words are read after all.
-				END { if ( inBlock ) { blockTotal = split( heldText, blockLines, "\n" ) ; for ( blockAt = 1 ; blockAt <= blockTotal ; blockAt++ ) itemWords( blockLines[blockAt] ) ; } ; }
-				function itemWords( textLine,   wordTotal, wordList, wordAt ) {
-					wordTotal = split( textLine, wordList, /[^A-Za-z0-9._-]+/ )
-					for ( wordAt = 1 ; wordAt <= wordTotal ; wordAt++ ) if ( wordList[wordAt] ~ /^[a-z]+-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9]([0-9][0-9])?Z-/ ) print wordList[wordAt] ;
-				}
-			' )"
+			done <<< "$( printf '%s' "$spawnContext" | LC_ALL=C awk -v textMode=items -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnBriefOwnText.awk" )"
 		fi
 		## The text the spawner gave, before the routine's brief and the tooling's own blocks are put around it: where its `## Formal task` is read from.
 		local seedSourceText="$spawnContext"
@@ -651,7 +627,7 @@ case "$1" in
 		## An ad-hoc child's inherited prefix, held apart from routine so none of its requirements bind.
 		local prefixRoutineRecorded=""
 		if [ -n "$prefixRoutineSelector" ] ; then
-			type AgentsToolsSpawnRoutineMixText > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
+			type AgentsToolsSpawnRoutineResolve > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnRoutine.include"
 			prefixRoutineRecorded="$( AgentsToolsSpawnRoutineResolve "$prefixRoutineSelector" )" 2>/dev/null || prefixRoutineRecorded=""
 			if [ ! -f "$prefixRoutineRecorded" ] ; then
 				echo "$MDSC_CMD: agent-spawn-proxy: ⛔ ERROR: --prefix-routine $prefixRoutineSelector: matches no routine file" >&2
@@ -733,14 +709,10 @@ case "$1" in
 		fi
 		if [ -z "$joinSessionId" ] && [ -n "$conversationThreads" ] && [ "$sessionThreadMode" != "event-track" ] ; then
 			local conversationJoin=""
-			type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 			type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 			conversationJoin="$(
 				AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || exit 0
-				awk -v wantThreads=" $conversationThreads " '
-					$10 != "-" && index( wantThreads, " " $10 " " ) > 0 && ! ( $2 in sessionSeen ) { sessionSeen[$2] = 1 ; sessionCount++ ; joinRow = $2 " " $10 ; }
-					END { if ( sessionCount == 1 ) print joinRow ; }
-				' "$MMDAPP/.local/agents/spawned-sessions.registry" 2>/dev/null
+				awk -v wantThreads=" $conversationThreads " -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnThreadSession.awk" "$MMDAPP/.local/agents/spawned-sessions.registry" 2>/dev/null
 			)" || conversationJoin=""
 			if [ -n "$conversationJoin" ] ; then
 				joinSessionId="${conversationJoin%% *}"
@@ -828,7 +800,7 @@ case "$1" in
 		if [ -z "$spawnStartedBy" ] && [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 			type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include" || return 1
 			! AgentsSessionRunRecordInto startedRecord "$MDAT_SPAWN_SESSION_ID" "${MDAT_CALLER_WORKSPACE:-$MMDAPP}" \
-				|| IFS='|' read -r startedRoutine spawnForMember <<< "$( LC_ALL=C awk 'index( $0, "routine: " ) == 1 && routineName == "" { routineName = substr( $0, 10 ) ; } index( $0, "for-member: " ) == 1 && memberName == "" { memberName = substr( $0, 13 ) ; } END { print routineName "|" memberName ; }' "$startedRecord" 2> /dev/null )" || :
+				|| IFS='|' read -r startedRoutine spawnForMember <<< "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsSpawnStartedRecordRead.awk" "$startedRecord" 2> /dev/null )" || :
 			[ -z "$spawnerMember" ] || [ -z "$startedRoutine" ] || spawnStartedBy="$spawnerMember, ${startedRoutine%.routine.md}"
 		elif [ -z "$spawnStartedBy" ] && [ -n "${CLAUDE_CODE_SESSION_ID:-}" ] ; then
 			local startedByMember="" startedByRoutine="" startedRecords=()
@@ -948,7 +920,7 @@ case "$1" in
 		type AgentsToolsSessionSeatHolder > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 		local seatHolder=""
 		if seatHolder="$( AgentsToolsSessionSeatHolder "$sessionId" "$callerName" )" && [ "$seatHolder" != "$restartedFromSaid" ] ; then
-			## A HOLDER THAT NO LONGER RUNS HOLDS NOTHING: a seat a killed run left behind refused every start of its session for ever.
+			## A holder that no longer runs holds nothing, so a seat a killed run left behind never refuses a start.
 			type AgentsToolsLivenessOf > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 			[ "$( AgentsToolsLivenessOf "$seatHolder" "" 2> /dev/null )" = alive ] || seatHolder=""
 		fi
@@ -1154,7 +1126,6 @@ case "$1" in
 			[ -n "$sessionThreadLock" ] || echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the lock on the session thread of $sessionId could not be taken, so two members brought in at once may each open a thread" >&2
 			[ ! -s "$sessionThreadRecord" ] || IFS= read -r sessionThread < "$sessionThreadRecord" || sessionThread=""
 			[ -z "$sessionThread" ] || ! AgentsToolsEventTrackThreadIs "$sessionThread" "$sessionTrackChannel" || sessionThread=""
-			type AgentsToolsRegistryWrite > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 			type AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
 			[ -n "$sessionThread" ] || sessionThread="$(
 				AgentsToolsRegistrySpawnedSessionsRebuild > /dev/null 2>&1 || exit 1
@@ -1210,9 +1181,8 @@ case "$1" in
 					|| echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the start line was not recorded on $sessionPrintback" >&2
 			elif [ -z "$sessionThread" ] ; then
 				echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: no session thread to post the start line in" >&2
-			elif [ "$( printf '%s' "$joinedLine" \
-				| MDAT_SEND_FLOOR=hold AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${joinedArgs[@]+"${joinedArgs[@]}"} --from-stdin 2>&1 > /dev/null \
-				| awk -F= '$1 == "SENT_MESSAGE_TS" { tsSeen = 1 ; } END { print tsSeen + 0 ; }' )" != "1" ] ; then
+			elif [[ $'\n'"$( printf '%s' "$joinedLine" \
+				| MDAT_SEND_FLOOR=hold AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message ${joinedArgs[@]+"${joinedArgs[@]}"} --from-stdin 2>&1 > /dev/null )" != *$'\n'SENT_MESSAGE_TS=* ]] ; then
 				echo "$MDSC_CMD: agent-spawn-proxy: ⚠️ WARNING: the start line was not posted in $sessionThread" >&2
 			fi
 		fi
@@ -1222,6 +1192,7 @@ case "$1" in
 		spawnCliResolved="$(
 			AgentsReviewCliResolved "$spawnCliService"
 		)" || spawnCliResolved="none"
+		type AgentsToolsSpawnProxyCliKind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyLaunch.include"
 		spawnCliKind="$( AgentsToolsSpawnProxyCliKind "$spawnCliResolved" )"
 		if [ "$spawnCliKind" = "harness" ] ; then
 			type AgentsToolsConfigOption > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/settings/AgentsTools.ConfigOption.include"
@@ -1247,6 +1218,7 @@ case "$1" in
 		else
 			eventTrackSessionThread="-"
 		fi
+		type AgentsToolsSpawnProxyPostLink > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyEventTrack.include"
 		local eventTrackSessionLink="-"
 		case "$eventTrackSessionThread" in
 			?*:?*.?*)
@@ -1541,6 +1513,10 @@ case "$1" in
 			[ -z "$decisionsBlock" ] || resumeContext+=$'\n\n'"$decisionsBlock"
 		fi
 
+		## Both closes below, waited and detached, call into these.
+		type AgentsToolsSpawnConsoleLaunch > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnConsoleLaunch.include"
+		type AgentsToolsSpawnProxyHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyHelpers.include"
+		type AgentsToolsSpawnProxyWorkDutyContinue > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyHandbackMissing.include"
 		if [ "$waitMode" = "true" ] ; then
 			local spawnProxyWaitCloseEnded=""
 			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyWaitClose.include"
@@ -1629,6 +1605,7 @@ case "$1" in
 			## THE RECORD IS CLOSED FIRST, and then the item, as in the waiting branch: what is posted follows. A record a later leg of the session wrote is that leg's to close.
 			! AgentsToolsSpawnProxyRecordOwn "$sandboxTracking" || AgentsToolsSpawnProxyCloseSandbox "$sandboxTracking" "$bgOutcome" "$bgExitCode" || :
 			local bgEndReason=""
+			type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 			bgEndReason="$( AgentsToolsFrontmatterKey "$sandboxTracking" end-reason 2>/dev/null )" || :
 			if [ "$dispatchDocMode" = "create" ] ; then
 				AgentsToolsSpawnProxyCloseDispatch "$dispatchItemName" "$dispatchBriefBody" "$bgExitCode" "$outputFile" "$bgOutcome" running review ended-without-handback "${bgEndReason:-}" || :

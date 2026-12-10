@@ -1,0 +1,12 @@
+## Transcript lines of two members, the tooling and a verdict, for the one-post-several-subjects rows.
+2030-01-01T00:04:00Z TOOL Read path=/x/one-of-them.md -> ok 10B/1L 1ms
+2030-01-01T00:04:01Z NOTE by=magic-coordinator
+> the coordinator notes
+2030-01-01T00:04:02Z NOTE by=tooling
+> no member wrote this one
+2030-01-01T00:04:03Z VERDICT item=rig-item kind=verdict by=magic-coordinator text="accepted: ok"
+2030-01-01T00:04:04Z TOOL Glob pattern=*.md -> ok 10B/2L 1ms
+housekeeping: one line of the tooling
+2030-01-01T00:04:05Z TOOL Read path=/x/two-of-them.md -> ok 10B/1L 1ms
+2030-01-01T00:04:05Z TOOL Read path=/x/three-of-them.md -> ok 10B/1L 1ms
+2030-01-01T00:04:06Z TOOL Edit path=/x/two-of-them.md -> error "ERROR: old_string not found" 30B/1L 1ms

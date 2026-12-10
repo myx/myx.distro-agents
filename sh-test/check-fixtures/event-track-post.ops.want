@@ -1,0 +1,38 @@
+## AgentsEventTrackPostCheck: each line the post of event-track-post.ops.lines must hold once.
+📖 Read `magic-team.armed.md` · lines 1–200 → 20 KB
+🔍 Grep `review-by` in `myx.distro-agents/sh-lib` → 31 lines
+📁 Glob `**/*.routine.md` → 42 entries
+✏️ Edit `AgentsTools.Member.include` → ok
+📝 Write `lib.tukaani-xz-java/README.md` → ok
+💻 Syntax check — execute `bash -n sh-lib/member/AgentsTools.Member.include` → exit 0 · 1.2 s
+💻 Bash `ls -la` → exit 0 · 40 ms
+📚 Skill `magic-team` · `magic-team.armed.md` § Nothing stops → 1.9 KB
+✉️ SendMessage → *magic-coordinator*: "Done with the README pass, 2 files changed."
+📊 ReportFindings → *magic-coordinator*: "Two READMEs"
+⏳ Wait → RECEIVED from *U0RIGUSER*: "yes, go ahead" · on: reply · 1 m 5 s
+⏳ Wait → TIMEOUT 1700 s · 28 m 20 s
+🚀 Agent spawn → *keeper-myx* (session 7f12abcd…) · started
+❓ RequestPermission → *human-owner* · permission: "May I write MAGIC.md in lib.tukaani-xz-java?"
+❓ EscalateDecision → *human-owner* · decision: "Which README goes first?"
+❓ ProposeApprove → *human-owner* · proposal: "Do we retire the old sync?"
+🧠 round 12 · in 48K · cache 310K · out 1.2K
+🌐 WebFetch `https://example.invalid/page` → 10 B
+🗒️ note by *magic-tester*: "a note to the transcript"
+🧾 review `dispatch-20301001T0000Z-rig` · handback by *magic-tester*: handback: done (item in running)
+⚖️ verdict on `dispatch-20301001T0000Z-rig` by *magic-coordinator*: accepted: fine
+💬 final answer: "All done here."
+🧠 run ok · 7 turns · in 1.1K · cache 500 · out 1.4K
+🔹 widget: something new
+• housekeeping: dispatch-x.md review-by -&gt; magic-coordinator
+⛔ Read `x/a.txt` → error: ERROR: no such file: /x/a.txt
+⛔ execute `false` → error: [exit code: 1]
+🚫 Write `x/README.md` → refused: ERROR: path not in the allowed write-root set
+📦 handback → *magic-coordinator*: "two files written, one refused"
+⏳ Wait → DISMISSED by *C1:1791464999.000100* · 12.8 s
+🛑 dismissed `dispatch-x` by *magic-coordinator*: shutdown: done
+🤖 model `claude-opus-5-5` · claude-native
+♻️ restart 1 · summary 10 KB
+▶️ run start · `dispatch-x.md`
+⛔ error · provider · overloaded_error: Overloaded, try again
+⛔ error · result: The run ended on an error
+🏁 run end · succeeded · exit 0 · in 1.1K · cache 500 · out 1.4K

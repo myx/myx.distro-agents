@@ -2,6 +2,7 @@
 ## Behavioural check on --manager-spawn-member against a rig machine: the member gets its prompt whole in a session of its own,
 ## what is refused with nothing started, resolution across workspaces, the kinds of start, the caller rule, outliving the starter.
 ## A stand-in console records what it is given and a fake curl answers Slack; no real CLI is started; rig tree only.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -87,23 +88,9 @@ rigMember "$rigThereSkills" keeper-thereref reference-only
 printf 'ws-here\t%s\nws-there\t%s\n' "$rigWs" "$rigThere" > "$rigHome/.agents/magic-team/directories.registry"
 printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigWs/.local/.agents/magic-team.agent.env"
 ## The console a start runs: keeps its brief, place, identity and process by run id, hands back, and stays RIG_RUN s or until `release`.
-rigConsoleWrite(){
-	printf '%s\n' '#!/usr/bin/env bash' \
-		'## --cli-configured stand-in: writes MDAT_SPAWN_LAUNCH_MARKER and records what it was given.' \
-		'cat > "$RIG_SCENARIO/brief.$MDAT_SPAWN_SESSION_ID"' \
-		'printf "%s\n" "$MMDAPP" > "$RIG_SCENARIO/where.$MDAT_SPAWN_SESSION_ID"' \
-		'printf "%s %s %s\n" "${MDAT_SPAWN_AGENT:-none}" "${MDAT_SESSION_ID:-none}" "${MDAT_SKILLSET_ROOT:-unset}" > "$RIG_SCENARIO/who.$MDAT_SPAWN_SESSION_ID"' \
-		'printf "📦 SubagentHandback\n"' \
-		'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
-		'ps -o pgid= -p $$ | tr -d " " > "$RIG_SCENARIO/pgid.$MDAT_SPAWN_SESSION_ID"' \
-		'echo $$ > "$RIG_SCENARIO/pid.$MDAT_SPAWN_SESSION_ID"' \
-		". '$rigTest/check-fixtures/rig-processes.include.sh' 2> /dev/null && rigProcNoteFile \"\$RIG_SCENARIO/began.\$MDAT_SPAWN_SESSION_ID\" \$\$" \
-		'rigLeft="${RIG_RUN:-0}"' \
-		'while [ "$rigLeft" -gt 0 ] && [ ! -e "$RIG_SCENARIO/release" ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done' \
-		'echo finished > "$RIG_SCENARIO/done.$MDAT_SPAWN_SESSION_ID"' > "$rigWs/DistroAgentsConsole.sh"
-	chmod +x "$rigWs/DistroAgentsConsole.sh"
-}
-rigConsoleWrite
+cp "$rigTest/check-fixtures/manager-spawn-member.console.stub.sh" "$rigWs/DistroAgentsConsole.sh" || rigRefuse "the stand-in console is missing from the package"
+cp "$rigTest/check-fixtures/rig-processes.include.sh" "$rigSc/rig-processes.include.sh" || rigRefuse "the stand-in console's process helper could not be placed"
+chmod +x "$rigWs/DistroAgentsConsole.sh"
 
 rigPre=()
 rigRun(){ ## the file standard input is, tool arguments... -- one dispatcher call from the rig workspace, as a console makes it; rc in rigRc, stdout in out, stderr in err
@@ -147,13 +134,7 @@ rigHeader(){ ## run id, header -- that header of the run's record
 	LC_ALL=C awk -v wantHeader="$2" '$0 == "---" { if ( ++dashCount > 1 ) exit ; next ; } dashCount == 1 && index( $0, wantHeader ": " ) == 1 { print substr( $0, length( wantHeader ) + 3 ) ; exit ; }' "$( rigRecord "$1" )" 2> /dev/null
 }
 rigPromptOf(){ ## brief file -- the prompt in it: what stands between the spawn brief block and the sandbox lines
-	awk '
-		! pastBrief && $0 == "When done, hand back and Wait until dismissed." { pastBrief = 1 ; firstLine = 1 ; next ; }
-		pastBrief && firstLine { firstLine = 0 ; if ( $0 == "" ) next ; }
-		pastBrief && $0 == "## Your sandbox" { exit ; }
-		pastBrief { heldLine[++heldCount] = $0 ; }
-		END { if ( heldCount > 0 && heldLine[heldCount] == "" ) heldCount-- ; for ( lineAt = 1 ; lineAt <= heldCount ; lineAt++ ) print heldLine[lineAt] ; }
-	' "$1"
+	awk -f "$rigTest/manager/AgentsManagerSpawnMemberPrompt.awk" "$1"
 }
 rigItemNamed(){ ## item name -- whether it is named as a dispatch item of the spawn proxy
 	case "$1" in

@@ -194,7 +194,7 @@ rigAssert "a board item named only in the tooling's block ahead of the brief is 
 rigBrief="RIG-TASK-TEXT"
 
 echo "-- the wire's Agent declaration carries the argument, so a caller can pass it --"
-for rigWire in "$rigHere"/*/AgentsOpenAiChatWire.sh ; do break ; done
+for rigWire in "$rigHere"/*/AgentsHarnessTools.json ; do break ; done
 rigDeclaration="$( awk '/\{"type":"function","function":\{"name":"Agent",/ { print ; exit ; }' "$rigWire" )"
 [ -n "$rigDeclaration" ] || rigRefuse "the wire declares no Agent tool, so the served schema was not measured"
 rigAssert "the Agent declaration is reached, and its arguments carry tracked_item beside session_id" \

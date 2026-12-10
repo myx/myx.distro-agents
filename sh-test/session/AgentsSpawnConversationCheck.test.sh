@@ -195,7 +195,7 @@ echo "-- the harness Agent tool passes conversation --"
 rigOut="$( rigAgent '{"agent":"keeper-myx","prompt":"RIG-AGENT-TASK","conversation":"DRIGCONV:100.000001"}' )"
 rigAssert "the Agent spawn's brief names the thread"      "$( grep -c -x 'conversation_thread_ts: DRIGCONV:100.000001' "$rigTmp/brief" 2>/dev/null )" 1
 rigAssert "the Agent tool declares conversation" \
-	"$( LC_ALL=C grep -F '"name":"Agent"' "$rigHere/harness/AgentsOpenAiChatWire.sh" | grep -c -F '"conversation":{"type":"string"' )" 1
+	"$( LC_ALL=C grep -F '"name":"Agent"' "$rigHere/harness/AgentsHarnessTools.json" | grep -c -F '"conversation":{"type":"string"' )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ SPAWN CONVERSATION CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

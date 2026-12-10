@@ -171,7 +171,7 @@ rigEnv=( MDAT_SPAWN_AGENT=keeper-myx MDAT_SPAWN_SESSION_ID=rig-child-sf )
 rigTool "$rigTmp/h1d" SubagentHandback '{"outcome":"never posted"}'
 rigEnv=()
 rm -f "$rigTmp/post-exits"
-rigAssert "a failed Slack send moves nothing"              "$( LC_ALL=C grep -c '^The send failed (rc=[0-9]*) and nothing was posted\.' "$rigTmp/h1d" ):$( LC_ALL=C awk '/^The send failed \(rc=/ { print substr( lineBefore, 1, 6 ) ; exit ; } { lineBefore = $0 ; }' "$rigTmp/h1d" ):$( rigLoc dispatch-20261008T1200Z-sf ):$( rigDecisions "$rigData/board/running/dispatch-20261008T1200Z-sf.md" 'handback:' )" 1:ERROR::running:0
+rigAssert "a failed Slack send moves nothing"              "$( LC_ALL=C grep -c '^The send failed (rc=[0-9]*) and nothing was posted\.' "$rigTmp/h1d" ):$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/board/AgentsReviewFlowSendFailedAfter.awk" "$rigTmp/h1d" ):$( rigLoc dispatch-20261008T1200Z-sf ):$( rigDecisions "$rigData/board/running/dispatch-20261008T1200Z-sf.md" 'handback:' )" 1:ERROR::running:0
 
 printf '%s ' "$( date +%s )" ; echo "-- 1c. a rejected verify is re-armed to its build routine --"
 rigItem review dispatch-20261008T1200Z-rejv "" 'handler-routine: magic-coordinator.verify.routine.md
@@ -805,13 +805,7 @@ rigProcSignal TERM "$rigPart3Pid" "$rigPart4Pid" || :
 ## A stop ends all the run started, but never another spawn's process nor its waiter. The stand-in below carries both.
 rigKidsLeft=40
 rm -f "$rigTmp/kids.tool" "$rigTmp/kids.deep" "$rigTmp/kids.super" "$rigTmp/kids.other"
-bash -c '
-	bash -c "sleep 300 > /dev/null 2>&1 < /dev/null & echo \$! > \"\$1\" ; wait" rig-tool "$1.deep" > /dev/null 2>&1 < /dev/null &
-	echo "$!" > "$1.tool"
-	bash -c "sleep 300 > /dev/null 2>&1 < /dev/null & echo \$! > \"\$1\" ; wait" rig-super "$1.other" > /dev/null 2>&1 < /dev/null &
-	echo "$!" > "$1.super"
-	wait
-' rig-kids "$rigTmp/kids" > /dev/null 2>&1 < /dev/null &
+bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/review-flow-check.kids.stub.sh" "$rigTmp/kids" > /dev/null 2>&1 < /dev/null &
 rigKidsPid=$!
 rigLivePids="$rigLivePids $!" ; rigProcNote "$!"
 disown "$!" 2> /dev/null || :

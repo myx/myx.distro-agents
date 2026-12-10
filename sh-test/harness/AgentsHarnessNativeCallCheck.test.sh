@@ -495,7 +495,7 @@ if [ "$rigFails" -ne 0 ] ; then
 	echo "⛔ NATIVE CALL CHECK FAILED: $rigFails assertion(s)" >&2
 	echo "  warn: a rerouted tool does not yet answer a call in the native client's names and semantics" >&2
 	echo "  fix:  the tool's arm and body in sh-lib/harness/AgentsUniversalHarness.sh, its declaration in" >&2
-	echo "        sh-lib/harness/AgentsOpenAiChatWire.sh -- or take the tool off the reroute list; never the assertion" >&2
+	echo "        sh-lib/harness/AgentsHarnessTools.json -- or take the tool off the reroute list; never the assertion" >&2
 	exit 1
 fi
 echo "HARNESS_NATIVE_CALL: OK (every rerouted tool answers native names and semantics, served)"

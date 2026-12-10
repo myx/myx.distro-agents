@@ -42,10 +42,10 @@ AgentsReviewWaitLimit(){
 
 ## One Decisions line on the item and one transcript line of the session that works it; never fails its caller.
 AgentsReviewRecord(){ ## who, item name, decisions kind, text, transcript event, spawn id (empty: the item's own)
-	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	local recWho="${1:-unknown}" recItem="${2%.md}" recKind="$3" recText="$4" recEvent="$5" recSpawn="${6:-}" recPath
-	if [ -z "$recSpawn" ] && recPath="$( AgentsToolsDecisionsItemPath "$recItem" )" ; then
-		recSpawn="$( AgentsToolsDecisionsField "$recPath" spawn-id )"
+	if [ -z "$recSpawn" ] ; then
+		type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+		! recPath="$( AgentsToolsDecisionsItemPath "$recItem" )" || recSpawn="$( AgentsToolsDecisionsField "$recPath" spawn-id )"
 	fi
 	AgentsReviewTools --intern-op-decisions-append "$recWho" "$recItem" --kind "$recKind" --text "$recText" \
 		--source "${recSpawn:-no-session}" --context "${MDSC_CMD:-review}" > /dev/null 2>&1 \
@@ -419,17 +419,17 @@ AgentsReviewItemsForRoutine(){ ## routine short name, e.g. advance; the member w
 			type AgentsToolsRunRouteAvailable > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
 			type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 			AgentsSessionRunRecordInto rfRecord "$rfSpawn" || :
-			[ -n "$rfParent" ] || [ -z "$rfRecord" ] || rfParent="$( AgentsToolsFrontmatterKey "$rfRecord" "$agentsRunRouteField" )"
+			[ -n "$rfParent" ] || [ -z "$rfRecord" ] || AgentsToolsFrontmatterKeyInto rfParent "$rfRecord" "$agentsRunRouteField"
 			rfMember=""
 			case "$rfParent" in
 				''|none)
 					rfParent=""
-					[ -z "$rfRecord" ] || rfParent="$( AgentsToolsFrontmatterKey "$rfRecord" parent-session-id )"
-					[ -z "$rfRecord" ] || rfMember="$( AgentsToolsFrontmatterKey "$rfRecord" parent-member )"
+					[ -z "$rfRecord" ] || AgentsToolsFrontmatterKeyInto rfParent "$rfRecord" parent-session-id
+					[ -z "$rfRecord" ] || AgentsToolsFrontmatterKeyInto rfMember "$rfRecord" parent-member
 				;;
 				*:*) rfMember="${rfParent#*:}" ; rfParent="${rfParent%%:*}" ;;
 			esac
-			[ -n "$rfMember" ] || [ -z "$rfRecord" ] || rfMember="$( AgentsToolsFrontmatterKey "$rfRecord" parent-member )"
+			[ -n "$rfMember" ] || [ -z "$rfRecord" ] || AgentsToolsFrontmatterKeyInto rfMember "$rfRecord" parent-member
 			case "$rfParent" in
 				'') ;;
 				*)
@@ -472,7 +472,7 @@ AgentsReviewItemsForRoutine(){ ## routine short name, e.g. advance; the member w
 
 ## The thread a handback to session-parent goes to, never a tracking thread; rc 1 for none.
 AgentsToolsSpawnParentThread(){ ## parent session id, this spawn's own id
-	local ptParent="$1" ptOwn="$2" ptRecord ptThread="" ptBest="" ptBestRecord="" ptTrack="" ptSession="" ptOne
+	local ptParent="$1" ptOwn="$2" ptRecord ptThread="" ptBest="" ptBestRecord="" ptTrack="" ptSession="" ptOne ptOwner ptStatus ptAgentless
 	case "$ptParent" in ''|none|*/*|.|..) return 1 ;; esac
 	[ -n "${MMDAPP:-}" ] || return 1
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
@@ -496,11 +496,14 @@ AgentsToolsSpawnParentThread(){ ## parent session id, this spawn's own id
 	for ptRecord in $( AgentsToolsSpawnedStartedRecords 2> /dev/null ) ; do
 		[ -f "$ptRecord" ] || continue
 		case "${ptRecord##*/}" in "$ptOwn.spawn.md") continue ;; esac
-		[ "$( AgentsToolsFrontmatterKey "$ptRecord" owner )" = magic-coordinator ] || continue
-		[ "$( AgentsToolsFrontmatterKey "$ptRecord" status )" = spawn-started ] || continue
+		AgentsToolsFrontmatterKeyInto ptOwner "$ptRecord" owner
+		[ "$ptOwner" = magic-coordinator ] || continue
+		AgentsToolsFrontmatterKeyInto ptStatus "$ptRecord" status
+		[ "$ptStatus" = spawn-started ] || continue
 		## An agent-less parent owned as the coordinator is no run of it.
-		[ "$( AgentsToolsFrontmatterKey "$ptRecord" agent-less )" != true ] || continue
-		ptThread="$( AgentsToolsFrontmatterKey "$ptRecord" session-thread )"
+		AgentsToolsFrontmatterKeyInto ptAgentless "$ptRecord" agent-less
+		[ "$ptAgentless" != true ] || continue
+		AgentsToolsFrontmatterKeyInto ptThread "$ptRecord" session-thread
 		AgentsToolsSpawnConversationThreadValid "$ptThread" || continue
 		! AgentsToolsEventTrackThreadIs "$ptThread" "$ptTrack" || continue
 		if [ -z "$ptBestRecord" ] || [ "$ptRecord" -nt "$ptBestRecord" ] ; then
@@ -514,9 +517,9 @@ AgentsToolsSpawnParentThread(){ ## parent session id, this spawn's own id
 
 ## `expired` or the seconds left for a session whose item waits in review; rc 1 where the limit does not run.
 AgentsReviewWaitLeft(){ ## spawn id
-	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	local leftItem leftPath leftState leftSince leftLimit leftNow leftRecord leftSession="" leftHold="" leftAnswer=""
 	leftItem="$( AgentsReviewItemOfSession "$1" )" || return 1
+	type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
 	leftPath="$( AgentsToolsDecisionsItemPath "$leftItem" )" || return 1
 	leftState="${leftPath%/*}"
 	[ "${leftState##*/}" = review ] || return 1
@@ -563,10 +566,7 @@ AgentsReviewPromptFill(){ ## want (post|reactions|block), block `<Section>/<head
 
 ## The verdict's text: what follows the word, then each clarification, joined by ` / `.
 AgentsReviewPromptText(){ ## thread verdict output
-	printf '%s\n' "$1" | LC_ALL=C awk -F'\t' '
-		NR == 1 { restAt = index( $1, " -- " ) ; if ( restAt > 0 ) { textAll = substr( $1, restAt + 4 ) ; } next ; }
-		$1 == "CLARIFY" { textOne = $0 ; sub( /^CLARIFY\t[^\t]*\t[^\t]*\t/, "", textOne ) ; textAll = textAll ( textAll == "" ? "" : " / " ) textOne ; }
-		END { if ( textAll != "" ) { print textAll ; } ; }'
+	printf '%s\n' "$1" | LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsReviewPromptText.awk"
 }
 
 ## Withdraws an open review prompt and closes its post; best effort after the record is closed.
@@ -652,7 +652,7 @@ AgentsReviewPromptVerdict(){ ## record file, pending id, verdict (accept|return|
 
 ## A closing executor dismisses the runs it brought in, and says so once in the session thread.
 AgentsReviewChildrenDismiss(){ ## the closing run's record path, the member closing
-	local chRecord="$1" chBy="$2" chParent chChilds="" chChild chOwn chSeen=0 chKept=0 chThread=""
+	local chRecord="$1" chBy="$2" chParent chChilds="" chChild chOwn chSeen=0 chKept=0 chThread="" chStatus
 	[ -n "$chRecord" ] && [ -f "$chRecord" ] || return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	chParent="$( AgentsToolsFrontmatterKey "$chRecord" spawn-id )"
@@ -669,7 +669,8 @@ AgentsReviewChildrenDismiss(){ ## the closing run's record path, the member clos
 		[ -n "$chChild" ] && [ -f "$chChild" ] || continue
 		chOwn="${chChild##*/}" ; chOwn="${chOwn%.spawn.md}"
 		[ "$chOwn" != "$chParent" ] || continue
-		[ "$( AgentsToolsFrontmatterKey "$chChild" status )" = spawn-started ] || continue
+		AgentsToolsFrontmatterKeyInto chStatus "$chChild" status
+		[ "$chStatus" = spawn-started ] || continue
 		chSeen=$(( chSeen + 1 ))
 		type AgentsToolsRunDismiss > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
 		if AgentsToolsRunDismiss "$chOwn" "tooling (the close of $chParent)" > /dev/null ; then
@@ -715,19 +716,7 @@ AgentsReviewReworkHandlerOps(){ ## item path, item name
 	type AgentsToolsSpawnedAllRecordsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	AgentsToolsSpawnedAllRecordsInto reworkPaths
 	## one awk reads the front matter of every record that names the item: the newest producer wins
-	reworkProducer="$( grep -l -F "Board item $reworkItem" ${reworkPaths[@]+"${reworkPaths[@]}"} /dev/null 2> /dev/null | LC_ALL=C awk '
-		{
-			recordPath = $0 ; startedAt = "" ; routineName = "" ; lineAt = 0 ;
-			while ( ( getline recordLine < recordPath ) > 0 ) {
-				if ( ++lineAt > 1 && recordLine == "---" ) { break ; }
-				if ( index( recordLine, "started-at: " ) == 1 ) { startedAt = substr( recordLine, 13 ) ; }
-				if ( index( recordLine, "routine: " ) == 1 ) { routineName = substr( recordLine, 10 ) ; }
-			}
-			close( recordPath ) ;
-			if ( startedAt == "" || routineName == "" || routineName ~ /[.]verify[.]routine[.]md$/ ) { next ; }
-			if ( ( startedAt "\t" routineName ) > newestRow ) { newestRow = startedAt "\t" routineName ; newestRoutine = routineName ; }
-		}
-		END { print newestRoutine ; }' )"
+	reworkProducer="$( grep -l -F "Board item $reworkItem" ${reworkPaths[@]+"${reworkPaths[@]}"} /dev/null 2> /dev/null | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsReviewProducer.awk" )"
 	if [ -n "$reworkProducer" ] ; then
 		printf -- '--header:upsert:handler-routine:%s\n' "$reworkProducer"
 	else
@@ -819,36 +808,7 @@ AgentsReviewOp(){ ## verb, who, item, new item, text, reason, session id, dismis
 						echo "$MDSC_CMD: ⛔ ERROR: ${opItem%.md} was not accepted: it carries no review-since-epoch, the stamp of the review cycle its reads must be dated inside. Every move into review writes that stamp, so no cycle of this item is on record. Nothing was moved." >&2
 						return 1
 					fi
-					opReads="$( MDAT_READ_SINCE="$opSinceKey" MDAT_READ_MARKER="<!-- decisions-of: ${opItem%.md} -->" LC_ALL=C awk "$agentsDecisionsOwnAwk"'
-						## The records own UTC stamp as one sortable number, the minute being its finest part.
-						function stampKey( decisionLine,    stampText ) {
-							stampText = decisionLine ; sub( /^- /, "", stampText ) ; sub( / .*/, "", stampText ) ;
-							if ( stampText !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]Z$/ ) { return 0 ; }
-							return ( substr( stampText, 1, 4 ) substr( stampText, 6, 2 ) substr( stampText, 9, 2 ) substr( stampText, 12, 2 ) substr( stampText, 15, 2 ) ) + 0 ;
-						}
-						{ line[NR] = $0 ; }
-						END {
-							sinceKey = ENVIRON["MDAT_READ_SINCE"] + 0 ;
-							sectionAt = decisionsOwn( NR, ENVIRON["MDAT_READ_MARKER"] ) ;
-							if ( ! sectionAt ) { print "the conventions read and the code read" ; exit ; }
-							sectionEnd = decisionsEnd( NR, sectionAt ) ;
-							## The floor is the cycle start or a later return.
-							for ( scanAt = sectionAt + 1 ; scanAt <= sectionEnd ; scanAt++ ) {
-								if ( line[scanAt] !~ /^- [^ ]+ [^ ]+ verdict: returned: / ) { continue ; }
-								returnKey = stampKey( line[scanAt] ) ;
-								if ( returnKey > sinceKey ) { sinceKey = returnKey ; }
-							}
-							for ( scanAt = sectionAt + 1 ; scanAt <= sectionEnd ; scanAt++ ) {
-								if ( line[scanAt] !~ /^- [^ ]+ [^ ]+ review: (conventions|code): / ) { continue ; }
-								if ( stampKey( line[scanAt] ) < sinceKey ) { continue ; }
-								readName = line[scanAt] ; sub( /^- [^ ]+ [^ ]+ review: /, "", readName ) ; sub( /:.*/, "", readName ) ;
-								givenReads[readName] = 1 ;
-							}
-							owedText = ( givenReads["conventions"] ? "" : "the conventions read" ) ;
-							if ( ! givenReads["code"] ) { owedText = owedText ( owedText == "" ? "" : " and " ) "the code read" ; }
-							if ( owedText != "" ) { print owedText ; }
-						}
-					' "$opPath" )"
+					opReads="$( MDAT_READ_SINCE="$opSinceKey" MDAT_READ_MARKER="<!-- decisions-of: ${opItem%.md} -->" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsOwn.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsReadsOwed.awk" "$opPath" )"
 					[ -z "$opReads" ] || {
 						echo "$MDSC_CMD: ⛔ ERROR: ${opItem%.md} was not accepted: it is still owed $opReads. An accept needs both reads on the item, each its own review line naming the member and its session, given since its review began. Record one with DistroAgentsItems.fn.sh --record-review-read --team-member <team-member> ${opItem%.md} --read conventions|code. Nothing was moved." >&2
 						return 1

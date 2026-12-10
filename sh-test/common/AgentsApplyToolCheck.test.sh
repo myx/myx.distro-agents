@@ -3,6 +3,7 @@
 ## apply, and the faults the tool refuses. Each scenario runs the operation in its own bash, on a rig whose repository is
 ## OUTSIDE the workspace it runs in, one repository per call. Nothing touches a real tree; the lock lives under the rig.
 ## A file on live keeps its own mode through an apply: an executable one stays executable though its scratch copy lost the bit.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigFn="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTesting.fn.sh"

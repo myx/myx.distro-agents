@@ -136,7 +136,7 @@ AgentsHarnessTruncateArg(){
 
 ## A DISMISSED goes into the session chat before it is posted, with both runs, so it is told from one's own; never fails.
 AgentsHarnessDismissalChatRecord(){
-	local chatTo chatSession chatName chatMine chatTheirs chatRecord chatWhere
+	local chatTo chatSession chatName chatMine chatTheirs chatRecord chatWhere chatOwner chatStatus
 	chatSession="${MDAT_SESSION_ID:-}"
 	chatTo="${harnessArgV_address_to:-}"
 	[ -n "$chatSession" ] && [ -n "$chatTo" ] || return 0
@@ -146,11 +146,13 @@ AgentsHarnessDismissalChatRecord(){
 		chatTheirs="none"
 		## The session's records from the kept per-session list (AgentsTools.StartedRecords.include), never every record on a dismissal.
 		type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
-		type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+		type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 		for chatRecord in $( AgentsToolsSpawnedSessionRecords "$chatSession" own 2> /dev/null ) ; do
 			[ -f "$chatRecord" ] || continue
-			[ "$( AgentsToolsFrontmatterKey "$chatRecord" owner )" = "$chatName" ] || continue
-			[ "$( AgentsToolsFrontmatterKey "$chatRecord" status )" = spawn-started ] || continue
+			AgentsToolsFrontmatterKeyInto chatOwner "$chatRecord" owner
+			[ "$chatOwner" = "$chatName" ] || continue
+			AgentsToolsFrontmatterKeyInto chatStatus "$chatRecord" status
+			[ "$chatStatus" = spawn-started ] || continue
 			chatTheirs="${chatRecord##*/}" ; chatTheirs="${chatTheirs%.spawn.md}"
 		done
 		type AgentsToolsSessionChatAppend > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionChat.include"
@@ -459,7 +461,7 @@ AgentsHarnessArmNote(){ ## tool name, arguments JSON, result -- records the armi
 			if [ "$( AgentsToolsBatchArg "$noteCalls" "calls.$noteAt.tool" )" = Skill ] ; then
 				case "$3" in
 					'{'*) noteText="" ; [ "$( AgentsToolsBatchArg "$3" "entries.$noteAt.status" )" != ok ] || noteText="$( AgentsToolsBatchArg "$3" "entries.$noteAt.result" )" ;;
-					*) noteText="$( printf '%s\n' "$3" | awk -v wantEntry="$(( noteAt + 1 ))" '/^BATCH-ENTRY: / { inEntry = ( $2 == wantEntry && $4 == "ok" ) ; next ; } /^BATCH-RESULT: / { inEntry = 0 ; } inEntry' )" ;;
+					*) noteText="$( printf '%s\n' "$3" | LC_ALL=C awk -v wantEntry="$(( noteAt + 1 ))" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatchEntryText.awk" )" ;;
 				esac
 				[ -z "$noteText" ] || AgentsHarnessArmNote Skill "$( AgentsToolsBatchArg "$noteCalls" "calls.$noteAt.arguments" raw )" "$noteText"
 			fi
@@ -478,10 +480,7 @@ AgentsHarnessArmNote(){ ## tool name, arguments JSON, result -- records the armi
 	case "$3" in ERROR:*|'') return 0 ;; esac
 	## Arming waits until the recorded read ranges cover the file whole; a read with no footer is the whole file.
 	local armRange
-	armRange="$( printf '%s\n' "$3" | LC_ALL=C awk '
-		/^\.\.\. read [0-9]+ line\(s\) from line [0-9]+; the file has [0-9]+ lines \.\.\.$/ { shownCount = $3 ; fromLine = $7 ; sub( /;$/, "", fromLine ) ; totalLines = $11 ; footerSeen = 1 ; }
-		END { if ( ! footerSeen ) { print "whole" ; } else if ( shownCount > 0 ) { print fromLine " " ( fromLine + shownCount - 1 ) " " totalLines ; } ; }
-	' )"
+	armRange="$( printf '%s\n' "$3" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReadFooterRange.awk" )"
 	[ -z "$armMerged" ] || [ "$armRange" = "whole" ] || return 0
 	case "$armRange" in
 		'') return 0 ;;
@@ -489,10 +488,7 @@ AgentsHarnessArmNote(){ ## tool name, arguments JSON, result -- records the armi
 		*) harnessArmRanges="$harnessArmRanges${harnessArmRanges:+$'\n'}$armRange" ;;
 	esac
 	[ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || printf '%s\n' "$harnessArmRanges" > "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.armed-ranges" 2>/dev/null || :
-	[ "$harnessArmRanges" = "whole" ] || [ -n "$( printf '%s\n' "$harnessArmRanges" | LC_ALL=C sort -n -k1,1 | awk '
-		{ if ( $3 > totalLines ) { totalLines = $3 ; } ; if ( $1 <= reachLine + 1 ) { if ( $2 > reachLine ) { reachLine = $2 ; } ; } else { hasGap = 1 ; } ; }
-		END { if ( ! hasGap && totalLines > 0 && reachLine >= totalLines ) { print "covered" ; } ; }
-	' )" ] || return 0
+	[ "$harnessArmRanges" = "whole" ] || [ -n "$( printf '%s\n' "$harnessArmRanges" | LC_ALL=C sort -n -k1,1 | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessReadRangesCovered.awk" )" ] || return 0
 	harnessArmedAt="$( date +"%Y-%m-%d %H:%M %z" )"
 	[ -z "${MDAT_SPAWN_SANDBOX_ROOT:-}" ] || [ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || printf '%s\n' "$harnessArmedAt" > "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.armed" 2>/dev/null || :
 }
@@ -658,22 +654,22 @@ AgentsHarnessRunTool(){ ## tool name, arguments JSON -- sets harnessResult
 	case "$taskName" in
 		mcp__*|''|*[!A-Za-z0-9_]*) ;;
 		*)
-			## The names are cached, the wire's path first: built again where the cache is missing, of another origin, or older than a file it comes from.
+			## The names are cached, the declarations' path first: built again where the cache is missing, of another origin, or older than a file it comes from.
 			if [ -z "$harnessToolArgsRead" ] ; then
 				[ -z "${MMDAPP:-}" ] || [ ! -f "$MMDAPP/.local/temp/mdat-harness-tool-args" ] || { IFS= read -r taskCacheFrom < "$MMDAPP/.local/temp/mdat-harness-tool-args" ; } 2> /dev/null || :
-				if [ "$taskCacheFrom" = "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" ] && [ ! "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" -nt "$MMDAPP/.local/temp/mdat-harness-tool-args" ] \
+				if [ "$taskCacheFrom" = "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" ] && [ ! "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" -nt "$MMDAPP/.local/temp/mdat-harness-tool-args" ] \
 					&& [ ! "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTaskArgsFill.awk" -nt "$MMDAPP/.local/temp/mdat-harness-tool-args" ] && [ ! "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolArgNames.awk" -nt "$MMDAPP/.local/temp/mdat-harness-tool-args" ] ; then
 					AgentsHarnessArgDeclaredRows < "$MMDAPP/.local/temp/mdat-harness-tool-args"
 				else
-					taskRows="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTaskArgsFill.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolArgNames.awk" )"
+					taskRows="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTaskArgsFill.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessToolArgNames.awk" )"
 					AgentsHarnessArgDeclaredRows <<< "$taskRows"
 					if [ -n "$harnessToolArgsRead" ] && [ -n "${MMDAPP:-}" ] && mkdir -p "$MMDAPP/.local/temp" 2> /dev/null && taskCacheTemp="$( mktemp "$MMDAPP/.local/temp/mdat-harness-tool-args.XXXXXX" 2> /dev/null )" ; then
-						printf '%s\n%s\n' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" "$taskRows" > "$taskCacheTemp" && mv -f "$taskCacheTemp" "$MMDAPP/.local/temp/mdat-harness-tool-args" || rm -f "$taskCacheTemp"
+						printf '%s\n%s\n' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" "$taskRows" > "$taskCacheTemp" && mv -f "$taskCacheTemp" "$MMDAPP/.local/temp/mdat-harness-tool-args" || rm -f "$taskCacheTemp"
 					fi
 				fi
 			fi
 			if [ -z "$harnessToolArgsRead" ] ; then
-				harnessResult="ERROR: the parameters the harness tools declare could not be read from AgentsOpenAiChatWire.sh, so $taskName was not run. Nothing was done."
+				harnessResult="ERROR: the parameters the harness tools declare could not be read from AgentsHarnessTools.json, so $taskName was not run. Nothing was done."
 				return 0
 			fi
 			taskDeclared="harnessToolArgs_$taskName" ; taskDeclared="${!taskDeclared:-}"

@@ -2,6 +2,7 @@
 ## Behavioural check on ProposeApprove through --intern-tool: its two posts, the answer emoji on the root, comments and changes,
 ## the verdict by click or word, the corrections that post nothing, discard, the item's Decisions and the declaration.
 ## Offline: a Slack-shaped fake curl is first on PATH, and every scenario runs in its own workspace.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -81,7 +82,7 @@ rigRecordCount(){
 	printf '%s' "$recordCount"
 }
 rigRecordField(){ ## field
-	LC_ALL=C awk -v wantKey="$1" '$0 == "---" { if ( ++dashCount == 2 ) { exit ; } next ; } dashCount == 1 && index( $0, wantKey ": " ) == 1 { print substr( $0, length( wantKey ) + 3 ) ; hasKey = 1 ; exit ; } END { if ( ! hasKey ) { print "none" ; } ; }' "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
+	LC_ALL=C awk -v wantKey="$1" -f "$rigTest/harness/AgentsHarnessProposeApproveField.awk" "$( rigRecordFile )" 2>/dev/null || printf 'no-record'
 }
 rigRecordId(){
 	local recordId
@@ -298,7 +299,7 @@ rigAssert "the root is where it is answered"           "$( rigRecordField questi
 rigAssert "the proposal reply is its live version"     "$( rigRecordField revision-ts )" "1700000001.000201"
 rigAssert "it is addressed to the human-owner"         "$( rigRecordField address-to ):$( rigRecordField addressees )" "human-owner:URIGOWNER"
 rigAssert "the record keeps the question first, then the proposal" \
-	"$( awk '/^# Question asked$/ { inBody = 1 ; next ; } inBody && inAbout { if ( ! NF ) { inAbout = 0 ; } next ; } inBody && $0 == "**📌 About**" { inAbout = 1 ; next ; } inBody && NF && $0 !~ /^#/ { print ; exit ; }' "$( rigRecordFile )" ):$( rigHolds "$( rigRecordFile )" "$rigLink" )" "$rigQuestion:yes"
+	"$( awk -f "$rigTest/harness/AgentsHarnessProposeApproveQuestion.awk" "$( rigRecordFile )" ):$( rigHolds "$( rigRecordFile )" "$rigLink" )" "$rigQuestion:yes"
 rigAssert "the comment is kept on the record"          "$( rigHolds "$( rigRecordFile )" 'What does it cost us?' )" yes
 
 echo "-- changed: the reply before is removed, the changed one posted, the root never touched --"
@@ -476,14 +477,13 @@ rigAssert "the item's Decisions keep the verdict with the link, and who gave it"
 rigAssert "the tracking item is not shown in the post: the document is what is approved" "$( grep -c -F "$rigItem" "$rigScenarioDir/post.1" "$rigScenarioDir/post.2" | LC_ALL=C tr '\n' ' ' | sed 's/[^ ]*://g' )" "0 0 "
 
 echo "-- declared and served as the other tools that ask --"
-rigWire="$( printf '%s' "$rigHere"/*/AgentsOpenAiChatWire.sh )"
+rigWire="$( printf '%s' "$rigHere"/*/AgentsHarnessTools.json )"
 rigDeclared="$( LC_ALL=C grep -F '{"type":"function","function":{"name":"ProposeApprove",' "$rigWire" )"
 rigAssert "the wire declares it once"                  "$( printf '%s\n' "$rigDeclared" | grep -c . )" 1
 for rigField in to question proposal document task_ref context level address_to as_bot pending_id revise withdraw description ; do
 	rigAssert "its declaration carries '$rigField'"       "$( printf '%s' "$rigDeclared" | grep -c -F "\"$rigField\":{\"type\":" )" 1
 done
 rigAssert "and no field of another kind"               "$( printf '%s' "$rigDeclared" | grep -c -e '"kind":{' -e '"options":{' -e '"select":{' -e '"readback":{' -e '"refusal_id":{' )" 0
-rigAssert "the tools JSON holds no apostrophe"         "$( awk -v quoteMark="'" 'index( $0, "harnessToolsJson=" quoteMark ) == 1 { inList = 1 ; next ; } inList && $0 == "]" quoteMark { exit ; } inList && index( $0, quoteMark ) { hitCount++ ; } END { print hitCount + 0 ; }' "$rigWire" )" 0
 rigAssert "the served list is rendered from it"        "$( bash "$rigHere"/*/AgentsHarnessMcpMirror.sh 2>/dev/null | grep -c -F '{"name":"ProposeApprove","description":"Put one proposal to the human-owner' )" 1
 rigAssert "declared, announced, dispatched and defined: the four sites agree" \
 	"$( LC_ALL=C awk -f "$rigTest"/*/AgentsHarnessSelfCheck.test.awk "$rigWire" <( rigHarnessCat ) > /dev/null 2>&1 ; printf '%s' "$?" )" 0

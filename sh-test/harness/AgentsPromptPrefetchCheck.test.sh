@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 ## What a spawned member is told to read is prefetched into its first message: run through the real core (MAGIC.md). Offline.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
+for rigHarness in "$rigHere"/*/AgentsUniversalHarness.sh ; do break ; done
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
@@ -155,22 +156,7 @@ rigReq(){ ## round -- the messages of that request, as sent
 }
 ## The text a tool result holds in the request that answers a call, JSON-escaped as it was sent, with the reply layer's date left out.
 rigEscapedResult(){ ## request file
-	rigReplyBare < "$1" | LC_ALL=C awk '
-		{
-			callHead = "\"tool_use_id\":\"toolu_RIG\",\"content\":\"" ;
-			headAt = index( $0, callHead ) ;
-			if ( headAt == 0 ) { next ; }
-			restText = substr( $0, headAt + length( callHead ) ) ;
-			outText = "" ;
-			for ( charAt = 1 ; charAt <= length( restText ) ; charAt++ ) {
-				oneChar = substr( restText, charAt, 1 ) ;
-				if ( oneChar == "\\" ) { outText = outText oneChar substr( restText, charAt + 1, 1 ) ; charAt++ ; continue ; }
-				if ( oneChar == "\"" ) { break ; }
-				outText = outText oneChar ;
-			}
-			print outText ;
-		}
-	'
+	rigReplyBare < "$1" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsPromptPrefetchToolResult.awk"
 }
 ## The entry the prefetch keeps for a read: the skill, the file and the sections.
 rigReadEntry(){ ## name, file, sections
@@ -416,23 +402,7 @@ rigHourly='"cache_control":{"type":"ephemeral","ttl":"1h"}'
 ## Unset: the floor's two markers ask the hour and the moving one stays plain; 5m makes all plain, 1h all hourly.
 rigAssert "unset: the floor's two markers ask the hour and the moving one stays plain"  "$( rigMarkers "$rigTtlNone/req.1" ):$( rigCount "$rigTtlNone/req.1" "$rigHourly" ):$( rigCount "$rigTtlNone/req.1" "$rigPlain" ):$( rigCount "$rigTtlNone/req.1" '"ttl"' )" 3:2:1:2
 ## Where the hour stands in the tools array, the name before it is one of the floor's own tools, never MCP's.
-case "$( LC_ALL=C awk '
-	{ bodyText = bodyText $0 ; }
-	END {
-		hourMark = "\"cache_control\":{\"type\":\"ephemeral\",\"ttl\":\"1h\"}"
-		toolsFrom = index( bodyText, "\"tools\":[" )
-		toolsStop = index( bodyText, "\"tool_choice\"" )
-		if ( toolsFrom == 0 || toolsStop == 0 || toolsStop <= toolsFrom ) { print "no-tools" ; exit ; }
-		markAt = index( substr( bodyText, toolsFrom, toolsStop - toolsFrom ), hourMark )
-		if ( markAt == 0 ) { print "no-hourly-marker" ; exit ; }
-		headText = substr( bodyText, toolsFrom, markAt - 1 )
-		nameAt = 0 ; scanAt = 1
-		while ( ( nextStep = index( substr( headText, scanAt ), "{\"name\":\"" ) ) > 0 ) { nameAt = scanAt + nextStep - 1 ; scanAt = nameAt + 1 ; }
-		if ( nameAt == 0 ) { print "no-name" ; exit ; }
-		restText = substr( headText, nameAt + 9 )
-		print substr( restText, 1, index( restText, "\"" ) - 1 )
-	}
-' "$rigTtlNone/req.1" )" in
+case "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsPromptPrefetchHourTool.awk" "$rigTtlNone/req.1" )" in
 	mcp__*|no-*|'') rigAssert "the floor's own tool carries the hour, never one the workspace's MCP server adds" wrong floor ;;
 	*) rigAssert "the floor's own tool carries the hour, never one the workspace's MCP server adds" floor floor ;;
 esac

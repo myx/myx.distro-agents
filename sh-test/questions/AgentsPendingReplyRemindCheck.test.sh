@@ -2,6 +2,7 @@
 ## Behavioural check on AgentsToolsPendingReplyRemindRun, the reminders for asks still waiting: when each stage is
 ## due, where and under which identity a reminder is posted, and who drives it (the main loop and a member's wait).
 ## Offline: a Slack-shaped fake curl is first on PATH, and each scenario has its own workspace under .local/temp.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:=$MMDAPP/.local}"
@@ -23,7 +24,7 @@ trap 'chmod -R u+rwx -- "$rigTmp" 2>/dev/null ; rigControlThreadsEnd "$rigTmp" ;
 mkdir -p "$rigTmp/bin" "$rigTmp/tmp"
 cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/pending-reply-remind-check.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
 for rigModel in claude codex ; do
-	printf '#!/bin/sh\necho "%s $*" >> "%s/model-calls"\nexit 1\n' "$rigModel" "$rigTmp" > "$rigTmp/bin/$rigModel"
+	cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/pending-reply-remind-check.model.stub.sh" "$rigTmp/bin/$rigModel" || rigRefuse "the stand-in for an agent CLI is missing from the package"
 done
 chmod +x "$rigTmp/bin/"*
 rigSavedPath="$PATH"
@@ -78,8 +79,8 @@ rigRecord(){ ## id, age seconds, address-to, extra header lines (each "key: valu
 }
 rigRemind(){ ## output name [TZ]
 	## The reminders are an in-context helper with no operation: run inside the tool's own set-up context.
-	printf '%s\n' '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyCollect.include"' \
-		'. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingReplyRemind.include"' \
+	printf '%s\n' '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PendingReplyCollect.include' \
+		'. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PendingReplyRemind.include' \
 		'AgentsToolsPendingReplyRemindRun || exit 1' \
 	| ( cd "$rigScenarioDir/ws" && env -u MDAT_DATA_ROOT -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT -u ANTHROPIC_API_KEY -u OPENAI_API_KEY \
 		TZ="${2:-$rigTz}" RIG_SCENARIO="$rigScenarioDir" MMDAPP="$rigScenarioDir/ws" MDLT_ORIGIN="$MDLT_ORIGIN" \
@@ -234,7 +235,7 @@ rigAssert "it stays open"                                  "$( rigField ask-old 
 rigAssert "both records still there"                       "$( ls "$rigScenarioDir/ws/.local/agents/pending/" | awk 'END { print NR + 0 ; }' )" 2
 
 echo "-- the main loop runs the reminders, and goes on when they fail --"
-rigRealTemplate="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/templates/spawn-brief.document.format.md"
+for rigRealTemplate in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/spawn-brief.document.format.md ; do break ; done
 [ -f "$rigRealTemplate" ] || rigRefuse "the brief template is not in the package: $rigRealTemplate"
 rigLoopScenario(){ ## name
 	rigDir="$rigTmp/loop-$1"
@@ -246,9 +247,8 @@ rigLoopScenario(){ ## name
 	printf '# rig armed\n' > "$rigDir/home/.claude/skills/magic-coordinator/magic-coordinator.armed.md"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=URIGOWNER\nSLACK_CHANNEL_EVENT_TRACK=CRIGTRACK\nSLACK_BOT_TOKEN=rig-not-a-token\nSPAWN_TIER_NORMAL=rig-cli\nSLACK_WORKSPACE_DOMAIN=rigspace\n' > "$rigDir/ws/.local/.agents/magic-team.agent.env" ; printf 'PRESET_CLI_SERVICE=rig-cli\n' > "$rigDir/ws/.local/.agents/preset-rig-cli.agent.env"
 	printf 'MAIN_LOOP_RESTART_DELAY_SECONDS=2\n' > "$rigDir/ws/.local/.agents/magic-coordinator.agent.env"
-	printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat > /dev/null\necho "start $$" >> "%s/console.log"\n' "$rigDir" > "$rigDir/ws/DistroAgentsConsole.sh"
-	printf '#!/bin/sh\ncat > /dev/null\nfor a in "$@" ; do case "$a" in @-) ;; *@/*) cat "/${a#*@/}" >> "%s/posted" ; echo >> "%s/posted" ;; esac ; done\necho "$*" >> "%s/curl.log"\nprintf %s\n' \
-		"$rigDir" "$rigDir" "$rigDir" "'{\"ok\":true,\"channel\":\"CRIG00001\",\"ts\":\"1700000001.000100\",\"message\":{\"ts\":\"1700000001.000100\"}}\n'" > "$rigDir/bin/curl"
+	cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/pending-reply-remind-check.console.stub.sh" "$rigDir/ws/DistroAgentsConsole.sh" || rigRefuse "the stand-in console is missing from the package"
+	cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/pending-reply-remind-check.loop-curl.stub.sh" "$rigDir/bin/curl" || rigRefuse "the loop's fake curl is missing from the package"
 	chmod +x "$rigDir/ws/DistroAgentsConsole.sh" "$rigDir/bin/curl"
 	rigScenarioDir="$rigDir"
 }
@@ -281,7 +281,7 @@ rigAssert "and the iteration goes on: it passes"           "$rigOneRc" 0
 rigAssert "nothing was posted"                             "$( rigHolds "$rigDir/posted" 'Still waiting' )" no
 
 ## ---- where a reminder goes, and who drives it ----
-rigHarness="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh"
+for rigHarness in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsUniversalHarness.sh ; do break ; done
 [ -f "$rigHarness" ] || rigRefuse "the harness is not at: $rigHarness"
 rigEnv=()
 ## The ts of a message posted <age> seconds ago, and of the thread it was posted into.

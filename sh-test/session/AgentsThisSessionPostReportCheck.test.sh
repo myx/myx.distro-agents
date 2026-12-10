@@ -18,7 +18,7 @@ rigPackage="$rigOrigin/myx/myx.distro-agents"
 rigHere="$rigPackage/sh-lib"
 rigFixtures="$rigPackage/sh-test/check-fixtures"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigWire="$rigHere/harness/AgentsOpenAiChatWire.sh"
+rigWire="$rigHere/harness/AgentsHarnessTools.json"
 unset MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID MDAT_SESSION_THREAD MDAT_SPAWN_AGENT MDAT_SPAWN_SANDBOX_ROOT CLAUDE_CODE_SESSION_ID harnessSessionId harnessAgent
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1

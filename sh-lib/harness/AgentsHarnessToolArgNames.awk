@@ -1,31 +1,22 @@
 #!/usr/bin/env awk
 
-# Run AFTER the field reader, on the wire adapter as AgentsHarnessTaskArgsFill.awk leaves it:
-#   LC_ALL=C awk -f AgentsHarnessTaskArgsFill.awk <wire> | LC_ALL=C awk -f AgentsHarnessJsonField.awk -f AgentsHarnessToolArgNames.awk
+# Run AFTER the field reader, on the tool declarations as AgentsHarnessTaskArgsFill.awk leaves them:
+#   LC_ALL=C awk -f AgentsHarnessTaskArgsFill.awk AgentsHarnessTools.json | LC_ALL=C awk -f AgentsHarnessJsonField.awk -f AgentsHarnessToolArgNames.awk
 # Prints one line a declared tool, its name, a TAB and its parameters, space-separated: the keys of its parameters.properties.
-# rc 1, nothing printed, when the harnessToolsJson literal is absent or does not parse.
+# rc 1, nothing printed, when the input is empty or does not parse.
 # The reader takes an object, so the array is read as the value of one key. LC_ALL=C IS REQUIRED: its offsets are bytes.
 
 BEGIN {
 	jfLibrary = 1 ;
-	namesQuote = "'" ;
 }
 
-index($0, "harnessToolsJson=" namesQuote) == 1 {
+FNR == 1 {
 	jfDocReset() ;
-	jfDocLine("{\"tools\":" substr($0, length("harnessToolsJson=" namesQuote) + 1)) ;
-	namesOn = 1 ;
+	jfDocLine("{\"tools\":" $0) ;
 	next ;
 }
 
-namesOn && $0 == "]" namesQuote {
-	jfDocLine("]}") ;
-	namesOn = 0 ;
-	namesEnded = 1 ;
-	next ;
-}
-
-namesOn {
+{
 	jfDocLine($0) ;
 }
 
@@ -39,7 +30,9 @@ function jfNodeHook(hookPath, hookType, hookValue, hookFrom, hookTo,   hookPart,
 }
 
 END {
-	if (!namesEnded || jfDocConsume() != 0) exit 1 ;
+	if (!NR) exit 1 ;
+	jfDocLine("}") ;
+	if (jfDocConsume() != 0) exit 1 ;
 	for (namesAt in namesTool) {
 		printf "%s\t%s\n", namesTool[namesAt], namesArgs[namesAt] ;
 	}

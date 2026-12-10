@@ -252,7 +252,7 @@ AgentsToolsCollectTrello(){ ## member
 		rm -rf "$trWork"
 		return 1
 	fi
-	printf '%s\n' "$trJson" | LC_ALL=C awk -v kind=trello -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCommsItems.awk" > "$trWork/blocks" 2> "$trWork/awkerr" || {
+	printf '%s\n' "$trJson" | LC_ALL=C awk -v sourceKind=trello -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCommsItems.awk" > "$trWork/blocks" 2> "$trWork/awkerr" || {
 		agentsCollectWhy="the answer of Trello was not a list of notifications"
 		rm -rf "$trWork"
 		return 1

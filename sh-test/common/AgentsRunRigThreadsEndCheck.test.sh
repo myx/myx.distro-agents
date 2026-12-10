@@ -25,7 +25,7 @@ mkdir -p "$rigHome/.agents/magic-team/suite-lanes" "$rigWs/.local/temp" "$rigTes
 ## One lane, fixed by the rig, so nothing here waits on how busy this host is.
 printf '1\n' > "$rigHome/.agents/magic-team/suite-lanes/max" && printf '1\n' > "$rigHome/.agents/magic-team/suite-lanes/count"
 ## THE RUNNER IS A ROUTER: its parts travel with it, or the rig copy finds none and runs nothing.
-cp "$rigRunner" "$rigTests/AgentsRunTests.sh" && cp "$( dirname "$rigRunner" )"/runner/*.sh "$rigTests/runner"/ && cp "$( dirname "$rigRunner" )"/check-fixtures/runner-*.py "$rigTests/check-fixtures"/ \
+cp "$rigRunner" "$rigTests/AgentsRunTests.sh" && cp "$( dirname "$rigRunner" )"/runner/* "$rigTests/runner"/ && cp "$( dirname "$rigRunner" )"/check-fixtures/runner-*.py "$rigTests/check-fixtures"/ \
 	|| rigRefuse "the runner and its parts could not be copied into the rig"
 
 rigFails=0 rigPasses=0

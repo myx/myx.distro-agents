@@ -7,7 +7,7 @@ rigTest="${rigHere%/sh-lib}/sh-test"
 rigTool="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigContacts="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsContacts.fn.sh"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigWire="$rigHere/harness/AgentsOpenAiChatWire.sh"
+rigWire="$rigHere/harness/AgentsHarnessTools.json"
 ## The posting member, the member whose session started it, and a third one.
 rigMember="rig-helper"
 rigLead="rig-lead"

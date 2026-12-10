@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 ## Who may resolve or dismiss a run's pending question, and how a refused caller escalates up the chain. Offline (MAGIC.md).
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTools="${rigHere%/sh-lib}/sh-scripts/DistroAgentsTools.fn.sh"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
+for rigHarness in "$rigHere"/*/AgentsUniversalHarness.sh ; do break ; done
 
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
@@ -20,11 +21,10 @@ rigKept=""
 trap 'rigProcGroupSignal KILL $rigKept ; chmod -R u+w "$rigTmp" 2>/dev/null ; rm -rf -- "$rigTmp"' EXIT
 mkdir -p "$rigTmp/bin" "$rigTmp/skills"
 cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-ask-check.curl.stub.sh" "$rigTmp/bin/curl" && chmod +x "$rigTmp/bin/curl" || rigRefuse "the fake curl fixture is missing from the package"
-RIG_PS_REAL="$( command -v ps )" || rigRefuse "no ps on PATH to hand the other calls to"
+rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 RIG_PS_LIST="$rigTmp/ps.list"
-export RIG_PS_REAL RIG_PS_LIST
 : > "$RIG_PS_LIST"
-printf '#!/bin/sh\ncase " $* " in\n\t*" -A "*)\n\t\tcase "$*" in\n\t\t\t*pid=*) cat "$RIG_PS_LIST" 2> /dev/null ;;\n\t\t\t*) sed '"'"'s/^[^ ]* //'"'"' "$RIG_PS_LIST" 2> /dev/null ;;\n\t\tesac\n\t\texit 0\n\t;;\nesac\nexec "$RIG_PS_REAL" "$@"\n' > "$rigTmp/bin/ps"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/manager-session-list.ps.stub.sh" "$rigTmp/bin/ps" || rigRefuse "the stand-in ps is missing from the package: sh-test/check-fixtures/manager-session-list.ps.stub.sh"
 chmod +x "$rigTmp/bin/ps"
 PATH="$rigTmp/bin:$PATH"
 export PATH
@@ -549,7 +549,7 @@ rigAssert "and a reply that names one ends it as ever" "$rigBgStatus:$( rigOf "$
 rigWaitAsk "$rigTmp/x5" rig-asks-p keeper-myx
 rigX5Pend="$rigPend" ; rigX5Req="$rigWReq" ; rigX5Pid="$rigBgPid"
 rigThreadOpen "$rigX5Req"
-rigEdited="$( rigRecordOf "$rigX5Req" )" && sed "s/^channel: .*/channel: DRIG00001/" "$rigEdited" > "$rigEdited.next" && mv -f "$rigEdited.next" "$rigEdited"
+rigEdited="$( rigRecordOf "$rigX5Req" )" && ( . "$rigHere"/*/AgentsTools.Authority.include && AgentsToolsAuthorityFieldSet "$rigEdited" channel DRIG00001 ) || rigRefuse "the channel of the request was not set"
 printf '{"ok":true,"messages":[{"ts":"1700000700.000200","user":"URIGOWNER","text":"allow-once"},{"ts":"%s","user":"URIGBOT01","text":"the ask"}],"has_more":false}\n' "$( rigOf "$rigX5Req" question-ts )" > "$rigTmp/history.json"
 rigWaitFor 40 rigToldOnce 'outside this thread'
 rigAssert "a message the owner wrote in the direct conversation outside the thread is not an answer: the wait goes on and the person is told once to reply in the thread" "$( rigAlive "$rigX5Pid" ):$( rigOf "$rigX5Req" status ):$( rigToldCount 'outside this thread' )" "alive:reply-pending:1"
@@ -611,7 +611,7 @@ echo "-- 17c. the console polls its own requests while it is open (its period re
 rigFresh(){ ## request id -- the ask made now, as it is in life (the pace of the poll goes by the age of the ask)
 	local freshFile freshTs
 	freshFile="$( rigRecordOf "$1" )" ; freshTs="$(date +%s).000100"
-	sed -e "s/^question-ts: .*/question-ts: $freshTs/" -e "s/^thread-ts: .*/thread-ts: $freshTs/" "$freshFile" > "$freshFile.next" && mv -f "$freshFile.next" "$freshFile"
+	( . "$rigHere"/*/AgentsTools.Authority.include && AgentsToolsAuthorityFieldSet "$freshFile" question-ts "$freshTs" thread-ts "$freshTs" ) || rigRefuse "the times of the request were not set"
 }
 rigAsk rig-asks-p keeper-myx question --select yes-no
 rigPollMine="$rigPend"
@@ -622,7 +622,7 @@ rigPollTeam="$rigPend"
 rigOp --manager-pending-reply-answer --id "$rigPollTeam" --answer yes --escalate-enqueue
 rigPollTeamReq="$( rigPendingId )"
 ## the second is the team's own: a request a member made, not the console
-rigEdited="$( rigRecordOf "$rigPollTeamReq" )" && sed "s/^requester: .*/requester: magic-tester/" "$rigEdited" > "$rigEdited.next" && mv -f "$rigEdited.next" "$rigEdited"
+rigEdited="$( rigRecordOf "$rigPollTeamReq" )" && ( . "$rigHere"/*/AgentsTools.Authority.include && AgentsToolsAuthorityFieldSet "$rigEdited" requester magic-tester ) || rigRefuse "the requester of the request was not set"
 rigFresh "$rigPollMineReq" ; rigFresh "$rigPollTeamReq"
 rigLaterReply(){ ## request id, the reply -- written after the ask, as it is in life
 	local laterFile laterTs laterThread
@@ -635,7 +635,7 @@ rigOp --read-pending-reply --team-member magic-coordinator --any-owner --count
 rigAssert "the count read of the console, on its period, finds its own enqueued request answered in its thread and acts on it, with no main loop and no sweep; it still prints the count alone" "$( rigOf "$rigPollMineReq" verdict ):$( rigStatus "$rigPollMine" ):$( LC_ALL=C grep -c '^[0-9][0-9]*$' "$rigTmp/op.out" ):$( LC_ALL=C grep -c . "$rigTmp/op.out" )" "allow-once:reply-received:yes:1:1"
 rigAssert "a request of the team is not touched by it: its answer stands in its thread, and it stays open with its question" "$( rigOf "$rigPollTeamReq" status ):$( rigStatus "$rigPollTeam" )" "reply-pending:reply-pending:"
 ## a request whose requester is a member, and that member's own count read: it polls nothing either (only the person at the console polls)
-rigEdited="$( rigRecordOf "$rigPollTeamReq" )" && sed "s/^requester: .*/requester: magic-tester/" "$rigEdited" > "$rigEdited.next" && mv -f "$rigEdited.next" "$rigEdited"
+rigEdited="$( rigRecordOf "$rigPollTeamReq" )" && ( . "$rigHere"/*/AgentsTools.Authority.include && AgentsToolsAuthorityFieldSet "$rigEdited" requester magic-tester ) || rigRefuse "the requester of the request was not set"
 RIG_OP_AGENT=magic-tester RIG_OP_SESSION=rig-tester rigOp --read-pending-reply --team-member magic-tester --any-owner --count
 rigAssert "a member's count read polls nothing: the answer in the thread of its own request is left to its Wait or the sweep" "$( rigOf "$rigPollTeamReq" status ):$( LC_ALL=C grep -c '^[0-9][0-9]*$' "$rigTmp/op.out" )" "reply-pending:1"
 rigCollect
@@ -668,7 +668,7 @@ unset MDAT_AUTHORITY_WAIT_READ_SECONDS MDAT_AUTHORITY_WAIT_PROGRESS_SECONDS
 
 echo "-- 12. the escalation tool states when to escalate, with its threshold, in its own description --"
 rigAssert "EscalateDecision's description: only what needs the attention of the one reported to, and the rest decided" \
-	"$( LC_ALL=C grep -o -E '"name":"EscalateDecision","description":"[^"]*"' "$rigHere"/*/AgentsOpenAiChatWire.sh | grep -c -F -- 'Escalate only a decision that needs the attention of the one you report to: one outside your brief or your authority, or one that is costly to undo. Decide anything else yourself."' )" 1
+	"$( LC_ALL=C grep -o -E '"name":"EscalateDecision","description":"[^"]*"' "$rigHere"/*/AgentsHarnessTools.json | grep -c -F -- 'Escalate only a decision that needs the attention of the one you report to: one outside your brief or your authority, or one that is costly to undo. Decide anything else yourself."' )" 1
 
 if [ "$rigFailCount" -ne 0 ] ; then
 	echo "⛔ AUTHORITY RESOLVE CHECK FAILED: $rigFailCount of $(( rigPassCount + rigFailCount )) assertion(s)" >&2 ; exit 1

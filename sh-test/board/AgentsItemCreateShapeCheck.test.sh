@@ -175,10 +175,10 @@ rigAssert "a finished note's recheck-date is untouched"    "$( cat "$rigTmp/h2.r
 
 echo "-- sweep item blocks: author and addressees --"
 printf '%s\n' '{"ok":true,"messages":[{"ts":"1.000001","user":"U1","text":":m: *_magic-coordinator_* @Magic → :k: *_rig-member_* <@U9>; <@U7>.\nbody. more"},{"ts":"1.000002","bot_id":"B1","text":"*_magic-team_* @Team → @here.\nbody"},{"ts":"1.000003","user":"U2","text":"hey <@U5> look"},{"ts":"1.000004","user":"U3","text":"<!channel> all"},{"ts":"1.000005","user":"U3","text":"plain"}]}' \
-	| COMMS_USER_HANDLES=$'U5\talice' LC_ALL=C awk -v kind=slack -v source=magic-team -v channel=CRIG -f "$rigItemsAwk" > "$rigTmp/s1"
+	| COMMS_USER_HANDLES=$'U5\talice' LC_ALL=C awk -v sourceKind=slack -v watchedName=magic-team -v channelId=CRIG -f "$rigItemsAwk" > "$rigTmp/s1"
 rigAssert "header, platform and @here forms"                "$( LC_ALL=C grep -E '^(author|addressees): ' "$rigTmp/s1" | LC_ALL=C tr '\n' '|' )" "author: magic-coordinator|addressees: rig-member, U7|author: magic-team|addressees: @here (unaddressed)|author: U2|addressees: U5 (alice)|author: U3|addressees: @here (unaddressed)|author: U3|addressees: (none stated)|"
 printf '%s\n' '{"ok":true,"messages":[{"ts":"1.000009","bot_id":"B1","text":"*_magic-team_* @Team → this conversation.\nbody"}],"has_more":false}' \
-	| LC_ALL=C awk -v kind=slack -v source=magic-team -v channel=CRIG -f "$rigItemsAwk" > "$rigTmp/s2"
+	| LC_ALL=C awk -v sourceKind=slack -v watchedName=magic-team -v channelId=CRIG -f "$rigItemsAwk" > "$rigTmp/s2"
 rigAssert "a post headed 'this conversation' names nobody, as the send writes it" "$( LC_ALL=C grep -E '^addressees: ' "$rigTmp/s2" )" "addressees: @here (unaddressed)"
 rigAssert "placed right after user:"                        "$( awk '/^user: / { userLine = NR ; } /^author: / { print ( NR == userLine + 1 ) ? "ok" : "bad" ; exit ; }' "$rigTmp/s1" )" ok
 

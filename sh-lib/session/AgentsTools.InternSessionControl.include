@@ -48,10 +48,10 @@ AgentsToolsSessionControlRepoint(){
 
 ## rc 0 `<pid> <start>` is still that process, 1 it is not, 2 it cannot be told, so such a lock is left alone.
 AgentsToolsSessionControlHolderLives(){ ## `<pid> <start>`
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local holderPid="${1%% *}" holderStart="${1#* }" holderNow
 	case "$holderPid" in ''|*[!0-9]*) return 1 ;; esac
 	[ "$holderStart" != "$1" ] && [ -n "$holderStart" ] || return 1
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	holderNow="$( printf '%s\n' "$holderPid" | AgentsToolsRunProcessesBegan )" || :
 	[ "$holderNow" != "$1" ] || return 0
 	[ -z "$holderNow" ] || return 1
@@ -141,8 +141,6 @@ AgentsToolsSessionControlPidWrite(){
 
 ## Rows of the runs of one session from its kept list, by the registry own reader and measure; no registry read, only a rows file written. rc 1 none could be made.
 AgentsToolsSessionControlRows(){ ## session id
-	type AgentsToolsRegistryMeasureRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
-	type AgentsToolsRegistryRowsEntry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 	local rowsFile rowsTracking
 	local measuredRows="" measuredDated="" measuredAny="false"
 	controlRows="" ; controlRowsNames=""
@@ -151,6 +149,8 @@ AgentsToolsSessionControlRows(){ ## session id
 	type AgentsToolsSpawnedSessionRecords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include"
 	controlRowsNames="$( AgentsToolsSpawnedSessionRecords "$1" own 2> /dev/null )" || :
 	[ -n "$controlRowsNames" ] || return 0
+	type AgentsToolsRegistryMeasureRows > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.RegistrySpawnedSessions.include"
+	type AgentsToolsRegistryRowsEntry > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include"
 	[ -d "${controlRowsFile%/*}" ] || mkdir -p "${controlRowsFile%/*}" 2> /dev/null
 	{
 		while IFS= read -r rowsFile ; do
@@ -281,7 +281,6 @@ AgentsToolsSessionControlSeconds(){ ## key, default
 
 ## Starts `--death` apart from the tick, never waited for nor signalled; kept in control/post.<run id>, so one death has one call.
 AgentsToolsSessionControlDeathStart(){ ## run id, `quiet` for a start that is not said (may be empty)
-	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	local startRun="$1" startPid="" startBegan=""
 	(
 		## A shell cannot give back a signal it inherited ignored, so the call starts through a python helper that resets them, then execs.
@@ -300,6 +299,7 @@ AgentsToolsSessionControlDeathStart(){ ## run id, `quiet` for a start that is no
 		;;
 	esac
 	disown "$startPid" 2> /dev/null || :
+	type AgentsToolsRunProcessesBegan > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcessesBegan.include"
 	startBegan="$( printf '%s\n' "$startPid" | AgentsToolsRunProcessesBegan )" || :
 	AgentsToolsSessionControlKeep "post.$startRun" "${startBegan:-$startPid}" || :
 	[ -n "${2:-}" ] || AgentsToolsSessionControlSay event "session $controlSession: the death of run $startRun: what is due about it is done by pid $startPid, apart from the tick, within ${controlPostBound}s"
@@ -308,8 +308,6 @@ AgentsToolsSessionControlDeathStart(){ ## run id, `quiet` for a start that is no
 
 ## One unsettled death at one tick, its line in deathsLine: never waits; the order of its cases is in MAGIC.md.
 AgentsToolsSessionControlDeathStep(){
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	type AgentsToolsSessionControlDeathMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlDeath.include"
 	local stepRun="${deathsLine%% *}" stepMarker stepHolder="" stepOne stepKey stepValue stepRead="" stepFailed="" stepError="" stepStamp stepRecord="" stepKeep="" stepUntil="" stepQuiet="" stepWait="" stepAsked stepStatus stepAnswer stepNot="" stepBack="" stepTries stepLives stepAskRecord
 	stepMarker="$controlDir/post.$stepRun"
 	## A call still in flight leaves the death as it is: asked first, so such a tick starts no `date`.
@@ -318,6 +316,8 @@ AgentsToolsSessionControlDeathStep(){
 		stepLives=0 ; AgentsToolsSessionControlHolderLives "$stepHolder" || stepLives=$?
 		case "$stepLives" in 0|2) return 0 ;; esac
 	fi
+	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+	type AgentsToolsSessionControlDeathMark > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlDeath.include"
 	stepStamp="$( date -u +%Y-%m-%dT%H:%M:%SZ )"
 	[ -n "$controlPostBound" ] || controlPostBound="$( AgentsToolsSessionControlSeconds SESSION_CONTROL_POST_SECONDS 120 )"
 	if [ -f "$stepMarker" ] ; then
@@ -393,7 +393,7 @@ AgentsToolsSessionControlDeathStep(){
 			while IFS= read -r stepOne ; do
 				[ "${stepOne##*/}" != "$stepRun.spawn.md" ] || { stepRecord="$stepOne" ; break ; }
 			done <<< "$controlRowsNames"
-			if [ -z "$stepRecord" ] || [ "$( AgentsToolsFrontmatterKey "$stepRecord" status )" != "spawn-started" ] ; then
+			if [ -z "$stepRecord" ] || { AgentsToolsFrontmatterKeyInto stepStatus "$stepRecord" status ; [ "$stepStatus" != "spawn-started" ] ; } ; then
 				deathsLine="$deathsLine settled=$stepStamp how=closed-elsewhere"
 				AgentsToolsSessionControlSay event "session $controlSession: the death of run $stepRun: its record was closed by another closer, which told its end -- nothing more is told or asked here"
 				return 0
@@ -408,12 +408,12 @@ AgentsToolsSessionControlDeathStep(){
 			elif [ "$( AgentsToolsSessionControlDeathCount "$deathsLine" answer )" -le "$stepTries" ] ; then
 				type AgentsToolsPendingRecordPathInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.PendingPaths.include"
 				AgentsToolsPendingRecordPathInto stepAskRecord "$stepAsked" || stepAskRecord=""
-				stepStatus="$( AgentsToolsFrontmatterKey "$stepAskRecord" status )"
+				AgentsToolsFrontmatterKeyInto stepStatus "$stepAskRecord" status
 				case "$stepStatus" in
 					reply-pending) stepQuiet="quiet" ;;
 					reply-received)
 						AgentsToolsPendingRecordPathInto stepAskRecord "$stepAsked" || stepAskRecord=""
-						stepAnswer="$( AgentsToolsFrontmatterKey "$stepAskRecord" verdict )"
+						AgentsToolsFrontmatterKeyInto stepAnswer "$stepAskRecord" verdict
 						stepAnswer="${stepAnswer%%[!a-z]*}"
 						if [ -n "$stepAnswer" ] && [[ $'\n'"$( AgentsToolsSessionControlDeathText options )" = *$'\n'"$stepAnswer:"* ]] ; then
 							deathsLine="$deathsLine answer=$stepAnswer answered=$stepStamp"
@@ -446,14 +446,15 @@ AgentsToolsSessionControlDeathStep(){
 
 ## The deaths of the session, from local facts alone; what a death is stands in MAGIC.md. controlDeadOpen: not settled.
 AgentsToolsSessionControlDeaths(){
+	local deathsWas="" deathsNow="" deathsGoneWas="" deathsGoneNow="" deathsOut="" deathsAt deathsNoted deathsRecord deathsShell deathsRole deathsLine deathsOne deathsMarkPath
+	local rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowThread rowWorkspace rowLive rowState rowRest
+	local deathsKilledBy deathsKilledAt deathsStatus
+	controlDeadOpen=0
+	[ -d "$controlDir" ] || return 0
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	type AgentsToolsSessionPauseHeld > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionPause.include"
 	type AgentsToolsRunWords > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/run/AgentsTools.RunProcesses.include"
 	type AgentsToolsSessionControlDeathClose > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlDeath.include"
-	local deathsWas="" deathsNow="" deathsGoneWas="" deathsGoneNow="" deathsOut="" deathsAt deathsNoted deathsRecord deathsShell deathsRole deathsLine deathsOne deathsMarkPath
-	local rowTracking rowSession rowParent rowHost rowOwner rowStatus rowExit rowSpawn rowAgentLog rowThread rowWorkspace rowLive rowState rowRest
-	controlDeadOpen=0
-	[ -d "$controlDir" ] || return 0
 	{ deathsWas="$( < "$controlDir/dead" )" ; } 2> /dev/null || :
 	{ deathsGoneWas="$( < "$controlDir/gone" )" ; } 2> /dev/null || :
 	deathsNow="$deathsWas"
@@ -474,7 +475,9 @@ AgentsToolsSessionControlDeaths(){
 		[ -f "$deathsRecord" ] || continue
 		deathsShell="$( AgentsToolsRunRecordedSupervisor "$deathsRecord" 2> /dev/null )" || :
 		## A run the console killed is an ordered end, not a death: its record is closed and nothing is asked.
-		if [ -n "$( AgentsToolsFrontmatterKey "$deathsRecord" killed-by )$( AgentsToolsFrontmatterKey "$deathsRecord" killed-at )" ] ; then
+		AgentsToolsFrontmatterKeyInto deathsKilledBy "$deathsRecord" killed-by
+		AgentsToolsFrontmatterKeyInto deathsKilledAt "$deathsRecord" killed-at
+		if [ -n "$deathsKilledBy$deathsKilledAt" ] ; then
 			! AgentsToolsSessionControlDeathClose "$deathsRecord" || AgentsToolsSessionControlSay event "session $controlSession: run $rowSpawn of $rowOwner was killed from the console and its record was still open: it is closed, and nothing is asked about it"
 			continue
 		fi
@@ -496,7 +499,8 @@ AgentsToolsSessionControlDeaths(){
 			! AgentsToolsSessionControlDeathClose "$deathsRecord" || AgentsToolsSessionControlSay event "session $controlSession: run $rowSpawn of $rowOwner is gone and its supervising shell outlived the closing time of ${controlClosing}s: its record is closed, and nothing is asked about it"
 			continue
 		fi
-		[ "$( AgentsToolsFrontmatterKey "$deathsRecord" status )" = "spawn-started" ] || continue
+		AgentsToolsFrontmatterKeyInto deathsStatus "$deathsRecord" status
+		[ "$deathsStatus" = "spawn-started" ] || continue
 		! AgentsToolsSpawnRuns "$rowSpawn" "$deathsRecord" || continue
 		## A parked or dismissed run ended on purpose, not a death; both folders are quoted, a workspace path may hold a space.
 		for deathsMarkPath in "$MMDAPP/.local/agents/sessions/${rowSpawn:-none}" "$MMDAPP/.local/agents/sessions/${rowSession:-${rowSpawn:-none}}" ; do
@@ -574,8 +578,10 @@ AgentsToolsSessionControlTick(){
 		[ "$controlMode" != "--run" ] || [ -s "$controlDir/takes" ] || AgentsToolsSessionControlKeep takes "$controlTakes" || :
 	fi
 	## A console request is looked for at every tick: two names are asked, nothing is read while neither stands.
-	type AgentsToolsSessionControlRequestStep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlRequest.include"
-	[ ! -e "$controlDir/request" ] && [ ! -e "$controlDir/request.taken" ] || AgentsToolsSessionControlRequestStep
+	[ ! -e "$controlDir/request" ] && [ ! -e "$controlDir/request.taken" ] || {
+		type AgentsToolsSessionControlRequestStep > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlRequest.include"
+		AgentsToolsSessionControlRequestStep
+	}
 	## The cheap tick: a kept witness still lives and the state says running, so no more is read.
 	if [ -z "$tickFull" ] ; then
 		AgentsToolsSessionControlStateRead
@@ -671,6 +677,7 @@ AgentsToolsSessionControlTick(){
 		finished)
 			tickWord="finished" ; tickReason="no run of the session is alive and every record of it is closed"
 			## A session the console killed whole says so and by whom (AgentsToolsSessionControlRequestKilled).
+			type AgentsToolsSessionControlRequestKilled > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlRequest.include"
 			! AgentsToolsSessionControlRequestKilled || tickReason="the session was killed by $controlKilled, asked $controlKilledAt: $tickReason"
 		;;
 		foreign)

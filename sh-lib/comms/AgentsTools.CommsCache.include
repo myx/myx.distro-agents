@@ -63,8 +63,6 @@ AgentsToolsCommsCacheMonthInto(){ ## variable, epoch
 	printf -v "$1" '%04d%02d' "$monthYear" "$monthNum"
 }
 
-agentsCommsMonthAwk='function monthOf(epochAt,  dayZ, eraNum, dayOfEra, yearOfEra, yearNum, dayOfYear, monthPart, monthNum) { dayZ = int(epochAt / 86400) + 719468 ; eraNum = int(dayZ / 146097) ; dayOfEra = dayZ - eraNum * 146097 ; yearOfEra = int((dayOfEra - int(dayOfEra / 1460) + int(dayOfEra / 36524) - int(dayOfEra / 146096)) / 365) ; yearNum = yearOfEra + eraNum * 400 ; dayOfYear = dayOfEra - (365 * yearOfEra + int(yearOfEra / 4) - int(yearOfEra / 100)) ; monthPart = int((5 * dayOfYear + 2) / 153) ; monthNum = monthPart + (monthPart < 10 ? 3 : -9) ; if (monthNum <= 2) { yearNum++ ; } ; return sprintf("%04d%02d", yearNum, monthNum) ; }'
-
 ## A read marks its channel of interest, `<epoch> <ttl>`, at most hourly, sooner for a shorter TTL (MAGIC.md).
 AgentsToolsCommsCacheInterest(){ ## cache folder, now, the reader's TTL (optional)
 	local interestName="${1##*/}" interestAt="" interestMark interestWas="" interestWasTtl="" interestTtl="${3:-}"
@@ -334,7 +332,7 @@ AgentsToolsCommsCachePush(){ ## cache folder, now, most (optional; 0 or none: no
 		if [ ! -f "$pushDir/.merged.txt" ] ; then
 			pushMerged="$( mktemp "$pushDir/.merge.XXXXXX" 2> /dev/null )" || :
 			if [ -n "$pushMerged" ] ; then
-				LC_ALL=C awk -v sent="$pushSent" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsOutboxCoalesce.awk" "$pushDir/outbox.pushing.txt" > "$pushMerged" 2> /dev/null \
+				LC_ALL=C awk -v pushSent="$pushSent" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsOutboxCoalesce.awk" "$pushDir/outbox.pushing.txt" > "$pushMerged" 2> /dev/null \
 					&& [ -s "$pushMerged" ] && mv -f "$pushMerged" "$pushDir/outbox.pushing.txt" 2> /dev/null || rm -f "$pushMerged"
 			fi
 			: > "$pushDir/.merged.txt" 2> /dev/null || :
@@ -572,49 +570,7 @@ AgentsToolsCommsCacheServe(){ ## cache folder, floor ts, head|nohead
 	done
 	[ "$3" != "head" ] || [ -z "$agentsCommsCacheHead" ] || printf '%s\n' "$agentsCommsCacheHead"
 	[ "${#serveFiles[@]}" != 0 ] || return 0
-	LC_ALL=C awk -v floorTs="${2:-0}" '
-		function secOf(tsText) { sub(/\..*$/, "", tsText) ; return ( tsText == "" ? 0 : tsText + 0 ) ; }
-		function fracOf(tsText) { if ( tsText !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", tsText) ; return substr(tsText "000000", 1, 6) ; }
-		function pastFloor(heldAt) { return ( secOf(heldFirst[heldAt]) > secOf(floorTs) || ( secOf(heldFirst[heldAt]) == secOf(floorTs) && fracOf(heldFirst[heldAt]) > fracOf(floorTs) ) ) ; }
-		FNR == 1 { monthDir = FILENAME ; sub(/\/[^\/]*$/, "", monthDir) ; }
-		{
-			heldCount++
-			heldLine[heldCount] = $0 ; heldDir[heldCount] = monthDir ; heldFirst[heldCount] = $1
-			heldWho[heldCount] = $0 ; sub(/^[^|]*\| /, "", heldWho[heldCount]) ; sub(/ \| .*/, "", heldWho[heldCount])
-			heldTag[heldCount] = "" ; heldText[heldCount] = ""
-			openAt = index($0, "[local: ")
-			if ( openAt > 0 ) {
-				restText = substr($0, openAt + 8) ; closeAt = index(restText, "]")
-				if ( closeAt > 0 ) {
-					heldTag[heldCount] = substr(restText, 1, closeAt - 1)
-					heldText[heldCount] = substr(restText, closeAt + 2)
-					if ( $1 ~ /^[0-9]+\.[0-9]+$/ ) { linkedTs[$1] = 1 ; }
-					if ( heldText[heldCount] != "" && ! ( heldTag[heldCount] in tagText ) ) { tagText[heldTag[heldCount]] = heldCount ; }
-				}
-			}
-		}
-		END {
-			for ( heldAt = 1 ; heldAt <= heldCount ; heldAt++ ) {
-				if ( ! pastFloor(heldAt) ) { continue ; }
-				if ( heldTag[heldAt] == "" ) { if ( heldFirst[heldAt] in linkedTs ) { continue ; } ; textAt = "" ; }
-				else {
-					if ( heldTag[heldAt] in servedTags ) { continue ; }
-					servedTags[heldTag[heldAt]] = 1
-					if ( heldText[heldAt] == "" ) { textAt = tagText[heldTag[heldAt]] ; if ( textAt == "" ) { continue ; } ; }
-					else { textAt = heldAt ; }
-				}
-				fromAt = ( textAt == "" ? heldAt : textAt )
-				if ( index(heldLine[fromAt], " [body: " heldFirst[fromAt] ".body.txt]") ) {
-					bodyPath = heldDir[fromAt] "/" heldFirst[fromAt] ".body.txt"
-					while ( ( getline bodyLine < bodyPath ) > 0 ) { print bodyLine ; }
-					close(bodyPath)
-					continue
-				}
-				if ( heldTag[heldAt] == "" || textAt == heldAt ) { outLine = heldLine[heldAt] ; }
-				else { outLine = heldFirst[heldAt] " | " heldWho[heldAt] " | [local: " heldTag[heldAt] "] " heldText[textAt] ; }
-				gsub(/\037/, "\n", outLine) ; print outLine
-			}
-	}' ${serveFiles[@]+"${serveFiles[@]}"}
+	LC_ALL=C awk -v floorTs="${2:-0}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsCacheServe.awk" ${serveFiles[@]+"${serveFiles[@]}"}
 }
 
 ## Merges a fresh read: each message once in its month, the fresh copy winning; the pointers only widen.
@@ -626,30 +582,13 @@ AgentsToolsCommsCacheMerge(){ ## cache folder, fresh read, covered from (ts), no
 	case "$mergeHead" in '## target='*) ;; *) mergeHead="" ;; esac
 	mergeRecs="$( mktemp "$1/merge.XXXXXX" 2> /dev/null )" || return 1
 	## One record per message: `<month> <ts> <line>`, continuations joined by \037.
-	LC_ALL=C awk "$agentsCommsMonthAwk"'
-		NR == 1 && /^## target=/ { next ; }
-		/^[0-9]+\.[0-9]+ \| / { if ( oneRecord != "" ) { print oneRecord ; } split($0, headWords, " ") ; oneRecord = monthOf(headWords[1] + 0) "\t" headWords[1] "\t" $0 ; next ; }
-		oneRecord != "" { oneRecord = oneRecord "\037" $0 ; }
-		END { if ( oneRecord != "" ) { print oneRecord ; } ; }' "$2" > "$mergeRecs" || { rm -f "$mergeRecs" ; return 1 ; }
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsMonthOf.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsCacheRecords.awk" "$2" > "$mergeRecs" || { rm -f "$mergeRecs" ; return 1 ; }
 	## The months of the fresh reads, one process: the month's folder is made before anything is written into it.
 	mergeMonths="$( awk -F'\t' '!seenMonth[$1]++ { print $1 ; }' "$mergeRecs" )"
 	for mergeMonth in $mergeMonths ; do [ -d "$1/$mergeMonth" ] || mkdir -p "$1/$mergeMonth" 2> /dev/null || { rm -f "$mergeRecs" ; return 1 ; } ; done
 	## Where every fresh message is newer than the newest held, each is appended and nothing is rewritten.
 	AgentsToolsCommsCacheState "$1" || :
-	if [ -n "$agentsCommsCacheNewest" ] && LC_ALL=C sort -t "$mergeTab" -k2,2n "$mergeRecs" | LC_ALL=C awk -F'\t' -v newestTs="$agentsCommsCacheNewest" -v cacheDir="$1" -v lineCap="$agentsCommsCacheLineCap" '
-		function secOf(tsText) { sub(/\..*$/, "", tsText) ; return ( tsText == "" ? 0 : tsText + 0 ) ; }
-		function fracOf(tsText) { if ( tsText !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", tsText) ; return substr(tsText "000000", 1, 6) ; }
-		olderSeen { next ; }
-		{ rowCount++ ; rowMonth[rowCount] = $1 ; rowTs[rowCount] = $2 ; rowLine[rowCount] = substr($0, length($1) + length($2) + 3) ; if ( !( secOf($2) > secOf(newestTs) || ( secOf($2) == secOf(newestTs) && fracOf($2) > fracOf(newestTs) ) ) ) { olderSeen = 1 ; } ; }
-		END {
-			if ( olderSeen ) { exit 1 ; }
-			for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) {
-				if ( rowAt > 1 && rowTs[rowAt] == rowTs[rowAt - 1] ) { continue ; }
-				outPath = cacheDir "/" rowMonth[rowAt] "/messages.txt" ; keptLine = rowLine[rowAt]
-				if ( length(keptLine) > lineCap ) { bodyPath = cacheDir "/" rowMonth[rowAt] "/" rowTs[rowAt] ".body.txt" ; wholeText = keptLine ; gsub(/\037/, "\n", wholeText) ; printf "%s\n", wholeText > bodyPath ; close(bodyPath) ; keptLine = substr(keptLine, 1, lineCap) " [body: " rowTs[rowAt] ".body.txt]" ; }
-				print keptLine >> outPath
-			}
-		}' ; then
+	if [ -n "$agentsCommsCacheNewest" ] && LC_ALL=C sort -t "$mergeTab" -k2,2n "$mergeRecs" | LC_ALL=C awk -F'\t' -v newestTs="$agentsCommsCacheNewest" -v cacheDir="$1" -v lineCap="$agentsCommsCacheLineCap" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsCacheAppend.awk" ; then
 		mergeAppended="yes"
 	fi
 	[ -z "$mergeAppended" ] || mergeMonths=""
@@ -658,35 +597,11 @@ AgentsToolsCommsCacheMerge(){ ## cache folder, fresh read, covered from (ts), no
 		## The fresh ones first, so a stable sort keeps their copy of a message both hold.
 		{
 			LC_ALL=C awk -F'\t' -v wantMonth="$mergeMonth" '$1 == wantMonth { print substr($0, length($1) + 2) ; }' "$mergeRecs"
-			[ ! -f "$1/$mergeMonth/messages.txt" ] || LC_ALL=C awk -v monthDir="$1/$mergeMonth" '{
-				keptLine = $0 ; bodyPath = monthDir "/" $1 ".body.txt"
-				if ( index(keptLine, " [body: " $1 ".body.txt]") ) { keptLine = "" ; while ( ( getline bodyLine < bodyPath ) > 0 ) { keptLine = ( keptLine == "" ? bodyLine : keptLine "\037" bodyLine ) ; } close(bodyPath) ; }
-				print $1 "\t" keptLine ; }' "$1/$mergeMonth/messages.txt"
-		} | LC_ALL=C sort -s -t "$mergeTab" -k1,1n | LC_ALL=C awk -F'\t' -v monthDir="$1/$mergeMonth" -v lineCap="$agentsCommsCacheLineCap" '
-			## A body that already holds this text is left alone: a re-merge rewrites no long message.
-			function putBody(bodyPath, wholeText,   heldText, oneLine) {
-				heldText = ""
-				while ( ( getline oneLine < bodyPath ) > 0 ) { heldText = ( heldText == "" ? oneLine : heldText "\n" oneLine ) ; }
-				close(bodyPath)
-				if ( heldText == wholeText ) { return ; }
-				printf "%s\n", wholeText > bodyPath ; close(bodyPath)
-			}
-			$1 == prevTs { next ; }
-			{
-				prevTs = $1 ; keptLine = substr($0, length($1) + 2)
-				if ( length(keptLine) > lineCap ) {
-					wholeText = keptLine ; gsub(/\037/, "\n", wholeText) ; putBody(monthDir "/" $1 ".body.txt", wholeText)
-					keptLine = substr(keptLine, 1, lineCap) " [body: " $1 ".body.txt]"
-				}
-				print keptLine
-			}' > "$mergeTmp" \
+			[ ! -f "$1/$mergeMonth/messages.txt" ] || LC_ALL=C awk -v monthDir="$1/$mergeMonth" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsCacheHeld.awk" "$1/$mergeMonth/messages.txt"
+		} | LC_ALL=C sort -s -t "$mergeTab" -k1,1n | LC_ALL=C awk -F'\t' -v monthDir="$1/$mergeMonth" -v lineCap="$agentsCommsCacheLineCap" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsCacheMonthWrite.awk" > "$mergeTmp" \
 			&& mv -f "$mergeTmp" "$1/$mergeMonth/messages.txt" || { rm -f "$mergeTmp" "$mergeRecs" ; return 1 ; }
 	done
-	mergeNewest="$( LC_ALL=C awk -F'\t' '
-		function secOf(tsText) { sub(/\..*$/, "", tsText) ; return ( tsText == "" ? 0 : tsText + 0 ) ; }
-		function fracOf(tsText) { if ( tsText !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", tsText) ; return substr(tsText "000000", 1, 6) ; }
-		{ if ( bestTs == "" || secOf($2) > secOf(bestTs) || ( secOf($2) == secOf(bestTs) && fracOf($2) > fracOf(bestTs) ) ) { bestTs = $2 ; } ; }
-		END { print bestTs ; }' "$mergeRecs" )"
+	mergeNewest="$( LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsCommsCacheNewest.awk" "$mergeRecs" )"
 	rm -f "$mergeRecs"
 	AgentsToolsCommsCacheState "$1" || :
 	case "${agentsCommsCacheFrom%%.*}" in ''|*[!0-9]*) ;; *) [ "${agentsCommsCacheFrom%%.*}" -ge "${mergeFrom%%.*}" ] || mergeFrom="$agentsCommsCacheFrom" ;; esac

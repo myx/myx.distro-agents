@@ -116,38 +116,10 @@ case "$1" in
 				fi
 				local decRevPlan="${MDAT_DECISIONS_REVIEW_PLAN:-}"
 				## An unconfirmed line: a member kind with no confirmed readback behind it, neither struck nor confirmed.
-				[ -n "$decRevPlan" ] || decRevPlan="$( MDAT_DECISIONS_MARKER="<!-- decisions-of: ${decItem%.md} -->" LC_ALL=C awk "$agentsDecisionsOwnAwk"'
-					{ docLine[NR] = $0 ; }
-					END {
-						startNo = decisionsOwn( NR, ENVIRON["MDAT_DECISIONS_MARKER"] ) ;
-						if ( ! startNo ) { exit ; }
-						lastNo = decisionsEnd( NR, startNo ) ;
-						for ( rowNo = startNo + 1 ; rowNo <= lastNo ; rowNo++ ) {
-							if ( docLine[rowNo] !~ /^- / || decisionsMarkState( docLine[rowNo] ) == "handled" || index( docLine[rowNo], "(readback " ) > 0 || index( docLine[rowNo], "(his message slack:" ) > 0 || index( docLine[rowNo], ", with " ) > 0 ) { continue ; }
-							lineKind = docLine[rowNo] ; sub( /^- [^ ]+ [^ ]+ /, "", lineKind ) ; sub( /:.*$/, "", lineKind ) ;
-							if ( lineKind != "clarification" && lineKind != "resolved" && lineKind != "dismissed" ) { continue ; }
-							## The tail is read off the line with its trailing mark taken off, so a bracket inside that mark decides nothing.
-							lineText = struckBase( docLine[rowNo] ) ;
-							tailAt = index( lineText, " (" ) ; lineTail = ( tailAt ? substr( lineText, tailAt ) : "" ) ;
-							lineAction = "prune" ; markAt = index( docLine[rowNo], " (" ) ;
-							if ( markAt && substr( docLine[rowNo], markAt ) ~ /withdrawn/ ) { lineAction = "re-ask" ; } else if ( lineTail ~ /answered by|settled/ || decisionsMarkState( docLine[rowNo] ) == "settled" ) { lineAction = "confirm" ; }
-							printf "%d\t%s\t%s\n", ++lineNumber, lineAction, struckBase( docLine[rowNo] ) ;
-						}
-					}
-				' "$decPath" )"
+				[ -n "$decRevPlan" ] || decRevPlan="$( MDAT_DECISIONS_MARKER="<!-- decisions-of: ${decItem%.md} -->" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsOwn.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsReviewPlan.awk" "$decPath" )"
 				[ -n "$decRevPlan" ] || { printf 'DECISION-REVIEW-NONE %s: no unconfirmed line on its Decisions, so nothing was asked\n' "${decItem%.md}" ; return 0 ; }
 				## The person reads each line as who, what kind, the day and its words; the exact line stays in the plan the answer applies.
-				AgentsToolsDecisionReadbackOpen "$decWho" "$decItem" review "$( printf '%s\n' "$decRevPlan" | LC_ALL=C awk -F'\t' '
-					{
-						rowLine = substr( $0, length( $1 ) + length( $2 ) + 3 ) ; split( rowLine, rowWord, " " ) ;
-						rowWho = rowWord[3] ; if ( rowWho ~ /^[UW][0-9A-Z]+$/ ) { rowWho = "a Slack reply" ; }
-						rowKind = rowWord[4] ; sub( /:$/, "", rowKind ) ;
-						rowText = rowLine ; sub( /^- [^ ]+ [^ ]+ [^ ]+ /, "", rowText ) ;
-						tailAt = index( rowText, " (" ) ; if ( tailAt ) { rowText = substr( rowText, 1, tailAt - 1 ) ; }
-						if ( length( rowText ) > 200 ) { rowText = substr( rowText, 1, 197 ) ; sub( /[\300-\377][\200-\277]*$/, "", rowText ) ; rowText = rowText "..." ; }
-						printf "%s. %s: %s, %s, %s\n> %s\n", $1, $2, rowWho, rowKind, substr( rowWord[2], 1, 10 ), rowText ;
-					}
-				' )" "$decSource" "$decWith" "$decWait" "$decRevPlan" || { set +e ; return 1 ; }
+				AgentsToolsDecisionReadbackOpen "$decWho" "$decItem" review "$( printf '%s\n' "$decRevPlan" | LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsDecisionsReviewList.awk" )" "$decSource" "$decWith" "$decWait" "$decRevPlan" || { set +e ; return 1 ; }
 				return 0
 			fi
 			## A line recorded with a party that decides the item lands at once, that party and the time its provenance; any other party is read back first, and a strike always is.

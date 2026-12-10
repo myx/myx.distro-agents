@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 set -e
 
-## AgentsHarnessToolsJsonCheck.test.sh -- the tools declaration literal is valid JSON,
+## AgentsHarnessToolsJsonCheck.test.sh -- the tool declarations file is valid JSON,
 ## and every declaration in it is reachable BY THE PARSER rather than only by a
 ## text match. Issues no request and touches no host.
 ##
 ## WHY THIS EXISTS, measured rather than supposed: a missing comma between two
-## declarations in `harnessToolsJson` passes the ENTIRE existing check pass.
-## `bash -n` is clean, because the literal is bash single-quoted and the shell
-## never parses its contents. `AgentsHarnessSelfCheck.test.awk` reports
+## declarations in AgentsHarnessTools.json passes the ENTIRE existing check pass.
+## No shell parses its contents. `AgentsHarnessSelfCheck.test.awk` reports
 ## `OK (N tools, four sites each)` and exits 0, because it matches the envelope as
 ## TEXT and does not parse. The defect then surfaces only as a 400 from the live
 ## endpoint, which the harness prints as a refused request -- so it reads as an API
@@ -44,17 +43,17 @@ set -e
 ##    no case existing, and the counts are already in hand either way.
 ##
 ## Parsed through AgentsHarnessJsonField.awk -v mode=raw|keys, which is not the read the harness
-## runs its own responses through -- a literal validated by the same code that
+## runs its own responses through -- a list validated by the same code that
 ## consumes it proves only that the two agree.
 
 checkHere="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib"
-checkWire="${1:-$checkHere/harness/AgentsOpenAiChatWire.sh}"
+checkFile="${1:-$checkHere/harness/AgentsHarnessTools.json}"
 checkSliceAwk="$checkHere/harness/AgentsHarnessJsonField.awk"
 
-if [ ! -f "$checkWire" ] ; then
+if [ ! -f "$checkFile" ] ; then
 	echo "HARNESS_TOOLS_JSON: FAIL"
-	echo "  warn: no wire adapter to read at $checkWire"
-	echo "  fix:  pass the wire adapter path, or run this from the package sh-lib"
+	echo "  warn: no tool declarations to read at $checkFile"
+	echo "  fix:  pass the declarations file, or run this from the package sh-lib"
 	exit 1
 fi
 if [ ! -f "$checkSliceAwk" ] ; then
@@ -64,23 +63,12 @@ if [ ! -f "$checkSliceAwk" ] ; then
 	exit 1
 fi
 
-## The literal, lifted out between its own opening and closing quote. The quote
-## travels as an awk variable rather than through three layers of shell quoting.
-checkToolsJson="$( LC_ALL=C awk -v q="'" '
-	index($0, "harnessToolsJson=" q) == 1 {
-		inLiteral = 1
-		print substr($0, length("harnessToolsJson=" q) + 1)
-		next ;
-	}
-	inLiteral && $0 == "]" q { print "]" ; exit ; }
-	inLiteral { print ; }
-' "$checkWire" )"
+checkToolsJson="$( < "$checkFile" )"
 
 if [ -z "$checkToolsJson" ] ; then
 	echo "HARNESS_TOOLS_JSON: FAIL"
-	echo "  warn: no harnessToolsJson literal was extracted from ${checkWire##*/} --"
-	echo "        an extraction that matched nothing must never read as a clean run"
-	echo "  fix:  check that the literal still opens with harnessToolsJson='["
+	echo "  warn: ${checkFile##*/} is empty -- an empty read must never read as a clean run"
+	echo "  fix:  re-run this workspace's own release step to restore sh-lib"
 	exit 1
 fi
 
@@ -103,7 +91,7 @@ while : ; do
 		3) break ;;
 		*)
 			echo "HARNESS_TOOLS_JSON: FAIL"
-			echo "  warn: the harnessToolsJson literal in ${checkWire##*/} is NOT VALID JSON"
+			echo "  warn: ${checkFile##*/} is NOT VALID JSON"
 			echo "        -- the parser refused it (rc=$checkRc) while reading element $checkIndex."
 			echo "        Nothing else in the check pass can see this: bash -n is clean because"
 			echo "        the literal is single-quoted, and the site check matches text without"
@@ -130,14 +118,14 @@ if [ "$checkIndex" = "0" ] ; then
 	## An empty population cannot fail, so it is a FAIL rather than a pass --
 	## the same rule AgentsHarnessSelfCheck.test.awk holds itself to.
 	echo "HARNESS_TOOLS_JSON: FAIL"
-	echo "  warn: the literal parsed but declares no tools at all"
+	echo "  warn: the file parsed but declares no tools at all"
 	echo "  fix:  check that the array still holds one object per tool"
 	exit 1
 fi
 
 ## The assertion the whole file exists for. The two directions are DIFFERENT
 ## DEFECTS and are never reported alike -- a message naming a missing comma over
-## a literal that has one too many declarations sends the reader to the wrong
+## a list that has one too many declarations sends the reader to the wrong
 ## place, which is worse than reporting the counts and stopping.
 if [ "$checkTextCount" -gt "$checkIndex" ] ; then
 	echo "HARNESS_TOOLS_JSON: FAIL"
@@ -212,12 +200,12 @@ done
 ## DeepSeek spawn started with no catalogue at all. Sourcing the wire is the reading a spawn
 ## gets, so it is asserted here, and an empty or short value is the FAIL.
 checkSourcedBytes="$(
-	bash -c '. "$1" >/dev/null 2>&1 || : ; printf "%s" "${harnessToolsJson:-}"' _ "$checkWire" 2>/dev/null
+	bash -c '. "$1" >/dev/null 2>&1 || : ; printf "%s" "${harnessToolsJson:-}"' _ "$checkFile" 2>/dev/null
 )"
 if [ -z "$checkSourcedBytes" ] ; then
 	echo "HARNESS_TOOLS_JSON: FAIL"
 	echo "  warn: the literal is valid text but the shell builds NOTHING from it. Sourcing"
-	echo "        ${checkWire##*/} leaves harnessToolsJson empty, which is what a run on this"
+	echo "        ${checkFile##*/} leaves harnessToolsJson empty, which is what a run on this"
 	echo "        wire would carry: no tools at all. An unescaped single quote inside the"
 	echo "        literal is what does this, and bash -n cannot see it."
 	echo "  fix:  remove the apostrophe from the description, or escape it as \\'"

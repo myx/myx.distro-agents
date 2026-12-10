@@ -118,11 +118,17 @@ AgentsToolsTeamDataStoreLockTake(){ ## tries, label
 		case "$takeHolder" in
 			''|*[!0-9]*)
 				## No pid this host can test: taken for one that is gone, and broken by the rename only one breaker makes.
-				AgentsToolsTeamDataStoreLockBreak "$takeLock" "$takeHolder" && continue
+				if AgentsToolsTeamDataStoreLockBreak "$takeLock" "$takeHolder" ; then
+					echo "⚠️ WARNING: ${MDSC_CMD:-the tooling}: $takeLabel: the store lock named '${takeHolder}', which is no process id this host can test, so the lock is reclaimed" >&2
+					continue
+				fi
 			;;
 			*)
 				if ! kill -0 "$takeHolder" 2> /dev/null ; then
-					AgentsToolsTeamDataStoreLockBreak "$takeLock" "$takeHolder" && continue
+					if AgentsToolsTeamDataStoreLockBreak "$takeLock" "$takeHolder" ; then
+						echo "⚠️ WARNING: ${MDSC_CMD:-the tooling}: $takeLabel: the store lock named $takeHolder, which is gone, so the lock is reclaimed" >&2
+						continue
+					fi
 				fi
 			;;
 		esac

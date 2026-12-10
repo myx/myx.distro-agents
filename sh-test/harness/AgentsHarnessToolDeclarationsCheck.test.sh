@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-## Behavioural check: the tool declarations parse the way each reader takes them (AgentsOpenAiChatWire.sh). The harness
-## sources the file, so the literal is a single-quoted shell string; the MCP mirror reads its text with awk
-## (AgentsHarnessMcpMirror.sh), which no quote can break. A quote that closes the string early, an ASCII apostrophe in a
-## description above all, breaks the harness alone, while the mirror still answers. Held:
-##   1. SOURCED: the file sources with nothing on stderr, and its declarations parse as a JSON list of tools
+## Behavioural check: the tool declarations parse the way each reader takes them (AgentsHarnessTools.json). The harness
+## wire loads the file whole, and the MCP mirror (AgentsHarnessMcpMirror.sh) renders it. Held:
+##   1. SOURCED: the wire sources with nothing on stderr, and its declarations parse as a JSON list of tools
 ##   2. MIRRORED: the mirror's answer parses too
 ##   3. THE TWO AGREE: the same tool names, in the same order
-##   4. THE CONTROL: a copy with one apostrophe written ASCII instead of ’ (U+2019) fails 1, so this check can fail
+##   4. THE CONTROL: a copy with one comma between two declarations dropped fails to parse, so this check can fail
 ##   5. THE ASK TOOLS: AskQuestion and ConfirmReadback each carry the sentence that says when not to ask
 ## Offline: nothing outside this rig's own temp folder is written.
 set -u
@@ -14,10 +12,11 @@ set -u
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigWire="$rigHere/harness/AgentsOpenAiChatWire.sh"
 rigMirror="$rigHere/harness/AgentsHarnessMcpMirror.sh"
+rigTools="$rigHere/harness/AgentsHarnessTools.json"
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1
 }
-[ -f "$rigWire" ] || rigRefuse "the tool declarations are not at the origin: $rigWire"
+[ -f "$rigWire" ] && [ -f "$rigTools" ] || rigRefuse "the wire or the tool declarations are not at the origin"
 [ -f "$rigMirror" ] || rigRefuse "the MCP mirror is not at the origin: $rigMirror"
 command -v python3 > /dev/null 2>&1 || rigRefuse "no python3 on this machine, which reads the JSON"
 mkdir -p "$MMDAPP/.local/temp" || exit 1
@@ -51,18 +50,17 @@ rigNames "$rigTmp/sourced.json" > "$rigTmp/sourced.names"
 rigAssert "they parse as a JSON list of tools" "$( grep -c -x -F broken "$rigTmp/sourced.names" || : ):$( [ "$( wc -l < "$rigTmp/sourced.names" )" -gt 0 ] && printf some || printf none )" "0:some"
 
 echo "-- 2. mirrored, as the MCP server takes it --"
-bash "$rigMirror" "$rigWire" > "$rigTmp/mirror.json" 2> "$rigTmp/mirror.err"
+bash "$rigMirror" "$rigTools" > "$rigTmp/mirror.json" 2> "$rigTmp/mirror.err"
 rigNames "$rigTmp/mirror.json" > "$rigTmp/mirror.names"
 rigAssert "the mirror's answer parses" "$( grep -c -x -F broken "$rigTmp/mirror.names" || : )" "0"
 
 echo "-- 3. the two readers agree --"
 rigAssert "the same tool names, in the same order" "$( cmp -s "$rigTmp/sourced.names" "$rigTmp/mirror.names" && printf same || printf differ )" "same"
 
-echo "-- 4. the control: one ASCII apostrophe breaks the sourced form --"
-LC_ALL=C awk 'done == 0 && index( $0, "\342\200\231" ) { sub( /\342\200\231/, "\047" ) ; done = 1 ; } { print ; }' "$rigWire" > "$rigTmp/broken-wire.sh"
-rigAssert "the copy holds one ASCII apostrophe more than the file" "$(( $( tr -cd "'" < "$rigTmp/broken-wire.sh" | wc -c ) - $( tr -cd "'" < "$rigWire" | wc -c ) ))" "1"
-rigSourced "$rigTmp/broken-wire.sh" broken
-rigAssert "the sourced copy no longer parses" "$( rigNames "$rigTmp/broken.json" | sed -n 1p )" "broken"
+echo "-- 4. the control: one dropped comma breaks the list --"
+LC_ALL=C awk 'done == 0 && /\},$/ { sub( /,$/, "" ) ; done = 1 ; } { print ; }' "$rigTools" > "$rigTmp/broken-tools.json"
+rigAssert "the copy is one byte shorter than the file" "$(( $( wc -c < "$rigTools" ) - $( wc -c < "$rigTmp/broken-tools.json" ) ))" "1"
+rigAssert "the copy no longer parses" "$( rigNames "$rigTmp/broken-tools.json" | sed -n 1p )" "broken"
 
 echo "-- 5. the two ask tools say when not to ask --"
 rigDescription(){ ## json file, tool name -- that tool's description, or the word missing

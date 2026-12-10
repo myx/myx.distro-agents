@@ -1,0 +1,2 @@
+## For AgentsEventTrackPostCheck: whether the second box's date is its own first line's time.
+/^BOX / { boxCount++ ; if ( boxCount == 2 ) { dateAt = $0 ; sub( /.*<!date\^/, "", dateAt ) ; sub( /\^.*/, "", dateAt ) ; wantLine = 1 ; } ; next ; } wantLine { lineNo = $0 ; sub( /.*file-number-0*/, "", lineNo ) ; sub( /\.md.*/, "", lineNo ) ; print ( dateAt == 1893463200 + lineNo ? "its own first line" : "not: " dateAt " for line " lineNo ) ; wantLine = 0 ; }

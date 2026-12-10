@@ -172,7 +172,8 @@ AgentsToolsTeamDataCheckoutRepairRun(){
 			set +e ; return 1
 		fi
 		set +e
-		gitOut="$( git -C "$repoRoot" fetch -q origin "$headBranch" 2>&1 )"
+		type AgentsToolsTeamDataBoundRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamDataBound.include"
+		gitOut="$( AgentsToolsTeamDataBoundRun "the fetch of origin's branch" git -C "$repoRoot" fetch -q origin "$headBranch" 2>&1 )"
 		gitRc=$?
 		set -e
 		if [ "$gitRc" -ne 0 ] ; then
@@ -270,7 +271,7 @@ AgentsToolsTeamDataCheckoutRepairRun(){
 			## come after, below.
 			set +e
 			GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=pull.rebase GIT_CONFIG_VALUE_0=false \
-				"$MYXROOT/bin/git/cloneSync.Common" --no-push "$repoRoot" "$originUrl" "$headBranch" >&2
+				AgentsToolsTeamDataBoundRun "the merge of origin's branch" "$MYXROOT/bin/git/cloneSync.Common" --no-push "$repoRoot" "$originUrl" "$headBranch" >&2
 			gitRc=$?
 			set -e
 			## cloneSync gives up on a conflict; the merge is then taken again by the tooling and settled, as the close push does
@@ -337,7 +338,7 @@ AgentsToolsTeamDataCheckoutRepairRun(){
 		local headFull="" remoteHead="" syncRc=0
 		set +e
 		GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=pull.rebase GIT_CONFIG_VALUE_0=false \
-			"$MYXROOT/bin/git/cloneSync.Common" "$repoRoot" "$originUrl" "$headBranch" >&2
+			AgentsToolsTeamDataBoundRun "the sync with origin" "$MYXROOT/bin/git/cloneSync.Common" "$repoRoot" "$originUrl" "$headBranch" >&2
 		syncRc=$?
 		set -e
 		if [ "$syncRc" -ne 0 ] ; then
@@ -346,7 +347,7 @@ AgentsToolsTeamDataCheckoutRepairRun(){
 			set +e ; return 1
 		fi
 		headFull="$( git -C "$repoRoot" rev-parse HEAD 2> /dev/null )" || :
-		remoteHead="$( git -C "$repoRoot" ls-remote origin "refs/heads/$headBranch" 2> /dev/null | awk 'NR == 1 { print $1 ; }' )" || :
+		remoteHead="$( LC_ALL=C AgentsToolsTeamDataBoundRun "the read-back of origin's branch" git -C "$repoRoot" ls-remote origin "refs/heads/$headBranch" 2> /dev/null | awk 'NR == 1 { print $1 ; }' )" || :
 		if [ -z "$headFull" ] || [ "$remoteHead" != "$headFull" ] ; then
 			echo "TEAM-DATA-NOT-PUSHED: the push reported success but origin's $headBranch reads back '${remoteHead:-<nothing>}', not $headFull"
 			echo "⛔ ERROR: $MDSC_CMD --repair-team-data-checkout: the repair was not confirmed by read-back" >&2

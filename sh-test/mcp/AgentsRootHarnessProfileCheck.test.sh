@@ -125,7 +125,7 @@ echo "-- 7. the profile is the routine's rows, and no served tool escapes it --"
 ## RootSession, AgentDispatcherTools or CheckList, which no permission row decides; every other is named by a deny-tool row of magic-coordinator.root-harness.routine, so a tool added later and left out of both fails here.
 rigRoutineFile="$MDLT_ORIGIN/myx/myx.distro-agents/skillset/magic-team/magic-coordinator/magic-coordinator.root-harness.routine.md"
 rigRows="$( sed -n 's/^access-control: //p' "$rigRoutineFile" | head -1 )"
-rigServed="$( LC_ALL=C grep -o '"function":{"name":"[A-Za-z]*"' "$rigHere/harness/AgentsOpenAiChatWire.sh" | sed 's/.*"name":"//; s/"//' ) execute"
+rigServed="$( LC_ALL=C grep -o '"function":{"name":"[A-Za-z]*"' "$rigHere/harness/AgentsHarnessTools.json" | sed 's/.*"name":"//; s/"//' ) execute"
 rigSecondary="$( ( . "$rigHere/harness/AgentsContext.FrontTable.include" ; printf '%s' "$agentsFrontSecondary" ) | LC_ALL=C tr '\n' ' ' )"
 rigFloor="$( sed -n 's/^[[:space:]]*magic-team:permissions:workspace:\*:allow-tool:\*:\([^ ]*\) \\$/\1/p' "$rigHere/../project.inf" | LC_ALL=C tr '\n' ' ' )"
 rigEscaped=""

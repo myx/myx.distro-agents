@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 ## Behavioural check on a board item’s `## Decisions` (AgentsTools.ItemDecisions.include): recording, asks and readbacks, who decides,
 ## blockers cleared, and where the section is shown first. Offline: a temp workspace and data root, no Slack.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigTool="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
-rigHarness="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh"
+for rigHarness in "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsUniversalHarness.sh ; do break ; done
 rigMember="magic-tester"
 
 rigRefuse(){
@@ -15,6 +16,7 @@ rigRefuse(){
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-temp.include.sh" || exit 1
 ## Calls here start the rig's schedule thread, a detached process: it is ended before the tree goes.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-control-threads.include.sh" || rigRefuse "the rig's fixture that ends its threads is missing from the package: sh-test/check-fixtures/rig-control-threads.include.sh"
+. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-owner-writes.include.sh" || exit 1
 rigTmp="$( rigTempDir AgentsItemDecisionsCheck )" || exit 1
 trap 'rigControlThreadsEnd "$rigTmp" ; rm -rf -- "$rigTmp"' EXIT
 rigStore="$rigTmp/ws/.local/agents/pending"
@@ -39,9 +41,9 @@ printf '%s\t%s\tsource\trig\t%s\n' "$rigTmp/ws" client-rig "$rigTmp/skills/clien
 
 rigTask="task-20261008T1200Z-rig-decisions"
 rigDispatch="dispatch-20261008T1201Z-spawn-proxy-1"
-printf -- '---\ntype: task\nowner: magic-tester\ncondition: has the human-owner answered pending reply PENDING-ID?\nblocked-on: the vendor contract\n---\n\n# Rig task\n\nBody text.\n\n## Notes\n\nA later section.\n' > "$rigBoard/blocked/$rigTask.md"
-printf -- '---\ntype: dispatch\nowner: magic-tester\n---\n\n# Rig dispatch\n' > "$rigBoard/running/$rigDispatch.md"
-printf -- '---\nsession-id: rig-spawn-1\nowner: magic-tester\nstatus: spawn-succeeded\nspawns: %s\n---\n' "$rigDispatch" > "$rigTmp/ws/.local/agents/spawned/rig-spawn-1/rig-spawn-1.spawn.md"
+printf -- '---\ntype: task\nowner: magic-tester\ncondition: has the human-owner answered pending reply PENDING-ID?\nblocked-on: the vendor contract\n---\n\n# Rig task\n\nBody text.\n\n## Notes\n\nA later section.\n' | rigStoreItem "$rigTmp/data" board blocked "$rigTask.md"
+printf -- '---\ntype: dispatch\nowner: magic-tester\n---\n\n# Rig dispatch\n' | rigStoreItem "$rigTmp/data" board running "$rigDispatch.md"
+printf -- '---\nsession-id: rig-spawn-1\nowner: magic-tester\nstatus: spawn-succeeded\nspawns: %s\n---\n' "$rigDispatch" | ( rigOwnerWs="$rigTmp/ws" ; rigOwnerStore AgentsSpawnRecordWrite rig-spawn-1 rig-spawn-1 ) || rigRefuse "the spawn record of rig-spawn-1 could not be written by the session store"
 
 rigPassCount=0
 rigFailCount=0
@@ -69,9 +71,9 @@ rigField(){ ## file, field
 	LC_ALL=C awk -v fieldKey="$2" 'NR > 1 && $0 == "---" { exit ; } index($0, fieldKey ": ") == 1 { print substr($0, length(fieldKey) + 3) ; exit ; }' "$1"
 }
 rigSection(){ ## item file -> its Decisions lines, in file order
-	awk '/^## Decisions[[:space:]]*$/ { inSection = 1 ; next ; } inSection && /^##? / { inSection = 0 ; } inSection && /^- / { print ; }' "$1"
+	awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/board/AgentsItemDecisionsSection.awk" "$1"
 }
-. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
+. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ItemDecisions.include
 ## A closed readback, as the questions store keeps one: the one a decision was made with answered it.
 rigConfirmed(){ ## pending id, item, understood text, verdict (default yes), the correction's words
 	mkdir -p "$rigTmp/ws/.local/questions"
@@ -157,12 +159,12 @@ echo "-- shown first: conversation.md and a named-item scan --"
 ( cd "$rigTmp/ws" && env MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_DATA_ROOT="$rigTmp/data" bash -c '
 	DistroAgentsTools(){ return 1 ; }
 	MDSC_CMD=rig
-	. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnSandbox.include"
+	. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SpawnSandbox.include
 	AgentsToolsSpawnConversationHistory "$MMDAPP/.local/agents/spawned/rig-spawn-1/input/conversation.md" magic-tester "CRIG00001:1700000002.000101" "$1"
 ' rig "$rigBoard/blocked/$rigTask.md" ) 2> /dev/null
 rigConv="$rigTmp/ws/.local/agents/spawned/rig-spawn-1/input/conversation.md"
 rigAssert "conversation.md shows the Decisions"   "$( rigHolds "$rigConv" "### Decisions (from $rigTask)" )" yes
-rigAssert "ahead of the threads"                  "$( awk '/^### Decisions \(from / { decisionsAt = NR ; } /^## Thread / { threadAt = NR ; } END { print ( decisionsAt && threadAt && decisionsAt < threadAt ) ? "first" : "not first" ; }' "$rigConv" )" first
+rigAssert "ahead of the threads"                  "$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/board/AgentsItemDecisionsAhead.awk" "$rigConv" )" first
 rigAssert "newest first"                          "$( awk '/^### Decisions \(from / { inSection = 1 ; next ; } inSection && /^- / { print ; exit ; }' "$rigConv" | grep -c ' answer: Q1 ' )" 1
 rigAssert "never under a heading that collides"   "$( grep -c '^## Decisions' "$rigConv" )" 0
 rigOp scan1 --intern-op-session-context-scan "$rigMember" --state blocked --all-types --item "$rigTask.md" --context rig
@@ -195,12 +197,12 @@ rigBeyond="task-20261008T1401Z-rig-beyond"
 rigDispA="dispatch-20261008T1402Z-spawn-proxy-2"
 rigDispB="dispatch-20261008T1403Z-spawn-proxy-3"
 rigFence='```'
-printf -- '---\ntype: task\nowner: magic-tester\ntracks: %s\n---\n\n# Rig tracked task\n' "$rigBeyond" > "$rigBoard/running/$rigTracked.md"
-printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig beyond\n' > "$rigBoard/running/$rigBeyond.md"
+printf -- '---\ntype: task\nowner: magic-tester\ntracks: %s\n---\n\n# Rig tracked task\n' "$rigBeyond" | rigStoreItem "$rigTmp/data" board running "$rigTracked.md"
+printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig beyond\n' | rigStoreItem "$rigTmp/data" board running "$rigBeyond.md"
 ## A brief that quotes other items' sections three ways: marked for another item, unmarked, fenced.
 printf -- '---\ntype: dispatch\nowner: magic-tester\ntracks: %s\n---\n\n## Brief\n\nQuoted from the task:\n\n## Decisions\n<!-- decisions-of: %s -->\n\n- 2026-10-01T00:00Z someone answer: QUOTED-MARKED\n\n## Decisions\n\n- 2026-10-01T00:00Z someone answer: QUOTED-PLAIN\n\n%s\n## Decisions\n- 2026-10-01T00:00Z someone answer: QUOTED-FENCED\n%s\n\n## Result\n\nstatus: running\n' \
-	"$rigTracked" "$rigTracked" "$rigFence" "$rigFence" > "$rigBoard/running/$rigDispA.md"
-printf -- '---\ntype: dispatch\nowner: magic-tester\ntracks: %s\n---\n\n## Brief\n\nA later dispatch on the same task.\n' "$rigTracked" > "$rigBoard/running/$rigDispB.md"
+	"$rigTracked" "$rigTracked" "$rigFence" "$rigFence" | rigStoreItem "$rigTmp/data" board running "$rigDispA.md"
+printf -- '---\ntype: dispatch\nowner: magic-tester\ntracks: %s\n---\n\n## Brief\n\nA later dispatch on the same task.\n' "$rigTracked" | rigStoreItem "$rigTmp/data" board running "$rigDispB.md"
 cp "$rigBoard/running/$rigDispA.md" "$rigTmp/dispA.before"
 printf 'Which rig port should the tracked task use?\n' | rigOp open5 --intern-op-pending-reply-open "$rigMember" --to human-owner \
 	--session-id rig-session-c --kind question --address-to human-owner --item "$rigDispA"
@@ -224,7 +226,7 @@ rigAssert "its own section is new, at the end"    "$( awk -v markLine="<!-- deci
 rigAssert "the read takes no quoted line"         "$( AgentsToolsDecisionsLines "$rigBoard/running/$rigDispA.md" 30 | grep -c QUOTED )" 0
 rigAssert "and both own lines"                    "$( AgentsToolsDecisionsLines "$rigBoard/running/$rigDispA.md" 30 | awk 'END { print NR + 0 ; }' )" 2
 rigLegacy="task-20261008T1404Z-rig-legacy"
-printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig legacy\n\n## Decisions\n\n- 2026-10-01T00:00Z someone answer: LEGACY-LINE\n\n## Notes\n\nlater\n' > "$rigBoard/running/$rigLegacy.md"
+printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig legacy\n\n## Decisions\n\n- 2026-10-01T00:00Z someone answer: LEGACY-LINE\n\n## Notes\n\nlater\n' | rigStoreItem "$rigTmp/data" board running "$rigLegacy.md"
 rigConfirmed rb-rec6 "$rigLegacy" "Appended to the legacy section."
 rigOp rec6 --record-decision --team-member "$rigMember" "$rigLegacy" --kind clarification --text "Appended to the legacy section." --readback rb-rec6
 rigAssert "an unmarked section from before is still its own" "$( grep -c '^## Decisions' "$rigBoard/running/$rigLegacy.md" )/$( rigSection "$rigBoard/running/$rigLegacy.md" | awk 'END { print NR + 0 ; }' )" 1/2
@@ -256,11 +258,10 @@ rigAssert "both stay open"                        "$( rigField "$rigStore/333333
 
 echo "-- who records: the item's own parties, as themselves --"
 rigParty="task-20261008T1500Z-rig-parties"
-printf -- '---\ntype: task\nowner: magic-tester\nreview-by: keeper-rev\nspawn-id: rig-spawn-p\nblocked-on: the rig gate\n---\n\n# Rig parties\n' > "$rigBoard/running/$rigParty.md"
-mkdir -p "$rigTmp/ws/.local/agents/spawned/rig-spawn-p" "$rigTmp/ws/.local/agents/spawned/rig-spawn-q"
-printf -- '---\nsession-id: rig-spawn-p\nowner: keeper-exec\nstatus: spawn-started\n---\n' > "$rigTmp/ws/.local/agents/spawned/rig-spawn-p/rig-spawn-p.spawn.md"
-printf -- '---\nsession-id: rig-spawn-q\nowner: keeper-link\nstatus: spawn-started\nspawned-by: %s\n---\n' "$rigParty" > "$rigTmp/ws/.local/agents/spawned/rig-spawn-q/rig-spawn-q.spawn.md"
-## These two records are the rig's own, so the index never saw them: drop it here and the store is read instead.
+printf -- '---\ntype: task\nowner: magic-tester\nreview-by: keeper-rev\nspawn-id: rig-spawn-p\nblocked-on: the rig gate\n---\n\n# Rig parties\n' | rigStoreItem "$rigTmp/data" board running "$rigParty.md"
+printf -- '---\nsession-id: rig-spawn-p\nowner: keeper-exec\nstatus: spawn-started\n---\n' | ( rigOwnerWs="$rigTmp/ws" ; rigOwnerStore AgentsSpawnRecordWrite rig-spawn-p rig-spawn-p ) || rigRefuse "the spawn record of rig-spawn-p could not be written by the session store"
+printf -- '---\nsession-id: rig-spawn-q\nowner: keeper-link\nstatus: spawn-started\nspawned-by: %s\n---\n' "$rigParty" | ( rigOwnerWs="$rigTmp/ws" ; rigOwnerStore AgentsSpawnRecordWrite rig-spawn-q rig-spawn-q ) || rigRefuse "the spawn record of rig-spawn-q could not be written by the session store"
+## The index of started sessions is dropped, so the store itself is read.
 rm -f "$rigTmp/ws/.local/agents/spawned-sessions.registry"
 rigPartyLines(){ rigSection "$rigBoard/running/$1.md" | awk 'END { print NR + 0 ; }' ; }
 rigOp par1 --record-decision --team-member keeper-other "$rigParty" --kind clarification --text "not a party"
@@ -284,7 +285,7 @@ rigAssert "the owner's own session records"        "$rigRc:$( rigPartyLines "$ri
 
 echo "-- a decision lands only through its confirmed readback --"
 rigGate="task-20261008T1600Z-rig-readback-gate"
-printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig readback gate\n' > "$rigBoard/running/$rigGate.md"
+printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig readback gate\n' | rigStoreItem "$rigTmp/data" board running "$rigGate.md"
 rigGateLines(){ rigSection "$rigBoard/running/$rigGate.md" | awk 'END { print NR + 0 ; }' ; }
 rigOp gate1 --record-decision --team-member "$rigMember" "$rigGate" --kind resolved --text "The rig ships on the next train."
 rigAssert "no readback: refused, nothing recorded" "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken ):$( rigGateLines ):$( grep -c 'by --with <party>, or through a readback they already confirmed' "$rigTmp/gate1.err" )" refused:0:1
@@ -307,7 +308,7 @@ rigAssert "an edit lands the person's own words"   "$rigRc:$( rigSection "$rigBo
 
 echo "-- a readback asked again, changed: the understanding it now holds is the one it records --"
 rigRbItem="task-20261008T2000Z-rig-revised-readback"
-printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig revised readback\n' > "$rigBoard/running/$rigRbItem.md"
+printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig revised readback\n' | rigStoreItem "$rigTmp/data" board running "$rigRbItem.md"
 rigRbRecorded(){ ## text -- the item's lines recording it through a readback
 	rigSection "$rigBoard/running/$rigRbItem.md" | grep -c -F "resolved: $1 (readback " || :
 }
@@ -346,8 +347,8 @@ printf 'May the rig read the vendor tree?\n' | rigOp open7 --intern-op-pending-r
 rigId7="$( head -1 "$rigTmp/open7" )"
 rigWaiter="task-20261008T1400Z-rig-waiter"
 rigBystander="task-20261008T1401Z-rig-bystander"
-printf -- '---\ntype: task\nowner: magic-tester\ncondition: the ask %s is answered and the pace allows\n---\n\n# Rig waiter\n' "$rigId7" > "$rigBoard/pending/$rigWaiter.md"
-printf -- '---\ntype: task\nowner: magic-tester\ncondition: the pace allows\n---\n\n# Rig bystander\n\nNames %s in its body only.\n' "$rigId7" > "$rigBoard/pending/$rigBystander.md"
+printf -- '---\ntype: task\nowner: magic-tester\ncondition: the ask %s is answered and the pace allows\n---\n\n# Rig waiter\n' "$rigId7" | rigStoreItem "$rigTmp/data" board pending "$rigWaiter.md"
+printf -- '---\ntype: task\nowner: magic-tester\ncondition: the pace allows\n---\n\n# Rig bystander\n\nNames %s in its body only.\n' "$rigId7" | rigStoreItem "$rigTmp/data" board pending "$rigBystander.md"
 rigOp close7 --intern-op-pending-reply-close "$rigId7" --if-open --status reply-received --verdict "yes, read it" --answered-by URIGOWNER
 rigAssert "the waiting item has the answer"       "$( rigSection "$rigBoard/pending/$rigWaiter.md" | tail -1 | sed -E 's/^- [^ ]+ //' )" "URIGOWNER answer: Q7 May the rig read the vendor tree? -> yes, read it ($rigId7, asked on $rigTask)"
 rigAssert "its condition naming the ask is gone"  "$( rigField "$rigBoard/pending/$rigWaiter.md" condition )" ""
@@ -355,7 +356,7 @@ rigAssert "an item naming it in its body only stays" "$( rigSection "$rigBoard/p
 
 echo "-- a decision asked: its readback goes to the party, and its answer lands it --"
 rigAsked="task-20261008T1700Z-rig-decision-asked"
-printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig decision asked\n' > "$rigBoard/running/$rigAsked.md"
+printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig decision asked\n' | rigStoreItem "$rigTmp/data" board running "$rigAsked.md"
 rigAskedLines(){ rigSection "$rigBoard/running/$rigAsked.md" | awk 'END { print NR + 0 ; }' ; }
 rigAskedId(){ LC_ALL=C grep -o -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$rigTmp/$1" | sed -n 1p ; }
 ## Answers the newest open decision readback as a person does, in the thread its record names; rc 1 where none came in time.
@@ -408,7 +409,7 @@ rigDecWaited(){ ## reply text, output name, op, arguments...
 }
 ## A decision made with the human-owner, a party that decides every item, lands at once: he and the time are its provenance.
 rigLanded="task-20261008T1650Z-rig-decision-landed"
-printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig decision landed\n' > "$rigBoard/running/$rigLanded.md"
+printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig decision landed\n' | rigStoreItem "$rigTmp/data" board running "$rigLanded.md"
 rigDecOp dland1 --record-decision --team-member "$rigMember" "$rigLanded" --kind resolved --text "The rig lands this at once." --with human-owner \
 	--rewrite-from "# Rig decision landed" --rewrite-to "# Rig decision landed at once"
 rigAssert "with the human-owner: it lands at once, naming him and the time, and nothing is asked" "$rigRc:$( head -1 "$rigTmp/dland1" | cut -d' ' -f1 ):$( rigAskedId dland1 ):$( rigSection "$rigBoard/running/$rigLanded.md" | grep -c -F 'resolved: The rig lands this at once. (with human-owner at ' )" "0:DECISION-RECORDED::1"
@@ -451,7 +452,7 @@ rigAssert "a strike's will_do names neither the asker nor the time" "$( cat "$RI
 rigPostsBefore="$( cat "$RIG_SCENARIO/posts" 2> /dev/null )"
 ( cd "$rigTmp/ws" && env -u MDAT_SPAWN_AGENT -u MDAT_SPAWN_SESSION_ID -u CLAUDE_CODE_SESSION_ID -u CLAUDE_CODE_ENTRYPOINT MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" \
 	MMDAPP="$rigTmp/ws" MDLT_ORIGIN="$MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigTmp/members" MDAT_DATA_ROOT="$rigTmp/data" MDAT_HARNESS_WAIT_TIMEOUT=1 \
-	bash -c '. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include" ; AgentsToolsDecisionReadbackOpen "$@"' _ "$rigMember" "$rigAsked" resolved "The rig records it as a resolved decision." "" human-owner false ) > "$rigTmp/dopen1" 2> "$rigTmp/dopen1.err" || :
+	bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.ItemDecisions.include ; AgentsToolsDecisionReadbackOpen "$@"' _ "$rigMember" "$rigAsked" resolved "The rig records it as a resolved decision." "" human-owner false ) > "$rigTmp/dopen1" 2> "$rigTmp/dopen1.err" || :
 rigAssert "a record readback's will_do names neither the asker nor the time" "$( [ "$( cat "$RIG_SCENARIO/posts" 2> /dev/null )" != "$rigPostsBefore" ] && printf posted || printf none ):$( grep -c -F 'naming you' "$RIG_SCENARIO/post.$( cat "$RIG_SCENARIO/posts" 2> /dev/null )" 2> /dev/null || : ):$( grep -c -F 'Record it on that task as a resolved. An edit records your words instead. A no records nothing.' "$RIG_SCENARIO/post.$( cat "$RIG_SCENARIO/posts" 2> /dev/null )" 2> /dev/null || : )" posted:0:1
 
 echo "-- the rig's contacts reach their organisation through a client member --"
@@ -478,7 +479,7 @@ echo "-- a party asked through the operation: its own yes lands the line --"
 mkdir -p "$rigTmp/ws/.local/agents/cache"
 printf '%s\n' "$( printf '' | cksum )" 'magic-coordinator=UCOORD0001=-=-=-=-' > "$rigTmp/ws/.local/agents/cache/slack-identities.cache"
 rigMemberParty="task-20261008T2100Z-rig-member-party"
-printf -- '---\ntype: task\nowner: magic-tester\nreview-by: magic-coordinator\n---\n\n# Rig member party\n' > "$rigBoard/running/$rigMemberParty.md"
+printf -- '---\ntype: task\nowner: magic-tester\nreview-by: magic-coordinator\n---\n\n# Rig member party\n' | rigStoreItem "$rigTmp/data" board running "$rigMemberParty.md"
 rigAnswerAccount="UCOORD0001"
 ## A party of the item decides it: the line lands at once, that party and the time its provenance, and nothing is asked.
 rigDecOp mparty1 --record-decision --team-member "$rigMember" "$rigMemberParty" --kind resolved --text "The rig member party decides this." --with magic-coordinator \
@@ -486,7 +487,7 @@ rigDecOp mparty1 --record-decision --team-member "$rigMember" "$rigMemberParty" 
 rigAssert "a member party of the item: exactly one line lands at once, and nothing is asked" "$rigRc:$( rigAskedId mparty1 ):$( rigPartyLines "$rigMemberParty" )" "0::1"
 rigAssert "that line names the member and the time it was made with" "$( rigSection "$rigBoard/running/$rigMemberParty.md" | grep -c -F '(with magic-coordinator at ' )" 1
 rigContactDecided="task-20261008T2200Z-rig-contact-decided"
-printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig contact decided\n' > "$rigBoard/running/$rigContactDecided.md"
+printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig contact decided\n' | rigStoreItem "$rigTmp/data" board running "$rigContactDecided.md"
 ## A contact asked here is never posted to, so its row waits seconds rather than minutes for the ask that never comes.
 rigAnswerAccount="URIGADMIN1" ; rigAnswerWait=8
 rigDecOp cparty1 --record-decision --team-member "$rigMember" "$rigContactDecided" --kind clarification --text "The rig contact decides this." --with contact:rig-admin \
@@ -494,9 +495,9 @@ rigDecOp cparty1 --record-decision --team-member "$rigMember" "$rigContactDecide
 rigAssert "a contact whose tier decides the item: exactly one line lands at once, and nothing is asked" "$rigRc:$( rigAskedId cparty1 ):$( rigPartyLines "$rigContactDecided" )" "0::1"
 rigAssert "that line names the contact and the time it was made with" "$( rigSection "$rigBoard/running/$rigContactDecided.md" | grep -c -F '(with contact:rig-admin at ' )" 1
 rigContactScope="task-20261008T2201Z-rig-contact-scope"
-printf -- '---\ntype: task\nowner: magic-tester\nprojects: rig-other, rig-proj\n---\n\n# Rig contact scope\n' > "$rigBoard/running/$rigContactScope.md"
+printf -- '---\ntype: task\nowner: magic-tester\nprojects: rig-other, rig-proj\n---\n\n# Rig contact scope\n' | rigStoreItem "$rigTmp/data" board running "$rigContactScope.md"
 rigContactElsewhere="task-20261008T2202Z-rig-contact-elsewhere"
-printf -- '---\ntype: task\nowner: magic-tester\nprojects: rig-other\n---\n\n# Rig contact elsewhere\n' > "$rigBoard/running/$rigContactElsewhere.md"
+printf -- '---\ntype: task\nowner: magic-tester\nprojects: rig-other\n---\n\n# Rig contact elsewhere\n' | rigStoreItem "$rigTmp/data" board running "$rigContactElsewhere.md"
 rigAnswerAccount="URIGPROJA"
 rigDecOp cscope1 --record-decision --team-member "$rigMember" "$rigContactScope" --kind resolved --text "The rig project admin decides this." --with contact:rig-projadmin \
 	--rewrite-from "# Rig contact scope" --rewrite-to "# Rig contact scope decided"
@@ -512,7 +513,7 @@ rigAnswerAccount="" ; rigAnswerWait=""
 echo "-- confirmed by one who cannot decide it: it goes up to the human-owner, and his answer lands it --"
 rigAssert "asked of the human-owner, nothing goes up" "$( cat "$rigStore/$rigDid1.fields" "$rigStore/closed/$rigDid1.fields" 2> /dev/null | grep -c '^decision-escalate' )" 0
 rigEsc="task-20261008T1800Z-rig-decision-escalated"
-printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig decision escalated\n' > "$rigBoard/running/$rigEsc.md"
+printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig decision escalated\n' | rigStoreItem "$rigTmp/data" board running "$rigEsc.md"
 printf '# 🔁 Readback\n\nConfirm my reading.\n\n**📥 What I understood**\nThe rig vendor is the blue one.\n' | rigOp esc1 --intern-op-pending-reply-open "$rigMember" --to client:rig-contact \
 	--session-id rig-session-esc --kind readback --address-to client:rig-contact --item "$rigEsc" \
 	--fields "$( printf 'decision-kind\tresolved\nunderstood\tThe rig vendor is the blue one.\ndecision-escalate\thuman-owner' )"
@@ -534,7 +535,7 @@ rigRev="task-20261008T1900Z-rig-review"
 	printf -- '- 2026-11-01T10:02Z magic-tester clarification: The rig drops the old port. (no source)\n'
 	printf -- '- 2026-11-01T10:03Z magic-tester resolved: The rig is confirmed already. (readback rig-c, confirmed by URIGOWNER at 2026-11-01T10:03Z)\n'
 	printf -- '- 2026-11-01T10:04Z magic-tester clarification: The rig long line keeps every word: word01 word02 word03 word04 word05 word06 word07 word08 word09 word10 word11 word12 word13 word14 word15 word16 word17 word18 word19 word20 word21 word22 word23 word24 word25 word26 word27 word28 word29 word30 word31 word32 word33 word34 word35 word36 word37 word38 word39 word40 word41 word42 word43 word44 word45 word46 word47 word48 word49 word50 word51 word52 word53 word54 word55 word56 word57 word58 word59. (no source)\n'
-} > "$rigBoard/running/$rigRev.md"
+} | rigStoreItem "$rigTmp/data" board running "$rigRev.md"
 rigRevLine(){ rigSection "$rigBoard/running/$rigRev.md" | LC_ALL=C grep -F -- "$1" | sed -n 1p ; }
 rigDecOp drev0 --record-decision --team-member "$rigMember" "$rigRev" --review --kind resolved --with human-owner
 rigAssert "a review with --kind: refused"            "$( [ "$rigRc" -ne 0 ] && echo refused || echo taken )" refused
@@ -556,7 +557,7 @@ rigRev2="task-20261008T1901Z-rig-review-up"
 {
 	printf -- '---\ntype: task\nowner: magic-tester\n---\n\n# Rig review up\n\n## Decisions\n<!-- decisions-of: %s -->\n\n' "$rigRev2"
 	printf -- '- 2026-11-01T11:00Z magic-tester clarification: The rig paints it blue. (no source)\n'
-} > "$rigBoard/running/$rigRev2.md"
+} | rigStoreItem "$rigTmp/data" board running "$rigRev2.md"
 rigDecOp drev4 --record-decision --team-member "$rigMember" "$rigRev2" --review --with human-owner
 rigRevUp="$( rigAskedId drev4 )"
 rigDecOp drev5 --intern-op-pending-reply-close "$rigRevUp" --if-open --status reply-received --verdict yes --answered-by URIGCONTACT

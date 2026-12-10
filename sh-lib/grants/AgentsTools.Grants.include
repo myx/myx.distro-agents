@@ -152,19 +152,7 @@ AgentsToolsGrantsIndexWrite(){ ## workspace
 	writeSliceDir="$writeFile.by-member"
 	writeSliceNew="$( mktemp -d "$writeSliceDir.new.XXXXXX" )" || :
 	[ -n "$writeSliceNew" ] || { rm -f -- "$writeTemp" ; return 1 ; }
-	if ! ( umask 022 ; writeSliceNew="$writeSliceNew" awk -F'\t' '
-		BEGIN { writeSlicePass = 1 ; writeSliceMemberCount = 0 ; writeSliceOutDir = ENVIRON["writeSliceNew"] ; }
-		FNR == 1 && NR > 1 { writeSlicePass = 2 ; next ; }
-		writeSlicePass == 1 {
-			if ( FNR > 1 && $1 != "*" && $1 != "end" && ! ( $1 in writeSliceSeen ) ) { writeSliceSeen[$1] = 1 ; writeSliceMember[++writeSliceMemberCount] = $1 ; }
-			next
-		}
-		{
-			if ( $1 == "end" ) next
-			if ( $1 == "*" ) { print $0 >> ( writeSliceOutDir "/.all" ) ; for ( writeSliceI = 1 ; writeSliceI <= writeSliceMemberCount ; writeSliceI++ ) print $0 >> ( writeSliceOutDir "/" writeSliceMember[writeSliceI] ) ; next ; }
-			print $0 >> ( writeSliceOutDir "/" $1 )
-		}
-	' "$writeTemp" "$writeTemp" ) ; then
+	if ! ( umask 022 ; writeSliceNew="$writeSliceNew" awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/grants/AgentsGrantsIndexSlices.awk" "$writeTemp" "$writeTemp" ) ; then
 		rm -rf -- "$writeSliceNew" "$writeTemp"
 		return 1
 	fi

@@ -23,7 +23,7 @@ rigLaneDir="$rigHome/.agents/magic-team/suite-lanes"
 mkdir -p "$rigHome" "$rigWs/.local/temp" "$rigPkg/sh-test/check-fixtures"
 rsync -t "$rigRunner" "$rigPkg/sh-test/AgentsRunTests.sh" || rigRefuse "the runner under test could not be copied into the rig"
 rsync -t "${rigRunner%/*}/check-fixtures"/runner-*.py "$rigPkg/sh-test/check-fixtures/" || rigRefuse "the runner's keepers could not be copied into the rig"
-mkdir -p "$rigPkg/sh-test/runner" && rsync -t "${rigRunner%/*}"/runner/*.sh "$rigPkg/sh-test/runner/" || rigRefuse "the runner's parts could not be copied into the rig"
+mkdir -p "$rigPkg/sh-test/runner" && rsync -t "${rigRunner%/*}"/runner/* "$rigPkg/sh-test/runner/" || rigRefuse "the runner's parts could not be copied into the rig"
 
 rigPasses=0 rigFails=0
 rigAssert(){ ## what is asserted, got, want

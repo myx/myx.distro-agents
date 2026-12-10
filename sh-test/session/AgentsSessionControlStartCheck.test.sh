@@ -2,6 +2,7 @@
 ## How a session's control thread is started again (--manager-session-control-start, AgentsToolsSessionControlStart), run
 ## against a rig workspace with its own ps and curl; and that every check naming a thread starter ends its threads.
 ## Offline. What it holds: MAGIC.md, "AgentsSessionControlStartCheck".
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -45,23 +46,7 @@ trap 'exit 1' INT TERM
 ## The rig's ps answers the whole-host listing from its own list, each line only while it lives; other calls go to the real ps.
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
-cat > "$rigTmp/bin/ps" <<'RIGPS'
-#!/bin/sh
-case " $* " in
-	*" -A "*)
-		case "$*" in *ppid=*) exec "${0%/*}/ps.real" "$@" ;; esac
-		while read -r rigPsPid rigPsLine ; do
-			kill -0 "$rigPsPid" 2> /dev/null || continue
-			case "$*" in
-				*pid=*) printf '%s %s\n' "$rigPsPid" "$rigPsLine" ;;
-				*) printf '%s\n' "$rigPsLine" ;;
-			esac
-		done < "${0%/*}/../ps.list"
-		exit 0
-	;;
-esac
-exec "${0%/*}/ps.real" "$@"
-RIGPS
+cp "$rigPackage/sh-test/check-fixtures/session-control-start.ps.stub.sh" "$rigTmp/bin/ps" || rigRefuse "the stand-in ps is missing from the package: sh-test/check-fixtures/session-control-start.ps.stub.sh"
 printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/curl.calls"\nexit 7\n' "$rigTmp" > "$rigTmp/bin/curl"
 chmod +x "$rigTmp/bin/ps" "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
@@ -147,11 +132,7 @@ rigHolder(){ ## short name of a session -- the pid its pid file names, where tha
 }
 rigThreads(){ ## short name of a session -- how many processes of this host show as the thread of that session
 	## One thread counted once, by the process whose parent has another command line; the line sought travels in the environment.
-	"$rigTmp/bin/ps.real" -A -ww -o pid=,ppid=,args= 2> /dev/null | RIG_THREAD_ARGS="DistroAgentsTools.fn.sh --intern-session-control --run --session-id $( rigId "$1" )" LC_ALL=C awk '
-		BEGIN { wantArgs = ENVIRON["RIG_THREAD_ARGS"] ; }
-		{ argsLine = $0 ; sub( /^[ \t]*[0-9]+[ \t]+[0-9]+[ \t]+/, "", argsLine ) ; tailAt = length( argsLine ) - length( wantArgs ) + 1 ; }
-		tailAt >= 1 && substr( argsLine, tailAt ) == wantArgs && ( tailAt == 1 || substr( argsLine, tailAt - 1, 1 ) ~ /[ \/]/ ) { parentOf[$1] = $2 ; }
-		END { threadCount = 0 ; for ( threadPid in parentOf ) { if ( !( parentOf[threadPid] in parentOf ) ) { threadCount++ ; } } print threadCount ; }'
+	"$rigTmp/bin/ps.real" -A -ww -o pid=,ppid=,args= 2> /dev/null | RIG_THREAD_ARGS="DistroAgentsTools.fn.sh --intern-session-control --run --session-id $( rigId "$1" )" LC_ALL=C awk -f "$rigPackage/sh-test/session/AgentsSessionControlStartThreads.awk"
 }
 rigGroup(){ ## pid -- the process group it is in
 	"$rigTmp/bin/ps.real" -o pgid= -p "$1" 2> /dev/null | LC_ALL=C tr -d ' '
@@ -340,36 +321,13 @@ rm -rf "$rigStores/$( rigId j )" "$rigSp/$( rigId j )"
 echo "-- 8. the one function, on a stand-in for the tooling script --"
 ## The function a spawner calls, against a stand-in tooling script that says what it was started with, then waits.
 rigFake="$rigTmp/fake-origin" ; mkdir -p "$rigFake/myx/myx.distro-agents/sh-scripts"
-cat > "$rigFake/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" <<'RIGTOOL'
-#!/bin/sh
-rigSay="$RIG_TMP/stand-in.$$"
-{
-	printf 'args: %s\n' "$*"
-	env | LC_ALL=C grep -E '^(MDAT_SPAWN_[A-Z_]*|MDAT_SESSION_ID|MDAT_SESSION_THREAD|MDAT_CONVERSATION_THREADS|harnessSessionId|harnessAgent|CLAUDE_CODE_SESSION_ID)=' | sed 's/^/env: /'
-	env | LC_ALL=C grep -E '^(MMDAPP|RIG_KEPT)=' | sed -e 's/=.*$//' -e 's/^/kept: /'
-	for rigFd in 5 9 ; do ( : >&"$rigFd" ) 2> /dev/null && printf 'descriptor %s: open\n' "$rigFd" || printf 'descriptor %s: closed\n' "$rigFd" ; done
-	[ /dev/fd/0 -ef /dev/null ] && printf 'input: /dev/null\n' || printf 'input: other\n'
-} > "$rigSay"
-echo "the stand-in $$ speaks on its output"
-echo "the stand-in $$ speaks on its errors" >&2
-exec sleep 600
-RIGTOOL
+cp "$rigPackage/sh-test/check-fixtures/session-control-start.tooling.stub.sh" "$rigFake/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" || rigRefuse "the stand-in tooling script is missing from the package: sh-test/check-fixtures/session-control-start.tooling.stub.sh"
 chmod +x "$rigFake/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigCall(){ ## short name of a session -- the function alone, called as a starter inside a member's session calls it; its answer in fn.out
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" RIG_TMP="$rigTmp" RIG_FAKE="$rigFake" RIG_KEPT=yes \
 		MDAT_SPAWN_SESSION_ID=rig-spawn MDAT_SPAWN_AGENT=keeper-rig MDAT_SPAWN_SANDBOX_ROOT=/rig/sandbox MDAT_SESSION_ID=rig-session MDAT_SESSION_THREAD=CRIG:1.2 MDAT_CONVERSATION_THREADS=CRIG:3.4 \
 		harnessSessionId=rig-harness harnessAgent=keeper-rig CLAUDE_CODE_SESSION_ID=rig-client \
-		bash -c '
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.Registries.include" || exit 90
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include" || exit 91
-			## The start reads a session'\''s records through the per-session list; it is loaded before the origin becomes the stand-in.
-			. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.StartedRecords.include" || exit 92
-			MDLT_ORIGIN="$RIG_FAKE"
-			exec 5> "$RIG_TMP/fn.fd5" 9> "$RIG_TMP/fn.fd9"
-			fnFrom="$SECONDS"
-			AgentsToolsSessionControlStart "$1" ; fnRc=$?
-			printf "rc %s seconds %s monitor %s\n" "$fnRc" "$(( SECONDS - fnFrom ))" "$( case "$-" in (*m*) echo on ;; (*) echo off ;; esac )"
-		' rig-fn "$( rigId "$1" )" ) > "$rigTmp/fn.out" 2> "$rigTmp/fn.err" < /dev/null
+		bash "$rigPackage/sh-test/check-fixtures/session-control-start.call.stub.sh" "$( rigId "$1" )" ) > "$rigTmp/fn.out" 2> "$rigTmp/fn.err" < /dev/null
 }
 rigRec k k k "$rigHost" spawn-started ''
 mkdir -p "$rigStores/$( rigId k )"
@@ -451,14 +409,7 @@ rigGuard(){ ## folder of checks -- `NOT ENDED: <file>` for each check that names
 		LC_ALL=C grep -v '^[[:space:]]*#' "$guardFile" | LC_ALL=C grep -E -e "$rigGuardOps" > /dev/null || continue
 		guardNamed=$(( guardNamed + 1 ))
 		case ' AgentsThisSessionCheck.test.sh AgentsHandbackNextCheck.test.sh AgentsHarnessSpawnToolCheck.test.sh AgentsDutyKillRestartCheck.test.sh AgentsHelpFormsCheck.test.sh ' in
-			*" ${guardFile##*/} "*) [ -n "$( LC_ALL=C grep -v '^[[:space:]]*#' "$guardFile" | sed -e 's/^\([[:space:]]*rigAssert[[:space:]]*\)"[^"]*"/\1/' | LC_ALL=C grep -E -e "$rigGuardOps" | LC_ALL=C grep -v -e ' --wait' | awk -v guardWords=' --intern-op-routine-lock-take --intern-main-loop --manager-session-control-start --intern-op-agent-spawn-proxy --spawn-prompt --spawn-session --manager-spawn-member --return-review --intern-op-review-return --intern-session-control --intern-session-comms --intern-source-collect --intern-schedule --intern-comms-event-id --intern-session-chat-writer --intern-team-data-commit ' '
-				BEGIN { wordCount = split( guardWords, guardWord, " " ) ; }
-				{
-					grepAt = index( $0, "grep" ) ;
-					if ( grepAt == 0 ) { print ; next ; }
-					for ( wordNo = 1 ; wordNo <= wordCount ; wordNo++ ) { wordAt = index( $0, guardWord[wordNo] ) ; if ( wordAt > 0 && wordAt < grepAt ) { print ; next ; } }
-				}
-			' )" ] || continue ;;
+			*" ${guardFile##*/} "*) [ -n "$( LC_ALL=C grep -v '^[[:space:]]*#' "$guardFile" | sed -e 's/^\([[:space:]]*rigAssert[[:space:]]*\)"[^"]*"/\1/' | LC_ALL=C grep -E -e "$rigGuardOps" | LC_ALL=C grep -v -e ' --wait' | awk -v guardWords=' --intern-op-routine-lock-take --intern-main-loop --manager-session-control-start --intern-op-agent-spawn-proxy --spawn-prompt --spawn-session --manager-spawn-member --return-review --intern-op-review-return --intern-session-control --intern-session-comms --intern-source-collect --intern-schedule --intern-comms-event-id --intern-session-chat-writer --intern-team-data-commit ' -f "$rigPackage/sh-test/session/AgentsSessionControlStartGuardCalls.awk" )" ] || continue ;;
 		esac
 		grep -q -E -e '^\. "[^"]*rig-control-threads\.include\.sh"' "$guardFile" \
 			&& LC_ALL=C grep -q -E -e "^trap '.*rigControlThreadsEnd \"\\\$[A-Za-z]+\" .*' EXIT\$" "$guardFile" \

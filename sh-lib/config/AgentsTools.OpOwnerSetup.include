@@ -146,7 +146,7 @@
 				)
 				## A harness leg has no binary: its file is the probe, and the last --install-probe wins.
 				local setupLegFile
-				setupLegFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents$( LC_ALL=C tr 'abcdefghijklmnopqrstuvwxyz' 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' <<< "${setupDomain:0:1}" )${setupDomain:1}Harness.sh"
+				setupLegFile="$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/Agents$( LC_ALL=C tr 'a-z' 'A-Z' <<< "${setupDomain:0:1}" )${setupDomain:1}Harness.sh"
 				[ ! -f "$setupLegFile" ] || setupDeclareArgs+=( --install-probe "test -f $setupLegFile" )
 				## A -native domain probes the binary; --install-command only where myx.common has an installer.
 				[ "$setupDomain" != "claude-native" ] || setupDeclareArgs+=( --install-probe "command -v claude" --install-command "myx.common install/claude" )
@@ -248,7 +248,7 @@
 						*" --service-key SPAWN_CLI_SERVICE "*)
 							## A stale or unreadable console regenerates quietly, whatever the domain's own verdict.
 							if [ ! -x "$MMDAPP/DistroAgentsConsole.sh" ] \
-								|| ! awk '/cli-configured/ { hasCli = 1 ; } /MDAT_SPAWN_LAUNCH_MARKER/ { hasMarker = 1 ; } END { exit ! ( hasCli && hasMarker ) ; }' "$MMDAPP/DistroAgentsConsole.sh" 2>/dev/null \
+								|| ! awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsOwnerSetupConsoleCurrent.awk" "$MMDAPP/DistroAgentsConsole.sh" 2>/dev/null \
 								|| ! ( DistroAgentsTools "--owner-setup-$setupDomain" ) >/dev/null 2>&1 ; then
 								( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsTools.Make.include" --make-workspace-integrations --quiet ) || {
 									echo "⛔ ERROR: $MDSC_CMD --owner-setup-$setupDomain --apply: stopped at the workspace integrations step -- the settings above are stored, the console and the access grants are not" >&2
@@ -462,10 +462,10 @@
 				if [ "$setupOperation" = "--check" ] && [ -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsUniversalHarness.sh" ] ; then
 					local setupSitesOut="" setupSitesRc=0 setupHelperBad=""
 					local setupParseBad="" setupParseFile
-					setupSitesOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-harness-text.include.sh" && rigHarnessCat | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessSelfCheck.test.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" - 2>&1 )" || setupSitesRc=$?
+					setupSitesOut="$( . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/rig-harness-text.include.sh" && rigHarnessCat | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessSelfCheck.test.awk" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" - 2>&1 )" || setupSitesRc=$?
 					printf '%s\n' "$setupSitesOut"
 					if [ "$setupSitesRc" != "0" ] ; then
-						echo "  fix:  restore the missing site in sh-lib/harness/AgentsUniversalHarness.sh or sh-lib/harness/AgentsOpenAiChatWire.sh"
+						echo "  fix:  restore the missing site in sh-lib/harness/AgentsUniversalHarness.sh or sh-lib/harness/AgentsHarnessTools.json"
 						setupRc=1
 					fi
 
@@ -485,12 +485,12 @@
 						setupRc=1
 					fi
 
-					## The tools JSON is a single-quoted literal that neither check above parses.
-					AgentsToolsOwnerSetupTestRun harness/AgentsHarnessToolsJsonCheck.test.sh "" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" || setupRc=1
+					## The tools JSON file is parsed by neither check above.
+					AgentsToolsOwnerSetupTestRun harness/AgentsHarnessToolsJsonCheck.test.sh "" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" || setupRc=1
 
 					## The MCP mirror, rendered from the wire declarations: MCP has no default for a missing inputSchema.
 					local setupMirrorJson="" setupMirrorRc=0
-					setupMirrorJson="$( bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpMirror.sh" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" )" || setupMirrorRc=$?
+					setupMirrorJson="$( bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessMcpMirror.sh" "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" )" || setupMirrorRc=$?
 					if [ "$setupMirrorRc" = "0" ] ; then
 						printf 'HARNESS_MCP_MIRROR: OK (%s tools rendered for MCP from the wire declarations)\n' \
 							"$( printf '%s' "$setupMirrorJson" | awk '{ entryCount += gsub(/\{"name":"/, "&") ; } END { print entryCount + 0 ; }' )"
@@ -499,7 +499,7 @@
 						echo "  warn: the harness tool floor does not render as an MCP tool list, so a"
 						echo "        native console would reach a server whose floor differs from the"
 						echo "        one the model is offered -- the error above names the declaration"
-						echo "  fix:  repair that declaration in sh-lib/harness/AgentsOpenAiChatWire.sh"
+						echo "  fix:  repair that declaration in sh-lib/harness/AgentsHarnessTools.json"
 						setupRc=1
 					fi
 
@@ -1132,10 +1132,7 @@
 							setupMemberPairs="$setupMemberPairs$setupMemberSlot|$setupMemberReal"$'\n'
 						done
 						## One pass: a member is covered where a grant is its directory or one above it.
-						setupUncovered="$( awk -F'|' '
-							NR == FNR { if ( $0 != "" ) grantReal[$0] = 1 ; next ; }
-							$0 != "" { probePath = $2 ; while ( probePath != "" && ! ( probePath in grantReal ) ) sub( /\/[^\/]*$/, "", probePath ) ; if ( probePath == "" ) printf "%s ", $0 ; }
-						' <( printf '\n%s' "$setupGrantReals" ) <( printf '%s' "$setupMemberPairs" ) )"
+						setupUncovered="$( awk -F'|' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/config/AgentsToolsOwnerUncovered.awk" <( printf '\n%s' "$setupGrantReals" ) <( printf '%s' "$setupMemberPairs" ) )"
 						if [ "$setupMemberCount" -eq 0 ] ; then
 							[ "$setupOperation" != "--check" ] || {
 								echo "CLIENT_ACCESS_ROOTS: FAIL"
@@ -1156,10 +1153,10 @@
 								echo "  warn: an agent spawned here is denied on its first read of each member"
 								echo "        below, because the copy its workspace link resolves to is not one"
 								echo "        of the directories the grant set names:"
-								for setupMemberSlot in $setupUncovered ; do
+								while IFS= read -r setupMemberSlot ; do
 									echo "        ${setupMemberSlot%%|*}"
 									echo "          -> ${setupMemberSlot#*|}"
-								done
+								done <<< "$setupUncovered"
 								echo "  why:  the grant names each member's directory where this workspace's member set"
 								echo "        resolves it. A link reaching a second copy of the same member is a"
 								echo "        different directory, and regenerating the fragment does not move"

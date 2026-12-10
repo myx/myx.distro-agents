@@ -325,17 +325,18 @@
 					[ -z "$fetchFloor" ] || fetchArgs=( --page-until "$fetchFloor" )
 					## The spec names the token: `bot` for a team-side source, else the persona's own.
 					[ "$fetchIdentity" != "bot" ] || fetchArgs+=( --identity-bot )
+					type AgentsToolsSlackCheck > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.CommsSlack.include"
 					AgentsToolsSlackCheck "$actingMember" "$fetchCheckTarget" "${fetchArgs[@]+"${fetchArgs[@]}"}" --raw > "$sourcePrefetchDir/raw.$1" || fetchRc=$?
 					if [ "$fetchRc" = "0" ] || [ "$fetchRc" = "3" ] ; then
 						local parseJson="" parseRows="" parseBlocks="" parseFound="" parseFail="" parseKept=-1 parseAll=-1
 						parseJson="$( sed '1d' "$sourcePrefetchDir/raw.$1" 2>/dev/null )" || :
 						parseRows="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextDmIdentityMap.awk" | sort -u )" || :
 						[ -z "$parseRows" ] || printf '%s\n' "$parseRows" > "$sourcePrefetchDir/idmap.$1"
-						parseBlocks="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -v kind=slack -v source="$fetchLabel" -v channel="$fetchChannel" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCommsItems.awk" )" || parseFail="items"
+						parseBlocks="$( printf '%s\n' "$parseJson" | LC_ALL=C awk -v sourceKind=slack -v watchedName="$fetchLabel" -v channelId="$fetchChannel" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCommsItems.awk" )" || parseFail="items"
 						## Trimmed against the floor the paging used, so nothing is fetched and then silently dropped.
 						if [ -z "$parseFail" ] && [ -n "$fetchFloor" ] && [ -n "$parseBlocks" ] ; then
 							parseAll="$( printf '%s\n' "$parseBlocks" | awk '/^## / { hitCount++ ; } END { print hitCount + 0 ; }' )" || parseAll=-1
-							parseBlocks="$( printf '%s\n' "$parseBlocks" | LC_ALL=C awk -v cut="$fetchFloor" -v ctx=0 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCutoffTrim.awk" )" || parseFail="trim"
+							parseBlocks="$( printf '%s\n' "$parseBlocks" | LC_ALL=C awk -v cutTs="$fetchFloor" -v contextBlocks=0 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCutoffTrim.awk" )" || parseFail="trim"
 							parseKept="$( printf '%s\n' "$parseBlocks" | awk '/^## / { hitCount++ ; } END { print hitCount + 0 ; }' )" || parseKept=-1
 						fi
 						if [ -n "$parseFail" ] ; then
@@ -351,7 +352,7 @@
 							-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackHistoryThreadTargets.awk" )" ; then
 								if [ -n "$parseFound" ] ; then
 									## The discovering source is kept beside each target: two sources hold two floors for one thread.
-									printf '%s\n' "$parseFound" | awk -v stalePath="$sourcePrefetchDir/stale.$1" -v srcIndex="$1" '$1 == "stale" { print $2 > stalePath ; next ; } NF >= 2 { print srcIndex "\t" $1 "\t" $2 ; next ; } NF { print srcIndex "\t" $1 ; }' | sort -u > "$sourcePrefetchDir/threads.$1"
+									printf '%s\n' "$parseFound" | LC_ALL=C awk -v stalePath="$sourcePrefetchDir/stale.$1" -v srcIndex="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextThreadRows.awk" | sort -u > "$sourcePrefetchDir/threads.$1"
 								fi
 							else
 								printf 'discovery\n' > "$sourcePrefetchDir/disc.$1"
@@ -525,7 +526,7 @@
 						[ -f "$aboveStatus" ] || continue
 						[ ! -f "$threadFetchWorkDir/blocks.${aboveStatus##*.}" ] || aboveFiles+=( "$threadFetchWorkDir/blocks.${aboveStatus##*.}" )
 					done
-					{ printf '%s' "$imBlocks" ; [ ${#aboveFiles[@]} -eq 0 ] || cat ${aboveFiles[@]+"${aboveFiles[@]}"} ; } | LC_ALL=C awk -v est="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextImGroupsAbove.awk"
+					{ printf '%s' "$imBlocks" ; [ ${#aboveFiles[@]} -eq 0 ] || cat ${aboveFiles[@]+"${aboveFiles[@]}"} ; } | LC_ALL=C awk -v estTs="$1" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextImGroupsAbove.awk"
 				}
 
 				## Each target is named by its line in the sorted list: one counter, no process a target.
@@ -538,7 +539,7 @@
 				## A known-stale thread is counted as scanned without a read, unless it is a target anyway.
 				local staleOnlyCount=0
 				if [ ${#staleTargets[@]} -gt 0 ] ; then
-					staleOnlyCount="$( awk 'NR == FNR { readTargets[$0] = 1 ; next ; } $0 != "" && ! ( $0 in readTargets ) && ! staleSeen[$0]++ { hitCount++ ; } END { print hitCount + 0 ; }' \
+					staleOnlyCount="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextStaleOnlyCount.awk" \
 						<( printf '%s\n' "$uniqueThreads" ) <( printf '%s\n' ${staleTargets[@]+"${staleTargets[@]}"} ) )" || staleOnlyCount=0
 				fi
 
@@ -612,12 +613,12 @@
 							printf 'FAIL:AgentsToolsSlackCheck failed\n' > "$threadFetchWorkDir/status.$dtIndex"
 							exit 0
 						}
-						threadBlocks="$( sed '1d' <<< "$threadRaw" | LC_ALL=C awk -v kind=slack -v source="thread:$threadTarget" -v channel="${threadTarget%%:*}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCommsItems.awk" )" || {
+						threadBlocks="$( sed '1d' <<< "$threadRaw" | LC_ALL=C awk -v sourceKind=slack -v watchedName="thread:$threadTarget" -v channelId="${threadTarget%%:*}" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCommsItems.awk" )" || {
 							printf 'FAIL:response was an API failure, not an empty thread\n' > "$threadFetchWorkDir/status.$dtIndex"
 							exit 0
 						}
 						if [ -n "$dtFloor" ] && [ -n "$threadBlocks" ] ; then
-							threadBlocks="$( printf '%s\n' "$threadBlocks" | LC_ALL=C awk -v cut="$dtFloor" -v ctx=3 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCutoffTrim.awk" )" || {
+							threadBlocks="$( printf '%s\n' "$threadBlocks" | LC_ALL=C awk -v cutTs="$dtFloor" -v contextBlocks=3 -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextTsKey.awk" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCutoffTrim.awk" )" || {
 								printf 'FAIL:cut-off filter over the reply set failed\n' > "$threadFetchWorkDir/status.$dtIndex"
 								exit 0
 							}
@@ -636,7 +637,7 @@
 					dtIndex=$(( dtIndex + 1 ))
 					## One status file a thread says what became of it: no list is searched for it.
 					statusLine="FAIL:no status file -- job never ran or was lost"
-					[ ! -f "$threadFetchWorkDir/status.$dtIndex" ] || statusLine="$( < "$threadFetchWorkDir/status.$dtIndex" )"
+					[ ! -f "$threadFetchWorkDir/status.$dtIndex" ] || IFS= read -r statusLine < "$threadFetchWorkDir/status.$dtIndex" || :
 					case "$statusLine" in
 						CAPPED) ;;
 						NOT-REACHED)
@@ -669,10 +670,7 @@
 				## A thread root arrives from history and from replies: the first copy is kept, with its channel recency.
 				if [ -n "$imBlocks" ] ; then
 					local imDeduped=""
-					imDeduped="$( printf '%s' "$imBlocks" | awk '
-						/^## / { dropping = ($0 in headSeen) ; headSeen[$0] = 1 ; }
-						!dropping { print ; }
-					' )" || imDeduped=""
+					imDeduped="$( printf '%s' "$imBlocks" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextCommsDedup.awk" )" || imDeduped=""
 					[ -z "$imDeduped" ] || imBlocks="$imDeduped"$'\n\n'
 				fi
 			fi
@@ -836,7 +834,7 @@
 						"$imSourcesScanned" "$imSourcesTotal" "$imInstrument"
 				else
 					local imRendered=""
-					imRendered="$( printf '%s' "$imBlocks" | IM_SOURCE_RESUME="$imSourceResume" LC_ALL=C awk -v cap="$sessionContextCapIm" -v imByteBound="$imByteBound" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextImRender.awk" )" || {
+					imRendered="$( printf '%s' "$imBlocks" | IM_SOURCE_RESUME="$imSourceResume" LC_ALL=C awk -v shownCap="$sessionContextCapIm" -v imByteBound="$imByteBound" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/comms/AgentsSessionContextImRender.awk" )" || {
 						imRendered=""
 						printf 'conversations: unknown -- the grouping/cap filter failed\n'
 						printf '**NOTE:** partial -- the conversation grouping/cap filter failed; IM item blocks are omitted from this document, though their sources WERE read and are counted in sources-scanned above\n\n'

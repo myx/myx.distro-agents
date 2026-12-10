@@ -1,0 +1,2 @@
+## For AgentsEventTrackPostCheck: reads with a verdict every 25th, long file names. Takes: lineTotal.
+BEGIN { for ( lineNo = 1 ; lineNo <= lineTotal ; lineNo++ ) { printf "2030-01-01T00:%02d:%02dZ TOOL Read path=/a/long/enough/path/file-number-%03d-named-long-enough-for-three-plain-text-posts.md -> ok 10B/1L 1ms\n", 5 + int( lineNo / 60 ), lineNo % 60, lineNo ; if ( lineNo % 25 == 0 ) { printf "2030-01-01T00:%02d:%02dZ VERDICT item=rig-item-%03d by=magic-tester text=\"accepted\"\n", 5 + int( lineNo / 60 ), lineNo % 60, lineNo ; } ; } ; }

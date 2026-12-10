@@ -1,59 +1,59 @@
 #!/usr/bin/env awk
-## Keeps the item blocks newer than the cut-off `cut`, oldest first, with `ctx` dated blocks of context before the first.
+## Keeps the item blocks newer than the cut-off `cutTs`, oldest first, with `contextBlocks` dated blocks of context before the first.
 ## Needs AgentsSessionContextTsKey.awk loaded before it, with -f.
-function flush(   i, t) {
-	if (nb == 0) return
-	t = ""
-	for (i = 1; i <= nb; i++) t = t blk[i] "\n"
-	body[++nblk] = t
-	bkey[nblk] = curKey
-	nb = 0 ; curKey = "" ;
+function flushBlock(   lineAt, blockText) {
+	if (blockLineCount == 0) return
+	blockText = ""
+	for (lineAt = 1; lineAt <= blockLineCount; lineAt++) blockText = blockText blockLines[lineAt] "\n"
+	blockBody[++blockCount] = blockText
+	blockKey[blockCount] = curKey
+	blockLineCount = 0 ; curKey = "" ;
 }
 BEGIN {
-	cutKey = tskey(cut)
+	cutKey = tsKey(cutTs)
 	## An unparseable cut-off must never widen the scan to everything:
 	## an empty key makes every real key compare greater.
 	if (cutKey == "") {
-		printf("⛔ ERROR: AgentsTools.InternOpSessionContextScan.include: cut-off is not a parseable timestamp: %s -- treat as NOT SCANNED, never as empty\n", cut) > "/dev/stderr"
-		bad = 1
+		printf("⛔ ERROR: AgentsTools.InternOpSessionContextScan.include: cut-off is not a parseable timestamp: %s -- treat as NOT SCANNED, never as empty\n", cutTs) > "/dev/stderr"
+		badCut = 1
 		exit 1
 	}
 }
 ## Must precede the buffering rule, so a heading closes the PREVIOUS
 ## block and then lands in the new one. Never `next` here.
-/^## / { flush() ; }
-{ if ($0 != "") blk[++nb] = $0 ; }
+/^## / { flushBlock() ; }
+{ if ($0 != "") blockLines[++blockLineCount] = $0 ; }
 ## Offset derived from the colon, never a second hardcoded count
 ## that has to keep agreeing with the pattern.
-/^ts:/ { if (curKey == "") curKey = tskey(substr($0, index($0, ":") + 1)) ; }
+/^ts:/ { if (curKey == "") curKey = tsKey(substr($0, index($0, ":") + 1)) ; }
 END {
-	if (bad) exit 1
-	flush()
+	if (badCut) exit 1
+	flushBlock()
 	## Oldest-first over a plain index array -- POSIX awk has no asort.
 	## Collected back-to-front: Slack pages back newest-first.
-	m = 0
-	for (i = nblk; i >= 1; i--) ord[++m] = i
-	for (x = 2; x <= m; x++) {
-		v = ord[x] ; j = x - 1
-		while (j >= 1 && bkey[ord[j]] > bkey[v]) { ord[j + 1] = ord[j] ; j-- ; }
-		ord[j + 1] = v
+	orderCount = 0
+	for (lineAt = blockCount; lineAt >= 1; lineAt--) blockOrder[++orderCount] = lineAt
+	for (outerAt = 2; outerAt <= orderCount; outerAt++) {
+		movingAt = blockOrder[outerAt] ; innerAt = outerAt - 1
+		while (innerAt >= 1 && blockKey[blockOrder[innerAt]] > blockKey[movingAt]) { blockOrder[innerAt + 1] = blockOrder[innerAt] ; innerAt-- ; }
+		blockOrder[innerAt + 1] = movingAt
 	}
 	## Dated and undatable separated, so the context window counts real
 	## messages rather than blocks with no position in the ordering.
-	nd = 0 ; nu = 0
-	for (x = 1; x <= m; x++) {
-		if (bkey[ord[x]] == "") { und[++nu] = ord[x] ; }
-		else { dat[++nd] = ord[x] ; }
+	datedCount = 0 ; undatedCount = 0
+	for (outerAt = 1; outerAt <= orderCount; outerAt++) {
+		if (blockKey[blockOrder[outerAt]] == "") { undatedOrder[++undatedCount] = blockOrder[outerAt] ; }
+		else { datedOrder[++datedCount] = blockOrder[outerAt] ; }
 	}
-	first = 0
-	for (x = 1; x <= nd; x++) {
-		if (bkey[dat[x]] > cutKey) { first = x ; break ; }
+	firstNewer = 0
+	for (outerAt = 1; outerAt <= datedCount; outerAt++) {
+		if (blockKey[datedOrder[outerAt]] > cutKey) { firstNewer = outerAt ; break ; }
 	}
 	## Nothing newer than the cut-off emits NOTHING, undatable blocks
 	## included: a conversation with no new content is not new.
-	if (first == 0) exit 0
-	for (x = 1; x <= nu; x++) printf("%s\n", body[und[x]])
-	start = first - ctx
-	if (start < 1) start = 1
-	for (x = start; x <= nd; x++) printf("%s\n", body[dat[x]])
+	if (firstNewer == 0) exit 0
+	for (outerAt = 1; outerAt <= undatedCount; outerAt++) printf("%s\n", blockBody[undatedOrder[outerAt]])
+	startAt = firstNewer - contextBlocks
+	if (startAt < 1) startAt = 1
+	for (outerAt = startAt; outerAt <= datedCount; outerAt++) printf("%s\n", blockBody[datedOrder[outerAt]])
 }

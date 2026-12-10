@@ -1,0 +1,2 @@
+## For AgentsEventTrackPostCheck: the numbers of the operations a post holds, in order, a verdict's with a v.
+{ restText = $0 ; while ( match( restText, /(file-number|rig-item)-[0-9]+/ ) ) { markName = substr( restText, RSTART, RLENGTH ) ; restText = substr( restText, RSTART + RLENGTH ) ; markPrefix = ( index( markName, "rig-item-" ) == 1 ? "v" : "" ) ; sub( /^.*-0*/, "", markName ) ; printf "%s%s ", markPrefix, markName ; } ; }

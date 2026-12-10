@@ -60,7 +60,7 @@ rigPackage(){ ## session -- that copy: the runner under test, two tiny tests, a 
 	mkdir -p "$packageDir/sh-test/check-fixtures" "$packageDir/sh-lib" "$( rigRoot "$1" )/myx/myx.distro-system/sh-lib" "$( rigRoot "$1" )/myx/rig-other"
 	rsync -t "$rigRunner" "$packageDir/sh-test/AgentsRunTests.sh"
 	mkdir -p "$packageDir/sh-test/check-fixtures" && rsync -t "$(dirname "$rigRunner")/check-fixtures"/runner-*.py "$packageDir/sh-test/check-fixtures"/
-	mkdir -p "$packageDir/sh-test/runner" && rsync -t "$(dirname "$rigRunner")/runner"/*.sh "$packageDir/sh-test/runner"/
+	mkdir -p "$packageDir/sh-test/runner" && rsync -t "$(dirname "$rigRunner")/runner"/* "$packageDir/sh-test/runner"/
 	for packageTest in RigOne RigTwo ; do
 		cat > "$packageDir/sh-test/$packageTest.test.sh" <<'RIGTINY'
 #!/usr/bin/env bash

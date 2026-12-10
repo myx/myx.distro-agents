@@ -5,8 +5,8 @@
 # `<entry>: OK|FAIL` line plus an indented detail line per discrepancy, and
 # exits 1 if any assertion failed. Issues no request and touches no host.
 #
-# THE FOUR SITES SPAN TWO FILES: the tools JSON literal is in the wire adapter,
-# AgentsOpenAiChatWire.sh; the announce arm, the dispatch arm and the tool
+# THE FOUR SITES SPAN TWO FILES: the tool declarations are
+# AgentsHarnessTools.json; the announce arm, the dispatch arm and the tool
 # function are in AgentsUniversalHarness.sh and the includes it sources. PASS BOTH -- passing one names the
 # other in its failure. Functions are read off the core and are matched back to the
 # arm that calls them, so a family of tools served by one shared handler is held to

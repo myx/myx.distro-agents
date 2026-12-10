@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 ## Behavioural check on `--idle-wait` of the model path, through the real core and wire against a fake `curl`, and the real ThisSession operation.
 ## Offline by construction. What it holds, by number: MAGIC.md, "sh-test/harness/AgentsHarnessIdleWaitCheck.test.sh".
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
 rigTest="${rigHere%/sh-lib}/sh-test"
-rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
+for rigHarness in "$rigHere"/*/AgentsUniversalHarness.sh ; do break ; done
 rigSession="${rigHere%/sh-lib}/sh-scripts/DistroAgentsSession.fn.sh"
 rigKind="${rigHere%/sh-lib}/skillset/magic-team/magic-team/magic-team.standalone.routine.md"
 rigRefuse(){
@@ -42,7 +43,7 @@ rigIn(){ ## text, needle -- yes where the text holds the needle
 }
 rigCount(){ ## file, text -- how many times the file holds the text
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	rigNeedle="$2" LC_ALL=C awk 'BEGIN { needleText = ENVIRON["rigNeedle"] ; } { lineRest = $0 ; while ( needleText != "" && ( foundAt = index( lineRest, needleText ) ) > 0 ) { hitCount++ ; lineRest = substr( lineRest, foundAt + length( needleText ) ) ; } } END { print hitCount + 0 ; }' "$1"
+	rigNeedle="$2" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessIdleCount.awk" "$1"
 }
 rigUpTo(){ ## file, text -- the checksum of the file's bytes before the first place that holds the text
 	local upToAt
@@ -243,12 +244,7 @@ rigAssert "each keepalive wake prints the cache line of a new leg (round 1)"    
 echo "-- 9. the first idle-wait does not wake on the report the spawner already gave --"
 rigScene seeded rigduty
 ## The spawner run of the scan, as the member, made twice: the first settles what a first run stores.
-cat > "$rigTmp/spawner-run.sh" << 'RIG_SPAWNER_RUN'
-. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.InputScanDef.include
-. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionChat.include
-DistroAgentsTools(){ bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" "$@" ; }
-AgentsToolsInputScanDefRun "grooming" rig-a "$RIG_SESSION" "$RIG_SESSION" "$RIG_OUT"
-RIG_SPAWNER_RUN
+cp "$rigTest/check-fixtures/idle-wait.spawner-run.sh" "$rigTmp/spawner-run.sh" || rigRefuse "the fixture idle-wait.spawner-run.sh is missing from the package"
 for rigPass in settle given ; do
 	( cd "$rigWs" && env -i HOME="$rigTmp/home" PATH="$rigTmp/bin:/usr/bin:/bin" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" \
 		MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_AGENT=rig-a RIG_SESSION="$rigSpawn" RIG_OUT="$rigDir/input-scan.md" bash "$rigTmp/spawner-run.sh" ) > "$rigDir/spawner.out" 2> "$rigDir/spawner.err"
@@ -342,18 +338,7 @@ rigSeedScene(){ ## the spawner's two runs of the scan (the first settles what a 
 			MDAT_SKILLSET_ROOT="$rigSkills" MDAT_SPAWN_AGENT=rig-a RIG_SESSION="$rigSpawn" RIG_OUT="$rigDir/input-scan.md" bash "$rigTmp/spawner-run.sh" ) > "$rigDir/spawner.out" 2> "$rigDir/spawner.err"
 	done
 }
-cat > "$rigTmp/tamper.sh" << 'RIG_TAMPER'
-. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.SessionChat.include
-. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.InputScanDef.include
-rigViewFile="$( AgentsToolsInputScanViewFile "$1" grooming rig-a )" || exit 1
-[ -f "$rigViewFile" ] || exit 2
-LC_ALL=C grep -v -F 'state-and-lock (routine-grooming)' "$rigViewFile" > "$rigViewFile.rig" ; mv -f "$rigViewFile.rig" "$rigViewFile"
-AgentsToolsSessionChatPointerSet "$1" scan:grooming:rig-a 0-0
-## The scan is read again at the next wait, though its last look is inside its TTL: a cycle of a duty is longer than that.
-rm -f "$MMDAPP/.local/agents/sessions/$1/wait/probed" 2> /dev/null
-## A stored wait holds the report it last returned as the baseline of its source, and a report the same as that is no arrival: the cycle's work made the next one differ.
-rm -f "$MMDAPP/.local/agents/sessions/$1/wait/"base.* 2> /dev/null
-RIG_TAMPER
+cp "$rigTest/check-fixtures/idle-wait.tamper.sh" "$rigTmp/tamper.sh" || rigRefuse "the fixture idle-wait.tamper.sh is missing from the package"
 rigTamperJson(){ printf '{"cwd":"%s","command":"bash \\"%s/tamper.sh\\" %s"}' "$rigDir" "$rigDir" "$rigSpawn" ; }
 rigNoticeText='Your idle wait has not started'
 
@@ -601,14 +586,13 @@ rigLockRecords
 rigDutyScripts
 rigStateScript
 rigListSet '- [~] RIG-WORK-ONE'
-rigProgressSentence='Finish or close the item you have in progress, then call your idle wait again.'
 rigToolStream "$rigDir/res.1" Bash "$( rigListJson state-written.sh )" Bash "$( rigOp --idle-wait --checklist-pending-count 0 )"
 rigToolStream "$rigDir/res.2" Bash "$( rigScriptJson dismiss.sh )"
 rigTextStream "$rigDir/res.3" RIG-DONE ; rigRun
 rigDiag
 rigAssert "15.8 three requests, and the run ends normally"                                                "$rigRunStatus:$( < "$rigDir/round" )" 0:3
 rigAssert "15.8 the conversation is kept, nothing is returned, and the model is not told to go on with an empty list" "$( rigCount "$rigDir/req.2" 'toolu_RIG0' ):$( rigCount "$rigDir/req.2" "$rigOpenIntro" ):$( rigCount "$rigDir/req.2" 'go on with these open items' ):$( rigCount "$rigDir/err" 'to snapshot' )" 2:0:0:0
-rigAssert "15.8 the sentence says to finish or close the item in progress and call the idle wait again, once"   "$( rigCount "$rigDir/req.2" "$rigProgressSentence" )" 1
+rigAssert "15.8 the sentence says to finish or close the item in progress and call the idle wait again, once"   "$( rigCount "$rigDir/req.2" 'Finish or close the item you have in progress, then call your idle wait again.' )" 1
 
 echo "-- 15.4 control: a session that is no duty is answered as it was --"
 rigScene list-noduty rigduty

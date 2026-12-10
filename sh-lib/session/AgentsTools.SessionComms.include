@@ -76,13 +76,7 @@ AgentsToolsCommsActivityPass(){ ## now, variable for `yes` where it posted
 		case "$actLast:$actLines" in *[!0-9:]*|:*|*:) actLast=0 ; actLines=0 ;; esac
 		[ $(( actNow - actLast )) -ge 60 ] || continue
 		[ "$actDone" -lt 8 ] || break
-		actRow="$( awk -F': ' '
-			$0 == "---" && NR > 1 { exit ; }
-			$1 == "owner" { ownerName = $2 ; }
-			$1 == "agent-log-thread" { logThread = $2 ; }
-			$1 == "output-file" { outputFile = $2 ; }
-			END { printf "%s|%s|%s\n", ownerName, logThread, outputFile ; }
-		' "$actRecord" 2> /dev/null )"
+		actRow="$( awk -F': ' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionCommsRunRow.awk" "$actRecord" 2> /dev/null )"
 		actMember="${actRow%%|*}" ; actRow="${actRow#*|}" ; actThread="${actRow%%|*}" ; actLog="${actRow#*|}"
 		## The session’s record of the tracking thread wins over the run record’s; a run with none is noted and skipped.
 		actTrack=""
@@ -324,13 +318,13 @@ AgentsToolsSessionCommsSettle(){ ## session
 AgentsToolsSessionCommsSessions(){
 	local sessionPidFile sessionId sessionThread liveId
 	type AgentsToolsSessionControlLive > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionControlStart.include" || return 1
+	type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	for sessionPidFile in "$MMDAPP/.local/agents/sessions"/*/control/pid ; do
 		[ -f "$sessionPidFile" ] || continue
 		sessionId="${sessionPidFile%/control/pid}" ; sessionId="${sessionId##*/}"
 		printf '%s\n' "$sessionId"
 	done | AgentsToolsSessionControlLive | while read -r liveId _ ; do
 		## The session's thread, from its own store (its founding run's record where the session names none).
-		type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 		sessionThread="$( AgentsSessionThread "$liveId" )"
 		[ -z "$sessionThread" ] || printf '%s %s\n' "$liveId" "$sessionThread"
 	done
@@ -554,7 +548,7 @@ AgentsToolsSessionCommsPost(){ ## session, outbox file `<n>.retry`
 		-H "Content-type: application/json" \
 		--data-binary "@$postWork/body" <<< "Authorization: Bearer $postToken" 2>&1 )" || postRc=$?
 	## The status and the Retry-After, in one read of the headers; `|` keeps an empty status in its own field.
-	IFS='|' read -r postStatus postWait <<< "$( LC_ALL=C awk '/^HTTP\// { httpStatus = $2 ; sub(/\r$/, "", httpStatus) ; } tolower($1) == "retry-after:" { retryAfter = $2 ; sub(/\r$/, "", retryAfter) ; } END { print httpStatus "|" retryAfter ; }' "$postWork/headers" 2> /dev/null )"
+	IFS='|' read -r postStatus postWait <<< "$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsSessionCommsHeaders.awk" "$postWork/headers" 2> /dev/null )"
 	rm -rf "$postWork"
 	postNow="$( date +%s )"
 	if [ "$postRc" != 0 ] ; then

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on ThisSession's read of the participants a session has not brought in yet (S4.7 of the
 ## refactorings epic): the executor's default list to invite from, held and run rather than read: the operation is
-## served by the harness, declared on the tool floor (sh-lib/harness/AgentsOpenAiChatWire.sh) and answered by
+## served by the harness, declared on the tool floor (sh-lib/harness/AgentsHarnessTools.json) and answered by
 ## DistroAgentsSession.fn.sh --get-uninvited-participants.
 ##   1. IT NAMES THE ONES WITH NO RUN: one a line, in the record's order -- the participant that already runs is not
 ##      named, and an agent-less parent's record is no run of anybody.
@@ -19,7 +19,7 @@ rigPackage="$rigOrigin/myx/myx.distro-agents"
 rigHere="$rigPackage/sh-lib"
 rigFixtures="$rigPackage/sh-test/check-fixtures"
 rigHarness="$rigHere/harness/AgentsUniversalHarness.sh"
-rigWire="$rigHere/harness/AgentsOpenAiChatWire.sh"
+rigWire="$rigHere/harness/AgentsHarnessTools.json"
 unset MDAT_SESSION_ID MDAT_SPAWN_SESSION_ID MDAT_SESSION_THREAD MDAT_SPAWN_AGENT MDAT_SPAWN_SANDBOX_ROOT CLAUDE_CODE_SESSION_ID harnessSessionId harnessAgent
 rigRefuse(){
 	echo "⛔ ERROR: $1 -- refusing to report a result" >&2 ; exit 1

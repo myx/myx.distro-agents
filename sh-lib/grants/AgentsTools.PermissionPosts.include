@@ -19,7 +19,7 @@ AgentsToolsPermissionRefusalWhere(){
 }
 
 ## HOW TO ASK, as a member is told it: the practice the RequestPermission declaration carries
-## (sh-lib/harness/AgentsOpenAiChatWire.sh), read from that declaration, one numbered line each, so
+## (sh-lib/harness/AgentsHarnessTools.json), read from that declaration, one numbered line each, so
 ## the hint of a refused call and the description of the tool say the same words and neither
 ## is a copy of the other. It stands there between `How to ask: ` and the
 ## sentence ` The details follow.` Nothing is printed where the declaration carries none.
@@ -32,7 +32,7 @@ AgentsToolsPermissionAskPractice(){
 				print practiceText ;
 			}
 			exit ;
-		}' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatWire.sh" 2> /dev/null || :
+		}' "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTools.json" 2> /dev/null || :
 }
 
 ## What a refused call is told after its refusal id: that a refusal is no verdict and which

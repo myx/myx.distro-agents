@@ -2,6 +2,7 @@
 ## Behavioural check on asking for what a task needs in one Permission set, through --intern-tool as the MCP does: one post,
 ## one click, corrections, task or session scope, the stop on repeated single asks, and the hint of a refused call.
 ## Offline: a Slack-shaped fake curl and an empty ps are first on PATH; every scenario has its own workspace.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -28,17 +29,7 @@ chmod +x "$rigTmp/bin/curl.fixture"
 ## The owner answers later: once the file replies.later.when names exists, the thread kept aside is served. Never by a clock.
 RIG_CURL_FIXTURE="$rigTmp/bin/curl.fixture"
 export RIG_CURL_FIXTURE
-cat > "$rigTmp/bin/curl" <<'RIGCURL'
-#!/bin/sh
-if [ -n "${RIG_SCENARIO:-}" ] && [ -f "$RIG_SCENARIO/replies.later.json" ] && [ -f "$RIG_SCENARIO/replies.later.when" ] ; then
-	for rigWhen in $( cat "$RIG_SCENARIO/replies.later.when" ) ; do
-		[ -e "$rigWhen" ] || continue
-		mv -f "$RIG_SCENARIO/replies.later.json" "$RIG_SCENARIO/replies.json"
-		break
-	done
-fi
-exec "$RIG_CURL_FIXTURE" "$@"
-RIGCURL
+cp "$rigTest/check-fixtures/permission-set-ask.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the later-answering curl is missing from the package: sh-test/check-fixtures/permission-set-ask.curl.stub.sh"
 chmod +x "$rigTmp/bin/curl"
 ## The rig's ps answers the whole-host listing with nothing, so no process of this host is taken for a run of the rig.
 RIG_PS_REAL="$( command -v ps )" || rigRefuse "no ps on PATH to hand the other calls to"
@@ -124,7 +115,7 @@ rigSetFile(){ ## which record (default the first)
 ## The text a post, or an edit of one, carries: the JSON string of its body, as sent.
 rigTextOf(){ ## body file
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	LC_ALL=C awk '{ at = index( $0, "\"text\":\"" ) ; if ( ! at ) { next ; } rest = substr( $0, at + 8 ) ; end = 0 ; marks[1] = "\",\"thread_ts\":" ; marks[2] = "\",\"ts\":" ; marks[3] = "\",\"blocks\":" ; for ( markNo = 1 ; markNo <= 3 ; markNo++ ) { markAt = index( rest, marks[markNo] ) ; if ( markAt > 0 && ( end == 0 || markAt < end ) ) { end = markAt ; } ; } if ( end > 0 ) { print substr( rest, 1, end - 1 ) ; } exit ; }' "$1"
+	LC_ALL=C awk -f "$rigTest/harness/AgentsHarnessPermissionSetAskText.awk" "$1"
 }
 ## Whether that text holds one line exactly: the line stands between two line breaks of it.
 rigTextLine(){ ## body file, line
@@ -135,7 +126,7 @@ rigTextLine(){ ## body file, line
 }
 ## How often that text holds one piece of text.
 rigTextCount(){ ## body file, text
-	rigTextOf "$1" | LC_ALL=C awk -v wantText="$2" '{ restText = $0 ; while ( ( hitAt = index( restText, wantText ) ) > 0 ) { hitCount++ ; restText = substr( restText, hitAt + length( wantText ) ) ; } ; } END { print hitCount + 0 ; }'
+	rigTextOf "$1" | LC_ALL=C awk -v wantText="$2" -f "$rigTest/harness/AgentsHarnessPermissionSetAskCount.awk"
 }
 
 rigBotToken="rig-bot-token-TEAM"
@@ -280,7 +271,7 @@ rigEmoji(){ ## which post
 ## The one number a stream of single requests is held to, from the model's own home.
 rigLimit="$( MDLT_ORIGIN="$MDLT_ORIGIN" bash -c '. "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.PermissionHolds.include ; printf "%s" "${agentsPermissionSingleAsks:-}"' 2>/dev/null )"
 rigAssert "the number of single requests the human-owner answers for one session and one task is one number, held in one place" \
-	"$rigLimit:$( grep -c '^agentsPermissionSingleAsks=' "$rigHere"/*/*.include "$rigHere"/*/*.sh 2>/dev/null | awk -F: '{ total += $NF ; } END { print total + 0 ; }' )" "1:1"
+	"$rigLimit:$( grep -c '^agentsPermissionSingleAsks=' "$rigHere"/*/*.include "$rigHere"/*/*.sh 2>/dev/null | awk -F: '{ countSum += $NF ; } END { print countSum + 0 ; }' )" "1:1"
 
 echo "-- a member asks for what its task needs in one ask: one post, and one click grants all of it --"
 rigStart asked-set task
@@ -565,7 +556,7 @@ rigAssert "the line after the refusal id says it is no verdict, and names the to
 	"$( LC_ALL=C awk 'seenId { print substr( $0, 1, 33 ) ; exit ; } /^REFUSAL-ID: / { seenId = 1 ; }' "$rigHint" ):$( rigHolds "$rigHint" "ask for it with RequestPermission refusal_id=$rigFirst, a reason and a task_ref." )" \
 	"This is a refusal, not a verdict.:yes"
 ## The practice as the declaration carries it: from its first numbered line to the sentence that ends it.
-rigPractice="$( LC_ALL=C awk 'index( $0, "\"name\":\"RequestPermission\"" ) { from = index( $0, "How to ask: (1) " ) ; upTo = index( $0, " The details follow." ) ; if ( from && upTo > from ) { text = substr( $0, from + 12, upTo - from - 12 ) ; for ( lineNo = 2 ; lineNo <= 9 ; lineNo++ ) { gsub( " \\(" lineNo "\\) ", "\n(" lineNo ") ", text ) ; } print text ; } exit ; }' "$rigHere"/*/AgentsOpenAiChatWire.sh )"
+rigPractice="$( LC_ALL=C awk -f "$rigTest/harness/AgentsHarnessPermissionSetAskPractice.awk" "$rigHere"/*/AgentsHarnessTools.json )"
 rigPracticeLines="$( printf '%s\n' "$rigPractice" | grep -c . )"
 rigAssert "the declaration carries the practice, in at most five lines, each numbered" \
 	"$( [ "$rigPracticeLines" -ge 3 ] && [ "$rigPracticeLines" -le 5 ] && printf in-five || printf "$rigPracticeLines" ):$( printf '%s\n' "$rigPractice" | LC_ALL=C grep -c -v '^([1-5]) ' )" "in-five:0"
@@ -587,7 +578,7 @@ rigAssert "the practice says each thing the task is asked by: what the task need
 rigOp --intern-op-permission-refusal-log "$rigMember" --session-id "$rigSession" --tool Read --target /nowhere/rig/hint --reason 'a read the rig made up'
 rigAssert "the refusal record's own operation gives the hint, so a native client's refusal says the same" \
 	"$( rigStarts "$rigScenarioDir/op.out" 'refusal-' ):$( rigStarts "$rigScenarioDir/op.out" 'HINT: This is a refusal, not a verdict.' ):$( rigStarts "$rigScenarioDir/op.out" 'HINT: (1) ' )" "1:1:1"
-rigDeclared="$( LC_ALL=C grep -F '"name":"RequestPermission"' "$rigHere"/*/AgentsOpenAiChatWire.sh )"
+rigDeclared="$( LC_ALL=C grep -F '"name":"RequestPermission"' "$rigHere"/*/AgentsHarnessTools.json )"
 rigAssert "the declaration takes entries, a list, and holds no apostrophe" \
 	"$( rigSaid "$rigDeclared" '"entries":{"type":"array","items":{"type":"string"}' ):$(( $( printf '%s' "$rigDeclared" | LC_ALL=C tr -c -d "'" | wc -c ) ))" "y:0"
 

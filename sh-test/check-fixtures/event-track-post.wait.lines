@@ -1,0 +1,31 @@
+## AgentsEventTrackPostCheck: transcript lines of resolved Waits. Comment lines are dropped before the render.
+2030-01-01T00:08:00Z TOOL Wait sources="slack:magic-team ask:2dc1d732-8ee1-4438-94e7-9d8148c8e71b" -> ok 900B/12L 30.0s
+2030-01-01T00:08:00Z WAIT-RESULT
+> WAIT-RESULT: RECEIVED
+> # sources: slack:magic-team ask:2dc1d732-8ee1-4438-94e7-9d8148c8e71b
+> # --- what that source holds now follows ---
+> 1791523076.323569 | U0BOT | [sender: magic-devops] :wrench: *_magic-devops_* → @here. Handback  the &lt;b&gt; check, see <https://example.invalid/x|the board>
+> more text of it
+> 1791523076.325939 | U0BOT | [sender: magic-architect] *_magic-architect_* @magic-architect → @here. armed
+> # --- end ---
+2030-01-01T00:08:01Z TOOL Wait mode=continue -> ok 900B/12L 10.0s
+2030-01-01T00:08:01Z WAIT-RESULT
+> WAIT-RESULT: RECEIVED
+> # sources: slack:magic-team ask:2dc1d732-8ee1-4438-94e7-9d8148c8e71b
+> 1791523580.607129 | U0RIGOWNER | 
+> 1. recheck
+> # --- pending reply 2dc1d732, as the asking call would take it ---
+> ASK-RESULT: RECEIVED
+> VERDICT: YES
+2030-01-01T00:08:02Z TOOL Wait sources="slack:CRIG:1791524417.723279:conversation slack:DRIG:1791524417.723279" -> ok 60B/1L 5.0s
+2030-01-01T00:08:02Z WAIT-RESULT
+> WAIT-RESULT: TIMEOUT (5s) NEXT: Wait mode=continue
+2030-01-01T00:08:03Z TOOL Wait -> ok 200B/3L 1.0s
+2030-01-01T00:08:03Z DISMISSED
+> WAIT-RESULT: DISMISSED
+> WAIT-DISMISSED-BY: CRIG:1791525000.000100
+> 1791525000.000100 | U0BOT | [sender: magic-coordinator] DISMISSED
+2030-01-01T00:08:04Z TOOL Wait -> ok 200B/3L 1.0s
+2030-01-01T00:08:04Z DISMISSED
+> WAIT-RESULT: DISMISSED
+> WAIT-DISMISSED-BY: tooling (review-wait-expired: no verdict within 3600s)

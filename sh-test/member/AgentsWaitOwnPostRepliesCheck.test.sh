@@ -2,6 +2,7 @@
 ## Behavioural check on the floor of a plain Wait: replies to the run's own posts come once, the root follow-up and its three
 ## limits (TTL, ten siblings, reactions and mentions), the NEXT line of the tools, and a cache-only Wait reading no thread.
 ## Offline: a Slack-shaped fake curl is first on PATH, every workspace is a folder of the rig's own, no model is started.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -56,7 +57,7 @@ rigScene(){ ## scenario name
 	rigSession="rig-sess-$1"
 	rigSessionThread=""
 	rm -rf "$rigDir"
-mkdir -p "$rigDir/ws/.local/.agents" "$rigDir/ws/.local/temp" "$rigDir/ws/.local/agents/sessions/$rigSession"
+	mkdir -p "$rigDir/ws/.local/.agents" "$rigDir/ws/.local/temp" "$rigDir/ws/.local/agents/sessions/$rigSession"
 	printf 'SLACK_CHANNEL_MAGIC_TEAM=CRIG00001\nSLACK_CHANNEL_HUMAN_OWNER=DRIGOWN01\nSLACK_BOT_TOKEN=rig-bot-token-TEAM\n' > "$rigDir/ws/.local/.agents/magic-team.agent.env"
 	printf 'SLACK_USER_TOKEN=rig-user-token-RIG\n' > "$rigDir/ws/.local/.agents/$rigMember.agent.env"
 	: > "$rigDir/api.log"

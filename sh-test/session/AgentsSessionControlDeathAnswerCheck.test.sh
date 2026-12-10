@@ -2,6 +2,7 @@
 ## What follows the question about a dead run (--intern-session-control): the review limit held, the answer read from its
 ## record and thread, carried out once or asked again, a true resume. Offline, rig Slack, ps and console.
 ## What it holds: MAGIC.md, "AgentsSessionControlDeathAnswerCheck".
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set, so the rig has no workspace temp folder}"
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
@@ -71,71 +72,8 @@ trap 'exit 1' INT TERM
 ## The rig's ps answers the whole-host listing from its own list, each line only while it lives; other calls go to the real ps.
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
-cat > "$rigTmp/bin/ps" <<'RIGPS'
-#!/bin/sh
-case " $* " in
-	*" -A "*)
-		case "$*" in *ppid=*) exec "${0%/*}/ps.real" "$@" ;; esac
-		while read -r rigPsPid rigPsLine ; do
-			kill -0 "$rigPsPid" 2> /dev/null || continue
-			case "$*" in
-				*pid=*) printf '%s %s\n' "$rigPsPid" "$rigPsLine" ;;
-				*) printf '%s\n' "$rigPsLine" ;;
-			esac
-		done < "${0%/*}/../ps.list"
-		exit 0
-	;;
-esac
-exec "${0%/*}/ps.real" "$@"
-RIGPS
-## The rig's Slack logs each call; slack/post-errors fails the next post, slack/hang leaves posts unanswered; bodies holds posts taken.
-cat > "$rigTmp/bin/curl" <<'RIGCURL'
-#!/bin/sh
-rigDir="${0%/*}/../slack"
-rigHeader="$( cat )"
-rigMethod="" ; rigPrevArg="" ; rigBody="" ; rigThreadTs=""
-for rigArg in "$@" ; do
-	case "$rigArg" in https://slack.com/api/*) rigMethod="${rigArg#https://slack.com/api/}" ; rigMethod="${rigMethod%%\?*}" ;; esac
-	[ "$rigPrevArg" != "--data-binary" ] || rigBody="${rigArg#@}"
-	rigPrevArg="$rigArg"
-	## A form field arrives as `<name>=<value>`, or `<name>@<file>` when long.
-	case "$rigArg" in
-		ts=*) rigThreadTs="${rigArg#ts=}" ;;
-		ts@*) rigThreadTs="$( cat "${rigArg#ts@}" 2> /dev/null )" ;;
-	esac
-done
-rigKeep(){ [ -z "$rigBody" ] || { printf '%s ' "$rigMethod" ; cat "$rigBody" ; echo ; } >> "$rigDir/$1" ; }
-rigToken="${rigHeader#Authorization: Bearer }"
-printf '%s %s\n' "$rigMethod" "$rigToken" >> "$rigDir/calls"
-case "$rigMethod" in
-	auth.test) printf '{"ok":true,"url":"https://rig.invalid/","user_id":"URIGBOT01"}\n' ;;
-	chat.postMessage)
-		[ ! -e "$rigDir/hang" ] || { rigKeep bodies.hung ; exec sleep 30 ; }
-		if [ -s "$rigDir/post-errors" ] ; then
-			rigError="$( head -1 "$rigDir/post-errors" )"
-			tail -n +2 "$rigDir/post-errors" > "$rigDir/post-errors.next" && mv "$rigDir/post-errors.next" "$rigDir/post-errors"
-			rigKeep bodies.refused
-			printf '{"ok":false,"error":"%s"}\n' "$rigError"
-			exit 0
-		fi
-		rigKeep bodies
-		rigTs="$( date +%s ).$( printf '%06d' "$$" )"
-		printf '{"ok":true,"channel":"DRIG00001","ts":"%s","message":{"ts":"%s","user":"URIGBOT01"}}\n' "$rigTs" "$rigTs"
-	;;
-	reactions.add) [ ! -e "$rigDir/hang-react" ] || exec sleep 30 ; rigKeep bodies ; printf '{"ok":true}\n' ;;
-	## The owner's direct conversation, as the send path asks Slack about it before posting there.
-	conversations.info) printf '{"ok":true,"channel":{"id":"URIGOWNER","is_im":true,"user":"URIGOWNER"}}\n' ;;
-	users.info) printf '{"ok":true,"user":{"id":"URIGOWNER","name":"owner","real_name":"Rig Owner","is_bot":false}}\n' ;;
-	conversations.replies)
-		[ ! -e "$rigDir/hang-read" ] || exec sleep 30
-		## Slack answers a thread with its root post first, found by the `ts` the caller sends.
-		if [ -s "$rigDir/replies.json" ] ; then cat "$rigDir/replies.json" ; else
-			printf '{"ok":true,"messages":[{"ts":"%s","user":"URIGBOT01","text":"the question"}],"has_more":false}\n' "$rigThreadTs"
-		fi
-	;;
-	*) rigKeep bodies ; printf '{"ok":false,"error":"channel_not_found"}\n' ;;
-esac
-RIGCURL
+cp "$rigPackage/sh-test/check-fixtures/session-control-death.ps.stub.sh" "$rigTmp/bin/ps" || rigRefuse "the stand-in ps is missing from the package"
+cp "$rigPackage/sh-test/check-fixtures/session-control-death.curl.stub.sh" "$rigTmp/bin/curl" || rigRefuse "the stand-in curl is missing from the package"
 rigRealTool id "$rigTmp/bin/id.real" || rigRefuse "no id on PATH to hand the other calls to"
 printf '#!/bin/sh\n[ "$*" != "-un" ] || { echo rig ; exit 0 ; }\nexec "${0%%/*}/id.real" "$@"\n' > "$rigTmp/bin/id"
 chmod +x "$rigTmp/bin/ps" "$rigTmp/bin/curl" "$rigTmp/bin/id"
@@ -170,10 +108,8 @@ rigItem(){ ## item stem, run id, review-by (may be empty), board state (running 
 }" "$2" | rigStoreItem "$rigData" board ${4:-running} $1.md
 }
 rigHeader(){ ## run id, header name -- its value in the frontmatter of that run's record
-	LC_ALL=C awk -v wantName="$2: " '
-		$0 == "---" { if ( ++fenceCount > 1 ) { exit ; } next ; }
-		fenceCount == 1 && index( $0, wantName ) == 1 { print substr( $0, length( wantName ) + 1 ) ; exit ; }
-	' "$rigSp/$1/$1.spawn.md" 2> /dev/null
+	LC_ALL=C awk -v wantName="$2: " -f "$rigPackage/sh-test/session/AgentsSessionControlDeathHeader.awk" \
+		"$rigSp/$1/$1.spawn.md" 2> /dev/null
 }
 ## A stand-in that only waits; with a run id the rig's ps lists it as that run. Its pid goes to the variable named.
 rigStand(){ ## run id (may be empty), variable for its pid (may be empty)
@@ -238,21 +174,8 @@ rigSettle(){ ## session id -- its posts end, and one more tick takes what they l
 }
 ## THE POSTS THE RIG'S SLACK TOOK that hold a text: `<conversation> <thread, or - for none> <whom its author line addresses>`.
 rigPosts(){ ## fixed text, a second fixed text (may be empty), a text it must not hold (may be empty)
-	LC_ALL=C awk -v wantText="$1" -v wantMore="${2:-}" -v wantNot="${3:-}" '
-		$1 != "chat.postMessage" || index( $0, wantText ) == 0 { next ; }
-		wantMore != "" && index( $0, wantMore ) == 0 { next ; }
-		wantNot != "" && index( $0, wantNot ) > 0 { next ; }
-		{
-			noteChannel = "-" ; noteThread = "-" ; noteWhom = "-" ;
-			if ( match( $0, /"channel":"[^"]*"/ ) ) { noteChannel = substr( $0, RSTART + 11, RLENGTH - 12 ) ; }
-			if ( match( $0, /"thread_ts":"[^"]*"/ ) ) { noteThread = substr( $0, RSTART + 13, RLENGTH - 14 ) ; }
-			arrowAt = index( $0, "→ " ) ;
-			if ( arrowAt > 0 ) { noteRest = substr( $0, arrowAt + length( "→ " ) ) ; noteEnd = index( noteRest, ".\\n" ) ; if ( noteEnd > 0 ) { noteWhom = substr( noteRest, 1, noteEnd - 1 ) ; } ; }
-			## the name alone, as the author line shows it between its marks
-			nameAt = index( noteWhom, "*_" ) ; if ( nameAt > 0 ) { noteWhom = substr( noteWhom, nameAt + 2 ) ; nameEnd = index( noteWhom, "_*" ) ; if ( nameEnd > 0 ) { noteWhom = substr( noteWhom, 1, nameEnd - 1 ) ; } ; }
-			print noteChannel, noteThread, noteWhom ;
-		}
-	' "$rigSlack/bodies" 2> /dev/null
+	LC_ALL=C awk -v wantText="$1" -v wantMore="${2:-}" -v wantNot="${3:-}" -f "$rigPackage/sh-test/session/AgentsSessionControlDeathPosts.awk" \
+		"$rigSlack/bodies" 2> /dev/null
 }
 rigQuestions(){ rigPosts 'Decision' "\`$1\`" | LC_ALL=C tr '\n' ';' ; } ## run id -- the questions about that run
 ## The open records of the kind decision that carry a session: `<address-to>` a line.
@@ -281,15 +204,7 @@ parent-member: magic-coordinator
 parent-thread: $rigReqThread
 "
 
-## The stand-in console keeps its brief, says which run it is, and waits until every run is let go.
-printf '%s\n' '#!/bin/sh' '## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli) -- the stand-in of a console and its CLI' \
-	'cat > "$RIG_TMP/brief.$MDAT_SPAWN_SESSION_ID"' \
-	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
-	'rigHow=brief ; [ -z "${MDAT_HARNESS_RESUME_CONTEXT:-}" ] || { rigHow="context:$MDAT_HARNESS_RESUME_CONTEXT" ; : > "$MDAT_HARNESS_RESUME_MARKER" ; }' \
-	'printf "%s %s %s\n" "$MDAT_SPAWN_SESSION_ID" "${MDAT_SESSION_ID:-none}" "$rigHow" >> "$RIG_TMP/launches"' \
-	'rigLeft=240' \
-	'while [ "$rigLeft" -gt 0 ] && [ ! -e "$RIG_TMP/release" ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done' \
-	'exit 0' > "$rigWs/DistroAgentsConsole.sh"
+cp "$rigPackage/sh-test/check-fixtures/session-control-death.console.stub.sh" "$rigWs/DistroAgentsConsole.sh" || rigRefuse "the stand-in console is missing from the package"
 chmod +x "$rigWs/DistroAgentsConsole.sh"
 : > "$rigTmp/launches"
 rigLaunches(){ wc -l < "$rigTmp/launches" | LC_ALL=C tr -d ' ' ; }
@@ -554,7 +469,7 @@ rigAssert "case 1: a resume on an item its run left in processed is carried out,
 	"$( rigItemIn item-d-run ):$( [ -n "$rigRunNew" ] && [ "$rigRunNew" != "d-run" ] && echo new-run ):$( rigDeadSettled d-run d-run && echo settled || echo unsettled ):$( rigMarks d-run d-run not )" \
 	"running:new-run:settled:0"
 ## The fourth option, read from the note template, ends the session: the executor dead, two participants live.
-rigFourth="$( LC_ALL=C awk '$0 == "## options" { inBlock = 1 ; next ; } inBlock && substr( $0, 1, 3 ) == "```" { if ( ++fenceCount == 2 ) { exit ; } next ; } inBlock && fenceCount == 1 { if ( ++optionCount == 4 ) { sub( /:.*$/, "" ) ; print ; exit ; } ; }' "$rigPackage"/sh-lib/*/tooling-note.post.format.md )"
+rigFourth="$( LC_ALL=C awk -f "$rigPackage/sh-test/session/AgentsSessionControlDeathFourthOption.awk" "$rigPackage"/sh-lib/*/tooling-note.post.format.md )"
 [ -n "$rigFourth" ] || rigRefuse "the fourth option of the question could not be read from the note template"
 rigRec k-one d-kill keeper-myx spawn-started '' ; rigStand k-one rigKOne
 rigRec k-two d-kill keeper-myx spawn-started '' ; rigStand k-two rigKTwo

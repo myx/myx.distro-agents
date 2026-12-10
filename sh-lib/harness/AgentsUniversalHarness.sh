@@ -2,9 +2,9 @@
 ## AgentsUniversalHarness.sh -- the universal tool-calling harness: all the logic, no provider specifics.
 ## A provider stub sets HARNESS_* and execs it. AgentsHarnessSelfCheck and AgentsHarnessContainmentCheck
 ## find code here by exact spellings, so a rename changes both. Design decisions: MAGIC.md.
-set -e
 ## Entry point: C collation, so a range such as [A-Z] is exact and text keeps its characters.
 [ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
+set -e
 
 ## A PATH with no `bash` gains this bash's directory at its END, so nothing is ever shadowed.
 case "$BASH" in /*/bash) command -v bash > /dev/null 2>&1 || { PATH="${PATH:+$PATH:}${BASH%/*}" ; export PATH ; } ;; esac
@@ -914,30 +914,11 @@ if [ -n "$harnessNeedsMcp" ] && { [ -z "$harnessToolOnly" ] || [ "$harnessToolOn
 	[ -z "${harnessToolsJson:-}" ] || harnessToolsJson="$( printf '%s\n' "$harnessToolsJson" | LC_ALL=C sed "s/{{READ_CAP_BYTES}}/$harnessReadCap/g" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessTaskArgsFill.awk" )"
 	if [ -n "${harnessToolsJson:-}" ] ; then
 		harnessOpsFiles=()
-		for harnessOpsTool in $( printf '%s' "$harnessToolsJson" | LC_ALL=C awk '{ restText = $0 ; while ( match( restText, /"name":"DistroAgents[A-Za-z]*"/ ) ) { toolName = substr( restText, RSTART + 8, RLENGTH - 9 ) ; restText = substr( restText, RSTART + RLENGTH ) ; if ( ! nameSeen[toolName]++ ) { print toolName ; } ; } ; }' ) ; do
+		for harnessOpsTool in $( printf '%s' "$harnessToolsJson" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessDeclaredOpsTools.awk" ) ; do
 			[ ! -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.$harnessOpsTool.help.md" ] || harnessOpsFiles+=( "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/help/Help.$harnessOpsTool.help.md" )
 		done
 		## One awk takes the syntax lines of every help file, then rewrites the declarations from stdin.
-		[ "${#harnessOpsFiles[@]}" -eq 0 ] || harnessToolsJson="$( printf '%s' "$harnessToolsJson" | LC_ALL=C awk '
-			FILENAME != "-" {
-				if ( FNR == 1 ) { fileTool = FILENAME ; sub( /.*\/Help\./, "", fileTool ) ; sub( /\.help\.md$/, "", fileTool ) ; syntaxHead = "📘 syntax: " fileTool ".fn.sh " ; } ;
-				if ( index( $0, syntaxHead ) != 1 ) { next ; } ;
-				$0 = substr( $0, length( syntaxHead ) + 1 ) ;
-				if ( $0 !~ /^--[a-z0-9-]/ || $0 ~ /^--help/ || syntaxSeen[fileTool, $0]++ ) { next ; } ;
-				gsub( /\\/, "\\\\" ) ; gsub( /"/, "\\\"" ) ;
-				if ( fileTool in toolLists ) { toolLists[fileTool] = toolLists[fileTool] "; " $0 ; } else { toolNames[++toolCount] = fileTool ; toolLists[fileTool] = $0 ; } ;
-				next ;
-			}
-			{ for ( toolNo = 1 ; toolNo <= toolCount ; toolNo++ ) {
-				toolKey = "\"name\":\"" toolNames[toolNo] "\",\"description\":\"" ;
-				keyAt = index( $0, toolKey ) ;
-				if ( ! keyAt ) { continue ; } ;
-				headText = substr( $0, 1, keyAt + length( toolKey ) - 1 ) ; restText = substr( $0, keyAt + length( toolKey ) ) ;
-				opsText = toolLists[toolNames[toolNo]] ; firstOp = opsText ; sub( / .*/, "", firstOp ) ;
-				sub( /such as --slack-read/, "such as " firstOp, restText ) ;
-				if ( match( restText, /Give the operation with its leading --/ ) ) { restText = substr( restText, 1, RSTART - 1 ) "Its operations, each with its arguments: " opsText ". " substr( restText, RSTART ) ; } ;
-				$0 = headText restText ;
-			} ; print ; }' "${harnessOpsFiles[@]}" - )"
+		[ "${#harnessOpsFiles[@]}" -eq 0 ] || harnessToolsJson="$( printf '%s' "$harnessToolsJson" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessOpsSyntaxFill.awk" "${harnessOpsFiles[@]}" - )"
 		unset harnessOpsTool harnessOpsFiles
 	fi
 	## Declarations are unconditional: a tool with no place to work refuses at execution, never vanishes.
@@ -1144,8 +1125,11 @@ AgentsHarnessBusySay(){ ## the words
 		printf '%s\n' "${harnessDim}this run has no session thread, so the pause is not posted there${harnessOff}" >&2
 		return 0
 	fi
-	"$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsSlack.fn.sh" --slack-send-message --team-member "${MDAT_SPAWN_AGENT:-}" "$sayThread" "$1" > /dev/null 2>&1 \
-		|| printf '%s\n' "${harnessWarn}⚠️  the pause could not be posted to $sayThread${harnessOff}" >&2
+	## The tooling's own send, so the implementation and not a member's operation: no plain-language floor holds it back.
+	(
+		type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
+		MDSC_CMD=DistroAgentsTools AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "${MDAT_SPAWN_AGENT:-}" "$sayThread" "$1" > /dev/null 2>&1
+	) || printf '%s\n' "${harnessWarn}⚠️  the pause could not be posted to $sayThread${harnessOff}" >&2
 }
 
 ## One pause budget for the whole run, not per round, for a busy or empty provider.
@@ -1668,17 +1652,18 @@ while : ; do
 		AgentsHarnessEmitAnswer "$harnessFinal"
 		AgentsHarnessContextReply
 		## A plain reply ends neither a duty nor a run whose session others still run: it waits, and is asked again.
-		type AgentsToolsSessionOthersRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
-		type AgentsSessionMarked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
-		type AgentsHarnessOthersRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
-		if [ -z "$harnessDismissedEnd" ] && [ "${harnessDutyPlainRuns:-0}" -lt 10 ] && { [ "$harnessMaxQuiet" = 0 ] || [ "$harnessQuietRounds" -lt "$harnessMaxQuiet" ] ; } \
-			&& { AgentsHarnessWorkDuty || AgentsHarnessOthersRunning || { [ -n "$harnessExecutorRecord" ] && AgentsToolsSessionOthersRunning "$harnessExecutorRecord" > /dev/null 2>&1 ; } ; } \
-			&& ! AgentsSessionMarked "${MDAT_SPAWN_SESSION_ID:-}" dismissed ; then
-			harnessDutyPlainRuns=$(( ${harnessDutyPlainRuns:-0} + 1 ))
-			harnessIdleForce=1
-			AgentsHarnessIdleWait - $( AgentsHarnessIdleRoutineSources )
-			harnessIdleForce=""
-			continue
+		if [ -z "$harnessDismissedEnd" ] && [ "${harnessDutyPlainRuns:-0}" -lt 10 ] && { [ "$harnessMaxQuiet" = 0 ] || [ "$harnessQuietRounds" -lt "$harnessMaxQuiet" ] ; } ; then
+			type AgentsToolsSessionOthersRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
+			type AgentsSessionMarked > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
+			type AgentsHarnessOthersRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessSpawn.include"
+			if { AgentsHarnessWorkDuty || AgentsHarnessOthersRunning || { [ -n "$harnessExecutorRecord" ] && AgentsToolsSessionOthersRunning "$harnessExecutorRecord" > /dev/null 2>&1 ; } ; } \
+				&& ! AgentsSessionMarked "${MDAT_SPAWN_SESSION_ID:-}" dismissed ; then
+				harnessDutyPlainRuns=$(( ${harnessDutyPlainRuns:-0} + 1 ))
+				harnessIdleForce=1
+				AgentsHarnessIdleWait - $( AgentsHarnessIdleRoutineSources )
+				harnessIdleForce=""
+				continue
+			fi
 		fi
 		harnessQuitOpenRc=0
 		type AgentsHarnessCheckListOpenItems > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessBatch.include"
@@ -1772,7 +1757,7 @@ while : ; do
 			harnessArmRedirectLogged=1
 			## A reply in the session's tracking thread, never a top post of event-track.
 			(
-				. "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include" > /dev/null
+				type AgentsToolsEventTrackThreadPost > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/event-track/AgentsTools.EventTrackThread.include" > /dev/null
 				AgentsToolsEventTrackThreadPost "$harnessAgent" "$MDAT_SPAWN_SESSION_ID" --kind refusal \
 					--session-id "$MDAT_SPAWN_SESSION_ID" --field what="Unarmed call redirected" --field tool="$harnessFuncName" \
 					--field reason="read $harnessAgent.armed.md with Skill first" < /dev/null > /dev/null 2>&1

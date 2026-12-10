@@ -30,12 +30,7 @@ AgentsToolsAuthorityFieldSet(){ ## file, name, value, ...
 		shift 2
 	done
 	setTemp="$( mktemp "$setFile.XXXXXX" 2> /dev/null )" || return 1
-	agentsAuthoritySetPairs="$setPairs" LC_ALL=C awk '
-		BEGIN { pairCount = split( ENVIRON["agentsAuthoritySetPairs"], pairLines, "\n" ) ; for ( pairAt = 1 ; pairAt <= pairCount ; pairAt++ ) { if ( pairLines[pairAt] == "" ) { continue ; } ; tabAt = index( pairLines[pairAt], "\t" ) ; headName = substr( pairLines[pairAt], 1, tabAt - 1 ) ; headValue[headName] = substr( pairLines[pairAt], tabAt + 1 ) ; headOrder[++headCount] = headName ; } ; }
-		$0 == "---" && ++dashCount == 2 { for ( pairAt = 1 ; pairAt <= headCount ; pairAt++ ) { if ( ! ( headOrder[pairAt] in headDone ) ) { print headOrder[pairAt] ": " headValue[headOrder[pairAt]] ; } ; } ; print ; next ; }
-		dashCount == 1 { for ( pairAt = 1 ; pairAt <= headCount ; pairAt++ ) { if ( index( $0, headOrder[pairAt] ": " ) == 1 ) { print headOrder[pairAt] ": " headValue[headOrder[pairAt]] ; headDone[headOrder[pairAt]] = 1 ; next ; } ; } ; }
-		{ print ; }
-	' "$setFile" > "$setTemp" && mv -f "$setTemp" "$setFile" || { rm -f "$setTemp" ; return 1 ; }
+	agentsAuthoritySetPairs="$setPairs" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsAuthorityFieldSet.awk" "$setFile" > "$setTemp" && mv -f "$setTemp" "$setFile" || { rm -f "$setTemp" ; return 1 ; }
 }
 
 ## Sets who calls: agentsAuthorityCaller{Kind,Id,Run,Session,Record}.
@@ -258,7 +253,7 @@ AgentsToolsOwnerQuorumDecide(){ ## rule, members (one a line), votes (one a line
 	while IFS= read -r decVote ; do
 		[ -n "$decVote" ] || continue
 		decMember="${decVote%%=*}" ; decVerdict="${decVote#*=}"
-		decWord="$( printf '%s' "$decVerdict" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
+		decWord="$( printf '%s' "$decVerdict" | LC_ALL=C tr 'A-Z' 'a-z' )"
 		if AgentsToolsAuthorityApproving "$decWord" ; then
 			decApproves=$(( decApproves + 1 ))
 			[ -n "$decFirstApprove" ] || decFirstApprove="$decVerdict $decMember"
@@ -303,10 +298,11 @@ AgentsToolsAuthorityQuorumRead(){ ## request record
 	qRule="$( AgentsToolsOwnerQuorumRule "$( AgentsToolsAuthorityField "$qFile" kind )" )" || return 2
 	[ "$qRule" != first ] || return 2
 	type AgentsToolsEscalationThreadVerdict > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
+	local qOwner qChannel qAsked qThread
+	qOwner="$( AgentsToolsAuthorityField "$qFile" owner )" ; qChannel="$( AgentsToolsAuthorityField "$qFile" channel )"
+	qAsked="$( AgentsToolsAuthorityField "$qFile" question-ts )" ; qThread="$( AgentsToolsAuthorityField "$qFile" thread-ts )"
 	for qMember in "${qList[@]}" ; do
-		qOut="$( AgentsToolsEscalationThreadVerdict "$( AgentsToolsAuthorityField "$qFile" owner )" "$qFile" "$qId" \
-			"$( AgentsToolsAuthorityField "$qFile" channel )" "$( AgentsToolsAuthorityField "$qFile" question-ts )" "$( AgentsToolsAuthorityField "$qFile" thread-ts )" \
-			"$qMember" true 2> /dev/null )" || qOut=""
+		qOut="$( AgentsToolsEscalationThreadVerdict "$qOwner" "$qFile" "$qId" "$qChannel" "$qAsked" "$qThread" "$qMember" true 2> /dev/null )" || qOut=""
 		qVerdict="${qOut%%$'\n'*}"
 		case "${qVerdict%%$'\t'*}" in ''|OPEN|RETURNED|UNREADABLE) continue ;; esac
 		qVerdict="${qVerdict%%$'\t'*}"
@@ -470,8 +466,10 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 	[ "$openKind" != decision ] || openSlotChoices="$openOptions"
 	openReason="$( ASKP_BLOCK="Authority/reason" ASKP_F_requester="$agentsAuthorityCallerId" ASKP_F_holder="$openTo" AgentsToolsAskPostFill block request-permission.post.format.md "" 2> /dev/null )" || :
 	openTaskText="$( ASKP_BLOCK="Authority/task" ASKP_F_requester="$agentsAuthorityCallerId" ASKP_F_operation="$openOperation" AgentsToolsAskPostFill block request-permission.post.format.md "" 2> /dev/null )" || :
-	openText="$( export ASKP_F_refused_tool="$( AgentsToolsAskWordsPlain "$openWhat" )" ASKP_F_refused_for="$agentsAuthorityCallerId" ASKP_F_refusal_id="$openRefusal" ASKP_F_reason="$openReason" ASKP_F_task="$openTaskText" \
-		ASKP_F_about="$( AgentsToolsAskAboutLine "$openSession" "" )" ASKP_F_allowed_words="$( AgentsToolsAskWordsPlain "$openWhat" )" \
+	local openWords openAbout
+	openWords="$( AgentsToolsAskWordsPlain "$openWhat" )" ; openAbout="$( AgentsToolsAskAboutLine "$openSession" "" )"
+	openText="$( export ASKP_F_refused_tool="$openWords" ASKP_F_refused_for="$agentsAuthorityCallerId" ASKP_F_refusal_id="$openRefusal" ASKP_F_reason="$openReason" ASKP_F_task="$openTaskText" \
+		ASKP_F_about="$openAbout" ASKP_F_allowed_words="$openWords" \
 		ASKP_F_text="$openSlotText" ASKP_F_choices="$openSlotChoices" ; AgentsToolsAskPostFill post request-permission.post.format.md "$openForm" 2> /dev/null )" || openText=""
 	if [ -z "$openText" ] ; then
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: the request could not be posted: its text could not be filled from sh-lib/templates/request-permission.post.format.md, so nothing was asked" >&2
@@ -479,7 +477,7 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 	fi
 	[ -z "$openOptions" ] || [ "$openKind" != decision ] || openText="$openText"$'\n'"$openOptions"
 	## The slots the post was filled with, kept beside a permission request's record: a later fill starts from them.
-	[ "$openKind" != permission ] || openFields="$( AgentsToolsAskPostFieldsPack asked-as RequestPermission refused-tool "$openWhat" refused-for "$agentsAuthorityCallerId" refusal-id "$openRefusal" reason "$openReason" task "$openTaskText" about "$( AgentsToolsAskAboutLine "$openSession" "" )" allowed-words "$( AgentsToolsAskWordsPlain "$openWhat" )" )"
+	[ "$openKind" != permission ] || openFields="$( AgentsToolsAskPostFieldsPack asked-as RequestPermission refused-tool "$openWhat" refused-for "$agentsAuthorityCallerId" refusal-id "$openRefusal" reason "$openReason" task "$openTaskText" about "$openAbout" allowed-words "$openWords" )"
 	type AgentsToolsMemberCommsSlackRun > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.MemberCommsSlack.include"
 	openOut="$( printf '%s\n' "$openText" | AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-send-message "$openSender" "$openTarget" --identity-bot ${openAddress:+--address-to "$openAddress"} --from-stdin 2>&1 )" || {
 		echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTools}: the request to $openTo could not be posted, so nothing was asked: $( LC_ALL=C grep -m1 'ERROR' <<< "$openOut" )" >&2
@@ -528,7 +526,7 @@ AgentsToolsAuthorityRequestOpen(){ ## mode (enqueue|wait), confirmation (yes|emp
 AgentsToolsAuthorityRequestSettle(){ ## request record, verdict, answered by
 	local settleFile="$1" settleId="${1##*/}" settleVerdict settleBy="$3" settleChosen="" settleOption settleGrantOut=""
 	settleId="${settleId%.md}"
-	settleVerdict="$( printf '%s' "$2" | LC_ALL=C tr 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' 'abcdefghijklmnopqrstuvwxyz' )"
+	settleVerdict="$( printf '%s' "$2" | LC_ALL=C tr 'A-Z' 'a-z' )"
 	## The word is the answer; a comment after it (`yes, go on` is read as `yes -- go on`) is not part of it.
 	settleVerdict="${settleVerdict%% -- *}"
 	if ! AgentsToolsAuthorityApproving "$settleVerdict" ; then
@@ -754,8 +752,8 @@ AgentsToolsAuthorityGate(){ ## what (words), original (pending id or spawn id), 
 	agentsAuthorityOutcome="act" agentsAuthorityChosenNow=""
 	## A refusal the caller says it is (agentsAuthorityRefusing, taken once) grants nothing: it is not gated.
 	if [ -n "${agentsAuthorityRefusing:-}" ] ; then agentsAuthorityRefusing="" ; return 0 ; fi
-	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
 	! AgentsToolsAuthorityApproved "$gateOriginal" || return 0
+	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
 	AgentsToolsAuthorityCaller
 	gateHolder="$( AgentsToolsRunRoute "$gateRecord" )"
 	## The session of the run acted on: its record's; a run with no record here is a session of its own.
@@ -890,14 +888,13 @@ AgentsToolsAuthorityRequestRead(){ ## request record, variable for `read` or `un
 		return 0
 	fi
 	type AgentsToolsEscalationThreadVerdict > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
-	type AgentsToolsRunRoute > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.RunRoute.include"
 	readOut="$( AgentsToolsEscalationThreadVerdict "$( AgentsToolsAuthorityField "$readFile" owner )" "$readFile" "$readId" \
 		"$( AgentsToolsAuthorityField "$readFile" channel )" "$( AgentsToolsAuthorityField "$readFile" question-ts )" "$( AgentsToolsAuthorityField "$readFile" thread-ts )" \
 		"$( AgentsToolsAuthorityField "$readFile" addressees )" true 2> /dev/null )" || readOut=""
 	readVerdict="${readOut%%$'\n'*}"
 	[ -z "${2:-}" ] || case "${readVerdict%%$'\t'*}" in ''|UNREADABLE) printf -v "$2" unreadable ;; *) printf -v "$2" read ;; esac
 	if [ "${readVerdict%%$'\t'*}" = RETURNED ] && [ "$( AgentsToolsAuthorityField "$readFile" kind )" = question ] ; then
-		readText="$( printf '%s\n' "$readOut" | awk -F'\t' '$1 == "CLARIFY" && $4 != "" && ! lineSeen++ { text = $0 ; sub( /^[^\t]*\t[^\t]*\t[^\t]*\t/, "", text ) ; print text "\t" $3 ; }' )"
+		readText="$( printf '%s\n' "$readOut" | awk -F'\t' '$1 == "CLARIFY" && $4 != "" && ! lineSeen++ { replyText = $0 ; sub( /^[^\t]*\t[^\t]*\t[^\t]*\t/, "", replyText ) ; print replyText "\t" $3 ; }' )"
 		[ -z "$readText" ] || readVerdict="$readText"
 	fi
 	case "${readVerdict%%$'\t'*}" in
@@ -929,9 +926,7 @@ AgentsToolsAuthorityRequestUnthreaded(){ ## request record
 	unWork="$( AgentsToolsMemberCommsSlackRun --intern-op-comms-slack-read "$( AgentsToolsAuthorityField "$unFile" owner )" \
 		"$unChannel" --oldest "$unTs" --identity-bot 2> /dev/null )" || return 0
 	printf '%s\n' "$unWork" \
-		| LC_ALL=C awk -v authors=" $( AgentsToolsAuthorityField "$unFile" addressees ) " -v after="$unTs" '
-			/^[0-9]+\.[0-9]+ \| / { split( $0, part, " \\| " ) ; if ( index( authors, " " part[2] " " ) > 0 && part[1] != after && part[1] > after ) { newest = part[1] ; } ; }
-			END { print newest ; }'
+		| LC_ALL=C awk -v acceptedAuthors=" $( AgentsToolsAuthorityField "$unFile" addressees ) " -v askTs="$unTs" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsAuthorityUnthreadedNewest.awk"
 }
 
 ## Says in the request's thread that it was withdrawn; prints WITHDREW.
@@ -969,17 +964,7 @@ AgentsToolsAuthorityRequestTell(){ ## request record, kind, stamp (the ts it is 
 AgentsToolsAuthorityOpenRows(){
 	set -- "${MMDAPP:-/nonexistent}/.local/questions"/*.md
 	[ -f "$1" ] || return 0
-	LC_ALL=C awk '
-		function rowSay() { if ( headStatus == "reply-pending" && headOf != "" ) { print headFile "\034" headOf "\034" headBy "\034" headChecked "\034" headWhat ; } ; }
-		function headTake( headName, headNow ) { return ( headNow == "" && index( $0, headName ": " ) == 1 ) ? substr( $0, length( headName ) + 3 ) : headNow ; }
-		FNR == 1 { rowSay() ; headFile = FILENAME ; dashCount = 0 ; headStatus = "" ; headOf = "" ; headBy = "" ; headChecked = "" ; headWhat = "" ; }
-		$0 == "---" { dashCount++ ; next ; }
-		dashCount == 1 {
-			headStatus = headTake( "status", headStatus ) ; headOf = headTake( "request-of", headOf ) ; headBy = headTake( "requester", headBy ) ;
-			headChecked = headTake( "checked-at", headChecked ) ; headWhat = headTake( "request-what", headWhat ) ;
-		}
-		END { rowSay() ; }
-	' "$@" 2> /dev/null
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsAuthorityOpenRows.awk" "$@" 2> /dev/null
 }
 
 ## Settles every open request answered in its thread, and keeps the sweep's time.

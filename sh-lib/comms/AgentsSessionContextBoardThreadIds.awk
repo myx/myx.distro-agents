@@ -1,16 +1,16 @@
 #!/usr/bin/env awk
 # Prints one "channel:ts" pair per matched board file that names a Slack thread.
-function strip(v) {
-	sub(/^[^:]*:[ \t]*/, "", v)
-	gsub(/^[ \t]+|[ \t]+$/, "", v)
-	gsub(/^"|"$/, "", v)
-	return v
+function stripKey(headerText) {
+	sub(/^[^:]*:[ \t]*/, "", headerText)
+	gsub(/^[ \t]+|[ \t]+$/, "", headerText)
+	gsub(/^"|"$/, "", headerText)
+	return headerText
 }
-function flush(   n, f) {
-	n = split(val, f, ":")
-	if (n == 3 && f[1] == "slack" && f[2] != "" && f[3] != "") { print f[2] ":" f[3]; }
-	val = ""
+function flushValue(   partCount, valueParts) {
+	partCount = split(threadValue, valueParts, ":")
+	if (partCount == 3 && valueParts[1] == "slack" && valueParts[2] != "" && valueParts[3] != "") { print valueParts[2] ":" valueParts[3]; }
+	threadValue = ""
 }
-FNR == 1 { flush(); }
-/^communication-channel-id:/ { val = strip($0); next; }
-END { flush(); }
+FNR == 1 { flushValue(); }
+/^communication-channel-id:/ { threadValue = stripKey($0); next; }
+END { flushValue(); }

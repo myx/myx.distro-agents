@@ -77,7 +77,7 @@ BEGIN {
 	## Index of the next ARGV operand this script still owes a block for. The
 	## boundary rule below and END between them walk it to ARGC, so every
 	## operand gets exactly one block whether or not it produced a record.
-	argi = 1 ;
+	operandAt = 1 ;
 }
 
 ##
@@ -110,8 +110,8 @@ BEGIN {
 ## one set. The closing clause names what actually happened, for a member on
 ## duty.
 ##
-function emitEmptyOperandStub( path,    stubName ) {
-	stubName = path ;
+function emitEmptyOperandStub( stubPath,    stubName ) {
+	stubName = stubPath ;
 	sub( /^.*\//, "", stubName ) ;
 	if ( lineMode ) { printf "- inbox/%s | from - | - | item-empty: 0 bytes stored\n", stubName ; return ; }
 	printf "## inbox/%s\n", stubName ;
@@ -126,81 +126,81 @@ function emitEmptyOperandStub( path,    stubName ) {
 ## a normal file is one record, and a file that somehow held a \004 continues
 ## at FNR > 1 without consuming a second operand.
 FNR == 1 {
-	while ( argi < ARGC && ARGV[argi] != FILENAME ) {
-		if ( ARGV[argi] != "" ) { emitEmptyOperandStub( ARGV[argi] ) ; }
-		argi++ ;
+	while ( operandAt < ARGC && ARGV[operandAt] != FILENAME ) {
+		if ( ARGV[operandAt] != "" ) { emitEmptyOperandStub( ARGV[operandAt] ) ; }
+		operandAt++ ;
 	}
-	if ( argi < ARGC ) { argi++ ; }
+	if ( operandAt < ARGC ) { operandAt++ ; }
 }
 
 {
-	name = FILENAME ;
-	sub( /^.*\//, "", name ) ;
-	if ( ! lineMode ) { printf "## inbox/%s\n", name ; }
+	itemName = FILENAME ;
+	sub( /^.*\//, "", itemName ) ;
+	if ( ! lineMode ) { printf "## inbox/%s\n", itemName ; }
 
-	content = $0 ;
-	contentLen = length( content ) ;
-	finalNewline = ( contentLen > 0 && substr( content, contentLen, 1 ) == "\n" ) ;
+	itemText = $0 ;
+	contentLen = length( itemText ) ;
+	finalNewline = ( contentLen > 0 && substr( itemText, contentLen, 1 ) == "\n" ) ;
 
 	if ( contentLen == 0 ) {
-		total = 0 ;
+		totalLines = 0 ;
 	} else {
-		total = split( content, L, "\n" ) ;
+		totalLines = split( itemText, itemLines, "\n" ) ;
 		## A trailing newline produces one empty trailing element that is not
 		## a line of the file.
-		if ( finalNewline ) { total-- ; }
+		if ( finalNewline ) { totalLines-- ; }
 	}
 
 	fenceOpen = 0 ; fenceClose = 0 ;
-	for ( i = 1 ; i <= total ; i++ ) {
-		if ( L[i] == "---" ) {
-			if ( fenceOpen == 0 ) { fenceOpen = i ; }
-			else { fenceClose = i ; break ; }
+	for ( rowAt = 1 ; rowAt <= totalLines ; rowAt++ ) {
+		if ( itemLines[rowAt] == "---" ) {
+			if ( fenceOpen == 0 ) { fenceOpen = rowAt ; }
+			else { fenceClose = rowAt ; break ; }
 		}
 	}
 
 	if ( fenceOpen > 0 && fenceClose > 0 ) {
 		fmFrom = fenceOpen + 1 ; fmTo = fenceClose - 1 ;
-		bodyFrom = fenceClose + 1 ; bodyTo = total ;
+		bodyFrom = fenceClose + 1 ; bodyTo = totalLines ;
 	} else if ( fenceOpen > 0 ) {
-		fmFrom = fenceOpen + 1 ; fmTo = total ;
+		fmFrom = fenceOpen + 1 ; fmTo = totalLines ;
 		bodyFrom = 1 ; bodyTo = 0 ;
 	} else {
 		fmFrom = 1 ; fmTo = 0 ;
-		bodyFrom = 1 ; bodyTo = total ;
+		bodyFrom = 1 ; bodyTo = totalLines ;
 	}
 
 	if ( lineMode ) {
 		lineFrom = "-" ; lineDate = "-" ; lineFirst = "-" ;
 		for ( lineAt = fmFrom ; lineAt <= fmTo ; lineAt++ ) {
-			if ( L[lineAt] ~ /^from: / ) { lineFrom = substr( L[lineAt], 7 ) ; }
-			else if ( L[lineAt] ~ /^date: / ) { lineDate = substr( L[lineAt], 7 ) ; }
+			if ( itemLines[lineAt] ~ /^from: / ) { lineFrom = substr( itemLines[lineAt], 7 ) ; }
+			else if ( itemLines[lineAt] ~ /^date: / ) { lineDate = substr( itemLines[lineAt], 7 ) ; }
 		}
 		for ( lineAt = bodyFrom ; lineAt <= bodyTo ; lineAt++ ) {
-			if ( L[lineAt] ~ /[^ \t]/ ) { lineFirst = L[lineAt] ; break ; }
+			if ( itemLines[lineAt] ~ /[^ \t]/ ) { lineFirst = itemLines[lineAt] ; break ; }
 		}
 		if ( length( lineFirst ) > lineCap ) { lineFirst = substr( lineFirst, 1, lineCap ) ; sub( /[\300-\377][\200-\277]*$/, "", lineFirst ) ; }
-		printf "- inbox/%s | from %s | %s | %s\n", name, lineFrom, lineDate, lineFirst ;
+		printf "- inbox/%s | from %s | %s | %s\n", itemName, lineFrom, lineDate, lineFirst ;
 		next ;
 	}
 
-	for ( i = fmFrom ; i <= fmTo ; i++ ) { print L[i] ; }
+	for ( rowAt = fmFrom ; rowAt <= fmTo ; rowAt++ ) { print itemLines[rowAt] ; }
 
 	bodyCount = bodyTo - bodyFrom + 1 ;
 	if ( bodyCount < 0 ) { bodyCount = 0 ; }
 
 	## One pass over the body: total size and the capped prefix length are
 	## found together, never by measuring first and re-walking after.
-	bodyBytes = 0 ; emitBytes = 0 ; emitCount = 0 ; capping = 1 ;
-	for ( i = bodyFrom ; i <= bodyTo ; i++ ) {
-		lineBytes = length( L[i] ) + 1 ;
+	bodyBytes = 0 ; emitBytes = 0 ; emitCount = 0 ; stillCapping = 1 ;
+	for ( rowAt = bodyFrom ; rowAt <= bodyTo ; rowAt++ ) {
+		lineBytes = length( itemLines[rowAt] ) + 1 ;
 		bodyBytes += lineBytes ;
-		if ( capping ) {
+		if ( stillCapping ) {
 			if ( emitBytes + lineBytes <= bodyByteCap ) {
 				emitBytes += lineBytes ;
 				emitCount++ ;
 			} else {
-				capping = 0 ;
+				stillCapping = 0 ;
 			}
 		}
 	}
@@ -217,7 +217,7 @@ FNR == 1 {
 	}
 	print "body-lines: " emitCount ;
 
-	for ( i = bodyFrom ; i < bodyFrom + emitCount ; i++ ) { print L[i] ; }
+	for ( rowAt = bodyFrom ; rowAt < bodyFrom + emitCount ; rowAt++ ) { print itemLines[rowAt] ; }
 
 	print "" ;
 }
@@ -228,8 +228,8 @@ FNR == 1 {
 ## flushed here. Same order, same stub, same position: still the operand's
 ## own place, because nothing follows it.
 END {
-	while ( argi < ARGC ) {
-		if ( ARGV[argi] != "" ) { emitEmptyOperandStub( ARGV[argi] ) ; }
-		argi++ ;
+	while ( operandAt < ARGC ) {
+		if ( ARGV[operandAt] != "" ) { emitEmptyOperandStub( ARGV[operandAt] ) ; }
+		operandAt++ ;
 	}
 }

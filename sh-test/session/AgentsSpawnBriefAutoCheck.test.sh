@@ -140,9 +140,9 @@ rigAssert "says a plain-text reply ends the run, and to Wait instead" \
 rigAssert "spawned sessions nobody blocks on, that report to someone, are told to wait for DISMISSED" \
 	"$( rigHarnessCat | grep -c -F '[ -z "${MDAT_SPAWN_SESSION_ID:-}" ] || [ "${MDAT_SPAWN_CALLER_WAITS:-}" = "true" ] || AgentsHarnessReportsNone || harnessSpawnedWaitNote=" You are a spawned session: you never end on your own' )" 1
 rigAssert "the Agent tool tells the spawner how to dismiss" \
-	"$( grep -c -F 'To dismiss a helper you started, send the one word DISMISSED to its session thread, with address_to naming that member.' "$rigHere/harness/AgentsOpenAiChatWire.sh" )" 1
+	"$( grep -c -F 'To dismiss a helper you started, send the one word DISMISSED to its session thread, with address_to naming that member.' "$rigHere/harness/AgentsHarnessTools.json" )" 1
 rigAssert "the Wait tool declares the DISMISSED outcome" \
-	"$( grep -c -F 'DISMISSED: a message addressed to you whose body is DISMISSED arrived' "$rigHere/harness/AgentsOpenAiChatWire.sh" )" 1
+	"$( grep -c -F 'DISMISSED: a message addressed to you whose body is DISMISSED arrived' "$rigHere/harness/AgentsHarnessTools.json" )" 1
 rigAssert "and the MCP mirror serves it" \
 	"$( MDLT_ORIGIN="$MDLT_ORIGIN" bash "$rigHere/harness/AgentsHarnessMcpMirror.sh" 2>/dev/null | grep -c -F 'DISMISSED: a message addressed to you whose body is DISMISSED arrived' )" 1
 

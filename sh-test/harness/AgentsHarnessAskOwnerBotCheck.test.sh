@@ -451,7 +451,7 @@ rigAssert "accepted sibling: with no live run of the holder it goes to the human
 rigSession=""
 
 echo "-- what the RequestPermission description says of both --"
-rigWireLine="$( LC_ALL=C grep -F '{"type":"function","function":{"name":"RequestPermission",' "$rigHere/harness/AgentsOpenAiChatWire.sh" )"
+rigWireLine="$( LC_ALL=C grep -F '{"type":"function","function":{"name":"RequestPermission",' "$rigHere/harness/AgentsHarnessTools.json" )"
 rigWireSays(){ ## text -> yes when the description holds it
 	case "$rigWireLine" in *"$1"*) printf yes ;; *) printf no ;; esac
 }
@@ -463,7 +463,7 @@ rigAssert "one declaration, on one line, and no apostrophe in it: the tools JSON
 	"$( printf '%s\n' "$rigWireLine" | grep -c . ):$( printf '%s\n' "$rigWireLine" | grep -c "'" )" "1:0"
 ## The as_bot text of the three other tools that ask says the rule: the bot, whatever as_bot says.
 rigWireOf(){ ## tool name -> its one declaration line
-	LC_ALL=C grep -F "{\"type\":\"function\",\"function\":{\"name\":\"$1\"," "$rigHere/harness/AgentsOpenAiChatWire.sh"
+	LC_ALL=C grep -F "{\"type\":\"function\",\"function\":{\"name\":\"$1\"," "$rigHere/harness/AgentsHarnessTools.json"
 }
 rigWireAsBot=""
 for rigWireTool in AskQuestion:question ConfirmReadback:readback EscalateDecision:decision ; do

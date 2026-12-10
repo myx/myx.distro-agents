@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the retest queue (--retest-queue, --retest-drain, --retest-result), run on a fixture
 ## machine built here, offline.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 rigPackage="$MDLT_ORIGIN/myx/myx.distro-agents"
@@ -52,20 +53,9 @@ rigTests(){ ## copy, test... -- that copy's tests: the runner under test and the
 	rm -rf "$testsDir" ; mkdir -p "$testsDir"
 	rsync -t "$rigPackage/sh-test/AgentsRunTests.sh" "$testsDir/AgentsRunTests.sh"
 	mkdir -p "$testsDir/check-fixtures" && rsync -t "$rigPackage/sh-test/check-fixtures"/runner-*.py "$testsDir/check-fixtures"/
-	mkdir -p "$testsDir/runner" && rsync -t "$rigPackage/sh-test/runner"/*.sh "$testsDir/runner"/
+	mkdir -p "$testsDir/runner" && rsync -t "$rigPackage/sh-test/runner"/* "$testsDir/runner"/
 	for testsName in "$@" ; do
-		cat > "$testsDir/$testsName.test.sh" <<'RIGTINY'
-#!/usr/bin/env bash
-rigTinyName="${0##*/}" ; rigTinyName="${rigTinyName%.test.sh}"
-case "$MDLT_ORIGIN" in */.local/temp/*) rigTinyCopy="${MDLT_ORIGIN##*/.local/temp/}" ; rigTinyCopy="${rigTinyCopy%%/*}" ;; *) rigTinyCopy=live ;; esac
-printf 'BEGIN %s %s\n' "$rigTinyCopy" "$rigTinyName" >> "$RIG_SHARED/log"
-printf '%s\n' "${MDAT_SUITE_QUEUE_LIMIT-}" >> "$RIG_SHARED/limits.log"
-rigHeldFor=600
-while [ -e "$RIG_SHARED/hold.$rigTinyName" ] && [ ! -e "$RIG_SHARED/let.$rigTinyName" ] && [ "$rigHeldFor" -gt 0 ] ; do sleep 0.2 ; rigHeldFor=$(( rigHeldFor - 1 )) ; done
-printf 'END %s %s\n' "$rigTinyCopy" "$rigTinyName" >> "$RIG_SHARED/log"
-[ ! -e "$RIG_SHARED/fail.$rigTinyName" ] || { echo "RIG_TINY: FAILED" ; exit 1 ; }
-echo "RIG_TINY: OK"
-RIGTINY
+		cp "$rigPackage/sh-test/check-fixtures/retest-queue.tiny-test.stub.sh" "$testsDir/$testsName.test.sh" || rigRefuse "the tiny test is missing from the package: sh-test/check-fixtures/retest-queue.tiny-test.stub.sh"
 	done
 }
 rigTests live RigOne RigTwo RigThree

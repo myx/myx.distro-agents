@@ -201,16 +201,7 @@ AgentsToolsLibrarianSkillsetUpsert(){ ## the operation, its arguments...
 
 ## Prints the text between `----- update <name> begin|end -----`; rc 1 where the block is not there.
 AgentsToolsLibrarianBlock(){ ## file, name
-	awk -v blockName="$2" '
-		BEGIN { beginMark = "----- update " blockName " begin -----" ; endPlain = "----- update " blockName " end -----" ; endBare = "----- update " blockName " end (no final line break) -----" ; }
-		blockState == 0 && $0 == beginMark { blockState = 1 ; next ; }
-		blockState == 1 && ( $0 == endPlain || $0 == endBare ) { blockState = 2 ; isBare = ( $0 == endBare ) ; next ; }
-		blockState == 1 { blockLines[++lineCount] = $0 ; next ; }
-		END {
-			if ( blockState != 2 ) exit 1 ;
-			for ( lineAt = 1 ; lineAt <= lineCount ; lineAt++ ) { if ( lineAt < lineCount || ! isBare ) printf "%s\n", blockLines[lineAt] ; else printf "%s", blockLines[lineAt] ; }
-		}
-	' "$1"
+	awk -v blockName="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsLibrarianBlock.awk" "$1"
 }
 
 ## A block written for a request body: the text of a file between its marker lines.
@@ -267,14 +258,15 @@ AgentsToolsLibrarianBase(){ ## request file
 
 ## The update requests that wait: the inquiries in magic-librarian's incoming/ that carry an `update-kind`, oldest name first, one path a line.
 AgentsToolsLibrarianWaiting(){
-	local waitFile
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+	local waitFile waitKind
+	type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	type AgentsToolsInboxFilesInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/inbox/AgentsTools.InboxPlace.include"
 	local waitFiles=()
 	AgentsToolsInboxFilesInto waitFiles magic-librarian no
 	for waitFile in ${waitFiles[@]+"${waitFiles[@]}"} ; do
 		case "${waitFile##*/}" in inquiry-*.md) ;; *) continue ;; esac
-		[ -n "$( AgentsToolsFrontmatterKey "$waitFile" update-kind )" ] || continue
+		AgentsToolsFrontmatterKeyInto waitKind "$waitFile" update-kind
+		[ -n "$waitKind" ] || continue
 		printf '%s\n' "$waitFile"
 	done | LC_ALL=C sort
 }
@@ -409,13 +401,18 @@ AgentsToolsLibrarianRequestUpdate(){ ## the operation, its arguments...
 
 ## --queue-list: the requests that wait, a row each: name, update-kind, update-target, update-form, from, date.
 AgentsToolsLibrarianQueueList(){ ## the operation
-	local listFile listCount=0
+	local listFile listCount=0 listKind listTarget listForm listFrom listDate
 	[ -n "${MDAT_DATA_ROOT:-}" ] || { echo "$MDSC_CMD: ⛔ ERROR: $1: MDAT_DATA_ROOT is not set" >&2 ; return 1 ; }
-	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
+	type AgentsToolsFrontmatterKeyInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 	while IFS= read -r listFile ; do
 		[ -n "$listFile" ] || continue
 		listCount=$(( listCount + 1 ))
-		printf '%s\t%s\t%s\t%s\t%s\t%s\n' "${listFile##*/}" "$( AgentsToolsFrontmatterKey "$listFile" update-kind )" "$( AgentsToolsFrontmatterKey "$listFile" update-target )" "$( AgentsToolsFrontmatterKey "$listFile" update-form )" "$( AgentsToolsFrontmatterKey "$listFile" from )" "$( AgentsToolsFrontmatterKey "$listFile" date )"
+		AgentsToolsFrontmatterKeyInto listKind "$listFile" update-kind
+		AgentsToolsFrontmatterKeyInto listTarget "$listFile" update-target
+		AgentsToolsFrontmatterKeyInto listForm "$listFile" update-form
+		AgentsToolsFrontmatterKeyInto listFrom "$listFile" from
+		AgentsToolsFrontmatterKeyInto listDate "$listFile" date
+		printf '%s\t%s\t%s\t%s\t%s\t%s\n' "${listFile##*/}" "$listKind" "$listTarget" "$listForm" "$listFrom" "$listDate"
 	done <<< "$( AgentsToolsLibrarianWaiting )"
 	[ "$listCount" -gt 0 ] || echo "# $1: no update request waits" >&2
 	return 0
@@ -469,7 +466,7 @@ AgentsToolsLibrarianProduceEdit(){ ## target file, op, request file
 	fi
 	IFS= read -r -d '' editOldText < "$editOld" || :
 	IFS= read -r -d '' editNewText < "$editNew" || :
-	editCount="$( AGENTS_LIB_OLD="${editOldText}x" LC_ALL=C awk 'BEGIN { RS = "\001" ; oldText = ENVIRON["AGENTS_LIB_OLD"] ; oldText = substr( oldText, 1, length( oldText ) - 1 ) ; } { restText = $0 ; while ( ( matchAt = index( restText, oldText ) ) > 0 ) { matchCount++ ; restText = substr( restText, matchAt + length( oldText ) ) ; } ; } END { print matchCount + 0 ; }' "$1" )"
+	editCount="$( AGENTS_LIB_OLD="${editOldText}x" LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsLibrarianCount.awk" "$1" )"
 	if [ "$editCount" != 1 ] ; then
 		rm -f "$editOld" "$editNew" "$editOut"
 		if [ "$editCount" = 0 ] ; then echo "$MDSC_CMD: ⛔ ERROR: $2: the old string is not in the file as it is now -- nothing was saved" >&2
@@ -634,6 +631,7 @@ AgentsToolsLibrarianDocDrift(){ ## the operation, its arguments...
 	done
 	if [ -n "$driftQueue" ] ; then
 		AgentsToolsLibrarianCaller "$driftOp" librarian > /dev/null || return 1
+		type AgentsToolsEscalationNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 	fi
 	## the packages: the ones named (a folder the distro names a project, where it lies in the source), else every project of the source
 	if [ "${#driftNamed[@]}" -gt 0 ] ; then
@@ -684,7 +682,6 @@ AgentsToolsLibrarianDocDrift(){ ## the operation, its arguments...
 				continue
 			fi
 			## Queued as --request-update files a message, from magic-librarian, with the doc's date and checksum.
-			type AgentsToolsEscalationNote > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/questions/AgentsTools.Escalation.include"
 			driftSum="$( AgentsToolsLibrarianSum "$driftDoc" )" || driftSum=""
 			driftDate="$( date -r "$driftDoc" +"%Y-%m-%d %H:%M %z" )" || driftDate=""
 			driftText="$( ASKP_F_member="magic-librarian" ASKP_F_kind="document" ASKP_F_target="$driftRel" ASKP_F_why="code changed after this document" ASKP_F_form="message" ASKP_F_target_date="$driftDate" ASKP_F_target_checksum="$driftSum" ASKP_F_reply="" AgentsToolsEscalationNote "Librarian/update-request" )" || :

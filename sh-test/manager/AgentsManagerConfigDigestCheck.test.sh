@@ -2,6 +2,7 @@
 ## Behavioural check on `--manager-config-digest [--full] [<subject>...]`, run against a rig workspace built here: the rows
 ## byte for byte, the one masked form of a credential, the labels, the lines in full, the caller rule and the help pair.
 ## Offline: every credential is a fake this check knows, none is printed whole, and a fake `curl` would log a request.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -137,8 +138,8 @@ cp "$rigTmp/out" "$rigTmp/whole"
 rigAssert "the call ends 0, with no error and no warning" "$rigRc $( rigTroubles )" "0 0"
 rigAssert "the subjects come in the one order: the workspace, the CLI services, the outside systems, the main loop, the scopes, the interface, the console, the control of sessions, the knowledge store" "$( awk -F'\t' '$1 == "subject" { printf "%s ", $2 ; }' "$rigTmp/out" )" "workspace cli systems loop scopes interface console control knowledge "
 rigAssert "every row has the fields of its kind, its label the last: 4 of a subject, 7 of a line, 9 of a line of the interface, and no line is of another kind" "$( awk -F'\t' '{ wantFieldCount = ( $1 == "subject" ) ? 4 : ( $1 == "line" ) ? ( $2 == "interface" ? 9 : 7 ) : -1 ; if ( NF != wantFieldCount ) badCount++ ; } END { print ( NR > 20 ? "rows" : "few" ) ":" badCount + 0 ; }' "$rigTmp/out" )" "rows:0"
-rigAssert "a subject row counts the lines after it, and every line stands under its own subject" "$( awk -F'\t' '$1 == "subject" { if ( subjectName != "" && saidCount != seenCount ) badCount++ ; subjectName = $2 ; saidCount = $3 ; seenCount = 0 ; next ; } $1 == "line" { if ( $2 != subjectName ) badCount++ ; seenCount++ ; } END { if ( saidCount != seenCount ) badCount++ ; print badCount + 0 ; }' "$rigTmp/out" )" "0"
-rigAssert "every state is one of the four, and no field is empty or holds a space" "$( awk -F'\t' '$1 == "line" && $5 != "set" && $5 != "missing" && $5 != "secret-set" && $5 != "secret-missing" { badCount++ ; } { for ( fieldAt = 1 ; fieldAt <= NF ; fieldAt++ ) if ( $fieldAt == "" || $fieldAt ~ / / ) badCount++ ; } END { print badCount + 0 ; }' "$rigTmp/out" )" "0"
+rigAssert "a subject row counts the lines after it, and every line stands under its own subject" "$( awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/manager/AgentsManagerConfigDigestRowCounts.awk" "$rigTmp/out" )" "0"
+rigAssert "every state is one of the four, and no field is empty or holds a space" "$( awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/manager/AgentsManagerConfigDigestFieldsFilled.awk" "$rigTmp/out" )" "0"
 
 echo "-- 2. the workspace and its paths --"
 rigWant="$( {
@@ -186,7 +187,7 @@ rigWant="$( {
 rigAssert "the whole subject, byte for byte: the one scope that holds keys, each key in the order of its file, each labelled by the words of its key" "$( rigPart scopes "$rigTmp/out" )" "$rigWant"
 rigAssert "the rig has four scope files and three of them are empty: the digest shows one scope" "$( ls "$rigScopes" | grep -c -e '\.agent\.env$' ) $( rigGroups scopes )" "4 magic-team"
 rigAssert "a key the catalogue marks secret reads as set, with its value in the form of a credential" "$( rigLine scopes magic-team SLACK_BOT_TOKEN )" "secret-set $( rigMask "$( rigSecret 1 )" )"
-rigAssert "a credential of an outside system, held by the catalogue with no scope, reads the same" "$( . "$rigHere/config/AgentsTools.OwnerSetupOptionSpec.include" ; AgentsToolsOwnerSetupOptionSpec JIRA_API_TOKEN | LC_ALL=C cut -d'|' -f1,3 ) $( rigLine scopes magic-team JIRA_API_TOKEN )" "-|secret secret-set $( rigMask "$( rigSecret 2 )" )"
+rigAssert "a credential of an outside system, held by the catalogue with no scope, reads the same" "$( . "$rigHere"/*/AgentsTools.OwnerSetupOptionSpec.include ; AgentsToolsOwnerSetupOptionSpec JIRA_API_TOKEN | LC_ALL=C cut -d'|' -f1,3 ) $( rigLine scopes magic-team JIRA_API_TOKEN )" "-|secret secret-set $( rigMask "$( rigSecret 2 )" )"
 rigAssert "a plain key shows its name and its value" "$( rigLine scopes magic-team SPAWN_CLI_SERVICE )" "set claude"
 rigAssert "a line that is a comment is no key, though it holds an assignment" "$( grep -c -e '^# SLACK_APP_TOKEN=' "$rigScopes/magic-team.agent.env" ) $( grep -c -e 'SLACK_APP_TOKEN' "$rigTmp/out" || : )" "1 0"
 
@@ -347,8 +348,8 @@ rigPre=()
 rigAssert "with the detail of the dispatcher on, the digest is the same" "$rigRc $( cat "$rigTmp/out" )" "0 $( rigPart scopes "$rigTmp/whole" )"
 
 echo "-- 11. the help pair --"
-rigHelpInclude="$rigHere/help/Help.DistroAgentsTools.include"
-rigHelpMd="$rigHere/help/Help.DistroAgentsTools.help.md"
+for rigHelpInclude in "$rigHere"/*/Help.DistroAgentsTools.include ; do break ; done
+for rigHelpMd in "$rigHere"/*/Help.DistroAgentsTools.help.md ; do break ; done
 rigSyntax="📘 syntax: DistroAgentsTools.fn.sh $rigOp [--full] [<subject>...]"
 rigEntry(){ ## -- the operation's entry in the help.md, from under its heading to the next operation's
 	awk -v entryHead="$( printf '\t\t%s [--full] [<subject>...]' "$rigOp" )" '$0 == entryHead { inEntry = 1 ; next ; } inEntry && /^\t\t--/ { exit ; } inEntry { print ; }' "$rigHelpMd"
@@ -387,19 +388,14 @@ rigLabel(){ ## file, subject, group, key -- the label of that line in the file: 
 	awk -F'\t' -v wantSubject="$2" -v wantGroup="$3" -v wantKey="$4" '$1 == "line" && $2 == wantSubject && $3 == wantGroup && $4 == wantKey { print $NF ; }' "$1"
 }
 rigLabelRule(){ ## file -- its rows against the rule of a label: `rows:<how many break it>`, `few` ahead of the colon where the file holds too few rows to say
-	LC_ALL=C awk -F'\t' '$1 == "subject" || $1 == "line" {
-		rowCount++ ; labelText = $NF ; wordCount = split( labelText, wordList, "_" )
-		isNamed = ( $1 == "line" && ( ( $2 == "workspace" && $3 == "places" ) || ( $2 == "systems" && $4 != "-" ) ) ) ? 1 : 0
-		if ( labelText == "-" || wordCount < 2 || labelText !~ /^[A-Z]/ || ( $1 == "line" && labelText == $4 ) ) { badCount++ ; next ; }
-		for ( fieldAt = 1 ; fieldAt <= wordCount - isNamed ; fieldAt++ ) if ( wordList[fieldAt] !~ /^[A-Z0-9]/ && wordList[fieldAt] != "and" ) { badCount++ ; break ; }
-	} END { print ( rowCount > 20 ? "rows" : "few" ) ":" badCount + 0 ; }' "$1"
+	LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/manager/AgentsManagerConfigDigestLabelRule.awk" "$1"
 }
 ## The label rows of both declarations, then the words the include writes in capitals.
 rigTable="$( { sed -n '/^agentsManagerConfigLabels="/,/"$/p' "$rigInclude" | sed -e 's/^agentsManagerConfigLabels="//' -e 's/"$//'
 	sed -n '/^localManagerInterfaceLabels="/,/"$/p' "$rigInterfaceInclude" | sed -e 's/^localManagerInterfaceLabels="//' -e 's/"$//' ; } | LC_ALL=C grep -v '^\$' )"
 rigCapitals="$( sed -n 's/^agentsManagerConfigLabelCapitals="\(.*\)"$/\1/p' "$rigInclude" )"
 rigNamed(){ ## subject, group, key -- the label the declaration gives a line of that name, by the labeller itself
-	{ printf '%s\n' "$rigTable" ; printf '\034\n' ; printf 'line\t%s\t%s\t%s\tset\tx\n' "$1" "$2" "$3" ; } | LC_ALL=C awk -v capitals="$rigCapitals" -f "$rigHere/manager/AgentsManagerConfigLabels.awk" 2> /dev/null | awk -F'\t' '{ print $NF ; }'
+	{ printf '%s\n' "$rigTable" ; printf '\034\n' ; printf 'line\t%s\t%s\t%s\tset\tx\n' "$1" "$2" "$3" ; } | LC_ALL=C awk -v capitals="$rigCapitals" -f "$rigHere"/*/AgentsManagerConfigLabels.awk 2> /dev/null | awk -F'\t' '{ print $NF ; }'
 }
 rigAssert "each subject row ends with its label" "$( awk -F'\t' '$1 == "subject" { printf "%s=%s ", $2, $NF ; }' "$rigTmp/whole" )" "workspace=Workspace_Paths cli=CLI_Presets_and_Tiers systems=Outside_Systems loop=Main_Loop scopes=Scope_Settings interface=Interface_Settings console=Console_Behaviour control=Session_Control knowledge=Knowledge_Store "
 rigRun "$rigOp"
@@ -425,14 +421,14 @@ rigAssert "asked in full the digest ends 0 with no error, and every line has fif
 rigAssert "the first seven fields of a line in full are the line as it is printed without it, its six and its label, and the subjects and the order of the rows are the same, but for the state and the value of a URL with a password, which only the digest in full masks" "$( awk -F'\t' -v OFS='\t' '$1 == "group" { next ; } $1 == "subject" { print ; next ; } { if ( $4 == "WEB_ALLOW_PREFIXES" ) { $5 = "-" ; $6 = "-" ; } print $1, $2, $3, $4, $5, $6, $7 ; }' "$rigTmp/full" | cksum )" "$( awk -F'\t' -v OFS='\t' '$1 == "subject" { print ; next ; } { if ( $4 == "WEB_ALLOW_PREFIXES" ) { $5 = "-" ; $6 = "-" ; } print $1, $2, $3, $4, $5, $6, $NF ; }' "$rigTmp/out" | cksum )"
 rigAssert "every line has a description: plain sentences of five words or more that end with a full stop, with nothing of a value in them, no digit, no path and no assignment" "$( LC_ALL=C awk -F'\t' '$1 == "line" { rowCount++ ; wordCount = split( $8, wordList, "_" ) ; if ( $8 == "-" || wordCount < 5 || $8 !~ /\.$/ || $8 ~ /[0-9\/=]/ ) badCount++ ; } END { print ( rowCount > 20 ? "rows" : "few" ) ":" badCount + 0 ; }' "$rigTmp/full" )" "rows:0"
 rigAssert "the lines that can be changed are the declared few, each with its kind and its scope, where its value comes from, what it takes and where it is saved, and each belongs to the settings" "$( awk -F'\t' '$1 == "line" && $9 == "yes" { printf "%s:%s:%s ", $4, $10, $11 ; if ( $12 == "-" || $13 == "-" || $14 == "-" || $15 != "settings" ) badCount++ ; } END { print "/ " badCount + 0 ; }' "$rigTmp/full" )" "MDLT_MANAGER_STYLE:choice:user MDLT_MANAGER_MOUSE:choice:user MDLT_MANAGER_SPACERS:choice:user MDLT_CONSOLE_HISTORY:choice:user MDLT_CONSOLE_ORIGIN:choice:workspace MDLT_CONSOLE_DETAIL:choice:user SESSION_CONTROL_REQUEST_SECONDS:number:workspace SESSION_CONTROL_KILL_SECONDS:number:workspace ROOT_HARNESS_VERBOSITY:choice:workspace / 0"
-rigAssert "every other line belongs to the configuration and cannot be changed, with the one reason and none of the fields of a change: a path, a place, a CLI, a system, the loop, a scope, a secret, what is measured" "$( awk -F'\t' '$1 == "line" && $9 != "yes" && !( $2 == "workspace" && $4 == "MDAT_WORKSPACE_MODE" ) && !( $2 == "systems" && $12 != "-" ) { rowCount++ ; if ( $9 != "no:set_at_deployment:_a_wizard_will_change_it" || $10 $11 $12 $13 $14 != "-----" || $15 != "configuration" ) badCount++ ; subjectSet[$2] = 1 ; } END { for ( subjectName in subjectSet ) seenCount++ ; print ( rowCount > 20 ? "rows" : "few" ) ":" badCount + 0, seenCount + 0 ; }' "$rigTmp/full" )" "rows:0 5"
+rigAssert "every other line belongs to the configuration and cannot be changed, with the one reason and none of the fields of a change: a path, a place, a CLI, a system, the loop, a scope, a secret, what is measured" "$( awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/manager/AgentsManagerConfigDigestUnchangeable.awk" "$rigTmp/full" )" "rows:0 5"
 rigAssert "the mode of the workspace is a line of the configuration with the fields of a change, its kind, its scope, where it comes from, what it takes and its file, the settings of the team, and it is not changed from here either" "$( awk -F'\t' '$1 == "line" && $2 == "workspace" && $4 == "MDAT_WORKSPACE_MODE" { print $2, $3, $5, $6, $9, $10, $11, $12, $13, $14, $15 ; }' "$rigTmp/full" )" "workspace mode set team-rig no:set_at_deployment:_a_wizard_will_change_it choice workspace workspace just-agents=Just_Agents,rig-client=Remote_Rig_Client,team-rig=Team_Rig $rigScopes/magic-team.agent.env configuration"
 rigAssert "in the one declaration every row of a line says which of the two it belongs to and has its description beside its label, a row for any key among them, and the row of a subject and the row of a group have neither: a line cannot come without them" "$( printf '%s\n' "$rigTable" | awk -F'|' 'NF > 1 { rowCount++ ; isOwn = ( $3 == "" ) ; wordCount = split( $6, wordList, " " ) ; if ( isOwn ? ( $5 $6 != "" ) : ( ( $5 != "settings" && $5 != "configuration" ) || wordCount < 5 || $6 !~ /\.$/ ) ) badCount++ ; } END { print ( rowCount > 30 ? "rows" : "few" ) ":" badCount + 0 ; }' )" "rows:0"
 ## `scopes|*|*` is the one row declared for a subject whose keys are whatever a scope holds; it is in the subjects table.
 rigAssert "the rows that belong to the settings are the rows of the declaration of the changeable settings, its own and the interface settings' of .local, each and no other: what the writer takes and what is offered for a change are one list" "$( printf '%s\n' "$rigTable" | awk -F'|' '$5 == "settings" { print $1 "|" $2 "|" $3 ; }' | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )" "$( { { sed -n '/^agentsManagerConfigSettings="/,/"$/p' "$rigInclude" | sed -e 's/^agentsManagerConfigSettings="//' -e 's/"$//'
 	sed -n '/^localManagerInterfaceSettings="/,/"$/p' "$rigInterfaceInclude" | sed -e 's/^localManagerInterfaceSettings="//' -e 's/"$//' ; } | LC_ALL=C grep -v '^\$' | awk -F'|' 'NF > 3 { print $1 "|" $2 "|" $3 ; }' ;
 	printf 'scopes|*|*\n' ; } | LC_ALL=C sort | LC_ALL=C tr '\n' ' ' )"
-rigAssert "in full each group of a subject has a row of its own ahead of its lines: the subject, the group as its lines carry it, how many lines it has, and its label; every line stands under the row of its own group, and the row counts them" "$( awk -F'\t' '$1 == "subject" { if ( saidCount != seenCount ) badCount++ ; saidCount = 0 ; seenCount = 0 ; groupNow = "" ; next ; } $1 == "group" { if ( saidCount != seenCount ) badCount++ ; groupCount++ ; groupSubject = $2 ; groupNow = $3 ; saidCount = $4 ; seenCount = 0 ; next ; } $1 == "line" { if ( $2 != groupSubject || $3 != groupNow ) badCount++ ; seenCount++ ; } END { if ( saidCount != seenCount ) badCount++ ; print ( groupCount > 10 ? "groups" : "few" ) ":" badCount + 0 ; }' "$rigTmp/full" )" "groups:0"
+rigAssert "in full each group of a subject has a row of its own ahead of its lines: the subject, the group as its lines carry it, how many lines it has, and its label; every line stands under the row of its own group, and the row counts them" "$( awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/manager/AgentsManagerConfigDigestGroupRows.awk" "$rigTmp/full" )" "groups:0"
 rigGroup(){ ## subject, group -- the label of that group in the digest in full
 	awk -F'\t' -v wantSubject="$1" -v wantGroup="$2" '$1 == "group" && $2 == wantSubject && $3 == wantGroup { print $5 ; }' "$rigTmp/full"
 }

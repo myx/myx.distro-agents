@@ -98,7 +98,7 @@ rigClosedOf(){ ## the body file of the post
 ## An edit as the send builds one: <names the post>:<has blocks>:<has How to answer>.
 rigEditShape(){ ## edit body file, ts of the post
 	[ -f "$1" ] || { printf 'no-such-file' ; return 0 ; }
-	awk -v wantTs="\"ts\":\"$2\"" 'index( $0, wantTs ) { tsCount++ ; } index( $0, "\"blocks\":[" ) { blocksCount++ ; } index( $0, "How to answer" ) { howCount++ ; } END { printf "%d:%d:%d", tsCount, blocksCount, howCount ; }' "$1"
+	awk -v wantFirst="\"ts\":\"$2\"" -v wantSecond='"blocks":[' -v wantThird="How to answer" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskLineCounts.awk" "$1"
 }
 
 rigScenarioDir=""
@@ -197,9 +197,9 @@ rigAssert "many: the emoji placed stop at the tenth, then the OK mark that sends
 	"$( ASKP_OPTIONS=$'a\nb\nc\nd\ne\nf\ng\nh\ni\nj\nk' rigFill reactions ask-question.post.format.md many | tr '\n' ' ' )" \
 	"one two three four five six seven eight nine keycap_ten ok "
 rigAssert "many: its post names no check mark, the mark of an answered question" \
-	"$( ASKP_F_question='Which?' ASKP_OPTIONS=$'a\nb' rigFill post ask-question.post.format.md many | awk '/How to answer/ { inAnswer = 1 ; } inAnswer && /✅ to send|white_check_mark/ { hitCount++ ; } END { printf "%d:%d", inAnswer, hitCount ; }' )" "1:0"
+	"$( ASKP_F_question='Which?' ASKP_OPTIONS=$'a\nb' rigFill post ask-question.post.format.md many | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskAnswerSectionMarks.awk" )" "1:0"
 rigAssert "an optional field with no value leaves its heading out" \
-	"$( ASKP_F_question='Go?' rigFill post ask-question.post.format.md text | awk '/Go\?/ { seenQuestion = 1 ; } /Options|Context/ { hitCount++ ; } END { printf "%d:%d", seenQuestion, hitCount ; }' )" "1:0"
+	"$( ASKP_F_question='Go?' rigFill post ask-question.post.format.md text | awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskOptionalHeadings.awk" )" "1:0"
 rigAssert "a required slot with no value refuses the fill" \
 	"$( ASKP_F_question='Right?' ASKP_F_understood=U ASKP_F_source=S rigFill post confirm-readback.post.format.md confirm )" \
 	"AgentsAskPostFill.awk: the slot {{will-do}} is required and has no value"
@@ -804,7 +804,7 @@ rigAssert "and the owner's click is the answer"        "$rigKilled:$( rigVerdict
 echo "-- a refusal names an ask already open that would allow the call --"
 ## The line of a refusal that follows its REFUSAL-ID line.
 rigAfterRefusalId(){
-	awk 'seenId { print ; exit ; } /^REFUSAL-ID: / { seenId = 1 ; }' "$rigScenarioDir/out" 2>/dev/null
+	awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskLineAfterRefusalId.awk" "$rigScenarioDir/out" 2>/dev/null
 }
 rigStart refusal-open-ask
 rigOpenPath="/dev/null/rig-forms/refusal-open-ask"
@@ -1005,18 +1005,8 @@ mkdir -p "$rigOldOrigin/myx" || rigRefuse "the rig origin could not be made"
 for rigOldEntry in "$MDLT_ORIGIN/myx"/myx.* ; do
 	rigCopyTree "$rigOldEntry" "$rigOldOrigin/myx/${rigOldEntry##*/}" || rigRefuse "the rig origin could not copy ${rigOldEntry##*/}"
 done
-{
-	printf '#!/usr/bin/env bash\n'
-	printf 'export MDLT_ORIGIN=%q\n' "$MDLT_ORIGIN"
-	printf '%s\n' 'rigReal="$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"' \
-		'if [ "${1:-}" = "--wait-for-input" ] && [ -f "$RIG_SCENARIO/odd-wait" ] ; then "$rigReal" "$@" | sed "1s/.*/WAIT-RESULT: REWOUND/" ; exit 0 ; fi' \
-		'[ "${1:-}" = "--intern-op-escalation-read" ] || exec "$rigReal" "$@"' \
-		'rigRc=0' \
-		'rigOut="$( "$rigReal" "$@" )" || rigRc=$?' \
-		'case "$rigOut" in *"VERDICT: RETURNED"*) printf "%s\n" "$2" >> "$RIG_SCENARIO/old-word-reads" ;; esac' \
-		'printf "%s\n" "$rigOut" | sed "s/^VERDICT: RETURNED\$/VERDICT: UNCLASSIFIED/"' \
-		'exit "$rigRc"'
-} > "$rigOldOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/harness-ask-forms.old-word.stub.sh" "$rigOldOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" || rigRefuse "the old-word stub could not be installed"
+export RIG_REAL_ORIGIN="$MDLT_ORIGIN"
 chmod +x "$rigOldOrigin/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh"
 rigStart old-word-read
 rigThread 000101 "" "$( rigMessage 000200 URIGOWNER 'none of these' )"
@@ -1047,7 +1037,7 @@ rigAssert "the record is left open, and the result names the way to wait for the
 	"$( rigRecordField status ):$( grep -c -x -F "WAIT-ID: ask:$( rigRecordId )" "$rigScenarioDir/out" ):$( grep -c '^NEXT: ' "$rigScenarioDir/out" )" "reply-pending:1:1"
 rigAssert "no result of this check names an outcome UNCLASSIFIED" "$( awk '/UNCLASSIFIED/ { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/out )" 0
 rigAssert "and the tool description names every outcome it can give" \
-	"$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskOutcomeNames.awk" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsOpenAiChatWire.sh ):$( grep -c 'UNCLASSIFIED' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsOpenAiChatWire.sh )" ":0"
+	"$( awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskOutcomeNames.awk" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsHarnessTools.json ):$( grep -c 'UNCLASSIFIED' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsHarnessTools.json )" ":0"
 
 echo "-- the plain-language floor: a correction to make, never a refusal or a denial --"
 rigLong='one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix.'
@@ -1078,7 +1068,7 @@ rigAssert "a quoted line, a code block and a bare path over the limits do not ho
 rigFloorSend "The owner said this.\\n> a quote\\n\\n$rigLong"
 rigAssert "the sender's own sentence beside a quote is still measured" "$( rigFirstLine "$rigScenarioDir/out" | cut -c1-12 ):$( grep -c '^- ' "$rigScenarioDir/out" ):$( rigCalls chat.postMessage )" "CORRECTION: :1:1"
 rigAssert "the descriptions of the sending tools say correction, and none says a message is refused" \
-	"$( awk 'index( $0, "starts with CORRECTION" ) { saysCount++ ; } index( $0, "The send is refused" ) { sendCount++ ; } index( $0, "a refusal or failure returns ERROR" ) { failCount++ ; } END { printf "%d:%d:%d", saysCount, sendCount, failCount ; }' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsOpenAiChatWire.sh )" "2:0:0"
+	"$( awk -v wantFirst="starts with CORRECTION" -v wantSecond="The send is refused" -v wantThird="a refusal or failure returns ERROR" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/harness/AgentsHarnessAskLineCounts.awk" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsHarnessTools.json )" "2:0:0"
 
 rigAssert "no request went anywhere but a Slack method" "$( awk '$0 ~ /^url:/ || $0 == "no-method" { hitCount++ ; } END { print hitCount + 0 ; }' "$rigTmp"/*/curl.log )" 0
 

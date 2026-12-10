@@ -31,7 +31,7 @@ rigCopy="$rigWs/myx/myx.distro-agents"
 rigMeasure="$rigWs/.local/agents/schedule/pace.measure"
 mkdir -p "$rigHome" "$rigCopy/sh-test/runner" "$rigCopy/sh-test/check-fixtures" "$rigWs/.local/agents/schedule" "$rigTmp/run" || exit 1
 cp "$rigRunner" "$rigCopy/sh-test/AgentsRunTests.sh" || exit 1
-cp "$rigPkg/sh-test/runner"/*.sh "$rigCopy/sh-test/runner/" || exit 1
+cp "$rigPkg/sh-test/runner"/* "$rigCopy/sh-test/runner/" || exit 1
 cp "$rigPkg/sh-test/check-fixtures"/runner-*.py "$rigCopy/sh-test/check-fixtures/" || exit 1
 cat > "$rigCopy/sh-test/RigLanes.test.sh" <<'RIGLANES'
 #!/usr/bin/env bash
