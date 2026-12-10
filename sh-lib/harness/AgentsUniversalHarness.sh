@@ -3,14 +3,11 @@
 ## A provider stub sets HARNESS_* and execs it. AgentsHarnessSelfCheck and AgentsHarnessContainmentCheck
 ## find code here by exact spellings, so a rename changes both. Design decisions: MAGIC.md.
 set -e
+## Entry point: C collation, so a range such as [A-Z] is exact and text keeps its characters.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 
 ## A PATH with no `bash` gains this bash's directory at its END, so nothing is ever shadowed.
 case "$BASH" in /*/bash) command -v bash > /dev/null 2>&1 || { PATH="${PATH:+$PATH:}${BASH%/*}" ; export PATH ; } ;; esac
-
-## A bare name: ASCII letters and digits, enumerated, because a bracket range answers by the host's collation.
-## RANGES ARE EXACT: under C collation [A-Z] holds capitals only; the text keeps the caller's character set.
-[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
-harnessBareChars="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
 ## The git guard goes on PATH before any server starts, so every child and its shells meet it.
 . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.GitWrite.include" || exit 1
@@ -147,16 +144,16 @@ if [ -n "$harnessMissing" ] && [ -z "$harnessToolOnly" ] ; then
 	exit 1
 fi
 
-## Becomes a path segment below, so it is gated by explicit character enumeration.
+## Becomes a path segment below, so it is gated to a bare name.
 case "$harnessWire" in
-	''|.|..|*[!"$harnessBareChars"]*)
+	''|.|..|*[!A-Za-z0-9]*)
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_WIRE is not a bare wire name: $harnessWire" >&2
 		exit 1
 	;;
 esac
 
 case "$HARNESS_TOKEN_EXCHANGE" in
-	.|..|*[!"$harnessBareChars"]*)
+	.|..|*[!A-Za-z0-9]*)
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: HARNESS_TOKEN_EXCHANGE is not a bare exchange name: $HARNESS_TOKEN_EXCHANGE" >&2
 		exit 1
 	;;
@@ -255,7 +252,7 @@ while [ $# -gt 0 ] ; do
 		--agent)
 			## Becomes a path segment fed to cd, so '.' and '..' are rejected outright.
 			case "${2:-}" in
-				''|.|..|*[!"$harnessBareChars"._-]*)
+				''|.|..|*[!A-Za-z0-9._-]*)
 					echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: --agent is not a bare member name: ${2:-<none>}" >&2
 					exit 1
 				;;
@@ -295,7 +292,7 @@ if [ -n "$harnessToolOnly" ] && [ -z "$harnessAgent" ] ; then
 	fi
 	[ -n "$harnessAgent" ] || harnessAgent=magic-coordinator
 	case "$harnessAgent" in
-		.|..|*[!"$harnessBareChars"._-]*) harnessAgent="" ;;
+		.|..|*[!A-Za-z0-9._-]*) harnessAgent="" ;;
 	esac
 	## Announced, then exported, so every later check and every child the call runs reads the same root.
 	if [ -z "${MDAT_SKILLSET_ROOT:-}" ] ; then
@@ -714,7 +711,7 @@ fi
 
 ## Wall-clock bound on Bash and an MCP call, so an unclosed pipe cannot hold the run; 0 is none.
 harnessRunTimeout="${MDAT_HARNESS_RUN_TIMEOUT:-300}"
-## Whole seconds, by explicit enumeration rather than a collation-dependent range.
+## Whole seconds only.
 case "$harnessRunTimeout" in
 	*[!0-9]*)
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: MDAT_HARNESS_RUN_TIMEOUT must be whole seconds, got: $harnessRunTimeout" >&2
@@ -1071,13 +1068,13 @@ if [ -n "${MDAT_SPAWN_SESSION_ID:-}" ] ; then
 	[ "${MDAT_SPAWN_CALLER_WAITS:-}" = "true" ] || AgentsHarnessReportsNone || harnessSpawnedWaitNote=" You are a spawned session: you never end on your own, not even when your work is done. When it is done, report that to whoever started you with SubagentHandback, saying you are done and waiting for further instructions, then keep waiting with Wait on your session thread and keep obeying what arrives there. End your run only when a Wait returns DISMISSED."
 ## A root run that leads a session is not let go while another participant still runs.
 elif [ -n "${MDAT_SESSION_ID:-}" ] ; then
-	type AgentsToolsSessionOthersRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
 	harnessExecutorRecord=""
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionRunRecordInto harnessExecutorRecord "$MDAT_SESSION_ID" || :
-	if [ -n "$harnessExecutorRecord" ] \
-		&& AgentsToolsSessionOthersRunning "$harnessExecutorRecord" > /dev/null 2>&1 ; then
-		harnessSpawnedWaitNote=" You lead this coworking session, and another participant of it still runs: you are not the last one running, so you do not end on your own yet. Wait for the others with the Wait tool, and keep obeying what arrives there, until you are the last one running or a Wait returns DISMISSED."
+	if [ -n "$harnessExecutorRecord" ] ; then
+		type AgentsToolsSessionOthersRunning > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionSeats.include"
+		! AgentsToolsSessionOthersRunning "$harnessExecutorRecord" > /dev/null 2>&1 \
+			|| harnessSpawnedWaitNote=" You lead this coworking session, and another participant of it still runs: you are not the last one running, so you do not end on your own yet. Wait for the others with the Wait tool, and keep obeying what arrives there, until you are the last one running or a Wait returns DISMISSED."
 	fi
 fi
 
@@ -1126,6 +1123,7 @@ AgentsHarnessRunNotesBuild
 harnessMcpNoteTold="$harnessMcpUnavailableNote"
 
 ## A resume that cannot continue ends before any request: rc 7 tells the spawn proxy to start anew.
+AgentsWireSessionInit
 if [ -n "${MDAT_HARNESS_RESUME_CONTEXT:-}" ] ; then
 	AgentsHarnessContextResume || exit 7
 else
@@ -1160,7 +1158,7 @@ harnessBusySaid=""
 harnessRound=0
 ## Rounds of this leg, reset on restart, rewind and arrival, so round 1 is a wake's first model call.
 harnessLegRound=0
-## Whole rounds, by explicit enumeration rather than a collation-dependent range.
+## Whole rounds only.
 case "$harnessMaxRounds" in
 	*[!0-9]*)
 		echo "${harnessBad}⛔ ERROR:${harnessOff} $HARNESS_SELF_NAME: MDAT_HARNESS_MAX_ROUNDS must be a whole number of rounds, got: $harnessMaxRounds" >&2
@@ -1426,7 +1424,7 @@ while : ; do
 
 		## The HTTP status, if any, without its trailing CR: a body alone cannot say a refusal is temporary.
 		harnessStatus=""
-		[ ! -s "$harnessScratch/stream.headers" ] || harnessStatus="$( awk 'NR == 1 { sub( /\r$/, "", $2 ) ; print $2 ; }' "$harnessScratch/stream.headers" 2>/dev/null )" || :
+		[ ! -s "$harnessScratch/stream.headers" ] || { read -r harnessStatusProto harnessStatus harnessStatusRest < "$harnessScratch/stream.headers" || : ; harnessStatus="${harnessStatus%$'\r'}" ; }
 
 		## A whole error body is a refusal: retried only for a temporary condition or an exchangeable auth.
 		if [ -s "$harnessScratch/stream.rawother" ] && [ ! -f "$harnessScratch/stream.done" ] ; then
@@ -1449,7 +1447,7 @@ while : ; do
 			if [ "$harnessRetryable" = 0 ] && [ "$harnessAuthRefusal" = 0 ] ; then
 				break
 			fi
-			## A busy provider ends no run: it waits as a paused run does, on a budget of its own, HARNESS_BUSY_BUDGET seconds, and uses up no attempt.
+			## A busy provider ends no run: it waits on HARNESS_BUSY_BUDGET and uses up no attempt.
 			if [ "$harnessRetryable" = 1 ] && [ "$harnessAuthRefusal" = 0 ] && [ "$harnessBusyWaited" -lt "$harnessBusyBudget" ] ; then
 				if [ -z "$harnessBusySaid" ] ; then
 					harnessBusySaid=1
@@ -1595,7 +1593,7 @@ while : ; do
 		exit 1
 	fi
 
-	## An answer the provider gave clears the rig's refusal-for-money mark (AgentsHarnessRefusalKeep): the provider answers again, so the schedule may start.
+	## An answer clears the rig's refusal-for-money mark, so the schedule may start again.
 	type AgentsHarnessRefusalClear > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessWait.include"
 	AgentsHarnessRefusalClear
 	## The closing round's text is the answer; its tool calls never run, and an empty one falls through below as any round does.
@@ -1727,7 +1725,7 @@ while : ; do
 		## A dismissal wins over the list: the items stay for the reviewer.
 		harnessQuitFolder=""
 		if [ -n "$harnessQuitOpen" ] && ! AgentsHarnessDismissedBy > /dev/null ; then
-			harnessQuitFolder="$( AgentsHarnessCheckListPlace && printf '%s' "$harnessCheckListFolder" )" || :
+			! AgentsHarnessCheckListPlace || harnessQuitFolder="$harnessCheckListFolder"
 		fi
 		if [ -n "$harnessQuitFolder" ] ; then
 			harnessQuitHash="$( printf '%s' "$harnessQuitOpen" | cksum )"
@@ -1761,23 +1759,21 @@ while : ; do
 	## Calls with a broken name, `<id><TAB><repaired>`: the API matches a name against those declared.
 	harnessToolCallRepairs=""
 	harnessIndex=0
-	harnessToolNameChars="$harnessBareChars._-"
-	while [ "$harnessIndex" -lt "$harnessToolCount" ] ; do
+		while [ "$harnessIndex" -lt "$harnessToolCount" ] ; do
 		## A name the provider broke with its own markup never reaches a tool: the call keeps its id and gets a refusal as its result.
 		harnessCallBad[$harnessIndex]=""
 		case "${harnessCallNames[$harnessIndex]}" in
-			*[!"$harnessToolNameChars"]*|'')
+			*[!A-Za-z0-9._-]*|'')
 				harnessCallBad[$harnessIndex]=1
-				harnessCallNames[$harnessIndex]="${harnessCallNames[$harnessIndex]%%[!"$harnessToolNameChars"]*}"
+				harnessCallNames[$harnessIndex]="${harnessCallNames[$harnessIndex]%%[!A-Za-z0-9._-]*}"
 				[ -n "${harnessCallNames[$harnessIndex]}" ] || harnessCallNames[$harnessIndex]="malformed"
 				harnessCallArgs[$harnessIndex]="{}"
 			;;
 		esac
 		harnessCallId="${harnessCallIds[$harnessIndex]}"
 		harnessFuncName="${harnessCallNames[$harnessIndex]}"
-		harnessFuncArgsRaw="${harnessCallArgs[$harnessIndex]}"
 		[ -z "${harnessCallBad[$harnessIndex]}" ] || harnessToolCallRepairs="${harnessToolCallRepairs}${harnessToolCallRepairs:+$'\n'}$harnessCallId"$'\t'"$harnessFuncName"
-		harnessToolCallsJson="${harnessToolCallsJson}${harnessToolCallsJson:+,}$( AgentsWireToolCallEntry "$harnessCallId" "$harnessFuncName" "$harnessFuncArgsRaw" )"
+		harnessToolCallsJson="${harnessToolCallsJson}${harnessToolCallsJson:+,}$( AgentsWireToolCallEntry "$harnessCallId" "$harnessFuncName" "${harnessCallArgs[$harnessIndex]}" )"
 		harnessIndex=$(( harnessIndex + 1 ))
 	done
 	harnessMessages+=( "$( AgentsWireAssistantToolCallsRecord "$harnessToolCallsJson" "$harnessToolCallRepairs" )" )

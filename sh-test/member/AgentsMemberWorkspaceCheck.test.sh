@@ -2,6 +2,7 @@
 ## Behavioural check: an operation naming a team member runs in the workspace it was called from, and an invited
 ## member brings only its skillset and its own system settings. Offline: stub curl and console over a fixture machine.
 ## The rule in full, and what the stubs cannot show: MAGIC.md, "AgentsMemberWorkspaceCheck".
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 : "${MDLT_ORIGIN:=$MMDAPP/.local}"
@@ -56,7 +57,7 @@ rigView(){ ## workspace -- its member set view, which holds its own members only
 rigTeamRoutine(){ ## the team's own directory -- the one coworking routine in it, which a session names by default
 	printf -- '---\nexecutors: magic-coordinator\nmaintainers: magic-coordinator\ninvitees: magic-team\nrequires-session-kind: coworking\n---\n# rig coworking routine fixture\n' > "$1/magic-team.coworking.routine.md"
 }
-rigMemberAt(){ ## workspace, member -- that member set up in that workspace: its directory there, linked into the view; the team's own folder with its routine, since an invited member's session reads the team's files from its own workspace's view
+rigMemberAt(){ ## workspace, member -- sets the member up there: its directory, linked into the view
 	rigMemberFiles "$( rigMemberHome "$1" "$2" )" "$2" "$1"
 	[ "$2" != magic-team ] || rigTeamRoutine "$( rigMemberHome "$1" "$2" )"
 	mkdir -p "$( rigView "$1" )"
@@ -108,7 +109,7 @@ rigWorld(){ ## -- a fresh machine: workspaces, members, scopes, registries, the 
 	rigIdx human-owner ws-here source-symlink ; rigIdx human-owner ws-there origin-symlink
 	rigIdx magic-team ws-here source-symlink ; rigIdx magic-team ws-there origin-symlink
 	rigIdx magic-coordinator ws-here source-symlink
-	## set up, and on no index: a member the machine's index was never told of, the team's own folder in ws-third's view, and a rig workspace's own copies of whoever is run in it
+	## set up here and on no index
 	rigMemberAt ws-here keeper-unknown
 	rigMemberAt ws-third magic-team
 	for memberName in client-nrt keeper-there magic-team ; do rigMemberAt ws-rig "$memberName" ; done
@@ -742,7 +743,7 @@ rigRetrySpawn(){ ## close mode -- one async spawn of keeper-there, invited into 
 	( cd "$rigTmp/work/ws-here" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigTmp/home" PATH="$PATH" MMDAPP="$rigTmp/work/ws-here" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" RIG_SCENARIO="$rigTmp" RIG_CLOSE="$1" \
 		bash "$MDLT_ORIGIN/myx/myx.distro-agents/sh-scripts/DistroAgentsTools.fn.sh" --intern-op-agent-spawn-proxy keeper-there --spawn-cli-service rig-service --dispatch-doc:none --context rig-ws-invited ) > "$rigTmp/out" 2> "$rigTmp/err" <<< "RIG-TASK-TEXT" || retryRc=$?
 	while [ "$retryLeft" -gt 0 ] && ! { [ -s "$rigTmp/record.path" ] && grep -q '^resolved-at: ' "$(< "$rigTmp/record.path" )" 2> /dev/null ; } ; do sleep 1 ; retryLeft=$(( retryLeft - 1 )) ; done
-	## The record is closed first, and what is said of the end follows it: so the rest of the close is waited for too, until the shell that makes it (PID= of the receipt) has ended.
+	## The end is said after the record closes, so the closing shell (PID= of the receipt) is waited out.
 	retryShell="$( sed -n '/^PID=/ { s///p ; q ; }' "$rigTmp/out" )"
 	retryLeft=30
 	while [ "$retryLeft" -gt 0 ] && [ -n "$retryShell" ] && kill -0 "$retryShell" 2> /dev/null ; do sleep 1 ; retryLeft=$(( retryLeft - 1 )) ; done
@@ -906,7 +907,7 @@ rigAssert "a name two known workspaces have: refused, both said" "$( rigPayRefus
 rigSpawnIn ws-here keeper-here --spawn-settings-workspace ws-there ; rigRc=$?
 rigAssert "accepted sibling: a name one known workspace has, on this machine, is paid from" "$rigRc $( rigPaid )" "0 there/there/there/here"
 ## The places list and the known-workspaces registry both name a tracked workspace, which is no ambiguity.
-LC_ALL=C printf 'ws-there\t%s\n' "$rigTmp/work/ws-there" >> "$rigTmp/home/.agents/magic-team/directories.registry"
+printf 'ws-there\t%s\n' "$rigTmp/work/ws-there" >> "$rigTmp/home/.agents/magic-team/directories.registry"
 rigSpawnIn ws-here keeper-here --spawn-settings-workspace ws-there ; rigRc=$?
 rigAssert "the same path named by both lists: one workspace, and it is paid from" "$rigRc $( rigPaid )" "0 there/there/there/here"
 rigScopeOf ws-here keeper-both 'WHERE=ws-here' 'SPAWN_SETTINGS_WORKSPACE=ws-nowhere'

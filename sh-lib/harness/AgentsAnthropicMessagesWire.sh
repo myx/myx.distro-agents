@@ -148,6 +148,11 @@ AgentsWireToolResultRecord(){ ## call id, result text, date line (optional), ima
 ## Two markers more stand on the prefix a member shares: the end of the floor's tools and the end of the member block. A request of a member carries three, never more than the four the API allows.
 ## max_tokens is required on this wire, so a stub declaring none is refused rather than given a number nobody chose.
 ## An empty $harnessReasoningEffort omits output_config entirely, and an empty $harnessToolChoice is `auto`.
+## This wire sends no routing key.
+AgentsWireSessionInit(){
+	return 0
+}
+
 AgentsWireRequestBody(){
 	local bodyOut
 	if [ -z "$harnessOutputTokens" ] ; then

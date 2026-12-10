@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 ## Behavioural check on the tooling's tracking posts and the event-track feed that sends them.
 ## What is held: MAGIC.md, "AgentsEventTrackPostCheck: what it holds". Offline: a fake curl, a rig tree.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MDLT_ORIGIN:?⛔ ERROR: MDLT_ORIGIN is not set}"
 
@@ -190,7 +191,7 @@ rigAssert "a system box's title: the gear emoji as an emoji element, then ' syst
 rigAssert "a member box's title: the bust emoji as an emoji element, then the member's name" \
 	"$( rigTitle "$rigTmp/k-nowhat/000001.blocks" 0 )" '0.type=emoji|0.name=bust_in_silhouette|1.type=text|1.text= magic-tester|'
 rigAssert "no title's text holds a Unicode emoji: it would show as its name" \
-	"$( awk '/\.rich_text_title\..*\.text=/ && /[^ -~]/ { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/flat.start" "$rigTmp/flat.root" "$rigTmp/flat.error" "$rigTmp/flat.member" )" 0
+	"$( LC_ALL=C awk '/\.rich_text_title\..*\.text=/ && /[^ -~]/ { lineCount++ ; } END { print lineCount + 0 ; }' "$rigTmp/flat.start" "$rigTmp/flat.root" "$rigTmp/flat.error" "$rigTmp/flat.member" )" 0
 rigAssert "a session box's subtitle: when, one date as {ago}, its fallback the UTC date and time, and no member" \
 	"$( LC_ALL=C grep -c -E '^blocks\.0\.subtitle\.text=<!date\^[0-9]+\^\{ago\}\|[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2} UTC>$' "$rigTmp/flat.root" )" 1
 rigAssert "a run box's subtitle: one date as {date_short_pretty} at {time}" \

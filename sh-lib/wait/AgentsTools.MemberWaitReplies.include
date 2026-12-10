@@ -4,42 +4,15 @@ type AgentsOwnPostsHas > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents
 type AgentsSessionThread > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 type AgentsSlackIdentityId > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include"
 
-##
-## AgentsTools.MemberWaitReplies.include -- the probe of the replies to the run's own posts.
-## Sourced by --wait-for-input for a source of its kind, and by a caller that needs one probe of it.
-## Its helpers shared with the other probes are in AgentsTools.MemberWaitCore.include.
-##
+## AgentsTools.MemberWaitReplies.include -- the probe of the replies to the run's own posts, for --wait-for-input.
 type AgentsWaitClear > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitCore.include"
 type AgentsWaitReadRendered > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitSlack.include"
 
-## THE REPLIES TO THE RUN'S OWN POSTS: the floor of a plain Wait, `replies:<session id>`. A run that
-## posted a question does not choose where to watch for the answer, a channel or a thread: it calls
-## Wait, and Wait holds every post the run made. They are in sessions/<id>/last-own-post, written at
-## each send (AgentsHarnessOwnPostRecord), a line each, the latest first: `<channel>:<thread> <ts>
-## <addressees> <thread floor> <conversation floor> <siblings> <reactions> <checked>`, a word not known
-## yet `-`. What a post holds:
-##   - every reply in its thread where the post opens it, the run's own posts apart (AgentsWaitOwnPostReplies.awk, mode thread);
-##     inside another's thread, only the messages of the people it addressed and those that mention the run (mode channel);
-##   - for a post at the top of its conversation, the messages after it there from the people it
-##     addressed, and any that mention the run, until ten siblings have followed it. After that its
-##     siblings are no longer watched: the conversation is read on from where it stopped for a mention
-##     of the run alone. The thread is read as ever: its watch does not end by time alone;
-##   - the reactions to the post, and the mentions of the run, whatever else has ended.
-## A post is looked at only when its TTL has passed since the last look (<checked>): 5 seconds, and 1 more
-## for every 20 it has been quiet, from its newest message seen, to a ceiling of 100 at 1900 quiet, so a
-## quiet thread is looked at ever more rarely, on some loop runs only, and is never dropped. A post whose thread another source
-## of the same Wait reads is left to that source, and so is a conversation it reads by name, so a message
-## is returned once; a post a question (AskQuestion and its kin) opened belongs to its pending record's
-## ask: source. What a look finds is rendered to the wait and stored only once the wait has returned it
-## (AgentsOwnPostsReplace): a wait that ended before it was said loses nothing. The words stored are
-## this record's, the one record of the run's own posts.
+## `replies:<session id>`, a plain Wait's floor: every post the run made, from sessions/<id>/last-own-post.
+## A thread post is watched in its thread; a top post also its conversation until ten siblings. A look is stored only once returned.
 agentsWaitRepliesSiblings=10
 
-## THE SLACK ACCOUNTS THAT REACT FOR THE TEAM, spaced: the bot's own account, and every member's account this workspace knows. A
-## reaction only they hold is the tooling's own and no input to handle (S6.38: the human-owner's rule is at least the bot's reactions on
-## a session root message). Both are files the workspace already keeps, so this starts no request of its own:
-## `.local/cache/comms/slack/.user-id-<member>.txt` (`<epoch> <U-id>`, what the tooling reacts as), and the mention-id cache, read
-## once for the process.
+## Accounts that react for the team: such a reaction alone is no input. Read once a process.
 AgentsToolsWaitOursReactIds(){
 	if [ -z "${agentsWaitOursReactIds+set}" ] ; then
 		agentsWaitOursReactIds=""
@@ -60,16 +33,12 @@ AgentsWaitRepliesSide(){ ## variable, side file, key
 	printf -v "$1" '%s' "$sideFound"
 }
 
-## One post of the record: looked at when its TTL has passed. Appends what it found to the rendering
-## file ($4) and its new line to $4.advance. rc 0 looked, 1 left alone (not due, or not this floor's), 2 could not be read,
-## 3 looked and unread: the comms cache does not hold its thread yet, so the post keeps its line and is looked at the next round.
-## A post that could not be read is not looked at again at the next round: it keeps its words and has its
-## check time moved, so the TTL paces the retry.
+## One due post: rc 0 looked, 1 left alone, 2 unread, 3 not cached yet; an unread one keeps its words and moves its check time.
 AgentsWaitRepliesLook(){ ## member, now (epoch), the post's line, the rendering file, a number for its working files
 	local lookRc=0 lookFail
 	AgentsWaitRepliesLookRead "$@" || lookRc=$?
 	if [ "$lookRc" = "2" ] || [ "$lookRc" = "6" ] ; then
-		lookFail="$( printf '%s\n' "$3" | awk -v now="$2" '{ print $1 " " $2 " " ( NF >= 3 ? $3 : "-" ) " " ( NF >= 4 ? $4 : "-" ) " " ( NF >= 5 ? $5 : "-" ) " " ( NF >= 6 ? $6 : 0 ) " " ( NF >= 7 ? $7 : "-" ) " " now ( $9 == "bot" || $9 == "user" ? " " $9 : "" ) ; }' )"
+		lookFail="$( awk -v now="$2" '{ print $1 " " $2 " " ( NF >= 3 ? $3 : "-" ) " " ( NF >= 4 ? $4 : "-" ) " " ( NF >= 5 ? $5 : "-" ) " " ( NF >= 6 ? $6 : 0 ) " " ( NF >= 7 ? $7 : "-" ) " " now ( $9 == "bot" || $9 == "user" ? " " $9 : "" ) ; }' <<< "$3" )"
 		[ "$lookRc" != "6" ] || lookFail="$lookFail unseen"
 		printf '%s\n' "$lookFail" >> "$4.advance"
 		[ "$lookRc" != "6" ] || lookRc=2
@@ -77,10 +46,7 @@ AgentsWaitRepliesLook(){ ## member, now (epoch), the post's line, the rendering 
 	return "$lookRc"
 }
 
-## THE RUN'S OWN BEGINNING: the launch marker this run was given, else the launch the session folder keeps, read once
-## for the wait into agentsWaitRepliesStart. A post never looked at is watched from here, never from its own ts. A run the
-## tooling launched through no marker has none, and such a post keeps the older floor its line carries. It sets the variable,
-## never prints it: a command substitution would set it in a subshell and lose it.
+## The run's launch moment, read once, never printed: a capture would lose the variable.
 AgentsWaitRepliesStart(){
 	[ -z "${agentsWaitRepliesStartSeen:-}" ] || return 0
 	agentsWaitRepliesStartSeen="yes"
@@ -99,8 +65,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	lookSibs="${lookSibs:-0}" ; lookReact="${lookReact:--}" ; lookChecked="${lookChecked:-0}"
 	case "$lookTs" in ''|.*|*.|*.*.*|*[!0-9.]*) return 1 ;; esac
 	case "$lookSibs$lookChecked" in ''|*[!0-9]*) return 1 ;; esac
-	## After its check time a line may carry the identity the post was made under (`bot` or `user`, the send's own word) and the word `unseen`, set where Slack refused its thread
-	## as not visible: such a post is left alone, read no more. A post made under the bot is read as the bot, whose conversation it is.
+	## The line may carry `bot`/`user`, the identity read as, and `unseen`, which is read no more.
 	case " $lookRest " in *" unseen "*) return 1 ;; *" bot "*) lookId="bot" ; lookAsBot="true" ;; *" user "*) lookId="user" ;; esac
 	case "$lookWhere" in
 		*:*) lookChannel="${lookWhere%:*}" ; lookThread="${lookWhere##*:}" ;;
@@ -116,8 +81,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	done
 	lookQuiet=$(( lookNow - lookActivity ))
 	[ "$lookQuiet" -ge 0 ] || lookQuiet=0
-	## Backing off linearly to a ceiling of 100 at 1900 quiet, never past it: a run quiet for a long time
-	## still watches its own posts, rather than drifting toward an unbounded wait.
+	## TTL backs off linearly to a ceiling of 100 at 1900 quiet.
 	lookTtlQuiet="$lookQuiet" ; [ "$lookTtlQuiet" -le 1900 ] || lookTtlQuiet=1900
 	[ $(( lookNow - lookChecked )) -ge $(( 5 + lookTtlQuiet / 20 )) ] || return 1
 	## What the other sources of this wait read, found once for the call and the first post that needs it.
@@ -140,9 +104,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	AgentsToolsPendingKeys has "question-ts: $lookTs" "thread-ts: $lookThread" && return 1
 	case " $agentsWaitCovered " in *" $lookChannel "*) lookChannelCovered=1 ;; esac
 	lookNewThreadFloor="$lookThreadFloor" ; lookNewChanFloor="$lookChanFloor" ; lookNewSibs="$lookSibs" ; lookNewReact="$lookReact"
-	## A POST NEVER LOOKED AT STARTS AT THE RUN'S OWN BEGINNING, never at its own ts. What stands after the post but
-	## before this run began is history: reading from the post handed it over as new and marked it seen, 373 of them over six
-	## hours old on MDV for claims written on 3 November. Where the run began before the post, the post itself is the start.
+	## A post never looked at starts at the run's own beginning; what stood before it is history.
 	AgentsWaitRepliesStart ; lookStart="${agentsWaitRepliesStart:-}"
 	if [ "$lookThreadFloor" = "-" ] && [ -n "$lookStart" ] && AgentsWaitTsNewer "$lookStart" "$lookTs" ; then
 		lookNewThreadFloor="$lookStart"
@@ -180,44 +142,35 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	fi
 	AgentsWaitRepliesSide lookReactions "$lookFile.thread.side" reactions
 	: > "$lookFile.chan.out"
-	## Its conversation, for a post at the top of it: until ten siblings have followed, the people it
-	## addressed and whoever mentions the run; after the tenth only a mention of the run, read on from
-	## where the last read stopped, which is the cheapest read that finds one. Not where another source
-	## of this wait reads the conversation by name.
+	## A top post's conversation: after ten siblings only a mention of the run is read.
 	if [ "$lookThread" = "$lookTs" ] && [ -z "$lookChannelCovered" ] ; then
 		lookMentionsOnly=0
 		[ "$lookSibs" -lt "$agentsWaitRepliesSiblings" ] || lookMentionsOnly=1
 		lookFrom="$lookTs"
 		[ "$lookNewChanFloor" = "-" ] || ! AgentsWaitTsNewer "$lookNewChanFloor" "$lookFrom" || lookFrom="$lookNewChanFloor"
-		## THE CONVERSATION NOT READ (its cache not pulled yet, or its read failed) TAKES NOTHING FROM THE THREAD: what the thread gave is
-		## returned, and the conversation is read as empty, so its floor and its siblings stay where they were and its next look reads it
-		## from the same place. Failing the look here threw away replies already read, and left the whole source unread (a run's first
-		## look at a top-level post, whose conversation the comms thread had not pulled yet).
+		## A conversation not read takes nothing from the thread: it reads as empty and its floor stays.
 		if ! MDAT_WAIT_READ_AS_BOT="$lookAsBot" AgentsWaitReadRendered "$lookMember" "$lookChannel" conversation "$lookFrom" "$lookFile.chan" ; then
 			: > "$lookFile.chan"
 		fi
-		## A top-level message is the reply of the LATEST post of the run above it in that conversation, and is returned once: what stands at or after the run's next
-		## top-level post there belongs to that post, never to this one.
+		## A top-level message belongs to the latest post of the run above it.
 		if [ -n "${waitSessionId:-}" ] && AgentsOwnPostsHas "$waitSessionId" ; then
 			local lookUntil
 			lookUntil="$( LC_ALL=C awk -v channel="$lookChannel" -v after="$lookTs" '
-				function secOf(v) { sub(/\..*$/, "", v) ; return ( v == "" ? 0 : v + 0 ) ; }
-				function fracOf(v) { if ( v !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", v) ; return substr(v "000000", 1, 6) ; }
-				function newer(a, b) { return ( secOf(a) > secOf(b) || ( secOf(a) == secOf(b) && fracOf(a) > fracOf(b) ) ) ; }
-				{ split($1, where, ":") ; if ( where[1] == channel && where[2] == $2 && newer($2, after) && ( best == "" || newer(best, $2) ) ) { best = $2 ; } ; }
-				END { print best ; }' 2> /dev/null <<< "$( AgentsOwnPostsLines "$waitSessionId" )" )" || lookUntil=""
+				function secOf(stampText) { sub(/\..*$/, "", stampText) ; return ( stampText == "" ? 0 : stampText + 0 ) ; }
+				function fracOf(stampText) { if ( stampText !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", stampText) ; return substr(stampText "000000", 1, 6) ; }
+				function newerThan(firstTs, otherTs) { return ( secOf(firstTs) > secOf(otherTs) || ( secOf(firstTs) == secOf(otherTs) && fracOf(firstTs) > fracOf(otherTs) ) ) ; }
+				{ split($1, wherePart, ":") ; if ( wherePart[1] == channel && wherePart[2] == $2 && newerThan($2, after) && ( bestTs == "" || newerThan(bestTs, $2) ) ) { bestTs = $2 ; } ; }
+				END { print bestTs ; }' 2> /dev/null <<< "$( AgentsOwnPostsLines "$waitSessionId" )" )" || lookUntil=""
 			if [ -n "$lookUntil" ] ; then
 				LC_ALL=C awk -v untilTs="$lookUntil" '
-					function secOf(v) { sub(/\..*$/, "", v) ; return ( v == "" ? 0 : v + 0 ) ; }
-					function fracOf(v) { if ( v !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", v) ; return substr(v "000000", 1, 6) ; }
-					/^[0-9]+\.[0-9]+ \| / { keep = ( secOf(untilTs) > secOf($1) || ( secOf(untilTs) == secOf($1) && fracOf(untilTs) > fracOf($1) ) ) ; }
+					function secOf(stampText) { sub(/\..*$/, "", stampText) ; return ( stampText == "" ? 0 : stampText + 0 ) ; }
+					function fracOf(stampText) { if ( stampText !~ /\./ ) { return "000000" ; } sub(/^[^.]*\./, "", stampText) ; return substr(stampText "000000", 1, 6) ; }
+					/^[0-9]+\.[0-9]+ \| / { keepLine = ( secOf(untilTs) > secOf($1) || ( secOf(untilTs) == secOf($1) && fracOf(untilTs) > fracOf($1) ) ) ; }
 					NR == 1 && /^## target=/ { print ; next ; }
-					keep || NR == 1 { print ; }' < "$lookFile.chan" > "$lookFile.chan.cut" 2> /dev/null && mv -f "$lookFile.chan.cut" "$lookFile.chan" || rm -f "$lookFile.chan.cut"
+					keepLine || NR == 1 { print ; }' < "$lookFile.chan" > "$lookFile.chan.cut" 2> /dev/null && mv -f "$lookFile.chan.cut" "$lookFile.chan" || rm -f "$lookFile.chan.cut"
 			fi
 		fi
-		## A TOP-LEVEL MESSAGE AFTER ANOTHER RUN'S POST ANSWERS THAT POST: the read below marks the first team post after this one, whichever
-		## run made it, and an addressee's message from it on is not this post's answer (AgentsWaitOwnPostReplies.awk, -v teamIds). The
-		## accounts are read once for the wait into agentsWaitRepliesTeamIds, space-padded, so a look costs no process for them.
+		## A message after another run's post answers that post; team ids are read once a wait.
 		if [ -z "${agentsWaitRepliesTeamIdsSeen:-}" ] ; then
 			agentsWaitRepliesTeamIdsSeen="yes"
 			type AgentsSlackIdentityOwnIdsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsTools.SlackIdentities.include" || return 2
@@ -247,9 +200,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 			lookFound="reactions on your post $lookTs: $lookReactions"
 		fi
 	fi
-	## What the floor returns of this post is brought into the session chat file too, as replies to the member's own post
-	## delivered by this wait itself (AgentsWaitChatImportReplies): the tool returns of its other runs carry them only
-	## if this wait did not, and the file stays the record of the session.
+	## Brought into the session chat file, delivered by this wait.
 	[ ! -s "$lookFile.thread.out" ] || AgentsWaitChatImportReplies "$lookMember" "$lookChannel:$lookThread" "$lookFile.thread.out" || :
 	[ ! -s "$lookFile.chan.out" ] || AgentsWaitChatImportReplies "$lookMember" "$lookChannel:$lookThread" "$lookFile.chan.out" || :
 	if [ -s "$lookFile.thread.out" ] || [ -s "$lookFile.chan.out" ] || [ -n "$lookFound" ] ; then
@@ -262,8 +213,7 @@ AgentsWaitRepliesLookRead(){ ## the same arguments
 	return 0
 }
 
-## The replies source: every post of the record that is due, oldest first. An unreadable post is left
-## as it was and is looked at again; the source is unreadable only where every look failed.
+## Every due post, longest due first; unreadable only where every look failed.
 AgentsWaitProbeReplies(){
 	local probeMember="$1" probeSession="$2" probeOut="$4" probeNow probeLine probeCount=0 probeStart probeAttempted=0 probeFailed=0 probeRc probeTake probeWatched
 	local probeLines=()
@@ -278,50 +228,39 @@ AgentsWaitProbeReplies(){
 	while IFS= read -r probeLine ; do
 		[ -z "$probeLine" ] || { probeCount=$(( probeCount + 1 )) ; probeLines[$probeCount]="$probeLine" ; }
 	done <<< "$( AgentsOwnPostsLines "$probeSession" )"
-	## EVERY POST IS WATCHED, THREE A ROUND, THE ONE WHOSE CHECK HAS BEEN DUE LONGEST FIRST: a post's due moment is its last look plus its own TTL
-	## (the look's rule), which the record carries, so the awk below puts the posts in the order of it. A post never looked at is due since
-	## the beginning, and so goes first: the question an answer is due on is read at once. A Wait call starts its round count at 1 and a run
-	## waits in short calls, so an order keyed on the round count looked at the newest posts alone, and a reply to an older post was never
-	## read. A post is never dropped for its age or for the count of the record (a cap on the count alone dropped the newest).
+	## Every post is watched, three looks a round, ordered by due moment, never dropped for age or count.
 	probeTake="${agentsWaitRepliesWatched:-3}"
-	## THE THREE ARE THREE LOOKS, NOT THREE PLACES: a post its own TTL leaves alone (rc 1) reads nothing and costs nothing, so it
-	## takes no place of the round's three; the round passes over it to the next, every post of the record at most once. Counted by
-	## place, a round of three posts not due read nothing, and a reply under the fourth waited a round of the backoff more for each.
-	## A POST ANOTHER LINE OF THE SAME THREAD COVERS IS NOT LOOKED AT: several posts of the run in one thread are one line each, and the
-	## line whose window starts first (the later of its post and its thread floor), for the same addressees or as the thread's own top
-	## post (every reply), returns every reply the other would. The covered one is passed over like a post not due, so the round's three
-	## looks go to threads, not to copies of one. A top post is never passed over: it alone watches its conversation too.
-	## ONE AWK GIVES BOTH: the covered indexes on its first line, the order of the posts by due moment on its second (ties keep the record's
-	## order, the newest first).
+	## Posts not due take no place of the three; a post another line of its thread covers is passed over, a top post never.
+	## One awk gives both: covered indexes, then the order.
 	local probeCovered=" " probeInfo probeOrder
 	probeInfo="$( printf '%s\n' "${probeLines[@]}" | LC_ALL=C awk -v now="$probeNow" '
-		function newer( a, b ) { return ( a + 0 > b + 0 ) ; }
+		function newerThan( firstTs, otherTs ) { return ( firstTs + 0 > otherTs + 0 ) ; }
 		NF >= 2 {
-			n++ ; where[n] = $1 ; ts[n] = $2 ; addr[n] = ( $3 == "" ? "-" : $3 ) ; thread = $1 ; sub( /^.*:/, "", thread )
-			from[n] = $2 ; if ( $4 != "-" && $4 != "" && newer( $4, $2 ) ) from[n] = $4
-			top[n] = ( thread == $2 )
+			rowCount++ ; whereOf[rowCount] = $1 ; tsOf[rowCount] = $2 ; addrOf[rowCount] = ( $3 == "" ? "-" : $3 ) ; threadPart = $1 ; sub( /^.*:/, "", threadPart )
+			fromOf[rowCount] = $2 ; if ( $4 != "-" && $4 != "" && newerThan( $4, $2 ) ) fromOf[rowCount] = $4
+			isTop[rowCount] = ( threadPart == $2 )
 			quietFrom = int( $2 ) ; if ( $4 ~ /^[0-9]/ && int( $4 ) > quietFrom ) quietFrom = int( $4 ) ; if ( $5 ~ /^[0-9]/ && int( $5 ) > quietFrom ) quietFrom = int( $5 )
-			quiet = now - quietFrom ; if ( quiet < 0 ) quiet = 0 ; if ( quiet > 1900 ) quiet = 1900
-			due[n] = ( $8 ~ /^[0-9]+$/ && $8 + 0 > 0 ? $8 + 5 + int( quiet / 20 ) : 0 )
+			quietFor = now - quietFrom ; if ( quietFor < 0 ) quietFor = 0 ; if ( quietFor > 1900 ) quietFor = 1900
+			dueAt[rowCount] = ( $8 ~ /^[0-9]+$/ && $8 + 0 > 0 ? $8 + 5 + int( quietFor / 20 ) : 0 )
 		}
 		END {
-			for ( i = 1 ; i <= n ; i++ ) {
-				if ( top[i] ) continue
-				for ( j = 1 ; j <= n ; j++ ) {
-					if ( j == i || where[j] != where[i] ) continue
-					if ( ! top[j] && addr[j] != addr[i] ) continue
-					if ( newer( from[j], from[i] ) ) continue
-					if ( from[j] == from[i] && j > i ) continue
-					printf "%d ", i ; break
+			for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) {
+				if ( isTop[rowAt] ) continue
+				for ( otherAt = 1 ; otherAt <= rowCount ; otherAt++ ) {
+					if ( otherAt == rowAt || whereOf[otherAt] != whereOf[rowAt] ) continue
+					if ( ! isTop[otherAt] && addrOf[otherAt] != addrOf[rowAt] ) continue
+					if ( newerThan( fromOf[otherAt], fromOf[rowAt] ) ) continue
+					if ( fromOf[otherAt] == fromOf[rowAt] && otherAt > rowAt ) continue
+					printf "%d ", rowAt ; break
 				}
 			}
 			printf "\n"
-			for ( i = 1 ; i <= n ; i++ ) {
-				for ( j = i - 1 ; j >= 1 && due[ord[j]] > due[i] ; j-- ) ord[j + 1] = ord[j]
-				ord[j + 1] = i
+			for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) {
+				for ( otherAt = rowAt - 1 ; otherAt >= 1 && dueAt[rowOrder[otherAt]] > dueAt[rowAt] ; otherAt-- ) rowOrder[otherAt + 1] = rowOrder[otherAt]
+				rowOrder[otherAt + 1] = rowAt
 			}
-			for ( i = 1 ; i <= n ; i++ ) printf "%d ", ord[i]
-		}' 2> /dev/null )"
+			for ( rowAt = 1 ; rowAt <= rowCount ; rowAt++ ) printf "%d ", rowOrder[rowAt]
+	}' 2> /dev/null )"
 	probeCovered=" ${probeInfo%%$'\n'*} " ; probeOrder="${probeInfo#*$'\n'}"
 	probeWatched=0
 	for probeStart in $probeOrder ; do

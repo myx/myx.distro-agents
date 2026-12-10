@@ -34,6 +34,7 @@ scanRows="$( find . -type f \( -name '*.sh' -o -name '*.include' \) ! -name 'Age
 		return restText ;
 	}
 	function pinJudge(commandWord, segmentText, lineAt, columnAt) {
+		if ( segmentText ~ /\\[[:space:]]*$/ ) { rowPrint( "=pin-not-judged", lineAt, commandWord ) ; return ; }
 		if ( commandWord ~ /^(cksum|cat|head|tail|tee|cmp|mkdir|rmdir|rm|mv|cp|ln|touch|chmod|sleep|kill)$/ || ( commandWord == "wc" && segmentText ~ /[[:space:]]-[lc]+([[:space:]]|$)/ ) ) {
 			rowPrint( "locale-noise", lineAt, commandWord ": no locale changes its result", columnAt ) ; return ;
 		}

@@ -122,9 +122,11 @@ AgentsWireToolResultRecord(){ ## call id, result text, date line (optional), ima
 	printf '%s' '{"role":"tool","tool_call_id":"'"$resultCallIdEsc"'","content":"'"$resultTextEsc"'"}'
 }
 
-## One prompt-cache routing key per workspace, provider and model, as a cksum naming none (MAGIC.md).
 agentsWirePromptCacheKey=""
-if [ "${HARNESS_PROMPT_CACHE_KEY:-on}" != "off" ] ; then
+
+## One prompt-cache routing key per workspace, provider and model, as a cksum naming none (MAGIC.md).
+AgentsWireSessionInit(){
+	[ "${HARNESS_PROMPT_CACHE_KEY:-on}" != "off" ] || return 0
 	agentsWirePromptCacheKey="$( printf '%s\n%s\n%s\n' "${MMDAPP:-}" "${HARNESS_PROVIDER_NAME:-}" "${harnessModel:-}" | cksum )"
 	agentsWirePromptCacheKey="harness-${agentsWirePromptCacheKey%% *}"
 	case "${harnessHost:-}" in
@@ -133,7 +135,7 @@ if [ "${HARNESS_PROMPT_CACHE_KEY:-on}" != "off" ] ; then
 			harnessExtraHeaders="${harnessExtraHeaders:-}x-grok-conv-id: $agentsWirePromptCacheKey"
 		;;
 	esac
-fi
+}
 
 ## The tool floor is sorted once, at the first request; a changed byte count is not trusted.
 agentsWireToolsSortedDone=""
@@ -297,7 +299,7 @@ AgentsWireStreamConsume(){
 				printf '%s' "${streamPart//[$'\033'$'\r'$'\b']/ }" >&2
 			;;
 		esac
-	done < <( agentsWireStreamScratch="$harnessScratch" agentsWireStreamSeen="$streamSeen" agentsWireStreamFlags="$-" awk \
+	done < <( agentsWireStreamScratch="$harnessScratch" agentsWireStreamSeen="$streamSeen" agentsWireStreamFlags="$-" LC_ALL=C awk \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/core/AgentsProgressLineSafe.awk" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsHarnessJsonField.awk" \
 		-f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/harness/AgentsOpenAiChatStream.awk" )
