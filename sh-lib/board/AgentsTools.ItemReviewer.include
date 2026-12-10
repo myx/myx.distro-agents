@@ -9,12 +9,20 @@
 ## run of its spawn-id reports to (AgentsToolsRunRoute), `none` included. Empty for an item with
 ## no review-by and no run of its own here, which magic-coordinator reviews, as it always did.
 AgentsToolsItemReviewer(){ ## item path
-	local reviewerBy reviewerSpawn reviewerRecord reviewerRoute
+	local reviewerBy="" reviewerSpawn="" reviewerRecord reviewerRoute reviewerFieldLine reviewerFirst
 	type AgentsToolsAssertBareName > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/member/AgentsTools.BareName.include"
 	type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-	reviewerBy="$( AgentsToolsFrontmatterKey "$1" review-by )"
+	## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.
+	reviewerBy="" ; reviewerSpawn="" ; reviewerFirst=""
+	while IFS= read -r reviewerFieldLine || [ -n "$reviewerFieldLine" ] ; do
+		if [ -z "$reviewerFirst" ] ; then [ "$reviewerFieldLine" = "---" ] || break ; reviewerFirst=1 ; continue ; fi
+		[ "$reviewerFieldLine" != "---" ] || break
+		case "$reviewerFieldLine" in
+			'review-by: '*) reviewerBy="${reviewerFieldLine#review-by: }" ;;
+			'spawn-id: '*) reviewerSpawn="${reviewerFieldLine#spawn-id: }" ;;
+		esac
+	done < "$1"
 	[ -z "$reviewerBy" ] || { printf '%s\n' "$reviewerBy" ; return 0 ; }
-	reviewerSpawn="$( AgentsToolsFrontmatterKey "$1" spawn-id )"
 	AgentsToolsAssertBareName "$reviewerSpawn" "the item's spawn-id" AgentsToolsItemReviewer 2> /dev/null || return 0
 	type AgentsSessionRunRecordInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/session/AgentsTools.SessionStore.include"
 	AgentsSessionRunRecordInto reviewerRecord "$reviewerSpawn" || return 0

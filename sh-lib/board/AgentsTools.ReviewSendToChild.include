@@ -5,7 +5,6 @@
 ## Sourced by the return branch of AgentsReviewOp, inside a function, with: sending member, record path, body
 
 type AgentsReviewTools > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
-type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
 local sendBy="$1" sendRecord="$2" sendBody="$3" sendSpawn="${2##*/}" sendMember="" sendThread="" sendOut sendFieldLine sendFirst
 sendSpawn="${sendSpawn%.spawn.md}"
 ## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.

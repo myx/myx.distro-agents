@@ -6,14 +6,22 @@
 
 type AgentsReviewRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ReviewFlow.include"
 type AgentsToolsDecisionsItemPath > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.ItemDecisions.include"
-local acWho="$1" acItem="${2%.md}.md" acDismiss="${3:-}" acPath acRecord acSpawn
+local acWho="$1" acItem="${2%.md}.md" acDismiss="${3:-}" acPath acRecord acSpawn="" acStatus="" acFieldLine acFirst
 acPath="$( AgentsToolsDecisionsItemPath "$acItem" )" || { printf 'ACCEPT-CLOSE: %s is on no board\n' "${acItem%.md}" ; return 0 ; }
 acRecord="$( AgentsReviewChildRecord "$acPath" )" || :
 [ -n "$acRecord" ] || { printf 'ACCEPT-CLOSE: not closed: %s names no spawn record\n' "${acItem%.md}" ; return 0 ; }
-type AgentsToolsFrontmatterKey > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/common/AgentsTools.FrontmatterKey.include"
-acSpawn="$( AgentsToolsFrontmatterKey "$acRecord" spawn-id )"
-if [ "$( AgentsToolsFrontmatterKey "$acRecord" status )" != spawn-started ] ; then
-	printf 'ACCEPT-CLOSE: already closed: spawn %s says %s\n' "$acSpawn" "$( AgentsToolsFrontmatterKey "$acRecord" status )"
+## The record's frontmatter is read once and the two fields taken from it, never a re-read per field.
+acSpawn="" ; acStatus="" ; acFirst=""
+while IFS= read -r acFieldLine || [ -n "$acFieldLine" ] ; do
+	if [ -z "$acFirst" ] ; then [ "$acFieldLine" = "---" ] || break ; acFirst=1 ; continue ; fi
+	[ "$acFieldLine" != "---" ] || break
+	case "$acFieldLine" in
+		'spawn-id: '*) acSpawn="${acFieldLine#spawn-id: }" ;;
+		'status: '*) acStatus="${acFieldLine#status: }" ;;
+	esac
+done < "$acRecord"
+if [ "$acStatus" != spawn-started ] ; then
+	printf 'ACCEPT-CLOSE: already closed: spawn %s says %s\n' "$acSpawn" "$acStatus"
 	return 0
 fi
 ## A dismissal another run holds back ends nothing yet, so its record stays open.
@@ -23,6 +31,6 @@ case "$acDismiss" in
 esac
 type AgentsToolsSpawnProxyCloseSandbox > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/spawn/AgentsTools.SpawnProxyClose.include"
 AgentsToolsSpawnProxyCloseSandbox "$acRecord" succeeded unknown "the accept of ${acItem%.md} by $acWho" || :
-printf 'ACCEPT-CLOSE: spawn %s says %s\n' "$acSpawn" "$( AgentsToolsFrontmatterKey "$acRecord" status )"
+printf 'ACCEPT-CLOSE: spawn %s says %s\n' "$acSpawn" "$acStatus"
 AgentsReviewRecord "$acWho" "$acItem" dismissed "accept: the run it settles is ended" ENDING ""
 return 0
