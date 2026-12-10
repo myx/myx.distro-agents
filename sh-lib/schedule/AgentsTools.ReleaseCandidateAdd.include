@@ -33,7 +33,7 @@
 		[ -f "$applyAddStage/$applyAddList" ] || : > "$applyAddStage/$applyAddList"
 	done
 	if DistroAgentsTestingApplyListsRefused "$applyScratch" "${applyAddLists[@]:1}" ; then applyAddBad=1 ; fi
-	## The changed-files list is read once and membership tested by a case, never a grep of the growing list per file.
+	## The candidate's changed-files list is read once; membership is a case against that fixed set, never re-read per file.
 	applyAddSeen=$'\n'"$( < "$applyAddStage/changed-files.txt" 2>/dev/null )"$'\n'
 	while IFS= read -r applyAddFile || [ -n "$applyAddFile" ] ; do
 		[ -n "$applyAddFile" ] || continue
@@ -50,7 +50,7 @@
 				elif [ -f "$applyAddCandMine" ] ; then echo "🙋 WARNING: CONFLICT: the candidate changes a file this work removes or renames: $applyAddFile" ; applyAddBad=1
 				elif case "$applyAddSeen" in *$'\n'"$applyAddFile"$'\n'*) true ;; *) false ;; esac ; then echo "already in the candidate or on live: $applyAddFile"
 				else
-					mkdir -p "${applyAddCandBase%/*}" && cp -p "$applyAddLive" "$applyAddCandBase" && printf '%s\n' "$applyAddFile" >> "$applyAddStage/changed-files.txt" && applyAddSeen="$applyAddSeen$applyAddFile"$'\n' || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not stage $applyAddFile" >&2 ; exit 1 ; }
+					mkdir -p "${applyAddCandBase%/*}" && cp -p "$applyAddLive" "$applyAddCandBase" && printf '%s\n' "$applyAddFile" >> "$applyAddStage/changed-files.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not stage $applyAddFile" >&2 ; exit 1 ; }
 					echo "added: $applyAddFile (removed)"
 				fi
 				continue
@@ -61,7 +61,7 @@
 		if [ ! -f "$applyAddLaneBase" ] ; then
 			if [ -e "$applyAddLive" ] ; then echo "EXISTS on live, though new in this work: $applyAddFile" ; applyAddBad=1
 			elif [ ! -f "$applyAddCandMine" ] ; then
-				mkdir -p "${applyAddCandMine%/*}" && cp -p "$applyAddLaneMine" "$applyAddCandMine" && printf '%s\n' "$applyAddFile" >> "$applyAddStage/changed-files.txt" && applyAddSeen="$applyAddSeen$applyAddFile"$'\n' || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not stage $applyAddFile" >&2 ; exit 1 ; }
+				mkdir -p "${applyAddCandMine%/*}" && cp -p "$applyAddLaneMine" "$applyAddCandMine" && printf '%s\n' "$applyAddFile" >> "$applyAddStage/changed-files.txt" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not stage $applyAddFile" >&2 ; exit 1 ; }
 				echo "added: $applyAddFile (new)"
 			elif cmp -s "$applyAddLaneMine" "$applyAddCandMine" ; then echo "already in the candidate or on live: $applyAddFile"
 			else echo "🙋 WARNING: CONFLICT: new in the candidate and in this work, with other text: $applyAddFile" ; applyAddBad=1
@@ -78,7 +78,7 @@
 		diff3 -m -E "$applyAddRebased" "$applyAddLaneBase" "$applyAddLaneMine" > "$applyAddStage/merged" 2> /dev/null || { echo "🙋 WARNING: CONFLICT: this work does not merge with the candidate and live: $applyAddFile" ; applyAddBad=1 ; continue ; }
 		if cmp -s "$applyAddStage/merged" "$applyAddRebased" ; then echo "already in the candidate or on live: $applyAddFile" ; continue ; fi
 		mkdir -p "${applyAddCandMine%/*}" "${applyAddCandBase%/*}" && cp -p "$applyAddLive" "$applyAddCandBase" && cp "$applyAddStage/merged" "$applyAddCandMine" || { echo "⛔ ERROR: ${MDSC_CMD:-DistroAgentsTesting} --apply-tool release-add: could not stage $applyAddFile" >&2 ; exit 1 ; }
-		case "$applyAddSeen" in *$'\n'"$applyAddFile"$'\n'*) ;; *) printf '%s\n' "$applyAddFile" >> "$applyAddStage/changed-files.txt" ; applyAddSeen="$applyAddSeen$applyAddFile"$'\n' ;; esac
+		printf '%s\n' "$applyAddFile" >> "$applyAddStage/changed-files.txt"
 		echo "added: $applyAddFile"
 	done < "$applyScratch/changed-files.txt"
 	[ -z "$applyAddBad" ] || { echo "release-add: refused, nothing was added to the release candidate" ; exit 4 ; }
