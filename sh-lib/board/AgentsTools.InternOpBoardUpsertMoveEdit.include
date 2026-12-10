@@ -495,6 +495,10 @@ case "$1" in
 			*) AgentsToolsBoardWaitingRepliesIndexSet "$toState" "$itemName" no || : ;;
 		esac
 
+		## The inquiry-named list is kept at this one write, so a caller asking which item names an inquiry never walks a board state.
+		type AgentsToolsBoardItemNamedIndexSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemNamedIndex.include"
+		AgentsToolsBoardItemNamedIndexSet "$itemName" "$itemBody" || :
+
 		## A dispatch item whose `references:` cite peers gives its session's run a seat on each: that session's permission files are written again here, once.
 		case $'\n'"$itemBody" in
 			*$'\n'"references: "*)

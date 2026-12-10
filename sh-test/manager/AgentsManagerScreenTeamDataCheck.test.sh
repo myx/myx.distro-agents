@@ -211,7 +211,7 @@ RIGSCRIPT
 rigAssert "and it says that team data is not available in that mode" "$( rigHolds on 'Team data is not available in this mode' )" "1"
 rigAssert "a workspace that is just agents has no main loop, and its summary says so" "$( rigHolds on '│ mode    Just Agents, saved for the workspace' ) $( rigHolds on 'No main loop here: a workspace has one in the mode team-rig alone.' ) $( rigHolds on 'Main Loop' )" "1 1 0"
 rigAssert "there Operations shows each operation, what it does, what it runs, and that it is offered" "$( rigVal purge.path ) $( rigVal purge.selectedLabel ) $( rigHolds purge 'Empties the cleanup folder of this workspace' ) $( rigHolds purge 'runs   --owner-cleanup-purge' ) $( rigHolds purge 'here   offered' )" "magic-team/teamdata/operations Purge The Cleanup Folder 1 1 1"
-rigAssert "the sync of the team data is not offered where no git remote of it is set" "$( rigHolds sync 'runs   --commit-pending magic-coordinator' ) $( rigHolds sync 'here   not offered: no git remote of the team data is set' )" "1 1"
+rigAssert "the sync of the team data is not offered where no git remote of it is set" "$( rigHolds sync 'runs   --commit-pending' ) $( rigHolds sync 'here   not offered: no git remote of the team data is set' )" "1 1"
 rigAssert "next to it the two repairs of a diverged checkout are offered the same way, and not here with no remote" "$( rigHolds keep 'runs   --repair-team-data-checkout magic-coordinator --keep-merged' ) $( rigHolds keep 'here   not offered: no git remote of the team data is set' ) $( rigHolds take 'runs   --repair-team-data-checkout magic-coordinator --take-remote' )" "1 1 1"
 rigAssert "the one that needs a team rig is not offered, with the label of the mode" "$( rigHolds gc 'runs   --intern-team-data-final-gc-deletion magic-coordinator' ) $( rigHolds gc 'here   not offered: for a team rig alone: this workspace is Just' )" "1 1"
 rigAssert "Enter on it opens nothing and says why in the status line, and nothing is called" "[$( rigVal gc.dialog )] $( rigVal gc.notice ) / $( rigWords '[--intern-team-data-final-gc-deletion][magic-coordinator]' )" "[] Run the operation: for a team rig alone: this workspace is Just Agents / 0"
@@ -271,7 +271,7 @@ keys DOWN DOWN ENTER ENTER
 wait follow 10
 get ended
 RIGSCRIPT
-rigAssert "where a git remote is set the sync is offered, runs the tooling's own commit and push as it is, and ends with status 0" "$( rigWords '[--commit-pending][magic-coordinator]' ) $( rigVal ended.dialogHolds | LC_ALL=C sed 's/[0-9.]*s\.$/Ns./' )" "1 TEAM-DATA-NOTHING-PENDING: /rig/ws/team-data / Ended with status 0, after Ns."
+rigAssert "where a git remote is set the sync is offered, runs the tooling's own commit and push as it is, and ends with status 0" "$( rigWords '[--commit-pending]' ) $( rigVal ended.dialogHolds | LC_ALL=C sed 's/[0-9.]*s\.$/Ns./' )" "1 TEAM-DATA-NOTHING-PENDING: /rig/ws/team-data / Ended with status 0, after Ns."
 rigCase stop rig agents
 printf 'script slow.sh\n' > "$MANAGER_SCREEN_RIG/mode.--owner-cleanup-purge"
 printf 'echo "slow: up"\nsleep 20\necho "slow: never"\n' > "$MANAGER_SCREEN_RIG/slow.sh"

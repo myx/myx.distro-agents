@@ -237,6 +237,9 @@ case "$1" in
 				echo "$MDSC_CMD: board-trash: ⛔ ERROR: --untrash: could not move $untrashSource back to $untrashTarget" >&2
 				set +e ; return 1
 			}
+			## The inquiry-named list regains the item here, since this path moves it back without the board write that keeps it current.
+			type AgentsToolsBoardItemNamedIndexSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemNamedIndex.include"
+			AgentsToolsBoardItemNamedIndexSet "$itemName" "$( cat "$untrashTarget" 2> /dev/null )" || :
 			echo "# $MDSC_CMD: board-trash: restored trash/$itemName to board/$boardState/" >&2
 			return 0
 		fi
@@ -250,6 +253,9 @@ case "$1" in
 		## list current (AgentsToolsBoardWaitingRepliesIndexSet). A line left behind costs one existence test and no walk.
 		type AgentsToolsBoardWaitingRepliesIndexSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardWaitingRepliesIndex.include"
 		AgentsToolsBoardWaitingRepliesIndexSet "$boardState" "$itemName" no || :
+		## The inquiry-named list loses the item here too, since this path deletes it without the board write that keeps it current.
+		type AgentsToolsBoardItemNamedIndexSet > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemNamedIndex.include"
+		AgentsToolsBoardItemNamedIndexSet "$itemName" "" || :
 		## A trash ends the item's child, ordered and recorded before the item goes
 		## (AgentsTools.ReviewFlow.include). Never fails the trash; said on stderr.
 		## A git store deletes the item, so there the ending goes to the session

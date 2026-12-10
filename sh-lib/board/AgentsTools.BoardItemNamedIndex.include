@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# ^^^ for syntax checking in the editor only
+
+## AgentsTools.BoardItemNamedIndex.include -- which board item names an inquiry, kept as one row a mention in
+## `.local/agents/board/inquiry-named.index`, `<inquiry name>` TAB `<item name>`. Sourced, never run. Functions only.
+##
+## A caller asks which item names an inquiry on the close path, and it must be one lookup, never a walk of a board
+## state. The board's one write path keeps this index: the write rewrites the rows of the one item it just wrote,
+## and nothing else writes it. The index holds a row per name an item carries, so its size is the number of name
+## mentions, never the size of a board state. The item is addressed by its name (id), never by a path.
+
+AgentsToolsBoardItemNamedIndexInto(){ ## variable, workspace
+	printf -v "$1" '%s' ""
+	case "${2:-}" in ''|/) return 1 ;; esac
+	printf -v "$1" '%s/.local/agents/board/inquiry-named.index' "${2%/}"
+}
+
+## The item that names an inquiry, whichever state holds it: its name (id) printed, rc 0. Nothing and rc 1 where none does.
+AgentsToolsBoardItemNamed(){ ## inquiry name without .md
+	local namedFile="" namedItem=""
+	case "${1:-}" in ''|.|..|*/*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	AgentsToolsBoardItemNamedIndexInto namedFile "$MMDAPP" || return 1
+	namedItem="$( LC_ALL=C awk -F'\t' -v wantName="$1" '$1 == wantName { print $2 ; exit ; }' "$namedFile" 2> /dev/null )" || return 1
+	[ -n "$namedItem" ] || return 1
+	printf '%s\n' "$namedItem"
+	return 0
+}
+
+## One item's rows put in or taken out, from the body the write just produced. The rows are rewritten whole, beside
+## themselves, only where the item's own rows and the names differ: every other board write costs one awk over the body.
+AgentsToolsBoardItemNamedIndexSet(){ ## item filename, body
+	local setItem="${1:-}" setBody="${2:-}" setFile setNames="" setName setTemp
+	case "$setItem" in ''|-|.|..|*/*) return 1 ;; esac
+	[ -n "${MMDAPP:-}" ] || return 1
+	AgentsToolsBoardItemNamedIndexInto setFile "$MMDAPP" || return 1
+	setNames="$( printf '%s\n' "$setBody" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemNamedNames.awk" 2> /dev/null )" || :
+	mkdir -p "${setFile%/*}" 2> /dev/null || return 1
+	setTemp="$( mktemp "$setFile.XXXXXX" 2> /dev/null )" || return 1
+	{
+		[ ! -f "$setFile" ] || LC_ALL=C awk -F'\t' -v itemName="${setItem%.md}" '$2 != itemName { print ; }' "$setFile" 2> /dev/null || :
+		for setName in $setNames ; do printf '%s\t%s\n' "$setName" "${setItem%.md}" ; done
+	} > "$setTemp" 2> /dev/null || { rm -f "$setTemp" 2> /dev/null ; return 1 ; }
+	chmod 644 "$setTemp" 2> /dev/null || :
+	mv -f "$setTemp" "$setFile" 2> /dev/null || { rm -f "$setTemp" 2> /dev/null ; return 1 ; }
+	return 0
+}

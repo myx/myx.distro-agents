@@ -65,70 +65,10 @@ AgentsToolsInquiryAnswerWrite(){ ## answering member, inquiry item name, asker, 
 	return 0
 }
 
-## Whether a file names an inquiry, rc 0 where it does. The name, with or without `.md`, must stand as a whole name.
-## It is read in the keys `references`, `follows-up`, `groomed-from` and `from` of the frontmatter, and anywhere in the body.
-## A longer name that begins with it is another name.
-AgentsToolsInquiryNamedIn(){ ## file, inquiry name without .md
-	LC_ALL=C awk -v want="$2" '
-		function hit( text,   at, before, after ) {
-			while ( ( at = index( text, want ) ) > 0 ) {
-				before = ( at == 1 ) ? "" : substr( text, at - 1, 1 )
-				after = substr( text, at + length( want ), 1 )
-				if ( before !~ /[A-Za-z0-9._-]/ && after !~ /[A-Za-z0-9_-]/ ) return 1
-				text = substr( text, at + 1 )
-			}
-			return 0
-		}
-		NR == 1 && $0 == "---" { front = 1 ; next ; }
-		front && $0 == "---" { front = 0 ; next ; }
-		front {
-			key = $0 ; sub( /:.*/, "", key )
-			if ( key == "references" || key == "follows-up" || key == "groomed-from" || key == "from" ) { if ( hit( substr( $0, length( key ) + 2 ) ) ) { found = 1 ; exit ; } }
-			next
-		}
-		{ if ( hit( $0 ) ) { found = 1 ; exit ; } }
-		END { exit ( found ? 0 : 1 ) ; }
-	' "$1" 2> /dev/null
-}
-
-## The inquiries a file names, the other way round: one name a line, without `.md`, in the places AgentsToolsInquiryNamedIn reads.
+## The inquiries a file names: one name a line, without `.md`, in the `references`, `follows-up`, `groomed-from` and
+## `from` frontmatter fields, then the body. The one awk is the board owner's (AgentsBoardItemNamedNames.awk).
 AgentsToolsInquiryNamesIn(){ ## file
-	LC_ALL=C awk '
-		function scan( text,   off, st, len, tok, before ) {
-			off = 0
-			while ( match( substr( text, off + 1 ), /inquiry-[A-Za-z0-9._-]*/ ) ) {
-				st = off + RSTART ; len = RLENGTH
-				tok = substr( text, st, len )
-				before = ( st == 1 ) ? "" : substr( text, st - 1, 1 )
-				off = st + len - 1
-				if ( before ~ /[A-Za-z0-9._-]/ ) continue
-				sub( /\.md$/, "", tok ) ; sub( /[.]+$/, "", tok )
-				if ( tok != "inquiry-" && !( tok in seen ) ) { seen[tok] = 1 ; print tok ; }
-			}
-		}
-		NR == 1 && $0 == "---" { front = 1 ; next ; }
-		front && $0 == "---" { front = 0 ; next ; }
-		front {
-			key = $0 ; sub( /:.*/, "", key )
-			if ( key == "references" || key == "follows-up" || key == "groomed-from" || key == "from" ) scan( substr( $0, length( key ) + 2 ) )
-			next
-		}
-		{ scan( $0 ) }
-	' "$1" 2> /dev/null
-}
-
-## The board item that names an inquiry, in whichever state holds it: its path printed, rc 0. Nothing printed and rc 1 where none does.
-## One search of the files for the name finds the candidates, and only they are read by key.
-AgentsToolsInquiryOnBoard(){ ## inquiry name without .md
-	local boardPaths=() boardHit
-	type AgentsToolsBoardItemsInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardStates.include"
-	AgentsToolsBoardItemsInto boardPaths "" || return 1
-	[ ${#boardPaths[@]} -gt 0 ] || return 1
-	while IFS= read -r boardHit ; do
-		[ -n "$boardHit" ] || continue
-		if AgentsToolsInquiryNamedIn "$boardHit" "$1" ; then printf '%s\n' "$boardHit" ; return 0 ; fi
-	done < <( grep -l -F -e "$1" -- "${boardPaths[@]}" 2> /dev/null )
-	return 1
+	LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsBoardItemNamedNames.awk" < "$1" 2> /dev/null
 }
 
 ## Whether an open inquiry may be marked processed, rc 0 where it may. Nothing is moved here.
@@ -154,7 +94,8 @@ AgentsToolsInquiryMayClose(){ ## member, inquiry item name, reason (may be empty
 			inquiry-*) [ "$( AgentsToolsInquiryAnswerName "$mayOne.md" )" != "$2" ] || return 0 ;;
 		esac
 	done
-	AgentsToolsInquiryOnBoard "${2%.md}" > /dev/null && return 0
+	type AgentsToolsBoardItemNamed > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/board/AgentsTools.BoardItemNamedIndex.include"
+	AgentsToolsBoardItemNamed "${2%.md}" > /dev/null && return 0
 	return 1
 }
 
