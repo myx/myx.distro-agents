@@ -1,0 +1,246 @@
+## AgentsTestSignalsCheck: every signal sh-test sends outside the helper, `file|times|text|reason`. Comment lines dropped.
+session/AgentsAdvanceInputScanStatesCheck.test.sh|1|kill -TERM "$( < "$rigTmp/b10/console.pid" )"|read from the pid file its stand-in console wrote seconds before, in the statement after the tooling's own reading found that pid and its start to be the process the record names; the signal is what the check asserts on
+session/AgentsAdvanceInputScanStatesCheck.test.sh|1|kill "$rigMcpPid"|@probed
+session/AgentsConsoleSessionSignalsCheck.test.sh|1|= "$signalLine" ] && kill "-$1" "$signalPid"|@text
+manager/AgentsConsoleHelpViewerFindCheck.test.sh|1|os.kill(pid, 9)|@uncollected
+manager/AgentsManagerScreenRestartCheck.test.sh|1|stop or kill it first|@text
+manager/AgentsManagerSessionRestartCheck.test.sh|1|stop or kill it first|@text
+manager/AgentsManagerScreenKillLiveCheck.test.sh|1|--plan$' kill )|@text
+manager/AgentsConsoleStreamTrapCheck.test.sh|1|kill(){|no signal of the check: the stand-in of the rig for the `kill` of the console under test, which keeps what is asked of it, hands a probe on as it came, and a signal only while the stub CLI of the rig has not ended
+manager/AgentsConsoleStreamTrapCheck.test.sh|2|builtin kill "$@"|no signal of the check: the stand-in of the rig for the `kill` of the console under test, which keeps what is asked of it, hands a probe on as it came, and a signal only while the stub CLI of the rig has not ended
+manager/AgentsConsoleStreamTrapCheck.test.sh|1|builtin kill -TERM "$$"|@self
+session/AgentsSignalResetCheck.test.sh|1|kill -s "$0" $$|@self
+manager/AgentsConsoleStreamTrapCheck.test.sh|1|kill -TERM \"\$claudePid\"|@text
+questions/AgentsEscalationVerdictFirstLineCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+questions/AgentsEscalationVerdictFirstLineCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+harness/AgentsHarnessAskCheck.test.sh|1|kill -TERM -- "-$askPid"|@probed
+harness/AgentsHarnessAskCheck.test.sh|1|kill -KILL -- "-$askPid"|@probed
+harness/AgentsHarnessAskForgedMarkCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+comms/AgentsSlackJsonReadTimeCheck.test.sh|1|kill -9 "$timedPid" 2> /dev/null|@probed
+comms/AgentsSlackJsonReadTimeCheck.test.sh|2|pkill -f "$rigSleep" 2> /dev/null|@own-path
+harness/AgentsHarnessAskForgedMarkCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+harness/AgentsHarnessAskMemberSenderCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+harness/AgentsHarnessAskMemberSenderCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+harness/AgentsHarnessAskNumberedReplyCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+harness/AgentsHarnessAskNumberedReplyCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+harness/AgentsHarnessAskOptionsSelectCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+harness/AgentsHarnessAskOptionsSelectCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+harness/AgentsHarnessAskOwnerBotCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+harness/AgentsHarnessAskOwnerBotCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+harness/AgentsHarnessAskPlaceCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+harness/AgentsHarnessAskPlaceCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+harness/AgentsHarnessAskRewaitCheck.test.sh|1|kill -TERM -- "-$askPid"|@probed
+harness/AgentsHarnessAskRewaitCheck.test.sh|1|kill -KILL -- "-$askPid"|@probed
+harness/AgentsHarnessAskSessionWaitCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+harness/AgentsHarnessAskSessionWaitCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+questions/AgentsHarnessAskThreadCheck.test.sh|1|kill -TERM -- "-$askPid"|@probed
+questions/AgentsHarnessAskThreadCheck.test.sh|1|kill -KILL -- "-$askPid"|@probed
+questions/AgentsHarnessAskVerdictWordsCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+questions/AgentsHarnessAskVerdictWordsCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+harness/AgentsHarnessEscalationEdgeCheck.test.sh|2|kill "$rigGonePid"|@at-once
+harness/AgentsHarnessHookWatchdogCheck.test.sh|1|kill -TERM "$hookRunPid"|@text
+harness/AgentsHarnessPermissionCheck.test.sh|1|kill -TERM -- "-$rigAskPid"|@probed
+harness/AgentsHarnessPermissionCheck.test.sh|1|kill -KILL -- "-$rigAskPid"|@probed
+harness/AgentsHarnessPermissionFolderCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+harness/AgentsHarnessPermissionFolderCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+harness/AgentsHarnessPermissionContactCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+harness/AgentsHarnessPermissionContactCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+harness/AgentsHarnessPermissionJoinCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+harness/AgentsHarnessPermissionJoinCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+harness/AgentsHarnessPermissionProjectCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+harness/AgentsHarnessPermissionProjectCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+harness/AgentsHarnessPermissionSetAskCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+harness/AgentsHarnessPermissionSetAskCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+harness/AgentsHarnessProposeApproveCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+harness/AgentsHarnessProposeApproveCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+harness/AgentsHarnessWaitCheck.test.sh|2|kill -TERM "$opWatchPid"|@own-watch
+manager/AgentsManagerSessionKillCheck.test.sh|1|kill -KILL "$cleanPid"|@kept-start
+manager/AgentsManagerSessionKillCheck.test.sh|1|kill -TERM "$( rigPid run-hard )"|a stand-in started seconds before, which has just said it is ready and stays five minutes; the TERM it ignores is the control of the scenario
+manager/AgentsManagerSessionKillCheck.test.sh|1|kill sess-one run-a keeper-rig ended spawn-started|@text
+manager/AgentsManagerSessionKillCheck.test.sh|1|kill <.*>|@text
+manager/AgentsManagerSessionKillCheck.test.sh|1|kill <session-id> <spawn-id> <member> <outcome> <status> <pids> <item>|@text
+manager/AgentsManagerSessionKillCheck.test.sh|1|kill +(-[A-Za-z0-9]+ +)?(-- +)?|@text
+comms/AgentsNeedsReplyMarkerCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+comms/AgentsNeedsReplyMarkerCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+questions/AgentsPendingReplyOwnWordsCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+questions/AgentsPendingReplyOwnWordsCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+questions/AgentsPendingReplyRemindCheck.test.sh|1|kill -TERM -- "-$rigAskPid"|a job of this shell in a group the rig made itself (set -m), which waits for an answer that never comes: a probe each second until two seconds before found it running
+questions/AgentsPendingReplyRemindCheck.test.sh|1|kill -KILL -- "-$rigAskPid"|a job of this shell in a group the rig made itself (set -m), which waits for an answer that never comes: a probe each second until two seconds before found it running
+grants/AgentsPermissionPostLeadCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+grants/AgentsPermissionPostLeadCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+harness/AgentsRefusedTargetDecodeCheck.test.sh|1|kill -TERM -- "-$askPid"|@probed
+harness/AgentsRefusedTargetDecodeCheck.test.sh|1|kill -KILL -- "-$askPid"|@probed
+board/AgentsReviewFlowCheck.test.sh|1|kill "$pipedPid"|@probed
+mcp/AgentsRootSessionEndCheck.test.sh|1|kill -INT -"$rigRootPid"|to the group its own stand-in for a terminal made (setpgrp), a second after a probe found its leader waiting; the interrupt is what the check asserts on
+mcp/AgentsRootSessionEndCheck.test.sh|1|kill -KILL -"$rigRootPid"|@probed
+runner/AgentsRunExecute.sh|1|kill "-$endSignal" "$endPid"|@at-once
+runner/AgentsRunExecute.sh|1|kill "$watchSleep"|the one sleep this watch waits on at that very moment: the variable is emptied as soon as that wait returns
+runner/AgentsRunExecute.sh|1|kill "$runStallPid"|@running-job
+common/AgentsRunTestsQueueCheck.test.sh|1|kill -TERM "$rigPidB"|@at-once
+common/AgentsRunTestsQueueCheck.test.sh|1|kill -KILL "$rigSlotGiver" "$rigPidA"|@at-once
+check-fixtures/runner-slot-keeper.py|1|os.killpg(child, group_signal)|the process group the keeper made for its own child, signalled only while that child is alive or ended and not yet reaped (it is waited for with WNOWAIT), so the group id is still that test and no other
+common/AgentsRunTestsStallCheck.test.sh|1|kill -KILL "$1" $( rigUnder "$1" )|@running-job
+common/AgentsRunTestsStallCheck.test.sh|1|kill -STOP "$rigWorkerPid"|@at-once
+comms/AgentsSessionAddressCheck.test.sh|1|kill -TERM -- "-$askPid"|@probed
+comms/AgentsSessionAddressCheck.test.sh|1|kill -KILL -- "-$askPid"|@probed
+comms/AgentsSlackSendLogAppendCheck.test.sh|1|os.kill(os.getpid(), signal.SIGTERM)|@self
+session/AgentsSpawnConsoleRunCheck.test.sh|1|kill(){|@handed-on
+session/AgentsSpawnConsoleRunCheck.test.sh|1|builtin kill "$@"|@handed-on
+session/AgentsSpawnDetachCheck.test.sh|1|kill "$!"|@at-once
+session/AgentsSpawnProxyCloseCommitCheck.test.sh|1|kill -TERM -- "-$rigProxyPid"|four seconds after the rig started it as its own job, in a group of its own (set -m); the interrupt is what the check asserts on
+session/AgentsSpawnProxyCloseCommitCheck.test.sh|1|kill -KILL -- "-$rigProxyPid"|@probed
+member/AgentsWaitRoundCheck.test.sh|1|kill -TERM -- "-$callPid"|@probed
+member/AgentsWaitRoundCheck.test.sh|1|kill -KILL -- "-$callPid"|@probed
+member/AgentsWaitRoundCheck.test.sh|1|pkill -TERM -P "$rigOpPid"|@probed
+member/AgentsWaitRoundCheck.test.sh|1|kill -TERM "$rigOpPid"|@probed
+member/AgentsWaitRoundCheck.test.sh|1|kill -TERM "$rigOpLeft"|@own-path
+check-fixtures/AgentsHarnessHooks.legacy.sh|1|kill -TERM "$hookRunPid"|@kept-copy
+check-fixtures/AgentsHarnessHooks.legacy.sh|1|kill -TERM "$hookWatchPid"|@kept-copy
+check-fixtures/runner-slot-keeper.py|1|os.kill(int(tree_pid), group_signal)|to what the walk of the test tree gave at that moment (ps -A read fresh, every pid whose ancestor is the keepers own child), at once: no pid is kept across a gap
+harness/AgentsToolTaskHarnessCheck.test.sh|1|kill -TERM -- "-$reapPid"|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a best-effort reap at the checks own exit, from a pid file with no start kept beside it; the checks own result never depends on it, only a stray process on a busy host might
+harness/AgentsToolTaskHarnessCheck.test.sh|1|kill -TERM "$reapPid" 2|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the fallback plain-pid form of the same reap, for a run with no real process group; the same gap as the group kill just before it
+harness/AgentsToolTaskHarnessCheck.test.sh|1|pkill -TERM -f "$rigTmp"|@own-path
+mcp/AgentsMcpServerEndsHandlersCheck.test.sh|1|pkill -f "sleep 612" 2>/dev/null ; pkill -f "sleep 673" 2>/dev/null ; rm -rf -- "$rigTmp"|a sweep by command line on two sleep durations chosen for this check alone and matched nowhere else on the host: no pid is kept, and whatever else carried either on its command line would be reached too
+mcp/AgentsMcpServerEndsHandlersCheck.test.sh|1|kill -TERM "$runPid" 2> /dev/null|NOT SAFE, LEFT: the server started a few lines and one sleep before, read into runPid by $!, with no start kept beside it to recheck
+mcp/AgentsMcpServerEndsHandlersCheck.test.sh|1|pkill -f "sleep 673" 2> /dev/null|a sweep by command line on a sleep duration chosen for this check alone and matched nowhere else on the host: no pid is kept, and whatever else carried it on its command line would be reached too
+mcp/AgentsMcpToolListFixedCheck.test.sh|1|kill "$rigPid" 2> /dev/null|the server this check started, read into rigPid by $! at its own start, signalled once at the check's exit
+mcp/AgentsMcpToolTaskCheck.test.sh|1|kill -TERM -- "-$reapPid"|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a best-effort reap at the checks own exit, from a pid file with no start kept beside it; the checks own result never depends on it, only a stray process on a busy host might
+mcp/AgentsMcpToolTaskCheck.test.sh|1|kill -TERM "$reapPid" 2|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the fallback plain-pid form of the same reap, for a run with no real process group; the same gap as the group kill just before it
+mcp/AgentsMcpToolTaskCheck.test.sh|1|pkill -TERM -f "$rigTmp"|@own-path
+session/AgentsToolTaskCheck.test.sh|1|kill -TERM -- "-$reapPid"|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a best-effort reap at the checks own exit, from a pid file with no start kept beside it; the checks own result never depends on it, only a stray process on a busy host might
+session/AgentsToolTaskCheck.test.sh|1|kill -TERM "$reapPid" 2|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the fallback plain-pid form of the same reap, for a run with no real process group; the same gap as the group kill just before it
+member/AgentsIdleWaitForkCheck.test.sh|1|kill -TERM "$rigOrphanPid"|@probed
+check-fixtures/manager-screen.driver.py|1|process.kill()|@uncollected
+check-fixtures/manager-screen.driver.py|1|os.killpg(process.pid, signal.SIGKILL)|@uncollected
+check-fixtures/manager-screen.vt.stub.py|1|process.send_signal(getattr(signal, words[0]))|@uncollected
+check-fixtures/manager-screen.vt.stub.py|2|process.kill()|@uncollected
+member/AgentsWaitOwnPostRepliesCheck.test.sh|1|kill -TERM "$waitPid"|@probed
+member/AgentsWaitOwnPostRepliesCheck.test.sh|1|kill -KILL "$waitPid"|@probed
+member/AgentsWaitOwnPostRepliesCheck.test.sh|1|kill -TERM "$waitWatch"|@own-watch
+member/AgentsWaitChatFloorCheck.test.sh|1|kill -TERM "$waitPid"|@probed
+member/AgentsWaitChatFloorCheck.test.sh|1|kill -KILL "$waitPid"|@probed
+member/AgentsWaitChatFloorCheck.test.sh|1|kill -TERM "$waitWatch"|@own-watch
+member/AgentsWaitSourceModeCheck.test.sh|1|kill -TERM "$waitPid"|@probed
+member/AgentsWaitSourceModeCheck.test.sh|1|kill -KILL "$waitPid"|@probed
+member/AgentsWaitWakeLatencyCheck.test.sh|1|kill -TERM "$waitPid"|@probed
+member/AgentsWaitWakeLatencyCheck.test.sh|1|kill -TERM "$rigScanPid"|@probed
+questions/AgentsEscalationWaitTrapCheck.test.sh|1|kill -"$2" "$waitPid"|@uncollected
+member/AgentsWaitSourceModeCheck.test.sh|1|kill -TERM "$waitWatch"|@own-watch
+comms/AgentsWakePokeCheck.test.sh|1|kill $( jobs -pr )|@running-job
+harness/AgentsToolWindowCheck.test.sh|1|kill -TERM -- "-$reapPid" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a best-effort reap at the rig's end of the group from a pid file the rig's session wrote, with no start kept beside it; the check's result never depends on it, only a stray process of the rig does
+member/AgentsWaitRepliesFirstLookCheck.test.sh|1|kill "$watchSleep" 2> /dev/null|the watchdog subshell's own sleep, started by & and read into watchSleep by $! in that subshell, waited on right after, signalled from the subshell's own TERM trap: a child whose number the subshell keeps
+member/AgentsWaitRepliesFirstLookCheck.test.sh|1|kill -0 "$waitPid" 2> /dev/null|a probe that ends nothing, of the wait the parent shell started by & and waits on
+member/AgentsWaitRepliesFirstLookCheck.test.sh|1|kill -TERM "$waitPid" 2> /dev/null ; sleep 2 ; kill -KILL "$waitPid" 2> /dev/null|the wait the parent shell started by & and read into waitPid by $!, which the parent is waiting on while this watchdog runs, so the system keeps its number until that wait returns
+member/AgentsWaitRepliesFirstLookCheck.test.sh|1|kill -TERM "$waitWatch" 2>/dev/null|the watchdog subshell this shell started by & and read into waitWatch by $!, waited on in the next line, its number kept
+member/AgentsWaitSharedThreadLeakCheck.test.sh|1|kill -0 "$waitPid" 2> /dev/null|a probe that ends nothing, of the wait the parent shell started by & and waits on
+member/AgentsWaitSharedThreadLeakCheck.test.sh|1|kill -TERM "$waitPid" 2> /dev/null ; sleep 2 ; kill -KILL "$waitPid" 2> /dev/null|the wait the parent shell started by & and read into waitPid by $!, which the parent is waiting on while this watchdog runs, so the system keeps its number until that wait returns
+member/AgentsWaitSharedThreadLeakCheck.test.sh|1|kill -TERM "$waitWatch" 2> /dev/null|the watchdog subshell this shell started by & and read into waitWatch by $!, waited on in the next line, its number kept
+session/AgentsAcceptEndsRunCheck.test.sh|1|for rigOne in $rigPids ; do kill -KILL "$rigOne" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a best-effort KILL at the rig's end of the processes this check started by & and disowned, read by $! with no start kept beside them; a disowned child is reaped as it ends, so its number may be another's by the exit; the check's result never depends on it
+session/AgentsActivityStatesCheck.test.sh|1|for rigOne in $rigPids ; do kill -KILL "$rigOne" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the same best-effort KILL at the rig's end of disowned processes read by $!, no start kept; the check's result never depends on it
+session/AgentsAuthorityUpCheck.test.sh|1|for rigOne in $rigPids ; do kill -KILL "$rigOne" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the same best-effort KILL at the rig's end of disowned processes read by $!, no start kept; the check's result never depends on it
+session/AgentsCloseChildrenCheck.test.sh|1|for rigOne in $rigPids ; do kill -KILL "$rigOne" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the same best-effort KILL at the rig's end of disowned processes read by $!, no start kept; the check's result never depends on it
+session/AgentsCloseOwnsRunsCheck.test.sh|1|for rigOne in $rigPids ; do kill -KILL "$rigOne" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the same best-effort KILL at the rig's end of disowned processes read by $!, no start kept; the check's result never depends on it
+session/AgentsControlEndsCheck.test.sh|1|for rigOne in $rigPids ; do kill -KILL "$rigOne" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the same best-effort KILL at the rig's end of disowned processes read by $!, no start kept; the check's result never depends on it
+session/AgentsSuperviseScanCheck.test.sh|1|for rigOne in $rigPids ; do kill -KILL "$rigOne" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the same best-effort KILL at the rig's end of disowned processes read by $!, no start kept; the check's result never depends on it
+session/AgentsSuperviseRigCheck.test.sh|1|for rigOne in $rigPids ; do kill -KILL "$rigOne" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a best-effort KILL at the rig's end of processes this check started by & and kept by $!, no start kept beside them; the check's result never depends on it
+session/AgentsSuperviseRigCheck.test.sh|1|for rigOne in $rigPids ; do kill -TERM "$rigOne" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the TERM before the KILL of the same best-effort end
+session/AgentsBusyRunImmediateMessageCheck.test.sh|1|kill -TERM -- "-$reapPid" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a best-effort reap at the rig's end of the group from a pid file the rig's session wrote, with no start kept beside it; the check's result never depends on it
+session/AgentsBusyRunImmediateMessageCheck.test.sh|1|kill -TERM "$reapPid" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the plain-pid form of the same reap, for a run with no process group of its own
+session/AgentsBusyRunImmediateMessageCheck.test.sh|1|for reapOne in $rigPids ; do kill -KILL "$reapOne" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a best-effort KILL at the rig's end of processes this check started by & and kept by $!, no start kept beside them; the check's result never depends on it
+session/AgentsBusyRunImmediateMessageCheck.test.sh|1|kill -TERM -- "-$endPid" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a best-effort end of a run's group from a pid file the rig's session wrote, with no start kept beside it; the check's result never depends on it
+session/AgentsBusyRunImmediateMessageCheck.test.sh|1|kill -TERM "$endPid" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the plain-pid form of the same end, for a run with no process group of its own
+session/AgentsSuperviseResumeCheck.test.sh|1|for cleanOne in $rigPids ; do kill -TERM "$cleanOne" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a best-effort TERM at the rig's end of processes this check started by & and kept by $!, no start kept beside them; the check's result never depends on it
+session/AgentsSuperviseResumeCheck.test.sh|1|for cleanOne in $rigPids ; do kill -KILL "$cleanOne" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the KILL after the TERM of the same best-effort end
+session/AgentsSuperviseStallCheck.test.sh|1|for reapOne in $rigPids ; do kill -TERM "$reapOne" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a best-effort TERM at the rig's end of disowned processes read by $!, no start kept; the check's result never depends on it
+session/AgentsSuperviseStallCheck.test.sh|1|for reapOne in $rigPids ; do kill -KILL "$reapOne" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the KILL after the TERM of the same best-effort end
+check-fixtures/rig-temp.include.sh|1|rigProcSignal TERM "$threadPid" ; else kill -TERM "$threadPid" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the plain kill is the fallback of rigCommsThreadEnd where the processes helper is not loaded; every check that sources this fixture has it, and the signal then goes through rigProcSignal, which keeps the thread by when it began
+session/AgentsDutyKillRestartCheck.test.sh|1|for rigEach in $rigPids ; do kill -9 "$rigEach" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a best-effort KILL at the rig's end of the check's own sleeps, read by $! in rigProcess, no start kept; the check's result never depends on it
+session/AgentsSpawnQueueCheck.test.sh|1|for rigEach in $rigPids ; do kill -9 "$rigEach" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a best-effort KILL at the rig's end of the check's own sleep, read by $! in a subshell, no start kept; the check's result never depends on it
+session/AgentsDutyKillRestartCheck.test.sh|1|kill -9 "$killPid" 2> /dev/null|a sleep 600 of the check's own, started in rigProcess a few statements before and read by $! there, each killed once and then waited for until gone: the check ends long before the sleep would, so its number cannot have come round
+session/AgentsSpawnQueueCheck.test.sh|1|kill -9 "$rigDutyPid" 2> /dev/null|a sleep 600 of the check's own, started in a subshell a few statements before and read by $! there, killed once and then waited for until gone: the check ends long before the sleep would, so its number cannot have come round
+session/AgentsRegistryTtlCheck.test.sh|1|kill -KILL "$rigLivePid" 2> /dev/null|@uncollected
+session/AgentsScheduleOneThreadCheck.test.sh|1|kill -TERM "$rigServe1" 2> /dev/null|@uncollected
+session/AgentsScheduleOneThreadCheck.test.sh|1|kill -TERM "$rigSchThread" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the schedule thread's pid read from its thread.lock, which holds no start beside it; the thread was shown holding that lock in the statement before, and serves until this TERM
+team-data/AgentsKnowledgeStoreCheck.test.sh|1|kill "$rigHoldPid" 2> /dev/null|@uncollected
+team-data/AgentsTeamDataWriteUnderLockCheck.test.sh|1|kill -TERM "$stopPid" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the pid of a thread this rig left running, read from its lock file in rigThreadStop, which holds no start beside it; the rig made that thread and waits for its lock to go after the TERM
+session/AgentsScheduleThreadCheck.test.sh|1|kill -9 "$rigPid1" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the schedule thread's pid read from its thread.lock by rigThreadPid, which holds no start beside it; a probe in the statement before found it alive, and the thread serves until this KILL
+member/AgentsIncomingSyncBoundCheck.test.sh|1|for rigOne in $rigPids ; do kill -TERM "$rigOne" 2> /dev/null|no signal of the check: rigPids is set empty once and never filled, so the trap's loop runs over nothing; a stand-in of the check that keeps a pid there would have to note it through rig-processes
+harness/AgentsToolWindowCheck.test.sh|1|pkill -TERM -f "$rigTmp"|@own-path
+harness/AgentsToolWindowCheck.test.sh|1|kill -TERM "$reapPid" 2> /dev/null|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the plain-pid form of the same reap, for a run with no process group of its own; the same gap as the group kill before it
+harness/AgentsInterruptedStatesCheck.test.sh|1|kill -KILL "$1" $( rigUnder "$1" ) 2> /dev/null|a background job of this shell (jobs -pr) that is still running, not waited on, so its number is kept for it, with what runs under it read from the process list in the same statement
+harness/AgentsInterruptedStatesCheck.test.sh|1|kill -TERM -- "-$rigStopPid"|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a best-effort reap at the rig's end of a process group from a pid file the rig's sessions wrote, with no start kept beside it; the check's result never depends on it
+harness/AgentsBashKillGuardCheck.test.sh|2|pkill -f rig-nothing-named-so|@text
+harness/AgentsBashKillGuardCheck.test.sh|1|killall rig-nothing-named-so|@text
+harness/AgentsBashKillGuardCheck.test.sh|1|kill -TERM $(pgrep -f rig-nothing-named-so)|@text
+harness/AgentsBashKillGuardCheck.test.sh|1|xargs kill|@text
+harness/AgentsBashKillGuardCheck.test.sh|1|kill -9 -1|@text
+harness/AgentsBashKillGuardCheck.test.sh|1|pkill -TERM -f rig-nothing-named-so|@text
+harness/AgentsBashKillGuardCheck.test.sh|1|pkill is a word here|@text
+harness/AgentsBashKillGuardCheck.test.sh|1|kill -0 99999999|@text
+config/AgentsTempNamesCheck.test.sh|1|kill -s TERM $$|@text
+config/AgentsTempNamesCheck.test.sh|1|kill -s INT $$|@text
+config/AgentsTempNamesCheck.test.sh|1|kill -s HUP $$|@text
+harness/AgentsBashCwdRefusalHintCheck.test.sh|1|pkill -TERM -f "$rigTmp"|the processes whose command names the unique rig folder of this check, read at that moment, so no kept number is signalled and no process outside the rig matches
+harness/AgentsBashKillGuardCheck.test.sh|1|# pkill nothing|@text
+harness/AgentsBashKillGuardCheck.test.sh|2|kill -TERM $rigSleep|@text
+harness/AgentsBashKillGuardCheck.test.sh|1|kill -0 $rigSleep|@text
+harness/AgentsBashKillGuardCheck.test.sh|1|kill -TERM -- -$rigSleep|@text
+harness/AgentsBashKillGuardCheck.test.sh|1|kill -0 "$rigSleep" 2> /dev/null|a probe that ends nothing, of the sleep this check started by & and has not waited on yet
+harness/AgentsBashKillGuardCheck.test.sh|2|kill "$rigSleep" 2> /dev/null|the sleep this check started by & as the process no run owns, read into rigSleep by $!, signalled at the end of its section and once more in the EXIT trap; the shell has not waited on it before the first, so the system keeps its number for this child, and it sleeps 300 s while the check runs under a minute
+AgentsRunTestsSweepCheck.test.sh|2|kill "$rigBusyPid" 2> /dev/null|the sleep this check started as the process that names its busy rig, read into rigBusyPid by $! at its start, signalled at the end of its last section and once more in the EXIT trap; it sleeps 300 s and the check runs under a minute, so its number is not given again before
+grants/AgentsPassPermissionUrlTargetCheck.test.sh|1|kill -0 "$boundPid"|a probe that ends nothing, of a child this shell started by & and has not waited on yet
+grants/AgentsPassPermissionUrlTargetCheck.test.sh|1|kill -TERM "$boundPid" 2> /dev/null ; sleep 1 ; kill -KILL "$boundPid" 2> /dev/null|the child this shell started by & the statement before and read into boundPid by $!; the shell has not waited on it, so the system keeps its number for this child, dead or alive, until the wait that follows the signals
+grants/AgentsPermissionSetRecordCheck.test.sh|2|kill -0 "$askPid" 2>/dev/null|a probe that ends nothing, of a child this shell started by & and has not waited on yet
+grants/AgentsPermissionSetRecordCheck.test.sh|1|kill -TERM "$askPid" 2>/dev/null ; sleep 1 ; kill -KILL "$askPid" 2>/dev/null|the ask this shell started by & and read into askPid by $!; the shell has not waited on it, so the system keeps its number for this child, dead or alive, until the wait on the line after
+grants/AgentsPermissionHoldsCheck.test.sh|1|kill -TERM $$ 2|the own pid of the top-level script, read by $$, which a subshell never shadows with its own, so the number is this very process while it is still the one running this line
+grants/AgentsPermissionHoldsCheck.test.sh|1|kill -KILL $$ 2|the same own pid as just above, five seconds later if the first signal did not already end the script
+grants/AgentsPermissionHoldsCheck.test.sh|1|kill "${rigWatchdog:-}" 2|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the watchdog started at the top of this check, read by $! at that moment, with no start kept beside it to recheck at the trap that signals it
+session/AgentsSpawnSessionParentCheck.test.sh|1|kill $rigChildPids 2|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: a trap-time sweep of every child pid this check started, each read by $! when it began, with no start kept beside any of them to recheck
+session/AgentsSpawnSessionParentCheck.test.sh|1|kill "$rigChildPid" 2|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the child started a few lines above, read by $! at that moment, with no start kept beside it to recheck
+session/AgentsSpawnSessionParentCheck.test.sh|1|kill "$rigParentPid" 2|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the parent loop started a few lines above by this check, read by a command substitution of $!, with no start kept beside it to recheck
+session/AgentsSpawnSessionParentCheck.test.sh|1|kill "$rigChildPid2" 2|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the same gap as rigChildPid above, for this scenes own second child
+session/AgentsSpawnSessionParentCheck.test.sh|1|kill "$rigParentPid2" 2|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the same gap as rigParentPid above, for this scenes own second parent loop
+session/AgentsWaitChildSourcesCheck.test.sh|1|kill -TERM "$waitPid" 2> /dev/null ; sleep 2 ; kill -KILL "$waitPid"|@probed
+AgentsRunTestsSweepCheck.test.sh|2|pkill -TERM -P "$rigBusyPid"|the children of this check's own child, read by their parent pid at that moment: the parent is not yet waited on, so only its children carry that number
+common/AgentsHookFireCheck.test.sh|2|kill $( jobs -pr )|@running-job
+common/AgentsOnDemandWakeCoalesceCheck.test.sh|2|kill "$rigServer" 2> /dev/null|@uncollected
+common/AgentsOnDemandWakeCoalesceCheck.test.sh|1|kill "$rigAsker" 2> /dev/null|@uncollected
+common/AgentsRigTempRemoveCheck.test.sh|1|kill "$rigOne" 2> /dev/null|@uncollected
+common/AgentsRunTestsYieldBoundCheck.test.sh|1|kill -KILL "$1" $( rigUnder "$1" )|a running background job of this shell, not yet waited on, and every process under it read at that very moment
+common/AgentsScheduleTickAndAskCheck.test.sh|1|kill -KILL $rigStarted|@uncollected
+comms/AgentsDutyDispatchCheck.test.sh|1|kill "$rigAnswerJob"|@uncollected
+comms/AgentsSlackReadBoundedPollCheck.test.sh|1|kill(){|@handed-on
+comms/AgentsSlackReadBoundedPollCheck.test.sh|1|builtin kill "$@"|@handed-on
+config/AgentsTempExitCheck.test.sh|2|kill -s TERM $$|@self
+grants/AgentsPermissionHoldsCheck.test.sh|1|kill "${rigTick:-}" 2> /dev/null|@live-sleep
+harness/AgentsHarnessAskOwnerAboutCheck.test.sh|1|kill -TERM -- "-$callPid" ; sleep 1 ; kill -KILL -- "$callPid"|@uncollected
+harness/AgentsHarnessAskTaggedWakeCheck.test.sh|1|kill -TERM -- "-$askPid" ; sleep 1 ; kill -KILL -- "-$askPid"|@uncollected
+harness/AgentsHarnessAskTaskCheck.test.sh|1|pkill -TERM -f "$rigTmp"|@own-path
+harness/AgentsHarnessRootsIndexParseCheck.test.sh|1|pkill -P "$rigPid"|the children of this check's own child, read by their parent pid at that moment: the parent is not yet waited on, so only its children carry that number
+harness/AgentsHarnessRootsIndexParseCheck.test.sh|1|kill "$rigPid" 2> /dev/null|@uncollected
+magic/AgentsRoutineStateUpsertCheck.test.sh|1|kill "$rigLockPid" 2> /dev/null|@uncollected
+manager/AgentsManagerKillOwnChainCheck.test.sh|1|kill -TERM "$rigChild"|@uncollected
+manager/AgentsManagerRestartOneRunCheck.test.sh|2|kill -TERM "$rigPeer"|@uncollected
+member/AgentsOwedRepliesWaitNoteCheck.test.sh|1|kill -TERM "$waitPid" 2> /dev/null ; sleep 2 ; kill -KILL "$waitPid"|@probed
+member/AgentsWaitFloorByRoutineCheck.test.sh|1|kill -TERM "$waitPid" 2>/dev/null ; sleep 2 ; kill -KILL "$waitPid"|@probed
+member/AgentsWaitChatFloorCheck.test.sh|1|pkill -TERM -P "$waitWatch"|the sleep of this check's own watchdog, read by its parent pid at that moment: the watchdog is a child of this shell not yet waited on, so only its own children carry that number
+member/AgentsWaitOwnPostRepliesCheck.test.sh|1|pkill -TERM -P "$waitWatch"|the sleep of this check's own watchdog, read by its parent pid at that moment: the watchdog is a child of this shell not yet waited on, so only its own children carry that number
+member/AgentsWaitRepliesFirstLookCheck.test.sh|1|pkill -TERM -P "$waitWatch"|the sleep of this check's own watchdog, read by its parent pid at that moment: the watchdog is a child of this shell not yet waited on, so only its own children carry that number
+member/AgentsWaitSharedThreadLeakCheck.test.sh|1|pkill -TERM -P "$waitWatch"|the sleep of this check's own watchdog, read by its parent pid at that moment: the watchdog is a child of this shell not yet waited on, so only its own children carry that number
+member/AgentsWaitSourceModeCheck.test.sh|1|pkill -TERM -P "$waitWatch"|the sleep of this check's own watchdog, read by its parent pid at that moment: the watchdog is a child of this shell not yet waited on, so only its own children carry that number
+member/AgentsWaitDirProbeCheck.test.sh|1|kill -TERM "$rigWaitPid"|@uncollected
+monitoring/AgentsMonitoringHealthCheck.test.sh|1|kill "$rigLivePid"|@uncollected
+questions/AgentsOrphanAskSectionCheck.test.sh|1|kill -KILL "$rigOne"|@uncollected
+runner/AgentsRunExecute.sh|1|kill -TERM -- "-$turnChild"|@probed
+runner/AgentsRunExecute.sh|1|kill -TERM "$turnChild"|@probed
+runner/AgentsRunExecute.sh|1|kill -TERM "$oneHolder"|a thread a rig lock names as `<pid> <start>`, signalled only where AgentsRunHolderLives, in the statement before, found that pid still the process that began then
+runner/AgentsRunExecute.sh|1|kill -KILL "$oneHolder"|the hard end of the same thread, only after AgentsRunHolderLives, at the last turn of the loop before, still found it that process
+session/AgentsAuditLogOneFormatCheck.test.sh|1|kill "$rigLivePid"|@uncollected
+session/AgentsDutyKeptSessionCheck.test.sh|1|kill -9 "$rigLivePid"|@uncollected
+session/AgentsDutyKeptSessionDropCheck.test.sh|1|kill -9 "$proxyPid"|NOT SAFE, LEFT: the pid the spawn proxy printed as PID=, read from its output, with no start compared
+session/AgentsExecutorToolsCheck.test.sh|1|kill "$rigLivePid"|@uncollected
+session/AgentsScheduleManualSupervisionCheck.test.sh|1|printf 'kill %s|@text
+session/AgentsThreadCodeWatchCheck.test.sh|2|kill -TERM "$rigPid"|@uncollected
+team-data/AgentsStoreLockFairnessCheck.test.sh|1|kill "$rigPid" 2> /dev/null|@uncollected
+team-data/AgentsStoreLockFairnessCheck.test.sh|1|kill "$rigWaiter" 2> /dev/null|@uncollected
+team-data/AgentsStoreLockFairnessCheck.test.sh|1|kill "$rigHolder" 2> /dev/null|@uncollected

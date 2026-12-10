@@ -2,6 +2,7 @@
 ## Behavioural check on the board sections of the coordinator's scan and on the advance pass's bookkeeping, run against a
 ## scenario board and fake roots built here. A ps first on PATH lists the rig's own runs only, and a fake curl
 ## stands for Slack. Offline by construction.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 ## The runner gives every test a team rig as the default workspace mode (AgentsRunTests.sh); a run by hand takes the same default, so the result is the same either way.
 : "${MDAT_WORKSPACE_MODE:=team-rig}" ; export MDAT_WORKSPACE_MODE
@@ -28,28 +29,7 @@ mkdir -p "$rigTmp/ps-bin"
 rigRealTool ps "$rigTmp/ps-bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 : > "$rigTmp/ps.list"
 : > "$rigTmp/ps.started"
-cat > "$rigTmp/ps-bin/ps" <<'RIGPS'
-#!/bin/sh
-case " $* " in
-	*" -A "*)
-		case "$*" in
-			*pid=*) cat "${0%/*}/../ps.list" 2> /dev/null ;;
-			*) sed 's/^[^ ]* //' "${0%/*}/../ps.list" 2> /dev/null ;;
-		esac
-		exit 0
-	;;
-	*" lstart= "*)
-		rigPsPid=""
-		for rigPsWord in "$@" ; do
-			case "$rigPsWord" in ''|*[!0-9]*) ;; *) rigPsPid="$rigPsWord" ;; esac
-		done
-		rigPsLine="$( grep "^$rigPsPid " "${0%/*}/../ps.started" 2> /dev/null )" || :
-		[ -z "$rigPsLine" ] || { printf '%s\n' "${rigPsLine#* }" ; exit 0 ; }
-	;;
-esac
-exec "${0%/*}/ps.real" "$@"
-RIGPS
-chmod +x "$rigTmp/ps-bin/ps"
+cp "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/advance-input-scan.ps.stub.sh" "$rigTmp/ps-bin/ps" && chmod +x "$rigTmp/ps-bin/ps" || rigRefuse "could not install the fake ps"
 PATH="$rigTmp/ps-bin:$PATH"
 export PATH
 [ "$( command -v ps )" = "$rigTmp/ps-bin/ps" ] || rigRefuse "the rig's own ps is not first on PATH, so this check would read the host's process list"
@@ -159,7 +139,7 @@ rigLoc(){ ## item filename -- which board/<state>/ of the current rig holds it, 
 	printf 'not-found'
 }
 rigHeader(){ ## file, header name -- that header's value, or absent
-	LC_ALL=C awk -v wantName="$2" 'NR == 1 && $0 != "---" { exit ; } NR > 1 && $0 == "---" { exit ; } index($0, wantName ": ") == 1 { print substr($0, length(wantName) + 3) ; headerFound = 1 ; exit ; } END { if ( ! headerFound ) print "absent" ; }' "$1" 2> /dev/null || printf 'absent'
+	LC_ALL=C awk -v wantName="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsAdvanceScanHeader.awk" "$1" 2> /dev/null || printf 'absent'
 }
 rigHasLine(){ ## file, whole line -- yes or no
 	grep -q -x -F -- "$2" "$1" 2> /dev/null && printf yes || printf no
@@ -202,7 +182,7 @@ rigDone(){ ## session id, exit code, armed, extra header lines -- a closed recor
 	rigSandbox "$1" "$rigHost" spawn-succeeded "exit-code: $2"$'\n'"armed: $3${4:+$'\n'$4}"
 }
 rigRegRow(){ ## scan output file, tracking name -- "status state" of that row of the spawned sessions section
-	awk -v wantName="$2" '$0 == "## spawned sessions" { insideSection = 1 ; next ; } /^## / { insideSection = 0 ; } insideSection && $1 == wantName && NF >= 13 && ! rowFound { print $6 " " $NF ; rowFound = 1 ; } END { if ( ! rowFound ) print "no-row" ; }' "$1"
+	awk -v wantName="$2" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsAdvanceScanRegistryRow.awk" "$1"
 }
 
 ## One live session by its id word, the live control of the review, dispatch and registry rows.
@@ -503,13 +483,7 @@ fi
 
 echo "   the wrapper keeps fd 4 on the caller's stderr"
 ## 4>&2 must come before a launch line's first stderr redirection, 2>&<fd> or 2>>
-rigCheck "the 6 execute and background launch sites (each with and without --workspace) each have 4>&2 before their stderr redirection" "$( awk -v siteMark='--intern-mcp-execute' '
-	index($0, siteMark) {
-		siteCount++ ; keptAt = index($0, "4>&2") ; dupAt = index($0, "2>&") ; appendAt = index($0, "2>>")
-		redirectAt = dupAt ; if ( redirectAt == 0 || ( appendAt > 0 && appendAt < redirectAt ) ) { redirectAt = appendAt ; }
-		if ( keptAt > 0 && redirectAt > 0 && keptAt < redirectAt ) { orderedCount++ ; }
-	}
-	END { printf "%d %d", siteCount, orderedCount ; }' "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.InternMcpRequest.include )" "6 6"
+rigCheck "the 6 execute and background launch sites (each with and without --workspace) each have 4>&2 before their stderr redirection" "$( awk -v siteMark='--intern-mcp-execute' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsAdvanceScanKeptFdOrder.awk" "$MDLT_ORIGIN"/myx/myx.distro-agents/sh-lib/*/AgentsTools.InternMcpRequest.include )" "6 6"
 rigDir4="$rigTmp/fd4wrap" ; mkdir -p "$rigDir4"
 bash -c '( sh -c "echo out ; echo err >&2 ; echo diag >&4" ) 4>&2 > "$1" 2>&1' rig "$rigDir4/f1" 2> "$rigDir4/outer1"
 rigCheck "mini-rig, 4>&2 first: the result file holds out and err only"   "$( LC_ALL=C tr '\n' ' ' < "$rigDir4/f1" )" "out err "
@@ -536,7 +510,7 @@ printf '# rigpkg\n' > "$rigW/source/rigrepo/rigpkg/MAGIC.md" ; : > "$rigW/source
 printf '# rig armed\n' > "$rigTmp/b10/skills/rig-member/rig-member.armed.md"
 printf -- '---\nmaintainers: rig\n---\nrig identity\n' > "$rigTmp/b10/skills/rig-member/rig-member.basic.md"
 ## A stand-in console stays, five seconds at most, until the launcher has kept it on the record.
-rigKept='rigKeptNo=0 ; while [ "$rigKeptNo" -lt 50 ] && ! grep -q "^run-process: " "$MDAT_SPAWN_SANDBOX_ROOT/$MDAT_SPAWN_SESSION_ID.spawn.md" 2> /dev/null ; do rigKeptNo=$(( rigKeptNo + 1 )) ; sleep 0.1 ; done'
+rigKept=". '$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/check-fixtures/advance-input-scan.console-kept.sh'"
 printf '#!/bin/sh\n## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli)\ncat > /dev/null\n%s\nif [ -e /dev/fd/4 ] ; then echo open > "%s/b10/fd4.seen" ; else echo closed > "%s/b10/fd4.seen" ; fi\necho deliverable > "$MDAT_SPAWN_SANDBOX_ROOT/output/result.txt"\n' "$rigKept" "$rigTmp" "$rigTmp" > "$rigW/DistroAgentsConsole.sh"
 chmod +x "$rigW/DistroAgentsConsole.sh"
 printf 'Work on rigrepo/rigpkg/file.sh following rig-member.armed.md.\n' \
@@ -738,7 +712,7 @@ rigCheck "fd 4 closed: and never on stdout"                               "$( ri
 rigCheck "fd 4 closed: stdout is the op's own line and nothing else"      "$( LC_ALL=C grep -c . "$rigTmp/s2l.out" || : )" 1
 echo "   the daemon line function alone, under /bin/sh, bash 3.2, bash --posix and dash (fd 4 closed, a file, read-only)"
 rigDlFn="$rigTmp/daemonline.fn.sh"
-awk '/^AgentsToolsDaemonLine\(\)/ { insideCut = 1 ; } insideCut { print ; } insideCut && /^}/ { exit ; }' "$rigDl" > "$rigDlFn"
+awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-test/session/AgentsAdvanceScanFunctionCut.awk" "$rigDl" > "$rigDlFn"
 rigCheck "control: the function text was cut out of the include"          "$( grep -c '^AgentsToolsDaemonLine()' "$rigDlFn" || : )" 1
 printf 'unchanged\n' > "$rigTmp/dl.ro"
 rigDlRun(){ ## label, fd 4 mode (closed|file|ro), shell and its options... -- <label>.out .err .status; the shell's own status line says it lived on

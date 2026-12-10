@@ -2,6 +2,7 @@
 ## Behavioural check on what a member presents in Slack and on the agents registries that hold it, run against a rig
 ## workspace and a fixture skillset. A client's external send shows the persona member's row; a send reads
 ## team-members-names alone. A fake `curl` first on PATH logs calls and bodies. Offline; real rendering is not shown.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -618,7 +619,7 @@ rigWorld
 echo "-- 16. a value in a scope that cannot be stored is -, warned about --"
 rigScopeBad(){ ## label, member, KEY=value line, the field named in the warning
 	rigWorldPlain ; rigScopeRaw "$2" "$3" ; rigBuild ; rigBuildRc=$?
-	rigAssert "$1: the field is - in the row and the build warns once, exit 0" "$rigBuildRc $( awk -v wantMember="$2" '$1 == wantMember { for ( fieldAt = 3 ; fieldAt <= 5 ; fieldAt++ ) { if ( $fieldAt == "-" ) { dashCount++ ; } ; } ; } END { print dashCount + 0 ; }' "$rigNamesFile" 2> /dev/null ) $( rigWarnsOf "indices: member $2: required field $4 is missing or not valid in its basic.md" )" "0 1 1"
+	rigAssert "$1: the field is - in the row and the build warns once, exit 0" "$rigBuildRc $( awk -v wantMember="$2" -f "$rigTest/comms/AgentsSlackPersonaDashCount.awk" "$rigNamesFile" 2> /dev/null ) $( rigWarnsOf "indices: member $2: required field $4 is missing or not valid in its basic.md" )" "0 1 1"
 }
 rigBadValues=( 'a"b' 'a\b' $'a\001b' $'a\302\205b' 'a_b' '"Magic"' "'Magic'" )
 rigBadNames=( 'a double quote' 'a backslash' 'a control byte' 'a C1 control byte (C2 85)' 'an underscore' 'double quotes around it' 'single quotes around it' )
@@ -716,10 +717,10 @@ rigWorld
 
 echo "-- 18. static: the send reads team-members-names, the persona is named in one place --"
 rigNamers(){ ## file, pattern -- the functions holding a non-comment line that matches the pattern, one line, sorted
-	LC_ALL=C awk -v namePattern="$2" '/^case "\$1" in/ { inFunction = "(send dispatcher arm)" ; } /^[A-Za-z0-9_]+\(\)[ \t]*\{/ { inFunction = $1 ; sub(/\(\).*/, "", inFunction) ; } $0 ~ namePattern && $0 !~ /^[ \t]*#/ && inFunction != "" { print inFunction ; }' "$1" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' '
+	LC_ALL=C awk -v namePattern="$2" -f "$rigTest/comms/AgentsSlackPersonaNamers.awk" "$1" | LC_ALL=C sort -u | LC_ALL=C tr '\n' ' '
 }
 rigFnCut(){ ## file, function name -- that function's text, from its first line to its closing brace
-	awk -v wantName="$2" 'index( $0, wantName "(){" ) == 1 { insideCut = 1 ; } insideCut { print ; } insideCut && /^}/ { exit ; }' "$1"
+	awk -v wantName="$2" -f "$rigTest/comms/AgentsSlackPersonaFunctionCut.awk" "$1"
 }
 rigAssert "the Slack include names no basic.md path in code"               "$( rigNamers "$rigInclude" '[.]basic[.]md' )" ""
 rigAssert "the registries include names a basic.md path in the marks function and the Name bullet function only" "$( rigNamers "$rigRegInclude" '[.]basic[.]md' )" "AgentsToolsCommsSlackMemberMarks AgentsToolsRegistryMemberNameBullet "
@@ -749,13 +750,13 @@ rigAssert "and nothing of it is under sh-lib"                              "$( [
 rigAssert "the builder runs the build once, as the bare agents script name, with no name of a part"  "$( rigCountIn "$rigBuilder" "DistroAgentsTools.fn.sh" ) $( grep -c -x -F -- "DistroAgentsTools.fn.sh $rigBuilderCall" "$rigBuilder" || : )" "1 1"
 rigAssert "the Local Tools script holds no call of the build, in any spelling" "$( grep -c -E -- 'make-agents-indices|1201-agents-indices|agents-indices' "$MDLT_ORIGIN/myx/myx.distro-.local/sh-scripts/DistroLocalTools.fn.sh" || : )" 0
 rigAssert "control: the same pattern does find the build's name in a sample"  "$( printf 'x --make-agents-indices\n' > "$rigTmp/sample.sh" ; grep -c -E -- 'make-agents-indices|agents-indices' "$rigTmp/sample.sh" || : )" 1
-rigWsArm="$( awk '/^\t--make-workspace-integrations\)/ { insideArm = 1 ; } insideArm { print ; } insideArm && /^\t;;/ { exit ; }' "$rigHere"/*/AgentsTools.Make.include )"
+rigWsArm="$( awk -f "$rigTest/comms/AgentsSlackPersonaArmCut.awk" "$rigHere"/*/AgentsTools.Make.include )"
 rigAssert "control: the make-workspace-integrations arm was cut out of the Make include, with its calls of the install, one a part" "$( printf '%s\n' "$rigWsArm" | grep -c -F -- '--install-workspace-integrations' || : )" 2
 rigAssert "the arm calls the build once"                                   "$( printf '%s\n' "$rigWsArm" | awk -v wantCall="$rigBuilderCall" '! /^[[:space:]]*#/ && index( $0, wantCall ) { hitCount++ ; } END { printf "%d", hitCount ; }' )" 1
 rigAssert "the call is a whole line, with the failure return and no \"\$@\""  "$( printf '%s\n' "$rigWsArm" | grep -c -x -F -- $'\t\t'"DistroAgentsTools $rigBuilderCall || { set +e ; return 1 ; }" || : )" 1
 rigAssert "the arm starts with the places registration, which the grants read, then the console command" "$( printf '%s\n' "$rigWsArm" | awk '/^\t\tDistroAgentsTools / && ! lineSeen++ { print $2 ; }' ) $( printf '%s\n' "$rigWsArm" | awk '/^\t\tDistroAgentsTools / && $2 != "--intern-directory-register" && ! lineSeen++ { print $2 ; }' )" "--intern-directory-register --make-console-command"
-rigAssert "and the build comes after the part of the install that writes the member registry and after the member homes, and before the part that reads the indices" "$( printf '%s\n' "$rigWsArm" | awk '/DistroAgentsTools --install-workspace-integrations / { if ( !firstInstall ) firstInstall = NR ; else secondInstall = NR ; } /DistroAgentsTools --intern-member-home-register / { homesAt = NR ; } /DistroAgentsTools --make-(harness|agents)-indices / { buildAt = NR ; } END { print ( firstInstall && firstInstall < homesAt && homesAt < buildAt && buildAt < secondInstall ) ? "ordered" : "not ordered" ; }' )" ordered
-rigAssert "control: a sample with the build ahead of the install is not ordered" "$( printf '\t\tDistroAgentsTools --make-harness-indices || x\n\t\tDistroAgentsTools --install-workspace-integrations "$@" || x\n\t\tDistroAgentsTools --intern-member-home-register || x\n\t\tDistroAgentsTools --install-workspace-integrations "$@" || x\n' | awk '/DistroAgentsTools --install-workspace-integrations / { if ( !firstInstall ) firstInstall = NR ; else secondInstall = NR ; } /DistroAgentsTools --intern-member-home-register / { homesAt = NR ; } /DistroAgentsTools --make-(harness|agents)-indices / { buildAt = NR ; } END { print ( firstInstall && firstInstall < homesAt && homesAt < buildAt && buildAt < secondInstall ) ? "ordered" : "not ordered" ; }' )" "not ordered"
+rigAssert "and the build comes after the part of the install that writes the member registry and after the member homes, and before the part that reads the indices" "$( printf '%s\n' "$rigWsArm" | awk -f "$rigTest/comms/AgentsSlackPersonaBuildOrder.awk" )" ordered
+rigAssert "control: a sample with the build ahead of the install is not ordered" "$( printf '\t\tDistroAgentsTools --make-harness-indices || x\n\t\tDistroAgentsTools --install-workspace-integrations "$@" || x\n\t\tDistroAgentsTools --intern-member-home-register || x\n\t\tDistroAgentsTools --install-workspace-integrations "$@" || x\n' | awk -f "$rigTest/comms/AgentsSlackPersonaBuildOrder.awk" )" "not ordered"
 rigRunBuilder(){ ## agents scripts directory on the path or none -- the builder run as the source-prepare build runs it, the rig workspace as the workspace; its status the builder's rc
 	( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="${1:+$1:}$PATH" MMDAPP="$rigWs" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" sh "$rigBuilder" ) > "$rigTmp/out" 2> "$rigTmp/err" < /dev/null
 }

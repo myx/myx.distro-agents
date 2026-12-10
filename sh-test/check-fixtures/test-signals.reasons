@@ -1,0 +1,18 @@
+## AgentsTestSignalsCheck: the named reasons a listed signal may give, `@name|why`. Read by the check, comment lines dropped.
+@at-once|sent in the statement after its target was started, or was read from the process list or from the live state of a run the rig holds open: no time for the number to come round
+@probed|a job of this shell, in a group it made itself (set -m) where a group is signalled: a probe in the statement before, and at each turn of its wait since it was started, found it running; where a second signal follows it comes a few seconds later, to what the first left
+@still-itself|after a wait, and only while its pid is still the process that began when its watchdog started, by the one reading a process is kept by (AgentsToolsRunProcessesBegan): the line of the list holds that comparison with the signal, so the signal without it is not on the list
+@file-start|a pid kept in a file with when its process began, the two written together by one rename as it was started, and signalled only while that pid is still the process that began then (AgentsToolsRunProcessesBegan): the line of the list holds that comparison with the signal, so the signal without it is not on the list, and a file that holds no start is not signalled by the number alone
+@own-group|a process group by its number, only where its leader is shown to be still the process that was kept as it was started (AgentsToolsRunGroupBegan, AgentsToolsRunProcessesBegan): the line of the list holds that showing with the signal, so the signal without it is not on the list
+@walk-now|to what the walk of a run gave at that moment (AgentsToolsRunProcesses), at once; the second signal only to what is still the process it was (AgentsToolsRunLeft)
+@waited-on|in a trap, to the one process this shell started and waits on then: the variable is empty before that process is started, and is emptied, or the trap taken off, once it has been waited for
+@live-sleep|the one sleep this shell waits on at that very moment
+@running-job|only while the shell lists it among its running jobs (jobs -pr), which no process of another has ever been, with what is under it read at that moment
+@kept-start|kept with when it began and signalled only while its pid is still that process: the keep this check made for itself before the shared helper
+@own-watch|the watch of this very call: it lives until the call returns and a second at most beyond, and is signalled in the statement after the call returned
+@self|to the process itself, which sends it to see that it handles it
+@uncollected|its own child, which it has not collected yet: the number of such a child is never given again
+@own-path|a sweep by pattern that only the processes of this rig can match: the pattern is the path of a file in the temp folder this run made for itself, by mktemp, which only the wait this rig started, and the reader of this very sweep, carry on their command lines; reached only when that wait did not come back
+@handed-on|no signal of the check: a stand-in for the `kill -0` of the tooling under test, which hands every other call of the tooling on as it came
+@text|no signal: the word is text, a row the kill operation of the manager prints, the form of such a row, or a pattern the check reads the code of the tooling with
+@kept-copy|NOT SAFE, AND LEFT AS IT IS ON PURPOSE: the kept copy of the previous hooks file, which its diff check holds as it was; its watchdog signals the pid of a hook sixty seconds later by the number alone, which the present sh-lib/harness/AgentsHarnessHooks.sh no longer does (AgentsHarnessHookWatchdogCheck)

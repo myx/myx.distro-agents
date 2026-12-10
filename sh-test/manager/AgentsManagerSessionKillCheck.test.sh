@@ -2,6 +2,7 @@
 ## Behavioural check on --manager-session-kill --session-id <id> [--run] [--plan], run against a rig workspace.
 ## It signals only processes it started: a ps first on PATH lists the rig's own list alone. A fake curl stands for Slack.
 ## Offline; only the rig's own tree is read or written.
+[ -z "${LC_ALL:-}" ] || { LANG="$LC_ALL" ; export LANG ; unset LC_ALL ; } ; LC_COLLATE=C ; export LC_COLLATE
 set -u
 : "${MMDAPP:?⛔ ERROR: MMDAPP is not set}"
 rigHere="${MDLT_ORIGIN:=$MMDAPP/.local}/myx/myx.distro-agents/sh-lib"
@@ -50,26 +51,10 @@ rigStandSeconds=14400 ; export rigStandSeconds
 ## The rig's process list, `<pid> <began> <command line>`: a line shows only while its pid is still that process.
 rigRealTool ps "$rigTmp/bin/ps.real" || rigRefuse "no ps on PATH to hand the other calls to"
 rigRealTool id "$rigTmp/bin/id.real" || rigRefuse "no id on PATH to hand the other calls to"
-cat > "$rigTmp/bin/ps" <<'RIGPS'
-#!/bin/sh
-case " $* " in
-	*" -A "*)
-		case "$*" in *ppid=*) exec "${0%/*}/ps.real" "$@" ;; esac
-		rigPsList="${0%/*}/../ps.list"
-		rigPsPids="$( awk '{ printf "%s%s", ( NR > 1 ? "," : "" ), $1 ; }' "$rigPsList" 2> /dev/null )"
-		[ -n "$rigPsPids" ] || exit 0
-		rigPsWith=no ; case "$*" in *pid=*) rigPsWith=yes ;; esac
-		LC_ALL=C "${0%/*}/ps.real" -o pid=,lstart= -p "$rigPsPids" 2> /dev/null | awk -v withPid="$rigPsWith" '
-			FILENAME == "-" { rigPid = $1 ; $1 = "" ; sub( /^ +/, "" ) ; gsub( / +/, "_" ) ; rigBegan[rigPid] = $0 ; next ; }
-			( $1 in rigBegan ) && rigBegan[$1] == $2 { rigPid = $1 ; rigLine = $0 ; sub( /^[^ ]+ [^ ]+ /, "", rigLine ) ; print ( withPid == "yes" ? rigPid " " : "" ) rigLine ; }
-		' - "$rigPsList"
-		exit 0
-	;;
-esac
-exec "${0%/*}/ps.real" "$@"
-RIGPS
+cp "$rigPackage/sh-test/check-fixtures/manager-session-kill.ps.stub.sh" "$rigTmp/bin/ps" \
+	&& cp "$rigPackage/sh-test/check-fixtures/manager-session-kill.ps-list.awk" "$rigTmp/bin/ps-list.awk" || rigRefuse "could not install the fake ps"
 ## The console's user, as the operating system names it: `rig` here, whoever runs this check.
-printf '#!/bin/sh\n[ "$*" != "-un" ] || { echo rig ; exit 0 ; }\nexec "${0%%/*}/id.real" "$@"\n' > "$rigTmp/bin/id"
+cp "$rigPackage/sh-test/check-fixtures/manager-session-kill.id.stub.sh" "$rigTmp/bin/id" || rigRefuse "could not install the fake id"
 cp "$rigFixture" "$rigTmp/bin/curl" || rigRefuse "could not install the fake curl"
 chmod +x "$rigTmp/bin/ps" "$rigTmp/bin/id" "$rigTmp/bin/curl"
 PATH="$rigTmp/bin:$PATH"
@@ -352,17 +337,7 @@ rigAssert "a recorded pid that another process has taken is no run: nothing is s
 echo "-- 9b. what the run started ends with it, to any depth, and no run of another spawn --"
 ## A CLI with a helper server, a tool command whose child ignores TERM, and a supervised member of its own.
 mkdir -p "$rigTmp/tree"
-cat > "$rigTmp/bin/rig-cli-tree" <<'RIGTREE'
-#!/usr/bin/env bash
-sleep "$rigStandSeconds" > /dev/null 2>&1 < /dev/null &
-echo "$!" > "$1/server"
-bash -c 'python3 -I -B "$RIG_HOLD" ignore-term-pid "$1" 14400 ; :' rig-tool "$1/hung" > /dev/null 2>&1 < /dev/null &
-echo "$!" > "$1/tool"
-bash -c 'sleep "$rigStandSeconds" > /dev/null 2>&1 < /dev/null & echo "$!" > "$1" ; wait' rig-supervisor "$1/brought" > /dev/null 2>&1 < /dev/null &
-echo "$!" > "$1/supervisor"
-wait
-RIGTREE
-chmod +x "$rigTmp/bin/rig-cli-tree"
+cp "$rigPackage/sh-test/check-fixtures/manager-session-kill.cli-tree.sh" "$rigTmp/bin/rig-cli-tree" && chmod +x "$rigTmp/bin/rig-cli-tree" || rigRefuse "could not install the stand-in CLI"
 "$rigTmp/bin/rig-cli-tree" "$rigTmp/tree" > /dev/null 2>&1 < /dev/null &
 printf '%s\n' "$!" > "$rigTmp/pids/tree-cli" ; rigKeep "$!" ; disown "$!" 2> /dev/null || :
 rigTreeReady(){ [ -s "$rigTmp/tree/server" ] && [ -s "$rigTmp/tree/tool" ] && [ -s "$rigTmp/tree/hung" ] && [ -s "$rigTmp/tree/supervisor" ] && [ -s "$rigTmp/tree/brought" ] ; }
@@ -439,7 +414,7 @@ rigLive run-w
 rigRec sess-w run-w sess-w "$rigHost" keeper-rig spawn-started 70 ""
 rm -f "$rigTmp/wrapper.said"
 ( cd "$rigWs" && env -i MDAT_WORKSPACE_MODE=team-rig HOME="$rigHome" PATH="$PATH" MMDAPP="$rigWs" MDAT_DATA_ROOT="$rigData" MDLT_ORIGIN="$MDLT_ORIGIN" MDLT_OPTION="--run-from-path $MDLT_ORIGIN" MDAT_SKILLSET_ROOT="$rigSkills" RIG_TMP="$rigTmp" RIG_SCENARIO="$rigTmp" \
-	bash -c 'printf "%s %s %s\n" "$$" "$( LC_ALL=C "$RIG_TMP/bin/ps.real" -o lstart= -p $$ | LC_ALL=C awk "NF { \$1 = \$1 ; gsub( / /, \"_\" ) ; print ; exit ; }" )" "bash -c the-console-wrapper --manager-session-kill --session-id run-w" >> "$RIG_TMP/ps.list" ; wrapperRc=0 ; bash "$0" --manager-session-kill --session-id run-w > "$RIG_TMP/out" 2> "$RIG_TMP/err" || wrapperRc=$? ; echo "rc $wrapperRc" > "$RIG_TMP/wrapper.said"' "$rigTool" ) < /dev/null > /dev/null 2>&1
+	bash "$rigPackage/sh-test/check-fixtures/manager-session-kill.wrapper.sh" "$rigTool" ) < /dev/null > /dev/null 2>&1
 rigAssert "the process that called the operation, whose own line reads as a run of that id, is not signalled: it goes on, and the run itself is ended" \
 	"$( < "$rigTmp/wrapper.said" ) $( rigOut | awk '{ print $3, $5, $7 ; }' ) $( rigAlive run-w )" "rc 0 run-w ended $( rigPid run-w ) 0"
 LC_ALL=C grep -v -e 'the-console-wrapper' "$rigTmp/ps.list" > "$rigTmp/ps.list.next" && mv "$rigTmp/ps.list.next" "$rigTmp/ps.list"
@@ -453,27 +428,7 @@ rigAssert "from inside a member's session acting as magic-coordinator, the kill 
 	"$rigRc $( awk -F'\t' '$1 == "kill" && ( $5 == "ended" || $5 == "killed" ) { killedCount++ ; } END { print killedCount + 0 ; }' "$rigTmp/out" ) $( grep -c -F -- "a --manager-* operation is the console's own, never run from inside a member's session" "$rigTmp/err" ) $( rigAlive sess-three ) $( rigHeader "$rigSp/sess-three/sess-three.spawn.md" killed-by )" "0 1 0 0 rig"
 
 echo "-- 14. through the real spawn proxy: the supervising shell closes the record, and a killed run is not started again --"
-## The proxy's stand-in console: `with-word` lists it by --session-id, `with-tree` starts children; a resume ends at once.
-printf '%s\n' '#!/usr/bin/env bash' \
-	'## cli-configured MDAT_SPAWN_LAUNCH_MARKER --cli) -- the stand-in of a console and its CLI' \
-	'cat > /dev/null' \
-	'printf "%s\n" "${MDAT_SPAWN_RESUME:-first}" >> "$RIG_SCENARIO/launches"' \
-	'[ -z "${MDAT_SPAWN_RESUME:-}" ] || exit 0' \
-	'printf "rig-cli\n" > "$MDAT_SPAWN_LAUNCH_MARKER"' \
-	'rigBegan="$( LC_ALL=C "$RIG_TMP/bin/ps.real" -o lstart= -p $$ | LC_ALL=C awk "NF { \$1 = \$1 ; gsub( / /, \"_\" ) ; print ; exit ; }" )"' \
-	'[ ! -e "$RIG_SCENARIO/with-word" ] || printf "%s %s rig-cli --session-id %s\n" "$$" "$rigBegan" "$MDAT_SPAWN_SESSION_ID" >> "$RIG_TMP/ps.list"' \
-	'if [ -e "$RIG_SCENARIO/with-tree" ] ; then' \
-	'	sleep '"$rigStandSeconds"' > /dev/null 2>&1 < /dev/null &' \
-	'	echo "$!" > "$RIG_SCENARIO/server.raw"' \
-	'	bash -c "sleep '"$rigStandSeconds"' > /dev/null 2>&1 < /dev/null & echo \$! > \"\$1\" ; wait" rig-tool "$RIG_SCENARIO/hung.raw" > /dev/null 2>&1 < /dev/null &' \
-	'	echo "$!" > "$RIG_SCENARIO/tool.raw"' \
-	'	while [ ! -s "$RIG_SCENARIO/hung.raw" ] ; do sleep 1 ; done' \
-	'fi' \
-	'printf "%s %s\n" "$$" "$rigBegan" > "$RIG_SCENARIO/console.pid"' \
-	'rigLeft=120' \
-	'while [ "$rigLeft" -gt 0 ] && [ ! -e "$RIG_SCENARIO/release" ] ; do sleep 1 ; rigLeft=$(( rigLeft - 1 )) ; done' \
-	'echo finished > "$RIG_SCENARIO/console.done"' > "$rigWs/DistroAgentsConsole.sh"
-chmod +x "$rigWs/DistroAgentsConsole.sh"
+cp "$rigPackage/sh-test/check-fixtures/manager-session-kill.console.stub.sh" "$rigWs/DistroAgentsConsole.sh" && chmod +x "$rigWs/DistroAgentsConsole.sh" || rigRefuse "could not install the stand-in console"
 rigSpawn(){ ## variable to fill with the run's id, scenario, dispatch document mode, `with-word` or empty, `with-tree` or empty -- one run not waited for
 	local spawnVar="$1" spawnId ; shift
 	rigDir="$rigTmp/$1"
@@ -553,7 +508,7 @@ set -- "$rigHere"/*/Help.DistroAgentsTools.include "$rigHere"/*/Help.DistroAgent
 rigHelpInclude="$1" rigHelpMd="$2"
 rigSyntaxLine="📘 syntax: DistroAgentsTools.fn.sh $rigOp $rigSyntax"
 rigEntry(){ ## -- the operation's entry in the help.md, from under its heading to the next operation's
-	awk -v entryHead="$( printf '\t\t%s %s' "$rigOp" "$rigSyntax" )" '$0 == entryHead { insideEntry = 1 ; next ; } insideEntry && /^\t\t--/ { exit ; } insideEntry { print ; }' "$rigHelpMd"
+	awk -v entryHead="$( printf '\t\t%s %s' "$rigOp" "$rigSyntax" )" -f "$rigPackage/sh-test/manager/AgentsManagerSessionKillHelpEntry.awk" "$rigHelpMd"
 }
 rigAssert "the operation has its syntax echo, its syntax line and its entry, once each, and in no other form" "$( grep -c -x -F -- "echo \"$rigSyntaxLine\" >&2" "$rigHelpInclude" || : ) $( grep -c -x -F -- "$rigSyntaxLine" "$rigHelpMd" || : ) $( grep -c -x -F -- "$( printf '\t\t%s %s' "$rigOp" "$rigSyntax" )" "$rigHelpMd" || : ) $( grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpInclude" || : ) $( grep -c -F -- "syntax: DistroAgentsTools.fn.sh $rigOp" "$rigHelpMd" || : )" "1 1 1 1 1"
 rigAssert "its entry gives the form of a row" "$( rigEntry | sed -n -e 's/^[[:space:]]*`\(kill <.*>\)`$/\1/p' )" "kill <session-id> <spawn-id> <member> <outcome> <status> <pids> <item>"

@@ -514,21 +514,7 @@ case "$1" in
 			[ "$sendMetadata" != "$defaultMetadata" ] || sendMetadata=""
 		fi
 		local slackMentionMap="" mentionName mentionId mentionText=""
-		[[ "$sourceText" != *@* ]] || mentionText="$( printf '%s\n' "$sourceText" | LC_ALL=C awk '
-			{
-				lineRest = $0 ;
-				while ( ( atAt = index( lineRest, "@" ) ) > 0 ) {
-					lineRest = substr( lineRest, atAt + 1 ) ;
-					mentionWord = lineRest ;
-					sub( /[[:space:]].*$/, "", mentionWord ) ;
-					if ( mentionWord ~ /^[A-Za-z0-9._-]+$/ && mentionWord !~ /^[-.]/ && !( mentionWord in mentionSeen ) ) {
-						mentionSeen[mentionWord] = 1 ;
-						print mentionWord ;
-					}
-					lineRest = substr( lineRest, length( mentionWord ) + 1 ) ;
-				}
-			}
-		' )"
+		[[ "$sourceText" != *@* ]] || mentionText="$( printf '%s\n' "$sourceText" | LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackMentionWords.awk" )"
 		for mentionName in $mentionText ; do
 			type AgentsToolsTeamMemberDirectory > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/team-data/AgentsTools.TeamRegistry.include"
 			AgentsToolsTeamMemberDirectory "$mentionName" > /dev/null || continue
@@ -579,8 +565,7 @@ case "$1" in
 			rpChannel=""
 			type AgentsToolsMemberWaitDmsRosterInto > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/wait/AgentsTools.MemberWaitDms.include"
 			[ -z "$rpKey" ] || { AgentsToolsMemberWaitDmsRosterInto rpRosterFile "$rpKey" "$memberName" && IFS= read -r -d '' rpRoster < "$rpRosterFile" ; } 2> /dev/null || :
-			[ -z "$rpRoster" ] || rpChannel="$( LC_ALL=C awk -F '|' -v wantIdentity="identity=$sendIdentity" -v wantParty="counterparty=$sendChannel" '
-				$1 == "CONV" && $2 == wantIdentity { rowId = "" ; rowHit = 0 ; for ( fieldAt = 3 ; fieldAt <= NF ; fieldAt++ ) { if ( $fieldAt == wantParty ) { rowHit = 1 ; } ; if ( $fieldAt ~ /^id=/ ) { rowId = substr( $fieldAt, 4 ) ; } ; } ; if ( rowHit && rowId != "" ) { print rowId ; exit ; } ; }' <<< "$rpRoster" )"
+			[ -z "$rpRoster" ] || rpChannel="$( LC_ALL=C awk -F '|' -v wantIdentity="identity=$sendIdentity" -v wantParty="counterparty=$sendChannel" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackDmRosterConversation.awk" <<< "$rpRoster" )"
 		;; esac
 		case "$rpChannel" in ''|U*) ;; *)
 			if [ -n "$threadTs" ] ; then
@@ -784,7 +769,7 @@ case "$1" in
 						type AgentsToolsContactsRecord > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include"
 						addrRecord="$( AgentsToolsContactsRecord --contact-record "$addrWho" 2> /dev/null )" || :
 						if [ -n "$addrRecord" ] ; then
-							addrIds="$( LC_ALL=C awk '/^slack-id: / { wordCount = split( substr( $0, 11 ), idWords, /[, ]/ ) ; for ( wordAt = 1 ; wordAt <= wordCount ; wordAt++ ) { idWord = idWords[wordAt] ; if ( sub( /^[^:]*:/, "", idWord ) && idWord ~ /^U[A-Z0-9]+$/ && length( idWord ) >= 9 && ! ( idWord in idSeen ) ) { idSeen[idWord] = 1 ; printf "%s%s", idGap, idWord ; idGap = "\n" ; } } }' <<< "$addrRecord" )"
+							addrIds="$( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackContactIds.awk" <<< "$addrRecord" )"
 							case "$addrIds" in
 								U*[!A-Z0-9]*|"")
 									echo "⛔ ERROR: $MDSC_CMD --slack-send-message: --address-to '$addrWho': the contact record holds ${addrIds:+more than one Slack id}${addrIds:-no Slack id}, so the person cannot be addressed here. Nothing was sent. Send it again with --address-to set to their Slack account id, as the user field of their message in --slack-read shows it." >&2
@@ -894,21 +879,10 @@ case "$1" in
 		if [[ "$rawText" =~ [UW][[:upper:][:digit:]]{8} ]] ; then
 			local bareId bareSaid
 			type AgentsToolsContactsFind > /dev/null 2>&1 || . "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/contacts/AgentsTools.ContactsQuery.include" || return 1
-			for bareId in $( LC_ALL=C awk '{ lineLeft = $0 ; while ( match( lineLeft, /[UW][A-Z0-9]+/ ) ) { if ( RLENGTH >= 9 && ( RSTART == 1 || substr( lineLeft, RSTART - 1, 1 ) !~ /[@<A-Z0-9]/ ) && substr( lineLeft, RSTART + RLENGTH, 1 ) != ">" ) { foundId = substr( lineLeft, RSTART, RLENGTH ) ; if ( ! ( foundId in idSeen ) ) { idSeen[foundId] = 1 ; print foundId ; } } lineLeft = substr( lineLeft, RSTART + RLENGTH ) ; } }' <<< "$rawText" ) ; do
+			for bareId in $( LC_ALL=C awk -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackBodyIds.awk" <<< "$rawText" ) ; do
 				bareSaid="$( AgentsToolsContactsFind --find-contact "$bareId" 2> /dev/null | awk -F '\t' '$1 == "contact" && ! rowSeen++ { printf "%s%s", $3, ( $4 != "" && $4 != "-" ? ", " $4 : "" ) ; }' )" || :
 				[ -n "$bareSaid" ] || bareSaid="an account with no record"
-				rawText="$( printf '%s\n' "$rawText" | bareSaid="$bareSaid" LC_ALL=C awk -v wantId="$bareId" '
-					BEGIN { saidAs = ENVIRON["bareSaid"] ; }
-					{
-						outLine = "" ; lineLeft = $0
-						while ( ( hitAt = index( lineLeft, wantId ) ) > 0 ) {
-							beforeText = substr( lineLeft, 1, hitAt - 1 ) ; afterText = substr( lineLeft, hitAt + length( wantId ) )
-							prevChar = ( hitAt > 1 ? substr( lineLeft, hitAt - 1, 1 ) : "" ) ; nextChar = substr( afterText, 1, 1 )
-							if ( prevChar ~ /[@<A-Z0-9]/ || nextChar ~ /[A-Z0-9>]/ ) { outLine = outLine beforeText wantId ; lineLeft = afterText ; continue ; }
-							outLine = outLine beforeText saidAs ; lineLeft = afterText
-						}
-						print outLine lineLeft
-					}' )"
+				rawText="$( printf '%s\n' "$rawText" | bareSaid="$bareSaid" LC_ALL=C awk -v wantId="$bareId" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackIdSaidAs.awk" )"
 				echo "# $MDSC_CMD --slack-send-message: the account id $bareId in the body is said as '$bareSaid'." >&2
 			done
 		fi
@@ -1078,15 +1052,10 @@ case "$1" in
 			## Once: the pre-monthly log is split by month, only where no monthly file yet holds one of its months.
 			local migOld="$sendLogDir/comms-slack-send.log" migMonth
 			if [ -f "$migOld" ] && mkdir "$sendLogDir/comms-slack-send.migrate.lock" 2>/dev/null ; then
-				for migMonth in $( LC_ALL=C awk -F'\t' '$1 ~ /^[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T/ { logMonth = substr($1, 1, 4) "-" substr($1, 5, 2) ; if (!(logMonth in monthSeen)) { monthSeen[logMonth] = 1 ; print logMonth ; } ; }' "$migOld" ) ; do
+				for migMonth in $( LC_ALL=C awk -F'\t' -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackSendLogMonths.awk" "$migOld" ) ; do
 					[ ! -e "$sendLogDir/comms-slack-send.$migMonth.log" ] || { migOld="" ; break ; }
 				done
-				## A line with no readable time stays with the month of the line before, or of the first readable one.
-				{ [ -n "$migOld" ] && LC_ALL=C awk -F'\t' -v logDir="$sendLogDir" '
-					$1 ~ /^[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T/ { logMonth = substr($1, 1, 4) "-" substr($1, 5, 2) ; }
-					logMonth == "" { heldLines[++heldCount] = $0 ; next ; }
-					{ logFile = logDir "/comms-slack-send." logMonth ".log" ; for (heldAt = 1 ; heldAt <= heldCount ; heldAt++) print heldLines[heldAt] >> logFile ; heldCount = 0 ; print >> logFile ; }
-				' "$migOld" && mv -f "$migOld" "$migOld.migrated" ; } || :
+				{ [ -n "$migOld" ] && LC_ALL=C awk -F'\t' -v logDir="$sendLogDir" -f "$MDLT_ORIGIN/myx/myx.distro-agents/sh-lib/slack/AgentsSlackSendLogSplit.awk" "$migOld" && mv -f "$migOld" "$migOld.migrated" ; } || :
 				rmdir "$sendLogDir/comms-slack-send.migrate.lock" 2>/dev/null || :
 			fi
 			sendLog="$sendLogDir/comms-slack-send.${logStamp:0:4}-${logStamp:4:2}.log"
